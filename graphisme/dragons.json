@@ -1,5 +1,5 @@
 {
- "_lire": "Liste de production des illustrations (Gemini, Nano Banana 3, format 3:4). Une image par dragon. Originaux : qg/img_dragon/dragon-<id>.jpeg. etat : a_faire | fait. tete : centre de la tête [x, y] en fraction de l'image (pour le portrait rond). Images pour le jeu : python graphisme/preparer.py. Discussions Gemini : « Fire Dragon Key Art », « Ember Dragon Concept », « Rain Dragon Art ».",
+ "_lire": "Liste de production des illustrations (Gemini, Nano Banana 3, format 3:4). Une image par dragon. Originaux : qg/img_dragon/dragon-<id>.jpeg. etat : a_faire | a_telecharger (image créée dans Gemini, pas encore sur le PC) | fait. tete : centre de la tête [x, y] en fraction de l'image (pour le portrait rond). Images pour le jeu : python graphisme/preparer.py. Discussions Gemini : « Fire Dragon Key Art », « Ember Dragon Concept », « Rain Dragon Art ».",
  "gabarit": "Splash art for a fantasy dragon-collector game. One dragon: {desc} Dynamic three-quarter pose, {ailes}head turned toward the viewer, the whole body visible, head in the upper half of the image. Background: {fond}, soft blur, darker at the edges. Style: ultra-detailed cinematic realism, AAA video game key art, painted, dramatic rim light, sharp focus on the head. Portrait format 3:4. No text, no logo, no frame, no border.",
  "dragons": [
   {
@@ -215,216 +215,312 @@
    "nom": "Nocturne",
    "element": "ombre",
    "rarete": "R",
-   "etat": "a_faire",
+   "etat": "a_telecharger",
    "desc": "a night dragon. Four-legged, lean body, dark indigo scales, deep violet belly, soft violet glow along the body, two curved horns, very large wings whose membrane looks like a starry night sky, cone spikes on the back, tail ending in a spade tip, lavender glowing eyes.",
-   "fond": "ruined towers under a huge full moon"
+   "fond": "ruined towers under a huge full moon",
+   "tete": [
+    0.46,
+    0.33
+   ]
   },
   {
    "id": "orfeo",
    "nom": "Orféo",
    "element": "lumiere",
    "rarete": "E",
-   "etat": "a_faire",
+   "etat": "a_telecharger",
    "desc": "a golden dragon, proud and regal. Four-legged, stocky powerful body with a short strong neck, polished metallic gold scales, pale gold belly, horns forming a crown on its head, small wings, cone spikes on the back, tail ending in a large cut gemstone, emerald green eyes.",
-   "fond": "ancient treasure hall with deep magenta and purple light"
+   "fond": "ancient treasure hall with deep magenta and purple light",
+   "tete": [
+    0.63,
+    0.19
+   ]
   },
   {
    "id": "ossuaire",
    "nom": "Ossuaire",
    "element": "ombre",
    "rarete": "E",
-   "etat": "a_faire",
+   "etat": "a_telecharger",
    "desc": "an undead bone dragon. Four-legged skeleton dragon, ivory bones, exposed rib cage, horns of bone, skeletal wings with shreds of greenish membrane, bone spikes on the back, tail of vertebrae ending in a bone blade, glowing green eyes in empty sockets, pale green spectral mist inside the ribs.",
-   "fond": "old graveyard ruins at night, blue-grey fog"
+   "fond": "old graveyard ruins at night, blue-grey fog",
+   "tete": [
+    0.4,
+    0.21
+   ]
   },
   {
    "id": "ignis",
    "nom": "Ignis",
    "element": "feu",
    "rarete": "E",
-   "etat": "a_faire",
+   "etat": "a_telecharger",
    "desc": "a phoenix dragon. Four-legged, elegant body with a long neck, orange scales turning into golden feathers, two curved horns, large feathered wings made of flames, a crest of fiery feathers along the spine, long tail of flaming feathers, glowing white eyes, wreathed in fire.",
-   "fond": "sunset sky above a volcano, burning clouds"
+   "fond": "sunset sky above a volcano, burning clouds",
+   "tete": [
+    0.4,
+    0.28
+   ]
   },
   {
    "id": "abysse",
    "nom": "Abysse",
    "element": "eau",
    "rarete": "E",
-   "etat": "a_faire",
+   "etat": "a_telecharger",
    "desc": "a deep-sea dragon. Four-legged, long body with a long neck and a long tail, navy-black skin, dark blue belly, glowing cyan bioluminescent lines and spots, two antenna-like horns with glowing lures like an anglerfish, wings like dark webbed fins, dorsal fins, tail ending in a sharp stinger, glowing cyan eyes.",
-   "fond": "dark ocean depths with faint blue light from above"
+   "fond": "dark ocean depths with faint blue light from above",
+   "tete": [
+    0.42,
+    0.22
+   ]
   },
   {
    "id": "sequoia",
    "nom": "Séquoia",
    "element": "nature",
    "rarete": "E",
-   "etat": "a_faire",
+   "etat": "a_telecharger",
    "desc": "an ancient tree dragon, huge and calm. Four-legged, very bulky body with a short thick neck, skin like brown tree bark, belly of pale green lichen, antlers like tree branches with leaves, wings made of large leaves, leaves and moss along the back, tail ending in a leafy branch, golden eyes.",
-   "fond": "forest of giant sequoia trees, morning fog"
+   "fond": "forest of giant sequoia trees, morning fog",
+   "tete": [
+    0.33,
+    0.36
+   ]
   },
   {
    "id": "aurore",
    "nom": "Aurore",
    "element": "lumiere",
    "rarete": "E",
-   "etat": "a_faire",
+   "etat": "a_telecharger",
    "desc": "a dawn dragon, graceful. Four-legged, elegant body with a long neck, rosy pink scales, cream belly, golden accents, a glowing golden halo ring floating above its head instead of horns, large peach-colored feathered wings, smooth back, tail ending in a glowing star, blue eyes.",
-   "fond": "sunrise above a sea of clouds, pink and gold sky"
+   "fond": "sunrise above a sea of clouds, pink and gold sky",
+   "tete": [
+    0.43,
+    0.29
+   ]
   },
   {
    "id": "kaldera",
    "nom": "Kaldera",
    "element": "feu",
    "rarete": "L",
-   "etat": "a_faire",
+   "etat": "a_telecharger",
    "desc": "the legendary volcano dragon, an ancient colossus. Four-legged, huge powerful body, dark crimson and black scales, belly and cracks glowing molten orange, long bone-white horns, enormous bat-like wings, cone spikes on the back, tail ending in a heavy spiked club, pale gold burning eyes, smoke and lava bombs around it. Majestic and terrifying.",
-   "fond": "inside the crater of an erupting volcano"
+   "fond": "inside the crater of an erupting volcano",
+   "tete": [
+    0.44,
+    0.23
+   ]
   },
   {
    "id": "leviathan",
    "nom": "Léviathan",
    "element": "eau",
    "rarete": "L",
-   "etat": "a_faire",
+   "etat": "a_telecharger",
    "desc": "the legendary abyss dragon, an ancient colossus. Four-legged, immense serpentine body with a very long neck and a very long tail, dark teal scales, pale aqua belly, glowing turquoise markings, fin-shaped horns, huge webbed fin wings, tall dorsal fin crests, tail ending in a great fin, yellow eyes, rising from the sea in a wall of water. Majestic and terrifying.",
-   "fond": "frozen stormy sea with icebergs"
+   "fond": "frozen stormy sea with icebergs",
+   "tete": [
+    0.5,
+    0.24
+   ]
   },
   {
    "id": "gaia",
    "nom": "Gaïa",
    "element": "nature",
    "rarete": "L",
-   "etat": "a_faire",
+   "etat": "a_telecharger",
    "desc": "the legendary world dragon, mother of the forest. Four-legged, large elegant body with a long neck, emerald green scales, pale gold belly, great golden antlers with blossoms, large green feathered wings, leaves and flowers along the spine, tail ending in a leafy plume, glowing white eyes, golden sparkles floating around it. Majestic and serene.",
-   "fond": "the roots of a colossal sacred tree, beams of sunlight"
+   "fond": "the roots of a colossal sacred tree, beams of sunlight",
+   "tete": [
+    0.38,
+    0.29
+   ]
   },
   {
    "id": "celeste",
    "nom": "Céleste",
    "element": "lumiere",
    "rarete": "L",
-   "etat": "a_faire",
+   "etat": "a_telecharger",
    "desc": "the legendary astral dragon. Four-legged, large elegant body, white and pale lilac scales, soft pink belly, golden accents, a glowing halo ring floating above its head instead of horns, large white feathered wings, smooth back, tail ending in a bright star, blue eyes, its body sprinkled with tiny stars and constellations. Majestic and divine.",
-   "fond": "floating sky islands under a violet starry sky"
+   "fond": "floating sky islands under a violet starry sky",
+   "tete": [
+    0.44,
+    0.28
+   ]
   },
   {
    "id": "erebe",
    "nom": "Érèbe",
    "element": "ombre",
    "rarete": "L",
-   "etat": "a_faire",
+   "etat": "a_telecharger",
    "desc": "the legendary void dragon, an ancient colossus. Four-legged, huge body with a long neck and a long tail, pitch-black scales, deep purple belly, violet glow, long bone-white horns, enormous tattered wings, violet crystal spikes on the back, tail ending in a stinger, burning magenta eyes, purple void energy swirling around it. Majestic and terrifying.",
-   "fond": "ruined night city torn by a purple rift in the sky"
+   "fond": "ruined night city torn by a purple rift in the sky",
+   "tete": [
+    0.46,
+    0.24
+   ]
   },
   {
    "id": "astrae",
    "nom": "Astraé",
    "element": "lumiere",
    "rarete": "L",
-   "etat": "a_faire",
+   "etat": "a_telecharger",
    "desc": "a legendary star dragon, a radiant leader. Four-legged, large elegant body with a long neck and a long tail, ivory scales, golden belly, a glowing halo ring floating above its head instead of horns, large cream and gold feathered wings, a fin-like golden crest along the spine, tail ending in a blazing star, cyan eyes, surrounded by orbiting stars and rays of light. Majestic and heroic.",
-   "fond": "night sky full of constellations and a bright dawn on the horizon"
+   "fond": "night sky full of constellations and a bright dawn on the horizon",
+   "tete": [
+    0.44,
+    0.29
+   ]
   },
   {
    "id": "nihil",
    "nom": "Nihil",
    "element": "ombre",
    "rarete": "L",
-   "etat": "a_faire",
+   "etat": "a_telecharger",
    "desc": "a legendary dragon called the Devourer of the Void, the most feared of all. Four-legged, gigantic body with a long neck and a long tail, pure black scales, dark purple belly, crimson red glow in the cracks of its scales, two long curved horns, enormous wings, cone spikes on the back, tail ending in a spade tip, burning crimson red eyes, the world around it dissolving into black void and red sparks. Majestic and terrifying.",
-   "fond": "a shattered landscape being swallowed by darkness"
+   "fond": "a shattered landscape being swallowed by darkness",
+   "tete": [
+    0.45,
+    0.23
+   ]
   },
   {
    "id": "pyrrhos",
    "nom": "Pyrrhos",
    "element": "feu",
    "rarete": "L",
-   "etat": "a_faire",
+   "etat": "a_telecharger",
    "desc": "A large, ferocious ember-ravager dragon with charred dark-maroon scales cracked with glowing orange embers, a bright molten-orange underbelly, long curved pale-gold horns, huge dark-red bat-like wings, a row of conical spikes along the spine, a long tail ending in a spade-shaped blade, glowing pale-gold eyes, embers swirling around it.",
-   "fond": "a burning battlefield of scorched rock under a blood-red sky"
+   "fond": "a burning battlefield of scorched rock under a blood-red sky",
+   "tete": [
+    0.4,
+    0.27
+   ]
   },
   {
    "id": "ignivar",
    "nom": "Ignivar",
    "element": "feu",
    "rarete": "L",
-   "etat": "a_faire",
+   "etat": "a_telecharger",
    "desc": "A noble flame-bearer dragon with copper-orange scales and a golden underbelly, large feathered wings of orange-gold flame-like plumage, a ring-shaped halo crest of pale horn above its head, a sail-like dorsal fin, a long tail ending in a glowing star-shaped flame, cream-white glowing eyes, regal leader posture.",
-   "fond": "a mountain-top temple with great braziers at sunset, warm golden light"
+   "fond": "a mountain-top temple with great braziers at sunset, warm golden light",
+   "tete": [
+    0.4,
+    0.28
+   ]
   },
   {
    "id": "thalassa",
    "nom": "Thalassa",
    "element": "eau",
    "rarete": "L",
-   "etat": "a_faire",
+   "etat": "a_telecharger",
    "desc": "A massive, armored tidal-guardian dragon with deep navy-blue plated scales, a bright cyan underbelly and luminous cyan markings, broad fin-like ears, large deep-blue webbed wings, a tall dorsal fin, a thick tail ending in a broad spade-shaped fluke, pale ice-white eyes, heavy protective stance like a living sea wall.",
-   "fond": "a stormy sea cliff with a huge wave rising behind it like a wall"
+   "fond": "a stormy sea cliff with a huge wave rising behind it like a wall",
+   "tete": [
+    0.4,
+    0.26
+   ]
   },
   {
    "id": "nerys",
    "nom": "Nérys",
    "element": "eau",
    "rarete": "L",
-   "etat": "a_faire",
+   "etat": "a_telecharger",
    "desc": "An elegant, slender abyssal dragon with deep indigo scales and periwinkle-blue bioluminescent patterns, a very long graceful neck, flowing veil-like finned wings of dark indigo, a halo-shaped crest of pale blue light above its head, a long ribbon tail ending in a glowing star-shaped lure, pale blue glowing eyes.",
-   "fond": "the deep ocean abyss with faint shafts of light, glowing jellyfish and drifting particles"
+   "fond": "the deep ocean abyss with faint shafts of light, glowing jellyfish and drifting particles",
+   "tete": [
+    0.6,
+    0.24
+   ]
   },
   {
    "id": "yggra",
    "nom": "Yggra",
    "element": "nature",
    "rarete": "L",
-   "etat": "a_faire",
+   "etat": "a_telecharger",
    "desc": "A gentle, motherly root dragon with forest-green bark-like scales covered in moss, a light lime-green underbelly, wings made of layered green leaves like feathers, pale-pink blossoms growing along its back and on its leaf-shaped ears, a tail ending in a star-shaped pink flower, soft pink glowing eyes, roots and vines coiling around its legs.",
-   "fond": "the heart of a giant ancient tree, huge roots, glowing spores, soft green light"
+   "fond": "the heart of a giant ancient tree, huge roots, glowing spores, soft green light",
+   "tete": [
+    0.41,
+    0.29
+   ]
   },
   {
    "id": "sylvaris",
    "nom": "Sylvaris",
    "element": "nature",
    "rarete": "L",
-   "etat": "a_faire",
+   "etat": "a_telecharger",
    "desc": "A sleek, serpentine venom dragon with dark jungle-green scales, an acid-green underbelly and glowing acid-green stripes, long curved purple horns, large dark-green membranous wings, purple conical spines along a long neck and back, a long whip tail ending in a spade-shaped stinger dripping violet poison, purple eyes.",
-   "fond": "high in a dark jungle canopy, hanging vines, violet poisonous flowers, green mist"
+   "fond": "high in a dark jungle canopy, hanging vines, violet poisonous flowers, green mist",
+   "tete": [
+    0.42,
+    0.25
+   ]
   },
   {
    "id": "solarion",
    "nom": "Solarion",
    "element": "lumiere",
    "rarete": "L",
-   "etat": "a_faire",
+   "etat": "a_telecharger",
    "desc": "A majestic paladin dragon with ivory-white armor-like scales trimmed in gold, a golden underbelly, huge white-gold feathered angelic wings, a radiant golden halo crest above its head, a golden blade-like dorsal fin, a tail ending in a shining star-shaped blade, bright cyan eyes, small stars of light orbiting it, proud knightly posture.",
-   "fond": "a marble sky-cathedral above the clouds at high noon, blinding sun rays"
+   "fond": "a marble sky-cathedral above the clouds at high noon, blinding sun rays",
+   "tete": [
+    0.43,
+    0.34
+   ]
   },
   {
    "id": "aurea",
    "nom": "Auréa",
    "element": "lumiere",
    "rarete": "L",
-   "etat": "a_faire",
+   "etat": "a_telecharger",
    "desc": "A small, swift, graceful dawn-messenger dragon with pale-gold scales and a rose-pink underbelly, soft pale-pink feathered wings, a thin halo of light above its head, a long slender neck, a long ribbon tail ending in a twinkling star, bright pink eyes, tiny stars sparkling around it, light and agile.",
-   "fond": "a pastel sunrise sky above a sea of pink and gold clouds"
+   "fond": "a pastel sunrise sky above a sea of pink and gold clouds",
+   "tete": [
+    0.39,
+    0.27
+   ]
   },
   {
    "id": "noxar",
    "nom": "Noxar",
    "element": "ombre",
    "rarete": "L",
-   "etat": "a_faire",
+   "etat": "a_telecharger",
    "desc": "A lean, predatory assassin dragon with near-black matte scales and a dark-violet underbelly, long curved crimson horns, crimson conical spines, big tattered black wings, a long thin tail ending in a crimson spade-shaped blade, piercing crimson-red eyes, oversized fangs, crouched stalking pose, half hidden in shadow.",
-   "fond": "a moonless night on gothic rooftops, a thin red crescent moon, drifting black mist"
+   "fond": "a moonless night on gothic rooftops, a thin red crescent moon, drifting black mist",
+   "tete": [
+    0.4,
+    0.24
+   ]
   },
   {
    "id": "umbrielle",
    "nom": "Umbrielle",
    "element": "ombre",
    "rarete": "L",
-   "etat": "a_faire",
+   "etat": "a_telecharger",
    "desc": "A mysterious curse-weaver dragon with dark plum-purple scales and a bright violet underbelly, raven-like dark-purple feathered wings, large bat-like ears, a thin dorsal fin, glowing mint-green runes along its body, a tail ending in a mint-green glowing star-shaped charm, mint-green glowing eyes, threads of violet magic woven between its claws like a web.",
-   "fond": "a ruined witch's sanctum at night, floating runes, violet candles and green wisps"
+   "fond": "a ruined witch's sanctum at night, floating runes, violet candles and green wisps",
+   "tete": [
+    0.3,
+    0.27
+   ]
   }
  ]
 }

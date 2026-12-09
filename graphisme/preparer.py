@@ -1,11 +1,13 @@
 """Prépare les illustrations pour le jeu à partir des originaux Gemini.
 
-Originaux : qg/img_dragon/dragon-<id>.jpeg (1752 x 2336).
+Originaux : qg/img_dragon/dragon-<id>.jpeg et ennemi-<id>.jpeg (1752 x 2336).
 Sorties   : arene-des-dragons/img/dragons/<id>.webp     (carte, 900 x 1200)
             arene-des-dragons/img/dragons/<id>-pp.webp  (portrait rond, 256 x 256, centré sur la tête)
             arene-des-dragons/img/dragons/<id>-bd.webp  (bandeau large 640 x 300, centré sur la tête)
-            arene-des-dragons/essais/planche-dragons.jpg (planche de contrôle)
-La position de la tête de chaque dragon est dans dragons.json ("tete": [x, y] en fraction de l'image).
+            arene-des-dragons/essais/planche-dragons.jpg et planche-ennemis.jpg (planches de contrôle)
+Les ennemis vont dans le même dossier img/dragons/ (le jeu ne connaît qu'un dossier d'illustrations).
+La position de la tête est dans dragons.json et ennemis.json ("tete": [x, y] en fraction de l'image) ;
+pour la relever : python graphisme/reperer_tetes.py (planches quadrillées dans essais/).
 Lancer : python graphisme/preparer.py   (depuis arene-des-dragons/)
 """
 import io, json, os, sys
@@ -18,9 +20,10 @@ SORTIE = os.path.join(JEU, "img", "dragons")
 os.makedirs(SORTIE, exist_ok=True)
 
 d = json.load(io.open(os.path.join(ICI, "dragons.json"), encoding="utf-8"))
+e = json.load(io.open(os.path.join(ICI, "ennemis.json"), encoding="utf-8"))
 faits = []
-for x in d["dragons"]:
-    src = os.path.join(ORIG, f"dragon-{x['id']}.jpeg")
+for x in [dict(y, _p="dragon") for y in d["dragons"]] + [dict(y, _p="ennemi") for y in e["ennemis"]]:
+    src = os.path.join(ORIG, f"{x['_p']}-{x['id']}.jpeg")
     if not os.path.exists(src):
         continue
     im = Image.open(src).convert("RGB")
@@ -40,28 +43,42 @@ for x in d["dragons"]:
         os.path.join(SORTIE, f"{x['id']}-bd.webp"), quality=80, method=6)
     faits.append(x)
 
-# planche de contrôle : carte + portrait rond + nom
-tw, th, cols = 240, 320, 8
-rows = (len(faits) + cols - 1) // cols
-pl = Image.new("RGB", (cols * tw, rows * (th + 34)), (18, 12, 36))
-dr = ImageDraw.Draw(pl)
+# planches de contrôle : carte + portrait rond + nom
 try:
     f = ImageFont.truetype("C:/Windows/Fonts/segoeuib.ttf", 19)
 except Exception:
     f = ImageFont.load_default()
 COUL = {"C": (200, 200, 210), "R": (110, 170, 255), "E": (200, 130, 255), "L": (255, 209, 102)}
-for i, x in enumerate(faits):
-    ox, oy = (i % cols) * tw, (i // cols) * (th + 34)
-    carte = Image.open(os.path.join(SORTIE, f"{x['id']}.webp")).resize((tw, th), Image.LANCZOS)
-    pl.paste(carte, (ox, oy + 34))
-    pp = Image.open(os.path.join(SORTIE, f"{x['id']}-pp.webp")).resize((84, 84), Image.LANCZOS)
-    masque = Image.new("L", (84, 84), 0)
-    ImageDraw.Draw(masque).ellipse((0, 0, 83, 83), fill=255)
-    pl.paste(pp, (ox + tw - 90, oy + 34 + th - 90), masque)
-    dr.ellipse((ox + tw - 92, oy + 34 + th - 92, ox + tw - 5, oy + 34 + th - 5), outline=COUL[x["rarete"]], width=3)
-    dr.text((ox + 6, oy + 5), x["nom"], font=f, fill=COUL[x["rarete"]])
-pl.save(os.path.join(JEU, "essais", "planche-dragons.jpg"), quality=86)
+
+
+def planche(liste, nom):
+    if not liste:
+        return None
+    tw, th, cols = 240, 320, 8
+    rows = (len(liste) + cols - 1) // cols
+    pl = Image.new("RGB", (cols * tw, rows * (th + 34)), (18, 12, 36))
+    dr = ImageDraw.Draw(pl)
+    for i, x in enumerate(liste):
+        ox, oy = (i % cols) * tw, (i // cols) * (th + 34)
+        carte = Image.open(os.path.join(SORTIE, f"{x['id']}.webp")).resize((tw, th), Image.LANCZOS)
+        pl.paste(carte, (ox, oy + 34))
+        pp = Image.open(os.path.join(SORTIE, f"{x['id']}-pp.webp")).resize((84, 84), Image.LANCZOS)
+        masque = Image.new("L", (84, 84), 0)
+        ImageDraw.Draw(masque).ellipse((0, 0, 83, 83), fill=255)
+        pl.paste(pp, (ox + tw - 90, oy + 34 + th - 90), masque)
+        dr.ellipse((ox + tw - 92, oy + 34 + th - 92, ox + tw - 5, oy + 34 + th - 5), outline=COUL[x["rarete"]], width=3)
+        dr.text((ox + 6, oy + 5), x["nom"], font=f, fill=COUL[x["rarete"]])
+    pl.save(os.path.join(JEU, "essais", nom), quality=86)
+    return pl.size
+
+
+pd = planche([x for x in faits if x["_p"] == "dragon"], "planche-dragons.jpg")
+pe = planche([x for x in faits if x["_p"] == "ennemi"], "planche-ennemis.jpg")
 poids = sum(os.path.getsize(os.path.join(SORTIE, n)) for n in os.listdir(SORTIE))
-print(len(faits), "dragons prêts,", round(poids / 1024), "Ko au total, planche", pl.size)
+print(sum(x["_p"] == "dragon" for x in faits), "dragons et", sum(x["_p"] == "ennemi" for x in faits), "ennemis prêts,",
+      round(poids / 1024), "Ko au total, planches", pd, pe)
+sans = [x["id"] for x in faits if "tete" not in x]
+if sans:
+    print("ATTENTION, tête non repérée (portrait approximatif) :", " ".join(sans))
 # à recopier dans index.html (const ARTS) : identifiant et hauteur de la tête en %
 print("ARTS :", " ".join(f"{x['id']}:{round(x.get('tete', [0.45, 0.27])[1] * 100)}" for x in faits))
