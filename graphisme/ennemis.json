@@ -1,0 +1,425 @@
+{
+ "_lire": "Ennemis non dragons de la v13, relevés dans index.html (tableau juste avant CRE). look = apparence 3D d'origine, à traduire en description pour Gemini. etat : a_faire | fait.",
+ "ennemis": [
+  {
+   "id": "orque",
+   "nom": "Orque des cendres",
+   "role": "Pillard",
+   "element": "feu",
+   "rarete": "C",
+   "genre": "human",
+   "look": "{k:'human',hat:'bare',wp:'sword',skin:'#5f8a3a',c:'#4a3a2a',c2:'#2a2218',c3:'#8a8a8a',eye:'#ffcf5a',size:1.14,thick:1.4}",
+   "etat": "a_faire"
+  },
+  {
+   "id": "orquechef",
+   "nom": "Chef de guerre orque",
+   "role": "Meneur",
+   "element": "feu",
+   "rarete": "E",
+   "genre": "human",
+   "look": "{k:'human',hat:'helm',wp:'sword',arm:1,skin:'#4f7a30',c:'#5a4a3a',c2:'#7a1f1a',c3:'#c9a84a',eye:'#ff7a2a',size:1.3,thick:1.5,cape:1}",
+   "etat": "a_faire"
+  },
+  {
+   "id": "gobelin",
+   "nom": "Gobelin pillard",
+   "role": "Chapardeur",
+   "element": "feu",
+   "rarete": "C",
+   "genre": "human",
+   "look": "{k:'human',hat:'band',wp:'spear',skin:'#8aa63a',c:'#5a4a2a',c2:'#3a2a1a',c3:'#a83a2a',eye:'#ffe14d',size:.74,thick:.85}",
+   "etat": "a_faire"
+  },
+  {
+   "id": "chamane",
+   "nom": "Chamane gobelin",
+   "role": "Guérisseur",
+   "element": "nature",
+   "rarete": "R",
+   "genre": "human",
+   "look": "{k:'human',hat:'hood',wp:'staff',skin:'#8aa63a',c:'#3a4a2a',c2:'#5a3a2a',c3:'#9dffb0',eye:'#9dffb0',size:.78,thick:.85}",
+   "etat": "a_faire"
+  },
+  {
+   "id": "troll",
+   "nom": "Troll des glaces",
+   "role": "Colosse",
+   "element": "eau",
+   "rarete": "R",
+   "genre": "human",
+   "look": "{k:'human',hat:'bare',skin:'#7a9aa8',c:'#5a7888',c2:'#3a4a54',c3:'#bfe6ff',eye:'#ffe14d',size:1.42,thick:1.8}",
+   "etat": "a_faire"
+  },
+  {
+   "id": "yeti",
+   "nom": "Yéti",
+   "role": "Bête des cimes",
+   "element": "eau",
+   "rarete": "E",
+   "genre": "human",
+   "look": "{k:'human',hat:'bare',skin:'#eef3f6',c:'#eef3f6',c2:'#dfe6ea',c3:'#9aa6ae',eye:'#3aa6e8',size:1.38,thick:1.7}",
+   "etat": "a_faire"
+  },
+  {
+   "id": "berserker",
+   "nom": "Berserker du nord",
+   "role": "Forcené",
+   "element": "eau",
+   "rarete": "R",
+   "genre": "human",
+   "look": "{k:'human',hat:'band',wp:'sword',skin:'#d9b89a',c:'#6a7a8a',c2:'#3a4654',c3:'#c94a2a',eye:'#ffffff',size:1.12,thick:1.2}",
+   "etat": "a_faire"
+  },
+  {
+   "id": "bandit",
+   "nom": "Bandit des sous-bois",
+   "role": "Détrousseur",
+   "element": "nature",
+   "rarete": "C",
+   "genre": "human",
+   "look": "{k:'human',hat:'hood',wp:'sword',c:'#4a4032',c2:'#2a241c',c3:'#8a8a8a',eye:'#e9dcc0',size:1}",
+   "etat": "a_faire"
+  },
+  {
+   "id": "sorciere",
+   "nom": "Sorcière des marais",
+   "role": "Envoûteuse",
+   "element": "nature",
+   "rarete": "R",
+   "genre": "human",
+   "look": "{k:'human',hat:'hood',wp:'staff',skin:'#a8b88a',c:'#2a3a2a',c2:'#1a2418',c3:'#b7f36b',eye:'#b7f36b',size:1.02,cape:1}",
+   "etat": "a_faire"
+  },
+  {
+   "id": "ogre",
+   "nom": "Ogre des racines",
+   "role": "Dévoreur",
+   "element": "nature",
+   "rarete": "E",
+   "genre": "human",
+   "look": "{k:'human',hat:'bare',skin:'#9a8a5a',c:'#5a4a30',c2:'#3a2e1e',c3:'#8a8a8a',eye:'#ffe14d',size:1.46,thick:1.9}",
+   "etat": "a_faire"
+  },
+  {
+   "id": "pretresse",
+   "nom": "Prêtresse du Voile",
+   "role": "Soigneuse",
+   "element": "lumiere",
+   "rarete": "R",
+   "genre": "human",
+   "look": "{k:'human',hat:'hood',wp:'staff',c:'#e9e2d0',c2:'#c9c0a8',c3:'#ffd166',eye:'#ffd166',size:1.04,cape:1}",
+   "etat": "a_faire"
+  },
+  {
+   "id": "lancier",
+   "nom": "Lancier du Voile",
+   "role": "Piquier",
+   "element": "lumiere",
+   "rarete": "C",
+   "genre": "human",
+   "look": "{k:'human',hat:'helm',wp:'spear',arm:1,c:'#9aa4b4',c2:'#2a3a6a',c3:'#c9a84a',eye:'#bfe6ff',size:1.06}",
+   "etat": "a_faire"
+  },
+  {
+   "id": "paladin",
+   "nom": "Paladin déchu",
+   "role": "Champion",
+   "element": "lumiere",
+   "rarete": "E",
+   "genre": "human",
+   "look": "{k:'human',hat:'helm',wp:'sword',shield:1,arm:1,c:'#3a3a44',c2:'#4a1420',c3:'#c9a84a',eye:'#ff5a3a',size:1.22,cape:1}",
+   "etat": "a_faire"
+  },
+  {
+   "id": "assassin",
+   "nom": "Assassin du Voile",
+   "role": "Lame cachée",
+   "element": "ombre",
+   "rarete": "R",
+   "genre": "human",
+   "look": "{k:'human',hat:'hood',wp:'sword',c:'#1c1a24',c2:'#101018',c3:'#7a2ad0',eye:'#ff3a5a',size:1,thick:.9,cape:1}",
+   "etat": "a_faire"
+  },
+  {
+   "id": "necro",
+   "nom": "Nécromancien",
+   "role": "Maître des morts",
+   "element": "ombre",
+   "rarete": "E",
+   "genre": "human",
+   "look": "{k:'human',hat:'skull',wp:'staff',c:'#cfc8b4',c2:'#241a30',c3:'#7dffb0',eye:'#7dffb0',size:1.12,thick:.7,cape:1}",
+   "etat": "a_faire"
+  },
+  {
+   "id": "givreux",
+   "nom": "Élémentaire de givre",
+   "role": "Esprit de glace",
+   "element": "eau",
+   "rarete": "R",
+   "genre": "human",
+   "look": "{k:'human',golem:1,c:'#9ac4dc',c2:'#6a94b0',c3:'#bff4ff',eye:'#ffffff',size:1.15,thick:1.3}",
+   "etat": "a_faire"
+  },
+  {
+   "id": "moussu",
+   "nom": "Gardien de mousse",
+   "role": "Colosse sylvestre",
+   "element": "nature",
+   "rarete": "R",
+   "genre": "human",
+   "look": "{k:'human',golem:1,c:'#4a5a3a',c2:'#2a3322',c3:'#b7f36b',eye:'#b7f36b',size:1.34,thick:1.75}",
+   "etat": "a_faire"
+  },
+  {
+   "id": "sentinelle",
+   "nom": "Sentinelle d’obsidienne",
+   "role": "Gardien des ruines",
+   "element": "ombre",
+   "rarete": "R",
+   "genre": "human",
+   "look": "{k:'human',golem:1,c:'#1c1a22',c2:'#0e0c12',c3:'#c77dff',eye:'#c77dff',size:1.3,thick:1.6}",
+   "etat": "a_faire"
+  },
+  {
+   "id": "sanglier",
+   "nom": "Sanglier de fer",
+   "role": "Charge vivante",
+   "element": "nature",
+   "rarete": "C",
+   "genre": "beast",
+   "look": "{k:'beast',fur:1,ears:1,nw:1,c:'#4a3a30',c2:'#6a5a4a',c3:'#e9dcc0',eye:'#ff7a2a',size:.9,bulk:1.35,neck:.45,snout:.95,tailL:.25,tr:.9,hs:1.2}",
+   "etat": "a_faire"
+  },
+  {
+   "id": "hyene",
+   "nom": "Hyène des cendres",
+   "role": "Charognard",
+   "element": "feu",
+   "rarete": "C",
+   "genre": "beast",
+   "look": "{k:'beast',fur:1,ears:1,nw:1,stripes:1,c:'#b8985a',c2:'#d9c9a0',c3:'#3a2a1c',eye:'#ffe14d',size:.86,neck:.7,snout:.8,tailL:.45,tr:1.1,hs:1.1}",
+   "etat": "a_faire"
+  },
+  {
+   "id": "salamandre",
+   "nom": "Salamandre de lave",
+   "role": "Lézard ardent",
+   "element": "feu",
+   "rarete": "R",
+   "genre": "beast",
+   "look": "{k:'beast',nw:1,glow:1,c:'#2a1c18',c2:'#ff7a2a',c3:'#ffcf5a',eye:'#ffcf5a',size:.9,bulk:1.1,neck:.5,snout:.9,tailL:1.3}",
+   "etat": "a_faire"
+  },
+  {
+   "id": "mammouth",
+   "nom": "Mammouth des glaces",
+   "role": "Montagne de laine",
+   "element": "eau",
+   "rarete": "R",
+   "genre": "beast",
+   "look": "{k:'beast',fur:1,ears:1,nw:1,c:'#6a4a34',c2:'#8a6a4a',c3:'#f4f0e4',eye:'#2a1c14',size:1.3,bulk:1.6,neck:.5,snout:1.1,tailL:.3,tr:.7,hs:1.3}",
+   "etat": "a_faire"
+  },
+  {
+   "id": "crocodile",
+   "nom": "Crocodile des marais",
+   "role": "Embusqué",
+   "element": "nature",
+   "rarete": "R",
+   "genre": "beast",
+   "look": "{k:'beast',nw:1,c:'#3a4a2a',c2:'#b8b07a',c3:'#2a3018',eye:'#ffe14d',spk:'fin',size:1,bulk:1.25,neck:.4,snout:1.35,tailL:1.4}",
+   "etat": "a_faire"
+  },
+  {
+   "id": "corbeau",
+   "nom": "Corbeau de malheur",
+   "role": "Oiseau de présage",
+   "element": "ombre",
+   "rarete": "C",
+   "genre": "beast",
+   "look": "{k:'beast',fur:1,beak:1,wing:'feather',c:'#17151c',c2:'#2a2630',c3:'#3a3642',wc:'#1c1a22',eye:'#ff3a5a',size:.78,neck:.7,snout:.75,tailL:.6,tr:.5}",
+   "etat": "a_faire"
+  },
+  {
+   "id": "chauvesouris",
+   "nom": "Chauve-souris vampire",
+   "role": "Buveuse de sang",
+   "element": "ombre",
+   "rarete": "C",
+   "genre": "beast",
+   "look": "{k:'beast',fur:1,ears:1,c:'#2a2028',c2:'#4a3a44',c3:'#7a1f2a',eye:'#ff3a5a',size:.7,neck:.5,snout:.5,tailL:.3,tr:.6}",
+   "etat": "a_faire"
+  },
+  {
+   "id": "panthere",
+   "nom": "Panthère d’ombre",
+   "role": "Rôdeuse",
+   "element": "ombre",
+   "rarete": "R",
+   "genre": "beast",
+   "look": "{k:'beast',fur:1,ears:1,nw:1,c:'#17151c',c2:'#2a2630',c3:'#0c0a10',eye:'#b7f36b',size:.98,neck:.6,snout:.6,tailL:1,tr:.5,hs:1.1}",
+   "etat": "a_faire"
+  },
+  {
+   "id": "cobra",
+   "nom": "Cobra des sables",
+   "role": "Serpent venimeux",
+   "element": "lumiere",
+   "rarete": "C",
+   "genre": "serpent",
+   "look": "{k:'serpent',nl:1,nw:1,c:'#c9a85a',c2:'#f1e3c4',c3:'#7a5a2a',eye:'#ff3a5a',size:.85,neck:1.4,snout:.8,tailL:1.5}",
+   "etat": "a_faire"
+  },
+  {
+   "id": "manticore",
+   "nom": "Manticore",
+   "role": "Fauve ailé",
+   "element": "lumiere",
+   "rarete": "E",
+   "genre": "beast",
+   "look": "{k:'beast',fur:1,ears:1,c:'#b8642a',c2:'#e9c9a0',c3:'#6a1f1a',wc:'#7a2a1a',eye:'#ffe14d',size:1.1,neck:.6,snout:.6,tailL:1.1,tr:.7,hs:1.15}",
+   "etat": "a_faire"
+  },
+  {
+   "id": "aigle",
+   "nom": "Aigle des cimes",
+   "role": "Rapace",
+   "element": "lumiere",
+   "rarete": "C",
+   "genre": "beast",
+   "look": "{k:'beast',fur:1,beak:1,wing:'feather',c:'#6a4a2a',c2:'#f4ecd8',c3:'#ffd166',wc:'#8a6a44',eye:'#ffd166',size:.8,neck:.7,snout:.7,tailL:.6,tr:.5}",
+   "etat": "a_faire"
+  },
+  {
+   "id": "loup",
+   "nom": "Loup des cendres",
+   "role": "Bête de meute",
+   "element": "feu",
+   "rarete": "C",
+   "genre": "beast",
+   "look": "{k:'beast',fur:1,ears:1,nw:1,c:'#5a5048',c2:'#8a7f72',c3:'#2a2420',eye:'#ffb347',size:.84,neck:.6,snout:.85,tailL:.6,tr:1.25,hs:1.15}",
+   "etat": "a_faire"
+  },
+  {
+   "id": "ours",
+   "nom": "Ours de givre",
+   "role": "Colosse",
+   "element": "eau",
+   "rarete": "R",
+   "genre": "beast",
+   "look": "{k:'beast',fur:1,ears:1,nw:1,c:'#dfe6ea',c2:'#f4f7f9',c3:'#9aa6ae',eye:'#3a6fb5',size:1.12,bulk:1.4,neck:.5,snout:.6,tailL:.2,tr:.8,hs:1.25}",
+   "etat": "a_faire"
+  },
+  {
+   "id": "tigre",
+   "nom": "Tigre des lianes",
+   "role": "Prédateur",
+   "element": "nature",
+   "rarete": "R",
+   "genre": "beast",
+   "look": "{k:'beast',fur:1,ears:1,nw:1,stripes:1,c:'#c9792a',c2:'#f1e3c4',c3:'#1c140e',eye:'#b7f36b',size:.96,neck:.6,snout:.62,tailL:.95,tr:.6,hs:1.12}",
+   "etat": "a_faire"
+  },
+  {
+   "id": "griffon",
+   "nom": "Griffon du zénith",
+   "role": "Rapace mythique",
+   "element": "lumiere",
+   "rarete": "E",
+   "genre": "beast",
+   "look": "{k:'beast',fur:1,beak:1,wing:'feather',c:'#b98a4a',c2:'#f4ecd8',c3:'#ffd166',wc:'#e9dcc0',eye:'#ffd166',size:1.02,neck:.75,snout:.7,tailL:.8,tr:.55,hs:1.05}",
+   "etat": "a_faire"
+  },
+  {
+   "id": "basilic",
+   "nom": "Basilic des ruines",
+   "role": "Serpent mythique",
+   "element": "ombre",
+   "rarete": "R",
+   "genre": "serpent",
+   "look": "{k:'serpent',nl:1,nw:1,c:'#3a5a3a',c2:'#c9c08a',c3:'#7a2ad0',eye:'#ffe14d',spk:'cone',horn:'bat',size:1.05,neck:1.5,snout:.9,tailL:1.5}",
+   "etat": "a_faire"
+  },
+  {
+   "id": "golem",
+   "nom": "Golem de scories",
+   "role": "Colosse de pierre",
+   "element": "feu",
+   "rarete": "R",
+   "genre": "human",
+   "look": "{k:'human',golem:1,c:'#4a4246',c2:'#2a2428',c3:'#ff7a2a',eye:'#ffb347',size:1.3,thick:1.7}",
+   "etat": "a_faire"
+  },
+  {
+   "id": "squelette",
+   "nom": "Garde d’os",
+   "role": "Revenant",
+   "element": "ombre",
+   "rarete": "C",
+   "genre": "human",
+   "look": "{k:'human',hat:'skull',wp:'sword',c:'#d9d2c0',c2:'#3a3040',c3:'#8a8a8a',eye:'#c77dff',size:1.02,thick:.62}",
+   "etat": "a_faire"
+  },
+  {
+   "id": "chasseur",
+   "nom": "Chasseur de dragons",
+   "role": "Traqueur",
+   "element": "nature",
+   "rarete": "C",
+   "genre": "human",
+   "look": "{k:'human',hat:'hood',wp:'spear',c:'#4a5a3a',c2:'#2a3324',c3:'#8a6a3a',eye:'#e9dcc0',size:1.05,cape:1}",
+   "etat": "a_faire"
+  },
+  {
+   "id": "chevalier",
+   "nom": "Chevalier du Voile",
+   "role": "Porte-bouclier",
+   "element": "lumiere",
+   "rarete": "R",
+   "genre": "human",
+   "look": "{k:'human',hat:'helm',wp:'sword',shield:1,arm:1,c:'#8a94a4',c2:'#6a1f2a',c3:'#c9a84a',eye:'#bfe6ff',size:1.12,cape:1}",
+   "etat": "a_faire"
+  },
+  {
+   "id": "mage",
+   "nom": "Mage du Voile",
+   "role": "Arcaniste",
+   "element": "ombre",
+   "rarete": "R",
+   "genre": "human",
+   "look": "{k:'human',hat:'hood',wp:'staff',c:'#3a2a5a',c2:'#1c1430',c3:'#c77dff',eye:'#c77dff',size:1.05,cape:1}",
+   "etat": "a_faire"
+  },
+  {
+   "id": "forban",
+   "nom": "Forban de Sarn",
+   "role": "Sabreur",
+   "element": "eau",
+   "rarete": "C",
+   "genre": "human",
+   "look": "{k:'human',hat:'band',wp:'sword',c:'#7a3a2a',c2:'#2a3a4a',c3:'#c9a84a',eye:'#ffffff',size:1.02}",
+   "etat": "a_faire"
+  },
+  {
+   "id": "harpon",
+   "nom": "Harponneur",
+   "role": "Lanceur",
+   "element": "eau",
+   "rarete": "R",
+   "genre": "human",
+   "look": "{k:'human',hat:'band',wp:'spear',c:'#2a4a5a',c2:'#1c2a30',c3:'#c94a2a',eye:'#ffffff',size:1.08}",
+   "etat": "a_faire"
+  },
+  {
+   "id": "sarn",
+   "nom": "Capitaine Sarn",
+   "role": "Braconnier",
+   "element": "ombre",
+   "rarete": "E",
+   "genre": "human",
+   "look": "{k:'human',hat:'hat',wp:'sword',c:'#1c1c24',c2:'#6a1f2a',c3:'#c9a84a',eye:'#ff7a2a',size:1.2,cape:1}",
+   "etat": "a_faire"
+  }
+ ]
+}
