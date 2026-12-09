@@ -1,0 +1,357 @@
+[
+ {
+  "nom": "ui1",
+  "type": "bruit",
+  "source": "zip-littlerobot/sons/Wav__Menu_Select_00.wav",
+  "titre": "Fantasy Sound Effects Library",
+  "auteur": "Little Robot Sound Factory (www.littlerobotsoundfactory.com)",
+  "licence": "CC BY 3.0",
+  "page": "https://opengameart.org/content/fantasy-sound-effects-library",
+  "niveau": -20
+ },
+ {
+  "nom": "hit1",
+  "type": "bruit",
+  "source": "zip-kenney-rpg/sons/OGG__knifeSlice.ogg",
+  "titre": "RPG Audio",
+  "auteur": "Kenney (kenney.nl)",
+  "licence": "CC0",
+  "page": "https://opengameart.org/content/50-rpg-sound-effects"
+ },
+ {
+  "nom": "hit2",
+  "type": "bruit",
+  "source": [
+   {
+    "f": "zip-kenney-rpg/sons/OGG__chop.ogg"
+   },
+   {
+    "f": "zip-kenney-rpg/sons/OGG__bookClose.ogg",
+    "gain": -2
+   }
+  ],
+  "titre": "RPG Audio",
+  "auteur": "Kenney (kenney.nl)",
+  "licence": "CC0",
+  "page": "https://opengameart.org/content/50-rpg-sound-effects"
+ },
+ {
+  "nom": "hit3",
+  "type": "bruit",
+  "source": "zip-littlerobot/sons/Wav__Trap_00.wav",
+  "titre": "Fantasy Sound Effects Library",
+  "auteur": "Little Robot Sound Factory (www.littlerobotsoundfactory.com)",
+  "licence": "CC BY 3.0",
+  "page": "https://opengameart.org/content/fantasy-sound-effects-library"
+ },
+ {
+  "nom": "crit1",
+  "type": "bruit",
+  "source": [
+   {
+    "f": "zip-kenney-rpg/sons/OGG__knifeSlice2.ogg"
+   },
+   {
+    "f": "zip-kenney-rpg/sons/OGG__doorClose_4.ogg",
+    "decalage": 0.03
+   }
+  ],
+  "titre": "RPG Audio",
+  "auteur": "Kenney (kenney.nl)",
+  "licence": "CC0",
+  "page": "https://opengameart.org/content/50-rpg-sound-effects"
+ },
+ {
+  "nom": "miss1",
+  "type": "bruit",
+  "source": "zip-swishes/sons/swishes__swish-10.wav",
+  "titre": "Swishes Sound Pack",
+  "auteur": "artisticdude",
+  "licence": "CC0",
+  "page": "https://opengameart.org/content/swishes-sound-pack"
+ },
+ {
+  "nom": "miss2",
+  "type": "bruit",
+  "source": "zip-swishes/sons/swishes__swish-12.wav",
+  "titre": "Swishes Sound Pack",
+  "auteur": "artisticdude",
+  "licence": "CC0",
+  "page": "https://opengameart.org/content/swishes-sound-pack"
+ },
+ {
+  "nom": "swipe1",
+  "type": "bruit",
+  "source": "zip-swishes/sons/swishes__swish-1.wav",
+  "titre": "Swishes Sound Pack",
+  "auteur": "artisticdude",
+  "licence": "CC0",
+  "page": "https://opengameart.org/content/swishes-sound-pack"
+ },
+ {
+  "nom": "swipe2",
+  "type": "bruit",
+  "source": "zip-swishes/sons/swishes__swish-4.wav",
+  "titre": "Swishes Sound Pack",
+  "auteur": "artisticdude",
+  "licence": "CC0",
+  "page": "https://opengameart.org/content/swishes-sound-pack"
+ },
+ {
+  "nom": "swipe3",
+  "type": "bruit",
+  "source": "zip-swishes/sons/swishes__swish-9.wav",
+  "titre": "Swishes Sound Pack",
+  "auteur": "artisticdude",
+  "licence": "CC0",
+  "page": "https://opengameart.org/content/swishes-sound-pack"
+ },
+ {
+  "nom": "heal1",
+  "type": "bruit",
+  "source": "isoles/magical_3.ogg",
+  "titre": "Magic Spell SFX",
+  "auteur": "JaggedStone",
+  "licence": "CC0",
+  "page": "https://opengameart.org/content/magic-spell-sfx"
+ },
+ {
+  "nom": "buff1",
+  "type": "bruit",
+  "source": "isoles/magical_1_0.ogg",
+  "titre": "Magic Spell SFX",
+  "auteur": "JaggedStone",
+  "licence": "CC0",
+  "page": "https://opengameart.org/content/magic-spell-sfx"
+ },
+ {
+  "nom": "debuff1",
+  "type": "bruit",
+  "source": "isoles/magical_4.ogg",
+  "titre": "Magic Spell SFX",
+  "auteur": "JaggedStone",
+  "licence": "CC0",
+  "page": "https://opengameart.org/content/magic-spell-sfx",
+  "duree": 1.6
+ },
+ {
+  "nom": "death1",
+  "type": "bruit",
+  "source": "zip-rubberduck-rpg/sons/creature_monster_04.ogg",
+  "titre": "80 CC0 RPG SFX",
+  "auteur": "rubberduck",
+  "licence": "CC0",
+  "page": "https://opengameart.org/content/80-cc0-rpg-sfx"
+ },
+ {
+  "nom": "death2",
+  "type": "bruit",
+  "source": "zip-rubberduck-rpg/sons/creature_monster_03.ogg",
+  "titre": "80 CC0 RPG SFX",
+  "auteur": "rubberduck",
+  "licence": "CC0",
+  "page": "https://opengameart.org/content/80-cc0-rpg-sfx"
+ },
+ {
+  "nom": "death3",
+  "type": "bruit",
+  "source": "zip-rubberduck-rpg/sons/creature_die_01.ogg",
+  "titre": "80 CC0 RPG SFX",
+  "auteur": "rubberduck",
+  "licence": "CC0",
+  "page": "https://opengameart.org/content/80-cc0-rpg-sfx"
+ },
+ {
+  "nom": "roar1",
+  "type": "bruit",
+  "source": "zip-littlerobot/sons/Wav__Dragon_Growl_00.wav",
+  "titre": "Fantasy Sound Effects Library",
+  "auteur": "Little Robot Sound Factory (www.littlerobotsoundfactory.com)",
+  "licence": "CC BY 3.0",
+  "page": "https://opengameart.org/content/fantasy-sound-effects-library"
+ },
+ {
+  "nom": "roar2",
+  "type": "bruit",
+  "source": "zip-littlerobot/sons/Wav__Dragon_Growl_01.wav",
+  "titre": "Fantasy Sound Effects Library",
+  "auteur": "Little Robot Sound Factory (www.littlerobotsoundfactory.com)",
+  "licence": "CC BY 3.0",
+  "page": "https://opengameart.org/content/fantasy-sound-effects-library",
+  "duree": 3.4
+ },
+ {
+  "nom": "feu1",
+  "type": "bruit",
+  "source": "zip-rubberduck-rpg/sons/spell_fire_04.ogg",
+  "titre": "80 CC0 RPG SFX",
+  "auteur": "rubberduck",
+  "licence": "CC0",
+  "page": "https://opengameart.org/content/80-cc0-rpg-sfx"
+ },
+ {
+  "nom": "feu2",
+  "type": "bruit",
+  "source": "zip-rubberduck-rpg/sons/spell_fire_06.ogg",
+  "titre": "80 CC0 RPG SFX",
+  "auteur": "rubberduck",
+  "licence": "CC0",
+  "page": "https://opengameart.org/content/80-cc0-rpg-sfx"
+ },
+ {
+  "nom": "eau1",
+  "type": "bruit",
+  "source": "zip-rubberduck-eau/sons/splash_11.ogg",
+  "titre": "40 CC0 water / splash / slime SFX",
+  "auteur": "rubberduck",
+  "licence": "CC0",
+  "page": "https://opengameart.org/content/40-cc0-water-splash-slime-sfx"
+ },
+ {
+  "nom": "eau2",
+  "type": "bruit",
+  "source": "zip-rubberduck-eau/sons/splash_05.ogg",
+  "titre": "40 CC0 water / splash / slime SFX",
+  "auteur": "rubberduck",
+  "licence": "CC0",
+  "page": "https://opengameart.org/content/40-cc0-water-splash-slime-sfx"
+ },
+ {
+  "nom": "nature1",
+  "type": "bruit",
+  "source": "isoles/Earth Element Magic Spell_3.ogg",
+  "titre": "Earth Element Magic Spell",
+  "auteur": "qubodup",
+  "licence": "CC0",
+  "page": "https://opengameart.org/content/earth-element-magic-spell"
+ },
+ {
+  "nom": "lumiere1",
+  "type": "bruit",
+  "source": [
+   {
+    "f": "isoles/bell_ding1.wav",
+    "duree": 1.4
+   },
+   {
+    "f": "isoles/magical_7_0.ogg",
+    "gain": 10,
+    "decalage": 0.05
+   }
+  ],
+  "titre": "Bell dings/chimes + Magic Spell SFX",
+  "auteur": "PWL ; JaggedStone",
+  "licence": "CC0",
+  "page": "https://opengameart.org/content/bell-dingschimes ; https://opengameart.org/content/magic-spell-sfx"
+ },
+ {
+  "nom": "ombre1",
+  "type": "bruit",
+  "source": "isoles/ghostbreath.flac",
+  "titre": "Ghost breath",
+  "auteur": "qubodup",
+  "licence": "CC0",
+  "page": "https://opengameart.org/content/ghost-breath",
+  "duree": 2.2
+ },
+ {
+  "nom": "win1",
+  "type": "bruit",
+  "source": "zip-littlerobot/sons/Wav__Jingle_Win_00.wav",
+  "titre": "Fantasy Sound Effects Library",
+  "auteur": "Little Robot Sound Factory (www.littlerobotsoundfactory.com)",
+  "licence": "CC BY 3.0",
+  "page": "https://opengameart.org/content/fantasy-sound-effects-library"
+ },
+ {
+  "nom": "lose1",
+  "type": "bruit",
+  "source": "zip-littlerobot/sons/Wav__Jingle_Lose_00.wav",
+  "titre": "Fantasy Sound Effects Library",
+  "auteur": "Little Robot Sound Factory (www.littlerobotsoundfactory.com)",
+  "licence": "CC BY 3.0",
+  "page": "https://opengameart.org/content/fantasy-sound-effects-library"
+ },
+ {
+  "nom": "lvl1",
+  "type": "bruit",
+  "source": "zip-littlerobot/sons/Wav__Jingle_Achievement_00.wav",
+  "titre": "Fantasy Sound Effects Library",
+  "auteur": "Little Robot Sound Factory (www.littlerobotsoundfactory.com)",
+  "licence": "CC BY 3.0",
+  "page": "https://opengameart.org/content/fantasy-sound-effects-library"
+ },
+ {
+  "nom": "chest1",
+  "type": "bruit",
+  "source": [
+   {
+    "f": "isoles/open chest_0.wav",
+    "gain": 14
+   },
+   {
+    "f": "zip-rubberduck-rpg/sons/item_coins_04.ogg",
+    "decalage": 0.75,
+    "gain": -8
+   }
+  ],
+  "titre": "open chest SFX + 80 CC0 RPG SFX",
+  "auteur": "Oiboo ; rubberduck",
+  "licence": "CC0",
+  "page": "https://opengameart.org/content/open-chest-sfx ; https://opengameart.org/content/80-cc0-rpg-sfx"
+ },
+ {
+  "nom": "coin1",
+  "type": "bruit",
+  "source": "zip-littlerobot/sons/Wav__Pickup_Gold_00.wav",
+  "titre": "Fantasy Sound Effects Library",
+  "auteur": "Little Robot Sound Factory (www.littlerobotsoundfactory.com)",
+  "licence": "CC BY 3.0",
+  "page": "https://opengameart.org/content/fantasy-sound-effects-library"
+ },
+ {
+  "nom": "coin2",
+  "type": "bruit",
+  "source": "zip-littlerobot/sons/Wav__Pickup_Gold_01.wav",
+  "titre": "Fantasy Sound Effects Library",
+  "auteur": "Little Robot Sound Factory (www.littlerobotsoundfactory.com)",
+  "licence": "CC BY 3.0",
+  "page": "https://opengameart.org/content/fantasy-sound-effects-library"
+ },
+ {
+  "nom": "coin3",
+  "type": "bruit",
+  "source": "zip-littlerobot/sons/Wav__Pickup_Gold_02.wav",
+  "titre": "Fantasy Sound Effects Library",
+  "auteur": "Little Robot Sound Factory (www.littlerobotsoundfactory.com)",
+  "licence": "CC BY 3.0",
+  "page": "https://opengameart.org/content/fantasy-sound-effects-library"
+ },
+ {
+  "nom": "m-menu",
+  "type": "musique",
+  "source": "musique/Ascending the Vale.mp3",
+  "titre": "Ascending the Vale",
+  "auteur": "Kevin MacLeod (incompetech.com)",
+  "licence": "CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/)",
+  "page": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600064"
+ },
+ {
+  "nom": "m-combat",
+  "type": "musique",
+  "source": "musique/Five Armies.mp3",
+  "titre": "Five Armies",
+  "auteur": "Kevin MacLeod (incompetech.com)",
+  "licence": "CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/)",
+  "page": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100875"
+ },
+ {
+  "nom": "m-boss",
+  "type": "musique",
+  "source": "musique/Volatile Reaction.mp3",
+  "titre": "Volatile Reaction",
+  "auteur": "Kevin MacLeod (incompetech.com)",
+  "licence": "CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/)",
+  "page": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400039"
+ }
+]

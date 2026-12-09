@@ -2134,7 +2134,7 @@ const has=(u,k)=>u.eff.some(e=>e.k===k);
 const nDeb=u=>u.eff.filter(e=>!EFF[e.k].buff).length;
 const weakest=l=>l.slice().sort((a,b)=>a.hp/a.max-b.hp/b.max)[0];
 const N=u=>`<b class="c${u.team}">${u.tpl.name}</b>`;
-/* ---------- son : bruitages et musique synthétisés dans le navigateur, sans aucun fichier audio ---------- */
+/* ---------- son : vrais fichiers (dossier snd/, voir « vrais sons » plus bas) ; à défaut, bruitages et musique synthétisés dans le navigateur ---------- */
 const AU={ctx:null,sg:null,mg:null,nb:null,trk:'',step:0,nt:0,last:{},n:0},NOTE=n=>440*Math.pow(2,(n-69)/12),
  SPK='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4zM17 9a4.5 4.5 0 0 1 0 6"/></svg>',
  SPK0='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4zM17 9l5 6M22 9l-5 6"/></svg>';
@@ -2180,20 +2180,24 @@ SFX={
 function sfx(n,o){
  const c=AU.ctx;if(!c||!SV.snd||c.state!=='running')return;const now=c.currentTime;if(now-(AU.last[n]||-9)<(n==='ui'?.04:.07))return;AU.last[n]=now;
  try{if(n==='ult'){const a=smp('ult',now),b=smp('cast.'+o,now+.5);if(a||b)return}else if(smp(n==='cast'?'cast.'+o:n,now))return;
-  (SFX[n]||SFX.hit)(now+.005,AU.sg,1+(Math.random()-.5)*.14,o)}catch(e){}}
+  (SFX[n]||(n==='lvl'?SFX.buff:n==='coin'?SFX.ui:SFX.hit))(now+.005,AU.sg,1+(Math.random()-.5)*.14,o)}catch(e){}}
 /* ---------- vrais sons ---------- fichiers snd/<nom>.mp3 : bruitages (SND) et musiques (MUS). Liste, auteurs et licences : snd/CREDITS.md.
    Un fichier absent ou illisible = le son synthétisé d'avant prend le relais. */
 const SNDD='snd/',SBUF={},MOK={},
- SND={},
- SVOL={},
- MUS={},
- MVOL={};
+ SND={ui:['ui1'],hit:['hit1','hit2','hit3'],crit:['crit1'],miss:['miss1','miss2'],swipe:['swipe1','swipe2','swipe3'],heal:['heal1'],buff:['buff1'],debuff:['debuff1'],
+  death:['death1','death2','death3'],ult:['roar1','roar2'],'cast.feu':['feu1','feu2'],'cast.eau':['eau1','eau2'],'cast.nature':['nature1'],'cast.lumiere':['lumiere1'],'cast.ombre':['ombre1'],
+  win:['win1'],lose:['lose1'],chest:['chest1'],lvl:['lvl1'],coin:['coin1','coin2','coin3']},
+ SVOL={ui:.3,hit:.75,crit:.95,miss:.45,swipe:.5,heal:.55,buff:.5,debuff:.5,death:.65,ult:.85,cast:.7,win:.6,lose:.6,chest:.65,lvl:.55,coin:.4},
+ MUS={menu:'m-menu',battle:'m-combat',boss:'m-boss'},
+ MVOL={menu:.5,battle:.38,boss:.42};
 function sndLoad(){
  const c=AU.ctx;if(AU.ld||!c||!window.fetch)return;AU.ld=1;
  Object.entries(SND).forEach(([k,fs])=>fs.forEach(f=>fetch(SNDD+f+'.mp3').then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>new Promise((ok,ko)=>c.decodeAudioData(b,ok,ko))).then(b=>(SBUF[k]=SBUF[k]||[]).push(b)).catch(()=>{})))}
 function smp(k,t){
- const l=SBUF[k];if(!l||!l.length)return false;const c=AU.ctx,s=c.createBufferSource(),g=c.createGain();s.buffer=l[Math.random()*l.length|0];s.playbackRate.value=1+(Math.random()-.5)*.08;
- g.gain.value=SVOL[k]||SVOL[k.split('.')[0]]||.8;s.connect(g);g.connect(AU.sg);s.start(t);return true}
+ const l=SBUF[k];if(!l||!l.length)return false;const c=AU.ctx,s=c.createBufferSource(),g=c.createGain(),long=k==='lvl'||k==='win'||k==='lose'||k==='chest',p=long&&AU.cur&&AU.cur[k];
+ if(p)try{p.g.gain.setTargetAtTime(0,t,.03);p.s.stop(t+.25)}catch(e){}
+ s.buffer=l[Math.random()*l.length|0];s.playbackRate.value=long?1:1+(Math.random()-.5)*.08;
+ g.gain.value=SVOL[k]||SVOL[k.split('.')[0]]||.8;s.connect(g);g.connect(AU.sg);s.start(t);if(long)(AU.cur=AU.cur||{})[k]={s,g};return true}
 /* musique en fichier : un seul lecteur, branché sur le volume du jeu, qui change de morceau en fondu */
 function musEl(){
  if(AU.el)return AU.el;const el=new Audio();el.loop=true;el.preload='auto';
@@ -2560,6 +2564,7 @@ function vHome0(){
   <li><b>Expédition et épreuves.</b> L’expédition conserve les PV d’un combat à l’autre et rapporte des perles (éclats de dragons). Les épreuves exigent des dragons étoilés et de haut niveau, et débloquent deux légendaires exclusifs.</li>
   <li><b>Campagne.</b> Cinq chapitres d’une même histoire. Les combats se jouent en plusieurs phases : nuées, embuscades, élites, puis un Ancien géant au bout de chaque monde.</li>
   <li><b>Progression.</b> Les victoires donnent de l’or, des gemmes et des coffres. L’or monte les niveaux, les gemmes achètent des coffres à la boutique.</li>
+  <li><b>Crédits.</b> Musiques : « Ascending the Vale », « Five Armies » et « Volatile Reaction » de Kevin MacLeod (incompetech.com), sous licence Creative Commons Attribution 4.0 (creativecommons.org/licenses/by/4.0). Bruitages : Little Robot Sound Factory (www.littlerobotsoundfactory.com, licence CC BY 3.0), Kenney, rubberduck, artisticdude, JaggedStone, qubodup, PWL et Oiboo (domaine public, CC0). Sons coupés et convertis pour le jeu : détail dans snd/CREDITS.md. Illustrations des dragons créées avec Gemini.</li>
  </ul></section>`;
 }
 function teamPick(attr,list,max){
@@ -2944,7 +2949,7 @@ function vHome(){
  if(!V)return vHome0();
  const st=Math.min(NSTAGE,SV.stage+1),own=Object.keys(SV.owned).length,nc=nChests(),
   L=[['camp','Campagne',SV.stage>=NSTAGE?'Terminée · rejoue pour farmer':`${WORLDS[Math.floor((st-1)/6)][1]} · étape ${st}/${NSTAGE}`,'main'],['exp','Expédition',`${Math.min(10,SV.ex.node)}/10 · perles`],['tri','Épreuves légendaires','Astraé, Nihil · médailles'],['dragons','Mes dragons',`${own} sur ${R.filter(c=>!c.npc).length}`],['chests','Coffres',nc?nc+' à ouvrir':'aucun pour l’instant',nc?'hot':''],['shop','Boutique','Coffres, forge, éclats, reliques'],['pvp','Arène en ligne','3 contre 3, chacun son appareil']];
- return `<div class="hub"><header class="hubtop"><h1 class="logo">Arène des Dragons<small class="ver">v14</small></h1><div class="hubres"><span class="gold">${SV.gold} or</span><span class="gem">${SV.gems} gemmes</span><span class="st">${SV.steel} acier</span><span class="pe">${SV.pearl} perles</span><span class="md">${SV.medal} médailles</span></div></header>
+ return `<div class="hub"><header class="hubtop"><h1 class="logo">Arène des Dragons<small class="ver">v15</small></h1><div class="hubres"><span class="gold">${SV.gold} or</span><span class="gem">${SV.gems} gemmes</span><span class="st">${SV.steel} acier</span><span class="pe">${SV.pearl} perles</span><span class="md">${SV.medal} médailles</span></div></header>
  ${S.toast?`<p class="toast hubtoast">${S.toast}</p>`:''}
  <nav class="hubl" aria-label="Menu principal">${L.map((x,i)=>`<button class="hl ${x[3]||''}" data-go="${x[0]}" data-h="${i}"><b>${x[1]}</b><span>${x[2]}</span></button>`).join('')}</nav>
  <footer class="hubbar"><button class="btn ghost hot" data-go="dj">Donjon</button><button class="btn ghost hot" data-go="quests">Quêtes${qready()?`<span class="badge">${qready()}</span>`:''}</button><button class="btn ghost" data-go="duel">Duel local</button><button class="btn ghost fsb" data-x="fs" aria-label="Plein écran" title="Plein écran">${FSI}<span>${fsEl()?'Quitter le plein écran':'Plein écran'}</span></button><button class="btn ghost sndb" data-x="snd">Son : ${['coupé','sans musique','tout'][SV.snd||0]}</button><button class="btn ghost" data-act="gfx">Graphismes : ${['bas','moyens','élevés'][SV.q==null?2:SV.q]}</button><details class="hrules"><summary class="btn ghost">Règles</summary>${(vHome0().match(/<ul class="rules">[\s\S]*?<\/ul>/)||[''])[0]}</details><span class="hubhint">Fais glisser pour tourner · clique un lieu ou son étiquette</span></footer></div>`;
@@ -3009,13 +3014,13 @@ app.addEventListener('click',e=>{
  if(D.dsize){S.names=[$('#n0').value,$('#n1').value];S.dsize=+D.dsize;return render()}
  if(D.pvp){const t=pvpTeam(),i=t.indexOf(D.pvp);if(i>=0)t.splice(i,1);else if(t.length<3)t.push(D.pvp);SV.pvp=t;save();return render()}
  if(D.view){S.view=D.view;S.screen='dragon';G=null;showDragon(D.view,false);render();return scTop()}
- if(D.buy){const it=SHOP.find(x=>x[0]===D.buy);if(SV.gems>=it[1]){SV.gems-=it[1];SV.chests[it[0]]++;save();render()}return}
- if(D.pack){const it=PACKS[+D.pack];if(SV.gems>=it[1]){SV.gems-=it[1];SV.gold+=it[0];save();render()}return}
+ if(D.buy){const it=SHOP.find(x=>x[0]===D.buy);if(SV.gems>=it[1]){SV.gems-=it[1];SV.chests[it[0]]++;sfx('coin');save();render()}return}
+ if(D.pack){const it=PACKS[+D.pack];if(SV.gems>=it[1]){SV.gems-=it[1];SV.gold+=it[0];sfx('coin');save();render()}return}
  if(D.go){S.modal=null;if(D.go!=='home')S.toast=null;return leave(D.go)}
  if(D.env){S.names=[$('#n0').value,$('#n1').value];S.env=D.env;return render()}
  if(D.stage){S.stage=+D.stage;return render()}
  if(D.team){const i=SV.team.indexOf(D.team);if(i>=0)SV.team.splice(i,1);else if(SV.team.filter(id=>SV.owned[id]).length<5)SV.team.push(D.team);save();if(S.screen==='camp')mapParty();return render()}
- if(D.lvl){const o=SV.owned[D.lvl],c=lvlCost(o.l);if(o.l<MAXLVL&&SV.gold>=c){SV.gold-=c;o.l++;save();S.bump=true;lvlFx();render()}return}
+ if(D.lvl){const o=SV.owned[D.lvl],c=lvlCost(o.l);if(o.l<MAXLVL&&SV.gold>=c){SV.gold-=c;o.l++;save();S.bump=true;lvlFx();sfx('lvl');render()}return}
  if(D.chest)return openChest(D.chest);
  if(D.pick){if(e.target.closest('details'))return;return draftPick(D.pick)}
  const act=D.act;
@@ -3162,7 +3167,7 @@ const QS=[['win','Gagner %n combats',[5,20,50,120,300],[10,20,40,80,150]],['stag
  qct=(k,n=1)=>{SV.ct=SV.ct||{};SV.ct[k]=(SV.ct[k]||0)+n},
  qv=k=>k==='stage'?SV.stage:k==='dj'?(SV.dj||0):k==='lvl'?Math.max(0,...Object.values(SV.owned).map(o=>o.l)):((SV.ct||{})[k]||0),
  qready=()=>QS.filter(q=>{const i=(SV.qd||{})[q[0]]||0;return i<q[2].length&&qv(q[0])>=q[2][i]}).length;
-function qClaim(k){const q=QS.find(x=>x[0]===k);if(!q)return;SV.qd=SV.qd||{};const i=SV.qd[k]||0;if(i>=q[2].length||qv(k)<q[2][i])return;SV.pearl+=q[3][i];SV.qd[k]=i+1;S.note=`+${q[3][i]} perles.`;sfx('chest');save();render()}
+function qClaim(k){const q=QS.find(x=>x[0]===k);if(!q)return;SV.qd=SV.qd||{};const i=SV.qd[k]||0;if(i>=q[2].length||qv(k)<q[2][i])return;SV.pearl+=q[3][i];SV.qd[k]=i+1;S.note=`+${q[3][i]} perles.`;sfx('lvl');save();render()}
 function qBuy(id){const o=SV.owned[id];if(!LEG.includes(id)||SV.pearl<LEGP||(o&&o.s>=5))return;SV.pearl-=LEGP;S.note=addSh(id,1)||`+1 éclat de ${byId(id).name}.`;save();render()}
 function vQuests(){
  const d=SV.qd||{},note=S.note;S.note='';
