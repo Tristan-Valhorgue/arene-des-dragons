@@ -1,0 +1,113 @@
+{
+ "_lire": "Décors peints (Gemini, modèle « Analyse plus approfondie, 4 Neon »). Deux images par monde : <monde>-fond.jpeg (panorama d'horizon, format 16:9) et <monde>-sol.jpeg (sol de l'arène vu de dessus, format 1:1). Originaux : qg/img_dragon/decors/. Images pour le jeu : python graphisme/preparer_decors.py (sorties dans img/decors/, la ligne FOND / SOL / LUEUR de decors.js est réécrite toute seule). fond : haut et bas = bande gardée, horizon = ligne d'horizon, en fractions de la hauteur depuis le haut de l'image. sol.lueur : ce qui doit briller (couleur dominante rouge / bleu / vert / violet, seuil 0-255, force). Gemini échoue (« I'm having a hard time… ») sur les descriptions longues et techniques : rester court et concret (la description du volcan ci-dessous est passée du premier coup, les versions longues ont échoué 3 fois). fond.copies : nombre de fois où le panorama est répété en miroir autour de l'arène (pair ; 2 = l'image couvre un demi-tour : c'est le bon réglage, car les collines 3D cachent tout ce qui est bas sur l'horizon ; avec 4 les montagnes peintes passent derrière les collines).",
+ "gabarit_sol": "Top-down view of a floor of {dalles}, arranged in rough concentric rings around a larger central slab. Game texture, camera pointing straight down, no perspective, no horizon, flat even lighting, no cast shadows, no objects. The floor fills the whole image edge to edge. Painted, ultra-detailed, AAA video game art. Square format 1:1. No characters, no text, no logo, no frame, no border.",
+ "mondes": {
+  "volcan": {
+   "fond_desc": "Wide landscape matte painting: a distant volcanic mountain range at dusk, two erupting volcanoes far apart, glowing lava rivers, heavy ash clouds lit orange from below, low flat horizon, empty dark hazy foreground. Painted AAA video game key art. No characters, no text.",
+   "sol_desc": "cracked dark basalt stone slabs with thin glowing orange lava seams between the slabs",
+   "sol": {
+    "lueur": {
+     "couleur": "rouge",
+     "seuil": 70,
+     "force": 1.1
+    },
+    "qualite": 76
+   },
+   "fond": {
+    "haut": 0,
+    "bas": 0.72,
+    "horizon": 0.647,
+    "copies": 2
+   }
+  },
+  "glacier": {
+   "fond_desc": "Wide landscape matte painting: a distant range of jagged ice mountains and blue glaciers under a cold clear sky, pale sun haze, drifting snow, low flat horizon, empty misty white foreground. Painted AAA video game key art. No characters, no text.",
+   "sol_desc": "cracked pale blue ice and frost-covered grey stone slabs with thin glowing turquoise frozen seams between the slabs",
+   "sol": {
+    "qualite": 76,
+    "lueur": {
+     "couleur": "bleu",
+     "seuil": 66,
+     "force": 0.9
+    }
+   },
+   "fond": {
+    "haut": 0,
+    "bas": 0.72,
+    "horizon": 0.655,
+    "copies": 2
+   }
+  },
+  "foret": {
+   "fond_desc": "Wide landscape matte painting: a distant ancient forest of giant trees and misty green hills in golden morning light, god rays, a few overgrown stone ruins far away, low flat horizon, empty hazy green foreground. Painted AAA video game key art. No characters, no text.",
+   "sol_desc": "ancient mossy grey stone slabs with grass, small ferns and tiny flowers growing in the gaps between the slabs",
+   "sol": {
+    "qualite": 76
+   },
+   "fond": {
+    "haut": 0,
+    "bas": 0.72,
+    "horizon": 0.655,
+    "copies": 2
+   }
+  },
+  "cieux": {
+   "fond_desc": "Wide landscape matte painting: a sea of clouds at sunset with distant floating islands and waterfalls falling into the clouds, pink and gold sky, low flat horizon, empty soft cloudy foreground. Painted AAA video game key art. No characters, no text.",
+   "sol_desc": "polished white marble slabs with thin inlaid golden lines between the slabs and a sun motif engraved in the central slab",
+   "sol": {
+    "qualite": 76
+   },
+   "fond": {
+    "haut": 0,
+    "bas": 0.78,
+    "horizon": 0.64,
+    "copies": 2
+   }
+  },
+  "nuit": {
+   "fond_desc": "Wide landscape matte painting: distant ruined gothic towers and broken arches on dark hills at night, a huge starry sky with a pale moon haze, faint violet glow, low flat horizon, empty dark misty foreground. Painted AAA video game key art. No characters, no text.",
+   "sol_desc": "dark slate-blue ancient ruin slabs engraved with faint runes, with thin glowing violet crystal seams between the slabs",
+   "sol": {
+    "qualite": 76,
+    "lueur": {
+     "couleur": "violet",
+     "seuil": 42,
+     "force": 1.3
+    }
+   },
+   "fond": {
+    "haut": 0,
+    "bas": 0.72,
+    "horizon": 0.64,
+    "copies": 2
+   }
+  },
+  "plage": {
+   "fond_desc": "Wide landscape matte painting: a tropical bay seen from the beach, calm turquoise sea, distant rocky islands and a far shipwreck silhouette, bright midday sky with soft clouds, low flat horizon, empty pale sandy foreground. Painted AAA video game key art. No characters, no text.",
+   "sol_desc": "weathered sandstone slabs half covered with pale sand, with small shells and bits of seaweed in the gaps between the slabs",
+   "sol": {
+    "qualite": 76
+   },
+   "fond": {
+    "haut": 0,
+    "bas": 0.7,
+    "horizon": 0.61,
+    "copies": 2
+   }
+  },
+  "hub": {
+   "fond_desc": "Wide landscape matte painting: a distant ancient dragon sanctuary on grassy hills at golden hour, far temple towers and standing stones, warm sunset sky with soft clouds, low flat horizon, empty hazy golden foreground. Painted AAA video game key art. No characters, no text.",
+   "sol_desc": "old warm sandstone temple slabs with moss in the gaps and a dragon-scale pattern engraved in the central slab",
+   "sol": {
+    "qualite": 76
+   },
+   "fond": {
+    "haut": 0,
+    "bas": 0.72,
+    "horizon": 0.645,
+    "copies": 2
+   }
+  }
+ },
+ "gabarit_fond": "Wide landscape matte painting: {paysage}, low flat horizon, empty {brume} foreground. Painted AAA video game key art. No characters, no text."
+}
