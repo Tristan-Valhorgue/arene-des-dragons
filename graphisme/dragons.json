@@ -345,7 +345,7 @@
    "nom": "Céleste",
    "element": "lumiere",
    "rarete": "L",
-   "etat": "a_telecharger",
+   "etat": "fait",
    "desc": "the legendary astral dragon. Four-legged, large elegant body, white and pale lilac scales, soft pink belly, golden accents, a glowing halo ring floating above its head instead of horns, large white feathered wings, smooth back, tail ending in a bright star, blue eyes, its body sprinkled with tiny stars and constellations. Majestic and divine.",
    "fond": "floating sky islands under a violet starry sky",
    "tete": [
@@ -358,7 +358,7 @@
    "nom": "Érèbe",
    "element": "ombre",
    "rarete": "L",
-   "etat": "a_telecharger",
+   "etat": "fait",
    "desc": "the legendary void dragon, an ancient colossus. Four-legged, huge body with a long neck and a long tail, pitch-black scales, deep purple belly, violet glow, long bone-white horns, enormous tattered wings, violet crystal spikes on the back, tail ending in a stinger, burning magenta eyes, purple void energy swirling around it. Majestic and terrifying.",
    "fond": "ruined night city torn by a purple rift in the sky",
    "tete": [
@@ -384,7 +384,7 @@
    "nom": "Nihil",
    "element": "ombre",
    "rarete": "L",
-   "etat": "a_telecharger",
+   "etat": "fait",
    "desc": "a legendary dragon called the Devourer of the Void, the most feared of all. Four-legged, gigantic body with a long neck and a long tail, pure black scales, dark purple belly, crimson red glow in the cracks of its scales, two long curved horns, enormous wings, cone spikes on the back, tail ending in a spade tip, burning crimson red eyes, the world around it dissolving into black void and red sparks. Majestic and terrifying.",
    "fond": "a shattered landscape being swallowed by darkness",
    "tete": [
@@ -397,7 +397,7 @@
    "nom": "Pyrrhos",
    "element": "feu",
    "rarete": "L",
-   "etat": "a_telecharger",
+   "etat": "fait",
    "desc": "A large, ferocious ember-ravager dragon with charred dark-maroon scales cracked with glowing orange embers, a bright molten-orange underbelly, long curved pale-gold horns, huge dark-red bat-like wings, a row of conical spikes along the spine, a long tail ending in a spade-shaped blade, glowing pale-gold eyes, embers swirling around it.",
    "fond": "a burning battlefield of scorched rock under a blood-red sky",
    "tete": [
@@ -423,7 +423,7 @@
    "nom": "Thalassa",
    "element": "eau",
    "rarete": "L",
-   "etat": "a_telecharger",
+   "etat": "fait",
    "desc": "A massive, armored tidal-guardian dragon with deep navy-blue plated scales, a bright cyan underbelly and luminous cyan markings, broad fin-like ears, large deep-blue webbed wings, a tall dorsal fin, a thick tail ending in a broad spade-shaped fluke, pale ice-white eyes, heavy protective stance like a living sea wall.",
    "fond": "a stormy sea cliff with a huge wave rising behind it like a wall",
    "tete": [
@@ -436,7 +436,7 @@
    "nom": "Nérys",
    "element": "eau",
    "rarete": "L",
-   "etat": "a_telecharger",
+   "etat": "fait",
    "desc": "An elegant, slender abyssal dragon with deep indigo scales and periwinkle-blue bioluminescent patterns, a very long graceful neck, flowing veil-like finned wings of dark indigo, a halo-shaped crest of pale blue light above its head, a long ribbon tail ending in a glowing star-shaped lure, pale blue glowing eyes.",
    "fond": "the deep ocean abyss with faint shafts of light, glowing jellyfish and drifting particles",
    "tete": [
