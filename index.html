@@ -1087,7 +1087,7 @@ function fxInit(){
 }
 function draw(c){
  const r=T3.renderer,now=performance.now();
- if(FX.lt&&!window.__cap){const dt=now-FX.lt;if(dt<3000){FX.acc=(FX.acc||0)+Math.min(dt,600);FX.n=(FX.n||0)+1;if(FX.n>=(FX.acc/FX.n>150?12:60)){const avg=FX.acc/FX.n;FX.acc=FX.n=0;if(avg>46&&QL>0&&!SV.qlock){SV.q=QL-1;save();applyQ();S.toast='Graphismes réduits automatiquement pour rester fluide. Réglable depuis le menu.'}}}}FX.lt=now;
+ if(FX.lt&&!window.__cap&&now>9000&&!document.hidden){const dt=now-FX.lt;if(dt<3000){FX.acc=(FX.acc||0)+Math.min(dt,600);FX.n=(FX.n||0)+1;if(FX.n>=(FX.acc/FX.n>150?12:60)){const avg=FX.acc/FX.n;FX.acc=FX.n=0;if(avg>46&&QL>0&&!SV.qlock){SV.q=QL-1;save();applyQ();S.toast='Graphismes réduits automatiquement pour rester fluide. Réglable depuis le menu.'}}}}FX.lt=now;
  if(!FX.on||QL<2){r.setRenderTarget(null);return r.render(T3.scene,c)}
  r.getDrawingBufferSize(FX.v);const w=FX.v.x,h=FX.v.y;
  if(FX.w!==w||FX.h!==h){FX.w=w;FX.h=h;FX.main.setSize(w,h);const a=Math.max(2,w>>2),b=Math.max(2,h>>2);FX.a.setSize(a,b);FX.b.setSize(a,b);FX.c.setSize(Math.max(2,a>>1),Math.max(2,b>>1));FX.d.setSize(Math.max(2,a>>1),Math.max(2,b>>1))}
@@ -1382,7 +1382,7 @@ function buildChar(u){
  return m;
 }
 function makePics(){
- if(!V)return;const q=R.map(c=>c.id),sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(30,1,.1,60);
+ if(!V)return;const q=R.map(c=>c.id).filter(id=>!ART[id]),sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(30,1,.1,60);
  sc.add(new THREE.HemisphereLight(0xffffff,0x777799,1.5));const d=new THREE.DirectionalLight(0xffffff,2.6);d.position.set(3,6,5);sc.add(d);
  try{sc.environment=iblRT(skyMat(THEMES.foret),1).texture}catch(e){}
  const rt=new THREE.WebGLRenderTarget(320,320);rt.texture.encoding=THREE.sRGBEncoding;const buf=new Uint8Array(320*320*4),c1=document.createElement('canvas'),c2=document.createElement('canvas');c1.width=c1.height=320;c2.width=c2.height=160;const x1=c1.getContext('2d'),x2=c2.getContext('2d'),im=x1.createImageData(320,320);
@@ -3022,7 +3022,7 @@ function vHome(){
  if(!V)return vHome0();
  const st=Math.min(NSTAGE,SV.stage+1),own=Object.keys(SV.owned).length,nc=nChests(),
   L=[['camp','Campagne',SV.stage>=NSTAGE?'Terminée · rejoue pour farmer':`${WORLDS[Math.floor((st-1)/6)][1]} · étape ${st}/${NSTAGE}`,'main'],['exp','Expédition',`${Math.min(10,SV.ex.node)}/10 · perles`],['tri','Épreuves légendaires','Astraé, Nihil · médailles'],['dragons','Mes dragons',`${own} sur ${R.filter(c=>!c.npc).length}`],['chests','Coffres',nc?nc+' à ouvrir':'aucun pour l’instant',nc?'hot':''],['shop','Boutique','Coffres, forge, éclats, reliques'],['pvp','Arène en ligne','3 contre 3, chacun son appareil']];
- return `<div class="hub"><header class="hubtop"><h1 class="logo">Arène des Dragons<small class="ver">v17</small></h1><div class="hubres"><span class="gold">${SV.gold} or</span><span class="gem">${SV.gems} gemmes</span><span class="st">${SV.steel} acier</span><span class="pe">${SV.pearl} perles</span><span class="md">${SV.medal} médailles</span></div></header>
+ return `<div class="hub"><header class="hubtop"><h1 class="logo">Arène des Dragons<small class="ver">v18</small></h1><div class="hubres"><span class="gold">${SV.gold} or</span><span class="gem">${SV.gems} gemmes</span><span class="st">${SV.steel} acier</span><span class="pe">${SV.pearl} perles</span><span class="md">${SV.medal} médailles</span></div></header>
  ${S.toast?`<p class="toast hubtoast">${S.toast}</p>`:''}
  <nav class="hubl" aria-label="Menu principal">${L.map((x,i)=>`<button class="hl ${x[3]||''}" data-go="${x[0]}" data-h="${i}"><b>${x[1]}</b><span>${x[2]}</span></button>`).join('')}</nav>
  <footer class="hubbar"><button class="btn ghost hot" data-go="dj">Donjon</button><button class="btn ghost hot" data-go="quests">Quêtes${qready()?`<span class="badge">${qready()}</span>`:''}</button><button class="btn ghost" data-go="duel">Duel local</button><button class="btn ghost" data-go="acct">Compte</button><button class="btn ghost fsb" data-x="fs" aria-label="Plein écran" title="Plein écran">${FSI}<span>${fsEl()?'Quitter le plein écran':'Plein écran'}</span></button><button class="btn ghost sndb" data-x="snd">Son : ${['coupé','sans musique','tout'][SV.snd||0]}</button><button class="btn ghost" data-act="gfx">Graphismes : ${['bas','moyens','élevés'][SV.q==null?2:SV.q]}</button><details class="hrules"><summary class="btn ghost">Règles</summary>${(vHome0().match(/<ul class="rules">[\s\S]*?<\/ul>/)||[''])[0]}</details><span class="hubhint">Fais glisser pour tourner · clique un lieu ou son étiquette</span></footer></div>`;
@@ -3320,10 +3320,11 @@ function vAcct(){
 app.addEventListener('change',e=>{const f=e.target&&e.target.id==='af'&&e.target.files&&e.target.files[0];if(f)f.text().then(t=>{ACC.in=t.trim();const a=$('#am');if(a)ACC.mail=a.value;render()})});
 
 loadLocal();zfit();
+if(SV.q!=null&&!SV.qlock&&!SV.qfix)SV.q=null;SV.qfix=1;
 try{const qc=(new URLSearchParams(location.search).get('c')||'').toUpperCase().replace(/[^A-Z]/g,'').slice(0,4);if(qc.length===4){S.pcode=qc;S.screen='pvp'}}catch(e){}
 init3D();applyQ();
 render();
-makePics();loadArt();
+loadArt();setTimeout(makePics,7000);
 initCloud();
 netInit();
 }
