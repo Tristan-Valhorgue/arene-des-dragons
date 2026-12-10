@@ -1,0 +1,2292 @@
+{
+ "_lire": "Liste exhaustive des attaques ACTIVES des 40 dragons jouables d'Arène des Dragons (3 par dragon : attaque de base, compétence à recharge, ultime) avec, pour chacune, une description courte en anglais (icone, 10 mots maximum) à passer à Gemini pour fabriquer une icône peinte. Les passifs sont listés mais n'ont pas d'icône pour l'instant. PLANCHES : Gemini fabrique une image par demande, donc une planche = une image en grille 3x3 (un dragon par ligne, ses 3 attaques de gauche à droite dans l'ordre des boutons : base, compétence, ultime). 12 planches de 3 dragons + 2 planches 3x2 de 2 dragons (planche-13 et planche-14, car 40 = 12x3 + 2x2) = 14 images au total. Les dragons du même élément sont regroupés ; planche-12 regroupe les trois légendaires restants Ignivar, Thalassa et Nérys (feu et eau). Envoyer le champ description tel quel (modèle « Analyse plus approfondie, 4 Neon », format carré 1:1 pour une grille 3x3 ; pour une 3x2 demander 3:2 si possible). Les cases se lisent dans l'ordre de cases[] (gauche à droite, haut en bas) : [identifiant du dragon, n]. etat : a_creer | a_telecharger | fait. FICHIERS : télécharger l'image sous qg/img_attaque/<id planche>.jpeg (suggestion, comme qg/img_dragon/), puis un script découpe chaque planche en cases égales, retire le cadre et le fond noir, et exporte en webp 128x128 dans img/attaques/<id du dragon>-<n>.webp avec n = 1 (base), 2 (compétence), 3 (ultime), dans l'ordre des boutons (ex. img/attaques/scorie-3.webp = Comète). Les textes d'effet et les noms viennent de index.html (lus le 10/12/2026). Si un nom d'attaque change dans le jeu, la description d'icône reste valable tant que l'effet ne change pas. Le champ interface donne les endroits du code à modifier (boutons de combat, fiche de compétences) et le mécanisme d'images optionnelles à copier.",
+ "interface": {
+  "_note": "Numéros de ligne de index.html au 10/12/2026 (3335 lignes) : ils bougent dès qu'on modifie le fichier, chercher plutôt le nom de la fonction.",
+  "effectifs": "40 dragons jouables (28 de base l.526-694, Astraé l.695 et Nihil l.701 dans le même tableau R, 10 légendaires via LG(...) l.3200-3237). Chacun a exactement 3 attaques actives (boutons) : basic, special (recharge), ult, et 1 passif (jamais un bouton). Donc 120 attaques actives, 40 passifs. Marée-Noire (l.707, npc:1) est une monture de boss non jouable : exclue.",
+  "donnees_competences": "Chaque dragon : objet avec basic / special / ult = {n: nom affiché, d: texte d'effet affiché, t: cible, cd (special seulement : recharge en tours, 3 ou 4), f: fonction d'effet, a: [animation, couleurs]} et passive = {n, d}. Les 10 légendaires LG(id,nom,rôle,élément,classe,[PV,ATQ,DÉF,VIT],look,basic,special,ult,[passif nom, texte],extra) ajoutent ' S’obtient avec les perles des quêtes.' au texte du passif (retiré ici). Astraé et Nihil : le texte du passif finit par 'Ne s’obtient que par les Épreuves légendaires.' (conservé).",
+  "boutons_combat": {
+   "fonction": "actions(u) l.2762-2773 (retourne le <footer class=\"act\"> de l'unité active, reconstruit à chaque render). Les 3 boutons sont fabriqués par le .map(['basic','special','ult']) l.2766-2767.",
+   "structure_html_bouton": "<button class=\"ab {k}[ on][ rdy]\" data-ab=\"{k}\" [disabled]><b>{nom}[<small>{tag}</small>]</b><span>{texte d'effet}</span></button> avec k = basic | special | ult. tag = special : 'recharge N' ou 'prête' ; ult : 'ultime N%' ou 'ULTIME PRÊTE' ; basic : aucun.",
+   "etats": "sélectionné : classe .on (l.110 bordure or + fond or léger) quand G.sel===k (compétence qui attend un allié cible). Ultime pas prête (énergie < 100) ET spécial en recharge : attribut disabled → .ab:disabled{opacity:.4;cursor:not-allowed} (l.111) ; aucune classe dédiée ; la différence ne se voit que par le tag (<small>). Ultime prête : classe .rdy → bordure violette #c77dff, fond dégradé violet/orange et animation pulsante 'rdy' (l.177-179). .ab.ult a toujours une bordure violette claire (l.177). Tous les boutons sont aussi disabled si G.busy ou si l'unité est jouée par l'IA / l'adversaire.",
+   "css_de_base": "l.102-111 (.act, .who, .abs, .ab, .ab b, .ab span, .ab.on, .ab:disabled). Conteneur .abs = grille 3 colonnes égales, gap 10px (l.106).",
+   "taille_bureau": "Environ 300 x 80 px à 1280 px de large (3 colonnes dans la largeur moins 290 px de colonne .who ; plus large sur grand écran, ex. ~480 px à 1920). Hauteur : min-height 44px, padding 8px 12px, border 2px, nom 15px + description 13px sur 2-3 lignes. Estimation par le CSS, pas mesurée dans un navigateur. Une icône carrée de 56 px à gauche du texte tient (le bouton passerait à environ 72 px de haut).",
+   "taille_telephone": "Téléphone tenu droit : html.rot (l.347-352, le body est tourné de 90°, --zw/--zh échangés) ; paysage ou rot : html.short quand ZH<=480 (réglé par zfit() l.3149). En short (l.369-375) : .abs = 3 colonnes (!important), gap 6px, .ab min-height 40px, padding 5px 10px, nom 13px sur UNE ligne (nowrap, ellipsis), la description n'est PAS affichée sauf sur le bouton .on (bulle au-dessus). Largeur d'un bouton ~200 px pour un écran de 844 px. Place pour une icône d'environ 28-32 px à gauche du nom. html.w900 (ZW<=900, l.189) : .abs en 1 colonne et .ab span masqué (sauf .on), sauf si .short (la règle short gagne, donc 3 colonnes sur téléphone). Classes w520/w560/w700/w759/w900 posées par zfit() l.3151. Tablette portrait non courte : 3 boutons empilés, ~40 px de haut sans description (icône 36 px possible).",
+   "portrait_dragon_actif": "Dans le même footer, colonne de gauche : <div class=\"who\">${pic(u.tpl)}<span>nom niveau, élément · passif : texte</span></div> (l.2772). pic() l.2598 = <span class=\"por r{rareté}\"><img src=img/dragons/<id>-pp.webp> (ou ancien visage dessiné)>. Taille .who .por 50 px (36 px en short, l.374). Le texte du passif est donc déjà affiché ici (en bureau ; masqué en w900 : .who small display:none l.125).",
+   "attribut_data_ab": "Clic géré par le délégué d'événements l.3082 (sélecteur [data-ab]) puis l.3120 `const k=D.ab` → use(k,t) l.2481. Aucun identifiant de dragon n'est dans le bouton : pour choisir le fichier d'icône il faut u.tpl.id (disponible dans actions(u)) et k -> n (basic=1, special=2, ult=3)."
+  },
+  "fiche_dragon": {
+   "fonction": "abil(c) l.2607 : <dl><dt>{nom}</dt><dd>{effet}</dd> ... </dl>, 4 entrées : basic, special (<small>recharge N</small>), ult (<small>ultime</small>), passif (<small>passif</small>). Aucun bouton, aucune icône aujourd'hui.",
+   "appelee_par": "dcard(c,o) l.2608 (carte dans 'Mes dragons', draft, boutique ; <details><summary>Compétences</summary> l.2615) ; vDragon() l.2694 (grande fiche d'un dragon, panneau .fiche, abil(c) l.2705) ; vTri() l.2905 (épreuve légendaire : <details class=\"kit\"><summary>Voir les capacités de ...</summary> l.2910). CSS : .dcard dl/dt/dd l.74-75, .fiche dl/dt/dd l.202. Une seule modification dans abil(c) suffit pour les trois endroits (ajouter une <img> avant <dt>, pour dt 1 à 3 seulement ; le passif n'a pas d'icône)."
+  },
+  "autres_affichages_competences": [
+   "Journal de combat G.log : log() l.2328, entrée écrite par use() l.2483 : « <unité> utilise/déchaîne <i>{ab.n}</i> sur <cible> » (texte seul, ennemis inclus). Affiché dans .logbox (1 seule ligne en html.short).",
+   "Bandeau de lancer : banner(text,team,sub) l.1513 (.cast, 1,5 s) appelé l.2497 avec ab.n au lancement de toute attaque (joueur ET ennemi), et l.1707 dans ultIntro(u,ab) l.1706 avec ab.n + nom du dragon en petit pour les ultimes (cinématique + ralenti, body.cine). Texte seul, pas d'image.",
+   "cutin(u) l.810 : bandeau plein écran de l'ULTIME, montre l'illustration du dragon (img/dragons/<id>.webp) ; ne montre ni nom ni icône d'attaque. Appelé par ultIntro. Une icône d'ultime pourrait s'y ajouter (cutin ne reçoit que u, ab est disponible dans ultIntro).",
+   "Infobulle d'état : .fxline l.2771 (effets actifs sur l'unité) : ce sont les effets BRÛLURE, POISON... pas les attaques.",
+   "Passif : dans .who sous le portrait en combat (l.2772) et dans abil(c)."
+  ],
+  "attaques_ennemis": "OUI, les ennemis ont des attaques nommées que le joueur lit : leurs 3 noms viennent des listes nm de l.760-766 (ex. 'Estoc','Charge','Danse macabre' pour le Garde d'os) passées à KIT[kit](nm) l.716 ; elles s'affichent dans le journal de combat et dans le bandeau banner() exactement comme celles des dragons. Leurs boutons ne sont jamais montrés au joueur (actions() ne sert que pour l'unité active du joueur ; une unité IA / adverse a des boutons désactivés, ou le footer est montré avec disabled selon `ai`). Pas d'info d'étape de campagne listant des attaques d'ennemis. Non listées ici (hors périmètre), mais ces noms ne sont pas liés à une icône : le code d'affichage doit tolérer l'absence d'icône (ex. ennemis ou icône manquante) et masquer l'<img>.",
+  "chargement_images_optionnelles": [
+   "l.807-809 : ARTD='img/dragons/' ; ARTS = chaîne 'identifiant:hauteur de la tête en %' séparés par des espaces ; ART = objet vide rempli à l'arrivée de chaque image.",
+   "loadArt() l.809 (appelée l.3329 au démarrage) crée un new Image() par identifiant, src=ARTD+id+'-pp.webp' ; onload => ART[id]=hauteur, puis (150 ms de regroupement) render() si on n'est pas en combat ; onerror n'est pas géré : un fichier absent laisse simplement ART[id] indéfini.",
+   "Les vues testent ART[id] au moment de dessiner : pic() l.2598 utilise l'image si ART[c.id], sinon l'ancien rendu (PIC puis face() dessiné en 3D) ; cutin() l.810 ne fait rien si !ART[id]. Pour les icônes d'attaques, copier ce schéma : table ATK={} + liste de 'id-n' testés par new Image() sur img/attaques/<id>-<n>.webp, et le bouton affiche <img> seulement si ATK[id+'-'+n], sinon rien (bouton actuel inchangé). Pas de render() en combat (le test se fait avant) : précharger au démarrage avec le reste."
+  ]
+ },
+ "dragons": [
+  {
+   "id": "brasero",
+   "nom": "Braséro",
+   "element": "feu",
+   "role": "Dragon de feu",
+   "classe": "Attaquant",
+   "couleurs": "crimson red, sandy gold, orange flames",
+   "attaques": [
+    {
+     "n": 1,
+     "nom": "Crachat de braise",
+     "type": "attaque de base",
+     "effet": "100% de dégâts. 40% de chance d’infliger DÉF− (2 tours).",
+     "icone": "small orange fireball with trailing ember sparks"
+    },
+    {
+     "n": 2,
+     "nom": "Déluge de flammes",
+     "type": "compétence à recharge",
+     "effet": "70% de dégâts à tous les adversaires, puis gagne ATQ+ (2 tours).",
+     "icone": "rain of red flames falling from above, golden glow",
+     "recharge": 3
+    },
+    {
+     "n": 3,
+     "nom": "Enfer",
+     "type": "ultime",
+     "effet": "180% de dégâts à tous les adversaires et BRÛLURE (2 tours).",
+     "icone": "huge crimson inferno wave engulfing the whole frame",
+     "condition": "énergie à 100"
+    }
+   ],
+   "passifs": [
+    {
+     "nom": "Sang ardent",
+     "effet": "+15% de chances de coup critique."
+    }
+   ],
+   "ligne_index_html": 527
+  },
+  {
+   "id": "scorie",
+   "nom": "Scorie",
+   "element": "feu",
+   "role": "Dragonnet de braise",
+   "classe": "Vitesse",
+   "couleurs": "orange-red, yellow-orange, embers",
+   "attaques": [
+    {
+     "n": 1,
+     "nom": "Flammèche",
+     "type": "attaque de base",
+     "effet": "95% de dégâts.",
+     "icone": "tiny orange flame flicker with sparks"
+    },
+    {
+     "n": 2,
+     "nom": "Embrasement",
+     "type": "compétence à recharge",
+     "effet": "110% de dégâts et BRÛLURE (2 tours).",
+     "icone": "burning orange flames wrapping a glowing target",
+     "recharge": 3
+    },
+    {
+     "n": 3,
+     "nom": "Comète",
+     "type": "ultime",
+     "effet": "365% de dégâts et BRÛLURE (3 tours).",
+     "icone": "blazing orange comet with long fiery tail",
+     "condition": "énergie à 100"
+    }
+   ],
+   "passifs": [
+    {
+     "nom": "Braise vive",
+     "effet": "10% de chances d’esquiver une attaque."
+    }
+   ],
+   "ligne_index_html": 587
+  },
+  {
+   "id": "pyroclaste",
+   "nom": "Pyroclaste",
+   "element": "feu",
+   "role": "Dragon de magma",
+   "classe": "Tank",
+   "couleurs": "black basalt, glowing orange lava",
+   "attaques": [
+    {
+     "n": 1,
+     "nom": "Coulée",
+     "type": "attaque de base",
+     "effet": "80% de dégâts. Gagne DÉF+ (1 tour).",
+     "icone": "black basalt rock oozing glowing orange lava"
+    },
+    {
+     "n": 2,
+     "nom": "Éruption",
+     "type": "compétence à recharge",
+     "effet": "60% de dégâts à tous les adversaires et BRÛLURE (2 tours).",
+     "icone": "erupting lava cone shooting flaming rocks",
+     "recharge": 4
+    },
+    {
+     "n": 3,
+     "nom": "Cataclysme",
+     "type": "ultime",
+     "effet": "140% de dégâts à tous et DÉF− (2 tours). Gagne PROVOC (2 tours).",
+     "icone": "enormous lava explosion cracking black rock ground",
+     "condition": "énergie à 100"
+    }
+   ],
+   "passifs": [
+    {
+     "nom": "Croûte brûlante",
+     "effet": "Renvoie 15% des dégâts subis à l’attaquant."
+    }
+   ],
+   "ligne_index_html": 593
+  },
+  {
+   "id": "ignis",
+   "nom": "Ignis",
+   "element": "feu",
+   "role": "Dragon phénix",
+   "classe": "Attaquant",
+   "couleurs": "orange and gold phoenix fire",
+   "attaques": [
+    {
+     "n": 1,
+     "nom": "Plume ardente",
+     "type": "attaque de base",
+     "effet": "100% de dégâts.",
+     "icone": "single glowing orange-gold phoenix feather aflame"
+    },
+    {
+     "n": 2,
+     "nom": "Ailes de feu",
+     "type": "compétence à recharge",
+     "effet": "130% de dégâts, puis gagne ATQ+ (2 tours).",
+     "icone": "pair of burning golden feathered wings spread",
+     "recharge": 3
+    },
+    {
+     "n": 3,
+     "nom": "Supernova",
+     "type": "ultime",
+     "effet": "170% de dégâts à tous les adversaires. Se soigne de 30%.",
+     "icone": "giant phoenix-shaped orange-gold supernova burst",
+     "condition": "énergie à 100"
+    }
+   ],
+   "passifs": [
+    {
+     "nom": "Cendres vivantes",
+     "effet": "Récupère 6% de ses PV au début de chacun de ses tours."
+    }
+   ],
+   "ligne_index_html": 599
+  },
+  {
+   "id": "kaldera",
+   "nom": "Kaldera",
+   "element": "feu",
+   "role": "Dragon du volcan",
+   "classe": "Destructeur",
+   "couleurs": "dark crimson, black, molten orange",
+   "attaques": [
+    {
+     "n": 1,
+     "nom": "Griffe de lave",
+     "type": "attaque de base",
+     "effet": "110% de dégâts.",
+     "icone": "black claw slash with molten orange lava trail"
+    },
+    {
+     "n": 2,
+     "nom": "Pluie de météores",
+     "type": "compétence à recharge",
+     "effet": "85% de dégâts à tous, 30% de chance d’ÉTOURDIR chacun.",
+     "icone": "meteor shower of flaming boulders falling",
+     "recharge": 4
+    },
+    {
+     "n": 3,
+     "nom": "Fin du monde",
+     "type": "ultime",
+     "effet": "210% de dégâts à tous les adversaires et BRÛLURE (2 tours).",
+     "icone": "cracked planet exploding with molten crimson core",
+     "condition": "énergie à 100"
+    }
+   ],
+   "passifs": [
+    {
+     "nom": "Cœur de caldeira",
+     "effet": "+25% de dégâts contre les cibles sous BRÛLURE."
+    }
+   ],
+   "ligne_index_html": 605
+  },
+  {
+   "id": "pyrrhos",
+   "nom": "Pyrrhos",
+   "element": "feu",
+   "role": "Ravageur de braise",
+   "classe": "Attaquant",
+   "couleurs": "charred maroon, orange embers, molten orange",
+   "attaques": [
+    {
+     "n": 1,
+     "nom": "Souffle noir",
+     "type": "attaque de base",
+     "effet": "115% de dégâts et BRÛLURE (2 tours).",
+     "icone": "black smoke breath laced with glowing orange embers"
+    },
+    {
+     "n": 2,
+     "nom": "Terre brûlée",
+     "type": "compétence à recharge",
+     "effet": "130% de dégâts à tous et BRÛLURE (2 tours).",
+     "icone": "scorched cracked earth with burning embers spreading",
+     "recharge": 3
+    },
+    {
+     "n": 3,
+     "nom": "Cataclysme",
+     "type": "ultime",
+     "effet": "330% de dégâts sur une cible et DÉF− (2 tours).",
+     "icone": "colossal meteor impact with orange fire shockwave",
+     "condition": "énergie à 100"
+    }
+   ],
+   "passifs": [
+    {
+     "nom": "Cœur de fournaise",
+     "effet": "Commence le combat avec 15% de jauge de tour."
+    }
+   ],
+   "ligne_index_html": 3200
+  },
+  {
+   "id": "givrelame",
+   "nom": "Givrelame",
+   "element": "eau",
+   "role": "Dragon de glace",
+   "classe": "Contrôle",
+   "couleurs": "icy light blue, frost white",
+   "attaques": [
+    {
+     "n": 1,
+     "nom": "Éclats de givre",
+     "type": "attaque de base",
+     "effet": "90% de dégâts. La cible perd 25% de jauge de tour.",
+     "icone": "cluster of sharp ice shards with frost trail"
+    },
+    {
+     "n": 2,
+     "nom": "Prison de glace",
+     "type": "compétence à recharge",
+     "effet": "120% de dégâts et ÉTOURDI (1 tour).",
+     "icone": "ice crystal cage locking around a snowflake",
+     "recharge": 4
+    },
+    {
+     "n": 3,
+     "nom": "Ère glaciaire",
+     "type": "ultime",
+     "effet": "140% de dégâts à tous, 50% de chance d’ÉTOURDIR chacun.",
+     "icone": "giant blizzard vortex with huge white-blue icicles",
+     "condition": "énergie à 100"
+    }
+   ],
+   "passifs": [
+    {
+     "nom": "Sang-froid",
+     "effet": "Commence le combat avec 30% de jauge de tour."
+    }
+   ],
+   "ligne_index_html": 533
+  },
+  {
+   "id": "maelstrom",
+   "nom": "Maelström",
+   "element": "eau",
+   "role": "Dragon des mers",
+   "classe": "Contrôle de masse",
+   "couleurs": "teal blue-green, seafoam, coral red",
+   "attaques": [
+    {
+     "n": 1,
+     "nom": "Coup de queue",
+     "type": "attaque de base",
+     "effet": "100% de dégâts. 50% de chance d’infliger ATQ− (2 tours).",
+     "icone": "teal tail-whip water splash arc with foam"
+    },
+    {
+     "n": 2,
+     "nom": "Raz-de-marée",
+     "type": "compétence à recharge",
+     "effet": "60% de dégâts à tous les adversaires, qui perdent 30% de jauge.",
+     "icone": "single tall teal wave curling, coral-red foam",
+     "recharge": 4
+    },
+    {
+     "n": 3,
+     "nom": "Déluge",
+     "type": "ultime",
+     "effet": "155% de dégâts à tous, qui perdent 50% de jauge de tour.",
+     "icone": "colossal teal whirlpool with crashing water pillars",
+     "condition": "énergie à 100"
+    }
+   ],
+   "passifs": [
+    {
+     "nom": "Marée montante",
+     "effet": "Quand un allié tombe : gagne ATQ+ (2 tours) et 50% de jauge."
+    }
+   ],
+   "ligne_index_html": 557
+  },
+  {
+   "id": "bruine",
+   "nom": "Bruine",
+   "element": "eau",
+   "role": "Dragonnet de pluie",
+   "classe": "Soigneur",
+   "couleurs": "light sky blue, white",
+   "attaques": [
+    {
+     "n": 1,
+     "nom": "Goutte",
+     "type": "attaque de base",
+     "effet": "80% de dégâts. Soigne de 8% l’allié le plus blessé.",
+     "icone": "single glossy light-blue water droplet with sparkle"
+    },
+    {
+     "n": 2,
+     "nom": "Averse",
+     "type": "compétence à recharge",
+     "effet": "Soigne tous les alliés de 12% et retire un débuff à chacun.",
+     "icone": "light-blue rain shower from a small cloud",
+     "recharge": 3
+    },
+    {
+     "n": 3,
+     "nom": "Mousson",
+     "type": "ultime",
+     "effet": "Soigne tous les alliés de 30%, retire tous leurs débuffs et donne RÉGÉN (2 tours).",
+     "icone": "huge monsoon storm cloud pouring torrential blue rain",
+     "condition": "énergie à 100"
+    }
+   ],
+   "passifs": [
+    {
+     "nom": "Rosée",
+     "effet": "Récupère 4% de ses PV au début de chacun de ses tours."
+    }
+   ],
+   "ligne_index_html": 611
+  },
+  {
+   "id": "abysse",
+   "nom": "Abysse",
+   "element": "eau",
+   "role": "Dragon des profondeurs",
+   "classe": "Prédateur",
+   "couleurs": "navy black, glowing cyan",
+   "attaques": [
+    {
+     "n": 1,
+     "nom": "Morsure abyssale",
+     "type": "attaque de base",
+     "effet": "100% de dégâts. 40% de chance d’infliger DÉF− (2 tours).",
+     "icone": "navy jaws with glowing cyan fangs biting"
+    },
+    {
+     "n": 2,
+     "nom": "Étreinte",
+     "type": "compétence à recharge",
+     "effet": "140% de dégâts. La cible perd 40% de jauge de tour.",
+     "icone": "dark navy tentacle coiling with cyan glow",
+     "recharge": 3
+    },
+    {
+     "n": 3,
+     "nom": "Gouffre",
+     "type": "ultime",
+     "effet": "390% de dégâts et ÉTOURDI (1 tour).",
+     "icone": "gaping black abyss vortex with cyan lights",
+     "condition": "énergie à 100"
+    }
+   ],
+   "passifs": [
+    {
+     "nom": "Sangsue",
+     "effet": "Se soigne de 20% des dégâts infligés."
+    }
+   ],
+   "ligne_index_html": 617
+  },
+  {
+   "id": "corail",
+   "nom": "Corail",
+   "element": "eau",
+   "role": "Dragon du récif",
+   "classe": "Tank",
+   "couleurs": "coral pink, cream",
+   "attaques": [
+    {
+     "n": 1,
+     "nom": "Coup de récif",
+     "type": "attaque de base",
+     "effet": "80% de dégâts. Gagne une Protection de 8% de ses PV max.",
+     "icone": "pink coral chunk striking with small shield glow"
+    },
+    {
+     "n": 2,
+     "nom": "Barrière de corail",
+     "type": "compétence à recharge",
+     "effet": "Tous les alliés gagnent une Protection de 12% de leurs PV max. Gagne PROVOC (1 tour).",
+     "icone": "wall of branching pink coral barrier",
+     "recharge": 4
+    },
+    {
+     "n": 3,
+     "nom": "Récif vivant",
+     "type": "ultime",
+     "effet": "Protection de 25% pour tous les alliés. Gagne PROVOC et DÉF+ (2 tours).",
+     "icone": "living pink coral fortress under glowing shield dome",
+     "condition": "énergie à 100"
+    }
+   ],
+   "passifs": [
+    {
+     "nom": "Carapace calcaire",
+     "effet": "Commence le combat avec une Protection de 15% de ses PV max."
+    }
+   ],
+   "ligne_index_html": 623
+  },
+  {
+   "id": "leviathan",
+   "nom": "Léviathan",
+   "element": "eau",
+   "role": "Dragon des abysses",
+   "classe": "Contrôle de masse",
+   "couleurs": "dark teal, pale aqua",
+   "attaques": [
+    {
+     "n": 1,
+     "nom": "Lame d’eau",
+     "type": "attaque de base",
+     "effet": "105% de dégâts.",
+     "icone": "sharp curved teal water blade slash"
+    },
+    {
+     "n": 2,
+     "nom": "Vortex",
+     "type": "compétence à recharge",
+     "effet": "75% de dégâts à tous les adversaires et ATQ− (2 tours).",
+     "icone": "teal whirlpool spiraling downward",
+     "recharge": 4
+    },
+    {
+     "n": 3,
+     "nom": "Raz du monde",
+     "type": "ultime",
+     "effet": "195% de dégâts à tous, qui perdent 50% de jauge de tour.",
+     "icone": "colossal teal tidal wall towering over drowned horizon",
+     "condition": "énergie à 100"
+    }
+   ],
+   "passifs": [
+    {
+     "nom": "Courant profond",
+     "effet": "Commence le combat avec 20% de jauge de tour."
+    }
+   ],
+   "ligne_index_html": 629
+  },
+  {
+   "id": "rocaille",
+   "nom": "Rocaille",
+   "element": "nature",
+   "role": "Dragon de pierre",
+   "classe": "Tank",
+   "couleurs": "grey-brown stone",
+   "attaques": [
+    {
+     "n": 1,
+     "nom": "Charge de granit",
+     "type": "attaque de base",
+     "effet": "80% de dégâts. Gagne une Protection égale à 10% de ses PV max.",
+     "icone": "grey granite boulder charging with dust cloud"
+    },
+    {
+     "n": 2,
+     "nom": "Carapace de roc",
+     "type": "compétence à recharge",
+     "effet": "Gagne PROVOC et DÉF+ (2 tours).",
+     "icone": "thick mossy rock shell shield",
+     "recharge": 3
+    },
+    {
+     "n": 3,
+     "nom": "Séisme",
+     "type": "ultime",
+     "effet": "125% de dégâts à tous. Gagne une Protection de 30% et PROVOC (2 tours).",
+     "icone": "ground splitting, giant rock spikes erupting",
+     "condition": "énergie à 100"
+    }
+   ],
+   "passifs": [
+    {
+     "nom": "Inébranlable",
+     "effet": "Commence le combat avec PROVOC (1 tour)."
+    }
+   ],
+   "ligne_index_html": 539
+  },
+  {
+   "id": "sylve",
+   "nom": "Sylve",
+   "element": "nature",
+   "role": "Dragon sylvestre",
+   "classe": "Soigneuse",
+   "couleurs": "leaf green, pale yellow-green",
+   "attaques": [
+    {
+     "n": 1,
+     "nom": "Graine vive",
+     "type": "attaque de base",
+     "effet": "80% de dégâts. Soigne de 10% l’allié le plus blessé.",
+     "icone": "glowing green seed sprouting a tiny leaf"
+    },
+    {
+     "n": 2,
+     "nom": "Floraison",
+     "type": "compétence à recharge",
+     "effet": "Soigne tous les alliés de 14% et leur donne RÉGÉN (2 tours).",
+     "icone": "blossoming flowers opening with green healing light",
+     "recharge": 3
+    },
+    {
+     "n": 3,
+     "nom": "Arbre-monde",
+     "type": "ultime",
+     "effet": "Soigne tous les alliés de 35% et leur donne RÉGÉN (3 tours).",
+     "icone": "giant glowing world tree radiating gold-green light",
+     "condition": "énergie à 100"
+    }
+   ],
+   "passifs": [
+    {
+     "nom": "Sève",
+     "effet": "Récupère 4% de ses PV au début de chacun de ses tours."
+    }
+   ],
+   "ligne_index_html": 545
+  },
+  {
+   "id": "ronce",
+   "nom": "Ronce",
+   "element": "nature",
+   "role": "Dragon d’épines",
+   "classe": "Bagarreur",
+   "couleurs": "dark green, red-purple thorns",
+   "attaques": [
+    {
+     "n": 1,
+     "nom": "Griffure",
+     "type": "attaque de base",
+     "effet": "95% de dégâts.",
+     "icone": "dark green claw scratch with thorn marks"
+    },
+    {
+     "n": 2,
+     "nom": "Fouet de ronces",
+     "type": "compétence à recharge",
+     "effet": "120% de dégâts et POISON (2 tours).",
+     "icone": "thorny vine whip lashing, red-purple thorns",
+     "recharge": 3
+    },
+    {
+     "n": 3,
+     "nom": "Jardin d’épines",
+     "type": "ultime",
+     "effet": "140% de dégâts à tous les adversaires et POISON (2 tours).",
+     "icone": "dense thorn garden bursting with huge red-purple spikes",
+     "condition": "énergie à 100"
+    }
+   ],
+   "passifs": [
+    {
+     "nom": "Épines",
+     "effet": "Renvoie 20% des dégâts subis à l’attaquant."
+    }
+   ],
+   "ligne_index_html": 635
+  },
+  {
+   "id": "mycelia",
+   "nom": "Mycélia",
+   "element": "nature",
+   "role": "Dragon champignon",
+   "classe": "Saboteur",
+   "couleurs": "mauve purple, red-pink mushroom caps, cream",
+   "attaques": [
+    {
+     "n": 1,
+     "nom": "Spore",
+     "type": "attaque de base",
+     "effet": "85% de dégâts. 50% de chance d’infliger POISON (2 tours).",
+     "icone": "single red mushroom puffing a glowing spore"
+    },
+    {
+     "n": 2,
+     "nom": "Nuage de spores",
+     "type": "compétence à recharge",
+     "effet": "50% de dégâts à tous les adversaires et POISON (2 tours).",
+     "icone": "billowing mauve spore cloud with tiny mushrooms",
+     "recharge": 4
+    },
+    {
+     "n": 3,
+     "nom": "Floraison toxique",
+     "type": "ultime",
+     "effet": "110% de dégâts à tous, POISON (3 tours) et ATQ− (2 tours).",
+     "icone": "giant toxic mushroom flower blooming purple-green clouds",
+     "condition": "énergie à 100"
+    }
+   ],
+   "passifs": [
+    {
+     "nom": "Mycotoxine",
+     "effet": "+30% de dégâts contre les cibles sous POISON."
+    }
+   ],
+   "ligne_index_html": 641
+  },
+  {
+   "id": "sequoia",
+   "nom": "Séquoia",
+   "element": "nature",
+   "role": "Dragon ancien",
+   "classe": "Gardien",
+   "couleurs": "bark brown, lichen green",
+   "attaques": [
+    {
+     "n": 1,
+     "nom": "Coup de tronc",
+     "type": "attaque de base",
+     "effet": "85% de dégâts. Gagne RÉGÉN (1 tour).",
+     "icone": "heavy bark tree trunk swing with green leaves"
+    },
+    {
+     "n": 2,
+     "nom": "Racines",
+     "type": "compétence à recharge",
+     "effet": "Se soigne de 20%, gagne PROVOC et DÉF+ (2 tours).",
+     "icone": "thick brown roots coiling with soft green glow",
+     "recharge": 3
+    },
+    {
+     "n": 3,
+     "nom": "Forêt éternelle",
+     "type": "ultime",
+     "effet": "Soigne tous les alliés de 20% et leur donne une Protection de 20%. Gagne PROVOC (2 tours).",
+     "icone": "ancient glowing tree sanctuary inside gold-green shield dome",
+     "condition": "énergie à 100"
+    }
+   ],
+   "passifs": [
+    {
+     "nom": "Écorce millénaire",
+     "effet": "Immunisé contre ÉTOURDI."
+    }
+   ],
+   "ligne_index_html": 647
+  },
+  {
+   "id": "gaia",
+   "nom": "Gaïa",
+   "element": "nature",
+   "role": "Dragon-monde",
+   "classe": "Soutien",
+   "couleurs": "emerald green, gold",
+   "attaques": [
+    {
+     "n": 1,
+     "nom": "Souffle de vie",
+     "type": "attaque de base",
+     "effet": "100% de dégâts. Soigne de 6% l’allié le plus blessé.",
+     "icone": "gentle emerald breath swirl with golden sparkles"
+    },
+    {
+     "n": 2,
+     "nom": "Éveil de la forêt",
+     "type": "compétence à recharge",
+     "effet": "Soigne tous les alliés de 18% et leur donne ATQ+ (2 tours).",
+     "icone": "glowing trees sprouting in emerald forest light",
+     "recharge": 4
+    },
+    {
+     "n": 3,
+     "nom": "Colère de Gaïa",
+     "type": "ultime",
+     "effet": "180% de dégâts à tous les adversaires. Soigne ses alliés de 15%.",
+     "icone": "huge gold-green shockwave of roots and leaves erupting",
+     "condition": "énergie à 100"
+    }
+   ],
+   "passifs": [
+    {
+     "nom": "Mère nature",
+     "effet": "Au début de son tour, ses autres alliés récupèrent 3% de leurs PV."
+    }
+   ],
+   "ligne_index_html": 653
+  },
+  {
+   "id": "fulgur",
+   "nom": "Fulgur",
+   "element": "lumière",
+   "role": "Dragon de foudre",
+   "classe": "Vitesse",
+   "couleurs": "golden yellow, electric white-blue",
+   "attaques": [
+    {
+     "n": 1,
+     "nom": "Étincelle",
+     "type": "attaque de base",
+     "effet": "100% de dégâts.",
+     "icone": "small yellow electric spark with crackling arcs"
+    },
+    {
+     "n": 2,
+     "nom": "Éclair fulgurant",
+     "type": "compétence à recharge",
+     "effet": "90% de dégâts. Tous ses autres alliés gagnent 20% de jauge de tour.",
+     "icone": "single forked golden lightning bolt striking diagonally",
+     "recharge": 3
+    },
+    {
+     "n": 3,
+     "nom": "Tempête",
+     "type": "ultime",
+     "effet": "170% de dégâts à tous. Ses alliés gagnent 30% de jauge de tour.",
+     "icone": "storm cloud unleashing many massive golden lightning strikes",
+     "condition": "énergie à 100"
+    }
+   ],
+   "passifs": [
+    {
+     "nom": "Vif-argent",
+     "effet": "15% de chances d’esquiver une attaque."
+    }
+   ],
+   "ligne_index_html": 551
+  },
+  {
+   "id": "orfeo",
+   "nom": "Orféo",
+   "element": "lumière",
+   "role": "Dragon d’or",
+   "classe": "Soutien",
+   "couleurs": "polished metallic gold",
+   "attaques": [
+    {
+     "n": 1,
+     "nom": "Pluie de pièces",
+     "type": "attaque de base",
+     "effet": "90% de dégâts. Un autre allié au hasard gagne ATQ+ (2 tours).",
+     "icone": "shower of gold coins falling with sparkles"
+    },
+    {
+     "n": 2,
+     "nom": "Offrande",
+     "type": "compétence à recharge",
+     "effet": "Un allié gagne ATQ+ (2 tours) et 50% de jauge de tour.",
+     "icone": "open hand offering a glowing golden orb",
+     "recharge": 3
+    },
+    {
+     "n": 3,
+     "nom": "Trésor royal",
+     "type": "ultime",
+     "effet": "Tous les alliés gagnent ATQ+ (3 tours), 40 d’énergie et 30% de jauge de tour.",
+     "icone": "ornate golden crown overflowing with treasure, radiant beams",
+     "condition": "énergie à 100"
+    }
+   ],
+   "passifs": [
+    {
+     "nom": "Aura dorée",
+     "effet": "Ses alliés gagnent +15% de chances de coup critique."
+    }
+   ],
+   "ligne_index_html": 563
+  },
+  {
+   "id": "celeste",
+   "nom": "Céleste",
+   "element": "lumière",
+   "role": "Dragon astral",
+   "classe": "Soutien",
+   "couleurs": "white, pale lilac, gold, soft pink",
+   "attaques": [
+    {
+     "n": 1,
+     "nom": "Rayon purificateur",
+     "type": "attaque de base",
+     "effet": "90% de dégâts. Retire un débuff à l’allié qui en a le plus.",
+     "icone": "white-lilac beam of purifying light with sparkles"
+    },
+    {
+     "n": 2,
+     "nom": "Bénédiction astrale",
+     "type": "compétence à recharge",
+     "effet": "Soigne tous les alliés de 12%, retire leurs débuffs et leur donne DÉF+ (2 tours).",
+     "icone": "golden halo ring with healing starlight cascading",
+     "recharge": 3
+    },
+    {
+     "n": 3,
+     "nom": "Jugement céleste",
+     "type": "ultime",
+     "effet": "Soigne les alliés de 25%, retire leurs débuffs, DÉF+ (3 tours). 85% de dégâts à tous les adversaires.",
+     "icone": "giant astral halo raining white-gold beams from stars",
+     "condition": "énergie à 100"
+    }
+   ],
+   "passifs": [
+    {
+     "nom": "Constellation",
+     "effet": "Au début de son tour, ses autres alliés gagnent 5% de jauge."
+    }
+   ],
+   "ligne_index_html": 581
+  },
+  {
+   "id": "lueur",
+   "nom": "Lueur",
+   "element": "lumière",
+   "role": "Dragonnet luciole",
+   "classe": "Soutien",
+   "couleurs": "pale yellow, cream glow",
+   "attaques": [
+    {
+     "n": 1,
+     "nom": "Étincelle vive",
+     "type": "attaque de base",
+     "effet": "90% de dégâts. Un autre allié au hasard gagne 15 d’énergie.",
+     "icone": "small glowing yellow firefly spark"
+    },
+    {
+     "n": 2,
+     "nom": "Éblouissement",
+     "type": "compétence à recharge",
+     "effet": "100% de dégâts, ATQ− (2 tours) et 30% de chance d’ÉTOURDIR.",
+     "icone": "blinding pale-yellow flash burst",
+     "recharge": 3
+    },
+    {
+     "n": 3,
+     "nom": "Feu d’artifice",
+     "type": "ultime",
+     "effet": "125% de dégâts à tous les adversaires. Ses alliés gagnent 30 d’énergie.",
+     "icone": "big golden fireworks bursting in night sky",
+     "condition": "énergie à 100"
+    }
+   ],
+   "passifs": [
+    {
+     "nom": "Vol stationnaire",
+     "effet": "15% de chances d’esquiver une attaque."
+    }
+   ],
+   "ligne_index_html": 659
+  },
+  {
+   "id": "prisme",
+   "nom": "Prisme",
+   "element": "lumière",
+   "role": "Dragon de cristal",
+   "classe": "Attaquant",
+   "couleurs": "lavender, lilac crystal",
+   "attaques": [
+    {
+     "n": 1,
+     "nom": "Éclat",
+     "type": "attaque de base",
+     "effet": "100% de dégâts.",
+     "icone": "single faceted lilac crystal shard flying"
+    },
+    {
+     "n": 2,
+     "nom": "Rayon prismatique",
+     "type": "compétence à recharge",
+     "effet": "90% de dégâts à la cible et 40% aux autres adversaires.",
+     "icone": "lilac crystal splitting a beam into several rays",
+     "recharge": 3
+    },
+    {
+     "n": 3,
+     "nom": "Spectre total",
+     "type": "ultime",
+     "effet": "195% de dégâts à tous les adversaires.",
+     "icone": "huge crystal prism exploding in radiating spectrum beams",
+     "condition": "énergie à 100"
+    }
+   ],
+   "passifs": [
+    {
+     "nom": "Facettes",
+     "effet": "+20% de chances de coup critique."
+    }
+   ],
+   "ligne_index_html": 665
+  },
+  {
+   "id": "aurore",
+   "nom": "Aurore",
+   "element": "lumière",
+   "role": "Dragon de l’aube",
+   "classe": "Soutien",
+   "couleurs": "rosy pink, gold, cream",
+   "attaques": [
+    {
+     "n": 1,
+     "nom": "Rayon du matin",
+     "type": "attaque de base",
+     "effet": "90% de dégâts. Retire un débuff à l’allié qui en a le plus.",
+     "icone": "pink-gold sunrise ray with cleansing sparkles"
+    },
+    {
+     "n": 2,
+     "nom": "Aube",
+     "type": "compétence à recharge",
+     "effet": "Tous les alliés gagnent 30% de jauge de tour et DÉF+ (2 tours).",
+     "icone": "rosy dawn horizon with golden light rising",
+     "recharge": 3
+    },
+    {
+     "n": 3,
+     "nom": "Zénith",
+     "type": "ultime",
+     "effet": "Retire tous les débuffs des alliés, +50% de jauge, ATQ+ et DÉF+ (2 tours).",
+     "icone": "blazing golden sun at zenith with halo and rays",
+     "condition": "énergie à 100"
+    }
+   ],
+   "passifs": [
+    {
+     "nom": "Premier rayon",
+     "effet": "Commence le combat avec 25% de jauge de tour."
+    }
+   ],
+   "ligne_index_html": 671
+  },
+  {
+   "id": "astrae",
+   "nom": "Astraé",
+   "element": "lumière",
+   "role": "Étoile vive",
+   "classe": "Meneuse",
+   "couleurs": "ivory, gold, cyan star sparks",
+   "attaques": [
+    {
+     "n": 1,
+     "nom": "Trait d’aube",
+     "type": "attaque de base",
+     "effet": "110% de dégâts. Gagne 15% de jauge de tour.",
+     "icone": "slender golden light bolt with cyan star sparkle"
+    },
+    {
+     "n": 2,
+     "nom": "Constellation",
+     "type": "compétence à recharge",
+     "effet": "95% de dégâts à tous les adversaires. Tous tes dragons gagnent ATQ+ (2 tours), les autres 15% de jauge.",
+     "icone": "constellation of golden stars linked by thin lines",
+     "recharge": 3
+    },
+    {
+     "n": 3,
+     "nom": "Supernova",
+     "type": "ultime",
+     "effet": "240% de dégâts à tous, 50% de chance d’ÉTOURDIR. Soigne tes dragons de 20%.",
+     "icone": "exploding supernova star with golden radiance, cyan sparks",
+     "condition": "énergie à 100"
+    }
+   ],
+   "passifs": [
+    {
+     "nom": "Première lueur",
+     "effet": "Commence le combat avec 25% de jauge de tour. Ne s’obtient que par les Épreuves légendaires."
+    }
+   ],
+   "ligne_index_html": 695
+  },
+  {
+   "id": "solarion",
+   "nom": "Solarion",
+   "element": "lumière",
+   "role": "Lame du zénith",
+   "classe": "Paladin",
+   "couleurs": "ivory white, gold, cyan",
+   "attaques": [
+    {
+     "n": 1,
+     "nom": "Taille",
+     "type": "attaque de base",
+     "effet": "100% de dégâts. Gagne une protection de 6%.",
+     "icone": "gold-trimmed white sword slash with small shield glow"
+    },
+    {
+     "n": 2,
+     "nom": "Serment",
+     "type": "compétence à recharge",
+     "effet": "140% de dégâts. PROVOC (2 tours) et se soigne de 15%.",
+     "icone": "raised hand glowing with golden oath sigil",
+     "recharge": 3
+    },
+    {
+     "n": 3,
+     "nom": "Jugement",
+     "type": "ultime",
+     "effet": "220% de dégâts à tous et ATQ− (2 tours).",
+     "icone": "giant white-gold sword of light descending from sky",
+     "condition": "énergie à 100"
+    }
+   ],
+   "passifs": [
+    {
+     "nom": "Inébranlable",
+     "effet": "Ne peut pas être étourdi."
+    }
+   ],
+   "ligne_index_html": 3224
+  },
+  {
+   "id": "aurea",
+   "nom": "Auréa",
+   "element": "lumière",
+   "role": "Messagère de l’aube",
+   "classe": "Éclaireuse",
+   "couleurs": "pale gold, rose pink",
+   "attaques": [
+    {
+     "n": 1,
+     "nom": "Rayon",
+     "type": "attaque de base",
+     "effet": "100% de dégâts. Tes autres dragons gagnent 10% de jauge.",
+     "icone": "thin pale-gold ray of light with rose sparkle"
+    },
+    {
+     "n": 2,
+     "nom": "Vent d’aurore",
+     "type": "compétence à recharge",
+     "effet": "Tes autres dragons gagnent 35% de jauge de tour et ATQ+ (2 tours).",
+     "icone": "pink-gold wind swirl carrying feathers",
+     "recharge": 3
+    },
+    {
+     "n": 3,
+     "nom": "Premier jour",
+     "type": "ultime",
+     "effet": "200% de dégâts à tous. Auréa rejoue aussitôt.",
+     "icone": "bright sunrise bursting over horizon, rose-gold rays",
+     "condition": "énergie à 100"
+    }
+   ],
+   "passifs": [
+    {
+     "nom": "Toujours la première",
+     "effet": "Commence le combat avec 30% de jauge de tour."
+    }
+   ],
+   "ligne_index_html": 3228
+  },
+  {
+   "id": "miasme",
+   "nom": "Miasme",
+   "element": "ombre",
+   "role": "Wyverne venimeuse",
+   "classe": "Saboteur",
+   "couleurs": "dark purple, toxic green",
+   "attaques": [
+    {
+     "n": 1,
+     "nom": "Morsure venimeuse",
+     "type": "attaque de base",
+     "effet": "100% de dégâts. 50% de chance d’infliger POISON (2 tours).",
+     "icone": "purple fanged bite marks dripping toxic green venom"
+    },
+    {
+     "n": 2,
+     "nom": "Souffle corrosif",
+     "type": "compétence à recharge",
+     "effet": "Retire tous les buffs et la Protection de la cible, 110% de dégâts et POISON (2 tours).",
+     "icone": "corrosive green acid cloud melting a shield",
+     "recharge": 3
+    },
+    {
+     "n": 3,
+     "nom": "Pandémie",
+     "type": "ultime",
+     "effet": "Retire les buffs de tous les adversaires, 125% de dégâts et POISON (3 tours).",
+     "icone": "huge swirling toxic green plague cloud, skull shape",
+     "condition": "énergie à 100"
+    }
+   ],
+   "passifs": [
+    {
+     "nom": "Toxine",
+     "effet": "+30% de dégâts contre les cibles sous POISON."
+    }
+   ],
+   "ligne_index_html": 569
+  },
+  {
+   "id": "ossuaire",
+   "nom": "Ossuaire",
+   "element": "ombre",
+   "role": "Dragon d’os",
+   "classe": "Exécuteur",
+   "couleurs": "ivory bone, pale green mist",
+   "attaques": [
+    {
+     "n": 1,
+     "nom": "Griffe funeste",
+     "type": "attaque de base",
+     "effet": "100% de dégâts, +50% si la cible a moins de 50% de PV.",
+     "icone": "ivory bone claw slash with pale green trail"
+    },
+    {
+     "n": 2,
+     "nom": "Sentence",
+     "type": "compétence à recharge",
+     "effet": "190% de dégâts. Si la cible tombe, rejoue immédiatement.",
+     "icone": "ivory skull above cracked seal in green mist",
+     "recharge": 4
+    },
+    {
+     "n": 3,
+     "nom": "Faucheuse",
+     "type": "ultime",
+     "effet": "420% de dégâts. Si la cible tombe, rejoue immédiatement.",
+     "icone": "giant ivory bone scythe swinging in wide arc",
+     "condition": "énergie à 100"
+    }
+   ],
+   "passifs": [
+    {
+     "nom": "Sans peur",
+     "effet": "Immunisé contre ÉTOURDI."
+    }
+   ],
+   "ligne_index_html": 575
+  },
+  {
+   "id": "suie",
+   "nom": "Suie",
+   "element": "ombre",
+   "role": "Dragonnet d’ombre",
+   "classe": "Assassin",
+   "couleurs": "charcoal black, dark grey",
+   "attaques": [
+    {
+     "n": 1,
+     "nom": "Coup bas",
+     "type": "attaque de base",
+     "effet": "95% de dégâts.",
+     "icone": "charcoal dagger stab with grey soot puff"
+    },
+    {
+     "n": 2,
+     "nom": "Embuscade",
+     "type": "compétence à recharge",
+     "effet": "130% de dégâts, +50% si la cible a tous ses PV.",
+     "icone": "glowing eyes and claws in black shadows",
+     "recharge": 3
+    },
+    {
+     "n": 3,
+     "nom": "Assassinat",
+     "type": "ultime",
+     "effet": "Retire la Protection de la cible, puis 420% de dégâts.",
+     "icone": "black blade shattering glowing shield, soot burst",
+     "condition": "énergie à 100"
+    }
+   ],
+   "passifs": [
+    {
+     "nom": "Furtif",
+     "effet": "15% de chances d’esquiver une attaque."
+    }
+   ],
+   "ligne_index_html": 677
+  },
+  {
+   "id": "nocturne",
+   "nom": "Nocturne",
+   "element": "ombre",
+   "role": "Dragon de la nuit",
+   "classe": "Contrôle",
+   "couleurs": "dark indigo, violet glow",
+   "attaques": [
+    {
+     "n": 1,
+     "nom": "Voile d’ombre",
+     "type": "attaque de base",
+     "effet": "100% de dégâts. 40% de chance d’infliger ATQ− (2 tours).",
+     "icone": "indigo shadow veil with violet wisps"
+    },
+    {
+     "n": 2,
+     "nom": "Terreur",
+     "type": "compétence à recharge",
+     "effet": "70% de dégâts, ÉTOURDI (1 tour) et DÉF− (2 tours).",
+     "icone": "violet glowing eyes and fear mask in darkness",
+     "recharge": 4
+    },
+    {
+     "n": 3,
+     "nom": "Éclipse",
+     "type": "ultime",
+     "effet": "125% de dégâts à tous, ATQ− et DÉF− (2 tours).",
+     "icone": "black moon eclipse with blazing violet corona",
+     "condition": "énergie à 100"
+    }
+   ],
+   "passifs": [
+    {
+     "nom": "Noctambule",
+     "effet": "Commence le combat avec 20% de jauge de tour."
+    }
+   ],
+   "ligne_index_html": 683
+  },
+  {
+   "id": "erebe",
+   "nom": "Érèbe",
+   "element": "ombre",
+   "role": "Dragon du néant",
+   "classe": "Faucheur",
+   "couleurs": "pitch black, deep purple, violet",
+   "attaques": [
+    {
+     "n": 1,
+     "nom": "Griffe du vide",
+     "type": "attaque de base",
+     "effet": "105% de dégâts.",
+     "icone": "black void claw tearing a violet rift"
+    },
+    {
+     "n": 2,
+     "nom": "Faille",
+     "type": "compétence à recharge",
+     "effet": "Retire les buffs de la cible, 150% de dégâts, −30 d’énergie.",
+     "icone": "violet crack fracturing reality, black shards",
+     "recharge": 3
+    },
+    {
+     "n": 3,
+     "nom": "Néant",
+     "type": "ultime",
+     "effet": "420% de dégâts. L’énergie de la cible tombe à 0.",
+     "icone": "swirling black hole devouring light, violet rim",
+     "condition": "énergie à 100"
+    }
+   ],
+   "passifs": [
+    {
+     "nom": "Dévoreur",
+     "effet": "Se soigne de 25% des dégâts infligés."
+    }
+   ],
+   "ligne_index_html": 689
+  },
+  {
+   "id": "nihil",
+   "nom": "Nihil",
+   "element": "ombre",
+   "role": "Dévoreur du Néant",
+   "classe": "Fléau",
+   "couleurs": "pure black, crimson red glow",
+   "attaques": [
+    {
+     "n": 1,
+     "nom": "Morsure du Néant",
+     "type": "attaque de base",
+     "effet": "115% de dégâts et POISON (2 tours).",
+     "icone": "black fanged bite with crimson venom drops"
+    },
+    {
+     "n": 2,
+     "nom": "Silence",
+     "type": "compétence à recharge",
+     "effet": "Retire les buffs de la cible, 170% de dégâts, ÉTOURDI (1 tour).",
+     "icone": "black chained sphere sealed with glowing crimson runes",
+     "recharge": 3
+    },
+    {
+     "n": 3,
+     "nom": "Fin de toute chose",
+     "type": "ultime",
+     "effet": "280% de dégâts à tous et DÉF− (2 tours). Nihil se soigne de 30%.",
+     "icone": "colossal black void devouring a world, crimson cracks",
+     "condition": "énergie à 100"
+    }
+   ],
+   "passifs": [
+    {
+     "nom": "Insatiable",
+     "effet": "Se soigne de 30% des dégâts infligés, ne peut pas être étourdi, commence avec 20% de jauge. Ne s’obtient que par les Épreuves légendaires."
+    }
+   ],
+   "ligne_index_html": 701
+  },
+  {
+   "id": "ignivar",
+   "nom": "Ignivar",
+   "element": "feu",
+   "role": "Porte-flamme",
+   "classe": "Meneur",
+   "couleurs": "copper orange, gold, flame yellow",
+   "attaques": [
+    {
+     "n": 1,
+     "nom": "Étincelle",
+     "type": "attaque de base",
+     "effet": "105% de dégâts. Gagne 10% de jauge de tour.",
+     "icone": "copper flame spark with golden glint"
+    },
+    {
+     "n": 2,
+     "nom": "Cri de forge",
+     "type": "compétence à recharge",
+     "effet": "ATQ+ pour tous tes dragons (2 tours), les autres gagnent 20% de jauge.",
+     "icone": "golden forge war horn spewing orange flames",
+     "recharge": 3
+    },
+    {
+     "n": 3,
+     "nom": "Brasier commun",
+     "type": "ultime",
+     "effet": "200% de dégâts à tous. Soigne tes dragons de 12%.",
+     "icone": "huge golden-orange bonfire with ring of flames",
+     "condition": "énergie à 100"
+    }
+   ],
+   "passifs": [
+    {
+     "nom": "Flamme partagée",
+     "effet": "Commence le combat avec 20% de jauge de tour."
+    }
+   ],
+   "ligne_index_html": 3204
+  },
+  {
+   "id": "thalassa",
+   "nom": "Thalassa",
+   "element": "eau",
+   "role": "Rempart des marées",
+   "classe": "Gardienne",
+   "couleurs": "deep navy blue, bright cyan",
+   "attaques": [
+    {
+     "n": 1,
+     "nom": "Coup de nageoire",
+     "type": "attaque de base",
+     "effet": "90% de dégâts. Gagne une protection de 8%.",
+     "icone": "navy fin slap splash with cyan highlights"
+    },
+    {
+     "n": 2,
+     "nom": "Mur d’écume",
+     "type": "compétence à recharge",
+     "effet": "PROVOC et DÉF+ (2 tours). Tous tes dragons gagnent une protection de 12%.",
+     "icone": "wall of cyan sea foam forming a shield",
+     "recharge": 3
+    },
+    {
+     "n": 3,
+     "nom": "Raz-de-marée",
+     "type": "ultime",
+     "effet": "180% de dégâts à tous, 40% de chance d’ÉTOURDIR.",
+     "icone": "huge navy-cyan tidal wave crashing, luminous foam",
+     "condition": "énergie à 100"
+    }
+   ],
+   "passifs": [
+    {
+     "nom": "Corps de récif",
+     "effet": "Ne peut pas être étourdie."
+    }
+   ],
+   "ligne_index_html": 3208
+  },
+  {
+   "id": "nerys",
+   "nom": "Nérys",
+   "element": "eau",
+   "role": "Dame des abysses",
+   "classe": "Contrôle",
+   "couleurs": "deep indigo, periwinkle blue",
+   "attaques": [
+    {
+     "n": 1,
+     "nom": "Courant froid",
+     "type": "attaque de base",
+     "effet": "100% de dégâts, −20% de jauge de tour.",
+     "icone": "cold periwinkle water current ribbon swirl"
+    },
+    {
+     "n": 2,
+     "nom": "Gel du temps",
+     "type": "compétence à recharge",
+     "effet": "130% de dégâts et ÉTOURDI (1 tour).",
+     "icone": "indigo hourglass frozen in glowing periwinkle frost",
+     "recharge": 3
+    },
+    {
+     "n": 3,
+     "nom": "Abysse",
+     "type": "ultime",
+     "effet": "210% de dégâts à tous, −30% de jauge de tour chacun.",
+     "icone": "giant indigo abyssal storm whirlpool, bioluminescent light",
+     "condition": "énergie à 100"
+    }
+   ],
+   "passifs": [
+    {
+     "nom": "Eau dormante",
+     "effet": "Commence le combat avec 20% de jauge de tour."
+    }
+   ],
+   "ligne_index_html": 3212
+  },
+  {
+   "id": "yggra",
+   "nom": "Yggra",
+   "element": "nature",
+   "role": "Mère des racines",
+   "classe": "Soigneuse",
+   "couleurs": "forest green, moss, lime, pink blossoms",
+   "attaques": [
+    {
+     "n": 1,
+     "nom": "Épine douce",
+     "type": "attaque de base",
+     "effet": "95% de dégâts. Soigne ton dragon le plus blessé de 8%.",
+     "icone": "soft thorn with pink blossom and green glow"
+    },
+    {
+     "n": 2,
+     "nom": "Sève vive",
+     "type": "compétence à recharge",
+     "effet": "Soigne tous tes dragons de 20% et leur donne RÉGÉN (2 tours).",
+     "icone": "green leafy vine wrapping a glowing sap drop",
+     "recharge": 3
+    },
+    {
+     "n": 3,
+     "nom": "Printemps éternel",
+     "type": "ultime",
+     "effet": "Soigne tous tes dragons de 35% et DÉF+ (2 tours).",
+     "icone": "great spring tree in bloom, pink petals, golden light",
+     "condition": "énergie à 100"
+    }
+   ],
+   "passifs": [
+    {
+     "nom": "Racines profondes",
+     "effet": "Ne peut pas être étourdie."
+    }
+   ],
+   "ligne_index_html": 3216
+  },
+  {
+   "id": "sylvaris",
+   "nom": "Sylvaris",
+   "element": "nature",
+   "role": "Venin de la canopée",
+   "classe": "Empoisonneur",
+   "couleurs": "jungle green, acid green, purple",
+   "attaques": [
+    {
+     "n": 1,
+     "nom": "Morsure verte",
+     "type": "attaque de base",
+     "effet": "105% de dégâts et POISON (2 tours).",
+     "icone": "acid-green fanged bite with venom drops"
+    },
+    {
+     "n": 2,
+     "nom": "Spores",
+     "type": "compétence à recharge",
+     "effet": "120% de dégâts à tous et POISON (2 tours).",
+     "icone": "acid-green spore cloud with purple wisps",
+     "recharge": 3
+    },
+    {
+     "n": 3,
+     "nom": "Curée",
+     "type": "ultime",
+     "effet": "260% de dégâts, +60% par malus sur la cible.",
+     "icone": "huge acid-green fang piercing, purple venom burst",
+     "condition": "énergie à 100"
+    }
+   ],
+   "passifs": [
+    {
+     "nom": "Patience",
+     "effet": "Commence le combat avec 15% de jauge de tour."
+    }
+   ],
+   "ligne_index_html": 3220
+  },
+  {
+   "id": "noxar",
+   "nom": "Noxar",
+   "element": "ombre",
+   "role": "Croc de minuit",
+   "classe": "Assassin",
+   "couleurs": "near-black, dark violet, crimson",
+   "attaques": [
+    {
+     "n": 1,
+     "nom": "Entaille",
+     "type": "attaque de base",
+     "effet": "115% de dégâts.",
+     "icone": "black claw slash with crimson trail"
+    },
+    {
+     "n": 2,
+     "nom": "Gorge ouverte",
+     "type": "compétence à recharge",
+     "effet": "190% de dégâts et DÉF− (2 tours).",
+     "icone": "deep crimson gash with black fang marks",
+     "recharge": 3
+    },
+    {
+     "n": 3,
+     "nom": "Dernière nuit",
+     "type": "ultime",
+     "effet": "480% de dégâts sur une cible.",
+     "icone": "huge black fang piercing red moon, crimson explosion",
+     "condition": "énergie à 100"
+    }
+   ],
+   "passifs": [
+    {
+     "nom": "Soif",
+     "effet": "Se soigne de 25% des dégâts infligés."
+    }
+   ],
+   "ligne_index_html": 3232
+  },
+  {
+   "id": "umbrielle",
+   "nom": "Umbrielle",
+   "element": "ombre",
+   "role": "Tisseuse de maléfices",
+   "classe": "Maléfice",
+   "couleurs": "dark plum purple, bright violet, mint green",
+   "attaques": [
+    {
+     "n": 1,
+     "nom": "Mauvais sort",
+     "type": "attaque de base",
+     "effet": "100% de dégâts et ATQ− (2 tours).",
+     "icone": "violet curse sigil with dark plum smoke"
+    },
+    {
+     "n": 2,
+     "nom": "Dénouement",
+     "type": "compétence à recharge",
+     "effet": "Retire les buffs de la cible, 150% de dégâts et POISON (2 tours).",
+     "icone": "unraveling violet thread knot, green poison drop",
+     "recharge": 3
+    },
+    {
+     "n": 3,
+     "nom": "Toile noire",
+     "type": "ultime",
+     "effet": "230% de dégâts à tous, DÉF− et ATQ− (2 tours).",
+     "icone": "giant glowing violet-green spider web of threads",
+     "condition": "énergie à 100"
+    }
+   ],
+   "passifs": [
+    {
+     "nom": "Fil invisible",
+     "effet": "Commence le combat avec 15% de jauge de tour."
+    }
+   ],
+   "ligne_index_html": 3236
+  }
+ ],
+ "planches": [
+  {
+   "id": "planche-01",
+   "grille": "3x3",
+   "elements": [
+    "feu"
+   ],
+   "cases": [
+    [
+     "brasero",
+     1
+    ],
+    [
+     "brasero",
+     2
+    ],
+    [
+     "brasero",
+     3
+    ],
+    [
+     "scorie",
+     1
+    ],
+    [
+     "scorie",
+     2
+    ],
+    [
+     "scorie",
+     3
+    ],
+    [
+     "pyroclaste",
+     1
+    ],
+    [
+     "pyroclaste",
+     2
+    ],
+    [
+     "pyroclaste",
+     3
+    ]
+   ],
+   "description": "A 3x3 grid of square fantasy game skill icons, evenly spaced, each in a thin dark frame, on a plain black background, painted AAA game art, no text. Row 1: small orange fireball with trailing ember sparks; rain of red flames falling from above, golden glow; huge crimson inferno wave engulfing the whole frame. Row 2: tiny orange flame flicker with sparks; burning orange flames wrapping a glowing target; blazing orange comet with long fiery tail. Row 3: black basalt rock oozing glowing orange lava; erupting lava cone shooting flaming rocks; enormous lava explosion cracking black rock ground.",
+   "etat": "a_creer"
+  },
+  {
+   "id": "planche-02",
+   "grille": "3x3",
+   "elements": [
+    "feu"
+   ],
+   "cases": [
+    [
+     "ignis",
+     1
+    ],
+    [
+     "ignis",
+     2
+    ],
+    [
+     "ignis",
+     3
+    ],
+    [
+     "kaldera",
+     1
+    ],
+    [
+     "kaldera",
+     2
+    ],
+    [
+     "kaldera",
+     3
+    ],
+    [
+     "pyrrhos",
+     1
+    ],
+    [
+     "pyrrhos",
+     2
+    ],
+    [
+     "pyrrhos",
+     3
+    ]
+   ],
+   "description": "A 3x3 grid of square fantasy game skill icons, evenly spaced, each in a thin dark frame, on a plain black background, painted AAA game art, no text. Row 1: single glowing orange-gold phoenix feather aflame; pair of burning golden feathered wings spread; giant phoenix-shaped orange-gold supernova burst. Row 2: black claw slash with molten orange lava trail; meteor shower of flaming boulders falling; cracked planet exploding with molten crimson core. Row 3: black smoke breath laced with glowing orange embers; scorched cracked earth with burning embers spreading; colossal meteor impact with orange fire shockwave.",
+   "etat": "a_creer"
+  },
+  {
+   "id": "planche-03",
+   "grille": "3x3",
+   "elements": [
+    "eau"
+   ],
+   "cases": [
+    [
+     "givrelame",
+     1
+    ],
+    [
+     "givrelame",
+     2
+    ],
+    [
+     "givrelame",
+     3
+    ],
+    [
+     "maelstrom",
+     1
+    ],
+    [
+     "maelstrom",
+     2
+    ],
+    [
+     "maelstrom",
+     3
+    ],
+    [
+     "bruine",
+     1
+    ],
+    [
+     "bruine",
+     2
+    ],
+    [
+     "bruine",
+     3
+    ]
+   ],
+   "description": "A 3x3 grid of square fantasy game skill icons, evenly spaced, each in a thin dark frame, on a plain black background, painted AAA game art, no text. Row 1: cluster of sharp ice shards with frost trail; ice crystal cage locking around a snowflake; giant blizzard vortex with huge white-blue icicles. Row 2: teal tail-whip water splash arc with foam; single tall teal wave curling, coral-red foam; colossal teal whirlpool with crashing water pillars. Row 3: single glossy light-blue water droplet with sparkle; light-blue rain shower from a small cloud; huge monsoon storm cloud pouring torrential blue rain.",
+   "etat": "a_creer"
+  },
+  {
+   "id": "planche-04",
+   "grille": "3x3",
+   "elements": [
+    "eau"
+   ],
+   "cases": [
+    [
+     "abysse",
+     1
+    ],
+    [
+     "abysse",
+     2
+    ],
+    [
+     "abysse",
+     3
+    ],
+    [
+     "corail",
+     1
+    ],
+    [
+     "corail",
+     2
+    ],
+    [
+     "corail",
+     3
+    ],
+    [
+     "leviathan",
+     1
+    ],
+    [
+     "leviathan",
+     2
+    ],
+    [
+     "leviathan",
+     3
+    ]
+   ],
+   "description": "A 3x3 grid of square fantasy game skill icons, evenly spaced, each in a thin dark frame, on a plain black background, painted AAA game art, no text. Row 1: navy jaws with glowing cyan fangs biting; dark navy tentacle coiling with cyan glow; gaping black abyss vortex with cyan lights. Row 2: pink coral chunk striking with small shield glow; wall of branching pink coral barrier; living pink coral fortress under glowing shield dome. Row 3: sharp curved teal water blade slash; teal whirlpool spiraling downward; colossal teal tidal wall towering over drowned horizon.",
+   "etat": "a_creer"
+  },
+  {
+   "id": "planche-05",
+   "grille": "3x3",
+   "elements": [
+    "nature"
+   ],
+   "cases": [
+    [
+     "rocaille",
+     1
+    ],
+    [
+     "rocaille",
+     2
+    ],
+    [
+     "rocaille",
+     3
+    ],
+    [
+     "sylve",
+     1
+    ],
+    [
+     "sylve",
+     2
+    ],
+    [
+     "sylve",
+     3
+    ],
+    [
+     "ronce",
+     1
+    ],
+    [
+     "ronce",
+     2
+    ],
+    [
+     "ronce",
+     3
+    ]
+   ],
+   "description": "A 3x3 grid of square fantasy game skill icons, evenly spaced, each in a thin dark frame, on a plain black background, painted AAA game art, no text. Row 1: grey granite boulder charging with dust cloud; thick mossy rock shell shield; ground splitting, giant rock spikes erupting. Row 2: glowing green seed sprouting a tiny leaf; blossoming flowers opening with green healing light; giant glowing world tree radiating gold-green light. Row 3: dark green claw scratch with thorn marks; thorny vine whip lashing, red-purple thorns; dense thorn garden bursting with huge red-purple spikes.",
+   "etat": "a_creer"
+  },
+  {
+   "id": "planche-06",
+   "grille": "3x3",
+   "elements": [
+    "nature"
+   ],
+   "cases": [
+    [
+     "mycelia",
+     1
+    ],
+    [
+     "mycelia",
+     2
+    ],
+    [
+     "mycelia",
+     3
+    ],
+    [
+     "sequoia",
+     1
+    ],
+    [
+     "sequoia",
+     2
+    ],
+    [
+     "sequoia",
+     3
+    ],
+    [
+     "gaia",
+     1
+    ],
+    [
+     "gaia",
+     2
+    ],
+    [
+     "gaia",
+     3
+    ]
+   ],
+   "description": "A 3x3 grid of square fantasy game skill icons, evenly spaced, each in a thin dark frame, on a plain black background, painted AAA game art, no text. Row 1: single red mushroom puffing a glowing spore; billowing mauve spore cloud with tiny mushrooms; giant toxic mushroom flower blooming purple-green clouds. Row 2: heavy bark tree trunk swing with green leaves; thick brown roots coiling with soft green glow; ancient glowing tree sanctuary inside gold-green shield dome. Row 3: gentle emerald breath swirl with golden sparkles; glowing trees sprouting in emerald forest light; huge gold-green shockwave of roots and leaves erupting.",
+   "etat": "a_creer"
+  },
+  {
+   "id": "planche-07",
+   "grille": "3x3",
+   "elements": [
+    "lumière"
+   ],
+   "cases": [
+    [
+     "fulgur",
+     1
+    ],
+    [
+     "fulgur",
+     2
+    ],
+    [
+     "fulgur",
+     3
+    ],
+    [
+     "orfeo",
+     1
+    ],
+    [
+     "orfeo",
+     2
+    ],
+    [
+     "orfeo",
+     3
+    ],
+    [
+     "celeste",
+     1
+    ],
+    [
+     "celeste",
+     2
+    ],
+    [
+     "celeste",
+     3
+    ]
+   ],
+   "description": "A 3x3 grid of square fantasy game skill icons, evenly spaced, each in a thin dark frame, on a plain black background, painted AAA game art, no text. Row 1: small yellow electric spark with crackling arcs; single forked golden lightning bolt striking diagonally; storm cloud unleashing many massive golden lightning strikes. Row 2: shower of gold coins falling with sparkles; open hand offering a glowing golden orb; ornate golden crown overflowing with treasure, radiant beams. Row 3: white-lilac beam of purifying light with sparkles; golden halo ring with healing starlight cascading; giant astral halo raining white-gold beams from stars.",
+   "etat": "a_creer"
+  },
+  {
+   "id": "planche-08",
+   "grille": "3x3",
+   "elements": [
+    "lumière"
+   ],
+   "cases": [
+    [
+     "lueur",
+     1
+    ],
+    [
+     "lueur",
+     2
+    ],
+    [
+     "lueur",
+     3
+    ],
+    [
+     "prisme",
+     1
+    ],
+    [
+     "prisme",
+     2
+    ],
+    [
+     "prisme",
+     3
+    ],
+    [
+     "aurore",
+     1
+    ],
+    [
+     "aurore",
+     2
+    ],
+    [
+     "aurore",
+     3
+    ]
+   ],
+   "description": "A 3x3 grid of square fantasy game skill icons, evenly spaced, each in a thin dark frame, on a plain black background, painted AAA game art, no text. Row 1: small glowing yellow firefly spark; blinding pale-yellow flash burst; big golden fireworks bursting in night sky. Row 2: single faceted lilac crystal shard flying; lilac crystal splitting a beam into several rays; huge crystal prism exploding in radiating spectrum beams. Row 3: pink-gold sunrise ray with cleansing sparkles; rosy dawn horizon with golden light rising; blazing golden sun at zenith with halo and rays.",
+   "etat": "a_creer"
+  },
+  {
+   "id": "planche-09",
+   "grille": "3x3",
+   "elements": [
+    "lumière"
+   ],
+   "cases": [
+    [
+     "astrae",
+     1
+    ],
+    [
+     "astrae",
+     2
+    ],
+    [
+     "astrae",
+     3
+    ],
+    [
+     "solarion",
+     1
+    ],
+    [
+     "solarion",
+     2
+    ],
+    [
+     "solarion",
+     3
+    ],
+    [
+     "aurea",
+     1
+    ],
+    [
+     "aurea",
+     2
+    ],
+    [
+     "aurea",
+     3
+    ]
+   ],
+   "description": "A 3x3 grid of square fantasy game skill icons, evenly spaced, each in a thin dark frame, on a plain black background, painted AAA game art, no text. Row 1: slender golden light bolt with cyan star sparkle; constellation of golden stars linked by thin lines; exploding supernova star with golden radiance, cyan sparks. Row 2: gold-trimmed white sword slash with small shield glow; raised hand glowing with golden oath sigil; giant white-gold sword of light descending from sky. Row 3: thin pale-gold ray of light with rose sparkle; pink-gold wind swirl carrying feathers; bright sunrise bursting over horizon, rose-gold rays.",
+   "etat": "a_creer"
+  },
+  {
+   "id": "planche-10",
+   "grille": "3x3",
+   "elements": [
+    "ombre"
+   ],
+   "cases": [
+    [
+     "miasme",
+     1
+    ],
+    [
+     "miasme",
+     2
+    ],
+    [
+     "miasme",
+     3
+    ],
+    [
+     "ossuaire",
+     1
+    ],
+    [
+     "ossuaire",
+     2
+    ],
+    [
+     "ossuaire",
+     3
+    ],
+    [
+     "suie",
+     1
+    ],
+    [
+     "suie",
+     2
+    ],
+    [
+     "suie",
+     3
+    ]
+   ],
+   "description": "A 3x3 grid of square fantasy game skill icons, evenly spaced, each in a thin dark frame, on a plain black background, painted AAA game art, no text. Row 1: purple fanged bite marks dripping toxic green venom; corrosive green acid cloud melting a shield; huge swirling toxic green plague cloud, skull shape. Row 2: ivory bone claw slash with pale green trail; ivory skull above cracked seal in green mist; giant ivory bone scythe swinging in wide arc. Row 3: charcoal dagger stab with grey soot puff; glowing eyes and claws in black shadows; black blade shattering glowing shield, soot burst.",
+   "etat": "a_creer"
+  },
+  {
+   "id": "planche-11",
+   "grille": "3x3",
+   "elements": [
+    "ombre"
+   ],
+   "cases": [
+    [
+     "nocturne",
+     1
+    ],
+    [
+     "nocturne",
+     2
+    ],
+    [
+     "nocturne",
+     3
+    ],
+    [
+     "erebe",
+     1
+    ],
+    [
+     "erebe",
+     2
+    ],
+    [
+     "erebe",
+     3
+    ],
+    [
+     "nihil",
+     1
+    ],
+    [
+     "nihil",
+     2
+    ],
+    [
+     "nihil",
+     3
+    ]
+   ],
+   "description": "A 3x3 grid of square fantasy game skill icons, evenly spaced, each in a thin dark frame, on a plain black background, painted AAA game art, no text. Row 1: indigo shadow veil with violet wisps; violet glowing eyes and fear mask in darkness; black moon eclipse with blazing violet corona. Row 2: black void claw tearing a violet rift; violet crack fracturing reality, black shards; swirling black hole devouring light, violet rim. Row 3: black fanged bite with crimson venom drops; black chained sphere sealed with glowing crimson runes; colossal black void devouring a world, crimson cracks.",
+   "etat": "a_creer"
+  },
+  {
+   "id": "planche-12",
+   "grille": "3x3",
+   "elements": [
+    "eau",
+    "feu"
+   ],
+   "cases": [
+    [
+     "ignivar",
+     1
+    ],
+    [
+     "ignivar",
+     2
+    ],
+    [
+     "ignivar",
+     3
+    ],
+    [
+     "thalassa",
+     1
+    ],
+    [
+     "thalassa",
+     2
+    ],
+    [
+     "thalassa",
+     3
+    ],
+    [
+     "nerys",
+     1
+    ],
+    [
+     "nerys",
+     2
+    ],
+    [
+     "nerys",
+     3
+    ]
+   ],
+   "description": "A 3x3 grid of square fantasy game skill icons, evenly spaced, each in a thin dark frame, on a plain black background, painted AAA game art, no text. Row 1: copper flame spark with golden glint; golden forge war horn spewing orange flames; huge golden-orange bonfire with ring of flames. Row 2: navy fin slap splash with cyan highlights; wall of cyan sea foam forming a shield; huge navy-cyan tidal wave crashing, luminous foam. Row 3: cold periwinkle water current ribbon swirl; indigo hourglass frozen in glowing periwinkle frost; giant indigo abyssal storm whirlpool, bioluminescent light.",
+   "etat": "a_creer"
+  },
+  {
+   "id": "planche-13",
+   "grille": "3x2",
+   "elements": [
+    "nature"
+   ],
+   "cases": [
+    [
+     "yggra",
+     1
+    ],
+    [
+     "yggra",
+     2
+    ],
+    [
+     "yggra",
+     3
+    ],
+    [
+     "sylvaris",
+     1
+    ],
+    [
+     "sylvaris",
+     2
+    ],
+    [
+     "sylvaris",
+     3
+    ]
+   ],
+   "description": "A 3x2 grid of square fantasy game skill icons, evenly spaced, each in a thin dark frame, on a plain black background, painted AAA game art, no text. Row 1: soft thorn with pink blossom and green glow; green leafy vine wrapping a glowing sap drop; great spring tree in bloom, pink petals, golden light. Row 2: acid-green fanged bite with venom drops; acid-green spore cloud with purple wisps; huge acid-green fang piercing, purple venom burst.",
+   "etat": "a_creer"
+  },
+  {
+   "id": "planche-14",
+   "grille": "3x2",
+   "elements": [
+    "ombre"
+   ],
+   "cases": [
+    [
+     "noxar",
+     1
+    ],
+    [
+     "noxar",
+     2
+    ],
+    [
+     "noxar",
+     3
+    ],
+    [
+     "umbrielle",
+     1
+    ],
+    [
+     "umbrielle",
+     2
+    ],
+    [
+     "umbrielle",
+     3
+    ]
+   ],
+   "description": "A 3x2 grid of square fantasy game skill icons, evenly spaced, each in a thin dark frame, on a plain black background, painted AAA game art, no text. Row 1: black claw slash with crimson trail; deep crimson gash with black fang marks; huge black fang piercing red moon, crimson explosion. Row 2: violet curse sigil with dark plum smoke; unraveling violet thread knot, green poison drop; giant glowing violet-green spider web of threads.",
+   "etat": "a_creer"
+  }
+ ],
+ "a_verifier": [
+  {
+   "sujet": "Passifs des légendaires (LG)",
+   "raison": "Le jeu ajoute ' S’obtient avec les perles des quêtes.' à chaque passif des 10 légendaires créés par LG(...) : retiré ici de l'effet. Les passifs de Pyrrhos, Nérys, Yggra et Umbrielle ont été lus à la main en fin de bloc."
+  },
+  {
+   "sujet": "Description de planche 3x2",
+   "raison": "planche-13 et planche-14 n'ont que 2 dragons : la description dit 3x2 et 2 lignes ; si Gemini remplit une 3e ligne, ignorer ou ne pas découper cette ligne."
+  },
+  {
+   "sujet": "Taille réelle des boutons",
+   "raison": "Tailles estimées à partir du CSS ; non mesurées dans un navigateur (non demandé)."
+  },
+  {
+   "sujet": "Énergie des attaques",
+   "raison": "use() l.2488-2489 : l'attaque de base donne 28 d'énergie, la compétence 18 (en(u,k==='basic'?28:18,1)) ; l'ultime se lance à 100 d'énergie. Utile pour l'infobulle, non affiché sur les boutons aujourd'hui."
+  }
+ ]
+}
