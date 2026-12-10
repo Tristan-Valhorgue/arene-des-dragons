@@ -215,7 +215,7 @@
    "nom": "Nocturne",
    "element": "ombre",
    "rarete": "R",
-   "etat": "a_telecharger",
+   "etat": "fait",
    "desc": "a night dragon. Four-legged, lean body, dark indigo scales, deep violet belly, soft violet glow along the body, two curved horns, very large wings whose membrane looks like a starry night sky, cone spikes on the back, tail ending in a spade tip, lavender glowing eyes.",
    "fond": "ruined towers under a huge full moon",
    "tete": [
@@ -228,7 +228,7 @@
    "nom": "Orféo",
    "element": "lumiere",
    "rarete": "E",
-   "etat": "a_telecharger",
+   "etat": "fait",
    "desc": "a golden dragon, proud and regal. Four-legged, stocky powerful body with a short strong neck, polished metallic gold scales, pale gold belly, horns forming a crown on its head, small wings, cone spikes on the back, tail ending in a large cut gemstone, emerald green eyes.",
    "fond": "ancient treasure hall with deep magenta and purple light",
    "tete": [
@@ -267,7 +267,7 @@
    "nom": "Abysse",
    "element": "eau",
    "rarete": "E",
-   "etat": "a_telecharger",
+   "etat": "fait",
    "desc": "a deep-sea dragon. Four-legged, long body with a long neck and a long tail, navy-black skin, dark blue belly, glowing cyan bioluminescent lines and spots, two antenna-like horns with glowing lures like an anglerfish, wings like dark webbed fins, dorsal fins, tail ending in a sharp stinger, glowing cyan eyes.",
    "fond": "dark ocean depths with faint blue light from above",
    "tete": [
@@ -280,7 +280,7 @@
    "nom": "Séquoia",
    "element": "nature",
    "rarete": "E",
-   "etat": "a_telecharger",
+   "etat": "fait",
    "desc": "an ancient tree dragon, huge and calm. Four-legged, very bulky body with a short thick neck, skin like brown tree bark, belly of pale green lichen, antlers like tree branches with leaves, wings made of large leaves, leaves and moss along the back, tail ending in a leafy branch, golden eyes.",
    "fond": "forest of giant sequoia trees, morning fog",
    "tete": [
@@ -306,7 +306,7 @@
    "nom": "Kaldera",
    "element": "feu",
    "rarete": "L",
-   "etat": "a_telecharger",
+   "etat": "fait",
    "desc": "the legendary volcano dragon, an ancient colossus. Four-legged, huge powerful body, dark crimson and black scales, belly and cracks glowing molten orange, long bone-white horns, enormous bat-like wings, cone spikes on the back, tail ending in a heavy spiked club, pale gold burning eyes, smoke and lava bombs around it. Majestic and terrifying.",
    "fond": "inside the crater of an erupting volcano",
    "tete": [
@@ -319,7 +319,7 @@
    "nom": "Léviathan",
    "element": "eau",
    "rarete": "L",
-   "etat": "a_telecharger",
+   "etat": "fait",
    "desc": "the legendary abyss dragon, an ancient colossus. Four-legged, immense serpentine body with a very long neck and a very long tail, dark teal scales, pale aqua belly, glowing turquoise markings, fin-shaped horns, huge webbed fin wings, tall dorsal fin crests, tail ending in a great fin, yellow eyes, rising from the sea in a wall of water. Majestic and terrifying.",
    "fond": "frozen stormy sea with icebergs",
    "tete": [
