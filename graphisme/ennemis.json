@@ -106,9 +106,13 @@
    "rarete": "R",
    "genre": "human",
    "look": "{k:'human',hat:'band',wp:'sword',skin:'#d9b89a',c:'#6a7a8a',c2:'#3a4654',c3:'#c94a2a',eye:'#ffffff',size:1.12,thick:1.2}",
-   "etat": "a_faire",
+   "etat": "a_telecharger",
    "desc": "a northern berserker warrior. Tall muscular human, pale weathered skin with blue war paint, wild braided hair, a red headband, white furious eyes, grey wolf-fur mantle over leather armor, a broad battered sword gripped in both hands, mid battle cry.",
-   "fond": "frozen tundra and glacier cliffs under a pale sky, blowing snow"
+   "fond": "frozen tundra and glacier cliffs under a pale sky, blowing snow",
+   "tete": [
+    0.49,
+    0.15
+   ]
   },
   {
    "id": "bandit",
@@ -118,9 +122,13 @@
    "rarete": "C",
    "genre": "human",
    "look": "{k:'human',hat:'hood',wp:'sword',c:'#4a4032',c2:'#2a241c',c3:'#8a8a8a',eye:'#e9dcc0',size:1}",
-   "etat": "a_faire",
+   "etat": "a_telecharger",
    "desc": "a woodland bandit. Lean human in a worn dark brown hood and patched leather jerkin, lower face hidden by a scarf, watchful pale eyes, a short curved sword drawn, coin pouches and rope at the belt, half crouched as if in ambush.",
-   "fond": "ancient misty forest, shafts of green-gold light"
+   "fond": "ancient misty forest, shafts of green-gold light",
+   "tete": [
+    0.61,
+    0.21
+   ]
   },
   {
    "id": "sorciere",
@@ -130,9 +138,13 @@
    "rarete": "R",
    "genre": "human",
    "look": "{k:'human',hat:'hood',wp:'staff',skin:'#a8b88a',c:'#2a3a2a',c2:'#1a2418',c3:'#b7f36b',eye:'#b7f36b',size:1.02,cape:1}",
-   "etat": "a_faire",
+   "etat": "a_telecharger",
    "desc": "a swamp witch enchantress. Tall thin woman with pale greenish skin, a deep dark green hood and ragged cape woven with moss and reeds, glowing lime-green eyes, long bony fingers, a twisted root staff with a lime-green flame, bottles and herbs at the belt.",
-   "fond": "foggy swamp with twisted roots and dim will-o-wisps"
+   "fond": "foggy swamp with twisted roots and dim will-o-wisps",
+   "tete": [
+    0.51,
+    0.2
+   ]
   },
   {
    "id": "ogre",
@@ -142,9 +154,13 @@
    "rarete": "E",
    "genre": "human",
    "look": "{k:'human',hat:'bare',skin:'#9a8a5a',c:'#5a4a30',c2:'#3a2e1e',c3:'#8a8a8a',eye:'#ffe14d',size:1.46,thick:1.9}",
-   "etat": "a_faire",
+   "etat": "a_telecharger",
    "desc": "a colossal root ogre, a devourer. Gigantic fat and muscular body, sallow brown-yellow skin, bald head, a huge mouth with crooked teeth, small yellow eyes, roots and vines growing over the shoulders, a rough hide loincloth with iron rings, enormous bare hands.",
-   "fond": "ancient misty forest, shafts of green-gold light"
+   "fond": "ancient misty forest, shafts of green-gold light",
+   "tete": [
+    0.54,
+    0.23
+   ]
   },
   {
    "id": "pretresse",
@@ -154,9 +170,13 @@
    "rarete": "R",
    "genre": "human",
    "look": "{k:'human',hat:'hood',wp:'staff',c:'#e9e2d0',c2:'#c9c0a8',c3:'#ffd166',eye:'#ffd166',size:1.04,cape:1}",
-   "etat": "a_faire",
+   "etat": "a_telecharger",
    "desc": "a priestess of a secret order called the Veil, a healer. Graceful woman in ivory-white hooded robes with gold embroidery and a long cape, a thin veil over the lower face, glowing golden eyes, a tall golden staff topped with a radiant sun disc, soft light around her hands.",
-   "fond": "floating sky islands and white marble ruins at golden hour"
+   "fond": "floating sky islands and white marble ruins at golden hour",
+   "tete": [
+    0.51,
+    0.19
+   ]
   },
   {
    "id": "lancier",
@@ -166,9 +186,13 @@
    "rarete": "C",
    "genre": "human",
    "look": "{k:'human',hat:'helm',wp:'spear',arm:1,c:'#9aa4b4',c2:'#2a3a6a',c3:'#c9a84a',eye:'#bfe6ff',size:1.06}",
-   "etat": "a_faire",
+   "etat": "a_telecharger",
    "desc": "a spearman soldier of an order called the Veil. Human in polished steel armor with a closed helmet, a deep blue tabard with gold trim, pale blue eyes behind the visor, a long steel spear held ready, disciplined guard stance.",
-   "fond": "floating sky islands and white marble ruins at golden hour"
+   "fond": "floating sky islands and white marble ruins at golden hour",
+   "tete": [
+    0.48,
+    0.16
+   ]
   },
   {
    "id": "paladin",
@@ -178,9 +202,13 @@
    "rarete": "E",
    "genre": "human",
    "look": "{k:'human',hat:'helm',wp:'sword',shield:1,arm:1,c:'#3a3a44',c2:'#4a1420',c3:'#c9a84a',eye:'#ff5a3a',size:1.22,cape:1}",
-   "etat": "a_faire",
+   "etat": "a_telecharger",
    "desc": "a fallen paladin champion. Very tall knight in blackened dented full plate armor with tarnished gold trim, a closed great helm with burning red eyes in the slit, a tattered dark crimson cape, a heavy longsword and a cracked heater shield, dark smoke seeping from the armor joints.",
-   "fond": "ruined towers under a huge full moon, violet mist"
+   "fond": "ruined towers under a huge full moon, violet mist",
+   "tete": [
+    0.54,
+    0.19
+   ]
   },
   {
    "id": "assassin",
@@ -190,9 +218,13 @@
    "rarete": "R",
    "genre": "human",
    "look": "{k:'human',hat:'hood',wp:'sword',c:'#1c1a24',c2:'#101018',c3:'#7a2ad0',eye:'#ff3a5a',size:1,thick:.9,cape:1}",
-   "etat": "a_faire",
+   "etat": "a_telecharger",
    "desc": "a hooded assassin of an order called the Veil. Slim agile figure in close-fitting black cloth and leather, a deep hood and a mask hiding the face, piercing red eyes, purple sash and stitching, a short black cape, a thin curved blade held in reverse grip, crouched on a ledge.",
-   "fond": "ruined towers under a huge full moon, violet mist"
+   "fond": "ruined towers under a huge full moon, violet mist",
+   "tete": [
+    0.56,
+    0.24
+   ]
   },
   {
    "id": "necro",
@@ -202,9 +234,13 @@
    "rarete": "E",
    "genre": "human",
    "look": "{k:'human',hat:'skull',wp:'staff',c:'#cfc8b4',c2:'#241a30',c3:'#7dffb0',eye:'#7dffb0',size:1.12,thick:.7,cape:1}",
-   "etat": "a_faire",
-   "desc": "a necromancer, master of the dead. Gaunt very thin man wearing a helmet made from a horned skull, bone-white and dark purple tattered robes and cape, glowing spectral green eyes, a staff of fused bones topped with a green ghost flame, skeletal hands rising from the ground behind him.",
-   "fond": "ruined towers under a huge full moon, violet mist"
+   "etat": "a_telecharger",
+   "desc": "a dark sorcerer who commands bones. Gaunt very thin man wearing a horned skull-shaped helmet, bone-white and dark purple tattered robes and cape, glowing spectral green eyes, a staff of carved bone topped with a green ghost flame, ghostly green wisps swirling around him.",
+   "fond": "ruined towers under a huge full moon, violet mist",
+   "tete": [
+    0.46,
+    0.19
+   ]
   },
   {
    "id": "givreux",
@@ -326,9 +362,13 @@
    "rarete": "R",
    "genre": "beast",
    "look": "{k:'beast',nw:1,c:'#3a4a2a',c2:'#b8b07a',c3:'#2a3018',eye:'#ffe14d',spk:'fin',size:1,bulk:1.25,neck:.4,snout:1.35,tailL:1.4}",
-   "etat": "a_faire",
+   "etat": "a_telecharger",
    "desc": "a giant swamp crocodile lying in ambush. Huge armored crocodile, dark olive-green scaly back with a ridge of jagged plates, pale yellow belly, a very long jaw full of teeth, yellow slit eyes, a long powerful tail, half out of murky water.",
-   "fond": "foggy swamp with twisted roots and dim will-o-wisps"
+   "fond": "foggy swamp with twisted roots and dim will-o-wisps",
+   "tete": [
+    0.29,
+    0.36
+   ]
   },
   {
    "id": "corbeau",
@@ -338,9 +378,13 @@
    "rarete": "C",
    "genre": "beast",
    "look": "{k:'beast',fur:1,beak:1,wing:'feather',c:'#17151c',c2:'#2a2630',c3:'#3a3642',wc:'#1c1a22',eye:'#ff3a5a',size:.78,neck:.7,snout:.75,tailL:.6,tr:.5}",
-   "etat": "a_faire",
+   "etat": "a_telecharger",
    "desc": "a giant raven of ill omen. Very large black raven with glossy black-violet feathers, wings spread wide, a sharp dark beak, glowing red eyes, long talons, a few black feathers falling, perched on a broken gravestone.",
-   "fond": "ruined towers under a huge full moon, violet mist"
+   "fond": "ruined towers under a huge full moon, violet mist",
+   "tete": [
+    0.62,
+    0.34
+   ]
   },
   {
    "id": "chauvesouris",
@@ -350,9 +394,13 @@
    "rarete": "C",
    "genre": "beast",
    "look": "{k:'beast',fur:1,ears:1,c:'#2a2028',c2:'#4a3a44',c3:'#7a1f2a',eye:'#ff3a5a',size:.7,neck:.5,snout:.5,tailL:.3,tr:.6}",
-   "etat": "a_faire",
+   "etat": "a_telecharger",
    "desc": "a giant vampire bat. Large bat with dark purple-brown fur, huge pointed ears, wide leathery wings spread, a short snout with long fangs, glowing red eyes, dark red wing membranes, swooping toward the viewer.",
-   "fond": "ruined towers under a huge full moon, violet mist"
+   "fond": "ruined towers under a huge full moon, violet mist",
+   "tete": [
+    0.58,
+    0.44
+   ]
   },
   {
    "id": "panthere",
@@ -362,9 +410,13 @@
    "rarete": "R",
    "genre": "beast",
    "look": "{k:'beast',fur:1,ears:1,nw:1,c:'#17151c',c2:'#2a2630',c3:'#0c0a10',eye:'#b7f36b',size:.98,neck:.6,snout:.6,tailL:1,tr:.5,hs:1.1}",
-   "etat": "a_faire",
+   "etat": "a_telecharger",
    "desc": "a shadow panther, a prowler. Sleek muscular black panther, fur so dark it seems to drink the light, wisps of black smoke trailing from its body and long tail, glowing lime-green eyes, stalking low with bared fangs.",
-   "fond": "ruined towers under a huge full moon, violet mist"
+   "fond": "ruined towers under a huge full moon, violet mist",
+   "tete": [
+    0.33,
+    0.4
+   ]
   },
   {
    "id": "cobra",
@@ -374,9 +426,13 @@
    "rarete": "C",
    "genre": "serpent",
    "look": "{k:'serpent',nl:1,nw:1,c:'#c9a85a',c2:'#f1e3c4',c3:'#7a5a2a',eye:'#ff3a5a',size:.85,neck:1.4,snout:.8,tailL:1.5}",
-   "etat": "a_faire",
+   "etat": "a_telecharger",
    "desc": "a giant sand cobra. Huge cobra reared up with its hood fully spread, sandy gold scales with dark brown patterns, pale cream belly, glowing red eyes, long fangs dripping venom, a long coiled body. No legs, no wings.",
-   "fond": "sunlit desert ruins half buried in golden sand"
+   "fond": "sunlit desert ruins half buried in golden sand",
+   "tete": [
+    0.54,
+    0.2
+   ]
   },
   {
    "id": "manticore",
@@ -386,9 +442,13 @@
    "rarete": "E",
    "genre": "beast",
    "look": "{k:'beast',fur:1,ears:1,c:'#b8642a',c2:'#e9c9a0',c3:'#6a1f1a',wc:'#7a2a1a',eye:'#ffe14d',size:1.1,neck:.6,snout:.6,tailL:1.1,tr:.7,hs:1.15}",
-   "etat": "a_faire",
+   "etat": "a_telecharger",
    "desc": "a manticore, a winged predator. Powerful lion body with rust-orange fur and a dark red mane, a pale muzzle with long fangs, yellow eyes, large dark red bat wings, a long segmented scorpion tail with a stinger arched over its back.",
-   "fond": "sunlit desert ruins half buried in golden sand"
+   "fond": "sunlit desert ruins half buried in golden sand",
+   "tete": [
+    0.61,
+    0.42
+   ]
   },
   {
    "id": "aigle",
@@ -398,9 +458,13 @@
    "rarete": "C",
    "genre": "beast",
    "look": "{k:'beast',fur:1,beak:1,wing:'feather',c:'#6a4a2a',c2:'#f4ecd8',c3:'#ffd166',wc:'#8a6a44',eye:'#ffd166',size:.8,neck:.7,snout:.7,tailL:.6,tr:.5}",
-   "etat": "a_faire",
+   "etat": "a_telecharger",
    "desc": "a giant mountain eagle. Huge eagle with brown wings spread wide, cream-white head and chest feathers, a hooked golden beak, fierce golden eyes, large golden talons extended, diving out of the sky.",
-   "fond": "jagged snowy mountain peaks above the clouds, harsh wind"
+   "fond": "jagged snowy mountain peaks above the clouds, harsh wind",
+   "tete": [
+    0.39,
+    0.38
+   ]
   },
   {
    "id": "loup",
@@ -410,9 +474,13 @@
    "rarete": "C",
    "genre": "beast",
    "look": "{k:'beast',fur:1,ears:1,nw:1,c:'#5a5048',c2:'#8a7f72',c3:'#2a2420',eye:'#ffb347',size:.84,neck:.6,snout:.85,tailL:.6,tr:1.25,hs:1.15}",
-   "etat": "a_faire",
+   "etat": "a_telecharger",
    "desc": "an ash wolf, a pack beast. Large lean wolf with grey-brown fur dusted with ash, darker back, amber glowing eyes, bared fangs, hackles raised, embers drifting around its paws, other wolves as silhouettes far behind.",
-   "fond": "volcanic wasteland at dusk, lava glow, drifting ash"
+   "fond": "volcanic wasteland at dusk, lava glow, drifting ash",
+   "tete": [
+    0.29,
+    0.42
+   ]
   },
   {
    "id": "ours",
@@ -422,9 +490,13 @@
    "rarete": "R",
    "genre": "beast",
    "look": "{k:'beast',fur:1,ears:1,nw:1,c:'#dfe6ea',c2:'#f4f7f9',c3:'#9aa6ae',eye:'#3a6fb5',size:1.12,bulk:1.4,neck:.5,snout:.6,tailL:.2,tr:.8,hs:1.25}",
-   "etat": "a_faire",
+   "etat": "a_telecharger",
    "desc": "a frost bear, a colossus. Enormous polar bear with thick white fur, icicles and frost plates on its shoulders and back, deep blue eyes, standing on its hind legs and roaring, huge claws, frozen breath.",
-   "fond": "frozen tundra and glacier cliffs under a pale sky, blowing snow"
+   "fond": "frozen tundra and glacier cliffs under a pale sky, blowing snow",
+   "tete": [
+    0.55,
+    0.18
+   ]
   },
   {
    "id": "tigre",
@@ -434,9 +506,13 @@
    "rarete": "R",
    "genre": "beast",
    "look": "{k:'beast',fur:1,ears:1,nw:1,stripes:1,c:'#c9792a',c2:'#f1e3c4',c3:'#1c140e',eye:'#b7f36b',size:.96,neck:.6,snout:.62,tailL:.95,tr:.6,hs:1.12}",
-   "etat": "a_faire",
+   "etat": "a_telecharger",
    "desc": "a vine tiger, a jungle predator. Large powerful tiger with orange fur and black stripes, cream belly, glowing lime-green eyes, green vines and leaves wrapped around its legs and shoulders, leaping forward with claws out.",
-   "fond": "ancient misty forest, shafts of green-gold light"
+   "fond": "ancient misty forest, shafts of green-gold light",
+   "tete": [
+    0.34,
+    0.36
+   ]
   },
   {
    "id": "griffon",
@@ -446,9 +522,13 @@
    "rarete": "E",
    "genre": "beast",
    "look": "{k:'beast',fur:1,beak:1,wing:'feather',c:'#b98a4a',c2:'#f4ecd8',c3:'#ffd166',wc:'#e9dcc0',eye:'#ffd166',size:1.02,neck:.75,snout:.7,tailL:.8,tr:.55,hs:1.05}",
-   "etat": "a_faire",
+   "etat": "a_telecharger",
    "desc": "a zenith griffin, a mythical raptor. Majestic griffin with the head, wings and front talons of a golden eagle and the tawny body of a lion, cream-white feathers on head and chest, large cream and gold wings spread, golden beak and golden eyes, rearing proudly.",
-   "fond": "floating sky islands and white marble ruins at golden hour"
+   "fond": "floating sky islands and white marble ruins at golden hour",
+   "tete": [
+    0.49,
+    0.26
+   ]
   },
   {
    "id": "basilic",
@@ -458,9 +538,13 @@
    "rarete": "R",
    "genre": "serpent",
    "look": "{k:'serpent',nl:1,nw:1,c:'#3a5a3a',c2:'#c9c08a',c3:'#7a2ad0',eye:'#ffe14d',spk:'cone',horn:'bat',size:1.05,neck:1.5,snout:.9,tailL:1.5}",
-   "etat": "a_faire",
+   "etat": "a_telecharger",
    "desc": "a basilisk of the ruins, a mythical serpent. Enormous serpent with dark green scales and a pale yellow belly, a crown of curved horns and a row of spikes down its back, violet markings, hypnotic glowing yellow eyes, coiled around a broken pillar. No legs, no wings.",
-   "fond": "ruined towers under a huge full moon, violet mist"
+   "fond": "ruined towers under a huge full moon, violet mist",
+   "tete": [
+    0.41,
+    0.26
+   ]
   },
   {
    "id": "golem",
@@ -470,9 +554,13 @@
    "rarete": "R",
    "genre": "human",
    "look": "{k:'human',golem:1,c:'#4a4246',c2:'#2a2428',c3:'#ff7a2a',eye:'#ffb347',size:1.3,thick:1.7}",
-   "etat": "a_faire",
+   "etat": "a_telecharger",
    "desc": "a slag golem, a stone colossus. Massive humanoid golem made of dark grey volcanic rock and cooled slag, glowing orange molten cracks across its chest and arms, amber eyes, huge boulder fists, sparks and smoke rising from its shoulders.",
-   "fond": "volcanic wasteland at dusk, lava glow, drifting ash"
+   "fond": "volcanic wasteland at dusk, lava glow, drifting ash",
+   "tete": [
+    0.44,
+    0.18
+   ]
   },
   {
    "id": "squelette",
@@ -482,9 +570,13 @@
    "rarete": "C",
    "genre": "human",
    "look": "{k:'human',hat:'skull',wp:'sword',c:'#d9d2c0',c2:'#3a3040',c3:'#8a8a8a',eye:'#c77dff',size:1.02,thick:.62}",
-   "etat": "a_faire",
+   "etat": "a_telecharger",
    "desc": "a bone guard, an undead revenant. Skeleton warrior with yellowed bones, glowing violet eyes in the empty sockets, pieces of rusted dark armor and a torn dark purple tabard, a chipped old sword, standing guard.",
-   "fond": "ruined towers under a huge full moon, violet mist"
+   "fond": "ruined towers under a huge full moon, violet mist",
+   "tete": [
+    0.52,
+    0.2
+   ]
   },
   {
    "id": "chasseur",
@@ -494,9 +586,13 @@
    "rarete": "C",
    "genre": "human",
    "look": "{k:'human',hat:'hood',wp:'spear',c:'#4a5a3a',c2:'#2a3324',c3:'#8a6a3a',eye:'#e9dcc0',size:1.05,cape:1}",
-   "etat": "a_faire",
+   "etat": "a_telecharger",
    "desc": "a dragon hunter, a tracker. Rugged human in a moss-green hooded cloak and dark leather armor, a short beard, sharp pale eyes, a long barbed hunting spear, coils of rope and nets, a necklace of dragon teeth, a few dragon scales sewn on one shoulder.",
-   "fond": "ancient misty forest, shafts of green-gold light"
+   "fond": "ancient misty forest, shafts of green-gold light",
+   "tete": [
+    0.49,
+    0.19
+   ]
   },
   {
    "id": "chevalier",
@@ -506,9 +602,13 @@
    "rarete": "R",
    "genre": "human",
    "look": "{k:'human',hat:'helm',wp:'sword',shield:1,arm:1,c:'#8a94a4',c2:'#6a1f2a',c3:'#c9a84a',eye:'#bfe6ff',size:1.12,cape:1}",
-   "etat": "a_faire",
+   "etat": "a_telecharger",
    "desc": "a shield-bearing knight of an order called the Veil. Tall human in bright steel full plate armor with gold trim, a closed helmet with pale blue light in the visor, a dark crimson cape, a longsword and a large kite shield bearing a simple veiled-eye emblem.",
-   "fond": "floating sky islands and white marble ruins at golden hour"
+   "fond": "floating sky islands and white marble ruins at golden hour",
+   "tete": [
+    0.53,
+    0.21
+   ]
   },
   {
    "id": "mage",
@@ -518,9 +618,13 @@
    "rarete": "R",
    "genre": "human",
    "look": "{k:'human',hat:'hood',wp:'staff',c:'#3a2a5a',c2:'#1c1430',c3:'#c77dff',eye:'#c77dff',size:1.05,cape:1}",
-   "etat": "a_faire",
+   "etat": "a_telecharger",
    "desc": "an arcanist mage of an order called the Veil. Human in deep purple hooded robes with a long cape, face in shadow with glowing violet eyes, silver arcane symbols on the sleeves, a dark staff topped with a floating violet crystal, violet energy swirling around one raised hand.",
-   "fond": "ruined towers under a huge full moon, violet mist"
+   "fond": "ruined towers under a huge full moon, violet mist",
+   "tete": [
+    0.51,
+    0.2
+   ]
   },
   {
    "id": "forban",
@@ -530,9 +634,13 @@
    "rarete": "C",
    "genre": "human",
    "look": "{k:'human',hat:'band',wp:'sword',c:'#7a3a2a',c2:'#2a3a4a',c3:'#c9a84a',eye:'#ffffff',size:1.02}",
-   "etat": "a_faire",
+   "etat": "a_telecharger",
    "desc": "a pirate swordsman. Wiry sunburnt human sailor with a red bandana, a rust-red open vest, dark blue trousers and a sash, gold earrings, a mocking grin, a curved cutlass raised, tattoos on the arms.",
-   "fond": "stormy shipwreck coast at night, torn sails and lanterns"
+   "fond": "stormy shipwreck coast at night, torn sails and lanterns",
+   "tete": [
+    0.48,
+    0.21
+   ]
   },
   {
    "id": "harpon",
@@ -542,9 +650,13 @@
    "rarete": "R",
    "genre": "human",
    "look": "{k:'human',hat:'band',wp:'spear',c:'#2a4a5a',c2:'#1c2a30',c3:'#c94a2a',eye:'#ffffff',size:1.08}",
-   "etat": "a_faire",
+   "etat": "a_telecharger",
    "desc": "a pirate harpooner. Broad-shouldered human sailor with a dark blue bandana, a teal weathered coat with rolled sleeves, a red sash, a heavy barbed harpoon with a coiled rope ready to throw, scars on the arms, hard stare.",
-   "fond": "stormy shipwreck coast at night, torn sails and lanterns"
+   "fond": "stormy shipwreck coast at night, torn sails and lanterns",
+   "tete": [
+    0.48,
+    0.21
+   ]
   },
   {
    "id": "sarn",
@@ -554,9 +666,13 @@
    "rarete": "E",
    "genre": "human",
    "look": "{k:'human',hat:'hat',wp:'sword',c:'#1c1c24',c2:'#6a1f2a',c3:'#c9a84a',eye:'#ff7a2a',size:1.2,cape:1}",
-   "etat": "a_faire",
+   "etat": "a_telecharger",
    "desc": "a ruthless pirate captain and dragon poacher. Tall imposing man with a black wide-brimmed captain hat, a long black coat with dark red lining and gold buttons, a dark red cape, a scar across one cheek, burning orange eyes, a fine saber in hand, a dragon-claw trophy on his belt.",
-   "fond": "stormy shipwreck coast at night, torn sails and lanterns"
+   "fond": "stormy shipwreck coast at night, torn sails and lanterns",
+   "tete": [
+    0.51,
+    0.19
+   ]
   }
  ]
 }
