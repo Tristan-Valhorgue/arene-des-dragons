@@ -1,0 +1,718 @@
+{
+ "_lire": "Planches d'icônes à générer avec Gemini (modèle « Analyse plus approfondie, 4 Neon »), pour remplacer les petits pictogrammes vectoriels, pastilles CSS et textes seuls de index.html. UNE planche = UNE image = plusieurs icônes rangées en grille régulière sur fond gris anthracite uni, à découper ensuite par script (comme les décors). Pour chaque planche : format = format d'image Gemini à choisir, grille = colonnes x lignes, description = texte à envoyer tel quel (en anglais, court et concret, moins de 450 caractères ; les descriptions longues et techniques échouent), contenu = liste ordonnée des icônes (gauche à droite, puis de haut en bas) avec id (nom du futur fichier), nom en français, ou (constante ou fonction du code + numéro de ligne de index.html), taille_ecran (taille d'affichage actuelle) et rendu_actuel (comment c'est dessiné aujourd'hui). etat : a_creer | a_telecharger | fait. Les numéros de ligne sont ceux de index.html le 10/12/2026 : ils bougent dès qu'on modifie le fichier, chercher plutôt le nom de la constante. Ordre conseillé (visibilité pour le joueur) : elements, monnaies, coffres, effets, series_fragments, equipement_commun, boutique, hub_lieux, hub_barre ; les planches equipement_rare, equipement_epique et equipement_legendaire sont optionnelles (choix B). Ensuite : découper chaque planche en cases égales, nettoyer le fond, exporter en webp dans img/icones/<id>.webp et brancher dans index.html (remplacer .coin, .gic, .chest, .ef…).",
+ "planches": [
+  {
+   "id": "monnaies",
+   "nom": "Monnaies et ressources",
+   "format": "4:3",
+   "grille": "3x2",
+   "description": "A 3x2 grid of game currency icons, evenly spaced on a plain dark charcoal background, no text. Row 1: a gold coin with a dragon emblem, a cyan faceted gemstone, a steel ingot. Row 2: a single white pearl, a purple hero medal on a ribbon, a glowing dragon scale shard. Painted, detailed, AAA fantasy game art, to be cut into separate icons.",
+   "contenu": [
+    {
+     "id": "or",
+     "nom": "Or",
+     "ou": "resH l.2600, hub l.3025, accueil sans 3D l.2617, gains l.2809 (curLt) et l.2779, boutique paquets d'or l.2713 (PACKS l.2120)",
+     "taille_ecran": "40 px (liste de butin), 80 px (boutique, .coin.xl), 10 px (barre du haut)",
+     "rendu_actuel": "pastille dorée en CSS : .coin l.171 (dégradé radial), .coin.xl l.200, .res .gold::before l.197"
+    },
+    {
+     "id": "gemmes",
+     "nom": "Gemmes",
+     "ou": "resH l.2600, hub l.3025, butin l.2779 et l.2711 (lootH), prix des coffres l.2713",
+     "taille_ecran": "40 px, 10 px dans la barre du haut",
+     "rendu_actuel": "losange bleu en CSS : .coin.gm l.199 (carré tourné de 45°), .res .gem::before l.197"
+    },
+    {
+     "id": "acier",
+     "nom": "Acier",
+     "ou": "wallet l.2617 et l.2834, butin l.2809 (curLt classe 'st'), forge l.2839-2844 (prix en acier)",
+     "taille_ecran": "40 px",
+     "rendu_actuel": "disque gris uni #9fb2c4 : .coin.st l.276, texte seul dans .wallet"
+    },
+    {
+     "id": "perles",
+     "nom": "Perles",
+     "ou": "wallet l.2617, expédition l.2881, butin l.2809 (classe 'pe'), quêtes l.3248, boutique Éclats l.2845",
+     "taille_ecran": "40 px",
+     "rendu_actuel": "disque crème uni #f3e6d2 : .coin.pe l.276"
+    },
+    {
+     "id": "medailles",
+     "nom": "Médailles",
+     "ou": "wallet l.2617, Épreuves légendaires (butin l.2929, classe 'md'), boutique Reliques l.2848-2851",
+     "taille_ecran": "40 px",
+     "rendu_actuel": "disque violet uni #c77dff : .coin.md l.276"
+    },
+    {
+     "id": "eclat_dragon",
+     "nom": "Éclat de dragon",
+     "ou": "addSh l.2818 (10 éclats = un dragon ou une étoile), boutique Éclats l.2845, quêtes l.3252, fiches « éclats 3/10 »",
+     "taille_ecran": "pas affiché aujourd'hui (texte seulement) ; prévoir 24 à 40 px",
+     "rendu_actuel": "aucune icône : le texte « éclats x/10 » à côté du portrait du dragon"
+    }
+   ],
+   "etat": "a_creer",
+   "note": "Une seule image pour 6 icônes. Les 'perles' de l'expédition sont décrites dans le code comme des « éclats de dragons ». Le fragment de série est dans la planche series_fragments."
+  },
+  {
+   "id": "coffres",
+   "nom": "Les 4 coffres",
+   "format": "1:1",
+   "grille": "2x2",
+   "description": "A 2x2 grid of closed treasure chests seen from a three-quarter front angle, evenly spaced on a plain dark charcoal background, no text. Top left: plain wooden chest with brown iron bands. Top right: silver steel chest with blue-grey trim. Bottom left: ornate golden chest with jewels. Bottom right: legendary dark chest with glowing purple runes and violet gold trim. Painted, detailed, AAA fantasy game art.",
+   "contenu": [
+    {
+     "id": "coffre_bois",
+     "nom": "Coffre en bois",
+     "ou": "CH l.2119 (couleur #a8744a), vChests l.2687, vShop0 l.2711 (boutique 15 gemmes), loot l.2779 (.chest.sm), hub 3D l.3001",
+     "taille_ecran": "110x80 px (.chest l.163), 50x36 px (.chest.sm l.166)",
+     "rendu_actuel": "rectangle CSS avec couvercle arrondi et serrure, couleur par variable --c ; en 3D mkChest l.1736 (boîtes et cylindres) pour l'ouverture et le hub"
+    },
+    {
+     "id": "coffre_argent",
+     "nom": "Coffre d’argent",
+     "ou": "CH l.2119 (#c9d3e0), mêmes endroits (45 gemmes)",
+     "taille_ecran": "110x80 px et 50x36 px",
+     "rendu_actuel": "idem, couleur #c9d3e0"
+    },
+    {
+     "id": "coffre_or",
+     "nom": "Coffre d’or",
+     "ou": "CH l.2119 (#ffd166), mêmes endroits (120 gemmes), reliques l.2850 (90 médailles), butin des boss d'expédition l.2929",
+     "taille_ecran": "110x80 px et 50x36 px",
+     "rendu_actuel": "idem, couleur #ffd166"
+    },
+    {
+     "id": "coffre_legende",
+     "nom": "Coffre légendaire",
+     "ou": "CH l.2119 (#c77dff, vendu 320 gemmes)",
+     "taille_ecran": "110x80 px et 50x36 px",
+     "rendu_actuel": "idem, couleur #c77dff"
+    }
+   ],
+   "etat": "a_creer",
+   "note": "L'animation d'ouverture et le hub restent en 3D (mkChest l.1736) : ces images ne remplacent que les versions plates (liste Coffres, boutique, butin)."
+  },
+  {
+   "id": "equipement_commun",
+   "nom": "Emplacements d’équipement (commun)",
+   "format": "4:3",
+   "grille": "3x2",
+   "description": "A 3x2 grid of dragon equipment icons, evenly spaced on a plain dark charcoal background, no text, no frame: sharp dragon claws, a scaled breastplate, a feathered dragon wing, a heart-shaped gem, a pair of curved horns, a pendant necklace. All six show the common version in plain grey steel and dull iron, no glow. Painted, detailed, AAA fantasy game art.",
+   "contenu": [
+    {
+     "id": "c_griffes",
+     "nom": "Griffes",
+     "ou": "GS l.2793 (emplacement 0, atk, x1) ; icône tracée par GI l.919 (chemin SVG n° 0) ; affichée par gearLt l.2808 (butin) ; la fiche dragon gearH l.2824 n'a pas d'icône",
+     "taille_ecran": "42 px (.gic l.277) en butin ; 84 px (.gic.xl) possible en boutique",
+     "rendu_actuel": "pictogramme SVG filaire monochrome sur carré arrondi coloré selon la rareté (.gic r0 à r3 l.279)"
+    },
+    {
+     "id": "c_ecailles",
+     "nom": "Écailles",
+     "ou": "GS l.2793 (emplacement 1, hp, x1) ; icône tracée par GI l.919 (chemin SVG n° 1) ; affichée par gearLt l.2808 (butin) ; la fiche dragon gearH l.2824 n'a pas d'icône",
+     "taille_ecran": "42 px (.gic l.277) en butin ; 84 px (.gic.xl) possible en boutique",
+     "rendu_actuel": "pictogramme SVG filaire monochrome sur carré arrondi coloré selon la rareté (.gic r0 à r3 l.279)"
+    },
+    {
+     "id": "c_ailes",
+     "nom": "Ailes",
+     "ou": "GS l.2793 (emplacement 2, spd, x1) ; icône tracée par GI l.919 (chemin SVG n° 2) ; affichée par gearLt l.2808 (butin) ; la fiche dragon gearH l.2824 n'a pas d'icône",
+     "taille_ecran": "42 px (.gic l.277) en butin ; 84 px (.gic.xl) possible en boutique",
+     "rendu_actuel": "pictogramme SVG filaire monochrome sur carré arrondi coloré selon la rareté (.gic r0 à r3 l.279)"
+    },
+    {
+     "id": "c_coeur",
+     "nom": "Cœur",
+     "ou": "GS l.2793 (emplacement 3, def, x1) ; icône tracée par GI l.919 (chemin SVG n° 3) ; affichée par gearLt l.2808 (butin) ; la fiche dragon gearH l.2824 n'a pas d'icône",
+     "taille_ecran": "42 px (.gic l.277) en butin ; 84 px (.gic.xl) possible en boutique",
+     "rendu_actuel": "pictogramme SVG filaire monochrome sur carré arrondi coloré selon la rareté (.gic r0 à r3 l.279)"
+    },
+    {
+     "id": "c_cornes",
+     "nom": "Cornes",
+     "ou": "GS l.2793 (emplacement 4, atk, x0,6) ; icône tracée par GI l.919 (chemin SVG n° 4) ; affichée par gearLt l.2808 (butin) ; la fiche dragon gearH l.2824 n'a pas d'icône",
+     "taille_ecran": "42 px (.gic l.277) en butin ; 84 px (.gic.xl) possible en boutique",
+     "rendu_actuel": "pictogramme SVG filaire monochrome sur carré arrondi coloré selon la rareté (.gic r0 à r3 l.279)"
+    },
+    {
+     "id": "c_collier",
+     "nom": "Collier",
+     "ou": "GS l.2793 (emplacement 5, hp, x0,6) ; icône tracée par GI l.919 (chemin SVG n° 5) ; affichée par gearLt l.2808 (butin) ; la fiche dragon gearH l.2824 n'a pas d'icône",
+     "taille_ecran": "42 px (.gic l.277) en butin ; 84 px (.gic.xl) possible en boutique",
+     "rendu_actuel": "pictogramme SVG filaire monochrome sur carré arrondi coloré selon la rareté (.gic r0 à r3 l.279)"
+    }
+   ],
+   "etat": "a_creer",
+   "note": "CHOIX A (recommandé pour commencer) : ne créer que cette planche (commun) et laisser le CSS teinter le cadre selon la rareté. Dans le code, une pièce n'a pas d'icône propre à sa série : seule la rareté colore le carré.",
+   "optionnel": false
+  },
+  {
+   "id": "equipement_rare",
+   "nom": "Emplacements d’équipement (rare)",
+   "format": "4:3",
+   "grille": "3x2",
+   "description": "A 3x2 grid of dragon equipment icons, evenly spaced on a plain dark charcoal background, no text, no frame: sharp dragon claws, a scaled breastplate, a feathered dragon wing, a heart-shaped gem, a pair of curved horns, a pendant necklace. All six show the rare version in polished steel with blue gemstones and a faint blue glow. Painted, detailed, AAA fantasy game art.",
+   "contenu": [
+    {
+     "id": "r_griffes",
+     "nom": "Griffes",
+     "ou": "GS l.2793 (emplacement 0, atk, x1) ; icône tracée par GI l.919 (chemin SVG n° 0) ; affichée par gearLt l.2808 (butin) ; la fiche dragon gearH l.2824 n'a pas d'icône",
+     "taille_ecran": "42 px (.gic l.277) en butin ; 84 px (.gic.xl) possible en boutique",
+     "rendu_actuel": "pictogramme SVG filaire monochrome sur carré arrondi coloré selon la rareté (.gic r0 à r3 l.279)"
+    },
+    {
+     "id": "r_ecailles",
+     "nom": "Écailles",
+     "ou": "GS l.2793 (emplacement 1, hp, x1) ; icône tracée par GI l.919 (chemin SVG n° 1) ; affichée par gearLt l.2808 (butin) ; la fiche dragon gearH l.2824 n'a pas d'icône",
+     "taille_ecran": "42 px (.gic l.277) en butin ; 84 px (.gic.xl) possible en boutique",
+     "rendu_actuel": "pictogramme SVG filaire monochrome sur carré arrondi coloré selon la rareté (.gic r0 à r3 l.279)"
+    },
+    {
+     "id": "r_ailes",
+     "nom": "Ailes",
+     "ou": "GS l.2793 (emplacement 2, spd, x1) ; icône tracée par GI l.919 (chemin SVG n° 2) ; affichée par gearLt l.2808 (butin) ; la fiche dragon gearH l.2824 n'a pas d'icône",
+     "taille_ecran": "42 px (.gic l.277) en butin ; 84 px (.gic.xl) possible en boutique",
+     "rendu_actuel": "pictogramme SVG filaire monochrome sur carré arrondi coloré selon la rareté (.gic r0 à r3 l.279)"
+    },
+    {
+     "id": "r_coeur",
+     "nom": "Cœur",
+     "ou": "GS l.2793 (emplacement 3, def, x1) ; icône tracée par GI l.919 (chemin SVG n° 3) ; affichée par gearLt l.2808 (butin) ; la fiche dragon gearH l.2824 n'a pas d'icône",
+     "taille_ecran": "42 px (.gic l.277) en butin ; 84 px (.gic.xl) possible en boutique",
+     "rendu_actuel": "pictogramme SVG filaire monochrome sur carré arrondi coloré selon la rareté (.gic r0 à r3 l.279)"
+    },
+    {
+     "id": "r_cornes",
+     "nom": "Cornes",
+     "ou": "GS l.2793 (emplacement 4, atk, x0,6) ; icône tracée par GI l.919 (chemin SVG n° 4) ; affichée par gearLt l.2808 (butin) ; la fiche dragon gearH l.2824 n'a pas d'icône",
+     "taille_ecran": "42 px (.gic l.277) en butin ; 84 px (.gic.xl) possible en boutique",
+     "rendu_actuel": "pictogramme SVG filaire monochrome sur carré arrondi coloré selon la rareté (.gic r0 à r3 l.279)"
+    },
+    {
+     "id": "r_collier",
+     "nom": "Collier",
+     "ou": "GS l.2793 (emplacement 5, hp, x0,6) ; icône tracée par GI l.919 (chemin SVG n° 5) ; affichée par gearLt l.2808 (butin) ; la fiche dragon gearH l.2824 n'a pas d'icône",
+     "taille_ecran": "42 px (.gic l.277) en butin ; 84 px (.gic.xl) possible en boutique",
+     "rendu_actuel": "pictogramme SVG filaire monochrome sur carré arrondi coloré selon la rareté (.gic r0 à r3 l.279)"
+    }
+   ],
+   "etat": "a_creer",
+   "note": "CHOIX B (optionnel) : à faire seulement si on veut une image par rareté, soit 6 emplacements x 4 raretés = 24 visuels. Dans le code, une pièce n'a pas d'icône propre à sa série : seule la rareté colore le carré.",
+   "optionnel": true
+  },
+  {
+   "id": "equipement_epique",
+   "nom": "Emplacements d’équipement (epique)",
+   "format": "4:3",
+   "grille": "3x2",
+   "description": "A 3x2 grid of dragon equipment icons, evenly spaced on a plain dark charcoal background, no text, no frame: sharp dragon claws, a scaled breastplate, a feathered dragon wing, a heart-shaped gem, a pair of curved horns, a pendant necklace. All six show the epic version in dark metal with purple crystals and a purple glow. Painted, detailed, AAA fantasy game art.",
+   "contenu": [
+    {
+     "id": "e_griffes",
+     "nom": "Griffes",
+     "ou": "GS l.2793 (emplacement 0, atk, x1) ; icône tracée par GI l.919 (chemin SVG n° 0) ; affichée par gearLt l.2808 (butin) ; la fiche dragon gearH l.2824 n'a pas d'icône",
+     "taille_ecran": "42 px (.gic l.277) en butin ; 84 px (.gic.xl) possible en boutique",
+     "rendu_actuel": "pictogramme SVG filaire monochrome sur carré arrondi coloré selon la rareté (.gic r0 à r3 l.279)"
+    },
+    {
+     "id": "e_ecailles",
+     "nom": "Écailles",
+     "ou": "GS l.2793 (emplacement 1, hp, x1) ; icône tracée par GI l.919 (chemin SVG n° 1) ; affichée par gearLt l.2808 (butin) ; la fiche dragon gearH l.2824 n'a pas d'icône",
+     "taille_ecran": "42 px (.gic l.277) en butin ; 84 px (.gic.xl) possible en boutique",
+     "rendu_actuel": "pictogramme SVG filaire monochrome sur carré arrondi coloré selon la rareté (.gic r0 à r3 l.279)"
+    },
+    {
+     "id": "e_ailes",
+     "nom": "Ailes",
+     "ou": "GS l.2793 (emplacement 2, spd, x1) ; icône tracée par GI l.919 (chemin SVG n° 2) ; affichée par gearLt l.2808 (butin) ; la fiche dragon gearH l.2824 n'a pas d'icône",
+     "taille_ecran": "42 px (.gic l.277) en butin ; 84 px (.gic.xl) possible en boutique",
+     "rendu_actuel": "pictogramme SVG filaire monochrome sur carré arrondi coloré selon la rareté (.gic r0 à r3 l.279)"
+    },
+    {
+     "id": "e_coeur",
+     "nom": "Cœur",
+     "ou": "GS l.2793 (emplacement 3, def, x1) ; icône tracée par GI l.919 (chemin SVG n° 3) ; affichée par gearLt l.2808 (butin) ; la fiche dragon gearH l.2824 n'a pas d'icône",
+     "taille_ecran": "42 px (.gic l.277) en butin ; 84 px (.gic.xl) possible en boutique",
+     "rendu_actuel": "pictogramme SVG filaire monochrome sur carré arrondi coloré selon la rareté (.gic r0 à r3 l.279)"
+    },
+    {
+     "id": "e_cornes",
+     "nom": "Cornes",
+     "ou": "GS l.2793 (emplacement 4, atk, x0,6) ; icône tracée par GI l.919 (chemin SVG n° 4) ; affichée par gearLt l.2808 (butin) ; la fiche dragon gearH l.2824 n'a pas d'icône",
+     "taille_ecran": "42 px (.gic l.277) en butin ; 84 px (.gic.xl) possible en boutique",
+     "rendu_actuel": "pictogramme SVG filaire monochrome sur carré arrondi coloré selon la rareté (.gic r0 à r3 l.279)"
+    },
+    {
+     "id": "e_collier",
+     "nom": "Collier",
+     "ou": "GS l.2793 (emplacement 5, hp, x0,6) ; icône tracée par GI l.919 (chemin SVG n° 5) ; affichée par gearLt l.2808 (butin) ; la fiche dragon gearH l.2824 n'a pas d'icône",
+     "taille_ecran": "42 px (.gic l.277) en butin ; 84 px (.gic.xl) possible en boutique",
+     "rendu_actuel": "pictogramme SVG filaire monochrome sur carré arrondi coloré selon la rareté (.gic r0 à r3 l.279)"
+    }
+   ],
+   "etat": "a_creer",
+   "note": "CHOIX B (optionnel) : à faire seulement si on veut une image par rareté, soit 6 emplacements x 4 raretés = 24 visuels. Dans le code, une pièce n'a pas d'icône propre à sa série : seule la rareté colore le carré.",
+   "optionnel": true
+  },
+  {
+   "id": "equipement_legendaire",
+   "nom": "Emplacements d’équipement (legendaire)",
+   "format": "4:3",
+   "grille": "3x2",
+   "description": "A 3x2 grid of dragon equipment icons, evenly spaced on a plain dark charcoal background, no text, no frame: sharp dragon claws, a scaled breastplate, a feathered dragon wing, a heart-shaped gem, a pair of curved horns, a pendant necklace. All six show the legendary version in shining gold with white-hot runes and a golden glow. Painted, detailed, AAA fantasy game art.",
+   "contenu": [
+    {
+     "id": "l_griffes",
+     "nom": "Griffes",
+     "ou": "GS l.2793 (emplacement 0, atk, x1) ; icône tracée par GI l.919 (chemin SVG n° 0) ; affichée par gearLt l.2808 (butin) ; la fiche dragon gearH l.2824 n'a pas d'icône",
+     "taille_ecran": "42 px (.gic l.277) en butin ; 84 px (.gic.xl) possible en boutique",
+     "rendu_actuel": "pictogramme SVG filaire monochrome sur carré arrondi coloré selon la rareté (.gic r0 à r3 l.279)"
+    },
+    {
+     "id": "l_ecailles",
+     "nom": "Écailles",
+     "ou": "GS l.2793 (emplacement 1, hp, x1) ; icône tracée par GI l.919 (chemin SVG n° 1) ; affichée par gearLt l.2808 (butin) ; la fiche dragon gearH l.2824 n'a pas d'icône",
+     "taille_ecran": "42 px (.gic l.277) en butin ; 84 px (.gic.xl) possible en boutique",
+     "rendu_actuel": "pictogramme SVG filaire monochrome sur carré arrondi coloré selon la rareté (.gic r0 à r3 l.279)"
+    },
+    {
+     "id": "l_ailes",
+     "nom": "Ailes",
+     "ou": "GS l.2793 (emplacement 2, spd, x1) ; icône tracée par GI l.919 (chemin SVG n° 2) ; affichée par gearLt l.2808 (butin) ; la fiche dragon gearH l.2824 n'a pas d'icône",
+     "taille_ecran": "42 px (.gic l.277) en butin ; 84 px (.gic.xl) possible en boutique",
+     "rendu_actuel": "pictogramme SVG filaire monochrome sur carré arrondi coloré selon la rareté (.gic r0 à r3 l.279)"
+    },
+    {
+     "id": "l_coeur",
+     "nom": "Cœur",
+     "ou": "GS l.2793 (emplacement 3, def, x1) ; icône tracée par GI l.919 (chemin SVG n° 3) ; affichée par gearLt l.2808 (butin) ; la fiche dragon gearH l.2824 n'a pas d'icône",
+     "taille_ecran": "42 px (.gic l.277) en butin ; 84 px (.gic.xl) possible en boutique",
+     "rendu_actuel": "pictogramme SVG filaire monochrome sur carré arrondi coloré selon la rareté (.gic r0 à r3 l.279)"
+    },
+    {
+     "id": "l_cornes",
+     "nom": "Cornes",
+     "ou": "GS l.2793 (emplacement 4, atk, x0,6) ; icône tracée par GI l.919 (chemin SVG n° 4) ; affichée par gearLt l.2808 (butin) ; la fiche dragon gearH l.2824 n'a pas d'icône",
+     "taille_ecran": "42 px (.gic l.277) en butin ; 84 px (.gic.xl) possible en boutique",
+     "rendu_actuel": "pictogramme SVG filaire monochrome sur carré arrondi coloré selon la rareté (.gic r0 à r3 l.279)"
+    },
+    {
+     "id": "l_collier",
+     "nom": "Collier",
+     "ou": "GS l.2793 (emplacement 5, hp, x0,6) ; icône tracée par GI l.919 (chemin SVG n° 5) ; affichée par gearLt l.2808 (butin) ; la fiche dragon gearH l.2824 n'a pas d'icône",
+     "taille_ecran": "42 px (.gic l.277) en butin ; 84 px (.gic.xl) possible en boutique",
+     "rendu_actuel": "pictogramme SVG filaire monochrome sur carré arrondi coloré selon la rareté (.gic r0 à r3 l.279)"
+    }
+   ],
+   "etat": "a_creer",
+   "note": "CHOIX B (optionnel) : à faire seulement si on veut une image par rareté, soit 6 emplacements x 4 raretés = 24 visuels. Dans le code, une pièce n'a pas d'icône propre à sa série : seule la rareté colore le carré.",
+   "optionnel": true
+  },
+  {
+   "id": "series_fragments",
+   "nom": "Fragments des 12 séries",
+   "format": "4:3",
+   "grille": "4x3",
+   "description": "A 4x3 grid of crystal shard icons, evenly spaced on a plain dark charcoal background, no text, no frame. Each shard is a different colour with a small symbol inside. Row 1: ember orange flame, icy blue frost, leaf green leaf, pale teal wind swirl. Row 2: violet-black smoke, rose-gold sun, bronze stone, yellow lightning. Row 3: coral pink coral, glossy black with red veins, hunter green arrowhead, white-gold rune. Painted, AAA game art.",
+   "contenu": [
+    {
+     "id": "serie_braise",
+     "nom": "Série de Braise",
+     "ou": "SETS l.2794 (index 0, bonus de 3 pièces : atk +10%) ; sources par monde : WSET l.2795 et l.3183 ; source affichée dans la boutique Fragments l.2837 (Terres de braise et Forges d’Urgak)",
+     "taille_ecran": "84 px (.gic.xl, boutique Fragments) ; 42 px (butin, frLt l.2800) ; pastille de texte .gset l.414 dans la fiche dragon (gearH l.2825)",
+     "rendu_actuel": "tous les fragments partagent la même icône violette IC.frag (l.920), seul le nom change ; les séries n'ont AUCUNE couleur dans le code"
+    },
+    {
+     "id": "serie_givre",
+     "nom": "Série de Givre",
+     "ou": "SETS l.2794 (index 1, bonus de 3 pièces : déf +10%) ; sources par monde : WSET l.2795 et l.3183 ; source affichée dans la boutique Fragments l.2837 (Banquise éternelle et Cimes hurlantes)",
+     "taille_ecran": "84 px (.gic.xl, boutique Fragments) ; 42 px (butin, frLt l.2800) ; pastille de texte .gset l.414 dans la fiche dragon (gearH l.2825)",
+     "rendu_actuel": "tous les fragments partagent la même icône violette IC.frag (l.920), seul le nom change ; les séries n'ont AUCUNE couleur dans le code"
+    },
+    {
+     "id": "serie_sylve",
+     "nom": "Série de Sylve",
+     "ou": "SETS l.2794 (index 2, bonus de 3 pièces : pv +12%) ; sources par monde : WSET l.2795 et l.3183 ; source affichée dans la boutique Fragments l.2837 (Forêt ancienne et Marais des murmures)",
+     "taille_ecran": "84 px (.gic.xl, boutique Fragments) ; 42 px (butin, frLt l.2800) ; pastille de texte .gset l.414 dans la fiche dragon (gearH l.2825)",
+     "rendu_actuel": "tous les fragments partagent la même icône violette IC.frag (l.920), seul le nom change ; les séries n'ont AUCUNE couleur dans le code"
+    },
+    {
+     "id": "serie_zephyr",
+     "nom": "Série du Zéphyr",
+     "ou": "SETS l.2794 (index 3, bonus de 3 pièces : vit +8%) ; sources par monde : WSET l.2795 et l.3183 ; source affichée dans la boutique Fragments l.2837 (Îles célestes et Cimes hurlantes)",
+     "taille_ecran": "84 px (.gic.xl, boutique Fragments) ; 42 px (butin, frLt l.2800) ; pastille de texte .gset l.414 dans la fiche dragon (gearH l.2825)",
+     "rendu_actuel": "tous les fragments partagent la même icône violette IC.frag (l.920), seul le nom change ; les séries n'ont AUCUNE couleur dans le code"
+    },
+    {
+     "id": "serie_ombre",
+     "nom": "Série d’Ombre",
+     "ou": "SETS l.2794 (index 4, bonus de 3 pièces : atk +6%, vit +4%) ; sources par monde : WSET l.2795 et l.3183 ; source affichée dans la boutique Fragments l.2837 (Ruines nocturnes et Cœur du Néant)",
+     "taille_ecran": "84 px (.gic.xl, boutique Fragments) ; 42 px (butin, frLt l.2800) ; pastille de texte .gset l.414 dans la fiche dragon (gearH l.2825)",
+     "rendu_actuel": "tous les fragments partagent la même icône violette IC.frag (l.920), seul le nom change ; les séries n'ont AUCUNE couleur dans le code"
+    },
+    {
+     "id": "serie_aurore",
+     "nom": "Série d’Aurore",
+     "ou": "SETS l.2794 (index 5, bonus de 3 pièces : pv +8%, déf +6%) ; sources par monde : WSET l.2795 et l.3183 ; source affichée dans la boutique Fragments l.2837 (Îles célestes)",
+     "taille_ecran": "84 px (.gic.xl, boutique Fragments) ; 42 px (butin, frLt l.2800) ; pastille de texte .gset l.414 dans la fiche dragon (gearH l.2825)",
+     "rendu_actuel": "tous les fragments partagent la même icône violette IC.frag (l.920), seul le nom change ; les séries n'ont AUCUNE couleur dans le code"
+    },
+    {
+     "id": "serie_titan",
+     "nom": "Série du Titan",
+     "ou": "SETS l.2794 (index 6, bonus de 3 pièces : pv +16%) ; sources par monde : WSET l.2795 et l.3183 ; source affichée dans la boutique Fragments l.2837 (Forêt ancienne et Marais des murmures)",
+     "taille_ecran": "84 px (.gic.xl, boutique Fragments) ; 42 px (butin, frLt l.2800) ; pastille de texte .gset l.414 dans la fiche dragon (gearH l.2825)",
+     "rendu_actuel": "tous les fragments partagent la même icône violette IC.frag (l.920), seul le nom change ; les séries n'ont AUCUNE couleur dans le code"
+    },
+    {
+     "id": "serie_foudre",
+     "nom": "Série de Foudre",
+     "ou": "SETS l.2794 (index 7, bonus de 3 pièces : vit +5%, atk +5%) ; sources par monde : WSET l.2795 et l.3183 ; source affichée dans la boutique Fragments l.2837 (Ruines nocturnes)",
+     "taille_ecran": "84 px (.gic.xl, boutique Fragments) ; 42 px (butin, frLt l.2800) ; pastille de texte .gset l.414 dans la fiche dragon (gearH l.2825)",
+     "rendu_actuel": "tous les fragments partagent la même icône violette IC.frag (l.920), seul le nom change ; les séries n'ont AUCUNE couleur dans le code"
+    },
+    {
+     "id": "serie_corail",
+     "nom": "Série de Corail",
+     "ou": "SETS l.2794 (index 8, bonus de 3 pièces : pv +6%, vit +5%) ; sources par monde : WSET l.2795 et l.3183 ; source affichée dans la boutique Fragments l.2837 (Banquise éternelle et Côte des naufrageurs)",
+     "taille_ecran": "84 px (.gic.xl, boutique Fragments) ; 42 px (butin, frLt l.2800) ; pastille de texte .gset l.414 dans la fiche dragon (gearH l.2825)",
+     "rendu_actuel": "tous les fragments partagent la même icône violette IC.frag (l.920), seul le nom change ; les séries n'ont AUCUNE couleur dans le code"
+    },
+    {
+     "id": "serie_obsidienne",
+     "nom": "Série d’Obsidienne",
+     "ou": "SETS l.2794 (index 9, bonus de 3 pièces : déf +8%, atk +5%) ; sources par monde : WSET l.2795 et l.3183 ; source affichée dans la boutique Fragments l.2837 (Terres de braise et Forges d’Urgak)",
+     "taille_ecran": "84 px (.gic.xl, boutique Fragments) ; 42 px (butin, frLt l.2800) ; pastille de texte .gset l.414 dans la fiche dragon (gearH l.2825)",
+     "rendu_actuel": "tous les fragments partagent la même icône violette IC.frag (l.920), seul le nom change ; les séries n'ont AUCUNE couleur dans le code"
+    },
+    {
+     "id": "serie_chasseur",
+     "nom": "Série du Chasseur",
+     "ou": "SETS l.2794 (index 10, bonus de 3 pièces : atk +14%) ; sources par monde : WSET l.2795 et l.3183 ; source affichée dans la boutique Fragments l.2837 (Expédition, donjon, Côte des naufrageurs)",
+     "taille_ecran": "84 px (.gic.xl, boutique Fragments) ; 42 px (butin, frLt l.2800) ; pastille de texte .gset l.414 dans la fiche dragon (gearH l.2825)",
+     "rendu_actuel": "tous les fragments partagent la même icône violette IC.frag (l.920), seul le nom change ; les séries n'ont AUCUNE couleur dans le code"
+    },
+    {
+     "id": "serie_ancien",
+     "nom": "Série de l’Ancien",
+     "ou": "SETS l.2794 (index 11, bonus de 3 pièces : vit +6%, pv +8%, atk +4%) ; sources par monde : WSET l.2795 et l.3183 ; source affichée dans la boutique Fragments l.2837 (Anciens, épreuves, Cœur du Néant, donjon)",
+     "taille_ecran": "84 px (.gic.xl, boutique Fragments) ; 42 px (butin, frLt l.2800) ; pastille de texte .gset l.414 dans la fiche dragon (gearH l.2825)",
+     "rendu_actuel": "tous les fragments partagent la même icône violette IC.frag (l.920), seul le nom change ; les séries n'ont AUCUNE couleur dans le code"
+    }
+   ],
+   "etat": "a_creer",
+   "note": "L'ordre de la grille suit l'ordre de SETS (index 0 à 11), de gauche à droite puis de haut en bas. Les couleurs sont une PROPOSITION déduite des noms (le code n'en définit pas). La même image sert de fragment ET d'emblème de série."
+  },
+  {
+   "id": "elements",
+   "nom": "Les 5 éléments",
+   "format": "16:9",
+   "grille": "5x1",
+   "description": "A single row of 5 round elemental badge icons, evenly spaced on a plain dark charcoal background, no text. Each is a glossy metal-rimmed medallion with a glowing symbol: a bright orange flame, a blue water drop, a green leaf, a golden sun, a purple crescent moon with swirling shadow. Painted, detailed, AAA fantasy game art.",
+   "contenu": [
+    {
+     "id": "el_feu",
+     "nom": "Feu",
+     "ou": "ELS l.520 (couleur #ff6a2a) ; elChip l.2599 utilisé l.2612, 2646, 2655, 2699, 2743, 2868, 2914 ; avantages BEAT l.521",
+     "taille_ecran": "chip de 12 px de texte ; prévoir 20-28 px",
+     "rendu_actuel": "pastille texte « Feu » à contour coloré (.el l.141), aucune icône"
+    },
+    {
+     "id": "el_eau",
+     "nom": "Eau",
+     "ou": "ELS l.520 (couleur #3aa6e8) ; elChip l.2599 utilisé l.2612, 2646, 2655, 2699, 2743, 2868, 2914 ; avantages BEAT l.521",
+     "taille_ecran": "chip de 12 px de texte ; prévoir 20-28 px",
+     "rendu_actuel": "pastille texte « Feu » à contour coloré (.el l.141), aucune icône"
+    },
+    {
+     "id": "el_nature",
+     "nom": "Nature",
+     "ou": "ELS l.520 (couleur #5fbf4e) ; elChip l.2599 utilisé l.2612, 2646, 2655, 2699, 2743, 2868, 2914 ; avantages BEAT l.521",
+     "taille_ecran": "chip de 12 px de texte ; prévoir 20-28 px",
+     "rendu_actuel": "pastille texte « Feu » à contour coloré (.el l.141), aucune icône"
+    },
+    {
+     "id": "el_lumiere",
+     "nom": "Lumière",
+     "ou": "ELS l.520 (couleur #ffd84d) ; elChip l.2599 utilisé l.2612, 2646, 2655, 2699, 2743, 2868, 2914 ; avantages BEAT l.521",
+     "taille_ecran": "chip de 12 px de texte ; prévoir 20-28 px",
+     "rendu_actuel": "pastille texte « Feu » à contour coloré (.el l.141), aucune icône"
+    },
+    {
+     "id": "el_ombre",
+     "nom": "Ombre",
+     "ou": "ELS l.520 (couleur #a06be0) ; elChip l.2599 utilisé l.2612, 2646, 2655, 2699, 2743, 2868, 2914 ; avantages BEAT l.521",
+     "taille_ecran": "chip de 12 px de texte ; prévoir 20-28 px",
+     "rendu_actuel": "pastille texte « Feu » à contour coloré (.el l.141), aucune icône"
+    }
+   ],
+   "etat": "a_creer",
+   "note": "Visibles partout (cartes, choix d'équipe, étapes de campagne, fiche dragon) : bon rapport visibilité / effort."
+  },
+  {
+   "id": "effets",
+   "nom": "Effets de statut",
+   "format": "16:9",
+   "grille": "5x2",
+   "description": "A 5x2 grid of status effect icons, evenly spaced on a plain dark charcoal background, no text. Top row, green buffs: a sword with an upward arrow, a shield with an upward arrow, a roaring target mark, a heart with a plus sign, a blue energy bubble shield. Bottom row, red debuffs: a sword with a downward arrow, a cracked shield with a downward arrow, spinning yellow stars, a green poison skull, an orange flame. Painted, AAA game art.",
+   "contenu": [
+    {
+     "id": "ef_offUp",
+     "nom": "ATQ ▲ (attaque +30 %)",
+     "ou": "EFF l.509-518 (clé offUp), addEff l.2328, étiquettes de combat label() l.2760, texte de l'action l.2771, bulle de dégâts l.2334",
+     "taille_ecran": "pastille de 11-12 px de texte (.ef l.98 et l.215-222) ; une icône de 16-20 px la remplacerait ou la précéderait",
+     "rendu_actuel": "pastille texte colorée (#1f7a49), verte pour les bonus, rouge à liseré blanc pour les malus"
+    },
+    {
+     "id": "ef_defUp",
+     "nom": "DÉF ▲ (dégâts subis −35 %)",
+     "ou": "EFF l.509-518 (clé defUp), addEff l.2328, étiquettes de combat label() l.2760, texte de l'action l.2771, bulle de dégâts l.2334",
+     "taille_ecran": "pastille de 11-12 px de texte (.ef l.98 et l.215-222) ; une icône de 16-20 px la remplacerait ou la précéderait",
+     "rendu_actuel": "pastille texte colorée (#1f7a49), verte pour les bonus, rouge à liseré blanc pour les malus"
+    },
+    {
+     "id": "ef_taunt",
+     "nom": "PROVOC",
+     "ou": "EFF l.509-518 (clé taunt), addEff l.2328, étiquettes de combat label() l.2760, texte de l'action l.2771, bulle de dégâts l.2334",
+     "taille_ecran": "pastille de 11-12 px de texte (.ef l.98 et l.215-222) ; une icône de 16-20 px la remplacerait ou la précéderait",
+     "rendu_actuel": "pastille texte colorée (#2f6fd0), verte pour les bonus, rouge à liseré blanc pour les malus"
+    },
+    {
+     "id": "ef_regen",
+     "nom": "RÉGÉN (6 % PV par tour)",
+     "ou": "EFF l.509-518 (clé regen), addEff l.2328, étiquettes de combat label() l.2760, texte de l'action l.2771, bulle de dégâts l.2334",
+     "taille_ecran": "pastille de 11-12 px de texte (.ef l.98 et l.215-222) ; une icône de 16-20 px la remplacerait ou la précéderait",
+     "rendu_actuel": "pastille texte colorée (#2f9e6a), verte pour les bonus, rouge à liseré blanc pour les malus"
+    },
+    {
+     "id": "ef_protection",
+     "nom": "PROTECTION (bouclier)",
+     "ou": "créé par shield() l.2367, étiquette 'PROT.' construite dans label() l.2760 (absente de EFF)",
+     "taille_ecran": "pastille de 11-12 px de texte (.ef l.98 et l.215-222) ; une icône de 16-20 px la remplacerait ou la précéderait",
+     "rendu_actuel": "pastille texte colorée (#1f7a49), verte pour les bonus, rouge à liseré blanc pour les malus"
+    },
+    {
+     "id": "ef_offDown",
+     "nom": "ATQ ▼ (attaque −30 %)",
+     "ou": "EFF l.509-518 (clé offDown), addEff l.2328, étiquettes de combat label() l.2760, texte de l'action l.2771, bulle de dégâts l.2334",
+     "taille_ecran": "pastille de 11-12 px de texte (.ef l.98 et l.215-222) ; une icône de 16-20 px la remplacerait ou la précéderait",
+     "rendu_actuel": "pastille texte colorée (#d21f3c), verte pour les bonus, rouge à liseré blanc pour les malus"
+    },
+    {
+     "id": "ef_defDown",
+     "nom": "DÉF ▼ (dégâts subis +35 %)",
+     "ou": "EFF l.509-518 (clé defDown), addEff l.2328, étiquettes de combat label() l.2760, texte de l'action l.2771, bulle de dégâts l.2334",
+     "taille_ecran": "pastille de 11-12 px de texte (.ef l.98 et l.215-222) ; une icône de 16-20 px la remplacerait ou la précéderait",
+     "rendu_actuel": "pastille texte colorée (#d21f3c), verte pour les bonus, rouge à liseré blanc pour les malus"
+    },
+    {
+     "id": "ef_stun",
+     "nom": "ÉTOURDI (passe son tour)",
+     "ou": "EFF l.509-518 (clé stun), addEff l.2328, étiquettes de combat label() l.2760, texte de l'action l.2771, bulle de dégâts l.2334",
+     "taille_ecran": "pastille de 11-12 px de texte (.ef l.98 et l.215-222) ; une icône de 16-20 px la remplacerait ou la précéderait",
+     "rendu_actuel": "pastille texte colorée (#ffd43b), verte pour les bonus, rouge à liseré blanc pour les malus"
+    },
+    {
+     "id": "ef_scandal",
+     "nom": "POISON (7 % PV max par tour)",
+     "ou": "EFF l.509-518 (clé scandal), addEff l.2328, étiquettes de combat label() l.2760, texte de l'action l.2771, bulle de dégâts l.2334",
+     "taille_ecran": "pastille de 11-12 px de texte (.ef l.98 et l.215-222) ; une icône de 16-20 px la remplacerait ou la précéderait",
+     "rendu_actuel": "pastille texte colorée (#3f9e1f), verte pour les bonus, rouge à liseré blanc pour les malus"
+    },
+    {
+     "id": "ef_burn",
+     "nom": "BRÛLURE (6 % PV max par tour)",
+     "ou": "EFF l.509-518 (clé burn), addEff l.2328, étiquettes de combat label() l.2760, texte de l'action l.2771, bulle de dégâts l.2334",
+     "taille_ecran": "pastille de 11-12 px de texte (.ef l.98 et l.215-222) ; une icône de 16-20 px la remplacerait ou la précéderait",
+     "rendu_actuel": "pastille texte colorée (#e8590c), verte pour les bonus, rouge à liseré blanc pour les malus"
+    }
+   ],
+   "etat": "a_creer",
+   "note": "Ligne 1 = bonus (5 cellules), ligne 2 = malus (5 cellules). Petite taille à l'écran : garder des silhouettes très lisibles."
+  },
+  {
+   "id": "boutique",
+   "nom": "Boutique : forge, reliques, paquets, cartes",
+   "format": "16:9",
+   "grille": "4x2",
+   "description": "A 4x2 grid of fantasy shop item icons, evenly spaced on a plain dark charcoal background, no text. Row 1: a small leather pouch of gold coins, a large heap of gold coins, a glowing blue tome with a golden star, a rough wooden supply crate. Row 2: a black and gold master crate, a recycling symbol of two circular arrows over scrap metal, a blacksmith anvil, a parchment card with a glowing seal. Painted, AAA game art.",
+   "contenu": [
+    {
+     "id": "bourse_800",
+     "nom": "Bourse de 800 or",
+     "ou": "vShop relique l.2848 (25 médailles)",
+     "taille_ecran": "84 px (.coin.xl)",
+     "rendu_actuel": "disque doré CSS .coin.xl (l.200)"
+    },
+    {
+     "id": "paquet_or",
+     "nom": "Paquet d’or (500 et 2500 or)",
+     "ou": "vShop0 l.2713 (PACKS l.2120 : 500 or pour 25 gemmes, 2500 or pour 100 gemmes)",
+     "taille_ecran": "84 px",
+     "rendu_actuel": "disque doré CSS .coin.xl ; la même icône pour les 2 paquets (à décider : 1 ou 2 tailles de tas)"
+    },
+    {
+     "id": "tome_maitre",
+     "nom": "Tome de maître",
+     "ou": "vShop relique l.2849 (45 médailles) : +1 niveau au dragon le moins élevé",
+     "taille_ecran": "84 px",
+     "rendu_actuel": "carré doré avec le caractère « ★ » (.gic r3 xl)"
+    },
+    {
+     "id": "caisse_forge",
+     "nom": "Caisse de forge",
+     "ou": "vShop forge l.2842 (45 acier) : une pièce au hasard",
+     "taille_ecran": "84 px",
+     "rendu_actuel": "glyphe d'enclume IC.forge (l.920), mais écrit entre apostrophes simples : affiche le texte brut « ${IC.forge} » (voir a_verifier)"
+    },
+    {
+     "id": "caisse_maitre",
+     "nom": "Caisse de maître",
+     "ou": "vShop forge l.2843 (140 acier)",
+     "taille_ecran": "84 px",
+     "rendu_actuel": "idem caisse_forge, carré doré (r3)"
+    },
+    {
+     "id": "recyclage",
+     "nom": "Recyclage",
+     "ou": "vShop forge l.2844 (bouton gjunk)",
+     "taille_ecran": "84 px",
+     "rendu_actuel": "glyphe IC.rec (flèches circulaires) ; même problème d'apostrophes"
+    },
+    {
+     "id": "enclume",
+     "nom": "Forge (icône d’onglet)",
+     "ou": "IC.forge l.920, onglet « Forge » de la boutique l.2833",
+     "taille_ecran": "24 px",
+     "rendu_actuel": "glyphe SVG filaire"
+    },
+    {
+     "id": "carte_simulation",
+     "nom": "Carte de simulation",
+     "ou": "IC.card l.920 ; simLt l.2800 (butin) ; vShop onglet Cartes l.2839 (10 cartes pour 40 gemmes, 25 perles ou 20 médailles) ; simBox l.2816 ; wallet « cartes » l.2834",
+     "taille_ecran": "42 px (butin), 84 px (boutique)",
+     "rendu_actuel": "glyphe SVG filaire de carte avec triangle ; apostrophes simples aussi l.2839"
+    }
+   ],
+   "etat": "a_creer",
+   "note": "Forge = 2 caisses (rare / maître) + recyclage ; reliques = bourse, tome, coffre d'or (utiliser coffre_or de la planche coffres). Le paquet d'or sert aussi pour les 2 achats de la boutique principale."
+  },
+  {
+   "id": "hub_lieux",
+   "nom": "Lieux du menu principal",
+   "format": "16:9",
+   "grille": "4x2",
+   "description": "A 4x2 grid of fantasy map location icons, evenly spaced on a plain dark charcoal background, no text. Row 1: a stone archway portal, a wrecked ship hull with a pale sail on a beach, a floating purple crystal above a stone altar, a dragon egg in a nest. Row 2: a treasure chest with golden light, a merchant stall with a red awning, two crossed banners one blue one red, a dark stone staircase going down. Painted, AAA game art.",
+   "contenu": [
+    {
+     "id": "lieu_camp",
+     "nom": "Campagne solo",
+     "ou": "hub 3D l.2987 (portail de pierre orangé) ; étiquette cliquable 'camp' dans vHome l.3025 ; menu sans 3D l.2623",
+     "taille_ecran": "étiquette .hl l.325, texte de 19 px ; prévoir icône 32-40 px",
+     "rendu_actuel": "aucune icône, étiquette de texte au-dessus d'un décor 3D"
+    },
+    {
+     "id": "lieu_exp",
+     "nom": "Expédition",
+     "ou": "hub 3D l.2991 (coque renversée et voile) ; vHome l.3025",
+     "taille_ecran": "idem",
+     "rendu_actuel": "idem"
+    },
+    {
+     "id": "lieu_tri",
+     "nom": "Épreuves légendaires",
+     "ou": "hub 3D l.2996 (autel et cristal violet) ; vHome l.3025",
+     "taille_ecran": "idem",
+     "rendu_actuel": "idem"
+    },
+    {
+     "id": "lieu_dragons",
+     "nom": "Mes dragons",
+     "ou": "hub 3D l.2975-2986 (les 3 dragons de l'équipe, userData.go='dragons') ; vHome l.3025",
+     "taille_ecran": "idem",
+     "rendu_actuel": "idem"
+    },
+    {
+     "id": "lieu_coffres",
+     "nom": "Coffres",
+     "ou": "hub 3D l.3001 (3 coffres) ; vHome l.3025",
+     "taille_ecran": "idem",
+     "rendu_actuel": "idem"
+    },
+    {
+     "id": "lieu_boutique",
+     "nom": "Boutique",
+     "ou": "hub 3D l.3003 (étal à auvent rouge, enclume, forge) ; vHome l.3025",
+     "taille_ecran": "idem",
+     "rendu_actuel": "idem"
+    },
+    {
+     "id": "lieu_pvp",
+     "nom": "Arène en ligne",
+     "ou": "hub 3D l.3008 (2 bannières bleue et rouge) ; vHome l.3025",
+     "taille_ecran": "idem",
+     "rendu_actuel": "idem"
+    },
+    {
+     "id": "lieu_donjon",
+     "nom": "Donjon",
+     "ou": "bouton du bas de l'écran d'accueil, vHome l.3030 ; vDj l.3274",
+     "taille_ecran": "bouton .btn de 14 px de texte",
+     "rendu_actuel": "aucune icône"
+    }
+   ],
+   "etat": "a_creer",
+   "note": "Le hub est une scène 3D : ces images servent d'icônes d'étiquettes ou de boutons, pas de décor. Facultatif si on garde le hub 3D tel quel."
+  },
+  {
+   "id": "hub_barre",
+   "nom": "Boutons du bas de l’accueil",
+   "format": "1:1",
+   "grille": "2x2",
+   "description": "A 2x2 grid of fantasy menu icons, evenly spaced on a plain dark charcoal background, no text. Top left: a rolled parchment quest scroll with a golden check mark. Top right: two crossed swords with a small spark. Bottom left: a heraldic shield with a keyhole. Bottom right: an open ancient book with glowing pages. Painted, detailed, AAA fantasy game art.",
+   "contenu": [
+    {
+     "id": "barre_quetes",
+     "nom": "Quêtes",
+     "ou": "vHome l.3030 (bouton, pastille rouge .badge l.448) ; vQuests l.3246 ; QS l.3240 (10 types de quêtes)",
+     "taille_ecran": "bouton ghost, ~28 px d'icône",
+     "rendu_actuel": "texte seul"
+    },
+    {
+     "id": "barre_duel",
+     "nom": "Duel local",
+     "ou": "vHome l.3030 ; vDuel l.2716",
+     "taille_ecran": "idem",
+     "rendu_actuel": "texte seul"
+    },
+    {
+     "id": "barre_compte",
+     "nom": "Compte (sauvegarde)",
+     "ou": "vHome l.3030 ; ACC l.3283",
+     "taille_ecran": "idem",
+     "rendu_actuel": "texte seul"
+    },
+    {
+     "id": "barre_regles",
+     "nom": "Règles",
+     "ou": "balise details 'hrules' dans vHome l.3030 (texte de vHome0 l.2631-2642)",
+     "taille_ecran": "idem",
+     "rendu_actuel": "texte seul"
+    }
+   ],
+   "etat": "a_creer",
+   "note": "Son, Graphismes et Plein écran sont des interrupteurs : on garde leur texte (le plein écran a déjà une icône SVG, FSI l.3137)."
+  }
+ ],
+ "etat": "a_creer",
+ "a_verifier": [
+  "BOGUE trouvé dans index.html : l.2839 (cartes), l.2842-2844 (caisse de forge, caisse de maître, recyclage) écrivent '<span class=\"gic r1 xl\">${IC.forge}</span>…' entre apostrophes simples, donc la boutique affiche le texte brut « ${IC.forge} » au lieu de l'icône (idem IC.card, IC.rec). À corriger quand on branche les nouvelles icônes.",
+  "Séries d'équipement : le code ne définit aucune couleur ni emblème pour les 12 séries (seulement un nom et un bonus). Les 12 couleurs de series_fragments sont une proposition déduite des noms : à valider.",
+  "Équipement : choix A (6 icônes neutres, cadre teinté par la rareté en CSS) ou choix B (24 icônes, 4 planches). Aujourd'hui l'icône d'une pièce ne dépend que de l'emplacement, la rareté ne change que la couleur du carré.",
+  "Les 6 chemins SVG de GI (griffes, écailles, ailes, cœur, cornes, collier) ne sont affichés qu'en butin (gearLt l.2808) : les 6 emplacements de la fiche dragon (gearH l.2824) n'ont pas d'icône du tout.",
+  "Les éclats de dragon (SV.sh) n'ont aucune icône dans le code, seulement du texte ; ajoutés à la planche monnaies parce que le joueur les gagne et les compte.",
+  "Non retenus faute de besoin visuel réel : les 10 types de quêtes (QS l.3240, lignes de texte), les rangs de rareté (Commun, Rare, Épique, Légendaire : texte coloré et anneau CSS des portraits .por), les marqueurs d'étapes de campagne (.stg l.152) et de l'expédition (.xn l.293), les étoiles du texte. Possibles plus tard.",
+  "Les coffres 3D de l'ouverture (mkChest l.1736) et le hub 3D (hubEnter l.2974) restent en 3D : les images ne remplacent que les versions plates."
+ ]
+}
