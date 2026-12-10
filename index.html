@@ -472,6 +472,17 @@ html.short .bigart{right:min(344px,44%);top:46px;bottom:0;padding:8px}
 @keyframes cutimg{from{transform:scale(1.16) translateX(-2.5%)}to{transform:scale(1.06) translateX(2.5%)}}
 @keyframes cutimg1{from{transform:scale(1.16) translateX(2.5%)}to{transform:scale(1.06) translateX(-2.5%)}}
 @media(prefers-reduced-motion:reduce){.cutin,.cutin img,.bigart.in img{animation-duration:.01s}}
+
+/* sauvegarde chiffrée (écran Compte) */
+.accf{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.accf label{display:grid;gap:4px;font-size:13px;color:var(--muted)}
+.accf input,.acct{width:100%;box-sizing:border-box;font:inherit;font-size:16px;color:var(--ink);background:rgba(10,6,22,.6);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.acct{font:12px ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere;resize:vertical;margin:8px 0}
+.rowb.l{justify-content:flex-start;display:flex;gap:8px;flex-wrap:wrap}
+.note.bad{color:#ff9d8a;font-weight:700}
+.filb{cursor:pointer}
+:where(html.w560) .accf{grid-template-columns:1fr}
+html.short .hubbar .btn{padding:5px 8px;font-size:12px}
 </style>
 </head>
 <body>
@@ -2863,7 +2874,7 @@ function turnPanel(){
 function vBattle(){const h=vBattle0()+turnPanel();S.toA=0;return h}
 function X(v){
  const [c,a,b]=v.split(':'),g=a&&SV.gear.find(q=>q.i===+a);S.note=null;
- if(c==='dj')return startDj(+a);if(c==='qc')return qClaim(a);if(c==='qbuy')return qBuy(a);
+ if(c==='ac')return accDo(a);if(c==='dj')return startDj(+a);if(c==='qc')return qClaim(a);if(c==='qbuy')return qBuy(a);
  if(c==='snd')return sndSet();if(c==='v3d'){S.v3d=S.v3d===false;return render()}
  if(c==='inv')return p2pInvite();if(c==='fs')return fsTog();if(c==='fsx'){S.fsHelp=0;return render()}if(c==='fsno'){S.fsAsk=0;return render()}
  if(c==='to'){S.to=!S.to;S.toA=1;return render()}
@@ -2949,16 +2960,16 @@ function vHome(){
  if(!V)return vHome0();
  const st=Math.min(NSTAGE,SV.stage+1),own=Object.keys(SV.owned).length,nc=nChests(),
   L=[['camp','Campagne',SV.stage>=NSTAGE?'Terminée · rejoue pour farmer':`${WORLDS[Math.floor((st-1)/6)][1]} · étape ${st}/${NSTAGE}`,'main'],['exp','Expédition',`${Math.min(10,SV.ex.node)}/10 · perles`],['tri','Épreuves légendaires','Astraé, Nihil · médailles'],['dragons','Mes dragons',`${own} sur ${R.filter(c=>!c.npc).length}`],['chests','Coffres',nc?nc+' à ouvrir':'aucun pour l’instant',nc?'hot':''],['shop','Boutique','Coffres, forge, éclats, reliques'],['pvp','Arène en ligne','3 contre 3, chacun son appareil']];
- return `<div class="hub"><header class="hubtop"><h1 class="logo">Arène des Dragons<small class="ver">v15</small></h1><div class="hubres"><span class="gold">${SV.gold} or</span><span class="gem">${SV.gems} gemmes</span><span class="st">${SV.steel} acier</span><span class="pe">${SV.pearl} perles</span><span class="md">${SV.medal} médailles</span></div></header>
+ return `<div class="hub"><header class="hubtop"><h1 class="logo">Arène des Dragons<small class="ver">v16</small></h1><div class="hubres"><span class="gold">${SV.gold} or</span><span class="gem">${SV.gems} gemmes</span><span class="st">${SV.steel} acier</span><span class="pe">${SV.pearl} perles</span><span class="md">${SV.medal} médailles</span></div></header>
  ${S.toast?`<p class="toast hubtoast">${S.toast}</p>`:''}
  <nav class="hubl" aria-label="Menu principal">${L.map((x,i)=>`<button class="hl ${x[3]||''}" data-go="${x[0]}" data-h="${i}"><b>${x[1]}</b><span>${x[2]}</span></button>`).join('')}</nav>
- <footer class="hubbar"><button class="btn ghost hot" data-go="dj">Donjon</button><button class="btn ghost hot" data-go="quests">Quêtes${qready()?`<span class="badge">${qready()}</span>`:''}</button><button class="btn ghost" data-go="duel">Duel local</button><button class="btn ghost fsb" data-x="fs" aria-label="Plein écran" title="Plein écran">${FSI}<span>${fsEl()?'Quitter le plein écran':'Plein écran'}</span></button><button class="btn ghost sndb" data-x="snd">Son : ${['coupé','sans musique','tout'][SV.snd||0]}</button><button class="btn ghost" data-act="gfx">Graphismes : ${['bas','moyens','élevés'][SV.q==null?2:SV.q]}</button><details class="hrules"><summary class="btn ghost">Règles</summary>${(vHome0().match(/<ul class="rules">[\s\S]*?<\/ul>/)||[''])[0]}</details><span class="hubhint">Fais glisser pour tourner · clique un lieu ou son étiquette</span></footer></div>`;
+ <footer class="hubbar"><button class="btn ghost hot" data-go="dj">Donjon</button><button class="btn ghost hot" data-go="quests">Quêtes${qready()?`<span class="badge">${qready()}</span>`:''}</button><button class="btn ghost" data-go="duel">Duel local</button><button class="btn ghost" data-go="acct">Compte</button><button class="btn ghost fsb" data-x="fs" aria-label="Plein écran" title="Plein écran">${FSI}<span>${fsEl()?'Quitter le plein écran':'Plein écran'}</span></button><button class="btn ghost sndb" data-x="snd">Son : ${['coupé','sans musique','tout'][SV.snd||0]}</button><button class="btn ghost" data-act="gfx">Graphismes : ${['bas','moyens','élevés'][SV.q==null?2:SV.q]}</button><details class="hrules"><summary class="btn ghost">Règles</summary>${(vHome0().match(/<ul class="rules">[\s\S]*?<\/ul>/)||[''])[0]}</details><span class="hubhint">Fais glisser pour tourner · clique un lieu ou son étiquette</span></footer></div>`;
 }
 function render(){
  auScene();document.body.classList.toggle('battle',S.screen==='battle');
  document.body.classList.toggle('viewer',V&&(viewing()||S.screen==='camp'||S.screen==='home'));
  document.body.classList.toggle('gfight',S.screen==='battle'&&!!G&&G.units.some(u=>u.giant));
- const v={pvp:vPvp,home:vHome,camp:vCamp,dragons:vDragons,chests:vChests,duel:vDuel,draft:vDraft,battle:vBattle,dragon:vDragon,open:vOpen,shop:vShop,exp:vExp,tri:vTri,dj:vDj,quests:vQuests}[S.screen];
+ const v={pvp:vPvp,home:vHome,camp:vCamp,dragons:vDragons,chests:vChests,duel:vDuel,draft:vDraft,battle:vBattle,dragon:vDragon,open:vOpen,shop:vShop,exp:vExp,tri:vTri,dj:vDj,quests:vQuests,acct:vAcct}[S.screen];
  app.innerHTML=v()+mobOvl();S.bump=false;
  if(homing()){HUB.els=[...app.querySelectorAll('[data-h]')];if(!HUB.live)hubEnter()}else if(HUB.live){HUB.live=false;if(V){T3.camera.fov=58;T3.camera.updateProjectionMatrix()}}
  if(S.screen==='camp')MAP.els=[...app.querySelectorAll('[data-node]')];
@@ -3056,7 +3067,7 @@ app.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.m
  addEventListener('keydown',e=>{if(!mapping()||(e.target.matches&&e.target.matches('input')))return;const k=KM[e.key.toLowerCase()];if(k){MAP.keys[k]=1;e.preventDefault()}else if(e.key==='Enter'){const b=document.querySelector('[data-act=fight]:not(:disabled)');b&&b.click()}});
  addEventListener('keyup',e=>{const k=KM[e.key.toLowerCase()];if(k)MAP.keys[k]=0})}
 if(location.protocol==='file:')window.__stage=n=>foeSpec(stageDef(n));
-if(location.protocol==='file:')window.__dbg={env:e=>{buildEnv(e)},fx:()=>{ts=.03;burstAt(new V3(-2,2.2,1),'#ff8a2a',14);burstAt(new V3(2.5,2.2,1),'#7fd8ff',14,3);burstAt(new V3(0,1,3),'#b7f36b',10);smoke(new V3(-2,2.2,1),6,'#2c2824',1.4)},S:()=>S,x:v=>X(v),exp:ids=>{S.xt=ids;startExp()},tri:(ti,mi,ids)=>{S.ti=ti;S.tm=mi;S.tt=ids;startTri()},lq:()=>{SV.q=0;SV.qlock=1;applyQ();T3.env.visible=false},stage:(n,A)=>startSolo(n,A,true),sim:(A,B)=>{S.stage=1;beginBattle('solo',[A,B],'volcan',['a','b'],{stage:1,auto:true})},G:()=>G,SV:()=>SV,net:()=>NET,au:()=>AU,aux:()=>({auStep,TRK,SFX,CAST,auInit}),p2p:()=>[P2P.st,P2P.err,P2P.conns.length],duel:(a,b)=>{S.picks=[a,b];S.env='random';startDuel()},fill:()=>G&&G.units.forEach(u=>{if(!u.dead){u.en=100;u.hp=u.max}}),ids:()=>R.map(c=>c.id)};
+if(location.protocol==='file:')window.__dbg={env:e=>{buildEnv(e)},fx:()=>{ts=.03;burstAt(new V3(-2,2.2,1),'#ff8a2a',14);burstAt(new V3(2.5,2.2,1),'#7fd8ff',14,3);burstAt(new V3(0,1,3),'#b7f36b',10);smoke(new V3(-2,2.2,1),6,'#2c2824',1.4)},S:()=>S,x:v=>X(v),exp:ids=>{S.xt=ids;startExp()},tri:(ti,mi,ids)=>{S.ti=ti;S.tm=mi;S.tt=ids;startTri()},lq:()=>{SV.q=0;SV.qlock=1;applyQ();T3.env.visible=false},stage:(n,A)=>startSolo(n,A,true),sim:(A,B)=>{S.stage=1;beginBattle('solo',[A,B],'volcan',['a','b'],{stage:1,auto:true})},G:()=>G,SV:()=>SV,net:()=>NET,acc:()=>ACC,au:()=>AU,aux:()=>({auStep,TRK,SFX,CAST,auInit}),p2p:()=>[P2P.st,P2P.err,P2P.conns.length],duel:(a,b)=>{S.picks=[a,b];S.env='random';startDuel()},fill:()=>G&&G.units.forEach(u=>{if(!u.dead){u.en=100;u.hp=u.max}}),ids:()=>R.map(c=>c.id)};
 /* ---------- téléphone : plein écran, paysage forcé, écran peu haut ---------- */
 const COARSE=!!(window.matchMedia&&matchMedia('(pointer:coarse)').matches),DE=document.documentElement,
  FSI='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
@@ -3201,6 +3212,50 @@ function vDj(){
  return nav('Donjon')+`<main class="pg"><p class="lead">Dix étages, un boss par étage. Les ennemis prennent dix niveaux à chaque étage : 10, 20, 30… jusqu’à 100. Tu y entres avec ton équipe de campagne (${team.length}/5, puissance ${team.reduce((a,id)=>a+pOwn(id),0)}). Butin : perles, fragments de l’Ancien, cartes de simulation.</p>
  <div class="djl">${Array.from({length:10},(_,i)=>{const f=i+1,d=djDef(f),b=byId(d.boss),ok=f<=cl+1,done=f<=cl,r=done?d.again:d.first;return `<div class="djf${done?' done':''}${ok?'':' lock'}"><span class="djn">${f}</span>${pic(b)}<span class="dji"><b>${b.name}</b><small>Niveau ${d.L}${d.giant?' · géant':''} · ${done?'déjà vaincu':'première victoire'} : ${r.pearl} perles, ${r.gold} or</small></span><button class="btn${done?' ghost':' big'}" data-x="dj:${f}"${ok&&team.length?'':' disabled'}>${ok?(done?'Rejouer':'Combattre'):'Verrouillé'}</button></div>`}).join('')}</div></main>`;
 }
+
+/* ---------- sauvegarde protégée : fichier chiffré avec l'e-mail et le mot de passe, sans serveur ---------- */
+const ACC={msg:'',bad:0,code:'',busy:0,pend:null,mail:'',in:''},TE=new TextEncoder(),TD=new TextDecoder(),
+ b64u=a=>{let s='';for(let i=0;i<a.length;i+=8192)s+=String.fromCharCode.apply(null,a.subarray(i,i+8192));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')},
+ u64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+try{ACC.mail=localStorage.getItem('arene-mail')||''}catch(e){}
+async function accKey(mail,pw,salt){
+ const base=await crypto.subtle.importKey('raw',TE.encode(pw),'PBKDF2',false,['deriveKey']),m=TE.encode('arene-dragons|'+mail.trim().toLowerCase()+'|'),sl=new Uint8Array(m.length+salt.length);sl.set(m);sl.set(salt,m.length);
+ return crypto.subtle.deriveKey({name:'PBKDF2',salt:sl,iterations:310000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function accZip(u8,pack){const cs=pack?new CompressionStream('deflate-raw'):new DecompressionStream('deflate-raw'),w=cs.writable.getWriter();w.write(u8);w.close();return new Uint8Array(await new Response(cs.readable).arrayBuffer())}
+async function accExport(mail,pw){
+ const raw=TE.encode(JSON.stringify(SV));let z=null;try{if(typeof CompressionStream!=='undefined')z=await accZip(raw,1)}catch(e){z=null}
+ const body=new Uint8Array((z||raw).length+1);body[0]=z?1:0;body.set(z||raw,1);
+ const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),key=await accKey(mail,pw,salt),ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,body));
+ return 'ARD1.'+b64u(salt)+'.'+b64u(iv)+'.'+b64u(ct)}
+async function accImport(code,mail,pw){
+ const p=code.replace(/\s+/g,'').split('.');if(p.length!==4||p[0]!=='ARD1')throw new Error('format');
+ const key=await accKey(mail,pw,u64(p[1])),body=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:u64(p[2])},key,u64(p[3]))),raw=body[0]?await accZip(body.subarray(1),0):body.subarray(1),j=JSON.parse(TD.decode(raw));
+ if(!j||!j.owned)throw new Error('vide');return j}
+function accDo(a){
+ const mi=$('#am'),pi=$('#ap'),ci=$('#ac'),mail=(mi?mi.value:ACC.mail||'').trim(),pw=pi?pi.value:'';if(mi){ACC.mail=mail;try{localStorage.setItem('arene-mail',mail)}catch(e){}}if(ci)ACC.in=ci.value;
+ const say=(t,bad)=>{ACC.msg=t;ACC.bad=bad?1:0;ACC.busy=0;render()},chk=()=>!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)?'Entre une adresse e-mail valide.':pw.length<8?'Le mot de passe doit faire au moins 8 caractères.':'';
+ if(a==='exp'){const e=chk();if(e)return say(e,1);ACC.busy=1;ACC.msg='';render();accExport(mail,pw).then(c=>{ACC.code=c;say('Sauvegarde créée. Garde le fichier et retiens le mot de passe : sans lui, personne ne peut la rouvrir.')},()=>say('Le chiffrement a échoué sur ce navigateur.',1));return}
+ if(a==='imp'){const e=chk();if(e)return say(e,1);if(!ACC.in.trim())return say('Colle le code ou choisis le fichier de sauvegarde.',1);ACC.busy=2;ACC.msg='';render();accImport(ACC.in,mail,pw).then(j=>{ACC.pend=j;say('')},er=>say(er&&er.message==='format'?'Ce texte n’est pas une sauvegarde du jeu.':'E-mail ou mot de passe incorrect, ou fichier abîmé.',1));return}
+ if(a==='ok'&&ACC.pend){const rev=SV.rev||0;norm(ACC.pend);SV.rev=Math.max(SV.rev||0,rev)+1;ACC.pend=null;ACC.in='';save();return say('Partie restaurée sur cet appareil.')}
+ if(a==='no'){ACC.pend=null;return say('')}
+ if(!ACC.code)return;
+ if(a==='copy'){if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(ACC.code).then(()=>say('Code copié.'),()=>say('Copie refusée : sélectionne le texte à la main.',1));else say('Copie indisponible : sélectionne le texte à la main.',1);return}
+ const file=()=>new File([ACC.code],'arene-des-dragons-sauvegarde.txt',{type:'text/plain'});
+ if(a==='dl'){const fn='arene-des-dragons-sauvegarde.txt',plain=()=>{const u=URL.createObjectURL(file()),l=document.createElement('a');l.href=u;l.download=fn;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)};
+  if(window.claude&&claude.use)claude.use('downloads').then(d=>d?d.save({filename:fn,data:ACC.code}).then(()=>say('Fichier enregistré.'),()=>say('Téléchargement refusé : copie le code à la main.',1)):say('Ici le téléchargement est bloqué : copie le code à la main.',1),plain);else plain();return}
+ if(a==='share'&&navigator.share){const f=file();(navigator.canShare&&navigator.canShare({files:[f]})?navigator.share({files:[f],title:'Sauvegarde Arène des Dragons'}):navigator.share({title:'Sauvegarde Arène des Dragons',text:ACC.code})).catch(()=>{})}
+}
+function vAcct(){
+ const ok=!!(window.crypto&&crypto.subtle),p=ACC.pend;
+ return nav('Compte')+`<main class="pg acc"><p class="lead">Ta partie est protégée par ton e-mail et ton mot de passe, sans aucun serveur : elle voyage dans un fichier chiffré. Pour changer d’appareil, crée la sauvegarde ici, envoie-toi le fichier, puis restaure-la là-bas avec le même e-mail et le même mot de passe. Rien n’est synchronisé tout seul : refais une sauvegarde quand tu as bien avancé.</p>
+ ${ok?'':'<p class="note bad">Ce navigateur ne sait pas chiffrer : ouvre le jeu dans un navigateur récent.</p>'}${ACC.msg?`<p class="note${ACC.bad?' bad':''}">${ACC.msg}</p>`:''}
+ <div class="accf"><label>E-mail<input id="am" type="email" autocomplete="username" value="${esc(ACC.mail||'')}" placeholder="toi@exemple.fr"></label><label>Mot de passe, 8 caractères au moins<input id="ap" type="password" autocomplete="current-password"></label></div>
+ ${p?`<div class="simr"><h3>Remplacer la partie de cet appareil ?</h3><p>Sauvegarde : ${Object.keys(p.owned).length} dragons, étape ${p.stage||0}, ${p.gold||0} or. Partie actuelle : ${Object.keys(SV.owned).length} dragons, étape ${SV.stage}.</p><div class="rowb l"><button class="btn big" data-x="ac:ok">Remplacer</button><button class="btn ghost" data-x="ac:no">Annuler</button></div></div>`:''}
+ <h3>1. Créer la sauvegarde</h3><div class="rowb l"><button class="btn big" data-x="ac:exp"${ok&&!ACC.busy?'':' disabled'}>${ACC.busy===1?'Chiffrement…':'Créer la sauvegarde chiffrée'}</button></div>
+ ${ACC.code?`<textarea class="acct" readonly rows="3" aria-label="Code de sauvegarde">${ACC.code}</textarea><div class="rowb l">${navigator.share?'<button class="btn" data-x="ac:share">Partager le fichier</button>':''}<button class="btn" data-x="ac:dl">Télécharger le fichier</button><button class="btn ghost" data-x="ac:copy">Copier le code</button></div>`:''}
+ <h3>2. Restaurer sur cet appareil</h3><textarea id="ac" class="acct" rows="3" placeholder="Colle ici le code de sauvegarde, ou choisis le fichier">${esc(ACC.in||'')}</textarea><div class="rowb l"><label class="btn ghost filb">Choisir le fichier<input id="af" type="file" accept=".txt,text/plain" hidden></label><button class="btn big" data-x="ac:imp"${ok&&!ACC.busy?'':' disabled'}>${ACC.busy===2?'Déchiffrement…':'Restaurer'}</button></div></main>`;
+}
+app.addEventListener('change',e=>{const f=e.target&&e.target.id==='af'&&e.target.files&&e.target.files[0];if(f)f.text().then(t=>{ACC.in=t.trim();const a=$('#am');if(a)ACC.mail=a.value;render()})});
 
 loadLocal();zfit();
 try{const qc=(new URLSearchParams(location.search).get('c')||'').toUpperCase().replace(/[^A-Z]/g,'').slice(0,4);if(qc.length===4){S.pcode=qc;S.screen='pvp'}}catch(e){}
