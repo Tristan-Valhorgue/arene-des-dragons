@@ -997,10 +997,11 @@ function buildEnv(name){
  const deadTrees=(n,r0,r1,col)=>{const ts=[];spots(n,r0,r1,(x,h,z)=>{const ht=R(3,7);ts.push(TG(new THREE.CylinderGeometry(.08,.34,ht,7),x,h+ht/2-.2,z,1,1,1,R(-.1,.1),0,R(-.1,.1)));
    for(let j=0;j<6;j++){const a=R(0,6.283),l=R(1.2,2.8),y0=h+ht*R(.45,.95),b=V_(x+Math.cos(a)*l,y0+l*R(.3,.9),z+Math.sin(a)*l);ts.push(stick(V_(x,y0,z),b,.09,.03));if(j%2)ts.push(stick(b,V_(b.x+R(-.6,.6),b.y+R(.3,.9),b.z+R(-.6,.6)),.03,.008,4))}});
   if(ts.length)put(mergeGeo(ts),RM(col)).castShadow=true};
+ const KIT=window.Decor&&Decor.kit&&Decor.kit(E,name,spots,rmin,R,W,H);
  if(name==='volcan'){
-  const gs=[];spots(26,rmin,48,(x,h,z)=>{for(let j=0;j<5;j++){const ht=R(1.2,6.5);gs.push(TG(new THREE.CylinderGeometry(.55,.6,ht,6),x+R(-1.2,1.2),h+ht/2-.4,z+R(-1.2,1.2),1,1,1,R(-.06,.06),R(0,1),R(-.06,.06)))}});
+  const gs=[];if(!KIT)spots(26,rmin,48,(x,h,z)=>{for(let j=0;j<5;j++){const ht=R(1.2,6.5);gs.push(TG(new THREE.CylinderGeometry(.55,.6,ht,6),x+R(-1.2,1.2),h+ht/2-.4,z+R(-1.2,1.2),1,1,1,R(-.06,.06),R(0,1),R(-.06,.06)))}});
   if(gs.length)put(mergeGeo(gs),RM('#2a2023',{flatShading:true,roughness:.7})).castShadow=true;
-  deadTrees(18,rmin,45,'#1c1416');grass(220,'#5a4636',26);
+  if(!KIT)deadTrees(18,rmin,45,'#1c1416');grass(220,'#5a4636',26);
   const sm=[];for(let i=0;i<9;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({toneMapped:false,map:glowT(),color:'#2a1f22',transparent:true,opacity:.5,depthWrite:false}));E.add(s);sm.push(s)}
   const cy=H(0,-100)+1.6;put(new THREE.CircleGeometry(9.5,20),new THREE.MeshBasicMaterial({toneMapped:false,color:'#ff7a1a',toneMapped:false,fog:false}),0,cy,-100).rotation.x=-Math.PI/2;
   const cg=new THREE.Sprite(new THREE.SpriteMaterial({toneMapped:false,map:glowT(),color:'#ff5a14',transparent:true,opacity:.8,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false,fog:false}));cg.position.set(0,cy+5,-100);cg.scale.setScalar(46);E.add(cg);
@@ -3023,7 +3024,7 @@ function vHome(){
  if(!V)return vHome0();
  const st=Math.min(NSTAGE,SV.stage+1),own=Object.keys(SV.owned).length,nc=nChests(),
   L=[['camp','Campagne',SV.stage>=NSTAGE?'Terminée · rejoue pour farmer':`${WORLDS[Math.floor((st-1)/6)][1]} · étape ${st}/${NSTAGE}`,'main'],['exp','Expédition',`${Math.min(10,SV.ex.node)}/10 · perles`],['tri','Épreuves légendaires','Astraé, Nihil · médailles'],['dragons','Mes dragons',`${own} sur ${R.filter(c=>!c.npc).length}`],['chests','Coffres',nc?nc+' à ouvrir':'aucun pour l’instant',nc?'hot':''],['shop','Boutique','Coffres, forge, éclats, reliques'],['pvp','Arène en ligne','3 contre 3, chacun son appareil']];
- return `<div class="hub"><header class="hubtop"><h1 class="logo">Arène des Dragons<small class="ver">v19</small></h1><div class="hubres"><span class="gold">${SV.gold} or</span><span class="gem">${SV.gems} gemmes</span><span class="st">${SV.steel} acier</span><span class="pe">${SV.pearl} perles</span><span class="md">${SV.medal} médailles</span></div></header>
+ return `<div class="hub"><header class="hubtop"><h1 class="logo">Arène des Dragons<small class="ver">v20</small></h1><div class="hubres"><span class="gold">${SV.gold} or</span><span class="gem">${SV.gems} gemmes</span><span class="st">${SV.steel} acier</span><span class="pe">${SV.pearl} perles</span><span class="md">${SV.medal} médailles</span></div></header>
  ${S.toast?`<p class="toast hubtoast">${S.toast}</p>`:''}
  <nav class="hubl" aria-label="Menu principal">${L.map((x,i)=>`<button class="hl ${x[3]||''}" data-go="${x[0]}" data-h="${i}"><b>${x[1]}</b><span>${x[2]}</span></button>`).join('')}</nav>
  <footer class="hubbar"><button class="btn ghost hot" data-go="dj">Donjon</button><button class="btn ghost hot" data-go="quests">Quêtes${qready()?`<span class="badge">${qready()}</span>`:''}</button><button class="btn ghost" data-go="duel">Duel local</button><button class="btn ghost" data-go="acct">Compte</button><button class="btn ghost fsb" data-x="fs" aria-label="Plein écran" title="Plein écran">${FSI}<span>${fsEl()?'Quitter le plein écran':'Plein écran'}</span></button><button class="btn ghost sndb" data-x="snd">Son : ${['coupé','sans musique','tout'][SV.snd||0]}</button><button class="btn ghost" data-act="gfx">Graphismes : ${['bas','moyens','élevés'][SV.q==null?2:SV.q]}</button><details class="hrules"><summary class="btn ghost">Règles</summary>${(vHome0().match(/<ul class="rules">[\s\S]*?<\/ul>/)||[''])[0]}</details><span class="hubhint">Fais glisser pour tourner · clique un lieu ou son étiquette</span></footer></div>`;
