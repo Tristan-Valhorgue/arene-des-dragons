@@ -2617,7 +2617,7 @@ function vChests(){
  <p class="lead">Un dragon déjà possédé gagne une étoile (+5% de stats, 5 au maximum), puis des gemmes. Les coffres se gagnent dans la campagne : en bois à chaque nouvelle étape, d’argent toutes les 3 étapes, d’or sur les boss.</p>`;
 }
 function vDragon(){
- const c=byId(S.view),o=SV.owned[c.id],l=o?o.l:1,st=o?o.s:0,m=statMul(c,l,st),m2=statMul(c,l+1,st),max=l>=MAXLVL,cost=lvlCost(l),ids=sorted().some(x=>x.id===c.id)?sorted().map(x=>x.id):R.map(x=>x.id),n=ids.length,i=ids.indexOf(c.id),inT=SV.team.includes(c.id),art=ART[c.id]&&!S.v3d,anew=S.artK!==c.id;S.artK=c.id;if(VW.u&&VW.u.tpl===c)VW.u.m.outer.visible=!art;
+ const c=byId(S.view),o=SV.owned[c.id],l=o?o.l:1,st=o?o.s:0,m=statMul(c,l,st),m2=statMul(c,l+1,st),max=l>=MAXLVL,cost=lvlCost(l),ids=sorted().some(x=>x.id===c.id)?sorted().map(x=>x.id):R.map(x=>x.id),n=ids.length,i=ids.indexOf(c.id),inT=SV.team.includes(c.id),art=ART[c.id]&&(S.v3d===false||!V),anew=S.artK!==c.id;S.artK=c.id;if(VW.u&&VW.u.tpl===c)VW.u.m.outer.visible=!art;
  const gb=o?gearB(c.id):{atk:0,hp:0,spd:0,def:0},rows=[['PV',c.hp*m*(1+gb.hp/100),c.hp*m2*(1+gb.hp/100)],['ATQ',c.atk*m*(1+gb.atk/100),c.atk*m2*(1+gb.atk/100)],['DÉF',c.def+gb.def,c.def+gb.def],['VIT',c.spd+gb.spd,c.spd+gb.spd]];
  return nav(c.name,'dragons','Mes dragons')+`<aside class="fiche${S.bump?' bump':''}">
  <div class="fnav"><button class="btn ghost" data-view="${ids[(i-1+n)%n]}" aria-label="Dragon précédent">←</button><span>${i+1} / ${n}</span><button class="btn ghost" data-view="${ids[(i+1)%n]}" aria-label="Dragon suivant">→</button></div>
@@ -2626,7 +2626,7 @@ function vDragon(){
  <div class="fstats">${rows.map(([nm,a,b])=>`<span><em>${nm}</em><b>${Math.round(a)}</b><i>${o&&!max&&b>a?'+'+Math.round(b-a):''}</i></span>`).join('')}</div>
  ${o?`<button class="btn big" data-lvl="${c.id}"${max||SV.gold<cost?' disabled':''}>${max?'Niveau maximum':`Monter au niveau ${l+1} — ${cost} or`}</button>${!max&&SV.gold<cost?`<p class="sub">Il te manque ${cost-SV.gold} or.</p>`:''}
  <button class="btn ghost" data-team="${c.id}"${!inT&&SV.team.filter(x=>SV.owned[x]).length>=5?' disabled':''}>${inT?'Retirer de l’équipe':'Ajouter à l’équipe'}</button>`:''}
- ${ART[c.id]&&V?`<button class="btn ghost" data-x="v3d">${S.v3d?'Voir l’illustration':'Voir le dragon en 3D'}</button>`:''}
+ ${ART[c.id]&&V?`<button class="btn ghost" data-x="v3d">${S.v3d===false?'Voir le dragon en 3D':'Voir l’illustration'}</button>`:''}
  ${o?gearH(c.id):''}${abil(c)}</aside>${art?`<div class="bigart r${c.rar}${anew?' in':''}"><img src="${ARTD}${c.id}.webp" alt="Illustration de ${c.name}"></div>`:V?'<p class="draghint">Fais glisser pour tourner autour du dragon</p>':`<div class="nov">${pic(c)}</div>`}`;
 }
 function lootH(items){return `<div class="loot">${items.map((it,i)=>{const c=it.id&&byId(it.id);return `${c&&it.kind==='new'&&ART[c.id]?`<img class="ltart r${c.rar}" src="${ARTD}${c.id}-bd.webp" alt="" style="animation-delay:${i*.3}s">`:''}<div class="lt ${it.kind}" style="animation-delay:${i*.3}s">${c?pic(c):`<span class="coin${it.kind==='gem'?' gm':''}"></span>`}<span>${c?`<b>${c.name}</b>`:''}<small>${it.txt}</small></span></div>`}).join('')}</div>`}
@@ -2864,7 +2864,7 @@ function vBattle(){const h=vBattle0()+turnPanel();S.toA=0;return h}
 function X(v){
  const [c,a,b]=v.split(':'),g=a&&SV.gear.find(q=>q.i===+a);S.note=null;
  if(c==='dj')return startDj(+a);if(c==='qc')return qClaim(a);if(c==='qbuy')return qBuy(a);
- if(c==='snd')return sndSet();if(c==='v3d'){S.v3d=!S.v3d;return render()}
+ if(c==='snd')return sndSet();if(c==='v3d'){S.v3d=S.v3d===false;return render()}
  if(c==='inv')return p2pInvite();if(c==='fs')return fsTog();if(c==='fsx'){S.fsHelp=0;return render()}if(c==='fsno'){S.fsAsk=0;return render()}
  if(c==='to'){S.to=!S.to;S.toA=1;return render()}
  if(c==='tab'){S.tab=+a;return render()}
