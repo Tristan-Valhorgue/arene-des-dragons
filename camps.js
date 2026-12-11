@@ -1,0 +1,416 @@
+/* Arène des Dragons — camps, capacités de chef, capacités uniques et missions de camp.
+   Fichier séparé : le jeu marche sans lui (chaque accroche de index.html est gardée par window.Camps).
+   Conception lisible : graphisme/camps.json. Tous les chiffres sont dans les tables du haut.
+   Règle d'or pour l'arène en ligne : rien ici ne tire au hasard en dehors de B.rnd() (le hasard du combat,
+   partagé et semé à l'identique sur les deux appareils), et tout ce qui est fait au départ d'un combat ne dépend
+   que des équipes échangées (ordre compris). */
+(function () {
+  'use strict';
+  let B = null;                        // pont vers le code du jeu (installé par Camps.init)
+
+  /* ---------- 1. les camps (un par élément) ---------- */
+  const ORDRE = ['feu', 'eau', 'nature', 'lumiere', 'ombre'];
+  const IDX = { feu: 0, eau: 1, nature: 2, lumiere: 3, ombre: 4 };   // index des créatures CRE / ELI du jeu
+  const CAMPS = {
+    feu: { n: 'Clan du Brasier', c: 'Brasier', du: 'du Brasier', devise: 'Ce qui brûle ne recule pas.', champ: 'pyrrhos',
+      ico: 'M12 6.5c.6 2 2.6 3 2.6 5.6a2.6 2.6 0 0 1-5.2 0c0-1.3.6-2 1.3-2.6 0 1.2.6 1.9 1.3 1.9-.6-1.9 0-3.3 0-4.9z' },
+    eau: { n: 'Clan des Marées', c: 'Marées', du: 'des Marées', devise: 'La vague revient toujours.', champ: 'nerys',
+      ico: 'M7 13.2c1.2-1.6 2.4-1.6 3.6 0s2.4 1.6 3.6 0 2.4-1.6 3.6 0M7 16c1.2-1.6 2.4-1.6 3.6 0s2.4 1.6 3.6 0 1.2-.8 1.8-.8M10 10.4c.3-2 2.2-3.2 4.2-2.6-1.3.6-1.4 1.9-.2 2.6' },
+    nature: { n: 'Clan de la Forêt', c: 'Forêt', du: 'de la Forêt', devise: 'Les racines tiennent la montagne.', champ: 'sylvaris',
+      ico: 'M8 16.5c0-5 3-8 8.5-8.6-.6 5.6-3.6 8.6-8.5 8.6zM8 16.5l5-5' },
+    lumiere: { n: 'Clan de l’Aube', c: 'Aube', du: 'de l’Aube', devise: 'Le premier rayon ouvre la bataille.', champ: 'astrae',
+      ico: 'M6.5 15.5h11M8.8 15.5a3.2 3.2 0 0 1 6.4 0M12 8.6v1.6M8.4 10.2l1 1M15.6 10.2l-1 1' },
+    ombre: { n: 'Clan de la Nuit', c: 'Nuit', du: 'de la Nuit', devise: 'Rien ne se perd dans le noir.', champ: 'nihil',
+      ico: 'M13.6 7.6a4.4 4.4 0 1 0 3.2 7.4 5 5 0 0 1-3.2-7.4zM16 8l.4 1 1 .4-1 .4-.4 1-.4-1-1-.4 1-.4z' }
+  };
+  const BOUCLIER = 'M12 3l7 2.6v5.2c0 4.4-3 7.9-7 9.7-4-1.8-7-5.3-7-9.7V5.6z';
+  const COURONNE = '<svg class="cpc" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 18h17l-1.4-9.5-4.3 3.8L12 6.3l-2.8 6-4.3-3.8z" fill="#ffd166" stroke="#7a4a00" stroke-width="1.2" stroke-linejoin="round"/></svg>';
+
+  /* ---------- 2. capacités de chef ----------
+     fx : effets pour un dragon du camp du chef (k = 1) ; les autres camps reçoivent k = AUTRES (0 pour un champion).
+     Sortes : atk, hp, spd (en part), crit, ls (en part des dégâts), en (énergie), tm (jauge), sh (Protection, part des PV),
+     eff (buff de départ, e = nom, v = tours ; camp du chef seulement), tour (soin par tour), red (dégâts subis en moins),
+     vs (bonus contre un état : burn, scandal = poison, stun, bas = cible sous 50 % de PV), ren (renaissance une fois),
+     mort (quand un allié tombe : ATQ+ 2 tours et v % de jauge ; camp du chef seulement), kill (jauge quand il terrasse),
+     kh (soin de toute l'équipe du camp quand l'un d'eux terrasse ; camp du chef seulement).
+     pure : effets en plus quand l'équipe compte au moins 3 dragons, tous du camp du chef (foes = sur les adversaires). */
+  const AUTRES = 0.5, PURE_MIN = 3;
+  const CHEFS = {
+    brasero: { n: 'Meneur de braise', d: 'ATQ +15 %.', a: 'ATQ +7,5 %', fx: [{ k: 'atk', v: .15 }] },
+    ignis: { n: 'Renaissance', d: 'Le premier dragon du Brasier qui tombe renaît aussitôt avec 30 % de ses PV (une fois par combat).', a: 'rien', seul: 1, fx: [{ k: 'ren', v: .3 }] },
+    ignivar: { n: 'Forge commune', d: '+30 d’énergie au départ et +10 % de chances de critique.', a: '+15 d’énergie, +5 % de critique', fx: [{ k: 'en', v: 30 }, { k: 'crit', v: .10 }] },
+    pyrrhos: { n: 'Terre brûlée', d: '+25 % de dégâts contre les cibles sous BRÛLURE. Équipe pure : les adversaires commencent sous BRÛLURE (1 tour).', a: 'rien', champ: 1, fx: [{ k: 'vs', e: 'burn', v: .25 }], pure: [{ k: 'foes', e: 'burn', v: 1 }] },
+    maelstrom: { n: 'Houle', d: 'Vitesse +8 %.', a: 'vitesse +4 %', fx: [{ k: 'spd', v: .08 }] },
+    abysse: { n: 'Eaux voraces', d: 'Se soignent de 15 % des dégâts qu’ils infligent.', a: '7,5 %', fx: [{ k: 'ls', v: .15 }] },
+    thalassa: { n: 'Rempart des marées', d: 'Dégâts subis −15 %.', a: '−7,5 %', fx: [{ k: 'red', v: .15 }] },
+    nerys: { n: 'Temps suspendu', d: '+15 % de jauge de tour au départ.', a: 'rien', champ: 1, fx: [{ k: 'tm', v: 15 }] },
+    sylve: { n: 'Clairière', d: 'Récupèrent 3 % de leurs PV au début de chacun de leurs tours.', a: '1,5 %', fx: [{ k: 'tour', v: .03 }] },
+    sequoia: { n: 'Futaie', d: 'PV max +20 %.', a: 'PV max +10 %', fx: [{ k: 'hp', v: .20 }] },
+    gaia: { n: 'Éveil', d: 'Commencent avec RÉGÉN (2 tours) et ATQ +10 %.', a: 'ATQ +5 %, pas de RÉGÉN', fx: [{ k: 'eff', e: 'regen', v: 2 }, { k: 'atk', v: .10 }] },
+    sylvaris: { n: 'Canopée venimeuse', d: '+25 % de dégâts contre les cibles sous POISON. Quand un dragon de la Forêt terrasse un adversaire, toute l’équipe de la Forêt récupère 8 % de ses PV.', a: 'rien', champ: 1, fx: [{ k: 'vs', e: 'scandal', v: .25 }, { k: 'kh', v: .08 }] },
+    lueur: { n: 'Lanterne', d: '+25 d’énergie au départ.', a: '+12 d’énergie', fx: [{ k: 'en', v: 25 }] },
+    aurore: { n: 'Aube nouvelle', d: '+25 % de jauge de tour au départ.', a: '+12 % de jauge', fx: [{ k: 'tm', v: 25 }] },
+    solarion: { n: 'Serment de lumière', d: 'Commencent avec une Protection de 15 % de leurs PV et DÉF+ (1 tour).', a: 'Protection de 7 %, pas de DÉF+', fx: [{ k: 'sh', v: .15 }, { k: 'eff', e: 'defUp', v: 1 }] },
+    astrae: { n: 'Constellation', d: 'ATQ +7 %. Équipe pure : +25 d’énergie au départ.', a: 'rien', champ: 1, fx: [{ k: 'atk', v: .07 }], pure: [{ k: 'en', v: 25 }] },
+    suie: { n: 'Curée nocturne', d: 'Quand un dragon de la Nuit terrasse un adversaire, il gagne 25 % de jauge de tour.', a: '12 % de jauge', fx: [{ k: 'kill', v: 25 }] },
+    ossuaire: { n: 'Exécution', d: 'ATQ +10 %, et +25 % de dégâts contre les cibles sous 50 % de PV.', a: 'ATQ +5 % et +12 %', fx: [{ k: 'atk', v: .10 }, { k: 'vs', e: 'bas', v: .25 }] },
+    erebe: { n: 'Deuil des ombres', d: 'Quand un allié tombe, les dragons de la Nuit encore debout gagnent ATQ+ (2 tours) et 20 % de jauge.', a: 'rien', seul: 1, fx: [{ k: 'mort', v: 20 }] },
+    nihil: { n: 'Néant affamé', d: 'ATQ +20 % et se soignent de 10 % des dégâts qu’ils infligent.', a: 'rien', champ: 1, fx: [{ k: 'atk', v: .20 }, { k: 'ls', v: .10 }] }
+  };
+
+  /* ---------- 3. capacités uniques (remplacent le passif du dragon ; les autres dragons gardent le leur) ----------
+     set / del : champs du dragon modifiés ; cp : crochets appelés par le moteur via Camps
+     (atq/def = multiplicateurs de dégâts, auraAtq/auraDef = effet d'un dragon sur ses alliés, hit = après un coup porté,
+     hurt = après un coup reçu, esq = après une esquive, kill = après avoir terrassé, seve, sauve). */
+  const UNIQ = {
+    brasero: { d: '+15 % de chances de critique. Ses coups critiques infligent BRÛLURE (1 tour).',
+      cp: { hit(u, t, d, crit) { if (crit && !t.dead) B.addEff(t, 'burn', 1) } } },
+    scorie: { d: '10 % d’esquive. Chaque esquive lui donne 20 % de jauge de tour.',
+      cp: { esq(t) { B.tm(t, 20, 1); B.pop(t, 'BRAISE VIVE', 'buff') } } },
+    pyroclaste: { d: 'Quand on le frappe, 35 % de chance d’infliger BRÛLURE (2 tours) à l’attaquant.', del: ['thorns'],
+      cp: { hurt(t, u) { if (B.rnd() < .35) B.addEff(u, 'burn', 2) } } },
+    ignis: { d: 'Récupère 6 % de ses PV au début de chacun de ses tours, 12 % s’il est sous 30 % de PV.',
+      onTurn: u => B.heal(u, u.hp < u.max * .3 ? .12 : .06) },
+    kaldera: { d: '+25 % de dégâts contre les cibles sous BRÛLURE. Tant qu’il est debout, ses alliés du Brasier y gagnent aussi +10 %.',
+      cp: { auraAtq(s, u, t) { return s !== u && u.tpl.el === 'feu' && B.has(t, 'burn') ? 1.1 : 1 } } },
+    ignivar: { d: 'Commence avec 20 % de jauge. Au début de chacun de ses tours, ses autres alliés du Brasier gagnent 10 d’énergie.',
+      onTurn: u => B.allies(u).forEach(a => a !== u && a.tpl.el === 'feu' && B.en(a, 10, 1)) },
+    pyrrhos: { d: 'Commence avec 15 % de jauge. Quand il terrasse un adversaire : ATQ+ (2 tours) et 25 % de jauge.',
+      cp: { kill(u) { B.addEff(u, 'offUp', 2); B.tm(u, 25, 1) } } },
+    maelstrom: { d: 'Quand un allié tombe : ATQ+ (2 tours) et 50 % de jauge ; +30 d’énergie si cet allié était des Marées.',
+      onAllyDeath: (u, d) => { B.addEff(u, 'offUp', 2); B.tm(u, 50); if (d && d.tpl.el === 'eau') B.en(u, 30) } },
+    bruine: { d: 'Au début de chacun de ses tours, soigne de 5 % l’allié le plus blessé (elle comprise).',
+      onTurn: u => { const a = B.allies(u).slice().sort((x, y) => x.hp / x.max - y.hp / y.max)[0]; if (a) B.heal(a, .05) } },
+    givrelame: { d: 'Commence avec 30 % de jauge. +35 % de dégâts contre les cibles ÉTOURDIES.',
+      cp: { atq(u, t) { return B.has(t, 'stun') ? 1.35 : 1 } } },
+    corail: { d: 'Commence avec une Protection de 15 % de ses PV ; ses alliés des Marées commencent avec 6 %.',
+      onStart: u => { B.shield(u, .15); B.allies(u).forEach(a => a !== u && a.tpl.el === 'eau' && B.shield(a, .06)) } },
+    abysse: { d: 'Se soigne de 20 % des dégâts infligés ; ce qui dépasse ses PV max devient une Protection (25 % de ses PV au plus).', del: ['ls'],
+      cp: { hit(u, t, d) { if (u.dead) return; const v = Math.round(d * .2), manque = u.max - u.hp; if (manque > 0) B.heal(u, Math.min(v, manque) / u.max); const reste = v - Math.max(0, manque); if (reste > 0 && u.sh < u.max * .25) { u.sh = Math.min(Math.round(u.max * .25), u.sh + reste) } } } },
+    leviathan: { d: 'Commence avec 20 % de jauge. Chacun de ses coups retire 10 % de jauge de tour à la cible.',
+      cp: { hit(u, t) { if (!t.dead) B.tm(t, -10, 1) } } },
+    thalassa: { d: 'Ne peut pas être étourdie. Subit 15 % de dégâts en moins tant qu’elle a plus de 50 % de PV.',
+      cp: { def(t) { return t.hp > t.max * .5 ? .85 : 1 } } },
+    nerys: { d: 'Commence avec 20 % de jauge. Gagne 15 % de jauge pour chaque cible ÉTOURDIE qu’elle frappe.',
+      cp: { hit(u, t) { if (B.has(t, 'stun') && !u.dead) { B.tm(u, 15, 1); B.pop(u, 'EAU DORMANTE', 'buff') } } } },
+    sylve: { d: 'Quand un allié passe sous 30 % de PV après un coup, il reçoit RÉGÉN (2 tours) ; une fois par allié et par combat.', del: ['onTurn'],
+      cp: { seve: 1 } },
+    rocaille: { d: 'Commence avec PROVOC (1 tour). Subit 20 % de dégâts en moins tant qu’il a PROVOC.',
+      cp: { def(t) { return B.has(t, 'taunt') ? .8 : 1 } } },
+    ronce: null,
+    mycelia: { d: 'Au début de chacun de ses tours, les adversaires sous POISON perdent 15 % de jauge de tour.', del: ['vsPoison'],
+      onTurn: u => { let n = 0; B.foes(u).forEach(f => { if (B.has(f, 'scandal')) { B.tm(f, -15, 1); n++ } }); if (n) B.pop(u, 'MYCOTOXINE', 'buff') } },
+    sequoia: { d: 'Immunisé contre ÉTOURDI. Tant qu’il est debout, ses alliés de la Forêt subissent 10 % de dégâts en moins.',
+      cp: { auraDef(s, t) { return s !== t && t.tpl.el === 'nature' ? .9 : 1 } } },
+    gaia: null,
+    yggra: { d: 'Ne peut pas être étourdie. Une fois par combat, un allié qui devrait tomber reste à 1 PV et récupère 20 % de ses PV.',
+      cp: { sauve: 1 } },
+    sylvaris: { d: 'Commence avec 15 % de jauge. +10 % de dégâts par malus sur la cible (+40 % au plus).',
+      cp: { atq(u, t) { return 1 + Math.min(.4, .1 * t.eff.filter(e => !B.EFF[e.k].buff).length) } } },
+    lueur: { d: '15 % d’esquive. Chaque esquive donne 10 d’énergie à tous ses alliés.',
+      cp: { esq(t) { B.allies(t).forEach(a => B.en(a, 10, 1)); B.pop(t, 'VOL STATIONNAIRE', 'buff') } } },
+    fulgur: { d: '15 % d’esquive. Après une esquive, riposte à 60 % de dégâts.',
+      cp: { esq(t, u) { const g = B.G; if (g.cp && !g.cp.rip && u && !u.dead && !t.dead && u.team !== t.team) { g.cp.rip = 1; B.pop(t, 'RIPOSTE', 'buff'); try { B.hit(t, u, .6) } finally { g.cp.rip = 0 } } } } },
+    prisme: { d: '+20 % de chances de critique. Chaque critique lui donne 10 d’énergie.',
+      cp: { hit(u, t, d, crit) { if (crit && !u.dead) B.en(u, 10, 1) } } },
+    orfeo: null,
+    aurore: { d: 'Commence avec 25 % de jauge. À son premier tour, ses autres alliés gagnent 15 % de jauge.',
+      onTurn: u => { if (u.cpA) return; u.cpA = 1; B.allies(u).forEach(a => a !== u && B.tm(a, 15, 1)); B.pop(u, 'PREMIER RAYON', 'buff') } },
+    celeste: null,
+    solarion: { d: 'Ne peut pas être étourdi. Quand un allié tombe, gagne PROVOC et DÉF+ (2 tours).',
+      onAllyDeath: u => { B.addEff(u, 'taunt', 2); B.addEff(u, 'defUp', 2) } },
+    aurea: { d: 'Commence avec 30 % de jauge et 30 d’énergie.',
+      onStart: u => B.en(u, 30) },
+    astrae: { d: 'Commence avec 25 % de jauge. Tant qu’elle est debout, ses alliés de l’Aube ne peuvent pas être étourdis.',
+      cp: { aube: 1 } },
+    suie: { d: '15 % d’esquive. Après une esquive, son coup suivant inflige +50 % de dégâts.',
+      cp: { esq(t) { t.cpSur = 1 }, atq(u) { if (u.cpSur) { u.cpSur = 0; B.pop(u, 'SURPRISE', 'buff'); return 1.5 } return 1 } } },
+    miasme: null,
+    nocturne: { d: 'Commence avec 20 % de jauge. +15 % de dégâts contre les cibles sous ATQ− ou DÉF−.',
+      cp: { atq(u, t) { return B.has(t, 'offDown') || B.has(t, 'defDown') ? 1.15 : 1 } } },
+    ossuaire: { d: 'Immunisé contre ÉTOURDI. Quand il terrasse un adversaire : +25 d’énergie, et +10 à ses alliés de la Nuit.',
+      cp: { kill(u) { B.en(u, 25, 1); B.allies(u).forEach(a => a !== u && a.tpl.el === 'ombre' && B.en(a, 10, 1)); B.pop(u, 'SANS PEUR', 'buff') } } },
+    erebe: { d: 'Se soigne de 25 % des dégâts infligés. Chaque adversaire terrassé lui donne +10 % d’ATQ pour le combat (+30 % au plus).',
+      cp: { kill(u) { const n = u.cpE || 0; if (n >= 3) return; u.atk = u.atk / (1 + .1 * n) * (1 + .1 * (n + 1)); u.cpE = n + 1; B.pop(u, 'DÉVOREUR +' + (10 * (n + 1)) + '%', 'buff') } } },
+    noxar: { d: '+40 % de dégâts contre les cibles sous 30 % de PV. Récupère 15 % de ses PV quand il terrasse un adversaire.', del: ['ls'],
+      cp: { atq(u, t) { return t.hp < t.max * .3 ? 1.4 : 1 }, kill(u) { B.heal(u, .15) } } },
+    umbrielle: { d: 'Commence avec 15 % de jauge. Au début de chacun de ses tours, l’adversaire qui a la plus forte attaque reçoit ATQ− (1 tour).',
+      onTurn: u => { const f = B.foes(u).slice().sort((a, b) => b.atk - a.atk)[0]; if (f) B.addEff(f, 'offDown', 1) } },
+    nihil: null
+  };
+
+  /* ---------- 4. missions de camp (prolongent les épreuves légendaires : tableau TRI du jeu) ---------- */
+  const PALIERS = [{ st: 1, lv: 8, w: ['nn', 'ncn'], medal: 30 }, { st: 2, lv: 12, w: ['mmmm', 'nen'], medal: 40 },
+    { st: 2, lv: 16, w: ['ccn', 'nen'], medal: 50 }, { st: 3, lv: 20, w: ['nn', 'G'], medal: 70 }];
+  const NIHIL_ETOILES = [3, 3, 3, 4, 4];      // avant : 3, 3, 4, 4, 5 (l'équipe est désormais limitée à la Nuit)
+  const ECLATS_DEJA = 20;                     // champion déjà possédé : éclats au premier succès du dernier palier
+  const MISSIONS = [
+    { id: 'pyrrhos', cp: 'feu', t: 'L’Épreuve du Brasier', env: 'volcan', gh: 5, q: '« Montre-moi un feu qui ne s’éteint pas. »',
+      i: 'Pyrrhos ne se lie qu’au Clan du Brasier. Quatre paliers où seuls les dragons de feu peuvent entrer, chacun plus exigeant : étoiles et niveau demandés pour chaque dragon aligné.',
+      o: 'Pyrrhos s’incline au milieu des cendres. « Ton feu tient. Le mien brûlera à côté. » Il rejoint ta réserve.',
+      m: [['Les braises', 'Les gardiens du cratère éprouvent tes flammes.'], ['La coulée', 'Une nuée de salamandres, puis leur gardien.'], ['Les forges ardentes', 'Deux champions du volcan, puis un vétéran.'], ['Face au Ravageur', 'Pyrrhos descend lui-même dans l’arène.']] },
+    { id: 'nerys', cp: 'eau', t: 'L’Épreuve des Marées', env: 'plage', gh: 5, q: '« La mer garde ce qu’elle prend. »',
+      i: 'Nérys ne répond qu’au Clan des Marées. Quatre paliers où seuls les dragons d’eau peuvent entrer, chacun plus exigeant : étoiles et niveau demandés pour chaque dragon aligné.',
+      o: 'Nérys referme les yeux et la marée se calme. « Tu sais attendre. Je viendrai. » Elle rejoint ta réserve.',
+      m: [['Le reflux', 'Les gardiens de la grève testent ta patience.'], ['Les brisants', 'Une vague de petites bêtes, puis ce qui les pousse.'], ['La fosse', 'Deux champions remontent des profondeurs.'], ['Face à la Dame des abysses', 'Nérys sort de l’eau, immense.']] },
+    { id: 'sylvaris', cp: 'nature', t: 'L’Épreuve de la Forêt', env: 'foret', gh: 5, q: '« La forêt ne pardonne pas aux pressés. »',
+      i: 'Sylvaris ne suit que le Clan de la Forêt. Quatre paliers où seuls les dragons de nature peuvent entrer, chacun plus exigeant : étoiles et niveau demandés pour chaque dragon aligné.',
+      o: 'Sylvaris replie ses crocs. « Tes racines sont profondes. Je pousserai avec toi. » Il rejoint ta réserve.',
+      m: [['La lisière', 'Les guetteurs des sous-bois t’attendent.'], ['Les ronciers', 'Une nuée sort des buissons, puis son gardien.'], ['La canopée', 'Deux champions tombent des arbres.'], ['Face au Venin', 'Sylvaris se déroule entre les troncs.']] }
+  ];
+
+  /* ---------- outils ---------- */
+  const campOf = c => c && !c.npc ? c.el : null;
+  const esc = s => String(s).replace(/[&<>"]/g, x => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[x]));
+  const emb = (el, cls) => { const K = CAMPS[el], E = B.ELS[el]; if (!K) return ''; return `<span class="cpe${cls ? ' ' + cls : ''}" title="${esc(K.n)}" style="--e:${E.c};--b:${E.bg}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${BOUCLIER}" fill="var(--b)" stroke="var(--e)" stroke-width="1.4"/><path d="${K.ico}" fill="none" stroke="var(--e)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>` };
+  const tplOf = u => { if (!u.cpT) { u.tpl = Object.create(u.tpl); u.cpT = 1 } return u.tpl };
+  const cx = u => u.cx || (u.cx = { vs: {} });
+  const isChamp = id => ORDRE.some(k => CAMPS[k].champ === id);
+  const triIdx = id => B.TRI.findIndex(T => T.id === id);
+
+  /* crochets par dragon (onTurn / onAllyDeath) pour les effets de chef qui se déclenchent */
+  function crochets(u) {
+    const T = tplOf(u); if (T.cpW) return; T.cpW = 1;
+    const bt = T.onTurn, bd = T.onAllyDeath;
+    T.onTurn = function (x) { if (bt) bt(x); const c = x.cx; if (c && c.tour && !x.dead) B.heal(x, c.tour) };
+    T.onAllyDeath = function (a, d) { if (bd) bd(a, d); const c = a.cx; if (c && c.mort && !a.dead) { B.addEff(a, 'offUp', 2); B.tm(a, c.mort, 1) } };
+  }
+  function applique(u, f, k) {
+    switch (f.k) {
+      case 'atk': u.atk *= 1 + f.v * k; break;
+      case 'hp': { const r = u.hp / u.max; u.max = Math.round(u.max * (1 + f.v * k)); u.hp = Math.max(1, Math.round(u.max * r)); break }
+      case 'spd': { const T = tplOf(u); T.spd = Math.round(Object.getPrototypeOf(T).spd * (1 + f.v * k)); break }
+      case 'crit': { const T = tplOf(u); T.crit = (Object.getPrototypeOf(T).crit ?? .1) + f.v * k; break }
+      case 'ls': { const T = tplOf(u); T.ls = (Object.getPrototypeOf(T).ls || 0) + f.v * k; break }
+      case 'en': u.en = Math.min(100, u.en + Math.round(f.v * k)); break;
+      case 'tm': u.tm += f.v * k; break;
+      case 'sh': u.sh += Math.round(u.max * f.v * k); break;
+      case 'eff': if (k === 1) B.addEff(u, f.e, f.v); break;
+      case 'tour': cx(u).tour = (cx(u).tour || 0) + f.v * k; crochets(u); break;
+      case 'red': cx(u).red = 1 - (1 - (cx(u).red || 0)) * (1 - f.v * k); break;
+      case 'vs': cx(u).vs[f.e] = (cx(u).vs[f.e] || 0) + f.v * k; break;
+      case 'ren': if (k === 1) cx(u).ren = f.v; break;
+      case 'mort': if (k === 1) { cx(u).mort = f.v; crochets(u) } break;
+      case 'kill': cx(u).kill = (cx(u).kill || 0) + f.v * k; break;
+    }
+  }
+
+  /* ---------- moteur : départ du combat ---------- */
+  function depart(g) {
+    g.cp = { ren: {}, sauve: {}, kh: {}, chef: [null, null], rip: 0 };
+    const chefsPour = (g.mode === 'duel' || g.mode === 'pvp') ? [0, 1] : [0];   // les adversaires PNJ n'ont pas de chef
+    for (const t of [0, 1]) {
+      const us = g.units.filter(u => u.team === t);
+      if (!us.length) continue;
+      /* aura d'Astraé : ses alliés de l'Aube ne peuvent pas être étourdis tant qu'elle est debout */
+      const ast = us.find(u => u.tpl.id === 'astrae' && u.tpl.cp && u.tpl.cp.aube);
+      if (ast) us.forEach(u => { if (u === ast || u.tpl.el !== 'lumiere') return; const T = tplOf(u), base = Object.getPrototypeOf(T).stunImmune; Object.defineProperty(T, 'stunImmune', { get() { return base || !ast.dead }, configurable: true }) });
+      if (!chefsPour.includes(t)) continue;
+      const lead = us[0], ch = CHEFS[lead.tpl.id];
+      if (!ch || lead.giant) continue;
+      const camp = lead.tpl.el, pure = us.length >= PURE_MIN && us.every(u => u.tpl.el === camp);
+      g.cp.chef[t] = { id: lead.tpl.id, camp, pure };
+      us.forEach(u => { const k = u.tpl.el === camp ? 1 : (ch.champ || ch.seul) ? 0 : AUTRES; if (k) ch.fx.forEach(f => f.k === 'kh' ? (k === 1 && (g.cp.kh[t] = { camp, v: f.v })) : applique(u, f, k)) });
+      if (pure && ch.pure) ch.pure.forEach(f => {
+        if (f.k === 'foes') g.units.filter(u => u.team !== t).forEach(u => B.addEff(u, f.e, f.v));
+        else us.forEach(u => applique(u, f, 1));
+      });
+    }
+    if (g.kind === 'tri') { const T = B.TRI[g.ti]; if (T && T.cp) g.cpTri = { id: T.id, owned: !!B.SV.owned[T.id], first: (B.SV.tr[T.id] || 0) <= g.tmi, last: g.tmi === T.m.length - 1 } }
+    annonceChefs(g);
+  }
+  /* rappel discret à l'écran + ligne du journal */
+  function annonceChefs(g) {
+    const L = g.cp.chef.map((c, t) => { if (!c) return ''; const ch = CHEFS[c.id], K = CAMPS[c.camp], nm = B.byId(c.id).name; return `<div class="cpan t${t}">${COURONNE}${emb(c.camp)}<span class="cpx"><b>${esc(nm)} · ${esc(ch.n)}</b><small>${esc(ch.d)}${ch.champ || ch.seul ? ' (' + esc(K.c) + ' seulement)' : ''}${c.pure ? ' · équipe pure' : ''}</small></span></div>` }).filter(Boolean);
+    if (!L.length) return;
+    setTimeout(() => {
+      const G = B.G; if (G !== g) return;
+      g.cp.chef.forEach((c, t) => { if (c) g.log.push(`${COURONNE} Chef ${t ? 'adverse' : ''} : <b class="c${t}">${esc(B.byId(c.id).name)}</b> — <i>${esc(CHEFS[c.id].n)}</i>.`) });
+      let box = document.getElementById('cpann'); if (box) box.remove();
+      box = document.createElement('div'); box.id = 'cpann'; box.innerHTML = L.join(''); document.body.appendChild(box);
+      setTimeout(() => box.classList.add('out'), 4200); setTimeout(() => box.remove(), 5000);
+    }, 0);
+  }
+
+  /* ---------- moteur : pendant le combat ---------- */
+  function mul(u, t) {
+    let m = 1; const cu = u.tpl.cp, ct = t.tpl.cp;
+    if (cu && cu.atq) m *= cu.atq(u, t);
+    for (const a of B.allies(u)) { const c = a.tpl.cp; if (c && c.auraAtq) m *= c.auraAtq(a, u, t) }
+    const x = u.cx;
+    if (x && x.vs) { const v = x.vs; if (v.burn && B.has(t, 'burn')) m *= 1 + v.burn; if (v.scandal && B.has(t, 'scandal')) m *= 1 + v.scandal; if (v.stun && B.has(t, 'stun')) m *= 1 + v.stun; if (v.bas && t.hp < t.max * .5) m *= 1 + v.bas }
+    if (ct && ct.def) m *= ct.def(t, u);
+    for (const a of B.allies(t)) { const c = a.tpl.cp; if (c && c.auraDef) m *= c.auraDef(a, t, u) }
+    if (t.cx && t.cx.red) m *= 1 - t.cx.red;
+    return m;
+  }
+  function apres(u, t, dealt, crit) {
+    const g = B.G, cu = u.tpl.cp, ct = t.tpl.cp;
+    if (cu && cu.hit) cu.hit(u, t, dealt, crit);
+    if (!t.dead && !u.dead && ct && ct.hurt && u.team !== t.team) ct.hurt(t, u, dealt);
+    if (t.dead && u.team !== t.team) {
+      if (!u.dead && cu && cu.kill) cu.kill(u, t);
+      if (!u.dead && u.cx && u.cx.kill) B.tm(u, u.cx.kill, 1);
+      const kh = g.cp && g.cp.kh[u.team];
+      if (kh && u.tpl.el === kh.camp) { B.allies(u).forEach(a => a.tpl.el === kh.camp && B.heal(a, kh.v)) }
+    }
+    if (!t.dead && t.hp < t.max * .3 && !t.cpSeve && B.allies(t).some(a => a.tpl.cp && a.tpl.cp.seve)) { t.cpSeve = 1; B.addEff(t, 'regen', 2); B.pop(t, 'SÈVE', 'heal') }
+  }
+  function esquive(t, u) { const c = t.tpl.cp; if (c && c.esq) c.esq(t, u) }
+  /* appelé par die() avant la mort : vrai = le dragon est sauvé */
+  function sauve(t) {
+    const g = B.G; if (!g || !g.cp) return false;
+    if (t.cx && t.cx.ren && !g.cp.ren[t.team]) {
+      g.cp.ren[t.team] = 1; t.hp = Math.max(1, Math.round(t.max * t.cx.ren)); t.eff = t.eff.filter(e => B.EFF[e.k].buff);
+      B.pop(t, 'RENAISSANCE', 'heal'); B.log(`${B.N(t)} renaît de ses cendres.`); return true;
+    }
+    const y = !g.cp.sauve[t.team] && B.allies(t).find(a => a !== t && a.tpl.cp && a.tpl.cp.sauve);
+    if (y) { g.cp.sauve[t.team] = 1; t.hp = 1 + Math.round(t.max * .2); B.pop(t, 'RACINES PROFONDES', 'heal'); B.log(`${B.N(y)} retient ${B.N(t)} au bord de la chute.`); return true }
+    return false;
+  }
+  /* fin d'un combat : champion déjà possédé → éclats */
+  function fin(g) {
+    const x = g && g.cpTri; if (!x || g.winner !== 0 || x.done) return; x.done = 1;
+    if (x.first && x.last && x.owned) {
+      const msg = B.addSh(x.id, ECLATS_DEJA); if (g.rew) g.rew.cpSh = ECLATS_DEJA; B.save();
+      bandeau(`${emb(B.byId(x.id).el)}<span class="cpx"><b>+${ECLATS_DEJA} éclats de ${esc(B.byId(x.id).name)}</b><small>${esc(msg || 'Champion déjà dans ta réserve.')}</small></span>`);
+    }
+  }
+  function bandeau(h) { let box = document.getElementById('cpann'); if (box) box.remove(); box = document.createElement('div'); box.id = 'cpann'; box.innerHTML = `<div class="cpan t0">${h}</div>`; document.body.appendChild(box); setTimeout(() => box.classList.add('out'), 5200); setTimeout(() => box.remove(), 6000) }
+
+  /* ---------- missions de camp ---------- */
+  const triOk = (id, m) => { const c = B.byId(id); return !m.cp || (!!c && c.el === m.cp) };
+  function triDef(ti, mi) {
+    const T = B.TRI[ti], m = T.m[mi], lv = m.lv + 1, r = B.rng(ti * 977 + mi * 53 + 5), el = T.cp, e = IDX[el];
+    const srt = a => a.map(c => [r(), c]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
+    const P = B.mkPick(r, lv, mi, srt(B.shuf(r, B.R.filter(c => !c.x && !c.npc && c.el === el && c.rar !== 'L')).slice(0, 2).concat(B.CRE[e])), srt(B.CRE[e].slice()), [B.ELI[e][0]]);
+    const waves = m.w.map(s => s === 'G' ? [{ id: T.id, l: lv, giant: true, gh: T.gh || 5, k: 99 }] : [...s].map(P));
+    return { lv, waves, title: m.t, text: m.d, caps: m.w.map((s, k) => s === 'G' ? B.byId(T.id).name : k ? 'La relève' : 'La garde'), quote: T.q };
+  }
+  const triNote = T => T && T.cp ? `<p class="cpnote">${emb(T.cp)} <b>Mission de camp :</b> seuls les dragons ${esc(CAMPS[T.cp].du)} peuvent entrer. ${B.byId(T.id).name} est le champion du ${esc(CAMPS[T.cp].n)} : il ne sort d’aucun coffre.${B.SV.owned[T.id] ? ` Déjà dans ta réserve : réussir le dernier palier rapporte ${ECLATS_DEJA} éclats.` : ''}</p>` : '';
+
+  /* ---------- affichage : choix d'équipe ---------- */
+  function barre(kind, list) {
+    list = (list || []).filter(id => B.SV.owned[id]); if (!list.length) return '';
+    const lead = B.byId(list[0]), ch = CHEFS[lead.id], camp = lead.el, K = CAMPS[camp];
+    const pleine = list.filter(id => B.byId(id).el === camp).length, demi = ch && !(ch.champ || ch.seul) ? list.length - pleine : 0;
+    const pure = ch && ch.pure && list.length >= PURE_MIN && pleine === list.length;
+    return `<div class="cpbar"><div class="cpteam">${list.map((id, i) => { const c = B.byId(id), ok = ch && (c.el === camp ? 'ok' : demi ? 'mi' : 'no');
+      return `<button class="cpm${i ? '' : ' cplead'} ${ch ? ok : ''}" data-x="cpchef:${kind}:${id}"${i ? '' : ' disabled'} aria-label="${i ? 'Nommer ' + esc(c.name) + ' chef' : esc(c.name) + ' est le chef'}">${i ? '' : COURONNE}${B.pic(c)}<small>${i ? esc(c.name) : 'Chef'}</small></button>` }).join('')}</div>
+      <p class="cpt">${ch ? `${COURONNE}<b>${esc(lead.name)} · ${esc(ch.n)}</b> ${esc(ch.d)} <small>${emb(camp)} ${pleine} dragon${pleine > 1 ? 's' : ''} ${esc(K.du)} en profite${pleine > 1 ? 'nt' : ''} pleinement${demi ? `, ${demi} à moitié (${esc(ch.a)})` : ch.champ || ch.seul ? ' ; les autres camps : rien' : ''}${ch.pure ? (pure ? ' · équipe pure : bonus actif' : ` · équipe pure (${PURE_MIN} dragons ${esc(K.du)} ou plus, rien d’autre) : bonus en plus`) : ''}.</small>`
+        : `${COURONNE}<b>${esc(lead.name)}</b> n’a pas de capacité de chef. <small>Touche un autre dragon de l’équipe pour le nommer chef.</small>`}</p></div>`;
+  }
+  function x(c, a, b) {
+    const S = B.S, SV = B.SV;
+    if (c === 'cpchef') {
+      const mv = t => { if (!t) return t; const i = t.indexOf(b); if (i > 0) { t.splice(i, 1); t.unshift(b) } return t };
+      if (a === 'team') { mv(SV.team); B.save(); B.apresEquipe() }
+      else if (a === 'pvp') { SV.pvp = mv((SV.pvp || SV.team).filter(id => SV.owned[id]).slice(0, 3)); B.save() }
+      else if (a === 'tt' || a === 'xt') mv(S[a]);
+      return B.render();
+    }
+    if (c === 'cpk') { S.cpk = a; return B.render() }
+    if (c === 'cpvoir') { S.cpk = a; return B.leave('camps') }
+    if (c === 'cpgo') { const i = triIdx(a); if (i >= 0) { S.ti = i; S.tm = null; S.tt = null; return B.leave('tri') } }
+  }
+
+  /* ---------- affichage : fiche, cartes, règles, écran Camps ---------- */
+  function origine(c) {
+    if (isChamp(c.id)) return `champion du ${CAMPS[c.el].n} : à gagner dans sa mission de camp (Épreuves)`;
+    if (B.LEG.includes(c.id)) return 'à recruter avec les perles des quêtes';
+    if (c.x) return 'à gagner dans les Épreuves légendaires';
+    return 'à trouver dans les coffres ou la boutique d’éclats';
+  }
+  function fiche(c) {
+    if (!c || c.npc || !CAMPS[c.el]) return '';
+    const K = CAMPS[c.el], ch = CHEFS[c.id];
+    return `<div class="cpf"><p class="cpl">${emb(c.el, 'big')}<span class="cpx"><b>${esc(K.n)}</b>${isChamp(c.id) ? ' <i class="cpch">Champion</i>' : ''}<small>${esc(K.devise)}</small></span><button class="btn ghost" data-x="cpvoir:${c.el}">Voir le camp</button></p>
+      ${ch ? `<div class="cpbox"><b>${COURONNE} Capacité de chef · ${esc(ch.n)}</b><small>${esc(ch.d)}</small><small class="cpa">Dragons des autres camps : ${esc(ch.a)}. Le chef est le premier dragon de l’équipe.</small></div>` : `<p class="cpno">Pas de capacité de chef.</p>`}
+      <div class="cpbox u"><b>Capacité unique · ${esc(c.passive.n)}</b><small>${esc(c.passive.d)}</small></div></div>`;
+  }
+  function regles() {
+    return `<li><b>Camps.</b> Chaque dragon appartient au camp de son élément : ${ORDRE.map(k => CAMPS[k].n).join(', ')}. L’écran Camps montre ceux qui te manquent.</li>
+  <li><b>Chef.</b> Le premier dragon de l’équipe est le chef (couronne). S’il a une capacité de chef, elle vaut pour tout le combat, même s’il tombe : pleine pour son camp, souvent à moitié pour les autres. Change de chef d’un toucher dans le choix d’équipe.</li>
+  <li><b>Champions.</b> Le dragon le plus fort de chaque camp ne sort d’aucun coffre : il se gagne dans la mission de son camp (Épreuves), où n’entrent que les dragons de ce camp.</li>`;
+  }
+  function resume() { const own = ORDRE.reduce((a, k) => a + B.R.filter(c => !c.npc && c.el === k && B.SV.owned[c.id]).length, 0), n = B.R.filter(c => !c.npc).length, ch = ORDRE.filter(k => B.SV.owned[CAMPS[k].champ]).length; return `${own}/${n} dragons · ${ch}/5 champions` }
+  function vue() {
+    const S = B.S, SV = B.SV, k = CAMPS[S.cpk] ? S.cpk : 'feu', K = CAMPS[k], E = B.ELS[k];
+    const ds = B.R.filter(c => !c.npc && c.el === k).sort((a, b) => 'CREL'.indexOf(a.rar) - 'CREL'.indexOf(b.rar) || (isChamp(a.id) - isChamp(b.id))), own = ds.filter(c => SV.owned[c.id]).length;
+    const champ = B.byId(K.champ), ti = triIdx(K.champ), T = B.TRI[ti], prog = T ? Math.min(SV.tr[T.id] || 0, T.m.length) : 0;
+    const chefs = ds.filter(c => CHEFS[c.id]);
+    return B.nav('Camps') + `<section class="cpv">
+ <div class="cptabs">${ORDRE.map(j => { const n = B.R.filter(c => !c.npc && c.el === j), o = n.filter(c => SV.owned[c.id]).length; return `<button class="chip${j === k ? ' on' : ''}" data-x="cpk:${j}">${emb(j)}<span>${esc(CAMPS[j].c)}</span><small>${o}/${n.length}</small></button>` }).join('')}</div>
+ <div class="cphead" style="--e:${E.c}">${emb(k, 'xl')}<div><h2>${esc(K.n)}</h2><p class="sub">${esc(K.devise)}</p><p class="cpbarre"><i style="width:${Math.round(own / ds.length * 100)}%"></i></p><p class="sub">${own} sur ${ds.length} dragons · champion ${SV.owned[K.champ] ? 'recruté' : 'à gagner'}</p></div></div>
+ <div class="cpgrid">${ds.map(c => { const o = SV.owned[c.id]; return `<button class="cpd${o ? '' : ' off'}" data-view="${c.id}">${B.pic(c)}${CHEFS[c.id] ? `<i class="cpk" title="Capacité de chef">${COURONNE}</i>` : ''}<b>${esc(c.name)}</b><small style="color:${B.RARS[c.rar].c}">${isChamp(c.id) ? 'Champion' : B.RARS[c.rar].n}</small><small>${o ? `Niv. ${o.l} · ${o.s}★` : esc(isChamp(c.id) ? 'Mission de camp' : B.LEG.includes(c.id) ? 'Perles des quêtes' : 'Coffres')}</small></button>` }).join('')}</div>
+ <div class="cpcols"><div class="cpchamp"><h3>Champion</h3><div class="cprow">${B.pic(champ)}<span class="cpx"><b>${esc(champ.name)}</b><small>${esc(champ.role)} · ${SV.owned[champ.id] ? 'dans ta réserve' : 'ne sort d’aucun coffre'}</small><small>${T ? `${esc(T.t)} · ${prog}/${T.m.length} paliers` : ''}</small><i class="cpbarre"><i style="width:${T ? Math.round(prog / T.m.length * 100) : 0}%"></i></i></span></div>${T ? `<button class="btn big" data-x="cpgo:${champ.id}">Mission de camp</button>` : ''}</div>
+ <div class="cpchefs"><h3>Chefs du camp</h3>${chefs.map(c => `<div class="cpcl${SV.owned[c.id] ? '' : ' off'}">${B.pic(c)}<span class="cpx"><b>${COURONNE}${esc(c.name)} · ${esc(CHEFS[c.id].n)}</b><small>${esc(CHEFS[c.id].d)}</small></span></div>`).join('')}</div></div></section>`;
+  }
+
+  const CSS = `
+.cpe{display:inline-block;width:1.25em;height:1.25em;vertical-align:-.28em;margin-right:3px;flex:none}.cpe svg{width:100%;height:100%;display:block}
+.cpe.big{width:34px;height:34px}.cpe.xl{width:64px;height:64px}
+.cpc{width:16px;height:16px;vertical-align:-3px;margin-right:3px;flex:none}
+.cpbar{border:1px solid var(--line);border-radius:12px;background:rgba(255,209,102,.06);padding:6px 8px;margin:0 0 8px}
+.cpbar{display:block!important;text-align:left;width:100%;box-sizing:border-box}.cpbar .cpteam{display:flex!important;justify-content:flex-start!important;gap:6px;flex-wrap:wrap}.cpbar .cpt{display:block!important;text-align:left}
+.cpm{position:relative;display:grid;justify-items:center;min-width:56px;min-height:44px;padding:4px 4px 2px;border-radius:10px;border:2px solid var(--line);background:rgba(255,255,255,.04);cursor:pointer;font-size:11px;color:inherit}
+.cpm .por{width:36px;height:36px}.cpm small{max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cpm.cplead{border-color:var(--gold);background:rgba(255,209,102,.14);opacity:1;cursor:default}.cpm.cplead .cpc{position:absolute;top:-8px;left:50%;transform:translateX(-50%);width:20px;height:20px}
+.cpm.ok{box-shadow:inset 0 0 0 2px #7cf2a3}.cpm.mi{box-shadow:inset 0 0 0 2px rgba(124,242,163,.35)}.cpm.no{opacity:.7}
+.cpt{margin:6px 0 0;font-size:12px;line-height:1.35}.cpt small{display:block;color:var(--muted);font-size:11px}
+.cpnote{font-size:13px;border-left:3px solid var(--gold);padding:4px 8px;background:rgba(255,209,102,.07);border-radius:6px}
+.cpf{margin:8px 0}.cpl{display:flex;align-items:center;gap:8px;margin:4px 0}.cpl .cpx{flex:1;display:grid;min-width:0}.cpl small{color:var(--muted);font-size:11px}.cpl .btn{flex:none;width:auto;margin:0;min-height:40px;padding:6px 10px;font-size:12px}
+.cpch{font-style:normal;font-size:11px;font-weight:800;color:#ffb347;border:1px solid #ffb347;border-radius:99px;padding:0 6px}
+.cpbox{border:1px solid rgba(255,209,102,.45);border-radius:10px;padding:6px 9px;margin:6px 0;background:rgba(255,209,102,.07);display:grid;gap:2px;font-size:13px}
+.cpbox small{font-size:12px;color:var(--ink)}.cpbox .cpa{color:var(--muted);font-size:11px}.cpbox.u{border-color:rgba(160,107,224,.55);background:rgba(160,107,224,.09)}
+.cpno{font-size:11px;color:var(--muted);margin:4px 0}
+#cpann{position:fixed;top:max(56px,8vh);left:50%;transform:translateX(-50%);z-index:60;display:grid;gap:6px;pointer-events:none;width:min(560px,92vw);transition:opacity .7s}
+#cpann.out{opacity:0}
+.cpan{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:12px;background:rgba(14,9,28,.86);border:1px solid rgba(255,209,102,.5);font-size:12px;animation:cpin .5s ease-out}
+.cpan.t1{border-color:rgba(255,128,72,.6)}.cpan .cpx{display:grid}.cpan small{color:var(--muted);font-size:11px}.cpan .cpc{width:20px;height:20px}
+@keyframes cpin{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
+.cpv{max-width:1100px;margin:0 auto;padding:8px max(2vw,10px) 24px}
+.cptabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.cptabs .chip{display:flex;align-items:center;gap:4px}.cptabs small{color:var(--muted);font-size:11px}
+.cphead{display:flex;gap:12px;align-items:center;margin-bottom:8px}.cphead h2{margin:0;color:var(--e)}.cphead .sub{margin:2px 0}
+.cpbarre{display:block;height:6px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden;margin:4px 0;width:min(260px,100%)}.cpbarre i{display:block;height:100%;background:var(--gold)}
+.cpgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px;margin-bottom:10px}
+.cpd{position:relative;display:grid;justify-items:center;gap:1px;padding:6px 4px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:inherit;cursor:pointer;font-size:12px;min-height:44px}
+.cpd .por{width:50px;height:50px}.cpd small{font-size:11px}.cpd.off .por{filter:grayscale(1) brightness(.55)}.cpd.off b{opacity:.7}
+.cpk{position:absolute;top:3px;right:5px}
+.cpcols{display:grid;grid-template-columns:1fr 1.4fr;gap:12px}.cpcols h3{margin:4px 0 6px}
+.cprow,.cpcl{display:flex;gap:8px;align-items:center;margin-bottom:6px}.cprow .cpx,.cpcl .cpx{display:grid;gap:1px;flex:1;min-width:0}.cprow small,.cpcl small{font-size:11px;color:var(--muted)}
+.cprow .por{width:64px;height:64px;flex:none}.cpcl .por{width:40px;height:40px;flex:none}.cpcl{font-size:12px}.cpcl.off{opacity:.6}
+@media (max-width:700px),(max-height:430px){.cpcols{grid-template-columns:1fr}.cphead .cpe.xl{width:44px;height:44px}.cpgrid{grid-template-columns:repeat(auto-fill,minmax(80px,1fr))}.cpd .por{width:42px;height:42px}}
+`;
+
+  /* ---------- installation ---------- */
+  function init(b) {
+    B = b;
+    B.apresEquipe = B.apresEquipe || (() => { });
+    if (!document.getElementById('cpcss')) { const st = document.createElement('style'); st.id = 'cpcss'; st.textContent = CSS; document.head.appendChild(st) }
+    /* capacités uniques */
+    for (const id in UNIQ) {
+      const u = UNIQ[id], c = B.byId(id); if (!u || !c) continue;
+      c.passive = { n: c.passive.n, d: u.d };
+      (u.del || []).forEach(f => { delete c[f] });
+      ['onStart', 'onTurn', 'onAllyDeath'].forEach(f => { if (u[f]) c[f] = u[f] });
+      if (u.cp) c.cp = u.cp;
+    }
+    /* les légendaires des perles gardent leur mention d'origine dans la fiche (Camps.origine), plus dans le texte du passif */
+    B.R.forEach(c => { if (c.ql && c.passive && / S’obtient avec les perles des quêtes\.$/.test(c.passive.d)) c.passive = { n: c.passive.n, d: c.passive.d.replace(/ S’obtient avec les perles des quêtes\.$/, '') } });
+    ['astrae', 'nihil'].forEach(id => { const c = B.byId(id); if (c) c.passive = { n: c.passive.n, d: c.passive.d.replace(/ Ne s’obtient que par les Épreuves légendaires\.$/, '') } });
+    /* champions : hors coffres (déjà exclus : x), hors perles, missions de camp */
+    ORDRE.forEach(k => { const id = CAMPS[k].champ, c = B.byId(id); if (!c) return; c.x = 1; const i = B.LEG.indexOf(id); if (i >= 0) B.LEG.splice(i, 1) });
+    B.TRI.forEach(T => { const k = ORDRE.find(j => CAMPS[j].champ === T.id); if (!k) return; T.cp = k; T.m.forEach(m => { m.cp = k }) });
+    const nh = B.TRI.find(T => T.id === 'nihil'); if (nh) nh.m.forEach((m, i) => { if (NIHIL_ETOILES[i] != null) m.st = NIHIL_ETOILES[i] });
+    MISSIONS.forEach(M => {
+      if (B.TRI.some(T => T.id === M.id)) return;
+      B.TRI.push({ id: M.id, cm: 1, cp: M.cp, t: M.t, tier: 2, env: M.env, gh: M.gh, q: M.q, i: M.i, o: M.o,
+        m: PALIERS.map((p, j) => ({ t: M.m[j][0], d: M.m[j][1], st: p.st, lv: p.lv, w: p.w.slice(), medal: p.medal, cp: M.cp })) });
+    });
+  }
+
+  window.Camps = { init, depart, mul, apres, esquive, sauve, fin, triOk, triDef, triNote, barre, x, fiche, origine, regles, resume, vue,
+    emb: c => c && !c.npc ? emb(c.el) : '', embEl: el => emb(el),
+    CAMPS, CHEFS, UNIQ, MISSIONS, PALIERS, AUTRES, ORDRE, campOf, isChamp };
+})();

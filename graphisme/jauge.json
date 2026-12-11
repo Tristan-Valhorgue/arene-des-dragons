@@ -1,0 +1,517 @@
+{
+ "regles": {
+  "base": "tout le monde : +14 par attaque de base, +9 par compétence spéciale, +6 par coup reçu (avant : 28 / 18 / 12) ; rien pendant son propre ultime",
+  "sources": {
+   "inflige": "0,8 x % des PV max de la cible retirés, au plus 18 par coup et 26 par action",
+   "subit": "0,8 x % de ses PV max perdus, au plus 14 par coup",
+   "soin": "1,15 x % des PV max soignés ou protégés, au plus 36 par action",
+   "crit": "+30 par coup critique et +6 par coup porté, au plus 60 par action",
+   "effet": "+15 par effet posé (bonus ou malus), au plus 45 par action",
+   "chute": "+8 quand il met un adversaire sous 50 % de PV, +25 quand il en terrasse un, +20 quand un allié tombe",
+   "tempo": "+15 par tour joué, +20 par esquive"
+  },
+  "adversaires": {
+   "brute (Combattant)": "inflige",
+   "tank (Rempart)": "subit",
+   "mage (Lanceur de sorts)": "effet",
+   "tueur (Assassin)": "crit",
+   "soigneur (Soutien)": "soin",
+   "chef (Meneur)": "tempo",
+   "autres (boss géants, Marée-Noire, bêtes sans type)": "règle d'avant (28 / 18 / 12)"
+  },
+  "assist": "l'assistant frappe avec son attaque de base à la force indiquée, sur la cible de la compétence (ou l'adversaire le plus affaibli) ; il gagne +5 d'énergie fixe, ses dégâts d'assist ne remplissent pas sa jauge ; un assist n'en déclenche jamais un autre",
+  "choix": "le joueur touche l'allié (fenêtre « Qui assiste ? », annulable) ; un seul allié possible : pas de question ; ordinateur et adversaire en ligne : l'allié debout à la plus forte attaque ; en ligne l'allié choisi part avec l'action (suffixe _n)",
+  "liens": "quand un membre lance son ultime, chaque autre membre présent et debout frappe à 100 % ; les membres d'un lien passent avant les autres assists de la même compétence (pas de double assist)",
+  "compensation": "les dégâts de la compétence qui porte l'assist sont multipliés par coef_competence (descriptions recalculées, arrondies à 5 %)"
+ },
+ "camps": {
+  "Brasier": [
+   {
+    "id": "brasero",
+    "nom": "Braséro",
+    "jauge": "crit",
+    "assist": {
+     "competence": "special",
+     "forme": "hasard",
+     "force": 0.6,
+     "coef_competence": 0.8
+    },
+    "liens": [
+     "Braises jumelles"
+    ]
+   },
+   {
+    "id": "scorie",
+    "nom": "Scorie",
+    "jauge": "tempo",
+    "assist": null,
+    "liens": [
+     "Braises jumelles"
+    ]
+   },
+   {
+    "id": "pyroclaste",
+    "nom": "Pyroclaste",
+    "jauge": "subit",
+    "assist": null,
+    "liens": []
+   },
+   {
+    "id": "ignis",
+    "nom": "Ignis",
+    "jauge": "chute",
+    "assist": null,
+    "liens": []
+   },
+   {
+    "id": "kaldera",
+    "nom": "Kaldera",
+    "jauge": "inflige",
+    "assist": null,
+    "liens": [
+     "Forge ancienne"
+    ]
+   },
+   {
+    "id": "pyrrhos",
+    "nom": "Pyrrhos",
+    "jauge": "effet",
+    "assist": null,
+    "liens": [
+     "Forge ancienne"
+    ]
+   },
+   {
+    "id": "ignivar",
+    "nom": "Ignivar",
+    "jauge": "effet",
+    "assist": {
+     "competence": "ult",
+     "forme": "tous",
+     "force": 0.4,
+     "coef_competence": 0.85
+    },
+    "liens": [
+     "Forge ancienne"
+    ]
+   }
+  ],
+  "Marées": [
+   {
+    "id": "givrelame",
+    "nom": "Givrelame",
+    "jauge": "effet",
+    "assist": null,
+    "liens": [
+     "Glace et ténèbres"
+    ]
+   },
+   {
+    "id": "maelstrom",
+    "nom": "Maelström",
+    "jauge": "chute",
+    "assist": {
+     "competence": "special",
+     "forme": "hasard",
+     "force": 0.6,
+     "coef_competence": 0.8
+    },
+    "liens": [
+     "Ciel d’orage"
+    ]
+   },
+   {
+    "id": "bruine",
+    "nom": "Bruine",
+    "jauge": "soin",
+    "assist": null,
+    "liens": []
+   },
+   {
+    "id": "abysse",
+    "nom": "Abysse",
+    "jauge": "crit",
+    "assist": {
+     "competence": "special",
+     "forme": "choix",
+     "force": 0.7,
+     "coef_competence": 0.8
+    },
+    "liens": [
+     "Courants profonds"
+    ]
+   },
+   {
+    "id": "corail",
+    "nom": "Corail",
+    "jauge": "subit",
+    "assist": null,
+    "liens": []
+   },
+   {
+    "id": "leviathan",
+    "nom": "Léviathan",
+    "jauge": "inflige",
+    "assist": null,
+    "liens": [
+     "Courants profonds"
+    ]
+   },
+   {
+    "id": "thalassa",
+    "nom": "Thalassa",
+    "jauge": "soin",
+    "assist": null,
+    "liens": []
+   },
+   {
+    "id": "nerys",
+    "nom": "Nérys",
+    "jauge": "tempo",
+    "assist": {
+     "competence": "ult",
+     "forme": "choix",
+     "force": 0.8,
+     "coef_competence": 0.85
+    },
+    "liens": []
+   }
+  ],
+  "Forêt": [
+   {
+    "id": "rocaille",
+    "nom": "Rocaille",
+    "jauge": "subit",
+    "assist": null,
+    "liens": []
+   },
+   {
+    "id": "sylve",
+    "nom": "Sylve",
+    "jauge": "soin",
+    "assist": {
+     "competence": "special",
+     "forme": "hasard",
+     "force": 0.6,
+     "coef_competence": 1.0
+    },
+    "liens": [
+     "Racines mêlées"
+    ]
+   },
+   {
+    "id": "ronce",
+    "nom": "Ronce",
+    "jauge": "inflige",
+    "assist": {
+     "competence": "special",
+     "forme": "choix",
+     "force": 0.7,
+     "coef_competence": 0.8
+    },
+    "liens": []
+   },
+   {
+    "id": "mycelia",
+    "nom": "Mycélia",
+    "jauge": "effet",
+    "assist": null,
+    "liens": [
+     "Venins mêlés"
+    ]
+   },
+   {
+    "id": "sequoia",
+    "nom": "Séquoia",
+    "jauge": "subit",
+    "assist": null,
+    "liens": [
+     "Racines mêlées"
+    ]
+   },
+   {
+    "id": "gaia",
+    "nom": "Gaïa",
+    "jauge": "tempo",
+    "assist": {
+     "competence": "ult",
+     "forme": "tous",
+     "force": 0.5,
+     "coef_competence": 0.85
+    },
+    "liens": []
+   },
+   {
+    "id": "yggra",
+    "nom": "Yggra",
+    "jauge": "soin",
+    "assist": null,
+    "liens": [
+     "Racines mêlées"
+    ]
+   },
+   {
+    "id": "sylvaris",
+    "nom": "Sylvaris",
+    "jauge": "chute",
+    "assist": null,
+    "liens": []
+   }
+  ],
+  "Aube": [
+   {
+    "id": "fulgur",
+    "nom": "Fulgur",
+    "jauge": "tempo",
+    "assist": {
+     "competence": "special",
+     "forme": "hasard",
+     "force": 0.7,
+     "coef_competence": 0.8
+    },
+    "liens": [
+     "Ciel d’orage"
+    ]
+   },
+   {
+    "id": "orfeo",
+    "nom": "Orféo",
+    "jauge": "crit",
+    "assist": {
+     "competence": "special",
+     "forme": "choix",
+     "force": 0.6,
+     "coef_competence": 1.0
+    },
+    "liens": [
+     "Cour dorée"
+    ]
+   },
+   {
+    "id": "celeste",
+    "nom": "Céleste",
+    "jauge": "soin",
+    "assist": null,
+    "liens": []
+   },
+   {
+    "id": "lueur",
+    "nom": "Lueur",
+    "jauge": "effet",
+    "assist": null,
+    "liens": []
+   },
+   {
+    "id": "prisme",
+    "nom": "Prisme",
+    "jauge": "inflige",
+    "assist": null,
+    "liens": []
+   },
+   {
+    "id": "aurore",
+    "nom": "Aurore",
+    "jauge": "effet",
+    "assist": null,
+    "liens": [
+     "Cour dorée"
+    ]
+   },
+   {
+    "id": "astrae",
+    "nom": "Astraé",
+    "jauge": "chute",
+    "assist": {
+     "competence": "ult",
+     "forme": "tous",
+     "force": 0.45,
+     "coef_competence": 0.85
+    },
+    "liens": [
+     "Aube et Néant"
+    ]
+   },
+   {
+    "id": "solarion",
+    "nom": "Solarion",
+    "jauge": "subit",
+    "assist": null,
+    "liens": []
+   },
+   {
+    "id": "aurea",
+    "nom": "Auréa",
+    "jauge": "tempo",
+    "assist": null,
+    "liens": []
+   }
+  ],
+  "Nuit": [
+   {
+    "id": "miasme",
+    "nom": "Miasme",
+    "jauge": "effet",
+    "assist": null,
+    "liens": [
+     "Venins mêlés"
+    ]
+   },
+   {
+    "id": "ossuaire",
+    "nom": "Ossuaire",
+    "jauge": "chute",
+    "assist": null,
+    "liens": []
+   },
+   {
+    "id": "suie",
+    "nom": "Suie",
+    "jauge": "crit",
+    "assist": {
+     "competence": "special",
+     "forme": "choix",
+     "force": 0.6,
+     "coef_competence": 0.8
+    },
+    "liens": [
+     "Lames de minuit"
+    ]
+   },
+   {
+    "id": "nocturne",
+    "nom": "Nocturne",
+    "jauge": "tempo",
+    "assist": {
+     "competence": "special",
+     "forme": "hasard",
+     "force": 0.6,
+     "coef_competence": 0.85
+    },
+    "liens": [
+     "Glace et ténèbres"
+    ]
+   },
+   {
+    "id": "erebe",
+    "nom": "Érèbe",
+    "jauge": "inflige",
+    "assist": null,
+    "liens": []
+   },
+   {
+    "id": "nihil",
+    "nom": "Nihil",
+    "jauge": "subit",
+    "assist": null,
+    "liens": [
+     "Aube et Néant"
+    ]
+   },
+   {
+    "id": "noxar",
+    "nom": "Noxar",
+    "jauge": "crit",
+    "assist": null,
+    "liens": [
+     "Lames de minuit"
+    ]
+   },
+   {
+    "id": "umbrielle",
+    "nom": "Umbrielle",
+    "jauge": "effet",
+    "assist": {
+     "competence": "ult",
+     "forme": "tous",
+     "force": 0.4,
+     "coef_competence": 0.85
+    },
+    "liens": []
+   }
+  ]
+ },
+ "liens": [
+  {
+   "nom": "Braises jumelles",
+   "dragons": [
+    "brasero",
+    "scorie"
+   ],
+   "entre_camps": false
+  },
+  {
+   "nom": "Forge ancienne",
+   "dragons": [
+    "ignivar",
+    "pyrrhos",
+    "kaldera"
+   ],
+   "entre_camps": false
+  },
+  {
+   "nom": "Courants profonds",
+   "dragons": [
+    "abysse",
+    "leviathan"
+   ],
+   "entre_camps": false
+  },
+  {
+   "nom": "Racines mêlées",
+   "dragons": [
+    "sylve",
+    "sequoia",
+    "yggra"
+   ],
+   "entre_camps": false
+  },
+  {
+   "nom": "Lames de minuit",
+   "dragons": [
+    "suie",
+    "noxar"
+   ],
+   "entre_camps": false
+  },
+  {
+   "nom": "Cour dorée",
+   "dragons": [
+    "orfeo",
+    "aurore"
+   ],
+   "entre_camps": false
+  },
+  {
+   "nom": "Glace et ténèbres",
+   "dragons": [
+    "givrelame",
+    "nocturne"
+   ],
+   "entre_camps": true
+  },
+  {
+   "nom": "Venins mêlés",
+   "dragons": [
+    "mycelia",
+    "miasme"
+   ],
+   "entre_camps": true
+  },
+  {
+   "nom": "Ciel d’orage",
+   "dragons": [
+    "fulgur",
+    "maelstrom"
+   ],
+   "entre_camps": true
+  },
+  {
+   "nom": "Aube et Néant",
+   "dragons": [
+    "astrae",
+    "nihil"
+   ],
+   "entre_camps": true
+  }
+ ]
+}
