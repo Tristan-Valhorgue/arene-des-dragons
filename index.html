@@ -3066,7 +3066,7 @@ function vShop(){
  ${card('<span class="coin xl"></span><h3>Bourse de 800 or</h3>','Pour monter les niveaux','&nbsp;',B('rel:gold',25,'médailles',SV.medal))}
  ${card('<span class="gic r3 xl">★</span><h3>Tome de maître</h3>','+1 niveau au dragon le moins élevé de ton équipe','&nbsp;',B('rel:tome',45,'médailles',SV.medal))}
  ${card(`<div class="chest" style="--c:${CH.or.c}"><i></i></div><h3>Coffre d’or</h3>`,'3 tirages de dragon','&nbsp;',B('rel:chest',90,'médailles',SV.medal))}
- ${ex.map(c=>card(pic(c)+`<h3>${c.name}</h3>`,`${stars(SV.owned[c.id].s)||'aucune étoile'} · éclats ${SV.sh[c.id]||0}/${shNeed(c.id)}`,'5 éclats exclusifs',B('sh2:'+c.id,80,'médailles',SV.medal))).join('')}</div>`;
+ ${ex.map(c=>card(pic(c)+`<h3>${c.name}</h3>`,`${stars(SV.owned[c.id].s)||'aucune étoile'} · éclats ${SV.sh[c.id]||0}/${shNeed(c.id)}`,'10 éclats exclusifs',B('sh2:'+c.id,80,'médailles',SV.medal))).join('')}</div>`;
 }
 /* expédition : dix combats, PV conservés d'un combat à l'autre */
 const XP_T=[['nn',-3],['mmmm',-3],['nen',-2],['nnn',-2],['cnc',-2],['mem',-1],['nnnn',-1],['ccn',-1],['cec',0],['G',0]];
@@ -3126,7 +3126,7 @@ function vTri(){
  return nav('Épreuves légendaires')+`<section class="mode"><div class="sortbar">${TRI.map((x,i)=>`<button class="chip${i===ti?' on':''}" data-x="ti:${i}">${byId(x.id).name}</button>`).join('')}</div>
  <div class="trih">${pic(c)}<div><h2>${T.t}</h2><p class="sub">${c.name} · ${c.role} · ${SV.owned[c.id]?'débloqué':'à débloquer'} · ${Math.min(prog,T.m.length)}/${T.m.length} missions</p></div></div>
  <p class="story">${T.i}</p>${window.Camps?Camps.triNote(T):''}<details class="kit"><summary>Voir les capacités de ${c.name}</summary>${abil(c)}</details>
- <div class="mlist">${T.m.map((x,i)=>`<button class="mi${i===mi?' on':''}${i<prog?' ok':''}" data-x="tm:${i}"${i>prog?' disabled':''}><b>${i+1}. ${x.t}</b><small>Exige ${x.st}★ et niveau ${x.lv} · ${i<prog?'réussie':x.medal+' médailles'}</small></button>`).join('')}</div>
+ <div class="mlist">${T.m.map((x,i)=>`<button class="mi${i===mi?' on':''}${i<prog?' ok':''}" data-x="tm:${i}"${i>prog?' disabled':''}><b>${i+1}. ${x.t}</b><small>Exige ${x.st}★ et niveau ${x.lv} · ${i<prog?'réussie · rejouer : '+Math.round(x.medal/2)+' médailles':x.medal+' médailles'}</small></button>`).join('')}</div>
  <div class="xbox"><h3>${m.t}</h3><p class="story">${m.d}</p>${wavesH(d)}
  <p class="rew">Condition : 3 à 5 dragons${window.Camps&&Camps.triCamp?Camps.triCamp(T):''}, tous à <b>${m.st}★</b> et <b>niveau ${m.lv}</b> au minimum. Tu en as <b>${el.length}</b> qui conviennent.${mi===last&&!SV.owned[c.id]?` Réussir cette mission débloque <b>${c.name}</b>.`:''}</p></div>
  <h3>Ton équipe <small>${tt.length}/5</small></h3>${window.Camps?Camps.barre('tt',tt):''}<div class="pick">${el.map(id=>{const k=byId(id),on=tt.includes(id);return `<button class="pk${on?' on':''}" data-x="tt:${id}"${!on&&tt.length>=5?' disabled':''}>${pic(k)}<b>${k.name}</b><small>Niv. ${SV.owned[id].l} · ${SV.owned[id].s}★</small>${window.Etoiles?Etoiles.mini(SV.owned[id].s):''}${elChip(k)}</button>`}).join('')||(window.Camps&&Camps.triAide&&T.cp?'':'<p class="sub">Aucun de tes dragons ne remplit la condition. Les étoiles viennent des coffres et de la boutique d’éclats, les niveaux de l’or.</p>')}</div>${window.Camps&&Camps.triAide?Camps.triAide(T,m,el.length):''}
@@ -3137,7 +3137,7 @@ function finish2(){
  if(G.kind==='exp'){G.units.forEach(u=>{if(u.team===0){SV.ex.hp[u.tpl.id]=u.dead?0:Math.max(.01,u.hp/u.max);SV.ex.en[u.tpl.id]=u.dead?0:u.en}});
   if(win){const d=G.xd,rw={gold:d.gold,pearl:d.pearl,steel:d.steel,gear:rollGear(d.tier,[10,8]),last:d.boss,fr:[Math.random()<.6?10:8,3+(d.boss?4:0)],sim:1};addFr(rw.fr[0],rw.fr[1]);SV.sim+=rw.sim;SV.gold+=rw.gold;SV.pearl+=rw.pearl;SV.steel+=rw.steel;SV.ex.node++;if(d.boss){SV.chests.or++;rw.chest=1}G.rew=rw}else G.rew={lost:true}}
  else{const T=TRI[G.ti],m=T.m[G.tmi],first=(SV.tr[T.id]||0)<=G.tmi;
-  if(win){const rw={medal:first?m.medal:6,steel:10,gold:first?300:80,gear:rollGear(T.tier,[11,10]),fr:[11,first?6:3],sim:first?3:1};addFr(11,rw.fr[1]);SV.sim+=rw.sim;SV.medal+=rw.medal;SV.steel+=rw.steel;SV.gold+=rw.gold;if(first){SV.tr[T.id]=G.tmi+1;if(G.tmi===T.m.length-1&&!SV.owned[T.id]){SV.owned[T.id]={l:1,s:0};rw.unlock=T.id}}G.rew=rw}else G.rew={lost:true}}
+  if(win){const rw={medal:first?m.medal:Math.round(m.medal/2),steel:10,gold:first?300:80,gear:rollGear(T.tier,[11,10]),fr:[11,first?6:3],sim:first?3:1};addFr(11,rw.fr[1]);SV.sim+=rw.sim;SV.medal+=rw.medal;SV.steel+=rw.steel;SV.gold+=rw.gold;if(first){SV.tr[T.id]=G.tmi+1;if(G.tmi===T.m.length-1&&!SV.owned[T.id]){SV.owned[T.id]={l:1,s:0};rw.unlock=T.id}}G.rew=rw}else G.rew={lost:true}}
  save();
 }
 function endBox2(){
@@ -3180,7 +3180,7 @@ function X(v){
  if(c==='forge'){const p=a==='3'?140:45;if(SV.steel>=p){SV.steel-=p;const n=rollGear(+a);S.note=`Forgé : ${gname(n)} (${gtxt(n)}).`}}
  if(c==='junk'){let v=0;SV.gear=SV.gear.filter(q=>{if(!q.on&&q.r===0){v+=recVal(q);return false}return true});SV.steel+=v;S.note=`+${v} acier.`}
  if(c==='sh'){const d=byId(a),p=SHP[d.rar];if(SV.pearl>=p){SV.pearl-=p;S.note=addSh(a,5)||`+5 éclats de ${d.name}.`}}
- if(c==='sh2'&&SV.medal>=80){SV.medal-=80;S.note=addSh(a,5)||`+5 éclats de ${byId(a).name}.`}
+ if(c==='sh2'&&SV.medal>=80){SV.medal-=80;S.note=addSh(a,10)||`+10 éclats de ${byId(a).name}.`}
  if(c==='rel'){if(a==='gold'&&SV.medal>=25){SV.medal-=25;SV.gold+=800;S.note='+800 or.'}
   if(a==='tome'&&SV.medal>=45){const t=SV.team.filter(id=>SV.owned[id]&&SV.owned[id].l<MAXLVL).sort((x,y)=>SV.owned[x].l-SV.owned[y].l)[0];if(t){SV.medal-=45;SV.owned[t].l++;S.note=`${byId(t).name} passe au niveau ${SV.owned[t].l}.`}}
   if(a==='chest'&&SV.medal>=90){SV.medal-=90;SV.chests.or++;S.note='Coffre d’or ajouté à tes coffres.'}}
@@ -3243,7 +3243,7 @@ function vHome(){
  if(!V)return vHome0();
  const st=Math.min(NSTAGE,SV.stage+1),own=Object.keys(SV.owned).length,nc=nChests(),
   L=[['camp','Campagne',SV.stage>=NSTAGE?'Terminée · rejoue pour farmer':`${WORLDS[Math.floor((st-1)/6)][1]} · étape ${st}/${NSTAGE}`,'main'],['exp','Expédition',`${Math.min(10,SV.ex.node)}/10 · perles`],['tri','Épreuves légendaires',(window.Camps?'Champions des 5 camps · médailles':'Astraé, Nihil · médailles')],['dragons','Mes dragons',`${own} sur ${R.filter(c=>!c.npc).length}`],['chests','Coffres',nc?nc+' à ouvrir':'aucun pour l’instant',nc?'hot':''],['shop','Boutique','Coffres, forge, éclats, reliques'],['pvp','Arène en ligne',(window.Classement?'Duel en direct · arène classée':'3 contre 3, chacun son appareil')]];if(window.Donjon)L.push(Donjon.lieu());if(window.Caverne)L.push(Caverne.lieu());
- return `<div class="hub"><header class="hubtop"><h1 class="logo">Arène des Dragons<small class="ver">v40</small></h1><div class="hubres"><span class="gold">${SV.gold} or</span><span class="gem">${SV.gems} gemmes</span><span class="st">${SV.steel} acier</span><span class="pe">${SV.pearl} perles</span><span class="md">${SV.medal} médailles</span></div>${window.Compte?Compte.puce():''}</header>
+ return `<div class="hub"><header class="hubtop"><h1 class="logo">Arène des Dragons<small class="ver">v41</small></h1><div class="hubres"><span class="gold">${SV.gold} or</span><span class="gem">${SV.gems} gemmes</span><span class="st">${SV.steel} acier</span><span class="pe">${SV.pearl} perles</span><span class="md">${SV.medal} médailles</span></div>${window.Compte?Compte.puce():''}</header>
  ${S.toast?`<p class="toast hubtoast">${S.toast}</p>`:''}
  <nav class="hubl" aria-label="Menu principal">${L.map((x,i)=>`<button class="hl ${x[3]||''}" data-go="${x[0]}" data-h="${i}"><b>${x[1]}</b><span>${x[2]}</span></button>`).join('')}</nav>
  <footer class="hubbar">${window.Donjon?'':'<button class="btn ghost hot" data-go="dj">Donjon</button>'}<button class="btn ghost hot" data-go="quests">Quêtes${qready()?`<span class="badge">${qready()}</span>`:''}</button>${window.Camps?'<button class="btn ghost hot" data-go="camps">Camps</button>':''}<button class="btn ghost" data-go="duel">Duel local</button>${window.Compte?'':'<button class="btn ghost" data-go="acct">Compte</button>'}<button class="btn ghost fsb" data-x="fs" aria-label="Plein écran" title="Plein écran">${FSI}<span>${fsEl()?'Quitter le plein écran':'Plein écran'}</span></button><button class="btn ghost sndb" data-x="snd">Son : ${['coupé','sans musique','tout'][SV.snd||0]}</button><button class="btn ghost" data-act="gfx">Graphismes : ${['bas','moyens','élevés'][SV.q==null?2:SV.q]}</button><details class="hrules"><summary class="btn ghost">Règles</summary>${(vHome0().match(/<ul class="rules">[\s\S]*?<\/ul>/)||[''])[0]}</details><span class="hubhint">Fais glisser pour tourner · clique un lieu ou son étiquette</span></footer></div>`;
