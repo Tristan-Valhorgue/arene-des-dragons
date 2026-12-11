@@ -346,7 +346,7 @@ const hh=(a,b)=>{let h=(Math.imul(a,374761393)+Math.imul(b,668265263))|0;h=Math.
 const TX={};
 function textures(){
  if(TX.ok)return;const tn=F('tn');
- TX.sol=F('heightMaps')(512,(u,v)=>clamp(tn(u*2,v*2)*.65+tn(u*6,v*6)*.35,0,1),'#241a12','#8a7050');
+ TX.sol=F('heightMaps')(512,(u,v)=>clamp(tn(u*2,v*2)*.5+tn(u*6,v*6)*.28+Math.pow(Math.abs(tn(u*9+3,v*9+7)-.5)*2,.6)*.22,0,1),'#3d2e21','#bfa27c');
  TX.roc=F('heightMaps')(512,(u,v)=>Math.pow(1-Math.abs(tn(u*1.5,v*3)-.5)*2,1.6)*.7+tn(u*5,v*5)*.3,'#1c1816','#8a8078');
  [TX.sol,TX.roc].forEach(m=>[m.col,m.nrm].forEach(t=>{t.wrapS=t.wrapT=THREE.RepeatWrapping}));
  TX.flame=F('tex')((x,s)=>{const g=x.createRadialGradient(s/2,s*.64,0,s/2,s*.64,s*.44);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.4,'rgba(255,255,255,.7)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.beginPath();x.moveTo(s/2,s*.03);x.bezierCurveTo(s*.64,s*.34,s*.92,s*.62,s/2,s*.98);x.bezierCurveTo(s*.08,s*.62,s*.36,s*.34,s/2,s*.03);x.fill()},128);
@@ -359,7 +359,7 @@ const bosse=(g,amp,f,seed)=>{const p=g.attributes.position,NZ=F('NZ');for(let i=
 function matieres(list){
  const rk=F('rockMaps')(),S=o=>{const m=new THREE.MeshStandardMaterial(Object.assign({roughness:.9,metalness:0,envMapIntensity:.3},o));list.push(m);return m};
  return{roc:S({map:TX.roc.col,normalMap:TX.roc.nrm,color:'#8a8078'}),paroi:S({map:TX.roc.col,normalMap:TX.roc.nrm,color:'#5c544e',side:THREE.BackSide}),
-  sol:S({map:TX.sol.col,normalMap:TX.sol.nrm,color:'#a8927a',roughness:.95}),bois:S({color:'#6a4a30',map:rk.col,roughness:.9}),toile:S({color:'#7a5a3a',roughness:.95,side:THREE.DoubleSide}),
+  sol:S({map:TX.sol.col,normalMap:TX.sol.nrm,color:'#e2d2ba',roughness:.95}),bois:S({color:'#6a4a30',map:rk.col,roughness:.9}),toile:S({color:'#7a5a3a',roughness:.95,side:THREE.DoubleSide}),
   toile2:S({color:'#8a2a22',roughness:.95,side:THREE.DoubleSide}),fer:S({color:'#4a4650',metalness:.6,roughness:.45}),or:S({color:'#f0c050',metalness:.7,roughness:.3,emissive:'#5a3a08'}),
   os:S({color:'#dcd3bc',roughness:.8}),cri:[S({color:'#7ae0ff',emissive:'#1a8ac8',emissiveIntensity:1.3,roughness:.12,metalness:.1,flatShading:true}),S({color:'#c890ff',emissive:'#7a3ad0',emissiveIntensity:1.3,roughness:.12,flatShading:true}),S({color:'#a0ff9a',emissive:'#2aa84a',emissiveIntensity:1.2,roughness:.12,flatShading:true})],
   champ:S({color:'#9affe0',emissive:'#2ad0a0',emissiveIntensity:1.1,roughness:.5}),pied:S({color:'#d8d0c0',roughness:.8}),braise:new THREE.MeshBasicMaterial({color:'#ff6a1e',toneMapped:false})};
@@ -396,13 +396,15 @@ function salle(){
   const cc=boss?'#ff7a2a':CRIC[i%3];
   T3.theme={sky:['#03030a','#14101c','#08060c'],sun:[.4,.4,-1],sunC:'#ffd8b0',cloud:'#2a2430',fog:'#0c0a10',fd:.02,hemi:['#a8a0c8','#24180f',1.5],dl:['#ffcf9a',1.1],rim:cc,g:{g:['#6a5a48','#4a3e30','#2a2018'],ring:cc},amb:['#e8c9a0',.2,.25],liq:{a:'#0a0a10',b:'#2a2a3a',glow:.3,lvl:-.9,sc:.17,spec:.5},tc:['#2c2620','#363026','#221c16','#4c4236','#30282a'],pk:[10,22],hill:0,mtn:0,rock:'#3c3630'};
   sc.fog=new THREE.FogExp2('#000000',boss?.017:.02);sc.fog.color.set(boss?'#1a0c08':'#0c0a12').convertLinearToSRGB();sc.background=sc.fog.color.clone();sc.environment=null;
-  T3.hemi.color.set('#a8a2c8');T3.hemi.groundColor.set('#2a1c12');T3.hemi.intensity=.8;T3.dl.color.set('#ffd2a6');T3.dl.intensity=1.15;T3.dl.position.set(7,26,15);T3.lb={h:.8,d:1.15};T3.rim.color.set(cc);
+  T3.hemi.color.set('#a8a2c8');T3.hemi.groundColor.set('#2a1c12');T3.hemi.intensity=1.05;T3.dl.color.set('#ffd2a6');T3.dl.intensity=1.3;T3.dl.position.set(7,26,15);T3.lb={h:1.05,d:1.3};T3.rim.color.set(cc);
   const FX=J('FX');if(FX.comp)FX.comp.uniforms.uG.value.set(1.03,.98,1.0);
   const WIND=J('WIND');T3.envAnim.push((t,dt)=>{WIND.value=t;if(T3.fl)T3.fl.intensity*=Math.exp(-dt*.007);F('ptUpload')(dt)});
   const L=[],M=matieres(L),an=fn=>T3.envAnim.push(fn),mesh=(g,m,o)=>{if(!g)return null;const x=new THREE.Mesh(g,m);x.receiveShadow=true;x.castShadow=!!o;Ev.add(x);return x};
   const RO=[],ST=[],WO=[],TO=[],T2=[],FE=[],OS=[],OR=[],CR=[[],[],[]],CA=[],PD=[];
   /* sol, parois, voûte */
   const fl=new THREE.Mesh(uvs(new THREE.CircleGeometry(30,64),5),M.sol);fl.rotation.x=-Math.PI/2;fl.position.y=.02;fl.receiveShadow=true;Ev.add(fl);
+  try{const sm=F('stoneMaps')('caverne','#33281f','#c4ad8c'),ar=new THREE.Mesh(new THREE.CircleGeometry(13.35,72),new THREE.MeshStandardMaterial({map:sm.col,normalMap:sm.nrm,normalScale:new THREE.Vector2(1.3,1.3),roughness:.8,metalness:.02,envMapIntensity:.4}));ar.rotation.x=-Math.PI/2;ar.position.y=.05;ar.receiveShadow=true;Ev.add(ar);
+   const rg=new THREE.Mesh(new THREE.RingGeometry(12.25,12.45,96),new THREE.MeshBasicMaterial({toneMapped:false,color:cc,transparent:true,opacity:.6}));rg.rotation.x=-Math.PI/2;rg.position.y=.07;Ev.add(rg)}catch(e){console.warn('Caverne (dalles) :',e)}
   const pr=new THREE.CylinderGeometry(25,29,24,48,8,true);bosse(pr,.08,.09,3);mesh(uvs(pr,8,3),M.paroi).position.y=10;
   const vo=new THREE.SphereGeometry(27,36,10,0,PI2,0,Math.PI/2);bosse(vo,.06,.1,7);mesh(uvs(vo,6,2),M.paroi).position.y=19;
   /* stalactites, stalagmites, rochers, cristaux, champignons */
@@ -489,7 +491,7 @@ function tunnel(){
  crs.forEach(([x,z,c])=>glo(root,CRIC[c],4.5,x,1.5,z,.32,E.mats));
  /* la sortie : la lumière du jour au bout du tunnel ; l'entrée derrière */
  const ex=NP(9.75);glo(root,'#eaf6ff',30,ex.x,4,ex.z,.95,E.mats);glo(root,'#ffe8b0',16,ex.x,2,ex.z+2,.7,E.mats);
- const dm=new THREE.MeshBasicMaterial({color:'#f4fbff',toneMapped:false,fog:false});E.mats.push(dm);const dk=new THREE.Mesh(new THREE.CircleGeometry(9,32),dm);dk.position.set(ex.x,3.2,NP(10.4).z);root.add(dk);
+ const dm=new THREE.MeshBasicMaterial({color:'#f4fbff',toneMapped:false,fog:true});E.mats.push(dm);const dk=new THREE.Mesh(new THREE.CircleGeometry(9,32),dm);dk.position.set(ex.x,3.2,NP(10.4).z);root.add(dk);
  const en=NP(-1.5);glo(root,'#cfe0ff',12,en.x,4,en.z,.3,E.mats);
  /* poussière autour de la caméra */
  const n=Math.round(260*J('DET')),pa=new Float32Array(n*3),dy=new Float32Array(n);for(let k=0;k<n;k++){pa[k*3]=rd(-9,9);pa[k*3+1]=rd(-6,8);pa[k*3+2]=rd(-14,14);dy[k]=rd(.05,.25)}
