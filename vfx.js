@@ -1,31 +1,41 @@
-/* Effets visuels 3D, particules & vie ambiante AAA (Arène des Dragons — Three.js r128).
+/* Effets visuels 3D, particules réalistes & signatures uniques par élément (Arène des Dragons — Three.js r128).
    Fichier 100 % autonome, chargé par <script src="vfx.js"> : sans lui, le jeu garde exactement ses effets d'origine.
-   - Attaques 3D multi-couches : griffes plasma, rayons hélicoïdaux, éclairs à réplique, ondes de choc doubles,
-     souffles volumétriques avec foyer au sol, vortex de charge ultime avec aspiration de particules et éclats dynamiques.
-   - Vie ambiante en combat : auras élémentaires continues des dragons, bouclier énergétique 3D sur les unités protégées,
-     halo d'ultime prête, particules de statuts (brûlure, poison, régén, étourdi) et météo/braises vivantes par arène.
-   - Optimisé téléphone 60 FPS : géométries statiques partagées, lumière d'impact mutualisée, zéro fuite mémoire. */
+   - Particules GPU réalistes (PT.a braises/étincelles blackbody + halo anamorphique ; PT.b fumée/brume FBM éclairée en 3D).
+   - Design 3D UNIQUE par élément pour chaque attaque (Feu, Eau, Nature, Lumière, Ombre) :
+     * Feu     : flammes FBM blackbody, fissures de lave, panaches de cendres et cyclone ardent.
+     * Eau     : caustiques liquides, éclats de glace 3D (GEO.shard), ondes concentriques et tourbillon hydro.
+     * Nature  : mandala floral, ronces/épines 3D jaillissantes, spores dorées et lianes lumineuses.
+     * Lumière : rayons prismatiques solaires, anneaux angéliques concentriques et faisceaux célestes verticaux.
+     * Ombre   : failles dimensionnelles à cœur noir/éclipse, tentacules spectraux et vortex abyssal.
+   - Vie ambiante en combat : bouclier hexagonal 3D, halo d'ultime prête, auras élémentaires, statuts et météo par arène. */
 (()=>{
  'use strict';
  let C=null;
  const GEO={};
  const V3=()=>new THREE.Vector3();
 
- // Lumière d'impact dynamique mutualisée (évite toute recompilation shader)
  let fxLight=null,fxLightT=0;
-
- // Suivi des éléments vivants en combat (boucliers 3D, halos ultime)
  const unitFx=new Map();
  let lastBattle=null;
  let rafStarted=false,lastTs=0,accAura=0,accEnv=0,accStat=0;
 
+ // Bruit procédural 2D léger (2 octaves) partagé dans les fragment shaders GLSL
+ const GLSL_NOISE=`
+  float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+  float vnoise(vec2 p){
+   vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+   return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);
+  }
+  float fbm(vec2 p){return vnoise(p)*.65+vnoise(p*2.13+vec2(5.2,1.3))*.35;}
+ `;
+
  function ensureGeo(){
   if(GEO.ok||!window.THREE)return;
-  // 1. Arc de griffe courbé en croissant (ruban effilé aux extrémités)
-  const segs=20,pos=[],uv=[],idx=[];
+  // 1. Arc de griffe courbé en croissant (effilé)
+  const segs=22,pos=[],uv=[],idx=[];
   for(let i=0;i<=segs;i++){
-   const t=i/segs,ang=(t-.5)*2.28,w=Math.sin(t*Math.PI)*.30;
-   const rIn=.82-w*.55,rOut=.82+w*.92;
+   const t=i/segs,ang=(t-.5)*2.32,w=Math.sin(t*Math.PI)*.32;
+   const rIn=.80-w*.55,rOut=.80+w*.95;
    const c=Math.cos(ang),s=Math.sin(ang);
    pos.push(c*rIn,s*rIn,0, c*rOut,s*rOut,0);
    uv.push(t,0, t,1);
@@ -37,7 +47,7 @@
   gs.setIndex(idx);
   GEO.slash=gs;
 
-  // 2. Ruban hélicoïdal (pour rayons plasma et vortex de charge)
+  // 2. Ruban hélicoïdal (rayons & vortex)
   const hSeg=28,hPos=[],hUv=[],hIdx=[];
   for(let i=0;i<=hSeg;i++){
    const t=i/hSeg,ang=t*Math.PI*6,y=t-.5,r=1.0,w=.11*Math.sin(t*Math.PI);
@@ -52,26 +62,59 @@
   gh.setIndex(hIdx);
   GEO.helix=gh;
 
+  // 3. Éclat/cristal/épine 3D (pyramide effilée pour Eau/Glace, Nature/Ronces, Ombre)
+  GEO.shard=new THREE.ConeGeometry(.14,1.05,5);
+  GEO.shard.translate(0,.52,0);
+
+  // 4. Vague déferlante 3D sculptée (profil en rouleau courbé avec crête qui s'enroule vers l'avant !)
+  const wx=14,wz=22,wPos=[],wUv=[],wIdx=[];
+  for(let iz=0;iz<=wz;iz++){
+   const vz=iz/wz,z=(vz-.5)*14.0;
+   const envZ=Math.sin(vz*Math.PI); // effilé sur les bords gauche/droite
+   for(let ix=0;ix<=wx;ix++){
+    const vx=ix/wx; // 0 = base arrière, 0.72 = crête haute, 1.0 = lèvre qui s'enroule vers l'avant
+    const h=Math.sin(Math.min(1,vx*1.12)*Math.PI)*2.15*(.45+.55*envZ);
+    const curl=vx>.55?Math.pow((vx-.55)/.45,1.6)*1.25:0;
+    const x=(vx-.45)*2.4+curl;
+    const y=Math.max(0,h-(vx>.78?Math.pow((vx-.78)/.22,1.5)*.65:0));
+    const ripple=Math.sin(vz*18.+vx*5.)*.12*envZ;
+    wPos.push(x+ripple,y,z);
+    wUv.push(vx,vz);
+    if(iz<wz&&ix<wx){
+     const a=iz*(wx+1)+ix,b=a+1,c=a+(wx+1),d=c+1;
+     wIdx.push(a,c,b, b,c,d);
+    }
+   }
+  }
+  const gw=new THREE.BufferGeometry();
+  gw.setAttribute('position',new THREE.Float32BufferAttribute(wPos,3));
+  gw.setAttribute('uv',new THREE.Float32BufferAttribute(wUv,2));
+  gw.setIndex(wIdx);
+  gw.computeVertexNormals();
+  GEO.wave=gw;
+
   GEO.cyl=new THREE.CylinderGeometry(1,1,1,12,1,true);
-  GEO.cone=new THREE.CylinderGeometry(.14,1.0,1,16,1,true);
+  GEO.cone=new THREE.CylinderGeometry(.13,1.0,1,16,1,true);
   GEO.plane=new THREE.PlaneGeometry(2,2);
   GEO.sph=new THREE.SphereGeometry(1,16,12);
-  GEO.torus=new THREE.TorusGeometry(1,.085,8,28);
+  GEO.torus=new THREE.TorusGeometry(1,.075,8,28);
   GEO.ok=true;
  }
 
  const col3=c=>new THREE.Color(c||'#ffd166');
+ const elOf=u=>{const x=u||(C&&C.FXU);return(x&&x.tpl&&x.tpl.el)||'feu'};
  const elCol=u=>{
-  const x=u||(C&&C.FXU),E=x&&x.tpl&&C&&C.EFX&&C.EFX[x.tpl.el];
+  const el=elOf(u),E=C&&C.EFX&&C.EFX[el];
   return E||{a:'#ff7a1a',b:'#ffe08a',s:'#3a2a24'};
  };
 
- function makeShader(fs,u,doubleSide){
+ function makeShader(fs,u,doubleSide,normalBlend){
   return new THREE.ShaderMaterial({
    uniforms:u,
    vertexShader:'varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
    fragmentShader:'precision mediump float;varying vec2 vU;'+fs,
-   transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+   transparent:true,depthWrite:false,
+   blending:normalBlend?THREE.NormalBlending:THREE.AdditiveBlending,
    side:doubleSide?THREE.DoubleSide:THREE.FrontSide
   });
  }
@@ -103,182 +146,258 @@
   }catch(e){}
  }
 
- /* 1. Amélioration GPU des nuages de particules existants (PT.a étincelles en étoile + PT.b fumée organique) */
+ /* ============================================================================
+    1. PARTICULES GPU RÉALISTES (PT.a blackbody + flare ; PT.b nuage FBM 3D)
+    ============================================================================ */
  function patchPt(){
   try{
    const PT=C.PT;if(!PT||!PT.on)return;
-   if(PT.a&&PT.a.material&&!PT.a.material._vfxPatched){
-    PT.a.material.fragmentShader=`precision mediump float;varying vec4 vC;void main(){
-     vec2 q=gl_PointCoord-.5;float d=length(q)*2.;if(d>1.)discard;
-     float core=pow(max(0.,1.-d),2.0);
-     float star=exp(-abs(q.x)*15.)*exp(-abs(q.y)*3.0)+exp(-abs(q.y)*15.)*exp(-abs(q.x)*3.0);
-     float diag=exp(-abs(q.x+q.y)*12.)*exp(-abs(q.x-q.y)*4.5)+exp(-abs(q.x-q.y)*12.)*exp(-abs(q.x+q.y)*4.5);
-     float a=clamp(core+star*.38*(1.-d)+diag*.16*(1.-d),0.,1.);
-     vec3 c=mix(vC.rgb,vec3(1.,0.98,0.92),pow(max(0.,1.-d),4.0)*.72+star*.28);
-     float k=a*vC.a;
-     gl_FragColor=vec4(pow(c,vec3(.4545))*k*1.05,k*.68);
-    }`;
-    PT.a.material.needsUpdate=true;PT.a.material._vfxPatched=1;
+   if(PT.a&&PT.a.material&&!PT.a.material._vfxPatched2){
+    PT.a.material.fragmentShader=`precision mediump float;varying vec4 vC;
+     void main(){
+      vec2 q=gl_PointCoord-.5;float d=length(q)*2.;if(d>1.)discard;
+      float ang=atan(q.y,q.x);
+      // Cœur incandescent blackbody + micro-flamme organique + flare anamorphique
+      float wisp=.90+.10*sin(ang*3.+d*5.);
+      float r=d/wisp;
+      float core=pow(max(0.,1.-r),1.85);
+      float hot=pow(max(0.,1.-d),4.8);
+      float flareH=exp(-abs(q.y)*18.)*exp(-abs(q.x)*2.4);
+      float flareV=exp(-abs(q.x)*18.)*exp(-abs(q.y)*3.6);
+      float a=clamp(core+flareH*.42*(1.-d)+flareV*.24*(1.-d),0.,1.);
+      vec3 rim=vC.rgb*.78;
+      vec3 mid=vC.rgb*1.25;
+      vec3 c=mix(rim,mid,smoothstep(1.,.3,d));
+      c=mix(c,vec3(1.,0.98,0.92),hot*.85+flareH*.22);
+      float k=a*vC.a;
+      gl_FragColor=vec4(pow(max(c,vec3(0.)),vec3(.4545))*k*1.12,k*.72);
+     }`;
+    PT.a.material.needsUpdate=true;PT.a.material._vfxPatched2=1;
    }
-   if(PT.b&&PT.b.material&&!PT.b.material._vfxPatched){
-    PT.b.material.fragmentShader=`precision mediump float;varying vec4 vC;void main(){
-     vec2 q=gl_PointCoord-.5;float d=length(q)*2.;if(d>1.)discard;
-     float ang=atan(q.y,q.x);
-     float wisp=.84+.16*sin(ang*3.+d*4.5)*cos(ang*2.-d*3.2);
-     float a=smoothstep(1.,.10,d/wisp)*vC.a;
-     gl_FragColor=vec4(pow(vC.rgb,vec3(.4545)),a);
-    }`;
-    PT.b.material.needsUpdate=true;PT.b.material._vfxPatched=1;
+   if(PT.b&&PT.b.material&&!PT.b.material._vfxPatched2){
+    PT.b.material.fragmentShader=`precision mediump float;varying vec4 vC;
+     ${GLSL_NOISE}
+     void main(){
+      vec2 q=gl_PointCoord-.5;float d=length(q)*2.;if(d>1.)discard;
+      float n=fbm(gl_PointCoord*4.2+vec2(vC.r*7.1,vC.b*5.3));
+      float billow=smoothstep(1.,.14,d+(n-.5)*.42);
+      // Éclairage volumétrique simulé (haut-gauche clair, bas-droite ombré)
+      float shade=.72+.34*clamp(-q.x*.9-q.y*1.1+.35,0.,1.)+(n-.5)*.28;
+      vec3 c=vC.rgb*shade;
+      gl_FragColor=vec4(pow(max(c,vec3(0.)),vec3(.4545)),billow*vC.a*.92);
+     }`;
+    PT.b.material.needsUpdate=true;PT.b.material._vfxPatched2=1;
    }
   }catch(e){}
  }
 
- /* 2. Griffes courbes d'énergie multi-couches + onde d'impact + gerbe d'étincelles */
+ /* ============================================================================
+    2. GRIFFES & ENTAILLES UNIQUES PAR ÉLÉMENT (slash)
+    ============================================================================ */
  function slash(t,color='#fff'){
   try{
    if(!C||!C.V||!t||!t.m)return false;
    ensureGeo();
-   const p=C.wp(t,1.2),E=elCol(),c1=col3(color),c2=col3(E.a);
-   const g=C.grp();g.position.copy(p);g.position.z+=.35;
+   const el=elOf(),p=C.wp(t,1.2),E=elCol(),c1=col3(color),c2=col3(E.a);
+   const g=C.grp();g.position.copy(p);g.position.z+=.36;
    const mats=[];
+   const isShadow=el==='ombre',isLight=el==='lumiere',isWater=el==='eau',isNat=el==='nature';
+
+   // 3 arcs de griffe stylisés selon l'élément
    for(let i=0;i<3;i++){
-    const m=makeShader(`uniform vec3 uC1,uC2;uniform float uP;void main(){
-     float edge=sin(vU.y*3.14159);float tip=sin(vU.x*3.14159);
-     float vein=.72+.28*sin(vU.x*22.-uP*18.);
-     float sweep=smoothstep(uP-.42,uP+.06,vU.x)*(1.-smoothstep(uP+.10,uP+.62,vU.x));
-     float core=pow(edge,3.0)*tip;
-     vec3 c=mix(uC2,uC1,edge*vein)+vec3(1.)*core*.85;
-     float a=clamp((edge*tip*.9+core)*(0.35+sweep*1.25),0.,1.)*(1.-uP*uP);
-     gl_FragColor=vec4(c*1.45,a);
-    }`,{uC1:{value:c1},uC2:{value:c2},uP:{value:0}},true);
+    const fs=isShadow
+     ?`${GLSL_NOISE}uniform vec3 uC1,uC2;uniform float uP;void main(){
+       float edge=sin(vU.y*3.14159);float tip=sin(vU.x*3.14159);
+       float n=fbm(vec2(vU.x*8.-uP*6.,vU.y*4.));
+       float rim=smoothstep(.15,.48,edge)*smoothstep(.92,.55,edge);
+       float core=smoothstep(.45,.88,edge)*tip;
+       vec3 c=mix(uC2*1.6,vec3(.04,.01,.08),core*.88)+uC1*rim*n;
+       float a=clamp((edge*tip*.95)*(0.5+n*.6),0.,1.)*(1.-uP*uP);
+       gl_FragColor=vec4(c,a);
+      }`
+     :`${GLSL_NOISE}uniform vec3 uC1,uC2;uniform float uP;void main(){
+       float edge=sin(vU.y*3.14159);float tip=sin(vU.x*3.14159);
+       float n=fbm(vec2(vU.x*10.-uP*12.,vU.y*3.5));
+       float sweep=smoothstep(uP-.42,uP+.06,vU.x)*(1.-smoothstep(uP+.10,uP+.62,vU.x));
+       float core=pow(edge,2.8)*tip;
+       vec3 c=mix(uC2,uC1,edge*(.65+.35*n))+vec3(1.)*core*.88;
+       float a=clamp((edge*tip*.9+core)*(0.38+sweep*1.25)*(.78+.32*n),0.,1.)*(1.-uP*uP);
+       gl_FragColor=vec4(c*1.45,a);
+      }`;
+    const m=makeShader(fs,{uC1:{value:c1},uC2:{value:c2},uP:{value:0}},true,isShadow);
     m._vfxOwned=1;mats.push(m);
     const mesh=new THREE.Mesh(GEO.slash,m);
     mesh.position.set((i-1)*.28,(1-i)*.13,i*.05);
-    mesh.rotation.set(.16*(i-1),.20*(i-1),.52+(i-1)*.20);
-    mesh.scale.setScalar(1.02+i*.10);
+    mesh.rotation.set(.16*(i-1),.20*(i-1),(isLight?0.78:0.52)+(i-1)*.22);
+    mesh.scale.setScalar(1.04+i*.10);
     g.add(mesh);
    }
-   // Éclat central en croix + anneau d'onde verticale
-   const fm=makeShader(`uniform vec3 uC;uniform float uA;void main(){
-    vec2 q=vU-.5;float d=length(q)*2.;if(d>1.)discard;
-    float s=exp(-abs(q.x)*18.)*exp(-abs(q.y)*3.2)+exp(-abs(q.y)*18.)*exp(-abs(q.x)*3.2);
-    float ring=smoothstep(.65,.82,d)*smoothstep(1.,.85,d)*.65;
-    float a=clamp(pow(1.-d,2.4)+s*.85+ring,0.,1.)*uA;
-    gl_FragColor=vec4(mix(uC,vec3(1.),.68)*1.55,a);
-   }`,{uC:{value:c1},uA:{value:1}},true);
-   fm._vfxOwned=1;mats.push(fm);
-   const flare=new THREE.Mesh(GEO.plane,fm);flare.scale.setScalar(.95);g.add(flare);
 
-   pulseLight(p,E.a,3.0,9,240);
-   C.pfx(p,{n:22,col:E.b,col2:color,sp:8.5,up:2.0,g:13,drag:1.05,life:460,size:.19,bn:1});
-   C.tw(330,q=>{
+   // Signature élémentaire additionnelle sur l'entaille !
+   let extra=null,mExtra=null;
+   if(isWater||isNat){
+    // Éclats de glace 3D (Eau) ou épines 3D (Nature) qui jaillissent à l'impact
+    extra=C.grp();g.add(extra);
+    mExtra=makeShader('uniform vec3 uC;uniform float uA;void main(){gl_FragColor=vec4(mix(uC,vec3(1.),.4)*1.35,uA);}',{uC:{value:c2},uA:{value:1}},true);
+    mExtra._vfxOwned=1;
+    for(let k=0;k<5;k++){
+     const sh=new THREE.Mesh(GEO.shard,mExtra);
+     const a=(k/5)*Math.PI*2+.4;
+     sh.rotation.set(Math.cos(a)*1.1,a,Math.sin(a)*1.1);
+     sh.scale.setScalar(.55+Math.random()*.35);
+     extra.add(sh);
+    }
+   }else{
+    // Éclat central en croix solaire (Lumière) / étoile d'impact (Feu/Ombre)
+    mExtra=makeShader(`uniform vec3 uC;uniform float uA;void main(){
+     vec2 q=vU-.5;float d=length(q)*2.;if(d>1.)discard;
+     float s=exp(-abs(q.x)*18.)*exp(-abs(q.y)*2.8)+exp(-abs(q.y)*18.)*exp(-abs(q.x)*2.8);
+     float ring=smoothstep(.65,.82,d)*smoothstep(1.,.85,d)*.65;
+     float a=clamp(pow(1.-d,2.4)+s*${isLight?'1.25':'0.82'}+ring,0.,1.)*uA;
+     gl_FragColor=vec4(mix(uC,vec3(1.),.7)*1.55,a);
+    }`,{uC:{value:c1},uA:{value:1}},true);
+    mExtra._vfxOwned=1;
+    extra=new THREE.Mesh(GEO.plane,mExtra);
+    extra.scale.setScalar(isLight?1.35:.95);
+    g.add(extra);
+   }
+
+   pulseLight(p,E.a,3.2,9,240);
+   C.pfx(p,{n:24,col:E.b,col2:color,sp:8.8,up:2.1,g:isWater?14:isNat?6:13,drag:1.05,life:480,size:.19,bn:1});
+   if(el==='feu'||isShadow)C.smoke(p,2,E.s||'#2a1a20',.85,.35);
+
+   C.tw(340,q=>{
     for(let i=0;i<3;i++){
      const lag=Math.max(0,Math.min(1,q*1.18-i*.09));
      mats[i].uniforms.uP.value=lag;
-     g.children[i].rotation.z=.52+(i-1)*.20+lag*.62;
+     g.children[i].rotation.z=(isLight?.78:.52)+(i-1)*.22+lag*.62;
     }
-    fm.uniforms.uA.value=Math.sin(q*Math.PI);
-    flare.scale.setScalar(.65+q*.95);
+    if(mExtra)mExtra.uniforms.uA.value=Math.sin(q*Math.PI);
+    if(extra){
+     if(isWater||isNat)extra.scale.setScalar(.5+q*1.25);
+     else extra.scale.setScalar((isLight?1.0:.65)+q*1.05);
+    }
    },C.easeOut).then(()=>cleanMesh(g));
    return true;
   }catch(e){return false}
  }
 
- /* 3. Rayon plasma volumétrique + double hélice énergétique + explosion d'impact */
- function beam(a,b,color,w=.14,dur=360){
+ /* ============================================================================
+    3. RAYONS UNIQUES PAR ÉLÉMENT (beam)
+    ============================================================================ */
+ function beam(a,b,color,w=.14,dur=380){
   try{
    if(!C||!C.V||!a||!b)return null;
    ensureGeo();
-   const len=Math.max(.1,a.distanceTo(b)),c1=col3(color),E=elCol(),c2=col3(E.b);
+   const el=elOf(),len=Math.max(.1,a.distanceTo(b)),c1=col3(color),E=elCol(),c2=col3(E.b);
    const g=C.grp();g.position.copy(a).lerp(b,.5);g.lookAt(b);g.rotateX(Math.PI/2);
+   const isShadow=el==='ombre',isLight=el==='lumiere',isWater=el==='eau';
 
-   // Gaine plasma turbulente
-   const mOut=makeShader(`uniform vec3 uC1,uC2;uniform float uT,uA;void main(){
-    float streak=.52+.48*sin(vU.y*22.-uT*30.+sin(vU.x*12.56)*1.8);
+   // Gaine plasma turbulente (FBM feu / caustiques eau / vide ombre / prisme lumière)
+   const mOut=makeShader(`${GLSL_NOISE}uniform vec3 uC1,uC2;uniform float uT,uA;void main(){
+    float n=fbm(vec2(vU.x*6.,vU.y*12.-uT*16.));
+    float streak=.45+.55*sin(vU.y*20.-uT*28.+n*3.5);
     float edge=sin(vU.x*3.14159);
-    vec3 c=mix(uC1,uC2,streak*.6)*1.45;
-    gl_FragColor=vec4(c,clamp(streak*edge*uA,0.,1.));
+    vec3 c=mix(uC1,uC2,streak*.65)*${isShadow?'1.25':'1.48'};
+    gl_FragColor=vec4(c,clamp(streak*edge*uA*(.7+.3*n),0.,1.));
    }`,{uC1:{value:c1},uC2:{value:c2},uT:{value:0},uA:{value:1}},true);
    mOut._vfxOwned=1;
-   const outCyl=new THREE.Mesh(GEO.cyl,mOut);outCyl.scale.set(w*1.85,len,w*1.85);g.add(outCyl);
+   const outCyl=new THREE.Mesh(GEO.cyl,mOut);outCyl.scale.set(w*1.9,len,w*1.9);g.add(outCyl);
 
-   // Cœur incandescent
-   const mCore=makeShader(`uniform vec3 uC;uniform float uA;void main(){
-    gl_FragColor=vec4(mix(uC,vec3(1.),.86)*1.65,uA);
-   }`,{uC:{value:c1},uA:{value:1}},true);
+   // Cœur : noir abyssal pour Ombre, blanc incandescent pour les autres !
+   const mCore=makeShader(isShadow
+    ?'uniform float uA;void main(){gl_FragColor=vec4(.05,.01,.10,uA*.95);}'
+    :'uniform vec3 uC;uniform float uA;void main(){gl_FragColor=vec4(mix(uC,vec3(1.),.88)*1.7,uA);}',
+    isShadow?{uA:{value:1}}:{uC:{value:c1},uA:{value:1}},true,isShadow);
    mCore._vfxOwned=1;
    const coreCyl=new THREE.Mesh(GEO.cyl,mCore);coreCyl.scale.set(w*.66,len,w*.66);g.add(coreCyl);
 
-   // Spirale énergétique entourant le faisceau
+   // Spirale énergétique (Double hélice sur Nature/Ombre/Feu, anneaux sacrés sur Lumière !)
    const mHel=makeShader(`uniform vec3 uC;uniform float uT,uA;void main(){
     float s=sin(vU.x*3.14159)*sin(vU.y*3.14159);
-    float pulse=.65+.35*sin(vU.x*28.-uT*34.);
-    gl_FragColor=vec4(mix(uC,vec3(1.),.45)*1.5,s*pulse*uA);
+    float pulse=.65+.35*sin(vU.x*26.-uT*32.);
+    gl_FragColor=vec4(mix(uC,vec3(1.),.48)*1.55,s*pulse*uA);
    }`,{uC:{value:c2},uT:{value:0},uA:{value:1}},true);
    mHel._vfxOwned=1;
-   const hel1=new THREE.Mesh(GEO.helix,mHel);hel1.scale.set(w*2.5,len,w*2.5);g.add(hel1);
+   const hel1=new THREE.Mesh(GEO.helix,mHel);hel1.scale.set(w*2.6,len,w*2.6);g.add(hel1);
 
-   // Boule d'impact à b + flash de bouche à a
+   const halos=[];
+   if(isLight||isWater){
+    for(let k=0;k<3;k++){
+     const hr=new THREE.Mesh(GEO.torus,mHel);
+     hr.rotation.x=Math.PI/2;
+     hr.position.set(0,(k-1)*len*.28,0);
+     hr.scale.setScalar(w*(3.0+k*.5));
+     g.add(hr);halos.push(hr);
+    }
+   }
+
+   // Sphères d'impact et de bouche
    const mHit=makeShader(`uniform vec3 uC;uniform float uA;void main(){
     float d=length(vU-.5)*2.;if(d>1.)discard;
     float a=pow(1.-d,2.0)*uA;
-    gl_FragColor=vec4(mix(uC,vec3(1.),pow(1.-d,2.8))*1.6,a);
+    gl_FragColor=vec4(mix(uC,vec3(1.),pow(1.-d,2.8))*1.65,a);
    }`,{uC:{value:c1},uA:{value:1}},true);
    mHit._vfxOwned=1;
-   const hitS=new THREE.Mesh(GEO.sph,mHit);hitS.position.set(0,len*.5,0);hitS.scale.setScalar(w*2.8);g.add(hitS);
+   const hitS=new THREE.Mesh(GEO.sph,mHit);hitS.position.set(0,len*.5,0);hitS.scale.setScalar(w*2.9);g.add(hitS);
    const muzS=new THREE.Mesh(GEO.sph,mHit);muzS.position.set(0,-len*.5,0);muzS.scale.setScalar(w*1.7);g.add(muzS);
 
-   pulseLight(b,color,3.8,12,dur);
-   C.pfx(b,{n:24,col:'#ffffff',col2:color,sp:9.5,up:2.6,g:12,drag:1.0,life:480,size:.20,bn:1});
-   ring(b,color,5.2,Math.min(520,dur+160));
+   pulseLight(b,color,4.0,13,dur);
+   C.pfx(b,{n:26,col:'#ffffff',col2:color,sp:9.6,up:2.6,g:12,drag:1.0,life:480,size:.20,bn:1});
+   ring(b,color,5.4,Math.min(540,dur+160));
 
    return C.tw(dur,p=>{
     const k=Math.sin(p*Math.PI);
     mOut.uniforms.uT.value=p;mOut.uniforms.uA.value=k*.95;
     mCore.uniforms.uA.value=k;mHit.uniforms.uA.value=k;
-    mHel.uniforms.uT.value=p;mHel.uniforms.uA.value=k*.9;
-    hel1.rotation.y=p*14;
-    outCyl.scale.set(w*(1.15+k*1.25),len,w*(1.15+k*1.25));
-    coreCyl.scale.set(w*(.36+k*.52),len,w*(.36+k*.52));
-    hitS.scale.setScalar(w*(1.6+k*2.6));
-    muzS.scale.setScalar(w*(1.0+k*1.4));
+    mHel.uniforms.uT.value=p;mHel.uniforms.uA.value=k*.92;
+    hel1.rotation.y=p*15;
+    for(let i=0;i<halos.length;i++)halos[i].scale.setScalar(w*(2.2+k*(1.6+i*.4)));
+    outCyl.scale.set(w*(1.15+k*1.28),len,w*(1.15+k*1.28));
+    coreCyl.scale.set(w*(.36+k*.54),len,w*(.36+k*.54));
+    hitS.scale.setScalar(w*(1.6+k*2.7));
+    muzS.scale.setScalar(w*(1.0+k*1.5));
    },C.lin).then(()=>cleanMesh(g));
   }catch(e){return null}
  }
 
- /* 4. Éclair ramifié + réplique électrique décalée + anneau au sol */
+ /* ============================================================================
+    4. ÉCLAIRS RAMIFIÉS + RÉPLIQUE + COLONNE CÉLESTE / OMBRE (bolt)
+    ============================================================================ */
  function spawnBoltOnce(a,b,color,w,dur,isAfter){
   ensureGeo();
-  const g=C.grp(),c1=col3(color);
+  const el=elOf(),g=C.grp(),c1=col3(color),isShadow=el==='ombre';
   const addSeg=(p,q,rad,m)=>{
    const d=p.distanceTo(q);if(d<.01)return;
    const s=new THREE.Mesh(GEO.cyl,m);
    s.position.copy(p).lerp(q,.5);s.lookAt(q);s.rotateX(Math.PI/2);
    s.scale.set(rad,d,rad);g.add(s);
   };
-  const mCore=makeShader('uniform float uA;void main(){gl_FragColor=vec4(1.,1.,.96,uA);}',{uA:{value:1}},true);
-  const mGlow=makeShader('uniform vec3 uC;uniform float uA;void main(){gl_FragColor=vec4(uC*1.5,uA*.72);}',{uC:{value:c1},uA:{value:1}},true);
+  const mCore=makeShader(isShadow
+   ?'uniform float uA;void main(){gl_FragColor=vec4(.06,.02,.12,uA);}'
+   :'uniform float uA;void main(){gl_FragColor=vec4(1.,1.,.96,uA);}',{uA:{value:1}},true,isShadow);
+  const mGlow=makeShader('uniform vec3 uC;uniform float uA;void main(){gl_FragColor=vec4(uC*1.55,uA*.75);}',{uC:{value:c1},uA:{value:1}},true);
   mCore._vfxOwned=mGlow._vfxOwned=1;
   const n=isAfter?8:11,pts=[a.clone()];
   for(let i=1;i<n;i++){
-   const t=i/n,amp=Math.sin(t*Math.PI)*(isAfter?.45:.72);
+   const t=i/n,amp=Math.sin(t*Math.PI)*(isAfter?.45:.75);
    pts.push(a.clone().lerp(b,t).add(V3().set((Math.random()-.5)*amp,(Math.random()-.5)*amp,(Math.random()-.5)*amp)));
   }
   pts.push(b.clone());
   for(let i=0;i<n;i++){
    addSeg(pts[i],pts[i+1],w*.50,mCore);
-   addSeg(pts[i],pts[i+1],w*1.55,mGlow);
-   if(!isAfter&&i>=2&&i<=n-3&&Math.random()<.72){
+   addSeg(pts[i],pts[i+1],w*1.60,mGlow);
+   if(!isAfter&&i>=2&&i<=n-3&&Math.random()<.75){
     const mid=pts[i].clone().lerp(pts[i+1],.5);
     const dir=b.clone().sub(a).normalize().add(V3().set((Math.random()-.5)*1.7,(Math.random()-.5)*1.3,(Math.random()-.5)*1.7)).normalize();
-    const f1=mid.clone().addScaledVector(dir,.70+Math.random()*.55);
+    const f1=mid.clone().addScaledVector(dir,.72+Math.random()*.55);
     const f2=f1.clone().addScaledVector(dir.add(V3().set((Math.random()-.5)*.9,(Math.random()-.5)*.9,(Math.random()-.5)*.9)).normalize(),.55+Math.random()*.45);
-    addSeg(mid,f1,w*.32,mCore);addSeg(mid,f1,w*1.05,mGlow);
-    addSeg(f1,f2,w*.20,mCore);addSeg(f1,f2,w*.70,mGlow);
+    addSeg(mid,f1,w*.32,mCore);addSeg(mid,f1,w*1.08,mGlow);
+    addSeg(f1,f2,w*.20,mCore);addSeg(f1,f2,w*.72,mGlow);
    }
   }
   C.tw(dur,p=>{
-   const flick=p<.5?(.65+.35*Math.sin(p*110)):1;
+   const flick=p<.5?(.65+.35*Math.sin(p*115)):1;
    const a0=(1-p*p)*flick;
    mCore.uniforms.uA.value=a0;mGlow.uniforms.uA.value=a0;
   },C.easeIn).then(()=>cleanMesh(g));
@@ -287,38 +406,265 @@
  function bolt(a,b,color='#fff27a',w=.09){
   try{
    if(!C||!C.V||!a||!b)return false;
-   spawnBoltOnce(a,b,color,w,300,false);
-   setTimeout(()=>{if(C&&C.V)spawnBoltOnce(a,b,color,w*.68,200,true)},85);
-   pulseLight(b,color,4.0,12,260);
-   C.pfx(b,{n:22,col:'#ffffff',col2:color,sp:9.2,up:2.5,g:13,drag:.9,life:420,size:.18,bn:1});
-   ring(b,color,3.6,340);
+   spawnBoltOnce(a,b,color,w,310,false);
+   setTimeout(()=>{if(C&&C.V)spawnBoltOnce(a,b,color,w*.68,210,true)},85);
+   pulseLight(b,color,4.2,13,260);
+   C.pfx(b,{n:24,col:'#ffffff',col2:color,sp:9.4,up:2.6,g:13,drag:.9,life:440,size:.19,bn:1});
+   ring(b,color,3.8,360);
    return true;
   }catch(e){return false}
  }
 
- /* 5. Double onde de choc runique radiale + éclats au sol */
+ let waveSeq=0,ringSeq=0;
+
+ /* ============================================================================
+    5b. VAGUES 3D VARIÉES (remplace le cylindre bleu unique de wave / aoeWave)
+        4 designs distincts qui alternent + s'adaptent à l'élément :
+        0 : Tsunami en rouleau sculpté (crête déferlante FBM + écume + caustiques)
+        1 : Double déferlante croisée en V + geyser central à la collision
+        2 : Maelström tourbillonnant géant (vortex 3D + éclats de glace/écume)
+        3 : Cascade de 5 geysers haute pression en ligne vers les ennemis
+    ============================================================================ */
+ function wave(u,s,cols,big,onHit){
+  try{
+   if(!C||!C.V||!u||!u.m)return null;
+   ensureGeo();
+   const el=elOf(u),E=elCol(u);
+   const c1=col3((cols&&cols[0])||E.a),c2=col3((cols&&cols[1])||E.b||'#e8fbff');
+   const variant=(waveSeq++)%4;
+   const dur=big?1120:960;
+   const g=C.grp();
+   const dir=-s; // sens de propagation (de l'équipe u vers les ennemis)
+
+   const mkWaveMat=()=>makeShader(`${GLSL_NOISE}uniform vec3 uC1,uC2;uniform float uT,uA;void main(){
+    float n=fbm(vec2(vU.x*5.5-uT*4.2,vU.y*9.+uT*1.6));
+    float caust=pow(max(0.,sin(vU.x*16.-uT*10.+n*5.)),3.)*.52;
+    float foam=smoothstep(.68,.95,vU.x+n*.16);
+    float edge=sin(vU.y*3.14159);
+    vec3 deep=uC1*.42;
+    vec3 mid=uC1*1.05+uC2*caust*.65;
+    vec3 body=mix(deep,mid,smoothstep(.05,.72,vU.x)+n*.25);
+    vec3 c=mix(body,vec3(.95,.99,1.),foam*.92);
+    float a=clamp((.76+foam*.22)*smoothstep(0.,.14,edge)*uA,0.,1.);
+    gl_FragColor=vec4(c,a);
+   }`,{uC1:{value:c1},uC2:{value:c2},uT:{value:0},uA:{value:1}},true,true);
+
+   let hitDone=false;
+   const fireHit=()=>{if(!hitDone){hitDone=true;onHit&&onHit()}};
+
+   if(variant===0){
+    // 0 : Tsunami en rouleau courbé 3D (double rouleau sur Ultime)
+    const m1=mkWaveMat();m1._vfxOwned=1;
+    const w1=new THREE.Mesh(GEO.wave,m1);
+    w1.scale.set(dir*(big?1.45:1.1),big?1.35:1.0,big?1.12:.95);
+    g.add(w1);
+    let w2=null,m2=null;
+    if(big){
+     m2=mkWaveMat();m2._vfxOwned=1;
+     w2=new THREE.Mesh(GEO.wave,m2);
+     w2.scale.set(dir*1.05,.88,.95);
+     g.add(w2);
+    }
+    return C.tw(dur,p=>{
+     const x1=s*2.2+dir*14.5*p;
+     const y1=-.35+Math.sin(Math.min(1,p*1.15)*Math.PI)*.45;
+     w1.position.set(x1,y1,0);
+     m1.uniforms.uT.value=p*3.2;
+     m1.uniforms.uA.value=Math.sin(Math.min(1,p*1.08)*Math.PI);
+     if(w2){
+      const q=Math.max(0,p-.18);
+      w2.position.set(s*2.2+dir*14.5*q,-.25+Math.sin(Math.min(1,q*1.2)*Math.PI)*.35,0);
+      m2.uniforms.uT.value=q*3.2+1.2;
+      m2.uniforms.uA.value=Math.sin(Math.min(1,q*1.15)*Math.PI)*.85;
+     }
+     if(Math.random()<.7){
+      C.pfx(V3().set(x1+dir*.9,big?2.1:1.5,(Math.random()-.5)*11),{n:3,col:(cols&&cols[1])||'#e8fbff',col2:(cols&&cols[0])||E.a,sp:3.6,up:2.6,g:10,drag:1.1,life:520,size:.19,bn:1});
+     }
+     if(p>.40)fireHit();
+    },C.lin).then(()=>cleanMesh(g));
+   }
+
+   if(variant===1){
+    // 1 : Double déferlante croisée en V + geyser central à la collision
+    const mA=mkWaveMat(),mB=mkWaveMat();mA._vfxOwned=mB._vfxOwned=1;
+    const wA=new THREE.Mesh(GEO.wave,mA),wB=new THREE.Mesh(GEO.wave,mB);
+    wA.scale.set(dir*(big?1.15:.95),big?1.15:.90,.62);wA.rotation.y=dir*.48;
+    wB.scale.set(dir*(big?1.15:.95),big?1.15:.90,.62);wB.rotation.y=-dir*.48;
+    g.add(wA,wB);
+    let burst=false;
+    return C.tw(dur,p=>{
+     const x=s*2.0+dir*13.5*p;
+     const zOff=(1-Math.min(1,p*1.55))*4.4;
+     wA.position.set(x,0,-zOff);wB.position.set(x,0,zOff);
+     const a=Math.sin(Math.min(1,p*1.08)*Math.PI);
+     mA.uniforms.uT.value=p*3.5;mA.uniforms.uA.value=a;
+     mB.uniforms.uT.value=p*3.5+1.7;mB.uniforms.uA.value=a;
+     if(Math.random()<.65){
+      C.pfx(V3().set(x,1.4,(Math.random()<.5?-1:1)*zOff),{n:3,col:(cols&&cols[1])||'#e8fbff',col2:(cols&&cols[0])||E.a,sp:4.2,up:3.2,g:11,drag:1.0,life:520,size:.18,bn:1});
+     }
+     if(p>.42&&!burst){
+      burst=true;fireHit();
+      const mid=V3().set(x,.2,0);
+      ring(mid,(cols&&cols[0])||E.a,big?8:5.5,580);
+      C.pfx(mid,{n:28,col:'#ffffff',col2:(cols&&cols[0])||E.a,sp:6.2,up:7.5,g:12,drag:.9,life:680,size:.22,bn:1});
+     }
+    },C.lin).then(()=>cleanMesh(g));
+   }
+
+   if(variant===2){
+    // 2 : Maelström tourbillonnant géant (vortex 3D + éclats)
+    const mV=makeShader(`${GLSL_NOISE}uniform vec3 uC1,uC2;uniform float uT,uA;void main(){
+     float n=fbm(vec2(vU.x*8.+uT*5.,vU.y*5.-uT*4.));
+     float bands=.45+.55*sin(vU.x*18.84+vU.y*12.-uT*16.+n*3.);
+     float fade=smoothstep(0.,.18,vU.y)*smoothstep(1.,.15,vU.y);
+     vec3 c=mix(uC1,uC2,bands*.65+vU.y*.3);
+     gl_FragColor=vec4(c*1.35,clamp(fade*(.5+.5*bands)*uA,0.,1.));
+    }`,{uC1:{value:c1},uC2:{value:c2},uT:{value:0},uA:{value:1}},true);
+    mV._vfxOwned=1;
+    const funnel=new THREE.Mesh(GEO.cone,mV);
+    funnel.scale.set(big?2.4:1.8,big?5.2:4.0,big?2.4:1.8);
+    funnel.rotation.x=Math.PI;funnel.position.y=big?2.6:2.0;
+    g.add(funnel);
+    const mH=makeShader('uniform vec3 uC;uniform float uA;void main(){float s=sin(vU.x*3.14159)*sin(vU.y*3.14159);gl_FragColor=vec4(mix(uC,vec3(1.),.55)*1.5,s*uA);}',{uC:{value:c2},uA:{value:1}},true);
+    mH._vfxOwned=1;
+    const hel=new THREE.Mesh(GEO.helix,mH);
+    hel.scale.set(big?2.7:2.0,big?4.8:3.6,big?2.7:2.0);hel.position.y=big?2.4:1.8;
+    g.add(hel);
+    return C.tw(dur,p=>{
+     const x=s*1.8+dir*11.5*p,z=Math.sin(p*Math.PI*2)*1.6;
+     g.position.set(x,0,z);
+     funnel.rotation.y=p*14;hel.rotation.y=-p*18;
+     const a=Math.sin(Math.min(1,p*1.08)*Math.PI);
+     mV.uniforms.uT.value=p*3.5;mV.uniforms.uA.value=a*.85;mH.uniforms.uA.value=a*.9;
+     if(Math.random()<.7){
+      const ang=Math.random()*6.28;
+      C.pfx(V3().set(x+Math.cos(ang)*1.8,.4+Math.random()*2.5,z+Math.sin(ang)*1.8),{n:2,col:(cols&&cols[1])||'#e8fbff',col2:(cols&&cols[0])||E.a,sp:4.5,up:3.8,g:7,drag:1.0,life:520,size:.19});
+     }
+     if(p>.42){
+      if(!hitDone)ring(V3().set(x,.1,z),(cols&&cols[0])||E.a,big?7:5,540);
+      fireHit();
+     }
+    },C.lin).then(()=>cleanMesh(g));
+   }
+
+   // 3 : Cascade de 5 geysers haute pression en ligne vers les ennemis
+   const mG=makeShader(`${GLSL_NOISE}uniform vec3 uC1,uC2;uniform float uT,uA;void main(){
+    float n=fbm(vec2(vU.x*6.,vU.y*8.-uT*10.));
+    float streak=.5+.5*sin(vU.x*18.+n*4.);
+    float fade=smoothstep(0.,.12,vU.y)*smoothstep(1.,.22,vU.y);
+    gl_FragColor=vec4(mix(uC1,mix(uC2,vec3(1.),.6),streak*.65+vU.y*.3)*1.4,fade*uA);
+   }`,{uC1:{value:c1},uC2:{value:c2},uT:{value:0},uA:{value:1}},true);
+   mG._vfxOwned=1;
+   const geysers=[];
+   for(let i=0;i<5;i++){
+    const col=new THREE.Mesh(GEO.cyl,mG);
+    const gx=s*1.2+dir*(2.0+i*2.1),gz=(i%2?1:-1)*(i===2?0:1.6);
+    col.position.set(gx,0,gz);col.scale.set(.1,.1,.1);col.visible=false;
+    g.add(col);geysers.push({m:col,gx,gz,t0:i*.12,ringed:false});
+   }
+   return C.tw(dur,p=>{
+    mG.uniforms.uT.value=p*3.5;
+    for(let i=0;i<geysers.length;i++){
+     const gy=geysers[i],q=(p-gy.t0)/.52;
+     if(q>0&&q<1){
+      gy.m.visible=true;
+      const k=Math.sin(q*Math.PI);
+      const h=(big?5.6:4.2)*k,r=(big?1.15:.85)*(.55+k*.55);
+      gy.m.scale.set(r,Math.max(.1,h),r);
+      gy.m.position.y=h*.5;
+      if(!gy.ringed){
+       gy.ringed=true;
+       ring(V3().set(gy.gx,.1,gy.gz),(cols&&cols[0])||E.a,big?4.2:3.2,440);
+       C.pfx(V3().set(gy.gx,.4,gy.gz),{n:14,col:'#ffffff',col2:(cols&&cols[0])||E.a,sp:4.2,up:7.2,g:13,drag:.95,life:620,size:.20,bn:1});
+      }
+     }else gy.m.visible=false;
+    }
+    if(p>.44)fireHit();
+   },C.lin).then(()=>cleanMesh(g));
+  }catch(e){return null}
+ }
+
+ /* ============================================================================
+    5. ONDES DE CHOC UNIQUES PAR ÉLÉMENT + VARIANTES (ring)
+       - Feu : fissures de lave FBM
+       - Eau : ondes liquides concentriques + caustiques
+       - Nature : mandala floral 6 pétales + épines 3D
+       - Lumière : étoile solaire à 8 branches + rayon céleste
+       - Ombre : portail éclipse noir/violet
+    ============================================================================ */
  function ring(pos,color,sc=10,dur=650){
   try{
    if(!C||!C.V||!pos)return null;
    ensureGeo();
-   const c1=col3(color),E=elCol(),c2=col3(E.b);
+   const el=elOf(),c1=col3(color),E=elCol(),c2=col3(E.b);
+   const isShadow=el==='ombre',isWater=el==='eau',isNat=el==='nature',isLight=el==='lumiere';
+   const rotBase=(ringSeq++)*1.15;
+   const spinDir=(ringSeq%2)?1:-1;
+
    const mkWave=(scaleMul,d,delay)=>{
-    const m=makeShader(`uniform vec3 uC1,uC2;uniform float uP;void main(){
-     vec2 q=vU*2.-1.;float r=length(q);if(r>1.)discard;
-     float ang=atan(q.y,q.x);
-     float outer=smoothstep(.64,.86,r)*smoothstep(1.,.88,r);
-     float inner=smoothstep(.40,.54,r)*smoothstep(.62,.54,r)*.58;
-     float rune=.70+.30*sin(ang*12.+uP*10.)*cos(ang*6.-uP*6.);
-     vec3 c=mix(uC1,uC2,outer*.55)+vec3(1.)*pow(outer,3.)*.52;
-     float a=(outer*rune+inner)*(1.-uP)*(1.-uP*.35);
-     gl_FragColor=vec4(c*1.35,clamp(a,0.,1.));
-    }`,{uC1:{value:c1},uC2:{value:c2},uP:{value:0}},true);
+    let fs;
+    if(isWater){
+     fs=`uniform vec3 uC1,uC2;uniform float uP;void main(){
+      vec2 q=vU*2.-1.;float r=length(q);if(r>1.)discard;
+      float w1=smoothstep(.70,.85,r)*smoothstep(1.,.86,r);
+      float w2=smoothstep(.45,.58,r)*smoothstep(.68,.58,r)*.75;
+      float w3=smoothstep(.22,.32,r)*smoothstep(.40,.32,r)*.45;
+      float caust=.78+.22*sin(atan(q.y,q.x)*10.+r*16.-uP*14.);
+      vec3 c=mix(uC1,vec3(.92,.98,1.),(w1+w2)*.6)*1.3;
+      float a=(w1+w2+w3)*caust*(1.-uP)*(1.-uP*.3);
+      gl_FragColor=vec4(c,clamp(a,0.,1.));
+     }`;
+    }else if(isNat){
+     fs=`uniform vec3 uC1,uC2;uniform float uP;void main(){
+      vec2 q=vU*2.-1.;float r=length(q);if(r>1.)discard;
+      float ang=atan(q.y,q.x);
+      float petal=.82+.18*sin(ang*6.+uP*4.);
+      float outer=smoothstep(.62,.84,r/petal)*smoothstep(1.02,.86,r/petal);
+      float inner=smoothstep(.35,.48,r)*smoothstep(.58,.48,r)*.6;
+      vec3 c=mix(uC1,uC2,outer*.65+inner*.4)*1.35;
+      float a=(outer+inner)*(1.-uP)*(1.-uP*.3);
+      gl_FragColor=vec4(c,clamp(a,0.,1.));
+     }`;
+    }else if(isLight){
+     fs=`uniform vec3 uC1,uC2;uniform float uP;void main(){
+      vec2 q=vU*2.-1.;float r=length(q);if(r>1.)discard;
+      float ang=atan(q.y,q.x);
+      float outer=smoothstep(.68,.86,r)*smoothstep(1.,.88,r);
+      float star=pow(max(0.,cos(ang*8.+uP*6.)),6.)*smoothstep(.25,.95,r)*smoothstep(1.,.85,r);
+      vec3 c=mix(uC1,vec3(1.,0.98,0.9),star*.75+outer*.45)*1.45;
+      float a=(outer+star*.85)*(1.-uP)*(1.-uP*.3);
+      gl_FragColor=vec4(c,clamp(a,0.,1.));
+     }`;
+    }else if(isShadow){
+     fs=`${GLSL_NOISE}uniform vec3 uC1,uC2;uniform float uP;void main(){
+      vec2 q=vU*2.-1.;float r=length(q);if(r>1.)discard;
+      float n=fbm(q*3.5+vec2(uP*2.,-uP*2.));
+      float voidCore=smoothstep(.68,.35,r)*(1.-uP)*.78;
+      float rim=smoothstep(.58,.82,r+n*.14)*smoothstep(1.,.84,r);
+      vec3 c=mix(vec3(.03,.01,.06),mix(uC1,uC2,n)*1.5,rim);
+      float a=clamp(voidCore+rim*(1.-uP),0.,1.);
+      gl_FragColor=vec4(c,a);
+     }`;
+    }else{
+     // Feu : anneau de lave fissurée FBM
+     fs=`${GLSL_NOISE}uniform vec3 uC1,uC2;uniform float uP;void main(){
+      vec2 q=vU*2.-1.;float r=length(q);if(r>1.)discard;
+      float n=fbm(q*4.5-vec2(0.,uP*3.));
+      float outer=smoothstep(.60,.85,r+n*.12)*smoothstep(1.,.86,r);
+      float cracks=smoothstep(.45,.72,n)*smoothstep(.88,.2,r)*.55;
+      vec3 c=mix(uC1,uC2,outer*.55+cracks)+vec3(1.)*pow(outer,3.)*.55;
+      float a=(outer+cracks)*(1.-uP)*(1.-uP*.32);
+      gl_FragColor=vec4(c*1.4,clamp(a,0.,1.));
+     }`;
+    }
+    const m=makeShader(fs,{uC1:{value:c1},uC2:{value:c2},uP:{value:0}},true,isShadow);
     m._vfxOwned=1;
     const mesh=new THREE.Mesh(GEO.plane,m);
-    mesh.rotation.x=-Math.PI/2;mesh.position.set(pos.x,.08,pos.z);
+    mesh.rotation.x=-Math.PI/2;mesh.rotation.z=rotBase;mesh.position.set(pos.x,.08,pos.z);
     C.T3.fx.add(mesh);
     const run=()=>C.tw(d,p=>{
      m.uniforms.uP.value=p;
+     mesh.rotation.z=rotBase+p*spinDir*1.4;
      mesh.scale.setScalar(.85+p*sc*scaleMul);
     },C.easeOut).then(()=>cleanMesh(mesh));
     if(!delay)return run();
@@ -326,79 +672,97 @@
     setTimeout(()=>{if(mesh.parent){mesh.visible=true;run()}},delay);
     return null;
    };
-   const prom=mkWave(.64,dur,0);
+   const prom=mkWave(.65,dur,0);
    if(sc>=4.5)mkWave(.46,Math.max(300,dur-120),100);
-   // Gerbe radiale au sol
    if(sc>=4){
-    C.pfx(V3().set(pos.x,.25,pos.z),{n:14,col:color,col2:E.b,sp:5.2+sc*.3,up:1.4,g:10,drag:1.4,life:440,size:.16,bn:1});
+    C.pfx(V3().set(pos.x,.25,pos.z),{n:16,col:color,col2:E.b,sp:5.4+sc*.3,up:1.6,g:isNat?5:10,drag:1.4,life:460,size:.17,bn:1});
    }
    return prom;
   }catch(e){return null}
  }
 
- /* 6. Souffle élémentaire volumétrique double cône + foyer au sol + braises continues */
+ /* ============================================================================
+    6. SOUFFLES VOLUMÉTRIQUES FBM UNIQUES PAR ÉLÉMENT (breath)
+    ============================================================================ */
  function breath(u,to,cols,o={}){
   try{
    if(!C||!C.V||!u||!u.m||!to)return;
    ensureGeo();
-   const a=C.mouthP(u),len=Math.max(1.2,a.distanceTo(to));
+   const el=elOf(u),a=C.mouthP(u),len=Math.max(1.2,a.distanceTo(to));
    const c1=col3((cols&&cols[0])||elCol(u).a),c2=col3((cols&&cols[1])||elCol(u).b);
-   const dur=(o.n||12)*(o.gap||32)+(o.dur||320);
+   const dur=(o.n||12)*(o.gap||32)+(o.dur||340);
+   const isShadow=el==='ombre';
 
-   // Cône externe turbulent
-   const m=makeShader(`uniform vec3 uC1,uC2;uniform float uT,uA;void main(){
-    float w=.5+.5*sin(vU.y*18.-uT*26.+sin(vU.x*18.84)*2.2);
-    float fade=smoothstep(0.,.16,vU.y)*smoothstep(1.,.32,vU.y);
-    vec3 c=mix(uC1,uC2,w*.68+vU.y*.28);
-    gl_FragColor=vec4(c*1.32,clamp(fade*(.42+.58*w)*uA,0.,1.));
-   }`,{uC1:{value:c1},uC2:{value:c2},uT:{value:0},uA:{value:.7}},true);
+   // Cône externe FBM turbulent
+   const m=makeShader(`${GLSL_NOISE}uniform vec3 uC1,uC2;uniform float uT,uA;void main(){
+    float n=fbm(vec2(vU.x*7.,vU.y*8.-uT*10.));
+    float w=.45+.55*sin(vU.y*16.-uT*22.+n*4.0);
+    float fade=smoothstep(0.,.16,vU.y)*smoothstep(1.,.28,vU.y);
+    vec3 c=mix(uC1,uC2,w*.6+n*.4);
+    gl_FragColor=vec4(c*1.35,clamp(fade*(.38+.62*w)*uA,0.,1.));
+   }`,{uC1:{value:c1},uC2:{value:c2},uT:{value:0},uA:{value:.72}},true);
    m._vfxOwned=1;
    const cone=new THREE.Mesh(GEO.cone,m);
-   const rad=.80+(o.spread||.7)*.75;
+   const rad=.84+(o.spread||.7)*.78;
    cone.scale.set(rad,len,rad);
    C.T3.fx.add(cone);
 
-   // Foyer énergétique au sol sur la cible
-   const mPool=makeShader(`uniform vec3 uC1,uC2;uniform float uT,uA;void main(){
+   // Noyau interne haute pression
+   const mIn=makeShader(`uniform vec3 uC;uniform float uA;void main(){
+    float fade=smoothstep(0.,.14,vU.y)*smoothstep(1.,.40,vU.y);
+    gl_FragColor=vec4(mix(uC,vec3(1.),.72)*1.55,fade*uA);
+   }`,{uC:{value:c2},uA:{value:.55}},true);
+   mIn._vfxOwned=1;
+   const coneIn=new THREE.Mesh(GEO.cone,mIn);
+   coneIn.scale.set(rad*.44,len*.92,rad*.44);
+   C.T3.fx.add(coneIn);
+
+   // Foyer élémentaire au sol sur la cible
+   const mPool=makeShader(`${GLSL_NOISE}uniform vec3 uC1,uC2;uniform float uT,uA;void main(){
     vec2 q=vU*2.-1.;float r=length(q);if(r>1.)discard;
     float ang=atan(q.y,q.x);
-    float swirl=.65+.35*sin(ang*5.-uT*10.+r*8.);
-    float a=pow(1.-r,1.6)*swirl*uA;
-    gl_FragColor=vec4(mix(uC1,uC2,1.-r)*1.35,a);
+    float n=fbm(q*3.5+vec2(uT*1.8,-uT*1.4));
+    float swirl=.60+.40*sin(ang*5.-uT*10.+r*8.+n*3.);
+    float a=pow(1.-r,1.5)*swirl*uA;
+    gl_FragColor=vec4(mix(uC1,uC2,(1.-r)*.7+n*.3)*1.4,a);
    }`,{uC1:{value:c1},uC2:{value:c2},uT:{value:0},uA:{value:0}},true);
    mPool._vfxOwned=1;
    const pool=new THREE.Mesh(GEO.plane,mPool);
-   pool.rotation.x=-Math.PI/2;pool.position.set(to.x,.09,to.z);pool.scale.setScalar(1.8);
+   pool.rotation.x=-Math.PI/2;pool.position.set(to.x,.09,to.z);pool.scale.setScalar(1.9);
    C.T3.fx.add(pool);
 
-   pulseLight(a,(cols&&cols[0])||elCol(u).a,3.2,10,dur);
+   pulseLight(a,(cols&&cols[0])||elCol(u).a,3.4,11,dur);
    let lastSpark=0;
    C.tw(dur,p=>{
     const cur=C.mouthP(u);
     cone.position.copy(cur).lerp(to,.5);cone.lookAt(to);cone.rotateX(-Math.PI/2);
+    coneIn.position.copy(cur).lerp(to,.46);coneIn.lookAt(to);coneIn.rotateX(-Math.PI/2);
     const k=Math.sin(Math.min(1,p*1.12)*Math.PI);
-    m.uniforms.uT.value=p*2.8;m.uniforms.uA.value=k*.62;
-    mPool.uniforms.uT.value=p*3.5;mPool.uniforms.uA.value=k*.72;
-    pool.scale.setScalar(1.3+k*1.3);
+    m.uniforms.uT.value=p*2.8;m.uniforms.uA.value=k*.65;
+    mIn.uniforms.uA.value=k*.50;
+    mPool.uniforms.uT.value=p*3.5;mPool.uniforms.uA.value=k*.76;
+    pool.scale.setScalar(1.35+k*1.35);
     if(p-lastSpark>.14&&p<.85){
      lastSpark=p;
-     const mid=cur.clone().lerp(to,.65+Math.random()*.35);
-     C.pfx(mid,{n:5,col:(cols&&cols[0])||elCol(u).a,col2:(cols&&cols[1])||elCol(u).b,sp:3.8,up:1.8,g:4,drag:1.6,life:420,size:.20});
+     const mid=cur.clone().lerp(to,.62+Math.random()*.38);
+     C.pfx(mid,{n:6,col:(cols&&cols[0])||elCol(u).a,col2:(cols&&cols[1])||elCol(u).b,sp:4.0,up:1.9,g:el==='eau'?9:4,drag:1.6,life:440,size:.20});
+     if((el==='feu'||isShadow)&&C.smoke)C.smoke(mid,1,elCol(u).s||'#2a1a1c',.7,.25);
     }
-   },C.lin).then(()=>{cleanMesh(cone);cleanMesh(pool)});
+   },C.lin).then(()=>{cleanMesh(cone);cleanMesh(coneIn);cleanMesh(pool)});
   }catch(e){}
  }
 
- /* 7. Vortex de charge & aspiration d'énergie (spécial / ultime) */
+ /* ============================================================================
+    7. VORTEX DE CHARGE ULTIME UNIQUE PAR ÉLÉMENT (charge)
+    ============================================================================ */
  function charge(u,k){
   try{
    if(!C||!C.V||!u||!u.m||k==='basic')return;
    ensureGeo();
-   const ult=k==='ult',E=elCol(u),p=C.upos(u);
-   const c1=col3(E.a),c2=col3(E.b),dur=ult?860:480;
+   const el=elOf(u),ult=k==='ult',E=elCol(u),p=C.upos(u);
+   const c1=col3(E.a),c2=col3(E.b),dur=ult?880:480;
    const g=C.grp();g.position.set(p.x,.07,p.z);
 
-   // Cercle runique tournant au sol
    const mR=makeShader(`uniform vec3 uC1,uC2;uniform float uP;void main(){
     vec2 q=vU*2.-1.;float r=length(q);if(r>1.)discard;
     float ang=atan(q.y,q.x);
@@ -406,81 +770,118 @@
     float ring2=smoothstep(.46,.56,r)*smoothstep(.64,.56,r);
     float spokes=pow(max(0.,sin(ang*8.+uP*12.)),5.)*smoothstep(.48,.92,r)*smoothstep(1.,.86,r);
     float a=(ring1+ring2*.75+spokes*.95)*sin(uP*3.14159);
-    gl_FragColor=vec4(mix(uC1,uC2,spokes+ring2*.45)*1.4,clamp(a,0.,1.));
+    gl_FragColor=vec4(mix(uC1,uC2,spokes+ring2*.45)*1.45,clamp(a,0.,1.));
    }`,{uC1:{value:c1},uC2:{value:c2},uP:{value:0}},true);
    mR._vfxOwned=1;
-   const disc=new THREE.Mesh(GEO.plane,mR);disc.rotation.x=-Math.PI/2;disc.scale.setScalar(ult?2.75:1.85);g.add(disc);
+   const disc=new THREE.Mesh(GEO.plane,mR);disc.rotation.x=-Math.PI/2;disc.scale.setScalar(ult?2.8:1.85);g.add(disc);
 
-   let mP=null,pil=null,mHel=null,hel=null;
+   let mP=null,pil=null,mHel=null,hel=null,rings3d=[];
    if(ult){
-    mP=makeShader(`uniform vec3 uC1,uC2;uniform float uP;void main(){
-     float h=1.-vU.y;float bands=.52+.48*sin(vU.x*25.13+uP*16.);
-     float a=smoothstep(0.,.22,vU.y)*smoothstep(1.,.12,vU.y)*bands*sin(uP*3.14159)*.65;
-     gl_FragColor=vec4(mix(uC1,uC2,h*.65)*1.45,clamp(a,0.,1.));
+    mP=makeShader(`${GLSL_NOISE}uniform vec3 uC1,uC2;uniform float uP;void main(){
+     float h=1.-vU.y;
+     float n=fbm(vec2(vU.x*8.+uP*3.,vU.y*5.-uP*6.));
+     float bands=.45+.55*sin(vU.x*25.13+uP*16.+n*3.);
+     float a=smoothstep(0.,.22,vU.y)*smoothstep(1.,.12,vU.y)*bands*sin(uP*3.14159)*.66;
+     gl_FragColor=vec4(mix(uC1,uC2,h*.6+n*.3)*1.48,clamp(a,0.,1.));
     }`,{uC1:{value:c1},uC2:{value:c2},uP:{value:0}},true);
     mP._vfxOwned=1;
     pil=new THREE.Mesh(GEO.cyl,mP);pil.position.y=2.7;pil.scale.set(1.4,5.4,1.4);g.add(pil);
 
     mHel=makeShader(`uniform vec3 uC;uniform float uP;void main(){
      float s=sin(vU.x*3.14159)*sin(vU.y*3.14159);
-     gl_FragColor=vec4(mix(uC,vec3(1.),.45)*1.5,s*sin(uP*3.14159)*.9);
+     gl_FragColor=vec4(mix(uC,vec3(1.),.48)*1.55,s*sin(uP*3.14159)*.92);
     }`,{uC:{value:c2},uP:{value:0}},true);
     mHel._vfxOwned=1;
-    hel=new THREE.Mesh(GEO.helix,mHel);hel.position.y=2.4;hel.scale.set(1.8,4.6,1.8);g.add(hel);
+    hel=new THREE.Mesh(GEO.helix,mHel);hel.position.y=2.4;hel.scale.set(1.85,4.7,1.85);g.add(hel);
+
+    // Anneaux angéliques montants (Lumière) ou anneaux tourbillonnants (Eau/Ombre)
+    if(el==='lumiere'||el==='eau'||el==='ombre'){
+     for(let i=0;i<2;i++){
+      const tr=new THREE.Mesh(GEO.torus,mHel);
+      tr.rotation.x=Math.PI/2;tr.position.y=.6+i*1.4;tr.scale.setScalar(1.55-i*.25);
+      g.add(tr);rings3d.push(tr);
+     }
+    }
    }
 
-   pulseLight(V3().set(p.x,1.8,p.z),E.a,ult?4.2:2.4,ult?14:9,dur);
-   // Particules d'aspiration montantes autour du lanceur
-   C.pfx(V3().set(p.x,.4,p.z),{n:ult?28:14,col:E.a,col2:E.b,sp:ult?3.8:2.4,up:ult?5.5:3.2,g:-2.5,drag:1.1,life:ult?760:460,size:ult?.22:.16});
+   pulseLight(V3().set(p.x,1.8,p.z),E.a,ult?4.4:2.5,ult?14:9,dur);
+   C.pfx(V3().set(p.x,.4,p.z),{n:ult?30:14,col:E.a,col2:E.b,sp:ult?3.9:2.4,up:ult?5.8:3.2,g:-2.6,drag:1.1,life:ult?780:460,size:ult?.22:.16});
 
    C.tw(dur,q=>{
-    mR.uniforms.uP.value=q;disc.rotation.z=q*(ult?3.6:2.0);
+    mR.uniforms.uP.value=q;disc.rotation.z=q*(ult?3.8:2.0);
     if(mP){
      mP.uniforms.uP.value=q;
      pil.scale.set(1.55-q*.55,5.4*(.72+q*.42),1.55-q*.55);
     }
     if(mHel){
      mHel.uniforms.uP.value=q;
-     hel.rotation.y=q*10;
-     hel.scale.set(2.0-q*.85,4.6*(.65+q*.45),2.0-q*.85);
+     hel.rotation.y=q*11;
+     hel.scale.set(2.05-q*.88,4.7*(.65+q*.45),2.05-q*.88);
+     for(let i=0;i<rings3d.length;i++){
+      rings3d[i].position.y=.4+q*3.2+i*1.1;
+      rings3d[i].rotation.z=(i?-1:1)*q*5;
+     }
     }
    },C.lin).then(()=>cleanMesh(g));
   }catch(e){}
  }
 
- /* 8. Détonation d'impact 3D multi-couches (sphère + anneau incliné + lumière dynamique) */
+ /* ============================================================================
+    8. DÉTONATION D'IMPACT 3D UNIQUE PAR ÉLÉMENT (impact)
+    ============================================================================ */
  function impact(pos,color,n){
   try{
    if(!C||!C.V||!pos)return;
    ensureGeo();
-   const big=n>=12,c1=col3(color),E=elCol();
+   const el=elOf(),big=n>=12,c1=col3(color),E=elCol();
    const g=C.grp();g.position.copy(pos);
+   const isShadow=el==='ombre',isLight=el==='lumiere',isShard=(el==='eau'||el==='nature');
 
-   const m=makeShader(`uniform vec3 uC;uniform float uA;void main(){
-    gl_FragColor=vec4(mix(uC,vec3(1.),.62)*1.5,uA);
-   }`,{uC:{value:c1},uA:{value:.92}},true);
+   const m=makeShader(isShadow
+    ?'uniform vec3 uC;uniform float uA;void main(){gl_FragColor=vec4(mix(vec3(.04,.01,.09),uC,.35),uA);}'
+    :'uniform vec3 uC;uniform float uA;void main(){gl_FragColor=vec4(mix(uC,vec3(1.),.65)*1.55,uA);}',
+    {uC:{value:c1},uA:{value:.92}},true,isShadow);
    m._vfxOwned=1;
    const s=new THREE.Mesh(GEO.sph,m);s.scale.setScalar(.24);g.add(s);
 
-   // Anneau de choc 3D incliné
-   const mT=makeShader(`uniform vec3 uC;uniform float uA;void main(){
-    gl_FragColor=vec4(mix(uC,vec3(1.),.45)*1.4,uA);
-   }`,{uC:{value:c1},uA:{value:.9}},true);
+   const mT=makeShader('uniform vec3 uC;uniform float uA;void main(){gl_FragColor=vec4(mix(uC,vec3(1.),.48)*1.45,uA);}',{uC:{value:c1},uA:{value:.9}},true);
    mT._vfxOwned=1;
    const tor=new THREE.Mesh(GEO.torus,mT);
    tor.rotation.set(Math.random()*1.4,Math.random()*1.4,0);
    tor.scale.setScalar(.32);g.add(tor);
 
-   pulseLight(pos,color,big?3.6:2.2,big?12:8,big?300:210);
-   if(big&&C.smoke){
-    C.smoke(pos,3,E.s||'#3a2a24',1.1,.35);
+   // Signature d'impact 3D : rayon céleste vertical (Lumière) ou éclats/épines 3D (Eau/Nature)
+   let sig=null;
+   if(isLight&&big){
+    sig=new THREE.Mesh(GEO.cyl,mT);
+    sig.position.y=3.2;sig.scale.set(.55,6.8,.55);
+    g.add(sig);
+   }else if(isShard&&big){
+    sig=C.grp();g.add(sig);
+    for(let k=0;k<6;k++){
+     const sh=new THREE.Mesh(GEO.shard,mT);
+     const ang=(k/6)*Math.PI*2;
+     sh.position.set(Math.cos(ang)*.35,-.4,Math.sin(ang)*.35);
+     sh.rotation.set(Math.sin(ang)*.45,ang,-Math.cos(ang)*.45);
+     sh.scale.setScalar(.85);
+     sig.add(sh);
+    }
    }
-   C.tw(big?340:240,p=>{
-    s.scale.setScalar(.24+p*(big?1.65:1.05));
-    tor.scale.setScalar(.32+p*(big?2.1:1.35));
+
+   pulseLight(pos,color,big?3.8:2.3,big?13:8,big?310:210);
+   if(big&&C.smoke){
+    C.smoke(pos,3,E.s||'#3a2a24',1.15,.35);
+   }
+   C.tw(big?350:240,p=>{
+    s.scale.setScalar(.24+p*(big?1.70:1.05));
+    tor.scale.setScalar(.32+p*(big?2.15:1.38));
+    if(sig){
+     if(isLight)sig.scale.set(.65*(1-p*.65),6.8,.65*(1-p*.65));
+     else sig.scale.setScalar(.4+p*1.35);
+    }
     const a=(1-p)*(1-p);
-    m.uniforms.uA.value=a*.9;
-    mT.uniforms.uA.value=a*.85;
+    m.uniforms.uA.value=a*.92;
+    mT.uniforms.uA.value=a*.86;
    },C.easeOut).then(()=>cleanMesh(g));
   }catch(e){}
  }
@@ -501,14 +902,13 @@
   if(!fx){fx={shield:null,ultRing:null};unitFx.set(u.uid,fx)}
   const alive=!u.dead&&u.m&&u.m.outer;
 
-  // Bouclier énergétique 3D translucide quand u.sh > 0
   if(alive&&u.sh>0){
    if(!fx.shield){
     ensureGeo();
     const m=makeShader(`uniform float uT;void main(){
-     float hex=.55+.45*sin(vU.x*36.+uT*2.)*sin(vU.y*24.-uT*1.5);
+     float hex=.55+.45*sin(vU.x*36.+uT*2.2)*sin(vU.y*24.-uT*1.6);
      float rim=pow(abs(vU.y-.5)*2.,1.2);
-     gl_FragColor=vec4(vec3(.42,.86,1.)*1.25,clamp((.14+hex*.18+rim*.22),0.,.42));
+     gl_FragColor=vec4(vec3(.42,.88,1.)*1.28,clamp((.14+hex*.18+rim*.22),0.,.42));
     }`,{uT:{value:0}},true);
     m._vfxOwned=1;
     const mesh=new THREE.Mesh(GEO.sph,m);
@@ -522,7 +922,6 @@
    cleanMesh(fx.shield);fx.shield=null;
   }
 
-  // Halo runique pulsant au sol quand l'Ultime est prête (u.en >= 100)
   if(alive&&u.en>=100){
    if(!fx.ultRing){
     ensureGeo();
@@ -533,7 +932,7 @@
      float ring=smoothstep(.68,.84,r)*smoothstep(1.,.86,r);
      float rays=pow(max(0.,sin(ang*6.+uT*4.)),4.)*smoothstep(.45,.88,r);
      float pulse=.72+.28*sin(uT*5.5);
-     gl_FragColor=vec4(mix(uC1,uC2,rays*.6+.2)*1.3,clamp((ring*.75+rays*.55)*pulse,0.,.85));
+     gl_FragColor=vec4(mix(uC1,uC2,rays*.6+.2)*1.32,clamp((ring*.75+rays*.55)*pulse,0.,.85));
     }`,{uC1:{value:c1},uC2:{value:c2},uT:{value:0}},true);
     m._vfxOwned=1;
     const mesh=new THREE.Mesh(GEO.plane,m);
@@ -569,7 +968,6 @@
   }
   if(G!==lastBattle){clearUnitFx();lastBattle=G}
 
-  // Mettre à jour les shaders 3D des boucliers et halos ultime à 60 FPS
   for(let i=0;i<G.units.length;i++){
    const u=G.units[i];
    const fx=ensureUnitFx(u);
@@ -580,20 +978,17 @@
    }
   }
 
-  // 1. Auras élémentaires subtiles & braises/gouttes sur les dragons vivants (toutes les 0.28s)
   accAura+=dt;
   if(accAura>=.28){
    accAura=0;
    const alive=G.units.filter(u=>!u.dead&&u.m&&u.m.outer);
    if(alive.length){
     const u=alive[Math.floor(Math.random()*alive.length)];
-    const E=elCol(u),p=C.upos(u);
-    const isUlt=u.en>=100;
+    const E=elCol(u),p=C.upos(u),isUlt=u.en>=100;
     const ox=(Math.random()-.5)*1.2,oz=(Math.random()-.5)*1.2;
     C.pfx(V3().set(p.x+ox,.4+Math.random()*.9,p.z+oz),{
      n:isUlt?3:1,col:E.a,col2:E.b,sp:isUlt?1.6:.7,up:isUlt?2.8:1.5,g:-.6,drag:1.4,life:isUlt?850:950,size:isUlt?.16:.11
     });
-    // Si le dragon de feu ou d'ombre respire, une petite étincelle/brume sort de sa gueule
     if((u.tpl.el==='feu'||u.tpl.el==='eau')&&Math.random()<.45&&C.mouthP){
      const mp=C.mouthP(u);
      C.pfx(mp,{n:1,col:E.b,col2:E.a,sp:.9,up:.7,g:u.tpl.el==='eau'?1.8:-.5,drag:1.8,life:680,size:.10});
@@ -601,7 +996,6 @@
    }
   }
 
-  // 2. Particules de statuts actifs (BRÛL, POISON, RÉGÉN, ÉTOURDI) toutes les 0.36s
   accStat+=dt;
   if(accStat>=.36){
    accStat=0;
@@ -618,15 +1012,13 @@
      }else if(k==='regen'){
       C.pfx(V3().set(p.x+(Math.random()-.5)*1.1,.5,p.z+(Math.random()-.5)*1.1),{n:2,col:'#6cf2a0',col2:'#eaffd0',sp:.8,up:2.4,g:-.4,drag:1.3,life:720,size:.13});
      }else if(k==='stun'){
-      const a=t*4.5+i;
-      const h=2.3*(u.m.size||1);
+      const a=t*4.5+i,h=2.3*(u.m.size||1);
       C.pfx(V3().set(p.x+Math.cos(a)*.55,h,p.z+Math.sin(a)*.55),{n:1,col:'#ffe46b',col2:'#ffffff',sp:.4,up:.5,g:0,drag:2.0,life:380,size:.16});
      }
     }
    }
   }
 
-  // 3. Météo / particules atmosphériques vivantes de l'arène (toutes les 0.22s)
   accEnv+=dt;
   if(accEnv>=.22){
    accEnv=0;
@@ -655,6 +1047,6 @@
 
  window.Vfx={
   init(ctx){C=ctx;ensureGeo();patchPt();startLoop()},
-  patchPt,slash,beam,bolt,ring,breath,charge,impact
+  patchPt,slash,beam,bolt,ring,wave,breath,charge,impact
  };
 })();

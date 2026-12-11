@@ -1825,8 +1825,9 @@ const A={
  aoeBreath:async(u,t,ap,c)=>{const s=side(u),m=u.m;await runTo(u,new V3(s*1.9,0,.4),340);await faceTo(u,center(u));m.fly=1;await tw(300,p=>m.inner.position.y=p*1.9,easeOut);pose(u,{b:.35},150);const fs=foes(u);
   await breath(u,center(u),c.c,{n:26,spread:5.5,grow:3.6,dur:380,gap:28,onI:i=>{if(i===8){shake(540);ap();fs.forEach(x=>hopU(x,.4,300))}}});await tw(240,p=>m.inner.position.y=1.9*(1-p),easeIn);m.fly=0},
  aoeWave:async(u,t,ap,c)=>{const s=side(u);await faceTo(u,center(u));await Promise.all([pose(u,{r:-1.5,l:-1.5,b:-.55},280),hopU(u,.5,300)]);
+  const fs=foes(u);if(window.Vfx&&Vfx.wave){pose(u,{r:0,l:0,b:.25},140);const pr=Vfx.wave(u,s,c.c,false,()=>{shake(520);ap();fs.forEach(x=>hopU(x,.85,440))});if(pr)return await pr}
   const w=grp();mk(cyl(1.4,1.4,13,22),new THREE.MeshLambertMaterial({color:c.c[0],emissive:c.c[0],emissiveIntensity:.3,transparent:true,opacity:.74}),w).rotation.x=PI/2;
-  const fo=mk(cyl(.4,.4,13,10),LM(c.c[1]||'#e8fbff'),w);fo.rotation.x=PI/2;fo.position.set(-s*.5,1.25,0);pose(u,{r:0,l:0,b:.25},140);let d=false;const fs=foes(u);
+  const fo=mk(cyl(.4,.4,13,10),LM(c.c[1]||'#e8fbff'),w);fo.rotation.x=PI/2;fo.position.set(-s*.5,1.25,0);pose(u,{r:0,l:0,b:.25},140);let d=false;
   await tw(950,p=>{w.position.set(s*1.5-s*12*p,-1.5+1.5*Math.sin(Math.min(1,p*1.25)*PI),0);burstAt(new V3(w.position.x,1.2,(Math.random()-.5)*10),c.c[1]||'#e8fbff',1,0);if(p>.42&&!d){d=true;shake(520);ap();fs.forEach(x=>hopU(x,.85,440))}},lin);rm(w)},
  aoeQuake:async(u,t,ap,c)=>{await faceTo(u,center(u));await pose(u,{r:-1.6,l:-1.6,b:-.6},260);await pose(u,{r:0,l:0,b:.15},100);shake(480);ringFx(upos(u),c.c[0],12,700);const fs=foes(u);fs.forEach(x=>spikesAt(upos(x),c.c[0],3));await wait(160);ap();fs.forEach(x=>hopU(x,.6,400));pose(u,{b:0},150)},
  aoeRain:async(u,t,ap,c)=>{await faceTo(u,center(u));u.m.fly=1;await pose(u,{b:-.5},240);jaw(u,1);const fs=foes(u);
@@ -1855,6 +1856,7 @@ const U={
   for(let k=0;k<3;k++){fs.forEach(x=>{bolt(wp(x,13).add(rnd(4)),wp(x,1),k%2?'#ffffff':c.c[0],.13);burstAt(wp(x,1),c.c[0],6)});shake(300);if(k===0)ap();else flash();await wait(170)}
   fs.forEach(x=>hopU(x,.5,300));await wait(250);jaw(u,0);await tw(240,p=>m.inner.position.y=2.2*(1-p),easeIn);m.fly=0},
  wave:async(u,t,ap,c)=>{const s=side(u);await faceTo(u,center(u));await Promise.all([pose(u,{r:-1.6,l:-1.6,b:-.65},320),hopU(u,.7,320)]);pose(u,{r:0,l:0,b:.25},140);const fs=foes(u);let d=false;
+  if(window.Vfx&&Vfx.wave){const pr=Vfx.wave(u,s,c.c,true,()=>{shake(900);ap();fs.forEach(x=>hopU(x,1,480))});if(pr)return await pr}
   const mkW=r=>{const w=grp();mk(cyl(r,r,16,22),new THREE.MeshLambertMaterial({color:c.c[0],emissive:c.c[0],emissiveIntensity:.3,transparent:true,opacity:.75}),w).rotation.x=PI/2;const f=mk(cyl(r*.3,r*.3,16,10),LM(c.c[1]||'#e8fbff'),w);f.rotation.x=PI/2;f.position.set(-s*.5,r*.9,0);return w};
   const w1=mkW(2.3),w2=mkW(1.5);
   await tw(1100,p=>{w1.position.set(s*2-s*14*p,-2.3+2.3*Math.sin(Math.min(1,p*1.2)*PI),0);const q=Math.max(0,p-.18);w2.position.set(s*2-s*14*q,-1.6+1.6*Math.sin(Math.min(1,q*1.3)*PI),0);burstAt(new V3(w1.position.x,2,(Math.random()-.5)*12),c.c[1]||'#e8fbff',2,0);
@@ -2613,7 +2615,8 @@ function finish(){if(G.mode==='rank'){if(window.Classement)Classement.fin(G);ret
  if(G.rew)return;
  if(G.auto){G.rew={};return}
  if(G.kind)return finish2();
- if(G.mode==='pvp'){qct('pvp');const win=G.winner===G.me;G.rew={pvp:1,win,gold:win?150:50,gems:win?3:0};SV.gold+=G.rew.gold;SV.gems+=G.rew.gems;save();return}
+ if(G.mode==='pvp'){qct('pvp');const win=G.winner===G.me;G.rew=Object.assign({pvp:1,win,gold:win?150:50,gems:win?3:0},window.Duel&&Duel.plafond?Duel.plafond(G):{});SV.gold+=G.rew.gold;SV.gems+=G.rew.gems;save();if(window.Duel&&Duel.finManche)Duel.finManche(G);return}
+ if(G.mode==='duel'&&window.Duel&&Duel.finLocal)Duel.finLocal(G);
  if(G.mode!=='solo')return;
  if(G.winner===0){
   const d=stageDef(G.stage),first=G.stage>SV.stage,rw=stageLoot(d,first);qct('win');if(d.giant)qct('boss');
@@ -2718,7 +2721,7 @@ function clickUnit(uid){
 }
 /* ---------- arène en ligne : 3 contre 3, chacun sur son appareil ---------- */
 const NET={ok:false,kind:'',me:{},peers:[],room:null,bc:null,id:Math.random().toString(36).slice(2,10)};
-async function netInit(){if(window.Duel)Duel.init({get S(){return S},get SV(){return SV},get G(){return G},NET,PVPV,pvpJoin,pvpLeave,netChanged,render,save,pcode,pvpF:()=>pvpF(),pvpTeam:f=>pvpTeam(f),p2p:()=>typeof Peer!=='undefined'&&!window.__nop2p});
+async function netInit(){if(window.Duel)Duel.init({get S(){return S},get SV(){return SV},get G(){return G},NET,PVPV,pvpJoin,pvpLeave,netChanged,render,save,pcode,pvpF:()=>pvpF(),pvpTeam:f=>pvpTeam(f),p2p:()=>typeof Peer!=='undefined'&&!window.__nop2p,pvpStart:o=>pvpStart(o),netSet:p=>netSet(p),teamPick:(a,l,m)=>teamPick(a,l,m),pic:c=>pic(c),byId,esc,nav:(t,b,l)=>nav(t,b,l),leave:to=>leave(to),envs:()=>Object.keys(ENVS),PVPLV,power,pOwn,sfx});
  try{const room=window.claude&&claude.use&&await claude.use('room');
   if(room){NET.room=room;NET.kind='room';NET.ok=true;room.onPeers(ch=>{NET.peers=ch.peers.filter(p=>!p.isMe&&p.kind==='viewer').map(p=>({id:p.peer,p:p.presence||{}}));netChanged()},()=>{NET.ok=false;NET.kind='';netChanged()});return netChanged()}}catch(e){}
  if(window.Duel&&Duel.dispo()){NET.kind='srv';NET.ok=true;return netChanged()}
@@ -2768,6 +2771,7 @@ function pvpJoin(code,host,f){
 function pvpLeave(){if(NET.kind==='p2p')p2pClose();if(window.Duel)Duel.quitter();if(S.pvp){S.pvp=null;netSet({c:null,h:null,t:null,t5:null,f:null,s:null,e:null,a:null})}if(NET.kind==='p2p'&&window.Duel&&Duel.dispo())NET.kind='srv'}
 function netChanged(){
  const P=S.pvp;
+ if(P&&P.state==='fin'&&window.Duel&&Duel.revanche&&Duel.revanche())return;
  if(P&&P.state==='wait'){const o=pvpOpp();P.vx=!o&&NET.peers.some(x=>x.p.c===P.code&&(x.p.h?1:0)!==(P.host?1:0)&&x.p.t);if(o&&(P.host||o.p.s!=null)){P.state='play';P.oid=o.id;return pvpStart(o)}}
  if(P&&P.state==='play'&&G&&G.mode==='pvp'){const here=NET.peers.some(x=>x.id===P.oid&&x.p.c===P.code);if(!here&&!G.gone){G.gone=Date.now();render()}else if(here&&G.gone){G.gone=0;render()}pump()}
  if(S.screen==='pvp')render();
@@ -2951,7 +2955,7 @@ function vDraft(){
  <div class="grid">${R.map(c=>{const own=S.picks[0].includes(c.id)?0:S.picks[1].includes(c.id)?1:-1;
   return dcard(c,{l:10,cls:own>=0?'taken t'+own:'pickable',attr:own<0?`data-pick="${c.id}" role="button" tabindex="0"`:'',foot:own>=0?`<span class="owner c${own}">${esc(S.names[own])}</span>`:''})}).join('')}</div>`;
 }
-function vPvp(){if(window.Classement){const h=Classement.vue();if(h)return h}
+function vPvp(){if(window.Classement){const h=Classement.vue();if(h)return h}if(window.Duel&&Duel.vue){const h=Duel.vue();if(h)return h}
  const P=S.pvp,F=pvpF(),team=pvpTeam(F),others=NET.peers.length;
  const st=NET.kind==='srv'&&window.Duel?Duel.texte():NET.kind==='p2p'?p2pTxt():NET.kind==='room'?`Salon connecté · ${others} autre${others>1?'s':''} joueur${others>1?'s':''} sur la page en ce moment.`:NET.kind==='local'?'Salon en ligne indisponible ici : seul le test entre deux onglets de ce navigateur fonctionne.':'Connexion au salon en cours ou impossible depuis cet affichage.';
  return nav('Arène en ligne — '+F+' contre '+F)+`<section class="poster">
@@ -2992,8 +2996,8 @@ function actions(u){
 function endBox(){if(G.mode==='rank'&&window.Classement)return Classement.finBox(G);const h=endBox0();return window.Butin&&G?(window.Caverne?Caverne.butin(Butin.fin(h,G),G):Butin.fin(h,G)):h}
 function endBox0(){
  if(G.kind)return endBox2();
- if(G.mode==='pvp'){const r=G.rew||{};return `<div class="endbox t${r.win?0:1}"><h2>${r.win?'Victoire':'Défaite'}</h2><p>${esc(G.names[G.winner])} l’emporte en ${G.turn} tours.</p><div class="loot"><div class="lt gold"><span class="coin"></span><span><b>+${r.gold} or</b></span></div>${r.gems?`<div class="lt gold" style="animation-delay:.12s"><span class="coin gm"></span><span><b>+${r.gems} gemmes</b></span></div>`:''}</div><div class="rowb"><button class="btn big" data-go="pvp">Nouvelle partie</button><button class="btn ghost" data-go="home">Menu</button></div></div>`}
- if(G.mode==='duel')return `<div class="endbox t${G.winner}"><h2>${esc(G.names[G.winner])} remporte le duel</h2><p>${G.turn} tours joués. Encore debout : ${alive(G.winner).map(x=>x.tpl.name).join(', ')}.</p><div class="rowb"><button class="btn big" data-act="rematch">Revanche, mêmes équipes</button><button class="btn ghost" data-act="redraft">Nouveau draft</button><button class="btn ghost" data-go="home">Menu</button></div></div>`;
+ if(G.mode==='pvp'){const r=G.rew||{};return `<div class="endbox t${r.win?0:1}"><h2>${r.win?'Victoire':'Défaite'}</h2><p>${esc(G.names[G.winner])} l’emporte en ${G.turn} tours.</p><div class="loot"><div class="lt gold"><span class="coin"></span><span><b>+${r.gold} or</b></span></div>${r.gems?`<div class="lt gold" style="animation-delay:.12s"><span class="coin gm"></span><span><b>+${r.gems} gemmes</b></span></div>`:''}</div>${window.Duel&&Duel.finBoutons?Duel.finBoutons(G):'<div class="rowb"><button class="btn big" data-go="pvp">Nouvelle partie</button><button class="btn ghost" data-go="home">Menu</button></div>'}</div>`}
+ if(G.mode==='duel')return `<div class="endbox t${G.winner}"><h2>${esc(G.names[G.winner])} remporte le duel</h2><p>${G.turn} tours joués. Encore debout : ${alive(G.winner).map(x=>x.tpl.name).join(', ')}.</p><div class="rowb">${window.Duel&&Duel.scoreLocal?Duel.scoreLocal(G):''}<button class="btn big" data-act="rematch">Rejouer, mêmes équipes</button><button class="btn ghost" data-act="redraft">Nouveau draft</button><button class="btn ghost" data-go="home">Menu</button></div></div>`;
  const r=G.rew||{};
  if(r.lost)return `<div class="endbox t1"><h2>Défaite</h2><p>Monte le niveau de tes dragons, ouvre tes coffres ou change d’équipe selon les éléments adverses.</p><div class="rowb"><button class="btn big" data-act="retry">Réessayer</button><button class="btn ghost" data-go="dragons">Mes dragons</button><button class="btn ghost" data-go="camp">Campagne</button></div></div>`;
  return `<div class="endbox t0"><h2>Victoire</h2>${r.first&&G.stage%6===0?`<p class="story">${STORY[G.stage/6-1].o}</p>`:''}<div class="loot"><div class="lt gold"><span class="coin"></span><span><b>+${r.gold} or</b></span></div><div class="lt gold" style="animation-delay:.12s"><span class="coin gm"></span><span><b>+${r.gems} gemme${r.gems>1?'s':''}</b></span></div>${r.chest?`<div class="lt new" style="animation-delay:.25s"><span class="chest sm" style="--c:${CH[r.chest].c}"><i></i></span><span><b>${CH[r.chest].n}</b></span></div>`:''}${curLt(r.steel,'st','acier',.3)}${gearLt(r.gear,.38)}${frLt(r.fr,.44)}${simLt(r.sim,.5)}</div>
@@ -3156,7 +3160,7 @@ function turnPanel(){
  if(!G)return'';const me=G.mode==='pvp'?G.me:0,o=S.to&&!G.over?turnOrder():[];
  return `<button class="tobtn${S.to?' on':''}" data-x="to" aria-label="Ordre des tours" title="Ordre des tours">${S.to?'›':'‹'}<span>Tours</span></button>${S.to?`<aside class="topan${S.toA?' in':''}"><h4>Ordre des tours</h4>${o.map((u,i)=>`<div class="tor ${u.team===me?'me':'foe'}${i===0&&u===G.active?' now':''}">${pic(u.tpl)}<span>${u.tpl.name}</span></div>`).join('')}</aside>`:''}`;
 }
-function vBattle(){let h=vBattle0()+turnPanel();if(window.Compte)h=Compte.decore(h,G);if(window.Classement)h=Classement.decore(h,G);S.toA=0;return h}
+function vBattle(){let h=vBattle0()+turnPanel();if(window.Compte)h=Compte.decore(h,G);if(window.Classement)h=Classement.decore(h,G);if(window.Duel&&Duel.decore)h=Duel.decore(h,G);S.toA=0;return h}
 if(window.Equip)Equip.init(()=>({SV,S,GS,SETS,GN,GI,FRC,RARS,ELS,gearOf,gearB,gsets,gval,gsec,gpow,gname,gtxt,fmt,setN,upCost,recVal,pic,byId,R,nav,sfx,save,render,leave,statMul,pOwn,stars}));
 function X(v){
  const [c,a,b]=v.split(':'),g=a&&SV.gear.find(q=>q.i===+a);S.note=null;if(window.Camps&&c.slice(0,2)==='cp')return Camps.x(c,a,b);if(window.Equip&&Equip.x(c,a,b))return;
@@ -3246,7 +3250,7 @@ function vHome(){
  if(!V)return vHome0();
  const st=Math.min(NSTAGE,SV.stage+1),own=Object.keys(SV.owned).length,nc=nChests(),
   L=[['camp','Campagne',SV.stage>=NSTAGE?'Terminée · rejoue pour farmer':`${WORLDS[Math.floor((st-1)/6)][1]} · étape ${st}/${NSTAGE}`,'main'],['exp','Expédition',`${Math.min(10,SV.ex.node)}/10 · perles`],['tri','Épreuves légendaires',(window.Camps?'Champions des 5 camps · médailles':'Astraé, Nihil · médailles')],['dragons','Mes dragons',`${own} sur ${R.filter(c=>!c.npc).length}`],['chests','Coffres',nc?nc+' à ouvrir':'aucun pour l’instant',nc?'hot':''],['shop','Boutique','Coffres, forge, éclats, reliques'],['pvp','Arène en ligne',(window.Classement?'Duel en direct · arène classée':'3 contre 3, chacun son appareil')]];if(window.Donjon)L.push(Donjon.lieu());if(window.Caverne)L.push(Caverne.lieu());
- return `<div class="hub"><header class="hubtop"><h1 class="logo">Arène des Dragons<small class="ver">v43</small></h1><div class="hubres"><span class="gold">${SV.gold} or</span><span class="gem">${SV.gems} gemmes</span><span class="st">${SV.steel} acier</span><span class="pe">${SV.pearl} perles</span><span class="md">${SV.medal} médailles</span></div>${window.Compte?Compte.puce():''}</header>
+ return `<div class="hub"><header class="hubtop"><h1 class="logo">Arène des Dragons<small class="ver">v44</small></h1><div class="hubres"><span class="gold">${SV.gold} or</span><span class="gem">${SV.gems} gemmes</span><span class="st">${SV.steel} acier</span><span class="pe">${SV.pearl} perles</span><span class="md">${SV.medal} médailles</span></div>${window.Compte?Compte.puce():''}</header>
  ${S.toast?`<p class="toast hubtoast">${S.toast}</p>`:''}
  <nav class="hubl" aria-label="Menu principal">${L.map((x,i)=>`<button class="hl ${x[3]||''}" data-go="${x[0]}" data-h="${i}"><b>${x[1]}</b><span>${x[2]}</span></button>`).join('')}</nav>
  <footer class="hubbar">${window.Donjon?'':'<button class="btn ghost hot" data-go="dj">Donjon</button>'}<button class="btn ghost hot" data-go="quests">Quêtes${qready()?`<span class="badge">${qready()}</span>`:''}</button>${window.Camps?'<button class="btn ghost hot" data-go="camps">Camps</button>':''}<button class="btn ghost" data-go="duel">Duel local</button>${window.Compte?'':'<button class="btn ghost" data-go="acct">Compte</button>'}<button class="btn ghost fsb" data-x="fs" aria-label="Plein écran" title="Plein écran">${FSI}<span>${fsEl()?'Quitter le plein écran':'Plein écran'}</span></button><button class="btn ghost sndb" data-x="snd">Son : ${['coupé','sans musique','tout'][SV.snd||0]}</button><button class="btn ghost" data-act="gfx">Graphismes : ${['bas','moyens','élevés'][SV.q==null?2:SV.q]}</button><details class="hrules"><summary class="btn ghost">Règles</summary>${(vHome0().match(/<ul class="rules">[\s\S]*?<\/ul>/)||[''])[0]}</details><span class="hubhint">Fais glisser pour tourner · clique un lieu ou son étiquette</span></footer></div>`;
@@ -3294,7 +3298,7 @@ function draftPick(id){
 function leave(to){if(window.Classement)to=Classement.quitte(to);
  ENVV=0;
  if(G&&G.kind==='exp'&&!G.over&&!G.rew){G.winner=1;finish2()}
- if(G&&G.mode==='pvp')pvpLeave();if(S.screen==='pvp'&&to!=='pvp'&&to!=='battle')pvpLeave();
+ if(G&&G.mode==='pvp'&&!(window.Duel&&Duel.garde&&Duel.garde(to)))pvpLeave();if(S.screen==='pvp'&&to!=='pvp'&&to!=='battle')pvpLeave();
  G=null;ts=1;S.open=null;document.body.classList.remove('cine');S.screen=to;if(to==='camp')mapEnter();render();scTop();
 }
 
