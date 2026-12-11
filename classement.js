@@ -8,7 +8,7 @@
   'use strict';
   /* Adresse du serveur de classement, ex. 'https://arene.exemple.fr'. VIDE = pas encore de serveur :
      l'écran annonce le classement et propose l'entraînement contre des robots locaux, sans rien envoyer. */
-  const URL = '';
+  const URL = 'https://arene.tcnrenov.fr';
 
   /* ---------- CHIFFRES (à valider par Tristan) ----------
      Les points, la variation, les attaques par jour et les robots du classement sont réglés côté serveur
