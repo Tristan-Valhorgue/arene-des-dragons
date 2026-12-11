@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -483,6 +483,150 @@ html.short .bigart{right:min(344px,44%);top:46px;bottom:0;padding:8px}
 .filb{cursor:pointer}
 :where(html.w560) .accf{grid-template-columns:1fr}
 html.short .hubbar .btn{padding:5px 8px;font-size:12px}
+/* ===== téléphone (patch_tel) : plus petit, plus aéré, la scène d'abord ===== */
+/* marges de sécurité (encoche, coins arrondis) ; quand le jeu se tourne, les côtés de l'écran tournent aussi */
+html{--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
+html.rot{--sl:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-left,0px)}
+@supports(height:1dvh){:root:not(.rot){--vh:1dvh}}
+
+/* -- combat : barre du haut légère, posée sur la scène -- */
+html.short body.battle .top{padding:calc(3px + var(--st)) calc(6px + var(--sr)) 14px calc(6px + var(--sl));gap:6px;background:linear-gradient(rgba(12,8,24,.78),rgba(12,8,24,.45) 70%,rgba(12,8,24,0));border-bottom:0;backdrop-filter:none;-webkit-backdrop-filter:none}
+html.short body.battle .turn{font-size:12px;padding:3px 10px;background:rgba(14,9,28,.6)}
+html.short body.battle .turn .phz{font-size:11px;padding:0 7px;margin-right:5px}
+html.short body.battle .tools{gap:4px}
+html.short body.battle .top .btn{min-height:40px;padding:3px 9px;font-size:12px;background:rgba(14,9,28,.55);border-color:rgba(255,255,255,.16)}
+html.short body.battle .top .btn:not(.ghost){background:var(--gold)}
+html.short body.battle .top .fsb.ico{padding:3px 9px}
+html.short body.battle .logbox{top:calc(40px + var(--st));font-size:11px;padding:2px 10px;background:rgba(16,10,32,.45)}
+/* -- combat : barre d'attaque compacte, conseils en une ligne au-dessus -- */
+html.short body.battle .act{grid-template-columns:auto minmax(0,1fr);gap:0 8px;padding:4px calc(8px + var(--sr)) calc(4px + var(--sb)) calc(8px + var(--sl));background:rgba(16,10,32,.8);border-top-width:2px}
+html.short body.battle .act .who .por{width:34px;height:34px}
+html.short body.battle .act .who b{font-size:12px;max-width:96px;line-height:1.2}
+html.short body.battle .act .who b small{display:block;font-weight:600;color:var(--muted);font-size:11px}
+html.short body.battle .act .hint,html.short body.battle .act .fxline{position:absolute;left:0;right:0;margin:0;padding:1px calc(10px + var(--sr)) 1px calc(10px + var(--sl));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px;line-height:16px;text-shadow:0 1px 3px #000,0 0 6px #000;pointer-events:none}
+html.short body.battle .act .hint{bottom:100%;font-weight:600;background:linear-gradient(rgba(16,10,32,0),rgba(16,10,32,.55))}
+html.short body.battle .act .fxline{bottom:calc(100% + 17px);text-align:left;color:#e6defa}
+html.short body.battle .act .fxline .ef{font-size:10px!important}
+html.short body.battle .abs{gap:6px}
+/* comme sur les téléphones étroits : passif et descriptions rangés (description visible en bulle sur l'attaque choisie) */
+html.short body.battle .act .who>span>small{display:none}
+html.short body.battle .act .ab span{display:none}
+html.short body.battle .act .ab.on span{display:block}
+html.short body.battle .act .ab{min-height:42px;padding-top:3px;padding-bottom:3px}
+html.short body.battle .act .ab b{font-size:12.5px;line-height:1.25}
+html.short body.battle .act .ab b small{display:block;margin:0;font-size:11px}
+html.short body.battle .act .ab.on span{z-index:3;bottom:calc(100% + 36px)}
+/* -- combat : étiquettes au-dessus des dragons, onglet TOURS -- */
+html.short body.battle .lb{background:rgba(14,9,28,.72)}
+/* le nom du dragon actif et de la cible est déjà écrit en haut et en bas : l'étiquette garde la même largeur, elles ne se chevauchent plus */
+html.short body.battle .lb:not(.giant):not(.dead){width:58px!important}
+html.short body.battle .lb.active:not(.giant) .row b,html.short body.battle .lb.sel:not(.giant) .row b{display:none}
+html.short body.battle .lb.active:not(.giant) .row,html.short body.battle .lb.sel:not(.giant) .row{justify-content:center}
+html.short .tobtn{top:auto;bottom:calc(66px + var(--sb));right:var(--sr);padding:8px 5px;min-height:76px}
+html.short .tobtn.on{right:calc(122px + var(--sr))}
+html.short .topan{top:calc(44px + var(--st));bottom:calc(52px + var(--sb));width:122px;right:var(--sr);padding:6px 7px 8px;gap:4px;background:rgba(18,12,36,.86)}
+html.short .tor .por{width:26px;height:26px}
+html.short .lb.giant{top:calc(44px + var(--st))!important;right:calc(8px + var(--sr))!important}
+html.short .cast{top:16%}
+html.short .cast.ult{top:10%}
+
+/* -- en-tête des écrans de menu -- */
+html.short body:not(.battle) .top{padding:calc(3px + var(--st)) calc(8px + var(--sr)) 3px calc(8px + var(--sl))}
+html.short body:not(.battle) .top .btn{min-height:40px}
+
+/* -- accueil : menu compact à gauche, scène dégagée -- */
+html.short .hubtop{padding:calc(4px + var(--st)) calc(8px + var(--sr)) 12px calc(10px + var(--sl));gap:6px;background:linear-gradient(rgba(12,8,24,.7),rgba(12,8,24,0))}
+html.short .hubtop .logo{font-size:18px}
+html.short .hubtop .logo .ver{display:none}
+html.short.w759 .hubtop .logo{display:none}
+html.short.w759 .hubres{margin-right:auto;justify-content:flex-start}
+html.short .hubres{gap:4px}
+html.short .hubres span{font-size:11px;padding:2px 7px;background:rgba(14,10,28,.6)}
+html.short .hubl{inset:calc(44px + var(--st)) auto calc(52px + var(--sb)) calc(8px + var(--sl));width:min(262px,38%);gap:5px;align-content:center}
+html.short .hl{min-height:40px;padding:3px 6px 4px;border-radius:11px;background:rgba(14,10,28,.66);gap:0}
+html.short .hl b{font-size:13.5px;line-height:1.2;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.short .hl span{font-size:11px;line-height:1.25;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.9}
+html.short .hl.main{padding:4px 8px 5px}
+html.short .hl.main b{font-size:17px}
+html.short .hubbar{padding:12px calc(8px + var(--sr)) calc(5px + var(--sb)) calc(8px + var(--sl));gap:5px;background:linear-gradient(rgba(12,8,24,0),rgba(12,8,24,.72))}
+html.short .hubbar .btn{min-height:40px;padding:4px 9px;font-size:12px;border-radius:10px;background:rgba(14,10,28,.6)}
+html.short .hrules .rules{bottom:calc(52px + var(--sb));left:calc(8px + var(--sl));right:calc(8px + var(--sr));grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px;padding:10px;font-size:12.5px;line-height:1.4;max-height:calc(var(--zh) - 104px)}
+html.short .hrules .rules li{padding:8px 10px}
+html.short .hubtoast{bottom:calc(52px + var(--sb))}
+html.short .fsbox{padding:14px 16px}
+html.short .fsbox h2{font-size:22px}
+
+/* -- écrans de menu (déjà réduits à 82 %) : moins de marges, plus de contenu -- */
+html.short body:not(.battle):not(.viewer) #app{padding-left:var(--sl);padding-right:var(--sr);padding-bottom:var(--sb)}
+html.short .sortbar{padding:6px 12px 2px;gap:5px;font-size:13px}
+html.short .sortbar .chip{min-height:49px;padding:4px 11px;font-size:13px}
+html.short .grid{grid-template-columns:repeat(auto-fill,minmax(182px,1fr));gap:10px;padding:6px 12px 24px}
+html.short .dcard{padding:10px;border-radius:13px}
+html.short .dart{margin:-10px -10px 8px;height:88px;border-radius:12px 12px 0 0}
+html.short .dtop{gap:8px}
+html.short .dtop .por{width:56px;height:56px}
+html.short .nm{font-size:16px}
+html.short .rl{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.short .dcard .lv{margin-top:4px;font-size:14px}
+html.short .stats{margin:6px 0 4px;gap:2px 10px;grid-template-columns:1fr 1fr}
+html.short .st{grid-template-columns:auto 1fr auto;gap:4px;font-size:12px}
+html.short .dcard summary{padding:4px 0}
+html.short .dcard .btn{margin-top:6px;min-height:49px;padding:8px 10px}
+/* coffres et boutique */
+html.short .chests{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;padding:10px 12px 24px}
+html.short .chestc{padding:10px 10px 12px;border-radius:14px}
+html.short .chestc h3{font-size:19px;margin-top:8px}
+html.short .chestc .sub{margin:2px 0 4px}
+html.short .chestc .odds{margin:0 0 6px}
+html.short .chestc .chest{transform:scale(.78);margin-top:6px;margin-bottom:-12px}
+html.short .chestc .btn.big{font-size:15px;padding:10px 14px}
+html.short .chestc .gic.xl{width:60px;height:60px;font-size:26px}
+html.short .wallet{margin:6px 0 0;gap:5px}
+html.short .wallet span{white-space:nowrap;padding:3px 10px}
+html.short .lead{font-size:14px;margin:10px auto}
+/* pages (donjon, quêtes, expédition, épreuves, arène, compte) */
+html.short .pg,html.short .mode{padding:6px 14px 24px}
+html.short .mode h2,html.short .pg h2{font-size:26px}
+html.short .xbox,html.short .xtrack{margin:6px 0}
+html.short .poster{padding:10px 14px 24px}
+html.short .h3c{margin:12px 0 6px}
+html.short .trih{margin:6px 0 2px}
+html.short .trih .por{width:64px;height:64px}
+html.short .trih h2{font-size:26px}
+html.short .mi{padding:6px 10px}
+html.short .djf,html.short .qi{padding:6px 10px;gap:10px}
+html.short .djf .btn,html.short .qi .btn{min-height:46px;padding:6px 14px}
+html.short .pg h3{margin:10px 0 6px}
+
+/* -- fiche d'un dragon et fiche d'étape (panneau de droite) -- */
+html.short .fiche{top:calc(54px + var(--st));right:var(--sr);width:min(400px,50%);padding:8px 12px 12px}
+html.short .fiche h2{font-size:21px;margin-top:4px}
+html.short .fiche .sub{margin:2px 0 6px}
+html.short .fnav .btn{min-height:50px;padding:4px 16px}
+/* zones tactiles d'au moins 40 px réels : les menus sont réduits à 82 % et la fiche à 80 % */
+html.short body:not(.battle):not(.viewer) #app :is(.btn,.chip){min-height:49px}
+html.short .fiche :is(.btn,.chip,.pk){min-height:50px}
+html.short .fstats{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:8px 0 2px}
+html.short .fstats span{padding:5px 7px;display:block}
+html.short .fstats em{display:block}
+html.short .fstats b{font-size:19px;display:block;line-height:1.1}
+html.short .fstats i{font-size:12px}
+html.short .fiche .btn{margin-top:7px}
+html.short .fiche .btn.big{font-size:16px;padding:10px 16px}
+html.short .fiche dl{margin-top:10px}
+html.short .fiche h3{margin:10px 0 6px}
+html.short .story{margin:6px 0;font-size:14px}
+html.short .ph{margin-top:6px;padding:6px 8px}
+html.short .rew{margin-top:6px}
+html.short .bigart{right:calc(min(400px,50%)*.8 + var(--sr));top:calc(46px + var(--st))}
+html.short .worlds{top:calc(42px + var(--st));left:var(--sl);right:calc(min(400px,50%)*.8 + var(--sr));padding:4px 8px;gap:5px}
+html.short .worlds .chip{min-height:40px;padding:3px 10px;font-size:12px}
+/* histoire du chapitre */
+html.short .chap{padding:8px}
+html.short .chapin{max-height:calc(var(--zh) - 16px);overflow:auto;padding:14px 20px;max-width:620px;border-radius:16px}
+html.short .chapin h2{font-size:24px;margin:4px 0 8px}
+html.short .chapin p{font-size:14px;line-height:1.5;margin-bottom:10px}
+
 </style>
 </head>
 <body>
@@ -493,6 +637,7 @@ html.short .hubbar .btn{padding:5px 8px;font-size:12px}
 <script src="attaques.js"></script>
 <script src="decors.js"></script>
 <script src="compte.js"></script>
+<script src="etoiles.js"></script>
 <script src="butin.js"></script>
 <script src="equip.js"></script>
 <script src="quetes.js"></script>
@@ -1174,8 +1319,8 @@ function init3D(){
 }
 function resize(){
  const w=ZW,h=ZH,c=T3.camera;T3.renderer.setSize(w,h,false);
- c.aspect=w/h;const k=Math.max(h<=480?.88:1,1.72/c.aspect);
- T3.cam0=new V3(0,8.4*k,13.6*k);c.setViewOffset(w,h,0,h*(h<=480?.125:.095),w,h);c.updateProjectionMatrix();
+ c.aspect=w/h;const k=h<=480?Math.max(G&&G.units&&G.units.length>6?1.3:1.02,2.1/c.aspect):Math.max(1,1.72/c.aspect);
+ T3.cam0=new V3(0,8.4*k,13.6*k);c.setViewOffset(w,h,0,h*(h<=480?(G&&G.units&&G.units.length>6?.12:.16):.095),w,h);c.updateProjectionMatrix();
 }
 const SLOT=[[2.7,2.6],[5.4,2.6],[8.1,2.6],[4.05,-2.9],[6.75,-2.9],[4.9,-.8]];
 const WS={bat:[.9,.9,1],crystal:[.85,.9,.72],none:[.32,.32,1],leaf:[.8,.85,1],sleek:[1,.68,1],fin:[.5,.6,1],small:[.62,.62,1],big:[1.15,1.05,1],bone:[.95,.95,.3],feather:[.95,1,1]};
@@ -2133,7 +2278,7 @@ function openChest(type){
   let x=Math.random()*100,rar='C';for(const r of['C','R','E','L']){if(x<k.w[r]){rar=r;break}x-=k.w[r]}
   const pool=R.filter(c=>c.rar===rar&&!c.x),c=pool[Math.random()*pool.length|0],o=SV.owned[c.id];
   if(!o){SV.owned[c.id]={l:1,s:0};items.push({kind:'new',id:c.id,txt:'Nouveau dragon'})}
-  else if(o.s<5){o.s++;items.push({kind:'star',id:c.id,txt:`Étoile ${o.s}/5 (+5% de stats)`})}
+  else if(o.s<5){o.s++;window.Etoiles&&Etoiles.file(c.id,o.s-1,o.s);items.push({kind:'star',id:c.id,txt:`Étoile ${o.s}/5 (+5% de stats)`})}
   else{const v=5*(['C','R','E','L'].indexOf(rar)+1);SV.gems+=v;items.push({kind:'gem',id:c.id,txt:`Déjà au maximum : +${v} gemmes`})}
  }
  save();S.open={type,items,done:false};S.screen='open';G=null;render();chestAnim(type,items);
@@ -2602,7 +2747,7 @@ function pump(){
 /* ---------- vues ---------- */
 const pic=c=>`<span class="por r${c.rar}">${ART[c.id]?`<img src="${ARTD}${c.id}-pp.webp" alt="">`:PIC[c.id]?`<img src="${PIC[c.id]}" alt="">`:face(Object.assign({bg:ELS[c.el].bg},c.look))}</span>`;
 const elChip=c=>`<span class="el" style="--e:${ELS[c.el].c}">${ELS[c.el].n}</span>`;
-const stars=n=>n?`<span class="stars">${'★'.repeat(n)}<i>${'★'.repeat(5-n)}</i></span>`:'';
+const stars=n=>window.Etoiles?Etoiles.rang(n):n?`<span class="stars">${'★'.repeat(n)}<i>${'★'.repeat(5-n)}</i></span>`:'';
 const resH=()=>`<div class="res"><span class="gold">${SV.gold} or</span><span class="gem">${SV.gems} gemmes</span><span>${nChests()} coffre${nChests()>1?'s':''}</span></div>`;
 const nav=(t,back='home',bl='Menu')=>`<header class="top"><div class="tools"><button class="btn ghost" data-go="${back}">← ${bl}</button><b class="ttl2">${t}</b></div>${resH()}${window.Compte?Compte.puce():''}</header>`;
 const power=(c,l=1,s=0)=>{const m=statMul(c,l,s);return Math.round(c.hp*m/10+c.atk*m*1.6+c.def*2+c.spd*1.2)};
@@ -2613,7 +2758,7 @@ function abil(c){return `<dl><dt>${window.Att?Att.ico(c.id,'basic',0,'s'):''}${c
 function dcard(c,o={}){
  const l=o.l||1,s=o.s||0,m=statMul(c,l,s);
  return `<div class="dcard r${c.rar} ${ART[c.id]?'hasart ':''}${o.cls||''}" ${o.attr||''}>
- ${ART[c.id]?`<div class="dart"><img loading="lazy" src="${ARTD}${c.id}-bd.webp" alt="">${o.l?`<i class="lvb">Niv. ${l}</i>`:''}</div>`:''}
+ ${ART[c.id]?`<div class="dart">${o.l&&window.Etoiles?Etoiles.badge(s,c.id):''}<img loading="lazy" src="${ARTD}${c.id}-bd.webp" alt="">${o.l?`<i class="lvb">Niv. ${l}</i>`:''}</div>`:''}
  <div class="dtop">${ART[c.id]?'':`<span class="pw">${pic(c)}${o.l?`<i class="lvb">Niv. ${l}</i>`:''}</span>`}<span><b class="nm">${c.name}</b><span class="rl">${c.role} · ${c.cls}</span>${elChip(c)} <span class="rar" style="color:${RARS[c.rar].c}">${RARS[c.rar].n}</span><span class="pwr">Puissance <b>${power(c,l,s)}</b></span></span></div>
  ${o.head||''}
  <div class="stats">${[['PV',c.hp*m,4200],['ATQ',c.atk*m,330],['DÉF',c.def,75],['VIT',c.spd,140]].map(([n,v,mx])=>`<span class="st"><em>${n}</em><i><u style="width:${Math.min(100,v/mx*100)}%"></u></i><b>${Math.round(v)}</b></span>`).join('')}</div>
@@ -2648,7 +2793,7 @@ function vHome0(){
  </ul></section>`;
 }
 function teamPick(attr,list,max){
- return `<div class="pick">${Object.keys(SV.owned).sort((a,b)=>pOwn(b)-pOwn(a)).map(id=>{const c=byId(id),on=list.includes(id);return `<button class="pk${on?' on':''}" ${attr}="${id}" title="${c.name}"${!on&&list.length>=max?' disabled':''}>${pic(c)}<b>${c.name}</b><small>Niv. ${SV.owned[id].l} · ${pOwn(id)}</small>${elChip(c)}</button>`}).join('')}</div>`;
+ return `<div class="pick">${Object.keys(SV.owned).sort((a,b)=>pOwn(b)-pOwn(a)).map(id=>{const c=byId(id),on=list.includes(id);return `<button class="pk${on?' on':''}" ${attr}="${id}" title="${c.name}"${!on&&list.length>=max?' disabled':''}>${pic(c)}<b>${c.name}</b><small>Niv. ${SV.owned[id].l} · ${pOwn(id)}</small>${window.Etoiles?Etoiles.mini(SV.owned[id].s):''}${elChip(c)}</button>`}).join('')}</div>`;
 }
 const UT=x=>x.giant?'Ancien':x.boss?'Élite':x.ch?'Champion':x.mn?'Nuée':'';
 function stageBox(cur){
@@ -2688,7 +2833,7 @@ function vDragons(){
  <span class="sum">${own.length} sur ${R.filter(c=>!c.npc).length} débloqués · puissance de ton équipe ${tp}</span></div>
  <div class="grid">${sorted().map(c=>{const o=SV.owned[c.id];
   if(!o)return dcard(c,{cls:'locked',head:'<p class="lockt">Pas encore débloqué — à trouver dans les coffres</p>',foot:`<button class="btn ghost" data-view="${c.id}">Aperçu</button>`});
-  return dcard(c,{l:o.l,s:o.s,head:`<p class="lv">${stars(o.s)||'<small>aucune étoile</small>'}${SV.team.includes(c.id)?' <span class="inteam">dans l’équipe</span>':''}${window.Equip?Equip.repere(c.id):''}</p>`,foot:`<button class="btn" data-view="${c.id}">Voir et améliorer</button>`})}).join('')}</div>`;
+  return dcard(c,{l:o.l,s:o.s,head:`<p class="lv">${stars(o.s)||'<small>aucune étoile</small>'}${SV.team.includes(c.id)?' <span class="inteam">dans l’équipe</span>':''}${window.Equip?Equip.repere(c.id):''}</p>${window.Etoiles?Etoiles.eclats(c.id):''}`,foot:`<button class="btn" data-view="${c.id}">Voir et améliorer</button>`})}).join('')}</div>`;
 }
 function vChests(){
  return nav('Coffres')+`<div class="chests">${Object.entries(CH).map(([k,c])=>`<div class="chestc"><div class="chest" style="--c:${c.c}"><i></i></div><h3>${c.n}</h3><p class="sub">${c.gold[0]}–${c.gold[1]} or · ${c.rolls} tirage${c.rolls>1?'s':''} de dragon</p>
@@ -2702,7 +2847,7 @@ function vDragon(){
  return nav(c.name,'dragons','Mes dragons')+`<aside class="fiche${S.bump?' bump':''}">
  <div class="fnav"><button class="btn ghost" data-view="${ids[(i-1+n)%n]}" aria-label="Dragon précédent">←</button><span>${i+1} / ${n}</span><button class="btn ghost" data-view="${ids[(i+1)%n]}" aria-label="Dragon suivant">→</button></div>
  <h2>${c.name}</h2><p class="sub">${c.role} · ${c.cls}</p><p>${elChip(c)} <span class="rar" style="color:${RARS[c.rar].c}">${RARS[c.rar].n}</span></p>
- ${o?`<p class="lv"><b>Niveau ${l}</b> ${stars(st)||'<small>aucune étoile</small>'} · Puissance <b>${pOwn(c.id)}</b></p>`:`<p class="lockt">Pas encore débloqué — ${c.x?'à gagner dans les Épreuves légendaires':'à trouver dans les coffres ou la boutique d’éclats'}. Statistiques au niveau 1.</p>`}
+ ${o?`<p class="lv"><b>Niveau ${l}</b> ${stars(st)||'<small>aucune étoile</small>'} · Puissance <b>${pOwn(c.id)}</b></p>${window.Etoiles?Etoiles.fiche(c.id):''}`:`<p class="lockt">Pas encore débloqué — ${c.x?'à gagner dans les Épreuves légendaires':'à trouver dans les coffres ou la boutique d’éclats'}. Statistiques au niveau 1.</p>`}
  <div class="fstats">${rows.map(([nm,a,b])=>`<span><em>${nm}</em><b>${Math.round(a)}</b><i>${o&&!max&&b>a?'+'+Math.round(b-a):''}</i></span>`).join('')}</div>
  ${o?`<button class="btn big" data-lvl="${c.id}"${max||SV.gold<cost?' disabled':''}>${max?'Niveau maximum':`Monter au niveau ${l+1} — ${cost} or`}</button>${!max&&SV.gold<cost?`<p class="sub">Il te manque ${cost-SV.gold} or.</p>`:''}
  <button class="btn ghost" data-team="${c.id}"${!inT&&SV.team.filter(x=>SV.owned[x]).length>=5?' disabled':''}>${inT?'Retirer de l’équipe':'Ajouter à l’équipe'}</button>`:''}
@@ -2822,7 +2967,7 @@ function stageLoot(d,first,simu){
 }
 function simBox(T){if(window.Butin)return Butin.rappel(T);const fr=Object.keys(T.fr);
  return `<div class="simr"><h3>Simulation ×${T.n}</h3><div class="loot">${curLt(T.gold,'','or')}${curLt(T.steel,'st','acier')}${fr.map(t=>frLt([+t,T.fr[t]])).join('')}${T.chest?`<div class="lt new"><span class="chest sm" style="--c:${CH.bois.c}"><i></i></span><span><b>${T.chest} ${CH.bois.n.toLowerCase()}</b></span></div>`:''}${T.gear.map(g=>gearLt(g)).join('')}</div></div>`}
-function addSh(id,n){SV.sh[id]=(SV.sh[id]||0)+n;let msg='';while(SV.sh[id]>=10){SV.sh[id]-=10;const o=SV.owned[id];if(!o){SV.owned[id]={l:1,s:0};msg=byId(id).name+' rejoint ta réserve.'}else if(o.s<5){o.s++;msg=`${byId(id).name} passe à ${o.s}★.`}else{SV.gems+=20;msg='Déjà à 5★ : +20 gemmes.'}}return msg}
+function addSh(id,n){SV.sh[id]=(SV.sh[id]||0)+n;let msg='';while(SV.sh[id]>=10){SV.sh[id]-=10;const o=SV.owned[id];if(!o){SV.owned[id]={l:1,s:0};msg=byId(id).name+' rejoint ta réserve.'}else if(o.s<5){o.s++;window.Etoiles&&Etoiles.file(id,o.s-1,o.s);msg=`${byId(id).name} passe à ${o.s}★.`}else{SV.gems+=20;msg='Déjà à 5★ : +20 gemmes.'}}return msg}
 function gearList(id,k){
  const cur=gearOf(id).find(g=>g.s===k),list=SV.gear.filter(g=>g.s===k&&g.on!==id).sort((a,b)=>gpow(b)-gpow(a)).slice(0,10),fu=cur&&SETS[cur.t]&&cur.r<3?`<button class="btn" data-x="gfu:${cur.i}"${(SV.fr[cur.t]||0)<FRC[cur.r]?' disabled':''}>Assimiler · ${SV.fr[cur.t]||0}/${FRC[cur.r]} fragments</button>`:'';
  return `<div class="glist">${cur?`<div class="gi r${cur.r} cur"><span><b>${gname(cur)}</b><small>${gtxt(cur)} · équipé</small></span><button class="btn" data-x="gup:${cur.i}"${cur.l>=5||SV.steel<upCost(cur)?' disabled':''}>${cur.l>=5?'Max':`Améliorer · ${upCost(cur)} acier`}</button>${fu}<button class="btn ghost" data-x="goff:${cur.i}">Retirer</button></div>`:''}
@@ -2917,7 +3062,7 @@ function vTri(){
  <div class="mlist">${T.m.map((x,i)=>`<button class="mi${i===mi?' on':''}${i<prog?' ok':''}" data-x="tm:${i}"${i>prog?' disabled':''}><b>${i+1}. ${x.t}</b><small>Exige ${x.st}★ et niveau ${x.lv} · ${i<prog?'réussie':x.medal+' médailles'}</small></button>`).join('')}</div>
  <div class="xbox"><h3>${m.t}</h3><p class="story">${m.d}</p>${wavesH(d)}
  <p class="rew">Condition : 3 à 5 dragons, tous à <b>${m.st}★</b> et <b>niveau ${m.lv}</b> au minimum. Tu en as <b>${el.length}</b> qui conviennent.${mi===last&&!SV.owned[c.id]?` Réussir cette mission débloque <b>${c.name}</b>.`:''}</p></div>
- <h3>Ton équipe <small>${tt.length}/5</small></h3><div class="pick">${el.map(id=>{const k=byId(id),on=tt.includes(id);return `<button class="pk${on?' on':''}" data-x="tt:${id}"${!on&&tt.length>=5?' disabled':''}>${pic(k)}<b>${k.name}</b><small>Niv. ${SV.owned[id].l} · ${SV.owned[id].s}★</small>${elChip(k)}</button>`}).join('')||'<p class="sub">Aucun de tes dragons ne remplit la condition. Les étoiles viennent des coffres et de la boutique d’éclats, les niveaux de l’or.</p>'}</div>
+ <h3>Ton équipe <small>${tt.length}/5</small></h3><div class="pick">${el.map(id=>{const k=byId(id),on=tt.includes(id);return `<button class="pk${on?' on':''}" data-x="tt:${id}"${!on&&tt.length>=5?' disabled':''}>${pic(k)}<b>${k.name}</b><small>Niv. ${SV.owned[id].l} · ${SV.owned[id].s}★</small>${window.Etoiles?Etoiles.mini(SV.owned[id].s):''}${elChip(k)}</button>`}).join('')||'<p class="sub">Aucun de tes dragons ne remplit la condition. Les étoiles viennent des coffres et de la boutique d’éclats, les niveaux de l’or.</p>'}</div>
  <div class="rowb"><button class="btn big" data-x="tgo"${tt.length>=3?'':' disabled'}>Combattre</button></div></section>`;
 }
 function finish2(){
@@ -2978,7 +3123,7 @@ function X(v){
 /* ---------- menu principal : sanctuaire en 3D, lieux cliquables ---------- */
 const HUB={live:false,ms:[],us:[],lm:[],els:[],an:[],nr:0,w:0,h:0,r:20,fire:null,v:null};
 const homing=()=>V&&S.screen==='home';
-function hubCam(){const w=ZW,h=ZH,c=T3.camera;HUB.w=w;HUB.h=h;T3.renderer.setSize(w,h,false);c.aspect=w/h;c.fov=46;if(h<=480)c.setViewOffset(w,h,-w*.18,-h*.03,w,h);else if(w<760)c.setViewOffset(w,h,0,h*.2,w,h);else c.clearViewOffset();c.updateProjectionMatrix();HUB.r=20*Math.max(1,1.15/c.aspect)}
+function hubCam(){const w=ZW,h=ZH,c=T3.camera;HUB.w=w;HUB.h=h;T3.renderer.setSize(w,h,false);c.aspect=w/h;c.fov=46;if(h<=480)c.setViewOffset(w,h,-w*.15,-h*.03,w,h);else if(w<760)c.setViewOffset(w,h,0,h*.2,w,h);else c.clearViewOffset();c.updateProjectionMatrix();HUB.r=20*Math.max(1,1.15/c.aspect)}
 function hubEnter(){
  HUB.live=true;WORLD=false;viewClear('hub');hubCam();VW.a=.28;VW.dir=1;
  const V_=(x,y,z)=>new THREE.Vector3(x,y,z),rk=rockMaps(),SM=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.8,envMapIntensity:.6},o)),ST=c=>SM(c,{map:rk.col,normalMap:rk.nrm}),WD=SM('#5a4030',{map:rk.col,normalMap:rk.nrm,roughness:.9}),
@@ -3031,7 +3176,7 @@ function vHome(){
  if(!V)return vHome0();
  const st=Math.min(NSTAGE,SV.stage+1),own=Object.keys(SV.owned).length,nc=nChests(),
   L=[['camp','Campagne',SV.stage>=NSTAGE?'Terminée · rejoue pour farmer':`${WORLDS[Math.floor((st-1)/6)][1]} · étape ${st}/${NSTAGE}`,'main'],['exp','Expédition',`${Math.min(10,SV.ex.node)}/10 · perles`],['tri','Épreuves légendaires','Astraé, Nihil · médailles'],['dragons','Mes dragons',`${own} sur ${R.filter(c=>!c.npc).length}`],['chests','Coffres',nc?nc+' à ouvrir':'aucun pour l’instant',nc?'hot':''],['shop','Boutique','Coffres, forge, éclats, reliques'],['pvp','Arène en ligne','3 contre 3, chacun son appareil']];
- return `<div class="hub"><header class="hubtop"><h1 class="logo">Arène des Dragons<small class="ver">v23</small></h1><div class="hubres"><span class="gold">${SV.gold} or</span><span class="gem">${SV.gems} gemmes</span><span class="st">${SV.steel} acier</span><span class="pe">${SV.pearl} perles</span><span class="md">${SV.medal} médailles</span></div>${window.Compte?Compte.puce():''}</header>
+ return `<div class="hub"><header class="hubtop"><h1 class="logo">Arène des Dragons<small class="ver">v24</small></h1><div class="hubres"><span class="gold">${SV.gold} or</span><span class="gem">${SV.gems} gemmes</span><span class="st">${SV.steel} acier</span><span class="pe">${SV.pearl} perles</span><span class="md">${SV.medal} médailles</span></div>${window.Compte?Compte.puce():''}</header>
  ${S.toast?`<p class="toast hubtoast">${S.toast}</p>`:''}
  <nav class="hubl" aria-label="Menu principal">${L.map((x,i)=>`<button class="hl ${x[3]||''}" data-go="${x[0]}" data-h="${i}"><b>${x[1]}</b><span>${x[2]}</span></button>`).join('')}</nav>
  <footer class="hubbar"><button class="btn ghost hot" data-go="dj">Donjon</button><button class="btn ghost hot" data-go="quests">Quêtes${qready()?`<span class="badge">${qready()}</span>`:''}</button><button class="btn ghost" data-go="duel">Duel local</button>${window.Compte?'':'<button class="btn ghost" data-go="acct">Compte</button>'}<button class="btn ghost fsb" data-x="fs" aria-label="Plein écran" title="Plein écran">${FSI}<span>${fsEl()?'Quitter le plein écran':'Plein écran'}</span></button><button class="btn ghost sndb" data-x="snd">Son : ${['coupé','sans musique','tout'][SV.snd||0]}</button><button class="btn ghost" data-act="gfx">Graphismes : ${['bas','moyens','élevés'][SV.q==null?2:SV.q]}</button><details class="hrules"><summary class="btn ghost">Règles</summary>${(vHome0().match(/<ul class="rules">[\s\S]*?<\/ul>/)||[''])[0]}</details><span class="hubhint">Fais glisser pour tourner · clique un lieu ou son étiquette</span></footer></div>`;
@@ -3329,7 +3474,7 @@ function vAcct(){
 }
 app.addEventListener('change',e=>{const f=e.target&&e.target.id==='af'&&e.target.files&&e.target.files[0];if(f)f.text().then(t=>{ACC.in=t.trim();const a=$('#am');if(a)ACC.mail=a.value;render()})});
 
-loadLocal();if(window.Compte)Compte.init({get SV(){return SV},charger:j=>norm(j),fresh,save,render,portrait:id=>pic(byId(id)),sfx,nav,toast:t=>{S.toast=t},nDragons:()=>R.filter(c=>!c.npc).length,NSTAGE});zfit();
+loadLocal();if(window.Etoiles)Etoiles.init({get SV(){return SV},get S(){return S},get V(){return V},get T3(){return T3},byId:i=>byId(i),get ART(){return ART},get ARTD(){return ARTD},get ELS(){return ELS},get RARS(){return RARS},get TRI(){return TRI},get SHP(){return SHP},get LEG(){return LEG},get LEGP(){return LEGP},shardOffer:()=>shardOffer(),pOwn:i=>pOwn(i),statMul:(c,l,s)=>statMul(c,l,s),gearB:i=>gearB(i),buildModel:(L,t,m)=>buildModel(L,t,m),clr:g=>clr(g),sfx:(n,o)=>sfx(n,o),render:()=>render(),pic:c=>pic(c)});if(window.Compte)Compte.init({get SV(){return SV},charger:j=>norm(j),fresh,save,render,portrait:id=>pic(byId(id)),sfx,nav,toast:t=>{S.toast=t},nDragons:()=>R.filter(c=>!c.npc).length,NSTAGE});zfit();
 if(SV.q!=null&&!SV.qlock&&!SV.qfix)SV.q=null;SV.qfix=1;
 try{const qc=(new URLSearchParams(location.search).get('c')||'').toUpperCase().replace(/[^A-Z]/g,'').slice(0,4);if(qc.length===4){S.pcode=qc;S.screen='pvp'}}catch(e){}
 if(window.Butin)Butin.init({get G(){return G},get S(){return S},get SV(){return SV},pic:c=>pic(c),byId,IC,GI,GS,GN,SETS,CH,TRI,setN,gtxt,stageDef,sfx,render,X});init3D();applyQ();
