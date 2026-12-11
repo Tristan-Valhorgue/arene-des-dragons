@@ -167,18 +167,25 @@
     g.asel = null;
     if (!list.length) return;
     const cible0 = t && t.team !== u.team && !t.dead ? t : null;
+    /* spectacle : avec la 3D, les textes flottants de chaque assistant sont mis de côté et rejoués par
+       l'animation (B.asJoue, après l'attaque principale). La logique, les dégâts et les tirages ne changent pas. */
+    const vis = !!(B.asJoue && B.V && B.pops && !window.__assistSansAnim), rec = [];   // __assistSansAnim : essais seulement
     g.jas = 1;
     try {
       for (const x of list) {
         const a = x.a; if (a.dead || g.over) continue;
         const vs = B.targets(a, 'basic'); if (!vs.length) break;
         const tg = cible0 && !cible0.dead && vs.includes(cible0) ? cible0 : vs.slice().sort((p, q) => p.hp / p.max - q.hp / q.max)[0];
+        const n0 = vis ? B.pops.length : 0;
         B.log(`${B.N(a)} assiste${x.l ? ` (lien ${esc(x.l)})` : ''} !`); B.pop(a, x.l ? 'LIEN' : 'ASSIST', 'buff');
+        const pre = vis ? B.pops.splice(n0) : null;
         const sv = a.atk; a.atk = sv * x.p;
         try { a.tpl.basic.f(a, tg) } catch (e) { console.error('assist', a.tpl.id, e) } finally { a.atk = sv }
         gagne(a, ASSISTANT);
+        if (vis) rec.push({ a, tg, l: x.l || '', pre, hit: B.pops.splice(n0) });
       }
     } finally { g.jas = 0 }
+    if (rec.length) (g.asq = g.asq || []).push(rec);
   }
 
   /* --- choix de l'allié (joueur humain) : appelé au début de doAct ; vrai = on attend le choix --- */
