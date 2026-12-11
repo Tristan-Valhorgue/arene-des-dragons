@@ -654,7 +654,8 @@
     const nv = niveau(SV().cx), b = etat.busy, enLigne = !!base(), msg = etat.msg ? `<p class="note${etat.bad ? ' bad' : ''}" role="status">${esc(etat.msg)}</p>` : '',
       ici = enLigne ? '<p class="sub cpici">Ton compte est gardé en ligne : sur un autre appareil, connecte-toi avec le même nom et le même mot de passe pour retrouver ta partie. Mot de passe oublié : impossible à retrouver (il n’y a pas d’e-mail), note-le bien.</p>'
         : '<p class="sub cpici">Pour l’instant, ton compte est enregistré sur cet appareil seulement.</p>',
-      fich = `<p class="sub">Changer d’appareil : <button class="btn ghost" data-go="acct">Sauvegarde dans un fichier (e-mail + mot de passe)</button></p>`;
+      fich = enLigne ? `<p class="sub">Pour changer d’appareil, rien à télécharger : connecte-toi simplement avec ton nom et ton mot de passe. <button class="btn ghost" data-go="acct">Copie de secours dans un fichier (facultatif)</button></p>`
+        : `<p class="sub">Changer d’appareil : <button class="btn ghost" data-go="acct">Sauvegarde dans un fichier (e-mail + mot de passe)</button></p>`;
     let h;
     if (ses) {
       if (enLigne && L.conflit) setTimeout(montrerConflit, 0);
