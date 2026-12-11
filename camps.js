@@ -289,6 +289,22 @@
   }
   const triNote = T => T && T.cp ? `<p class="cpnote">${emb(T.cp)} <b>Mission de camp :</b> seuls les dragons ${esc(CAMPS[T.cp].du)} peuvent entrer. ${B.byId(T.id).name} est le champion du ${esc(CAMPS[T.cp].n)} : il ne sort d’aucun coffre.${B.SV.owned[T.id] ? ` Déjà dans ta réserve : réussir le dernier palier rapporte ${ECLATS_DEJA} éclats.` : ''}</p>` : '';
 
+  /* phrase de la condition d'une mission : précise le camp exigé */
+  const triCamp = T => T && T.cp ? ` <b>${esc(CAMPS[T.cp].du)}</b>` : '';
+  /* aide sous le choix d'équipe quand il manque des dragons : ceux du camp qui ne sont pas prêts, et ce qui leur manque */
+  function triAide(T, m, n) {
+    if (!T || !T.cp || n >= 3) return '';
+    const K = CAMPS[T.cp], own = B.SV.owned;
+    const pas = Object.keys(own).filter(id => { const c = B.byId(id), o = own[id]; return c && c.el === T.cp && (o.s < m.st || o.l < m.lv) })
+      .sort((x, y) => (own[y].l - own[x].l) || (own[y].s - own[x].s));
+    const cartes = pas.map(id => { const c = B.byId(id), o = own[id];
+      return `<span class="pk cpnon">${B.pic(c)}<b>${esc(c.name)}</b>${o.l < m.lv ? `<small class="cpmq">Niv. ${o.l} → ${m.lv}</small>` : `<small>Niv. ${o.l}</small>`}${o.s < m.st ? `<small class="cpmq">${o.s}★ → ${m.st}★</small>` : `<small>${o.s}★</small>`}</span>` }).join('');
+    return `<div class="cpaide"><p><b>Il faut au moins 3 dragons ${esc(K.du)}</b> à ${m.st}★ et niveau ${m.lv} : tu en as ${n}. Les dragons des autres camps ne peuvent pas entrer dans cette mission.</p>
+${pas.length ? `<p class="sub">Tes dragons ${esc(K.du)} pas encore prêts (ce qui leur manque est en orange) :</p><div class="pick">${cartes}</div>` : `<p class="sub">Tu n’as ${n ? 'pas d’autre' : 'encore aucun'} dragon ${esc(K.du)} : ils sortent des coffres.</p>`}
+<p class="sub">Les niveaux se montent avec l’or, les étoiles avec les éclats (coffres et boutique d’éclats).</p>
+<button class="btn ghost" data-x="cpvoir:${T.cp}">Voir le ${esc(K.n)}</button></div>`;
+  }
+
   /* ---------- affichage : choix d'équipe ---------- */
   function barre(kind, list) {
     list = (list || []).filter(id => B.SV.owned[id]); if (!list.length) return '';
@@ -359,6 +375,8 @@
 .cpm.ok{box-shadow:inset 0 0 0 2px #7cf2a3}.cpm.mi{box-shadow:inset 0 0 0 2px rgba(124,242,163,.35)}.cpm.no{opacity:.7}
 .cpt{margin:6px 0 0;font-size:12px;line-height:1.35}.cpt small{display:block;color:var(--muted);font-size:11px}
 .cpnote{font-size:13px;border-left:3px solid var(--gold);padding:4px 8px;background:rgba(255,209,102,.07);border-radius:6px}
+.cpaide{margin:0 0 14px;padding:10px 12px;border:1px solid rgba(255,180,84,.45);border-radius:12px;background:rgba(255,180,84,.08);font-size:14px}.cpaide p{margin:0 0 8px}.cpaide .pick{margin-bottom:8px}
+.pk.cpnon{cursor:default;opacity:.9;border-style:dashed}.pk small.cpmq{color:#ffb454;font-weight:700}
 .cpf{margin:8px 0}.cpl{display:flex;align-items:center;gap:8px;margin:4px 0}.cpl .cpx{flex:1;display:grid;min-width:0}.cpl small{color:var(--muted);font-size:11px}.cpl .btn{flex:none;width:auto;margin:0;min-height:40px;padding:6px 10px;font-size:12px}
 .cpch{font-style:normal;font-size:11px;font-weight:800;color:#ffb347;border:1px solid #ffb347;border-radius:99px;padding:0 6px}
 .cpbox{border:1px solid rgba(255,209,102,.45);border-radius:10px;padding:6px 9px;margin:6px 0;background:rgba(255,209,102,.07);display:grid;gap:2px;font-size:13px}
@@ -410,7 +428,7 @@
     });
   }
 
-  window.Camps = { init, depart, mul, apres, esquive, sauve, fin, triOk, triDef, triNote, barre, x, fiche, origine, regles, resume, vue,
+  window.Camps = { init, depart, mul, apres, esquive, sauve, fin, triOk, triDef, triNote, triCamp, triAide, barre, x, fiche, origine, regles, resume, vue,
     emb: c => c && !c.npc ? emb(c.el) : '', embEl: el => emb(el),
     CAMPS, CHEFS, UNIQ, MISSIONS, PALIERS, AUTRES, ORDRE, campOf, isChamp };
 })();
