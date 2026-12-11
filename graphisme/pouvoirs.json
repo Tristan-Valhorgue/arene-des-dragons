@@ -1,0 +1,389 @@
+{
+ "lisez_moi": "Pouvoirs hors du commun, rôles et capacités de chef par paliers (11/12). Fichier fabriqué par essais/pouvoirs/faire_json.js ; les vrais chiffres sont en tête de pouvoirs.js (CH, RC, ROLES) et de camps.js (CHEFS, ETOILES_PALIER).",
+ "mecaniques": {
+  "fract": "Fracture : la cible ne joue plus pendant 2 tours ; ensuite elle est RESSOUDÉE 3 tours (ni Fracture ni ÉTOURDI). Un boss résiste : il perd 50% de jauge et prend DÉF−.",
+  "fauche": "Coup fatal : achève d’un coup une cible tombée sous le seuil indiqué (50% si elle est MARQUÉE). Contre un boss : 10% de ses PV max en plus à la place.",
+  "marque": "Marque : MARQUÉ : un coup fatal peut achever la cible dès 50% de PV.",
+  "releve": "Relève : ramène l’allié tombé le plus fort avec une partie de ses PV, sans bonus ni énergie. Une seule fois par combat et par équipe (renaissance comprise).",
+  "muet": "Mutisme : MUET : seulement l’attaque de base. Un boss n’est jamais muet plus d’un tour.",
+  "glas": "Glas : la cible tombe à la fin de son 3e tour si personne ne lui retire ce malus. Ne se cumule pas. Contre un boss : 20% de ses PV max à la place.",
+  "larcin": "Larcin : vole tous les bonus de la cible et les garde.",
+  "miroir": "Miroir : MIROIR : renvoie 25% des dégâts reçus à l’attaquant.",
+  "sursis": "Sursis : SURSIS : ne peut pas tomber sous 1 PV tant que dure l’effet.",
+  "permute": "Permutation : échange ses PV (en %) avec ceux de la cible, seulement si c’est à son avantage. Contre un boss : vole 8% de ses PV max.",
+  "chaine": "Chaîne d’âmes : quand un adversaire enchaîné est frappé, les autres enchaînés perdent 30% de ces dégâts.",
+  "don": "Don de braise : le lanceur donne 20% de ses PV max : l’allié le plus fort gagne 50 d’énergie et ATQ+ (2 tours)."
+ },
+ "chiffres_mecaniques": {
+  "fract": 2,
+  "soude": 3,
+  "fractBoss": -50,
+  "fauche": 0.25,
+  "marque": 0.5,
+  "faucheBoss": 0.1,
+  "glasBoss": 0.2,
+  "miroir": 0.25,
+  "chaine": 0.3,
+  "permBoss": 0.08,
+  "donPv": 0.2,
+  "donEn": 50
+ },
+ "chiffres_roles": {
+  "esquive": 0.25,
+  "chMax": 5,
+  "chPar": 0.12,
+  "soin": 1.25,
+  "accourt": 30,
+  "frappe": 1.2,
+  "frappeSeuil": 0.7
+ },
+ "roles": {
+  "rempart": {
+   "nom": "Rempart",
+   "phrase": "Énormément de PV. Un tour sur deux, prend à sa place le coup visé sur un allié affaibli (sous 40 % de PV).",
+   "stats": "PV ×1.35, ATQ ×0.78, DÉF +12, VIT +0",
+   "dragons": [
+    "rocaille",
+    "pyroclaste",
+    "corail",
+    "sequoia",
+    "thalassa",
+    "solarion"
+   ]
+  },
+  "furtif": {
+   "nom": "Furtif",
+   "phrase": "Peu de PV, 25 % d’esquive, frappe fort. Après une esquive, son coup suivant est un critique assuré.",
+   "stats": "PV ×0.8, ATQ ×1.2, DÉF -4, VIT +6, esquive 25 %",
+   "dragons": [
+    "fulgur",
+    "scorie",
+    "lueur",
+    "suie",
+    "aurea",
+    "noxar"
+   ]
+  },
+  "chargeur": {
+   "nom": "Chargeur",
+   "phrase": "Gagne une charge à chacun de ses tours et à chaque coup reçu (5 au plus). Son ultime fait +12 % de dégâts par charge, puis la charge repart à zéro.",
+   "stats": "PV ×1.05, ATQ ×0.95, DÉF +0, VIT -4",
+   "dragons": [
+    "ossuaire",
+    "ignis",
+    "kaldera",
+    "abysse",
+    "erebe",
+    "nihil"
+   ]
+  },
+  "soigneur": {
+   "nom": "Soigneur",
+   "phrase": "Ses soins et protections sont 25 % plus forts. Quand un allié passe sous 30 % de PV, il accourt : +30 % de jauge.",
+   "stats": "PV ×1.1, ATQ ×0.85, DÉF +5, VIT +0",
+   "dragons": [
+    "sylve",
+    "orfeo",
+    "celeste",
+    "bruine",
+    "gaia",
+    "aurore",
+    "yggra"
+   ]
+  },
+  "entraveur": {
+   "nom": "Entraveur",
+   "phrase": "Ses malus (ATQ−, DÉF−, poison, brûlure, marque, chaîne) durent un tour de plus.",
+   "stats": "PV ×1, ATQ ×1, DÉF +0, VIT +4",
+   "dragons": [
+    "givrelame",
+    "maelstrom",
+    "miasme",
+    "leviathan",
+    "mycelia",
+    "nocturne",
+    "nerys",
+    "sylvaris",
+    "umbrielle"
+   ]
+  },
+  "frappeur": {
+   "nom": "Frappeur",
+   "phrase": "+20 % de dégâts contre les cibles qui ont encore plus de 70 % de PV : il ouvre le combat.",
+   "stats": "PV ×0.9, ATQ ×1.12, DÉF +0, VIT +0",
+   "dragons": [
+    "brasero",
+    "ronce",
+    "prisme",
+    "astrae",
+    "pyrrhos",
+    "ignivar"
+   ]
+  }
+ },
+ "competences_modifiees": {
+  "scorie": {
+   "compétence": "remplacée : 110% de dégâts, BRÛLURE et MARQUÉ (2 tours). [Marque]"
+  },
+  "ignis": {
+   "ultime": "remplacée : 170% de dégâts à tous les adversaires. Relève l’allié tombé le plus fort avec 40% de ses PV (une fois par combat pour l’équipe) ; sinon se soigne de 30%. [Relève]"
+  },
+  "kaldera": {
+   "ultime": "ajout : FRACTURE l’adversaire à la plus forte attaque (2 tours). [Fracture]"
+  },
+  "ignivar": {
+   "compétence": "ajout : Puis Ignivar donne 20% de ses PV : l’allié le plus fort gagne 50 d’énergie et ATQ+. [Don de braise]"
+  },
+  "pyrrhos": {
+   "ultime": "ajout : Coup fatal : achève la cible sous 30% de PV (50% si MARQUÉE). [Coup fatal]"
+  },
+  "givrelame": {
+   "ultime": "remplacée : 140% de dégâts à tous, 25% de chance de FRACTURE chacun (2 tours). [Fracture]"
+  },
+  "corail": {
+   "ultime": "ajout : Tous les alliés gagnent SURSIS (1 tour). [Sursis]"
+  },
+  "leviathan": {
+   "ultime": "ajout : Tous deviennent MUETS (1 tour). [Mutisme]"
+  },
+  "thalassa": {
+   "compétence": "ajout : Gagne MIROIR (2 tours). [Miroir]"
+  },
+  "nerys": {
+   "compétence": "remplacée : 130% de dégâts et FRACTURE (2 tours). [Fracture]"
+  },
+  "ronce": {
+   "ultime": "ajout : Les adversaires sont ENCHAÎNÉS (2 tours) : 30% des coups reçus par l’un frappent les autres. [Chaîne d’âmes]"
+  },
+  "sequoia": {
+   "compétence": "ajout : Gagne aussi MIROIR (1 tour). [Miroir]"
+  },
+  "sylvaris": {
+   "ultime": "ajout : Coup fatal : achève la cible sous 25% de PV (50% si MARQUÉE). [Coup fatal]"
+  },
+  "lueur": {
+   "compétence": "remplacée : 100% de dégâts, ATQ− (2 tours) et MUET (1 tour). [Mutisme]"
+  },
+  "prisme": {
+   "ultime": "ajout : Gagne MIROIR (2 tours). [Miroir]"
+  },
+  "celeste": {
+   "ultime": "ajout : Relève l’allié tombé le plus fort avec 50% de ses PV (une fois par combat pour l’équipe). [Relève]"
+  },
+  "solarion": {
+   "compétence": "ajout : Gagne SURSIS (1 tour). [Sursis]"
+  },
+  "astrae": {
+   "ultime": "ajout : Relève l’allié tombé le plus fort avec 30% de ses PV (une fois par combat pour l’équipe). [Relève]"
+  },
+  "suie": {
+   "ultime": "ajout : Coup fatal : achève la cible sous 25% de PV (50% si MARQUÉE). [Coup fatal]"
+  },
+  "ossuaire": {
+   "compétence": "remplacée : 190% de dégâts. Coup fatal : achève la cible sous 25% de PV (50% si MARQUÉE). Si la cible tombe, rejoue immédiatement. [Coup fatal]"
+  },
+  "erebe": {
+   "compétence": "ajout : La cible devient MUETTE (2 tours). [Mutisme]"
+  },
+  "nihil": {
+   "compétence": "remplacée : Retire les buffs de la cible, 170% de dégâts et FRACTURE (2 tours). [Fracture]"
+  },
+  "noxar": {
+   "compétence": "ajout : D’abord, si Noxar a moins de PV (en %) que la cible, il échange leurs PV. [Permutation]"
+  },
+  "miasme": {
+   "compétence": "remplacée : Vole tous les bonus de la cible, retire sa Protection, 110% de dégâts et POISON (2 tours). [Larcin]"
+  },
+  "nocturne": {
+   "ultime": "ajout : Tous sont MARQUÉS (2 tours). [Marque]"
+  },
+  "umbrielle": {
+   "compétence": "ajout : Pose le GLAS (3 tours) : la cible tombe à la fin de son 3e tour si on ne le retire pas. [Glas]"
+  }
+ },
+ "paliers_de_chef": {
+  "etoiles": {
+   "I": "0★",
+   "II": "2★",
+   "III": "4★"
+  },
+  "en_duel": "duel local et en ligne : palier III pour tout le monde",
+  "chefs": {
+   "brasero": {
+    "nom": "Meneur de braise",
+    "type": "camp (moitié du palier I pour les autres)",
+    "I": "ATQ +12 %.",
+    "II": "Chaque coup critique donne 5 d’énergie.",
+    "III": "Quand l’un lance son ultime, les autres gagnent 8 d’énergie."
+   },
+   "ignis": {
+    "nom": "Renaissance",
+    "type": "camp seulement",
+    "I": "Le premier dragon du Brasier qui tombe renaît aussitôt avec 20 % de ses PV (une fois par combat).",
+    "II": "Récupèrent 1 % de leurs PV à chaque tour.",
+    "III": "Les adversaires commencent sous BRÛLURE (1 tour)."
+   },
+   "ignivar": {
+    "nom": "Forge commune",
+    "type": "camp (moitié du palier I pour les autres)",
+    "I": "+20 d’énergie au départ et +10 % de chances de critique.",
+    "II": "+3 d’énergie au début de chaque tour.",
+    "III": "Commencent avec une Protection de 6 % de leurs PV."
+   },
+   "pyrrhos": {
+    "nom": "Terre brûlée",
+    "type": "champion (camp seulement)",
+    "I": "+25 % de dégâts contre les cibles sous BRÛLURE. Équipe pure : les adversaires commencent sous BRÛLURE (1 tour).",
+    "II": "Quand l’un terrasse un adversaire : +20 % de jauge.",
+    "III": "Le premier qui tombe renaît avec 25 % de ses PV (une fois par combat)."
+   },
+   "maelstrom": {
+    "nom": "Houle",
+    "type": "camp (moitié du palier I pour les autres)",
+    "I": "Vitesse +5 %.",
+    "II": "Les adversaires commencent avec −10 % de jauge.",
+    "III": "Quand un allié tombe : ATQ+ (2 tours) et 20 % de jauge."
+   },
+   "abysse": {
+    "nom": "Eaux voraces",
+    "type": "camp (moitié du palier I pour les autres)",
+    "I": "Se soignent de 15 % des dégâts qu’ils infligent.",
+    "II": "+15 % de dégâts contre les cibles sous 50 % de PV.",
+    "III": "Quand l’un terrasse un adversaire : Protection de 10 %."
+   },
+   "thalassa": {
+    "nom": "Rempart des marées",
+    "type": "camp (moitié du palier I pour les autres)",
+    "I": "Dégâts subis −15 %.",
+    "II": "La 1re fois sous 50 % de PV : Protection de 12 %.",
+    "III": "Commencent avec MIROIR (1 tour)."
+   },
+   "nerys": {
+    "nom": "Temps suspendu",
+    "type": "champion (camp seulement)",
+    "I": "+15 % de jauge de tour au départ.",
+    "II": "Les adversaires commencent avec −15 % de jauge.",
+    "III": "Les adversaires commencent avec ATQ− (1 tour)."
+   },
+   "sylve": {
+    "nom": "Clairière",
+    "type": "camp (moitié du palier I pour les autres)",
+    "I": "Récupèrent 3 % de leurs PV au début de chacun de leurs tours.",
+    "II": "La 1re fois sous 50 % de PV : Protection de 10 %.",
+    "III": "Commencent avec RÉGÉN (2 tours)."
+   },
+   "sequoia": {
+    "nom": "Futaie",
+    "type": "camp (moitié du palier I pour les autres)",
+    "I": "PV max +20 %.",
+    "II": "Commencent RESSOUDÉS (2 tours) : ni Fracture ni ÉTOURDI.",
+    "III": "La 1re fois sous 50 % de PV : Protection de 12 %."
+   },
+   "gaia": {
+    "nom": "Éveil",
+    "type": "camp (moitié du palier I pour les autres)",
+    "I": "Commencent avec RÉGÉN (2 tours) et ATQ +10 %.",
+    "II": "Récupèrent 2 % de leurs PV à chaque tour.",
+    "III": "Quand l’un lance son ultime, les autres gagnent 12 d’énergie."
+   },
+   "sylvaris": {
+    "nom": "Canopée venimeuse",
+    "type": "champion (camp seulement)",
+    "I": "+25 % de dégâts contre les cibles sous POISON. Quand un dragon de la Forêt terrasse un adversaire, toute l’équipe de la Forêt récupère 8 % de ses PV.",
+    "II": "Les adversaires commencent sous POISON (1 tour).",
+    "III": "Quand l’un terrasse un adversaire : +20 % de jauge."
+   },
+   "lueur": {
+    "nom": "Lanterne",
+    "type": "camp (moitié du palier I pour les autres)",
+    "I": "+25 d’énergie au départ.",
+    "II": "+6 % d’esquive.",
+    "III": "Quand l’un lance son ultime, les autres gagnent 12 d’énergie."
+   },
+   "aurore": {
+    "nom": "Aube nouvelle",
+    "type": "camp (moitié du palier I pour les autres)",
+    "I": "+25 % de jauge de tour au départ.",
+    "II": "Commencent avec DÉF+ (1 tour).",
+    "III": "+4 d’énergie au début de chaque tour."
+   },
+   "solarion": {
+    "nom": "Serment de lumière",
+    "type": "camp (moitié du palier I pour les autres)",
+    "I": "Commencent avec une Protection de 15 % de leurs PV et DÉF+ (1 tour).",
+    "II": "La 1re fois sous 50 % de PV : Protection de 10 %.",
+    "III": "Commencent avec SURSIS (1 tour) : ils ne peuvent pas tomber."
+   },
+   "astrae": {
+    "nom": "Constellation",
+    "type": "champion (camp seulement)",
+    "I": "ATQ +7 %. Équipe pure : +25 d’énergie au départ.",
+    "II": "Commencent RESSOUDÉS (2 tours) : ni Fracture ni ÉTOURDI.",
+    "III": "Quand l’une lance son ultime, les autres gagnent 15 d’énergie."
+   },
+   "suie": {
+    "nom": "Curée nocturne",
+    "type": "camp (moitié du palier I pour les autres)",
+    "I": "Quand un dragon de la Nuit terrasse un adversaire, il gagne 25 % de jauge de tour.",
+    "II": "+6 % d’esquive.",
+    "III": "Chaque coup critique donne 8 d’énergie."
+   },
+   "ossuaire": {
+    "nom": "Exécution",
+    "type": "camp (moitié du palier I pour les autres)",
+    "I": "ATQ +10 %, et +25 % de dégâts contre les cibles sous 50 % de PV.",
+    "II": "Leurs coups fatals achèvent 5 % plus haut.",
+    "III": "Les adversaires commencent MARQUÉS (1 tour)."
+   },
+   "erebe": {
+    "nom": "Deuil des ombres",
+    "type": "camp seulement",
+    "I": "Quand un allié tombe, les dragons de la Nuit encore debout gagnent ATQ+ (2 tours) et 20 % de jauge.",
+    "II": "Se soignent de 8 % des dégâts qu’ils infligent.",
+    "III": "Les adversaires commencent avec ATQ− (1 tour)."
+   },
+   "nihil": {
+    "nom": "Néant affamé",
+    "type": "champion (camp seulement)",
+    "I": "ATQ +20 % et se soignent de 10 % des dégâts qu’ils infligent.",
+    "II": "Les adversaires commencent avec −15 % de jauge.",
+    "III": "Les adversaires commencent avec DÉF− (1 tour)."
+   },
+   "bruine": {
+    "nom": "Petite pluie",
+    "type": "tous types",
+    "I": "Tous : PV max +6 %.",
+    "II": "Tous récupèrent 1,5 % de leurs PV à chaque tour.",
+    "III": "Tous : la 1re fois sous 50 % de PV, Protection de 8 %."
+   },
+   "fulgur": {
+    "nom": "Avant-garde",
+    "type": "tous types",
+    "I": "Tous : vitesse +4 %.",
+    "II": "Tous : +10 d’énergie au départ.",
+    "III": "Tous : +5 % d’esquive."
+   },
+   "orfeo": {
+    "nom": "Mécène",
+    "type": "tous types",
+    "I": "Tous : ATQ +6 %.",
+    "II": "Tous : +5 % de chances de critique.",
+    "III": "Quand l’un lance son ultime, les autres gagnent 8 d’énergie."
+   },
+   "celeste": {
+    "nom": "Ciel ouvert",
+    "type": "tous types",
+    "I": "Tous : dégâts subis −6 %.",
+    "II": "Tous : +10 d’énergie au départ.",
+    "III": "Tous : la 1re fois sous 50 % de PV, Protection de 8 %."
+   },
+   "prisme": {
+    "nom": "Arc-en-ciel",
+    "type": "équipe mélangée",
+    "I": "Tous : ATQ +3 % par élément différent dans l’équipe.",
+    "II": "Tous : +5 d’énergie au départ par élément différent.",
+    "III": "Si aucun élément ne se répète (3 dragons ou plus) : tous +10 % de critique."
+   }
+  }
+ }
+}

@@ -1,0 +1,175 @@
+{
+  "_note": "Conception de l'Aventure, chapitre 1 (la Caverne des gobelins). Les chiffres qui comptent vraiment sont dans la table REG en tête de caverne.js : ce fichier-ci les décrit, il n'est pas lu par le jeu.",
+  "ouverture": "après l'étape 3 de la campagne (REG.ouvre)",
+  "niveau_des_gobelins": "moyenne des niveaux de tes 5 meilleurs dragons + décalage de la rencontre, borné de 1 à 62",
+  "decalages": [
+    -3,
+    -2,
+    -2,
+    -1,
+    -1,
+    0,
+    0,
+    1,
+    2
+  ],
+  "multiplicateurs": {
+    "pv": 1.6,
+    "attaque": 1.4,
+    "petit_gobelin_pv": 0.5,
+    "brute_pv": 1.6,
+    "souffleur_pv": 2.4,
+    "chauve_souris_pv": 0.85,
+    "contremaitre_pv": 2.6,
+    "roi_pv": 8
+  },
+  "sauvegarde": "SV.cav = {n: rencontres gagnées 0..9, v: victoires, d: défaites, fin: 1 quand la sortie sur la plage a été vue}",
+  "chapitres": [
+    {
+      "n": 1,
+      "titre": "La Caverne des gobelins",
+      "rencontres": 9
+    },
+    {
+      "n": 2,
+      "titre": "La Côte",
+      "etat": "bientôt"
+    }
+  ],
+  "rencontres": [
+    {
+      "n": 1,
+      "id": "entree",
+      "titre": "L'entrée de la grotte",
+      "regle": "Meute : un petit qui frappe en appelle un autre",
+      "ennemis": [
+        "cv_gobelot x5"
+      ]
+    },
+    {
+      "n": 2,
+      "id": "surplomb",
+      "titre": "Le surplomb des archers",
+      "regle": "À couvert : archers -60 % de dégâts tant qu'un petit est debout ; ils visent le plus fragile et marquent (DÉF-)",
+      "ennemis": [
+        "cv_gobelot x3",
+        "cv_archer x2"
+      ]
+    },
+    {
+      "n": 3,
+      "id": "mur",
+      "titre": "Le mur de boucliers",
+      "regle": "Bouclier levé (PROVOC, DÉF+, protège les alliés) / baissé (DÉF-) un tour sur deux",
+      "ennemis": [
+        "cv_gobelot",
+        "cv_brute",
+        "cv_gobelot",
+        "cv_archer"
+      ]
+    },
+    {
+      "n": 4,
+      "id": "tambour",
+      "titre": "Les tambours de guerre",
+      "regle": "Chaque battement accélère les petits ; au 3e : frénésie +30 %",
+      "ennemis": [
+        "cv_gobelot x4",
+        "cv_tambour"
+      ]
+    },
+    {
+      "n": 5,
+      "id": "tunnels",
+      "titre": "Les tunnels obscurs",
+      "regle": "Embuscade : les ennemis jouent d'abord, deux vagues",
+      "ennemis": [
+        [
+          "chauvesouris x3"
+        ],
+        [
+          "gobelin x2",
+          "cv_gobelot x2"
+        ]
+      ]
+    },
+    {
+      "n": 6,
+      "id": "chaman",
+      "titre": "Le cercle du chaman",
+      "regle": "Relève : le chaman relève un gobelin tombé (50 % PV, une fois chacun)",
+      "ennemis": [
+        "cv_gobelot",
+        "cv_brute",
+        "cv_gobelot",
+        "cv_chaman"
+      ]
+    },
+    {
+      "n": 7,
+      "id": "tresor",
+      "titre": "La salle au trésor",
+      "regle": "Voleurs : chaque pillard s'enfuit au bout de 4 de ses tours ; chaque voleur abattu = +60 or (+20 en rejouant)",
+      "ennemis": [
+        "gobelin x3",
+        "cv_brute"
+      ]
+    },
+    {
+      "n": 8,
+      "id": "mine",
+      "titre": "La mine du contremaître (demi-boss)",
+      "regle": "Éboulement annoncé un tour avant : 25 % des PV max à chaque dragon (moitié avec DÉF+), 10 % à ses gobelins",
+      "ennemis": [
+        [
+          "cv_gobelot",
+          "cv_archer",
+          "cv_gobelot"
+        ],
+        [
+          "cv_gobelot",
+          "cv_contre",
+          "cv_gobelot"
+        ]
+      ]
+    },
+    {
+      "n": 9,
+      "id": "roi",
+      "titre": "Le trône de Mâchefer (boss)",
+      "ennemis": [
+        "cv_soufflet",
+        "cv_roi",
+        "cv_soufflet"
+      ],
+      "mecaniques": [
+        "Armure de fonte : -75 % de dégâts tant qu'un souffleur de forge vit, et elle renvoie 100 % des dégâts qu'elle laisse passer à qui frappe le roi. Les souffleurs rapiècent l'armure (protection 6 %) et se soignent de 20 % à chacun de leurs tours : il faut les abattre un par un, en concentrant les coups. Les abattre brise l'armure (DÉF- 2 tours).",
+        "Marteau de la Montagne : annoncé au 2e tour du roi puis tous les 4, frappe 2 tours plus tard (1 en phase 3) : 320 % à toute l'équipe, ou 260 % au seul dragon qui PROVOQUE. Lui infliger 20 % de ses PV pendant la charge brise sa garde (DÉF-, -50 % de jauge, pas de coup).",
+        "Phase 2 sous 60 % : 2 petits + 1 archer arrivent, puis Cor des tunnels tous les 3 tours (3 renforts debout au plus) ; ses renforts l'assistent quand il frappe.",
+        "Phase 3 sous 30 % : Fureur (+25 % d'attaque), marteau plus rapide.",
+        "Rage : à partir de son 7e tour, la mine s'effondre (15 % des PV max à chaque dragon, +8 % de plus à chaque tour).",
+        "Insensible à l'étourdissement et aux coups fatals."
+      ]
+    }
+  ],
+  "nouveaux_ennemis": {
+    "cv_gobelot": "Gobelin de meute (feu, Assassin, petit et rapide)",
+    "cv_archer": "Archer gobelin (ombre, grand, arc dans le dos)",
+    "cv_brute": "Brute à bouclier (nature, Rempart)",
+    "cv_tambour": "Tambour de guerre (feu, Meneur, tambour sur le ventre)",
+    "cv_chaman": "Chaman des os (ombre, Soutien, collier d'os)",
+    "cv_soufflet": "Souffleur de forge (feu, Soutien, soufflet dans le dos)",
+    "cv_contre": "Contremaître Pioche-Dure (nature, Meneur, pioche)",
+    "cv_roi": "Mâchefer, roi des gobelins (feu, légendaire, couronne et marteau de forge)"
+  },
+  "assistances": {
+    "cv_gobelot": "attaque de base : un autre petit gobelin au hasard assiste (50 %)",
+    "cv_roi": "attaque de base : jusqu'à 2 petits ou archers assistent (45 %)",
+    "cv_contre": "attaque de base : un petit ou un archer au hasard assiste (50 %)"
+  },
+  "recompenses": {
+    "premiere_victoire": "or = max(300, 80 + 40 x niveau) (boss : 200 + 40 x niveau) ; gemmes 8 à 14 (demi-boss 25, boss 60) ; coffre de bois, d'argent (rencontres 4, 7, 8) ou coffre magique (boss, demande de Tristan v35) ; acier 4 + niveau/3 (+10 boss) ; 1 pièce d'équipement",
+    "rejouer": "or = min(230, 36 + 18 x niveau) (x2 boss, plafonné à 230) ; 1 gemme (boss 3) ; acier 2 + niveau/5 ; 1 pièce d'équipement",
+    "tresor": "+60 or par voleur abattu (+20 en rejouant)"
+  }
+}

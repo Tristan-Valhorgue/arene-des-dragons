@@ -282,7 +282,7 @@
   function vueChoix() {
     return tete('Arène en ligne', 'Menu').replace('data-cl="mode:choix"', 'data-go="home"') + `<main class="pg clp">
     <div class="clch">
-     <button class="clcard" data-cl="mode:direct"><b>Duel en direct (code)</b><span>3 contre 3 en même temps, chacun sur son appareil. Crée une partie et envoie le code à ton adversaire.</span></button>
+     <button class="clcard" data-cl="mode:direct"><b>Duel en direct (code)</b><span>3 contre 3 ou 5 contre 5 en même temps, chacun sur son appareil. Crée une partie et envoie le code à ton adversaire.</span></button>
      <button class="clcard hot" data-cl="mode:classee"><b>Arène classée</b><span>Pose ton équipe de défense, attaque celles des autres quand tu veux : chaque combat fait monter ou descendre ton classement.</span></button>
     </div></main>`;
   }

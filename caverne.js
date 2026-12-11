@@ -1,0 +1,728 @@
+/* Arène des Dragons — Aventure, chapitre 1 : « La Caverne des gobelins » (fichier à part, branché par essais/patch_caverne.py).
+   - un lieu sur l'accueil (la gueule de la grotte), ouvert quand l'étape 3 de la campagne est finie ;
+   - l'écran de l'aventure : un tunnel en 3D, neuf rencontres le long du chemin, puis la sortie sur la plage ;
+   - neuf combats qui ont chacun leur règle (meute, archers à couvert, brute à bouclier, tambour, embuscade, chaman,
+     voleurs, éboulement, et le roi Mâchefer avec ses phases) ; la salle de combat de la grotte (décor 'caverne').
+   Pont vers le jeu : Caverne.init(c=>eval(c)) — une seule fonction qui lit n'importe quel nom du jeu au moment voulu.
+   Sauvegarde : une seule clé, SV.cav = {n: rencontres gagnées (0 à 9), v: victoires, d: défaites, fin: 1 quand la sortie est vue}.
+   Sans ce fichier, le jeu marche exactement comme avant (toutes les accroches sont gardées par window.Caverne). */
+(()=>{
+'use strict';
+/* ====================== RÉGLAGES (tout ce qui se règle est ici) ====================== */
+const REG={
+ ouvre:3,                         // étape de campagne à finir pour entrer
+ nivMin:1,nivMax:62,              // bornes du niveau des gobelins
+ dec:[-3,-2,-2,-1,-1,0,0,1,2],    // décalage de niveau par rencontre (par rapport à la moyenne de tes 5 meilleurs dragons)
+ pv:1.6,atq:1.4,                  // multiplicateurs communs à tous les gobelins (PV, attaque)
+ hx:{cv_soufflet:2.4,chauvesouris:.85},ax:{},                   // multiplicateurs par sorte de gobelin (ex. hx:{cv_soufflet:1.2})
+ couvert:.4,                      // part des dégâts que prend un archer à couvert (0,4 = −60 %)
+ battements:3,frenesie:1.3,       // tambour : battements avant la frénésie, bonus d'attaque des petits
+ fuite:4,voleurOr:[60,20],        // salle au trésor : tours avant la fuite ; or par voleur abattu (1re victoire, rejouer)
+ soufRegen:.2,                    // souffleur de forge : soins à chacun de ses tours (part de ses PV max)
+ relevePV:.5,                     // chaman : PV d'un gobelin relevé
+ bouclierAllies:.08,              // brute : protection donnée aux alliés quand elle lève son bouclier
+ contre:{eh:2.6,cycle:3,chute:.25,chuteGob:.1},   // contremaître : PV de boss, tous les 3 tours il annonce, chute = part des PV max
+ boss:{eh:8,armure:.25,renvoi:1,rupture:.2,charge:2,tour1:2,cycle:4,coupTous:3.2,coupProv:2.6,p2:.6,p3:.3,fureur:1.25,
+  sonne:2,renfortTous:3,renfortMax:3,rage:7,rageDeg:.15,rageAjout:.08},
+ /* récompenses : 1re victoire / rejouer (L = niveau des gobelins) — même ordre que la campagne (stageDef → first / again) */
+ rec:(i,L,first)=>{const boss=i===8,demi=i===7;
+  if(first)return{gold:Math.max(300,(boss?200:80)+40*L),gems:boss?60:demi?25:[8,8,10,12,12,14,14][i]||10,chest:boss?'magique':(i===3||i===6||demi)?'argent':'bois',steel:4+Math.floor(L/3)+(boss?10:0),tier:Math.min(3,Math.floor(L/20)+(boss||demi?1:0))};
+  return{gold:Math.min(230,(36+18*L)*(boss?2:1)),gems:boss?3:1,chest:null,steel:2+Math.floor(L/5),tier:Math.min(3,Math.floor(L/22))}}
+};
+const NR=9,PA=()=>Math.round((1-REG.boss.armure)*100);
+let B=null;const C={};const J=n=>B(n),F=n=>C[n]||(C[n]=B(n));
+/* ====================== LES GOBELINS ====================== */
+const hit=(u,t,m)=>F('hit')(u,t,m),addEff=(t,k,n)=>F('addEff')(t,k,n),pop=(u,s,c)=>F('pop')(u,s,c),log=h=>F('log')(h),Nn=u=>F('N')(u),
+ has=(u,k)=>u.eff.some(e=>e.k===k),foes=u=>F('foes')(u),allies=u=>F('allies')(u),tmv=(u,x,q)=>F('tm')(u,x,q),dmg=(t,d,c,s)=>F('dmg')(t,d,c,s),
+ heal=(t,p)=>F('heal')(t,p),shield=(t,p)=>F('shield')(t,p),rnd=()=>J('RND')();
+const vivant=id=>{const G=J('G');return G&&G.units.some(x=>x.team===1&&!x.dead&&x.tpl.id===id)};
+const nbVivants=ids=>{const G=J('G');return G?G.units.filter(x=>x.team===1&&!x.dead&&ids.includes(x.tpl.id)).length:0};
+const couvert=()=>{const G=J('G');return!!(G&&G.kind==='cav'&&G.units.some(x=>x.team===1&&!x.dead&&(x.tpl.id==='cv_gobelot'||x.tpl.id==='cv_brute')))};
+const armure=()=>{const G=J('G');return!!(G&&G.cav&&G.cav.armure)};
+const sansMarque=(u,ks)=>{u.eff=u.eff.filter(e=>!ks.includes(e.k))};
+const EAR={cvEar:1};
+const TPL=[
+ {id:'cv_gobelot',name:'Gobelin de meute',role:'Petit teigneux',el:'feu',rar:'C',cls:'Assassin',hp:620,atk:96,def:16,spd:140,
+  look:Object.assign({k:'human',hat:'band',wp:'sword',skin:'#86b03c',c:'#5a4428',c2:'#3a2a18',c3:'#b8402a',eye:'#ffe14d',size:.64,thick:.8},EAR),
+  basic:{n:'Coup de surin',t:'enemy',d:'100% de dégâts.',f:(u,t)=>hit(u,t,1),a:['claw',{c:['#ffffff']}]},
+  special:{n:'Ruée',cd:3,t:'enemy',d:'130% de dégâts, −20% de jauge de tour.',f:(u,t)=>{if(hit(u,t,1.3).ok)tmv(t,-20)},a:['charge',{c:['#ffd08a']}]},
+  ult:{n:'Curée',t:'enemy',d:'250% de dégâts sur une cible.',f:(u,t)=>hit(u,t,2.5),a:['meteor',{c:['#ff7a2a','#ffd08a']}]},
+  passive:{n:'Meute',d:'Quand un gobelin de meute frappe, un autre petit gobelin frappe aussi. Fragile et très rapide.'}},
+ {id:'cv_archer',name:'Archer gobelin',role:'Tireur du surplomb',el:'ombre',rar:'R',cls:'Assassin',hp:760,atk:116,def:20,spd:110,
+  look:Object.assign({k:'human',hat:'hood',skin:'#7aa03a',c:'#3a3a2a',c2:'#2a2a1e',c3:'#a8d84a',eye:'#ffe14d',size:.98,thick:.9,cvArc:1},EAR),
+  basic:{n:'Flèche',t:'enemy',d:'100% de dégâts. Vise ton dragon le plus fragile.',f:(u,t)=>hit(u,t,1),a:['proj',{c:['#c8b48a','#ffffff'],arc:.25}]},
+  special:{n:'Flèche marquante',cd:3,t:'enemy',d:'120% de dégâts et MARQUE la cible : DÉF▼ (2 tours).',f:(u,t)=>{if(hit(u,t,1.2).ok){addEff(t,'defDown',2);pop(t,'MARQUÉ','debuff')}},a:['proj',{c:['#ff5a3a','#ffd08a'],arc:.2}]},
+  ult:{n:'Volée de flèches',t:'enemy',d:'110% de dégâts à tous.',f:(u,t)=>foes(u).forEach(x=>hit(u,x,1.1)),a:['storm',{c:['#c8b48a','#7a5a3a']}]},
+  passive:{n:'À couvert',d:'Tant qu’un petit gobelin ou une brute est debout, l’archer est à couvert : −60 % de dégâts reçus.'}},
+ {id:'cv_brute',name:'Brute à bouclier',role:'Mur vivant',el:'nature',rar:'R',cls:'Rempart',hp:1500,atk:98,def:48,spd:76,
+  look:Object.assign({k:'human',hat:'helm',wp:'sword',shield:1,skin:'#6f9a34',c:'#6a5a44',c2:'#3a2e20',c3:'#9a8a6a',eye:'#ffcf5a',size:1.16,thick:1.7},EAR),
+  basic:{n:'Coup de bouclier',t:'enemy',d:'100% de dégâts, puis baisse son bouclier : DÉF▼ jusqu’à son prochain tour.',f:(u,t)=>{hit(u,t,1);baisse(u)},a:['charge',{c:['#d9cdb8']}]},
+  special:{n:'Bouclier levé',cd:2,t:'self',d:'PROVOC et DÉF▲ jusqu’à son prochain tour, et une protection de 8% à ses alliés.',f:u=>leve(u),a:['aura',{c:['#d9cdb8','#8a7a5a']}]},
+  ult:{n:'Charge du mur',t:'enemy',d:'100% de dégâts à tous, puis baisse son bouclier.',f:u=>{foes(u).forEach(x=>hit(u,x,1));baisse(u)},a:['quake',{c:['#d9cdb8','#8a7a5a']}]},
+  passive:{n:'Bouclier levé, bouclier baissé',d:'Un tour sur deux, elle lève son bouclier (PROVOC, DÉF▲) ; le tour suivant, elle frappe et se découvre (DÉF▼).'}},
+ {id:'cv_tambour',name:'Tambour de guerre',role:'Bat la charge',el:'feu',rar:'R',cls:'Meneur',hp:720,atk:74,def:22,spd:118,
+  look:Object.assign({k:'human',hat:'band',skin:'#86a83a',c:'#7a2a1a',c2:'#3a2210',c3:'#e0b050',eye:'#ffe14d',size:.82,thick:1.15,cvDrum:1},EAR),
+  basic:{n:'Baguette',t:'enemy',d:'90% de dégâts.',f:(u,t)=>hit(u,t,.9),a:['claw',{c:['#ffffff']}]},
+  special:{n:'Battement',cd:1,t:'allAllies',d:'Les petits gobelins : +25% de jauge et ATQ▲. Au 3e battement : FRÉNÉSIE (+30% d’attaque).',f:u=>battement(u),a:['aura',{c:['#ff7a2a','#ffd166']}]},
+  ult:{n:'Roulement de guerre',t:'allAllies',d:'ATQ▲ (2 tours) et +20% de jauge à tous les alliés.',f:u=>allies(u).forEach(x=>{addEff(x,'offUp',2);if(x!==u)tmv(x,20,true)}),a:['bless',{c:['#ff7a2a','#ffd166']}]},
+  passive:{n:'Rythme de guerre',d:'À chaque tour il bat le tambour : les petits accélèrent. Au 3e battement ils entrent en frénésie.'}},
+ {id:'cv_chaman',name:'Chaman des os',role:'Relève les morts',el:'ombre',rar:'E',cls:'Soutien',hp:780,atk:86,def:24,spd:104,
+  look:Object.assign({k:'human',hat:'hood',wp:'staff',skin:'#7a9a3a',c:'#3a2a3a',c2:'#5a4a3a',c3:'#c8ff7a',eye:'#c8ff7a',size:.84,thick:.95,cvOs:1},EAR),
+  basic:{n:'Os maudit',t:'enemy',d:'90% de dégâts.',f:(u,t)=>hit(u,t,.9),a:['proj',{c:['#c8ff7a','#ffffff'],arc:.5}]},
+  special:{n:'Relève',cd:1,t:'allAllies',d:'Relève un gobelin tombé à 50% de ses PV (une fois chacun). Sinon, soigne l’allié le plus blessé de 18%.',f:u=>releve(u),a:['bloom',{c:['#c8ff7a','#ffffff']}]},
+  ult:{n:'Danse des os',t:'allAllies',d:'Soigne tous les alliés de 15% et RÉGÉN (2 tours).',f:u=>allies(u).forEach(x=>{heal(x,.15);addEff(x,'regen',2)}),a:['bless',{c:['#c8ff7a','#7a5aff']}]},
+  passive:{n:'Relève',d:'Quand un gobelin tombe, le chaman le relève à son tour suivant. Abats-le en premier.'}},
+ {id:'cv_soufflet',name:'Souffleur de forge',role:'Garde la fonte chaude',el:'feu',rar:'C',cls:'Soutien',hp:760,atk:78,def:28,spd:102,
+  look:Object.assign({k:'human',hat:'bare',wp:'staff',skin:'#7a9a34',c:'#5a3a2a',c2:'#2a1a10',c3:'#ff8a2a',eye:'#ffcf5a',size:.9,thick:1.25,cvSouf:1},EAR),
+  basic:{n:'Tison',t:'enemy',d:'90% de dégâts.',f:(u,t)=>hit(u,t,.9),a:['proj',{c:['#ff8a2a','#ffd08a'],arc:.5}]},
+  special:{n:'Rapiéçage',cd:2,t:'allAllies',d:'Donne au Roi une protection de 6% de ses PV.',f:u=>{const r=roi();if(r){shield(r,.06);pop(r,'RAPIÉCÉ','buff')}else heal(F('weakest')(allies(u)),.12)},a:['aura',{c:['#ff8a2a','#ffd166']}]},
+  ult:{n:'Bouffée de forge',t:'enemy',d:'110% de dégâts à tous et BRÛLURE (2 tours).',f:u=>foes(u).forEach(x=>{if(hit(u,x,1.1).ok)addEff(x,'burn',2)}),a:['storm',{c:['#ff7a2a','#ffd08a']}]},
+  onTurn:u=>{if(!u.dead&&u.hp<u.max&&REG.soufRegen)heal(u,REG.soufRegen)},
+  passive:{n:'Armure de fonte',d:`Tant qu’un souffleur est debout, l’armure du Roi absorbe ${PA()} % des coups et renvoie la chaleur à qui la frappe. La chaleur de la forge le soigne un peu à chacun de ses tours : concentre tes coups sur lui.`}},
+ {id:'cv_contre',name:'Contremaître Pioche-Dure',role:'Chef de la mine',el:'nature',rar:'E',cls:'Meneur',hp:1400,atk:112,def:40,spd:96,stunImmune:1,
+  look:Object.assign({k:'human',hat:'helm',skin:'#6f9a34',c:'#7a6a4a',c2:'#4a3a2a',c3:'#e0c060',eye:'#ffcf5a',size:1.18,thick:1.6,cvPioche:1},EAR),
+  basic:{n:'Pioche et fouet',t:'enemy',d:'100% de dégâts. Ses gobelins gagnent +15% de jauge.',f:(u,t)=>{hit(u,t,1);allies(u).forEach(x=>x!==u&&tmv(x,15,true))},a:['charge',{c:['#e0c060']}]},
+  special:{n:'Coup dans la paroi',cd:2,t:'self',d:'Fait trembler la grotte : ÉBOULEMENT à son prochain tour.',f:u=>{u.cvE=1;pop(u,'LA PAROI CRAQUE','debuff')},a:['aura',{c:['#8a7a5a','#d9cdb8']}]},
+  ult:{n:'Éboulement',t:'enemy',d:'La roche tombe : 25% de leurs PV max à tes dragons (moitié avec DÉF▲), 10% à ses gobelins.',f:u=>eboulement(u),a:['quake',{c:['#8a7a5a','#d9cdb8']}]},
+  passive:{n:'Éboulement',d:'Tous les 3 tours il frappe la paroi ; au tour suivant la roche tombe sur tout le monde. Insensible à l’étourdissement.'}},
+ {id:'cv_roi',name:'Mâchefer, roi des gobelins',role:'Roi des tunnels',el:'feu',rar:'L',cls:'Meneur',hp:1600,atk:118,def:44,spd:98,stunImmune:1,fatalImmune:1,noExec:1,
+  look:Object.assign({k:'human',hat:'helm',arm:1,cape:1,skin:'#6a9a30',c:'#4a4248',c2:'#7a1f1a',c3:'#e0b040',eye:'#ff7a2a',size:1.25,thick:1.75,cvCouronne:1,cvMarteau:1},EAR),
+  basic:{n:'Masse de fonte',t:'enemy',d:'100% de dégâts.',f:(u,t)=>hit(u,t,1),a:['charge',{c:['#ff8a2a']}]},
+  special:{n:'Cor des tunnels',cd:3,t:'self',d:'Appelle des gobelins en renfort (à partir de la phase 2).',f:u=>renforts(['cv_gobelot','cv_gobelot']),a:['aura',{c:['#ff8a2a','#ffd166']}]},
+  ult:{n:'Marteau de la Montagne',t:'enemy',d:`Annoncé ${REG.boss.charge} tours à l’avance : ${Math.round(REG.boss.coupTous*100)}% à tous, ou ${Math.round(REG.boss.coupProv*100)}% au seul dragon qui le PROVOQUE. Brisé si on lui inflige ${Math.round(REG.boss.rupture*100)}% de ses PV pendant qu’il charge.`,f:(u,t)=>marteau(u),a:['quake',{c:['#ff5a1a','#ffd08a']}]},
+  passive:{n:'Roi des tunnels',d:'Armure de fonte tant que ses souffleurs vivent · Marteau annoncé · renforts sous 60% · fureur sous 30% · la mine s’effondre si le combat traîne. Insensible à l’étourdissement et aux coups fatals.'}}
+];
+const IDS=TPL.map(t=>t.id);
+/* défenses dynamiques : couvert des archers, armure du roi */
+function getters(){
+ const ar=F('byId')('cv_archer'),ro=F('byId')('cv_roi');
+ if(ar&&!ar.cvG){ar.cvG=1;const d0=ar.def;Object.defineProperty(ar,'def',{configurable:true,get:()=>couvert()?(100+d0)/REG.couvert-100:d0})}
+ if(ro&&!ro.cvG){ro.cvG=1;const d0=ro.def;Object.defineProperty(ro,'def',{configurable:true,get:()=>armure()?(100+d0)/REG.boss.armure-100:d0});Object.defineProperty(ro,'thorns',{configurable:true,get:()=>armure()?REG.boss.renvoi:0})}
+}
+
+/* ====================== LES RENCONTRES (chapitre 1) ====================== */
+const P={id:'cv_gobelot',r:'mn'},A={id:'cv_archer'},BR={id:'cv_brute',r:'ch'},TB={id:'cv_tambour'},CM={id:'cv_chaman'},PI={id:'gobelin'},CS={id:'chauvesouris'},
+ SF={id:'cv_soufflet'},CT={id:'cv_contre',r:'boss',eh:REG.contre.eh},ROI={id:'cv_roi',r:'boss',eh:REG.boss.eh};
+const RENC=[
+ {id:'entree',t:'L’entrée de la grotte',txt:'Des rires aigus résonnent dans le noir. Une meute de petits gobelins se jette sur toi.',
+  regle:{n:'Meute',d:'Quand un petit gobelin frappe, un autre petit frappe aussi. Ils sont fragiles : les attaques de zone les balaient.'},
+  v:[[P,P,P,P,P]],conseil:'Abats les petits avec des attaques de zone : chacun meurt vite, mais ensemble ils frappent très souvent.'},
+ {id:'surplomb',t:'Le surplomb des archers',txt:'Sur une corniche, de grands gobelins bandent leurs arcs. Les petits gardent le passage.',
+  regle:{n:'À couvert',d:'Les archers visent ton dragon le plus fragile. Tant qu’un petit gobelin est debout, ils sont à couvert : −60 % de dégâts.'},
+  v:[[P,P,P,A,A]],conseil:'Tue d’abord les petits gobelins : tant qu’ils sont debout, les archers ne prennent presque rien. Soigne le dragon qu’ils visent.'},
+ {id:'mur',t:'Le mur de boucliers',txt:'Une brute énorme bouche le tunnel derrière son bouclier de porte de mine.',
+  regle:{n:'Bouclier levé, bouclier baissé',d:'Un tour sur deux, la brute lève son bouclier (PROVOC, DÉF▲, protège ses alliés). Le tour suivant, elle frappe et se découvre (DÉF▼).'},
+  v:[[P,BR,P,A]],conseil:'Frappe la brute quand son bouclier est baissé (DÉF▼) ; quand il est levé, prépare-toi ou soigne.'},
+ {id:'tambour',t:'Les tambours de guerre',txt:'Boum. Boum. Plus le tambour bat, plus les petits deviennent fous.',
+  regle:{n:'Rythme de guerre',d:'À chaque battement, les petits gagnent de la vitesse et ATQ▲. Au 3e battement : frénésie (+30 % d’attaque). Fais taire le tambour.'},
+  v:[[P,P,P,TB,P]],conseil:'Fais taire le tambour avant son 3e battement, sinon les petits deviennent enragés.'},
+ {id:'tunnels',t:'Les tunnels obscurs',txt:'Les torches s’éteignent. Des ailes, puis des dagues, dans le noir.',amb:1,
+  regle:{n:'Embuscade',d:'Ils t’attendaient : les ennemis jouent les premiers, en deux vagues (chauves-souris, puis pillards).'},caps:['Les ailes dans le noir','Les pillards'],
+  v:[[CS,CS,CS],[PI,P,P,PI]],conseil:'Ils jouent en premier : prends des dragons qui soignent ou protègent toute l’équipe, et garde un ultime pour la 2e vague.'},
+ {id:'chaman',t:'Le cercle du chaman',txt:'Des os pendent au plafond. Un chaman chante, et les morts se relèvent.',
+  regle:{n:'Relève',d:'Quand un gobelin tombe, le chaman des os le relève à son tour suivant (à 50 % de ses PV, une fois chacun). Abats le chaman d’abord.'},
+  v:[[P,BR,P,CM]],conseil:'Le chaman relève ses gobelins : abats-le en premier, quand la brute baisse son bouclier.'},
+ {id:'tresor',t:'La salle au trésor',txt:'De l’or partout ! Des pillards remplissent leurs sacs… et regardent déjà la sortie.',
+  regle:{n:'Voleurs',d:'Chaque pillard s’enfuit avec sa part au bout de 4 de ses tours. Chaque voleur abattu avant sa fuite ajoute de l’or au butin.'},
+  v:[[PI,BR,PI,PI]],conseil:'Les voleurs filent au bout de 4 tours : frappe-les vite, avec des attaques de zone si possible.'},
+ {id:'mine',t:'La mine du contremaître',txt:'Des rails, des étais pourris, et un contremaître qui frappe tout ce qui bouge, la roche comprise.',
+  regle:{n:'Éboulement',d:'Le contremaître frappe la paroi : à son tour suivant, la roche tombe (25 % de leurs PV max à tes dragons, moitié avec DÉF▲, la protection absorbe).'},caps:['Les mineurs','Le contremaître'],
+  v:[[P,A,P],[P,CT,P]],conseil:'Quand le contremaître frappe la paroi, protège ton équipe (DÉF▲, protection) et garde tes soins pour après la chute.'},
+ {id:'roi',t:'Le trône de Mâchefer',txt:'Au fond de la mine, sur un trône de ferraille, le roi des gobelins lève son marteau de forge.',boss:1,
+  regle:{n:'Le roi Mâchefer',d:`Armure de fonte tant que ses 2 souffleurs vivent (−${PA()} % de dégâts, et elle renvoie les coups). Marteau annoncé ${REG.boss.charge} tours avant : brise sa garde (${Math.round(REG.boss.rupture*100)} % de ses PV) ou provoque-le. Renforts sous ${Math.round(REG.boss.p2*100)} %, fureur sous ${Math.round(REG.boss.p3*100)} %, et la mine s’effondre si le combat traîne.`},
+  v:[[SF,ROI,SF]],conseil:''}
+];
+const CHAPITRES=[{n:1,t:'La Caverne des gobelins',renc:RENC},{n:2,t:'La Côte',bientot:1,txt:'Au-delà des dunes, des voiles noires approchent. La suite de l’aventure arrive bientôt.'}];
+
+/* ====================== progression, niveaux ====================== */
+const prog=()=>{const SV=J('SV');if(!SV.cav||typeof SV.cav!=='object')SV.cav={n:0,v:0,d:0,fin:0};return SV.cav};
+const lire=()=>{const SV=J('SV'),c=(SV&&SV.cav)||{};return{n:Math.max(0,Math.min(NR,c.n|0)),fin:c.fin|0}};
+const ouvert=()=>(J('SV').stage|0)>=REG.ouvre;
+function nivBase(){const SV=J('SV'),l=Object.keys(SV.owned).map(id=>SV.owned[id].l|0).sort((a,b)=>b-a).slice(0,5);return l.length?Math.round(l.reduce((a,b)=>a+b,0)/l.length):1}
+const niv=i=>Math.max(REG.nivMin,Math.min(REG.nivMax,nivBase()+REG.dec[i]));
+function xdef(i){
+ const e=RENC[i],L=niv(i);let k=0;
+ const mk=s=>{const x={id:s.id,l:L,k:++k,hx:REG.pv*(REG.hx[s.id]||1),ax:REG.atq*(REG.ax[s.id]||1)};if(s.r==='mn')x.mn=1;if(s.r==='ch')x.ch=1;if(s.r==='boss'){x.boss=true;x.eh=s.id==='cv_roi'?REG.boss.eh:s.id==='cv_contre'?REG.contre.eh:s.eh}return x};
+ return{i,id:e.id,t:e.t,txt:e.txt,regle:e.regle,L,waves:e.v.map(w=>w.map(mk)),caps:e.caps||e.v.map(()=>e.t),amb:!!e.amb,quote:'',boss:!!e.boss};
+}
+const equipe=()=>{const SV=J('SV');return SV.team.filter(id=>SV.owned[id]).slice(0,5)};
+/* lancer un combat de l'aventure (comme startDj) */
+function combat(i){
+ const SV=J('SV'),c=lire();if(!ouvert()||!(i>=0&&i<NR)||i>c.n)return;
+ const team=equipe().map(id=>({id,l:SV.owned[id].l,s:SV.owned[id].s,g:F('gearB')(id)}));if(!team.length)return;
+ const d=xdef(i);E.pend=null;
+ F('beginBattle')('solo',[team,d.waves[0]],'caverne',['Toi','Les gobelins'],{kind:'cav',cavI:i,waves:d.waves,wave:0,stage:0,xd:d,envv:0});
+ const G=J('G');if(d.amb)G.units.forEach(u=>{if(u.team)u.tm=60});
+ G.log=[`<b>${d.t}</b> — <b>${d.regle.n}</b> : ${d.regle.d}`];
+ if(J('V')){const g=G;setTimeout(()=>{if(J('G')===g)F('banner')(d.t,1,'Caverne · rencontre '+(i+1)+' / '+NR)},500);setTimeout(()=>{if(J('G')===g&&!g.over)F('banner')(d.regle.n,1,'Règle de la salle')},2600)}
+ F('render')();
+}
+/* juste avant la construction 3D d'un combat : état de la rencontre, tailles */
+function depart(G){
+ if(!G||G.kind!=='cav')return;const d=G.xd;
+ G.cav={i:G.cavI,r:d.id,L:d.L,armure:d.id==='roi',ph:1,nk:0,fuis:0,coups:0,brises:0,rage:0,vq:0};
+ G.units.forEach(u=>{if(u.tpl.id==='cv_roi')u.sc=1.45});
+}
+/* ====================== mécaniques ====================== */
+const roi=()=>{const G=J('G');return G&&G.units.find(x=>x.team===1&&!x.dead&&x.tpl.id==='cv_roi')};
+function leve(u){u.cvB=1;sansMarque(u,['defDown']);addEff(u,'taunt',1);addEff(u,'defUp',1);pop(u,'BOUCLIER LEVÉ','buff');allies(u).forEach(x=>{if(x!==u)shield(x,REG.bouclierAllies)})}
+function baisse(u){if(u.dead)return;u.cvB=0;sansMarque(u,['taunt','defUp']);addEff(u,'defDown',1);pop(u,'BOUCLIER BAISSÉ','debuff')}
+function battement(u){
+ u.cvBt=(u.cvBt||0)+1;F('sfx')('buff');
+ allies(u).forEach(x=>{if(x.tpl.id==='cv_gobelot'){tmv(x,25,true);addEff(x,'offUp',1)}});
+ log(`${Nn(u)} bat le tambour (${Math.min(u.cvBt,REG.battements)}/${REG.battements}).`);
+ if(u.cvBt===REG.battements){allies(u).forEach(x=>{if(x.tpl.id==='cv_gobelot'&&!x.cvFr){x.cvFr=1;x.atk*=REG.frenesie;pop(x,'FRÉNÉSIE','debuff')}});
+  log('<b>Frénésie !</b> Les petits gobelins frappent 30 % plus fort.');if(J('V'))F('banner')('Frénésie',1,'Les petits gobelins s’enragent')}
+}
+function candidatReleve(u){const G=J('G');return G.units.find(x=>x.team===1&&x.dead&&!x.fled&&!x.cvRel&&x!==u&&!x.boss&&x.tpl.id!=='cv_chaman')}
+function releve(u){
+ const x=u.cvCible&&u.cvCible.dead?u.cvCible:candidatReleve(u);u.cvCible=null;
+ if(!x){const w=F('weakest')(allies(u));if(w)heal(w,.18);return}
+ x.dead=false;x.hp=Math.max(1,Math.round(x.max*REG.relevePV));x.eff=[];x.sh=0;x.en=0;x.tm=20;x.fell=0;x.cvRel=1;
+ if(J('V')&&x.m){F('rm')(x.m.outer);x.m=F('buildChar')(x);deco(x.m,x.tpl.look);F('waveIntro')([x])}
+ pop(x,'RELEVÉ','buff');log(`${Nn(u)} relève ${Nn(x)} !`);
+}
+function eboulement(u){
+ u.cvE=0;if(J('V')){F('shake')(700);F('flash')('#8a7a5a55')}
+ foes(u).forEach(x=>dmg(x,Math.max(1,Math.round(x.max*REG.contre.chute*(has(x,'defUp')?.5:1))),false,'éboulement'));
+ allies(u).forEach(x=>{if(x!==u)dmg(x,Math.max(1,Math.round(x.max*REG.contre.chuteGob)),false,'éboulement')});
+ log('<b>Éboulement !</b> La roche tombe sur tout le monde.');
+}
+function marteau(u){
+ const G=J('G'),pv=foes(u).find(x=>has(x,'taunt'));u.cvC=0;G.cav.coups++;
+ if(pv){log(`${Nn(pv)} encaisse seul le Marteau de la Montagne !`);hit(u,pv,REG.boss.coupProv)}
+ else{log('Le Marteau de la Montagne s’abat sur toute ton équipe !');foes(u).forEach(x=>hit(u,x,REG.boss.coupTous))}
+ if(J('V')){F('shake')(800);F('flash')('#ff6a1a55')}
+}
+/* place libre pour un renfort (rangée arrière d'abord) ; un mort qui occupe la place est retiré */
+function placeLibre(){
+ const G=J('G'),occ=new Set(G.units.filter(x=>x.team===1&&!x.dead).map(x=>x.slot));
+ const s=[3,4,0,2,1].find(k=>!occ.has(k));if(s==null)return null;
+ G.units.filter(x=>x.team===1&&x.dead&&x.slot===s).forEach(x=>{if(x.m)F('rm')(x.m.outer);G.units.splice(G.units.indexOf(x),1)});
+ return s;
+}
+function renforts(ids){
+ const G=J('G');if(!G||G.over||!G.cav)return 0;let n=0;
+ for(const id of ids){
+  if(nbVivants(['cv_gobelot','cv_archer'])>=REG.boss.renfortMax)break;
+  const sl=placeLibre();if(sl==null)break;
+  const x={id,l:G.cav.L,k:900+(++G.cav.nk),hx:REG.pv,ax:REG.atq};if(id==='cv_gobelot')x.mn=1;
+  const u=F('mkUnit')(x,1,sl);u.tm=30;G.units.push(u);n++;
+  if(J('V')){u.m=F('buildChar')(u);deco(u.m,u.tpl.look);F('waveIntro')([u])}
+  pop(u,'RENFORT','info');
+ }
+ if(n)log(`<b>Renforts :</b> ${n} gobelin${n>1?'s':''} sort${n>1?'ent':''} des tunnels.`);
+ return n;
+}
+function fuir(u){
+ const G=J('G');u.fled=1;G.cav.fuis++;pop(u,'S’ENFUIT','debuff');log(`${Nn(u)} s’enfuit avec sa part du trésor !`);F('sfx')('swipe');
+ if(J('V')&&u.m){F('smoke')(F('wp')(u,.6),6,'#2a2622',1.6,.8);const m=u.m,o=m.outer.position.clone();F('tw')(700,p=>{m.outer.position.set(o.x+p*6,o.y,o.z-p*9)},F('lin'))}
+ u.hp=0;u.dead=true;u.eff=[];F('render')();
+ F('later')(()=>{const g=J('G');if(u.m)F('rm')(u.m.outer);const k=g.units.indexOf(u);if(k>=0)g.units.splice(k,1);F('endTurn')(u)},800);
+}
+/* un tour sans attaque (le roi charge, …) : annonce, lueur, puis fin du tour */
+function tourAnnonce(u,txt,ban,sub){
+ pop(u,txt,'debuff');if(J('V')){if(ban)F('banner')(ban,1,sub);if(u.m){F('ringFx')(F('upos')(u),'#ff8a2a',5,800);F('burstAt')(F('wp')(u,1.8),'#ffb347',16,1)}}
+ F('sfx')('buff');F('render')();F('later')(()=>F('endTurn')(u),1100);
+}
+/* surveille les mécaniques du roi (appelé après chaque affichage et au début de ses tours) */
+function veille(){
+ const G=J('G');if(!G||G.kind!=='cav'||G.over||!G.cav)return;const R=G.cav,u=roi(),Bb=REG.boss,V=J('V');if(!u)return;let ch=0;
+ if(R.armure&&!vivant('cv_soufflet')){R.armure=0;R.tArm=u.cvT|0;ch=1;addEff(u,'defDown',Bb.sonne);pop(u,'ARMURE BRISÉE','debuff');log(`<b>L’armure de ${Nn(u)} se fend !</b> Il est à découvert (DÉF▼).`);F('sfx')('crit');if(V){F('banner')('Armure brisée',0,'Mâchefer est à découvert');F('shake')(400)}}
+ if(u.cvC>0){const d=u.cvH0-(u.hp+u.sh);if(d>=u.max*Bb.rupture){u.cvC=0;u.en=0;R.brises++;ch=1;addEff(u,'defDown',Bb.sonne);tmv(u,-50,true);pop(u,'GARDE BRISÉE','debuff');log(`<b>Garde brisée !</b> Le marteau de ${Nn(u)} retombe à vide : il est sonné (DÉF▼, −50% de jauge).`);F('sfx')('crit');if(V){F('banner')('Garde brisée !',0,'Le marteau retombe à vide');F('flash')();F('shake')(500)}}}
+ if(R.ph===1&&u.hp<u.max*Bb.p2){R.ph=2;ch=1;log('<b>Phase 2</b> — Mâchefer souffle dans son cor : la meute arrive.');if(V)F('banner')('Le roi appelle la meute',1,'Phase 2');F('sfx')('debuff');renforts(['cv_gobelot','cv_gobelot','cv_archer']);u.cvRf=u.cvT|0}
+ if(R.ph===2&&u.hp<u.max*Bb.p3){R.ph=3;ch=1;u.atk*=Bb.fureur;pop(u,'FUREUR','debuff');log('<b>Phase 3</b> — Fureur du roi : il frappe plus fort et son marteau se lève plus vite.');if(V)F('banner')('Fureur du roi',1,'Phase 3');F('sfx')('debuff')}
+ if(ch)F('render')();
+}
+/* décision des adversaires de l'aventure (avant aiTurn) ; vrai = le tour est pris en charge */
+function ia(u){
+ const G=J('G');if(!G||G.kind!=='cav'||G.over||!G.cav)return false;
+ if(u.team===0)return E.iaJoueur?!!E.iaJoueur(u,{J,F,G}):false;
+ veille();if(u.dead)return false;
+ const id=u.tpl.id,R=G.cav,use=(k,t)=>{F('use')(k,t);return true},vs=F('targets')(u,'basic');
+ const faible=()=>vs.slice().sort((a,b)=>a.hp-b.hp)[0],ratio=()=>vs.slice().sort((a,b)=>a.hp/a.max-b.hp/b.max)[0];
+ if(!vs.length)return false;
+ if(R.r==='tresor'&&id==='gobelin'){u.cvF=(u.cvF||0)+1;if(u.cvF>=REG.fuite){fuir(u);return true}return false}
+ if(id==='cv_archer'){if(u.en>=100)return use('ult',faible());const mq=vs.find(x=>has(x,'defDown'));if(u.cd===0&&!mq)return use('special',faible());return use('basic',mq||faible())}
+ if(id==='cv_brute'){if(!u.cvB&&u.cd===0)return use('special',u);return use(u.en>=100?'ult':'basic',ratio())}
+ if(id==='cv_tambour'){if(u.en>=100&&(u.cvBt|0)>=REG.battements)return use('ult',u);return use('special',u)}
+ if(id==='cv_chaman'){const c=candidatReleve(u);if(c){u.cvCible=c;return use('special',u)}if(u.en>=100)return use('ult',u);return use('basic',ratio())}
+ if(id==='cv_soufflet'){if(roi()&&u.cd===0)return use('special',u);if(u.en>=100)return use('ult',ratio());return use('basic',ratio())}
+ if(id==='cv_contre'){u.cvT=(u.cvT|0)+1;
+  if(u.cvE){u.en=100;return use('ult',vs[0])}
+  if(u.cvT%REG.contre.cycle===2){use('special',u);if(J('V'))setTimeout(()=>F('banner')('La paroi craque',1,'Éboulement à son prochain tour'),300);log(`${Nn(u)} frappe la paroi : <b>éboulement à son prochain tour !</b>`);return true}
+  return use('basic',ratio())}
+ if(id==='cv_roi'){
+  u.cvT=(u.cvT|0)+1;const Bb=REG.boss;
+  if(u.cvT>=Bb.rage){const p=Bb.rageDeg+Bb.rageAjout*(u.cvT-Bb.rage);R.rage=1;log(`<b>La mine s’effondre !</b> Tes dragons perdent ${Math.round(p*100)} % de leurs PV max.`);if(J('V')){F('banner')('La mine s’effondre',1,'Le combat a trop duré');F('shake')(600)}foes(u).forEach(x=>dmg(x,Math.max(1,Math.round(x.max*p)),false,'effondrement'));if(!foes(u).length){F('render')();F('later')(()=>F('endTurn')(u),600);return true}}
+  if(u.cvC>0){u.cvC--;if(u.cvC===0){u.en=100;const pv=foes(u).find(x=>has(x,'taunt'));return use('ult',pv||faible())}
+   u.en=50;log(`${Nn(u)} lève toujours son marteau : <b>il frappe au prochain tour !</b>`);tourAnnonce(u,'MARTEAU : 1 TOUR','Le marteau va tomber','Au prochain tour · brise sa garde ou provoque-le');return true}
+  if(u.cvT>=Bb.tour1&&(u.cvT-Bb.tour1)%Bb.cycle===0){u.cvC=R.ph>=3?1:Bb.charge;u.cvH0=u.hp+u.sh;u.en=R.ph>=3?50:0;
+   log(`${Nn(u)} lève le <b>Marteau de la Montagne</b> : il frappe dans ${u.cvC} tour${u.cvC>1?'s':''}. Inflige-lui ${Math.round(Bb.rupture*100)} % de ses PV pour briser sa garde, ou mets un dragon qui PROVOQUE.`);
+   tourAnnonce(u,'MARTEAU LEVÉ','Marteau de la Montagne',`Frappe dans ${u.cvC} tour${u.cvC>1?'s':''} · inflige-lui ${Math.round(Bb.rupture*100)} % de ses PV ou provoque-le`);return true}
+  if(R.ph>=2&&u.cvT-(u.cvRf|0)>=Bb.renfortTous&&nbVivants(['cv_gobelot','cv_archer'])<Bb.renfortMax){u.cvRf=u.cvT;return use('special',u)}
+  return use('basic',ratio())}
+ return false;
+}
+/* repères sur la fiche de vie (chips à côté des effets) */
+function marques(u){
+ const G=J('G');if(!G||G.kind!=='cav'||!G.cav||u.dead)return'';
+ if(J('V')&&u.m&&!u.m.cvDeco)deco(u.m,u.tpl.look);
+ if(!G.cav.vq&&!G.over){G.cav.vq=1;setTimeout(()=>{const g=J('G');if(g&&g.cav){g.cav.vq=0;veille()}},0)}
+ const id=u.tpl.id,R=G.cav,sh=F('SHORT')(),ch=(t,c,ti)=>`<span class="ef ${c} cv-m" title="${ti||''}">${t}</span>`;
+ if(id==='cv_archer')return couvert()?ch(sh?'COUVERT':'À COUVERT −60%','buff','Tant qu’un petit gobelin ou une brute est debout'):ch(sh?'DÉCOUVERT':'À DÉCOUVERT','debuff');
+ if(id==='cv_brute')return u.cvB?ch(sh?'BOUCLIER ▲':'BOUCLIER LEVÉ','buff','Frappe-la au tour suivant : elle se découvre'):ch(sh?'BOUCLIER ▼':'BOUCLIER BAISSÉ','debuff cv-ok');
+ if(id==='cv_tambour')return ch(`BATTEMENT ${Math.min(u.cvBt|0,REG.battements)}/${REG.battements}`,(u.cvBt|0)>=REG.battements-1?'debuff cv-urg':'debuff');
+ if(id==='cv_gobelot')return u.cvFr?ch('FRÉNÉSIE','debuff'):'';
+ if(id==='cv_chaman')return candidatReleve(u)?ch(sh?'RELÈVE':'RELÈVE AU PROCHAIN TOUR','debuff cv-urg'):'';
+ if(id==='cv_soufflet')return ch(sh?'FORGE':'NOURRIT L’ARMURE','debuff',`Tant qu’il vit, le Roi prend ${PA()} % de dégâts en moins`);
+ if(id==='gobelin'&&R.r==='tresor')return ch(`FUITE ${u.cvF|0}/${REG.fuite}`,(u.cvF|0)>=REG.fuite-1?'debuff cv-urg':'debuff');
+ if(id==='cv_contre'){if(u.cvE)return ch(sh?'ÉBOULEMENT !':'ÉBOULEMENT AU PROCHAIN TOUR','debuff cv-urg');const n=u.cvT|0,c=REG.contre.cycle,k=(((2-n)%c)+c)%c||c;return ch(sh?`PAROI ${k}`:k===1?'FRAPPE LA PAROI AU PROCHAIN TOUR':`FRAPPE LA PAROI DANS ${k} TOURS`,k===1?'debuff cv-urg':'debuff')}
+ if(id==='cv_roi'){const Bb=REG.boss,r=Bb.rage-(u.cvT|0),ns=nbVivants(['cv_soufflet']);let h='';
+  if(u.cvC>0){const d=Math.max(0,u.cvH0-(u.hp+u.sh)),p=Math.min(100,Math.round(d/u.max*100));h+=ch(sh?`MARTEAU ${u.cvC} · ${p}/${Math.round(Bb.rupture*100)}%`:`MARTEAU DANS ${u.cvC} · GARDE ${p}/${Math.round(Bb.rupture*100)}%`,'debuff cv-urg','Inflige-lui assez de dégâts avant qu’il frappe, ou provoque-le')}
+  else if(R.armure)h+=ch(sh?`ARMURE −${PA()}%`:`ARMURE −${PA()}% · ${ns} SOUFFLEUR${ns>1?'S':''}`,'buff','Elle renvoie aussi les coups. Abats les souffleurs de forge pour la briser');
+  else if(!sh||R.ph===3)h+=ch(sh?'FUREUR':'PHASE '+R.ph+(R.ph===3?' · FUREUR':''),'debuff');
+  if(R.rage)h+=ch(sh?'EFFONDREMENT':'LA MINE S’EFFONDRE','debuff cv-urg');else if(r<=4)h+=ch(sh?`EFFONDR. ${r}`:`EFFONDREMENT DANS ${r}`,r<=2?'debuff cv-urg':'debuff');
+  return h}
+ return'';
+}
+/* conseil après une défaite */
+function conseil(G){
+ const R=G.cav||{},e=RENC[R.i]||RENC[0];if(e.id!=='roi')return e.conseil;
+ if(R.armure)return`Abats les deux souffleurs de forge d’abord, un par un : tant qu’ils vivent, l’armure du Roi absorbe ${PA()} % des coups et te renvoie les dégâts.`;
+ if(R.coups>0)return`Quand le Roi lève son marteau, frappe-le fort pendant qu’il charge (${Math.round(REG.boss.rupture*100)} % de ses PV brisent sa garde) ou mets devant un dragon qui PROVOQUE.`;
+ if(R.rage)return'Le combat a trop duré et la mine s’est effondrée : garde tes ultimes pour quand sa garde est brisée (DÉF▼).';
+ return'Garde tes ultimes pour quand sa garde est brisée (DÉF▼), et abats les renforts qui l’assistent.';
+}
+/* fin d'un combat de l'aventure (appelé par finish2 ; le gain est ajouté ici, une seule fois) */
+function fin(win){
+ const G=J('G'),SV=J('SV'),c=prog(),R=G.cav||{i:G.cavI},i=R.i;
+ if(!win){c.d=(c.d|0)+1;G.rew={lost:true};E.pend={win:false,i,conseil:conseil(G)};F('save')();return}
+ const first=i>=(c.n|0),L=R.L||niv(i),r=REG.rec(i,L,first),rw={cav:1,i,first,gold:r.gold,gems:r.gems,steel:r.steel,gear:F('rollGear')(r.tier),chest:r.chest&&J('CH')[r.chest]?r.chest:r.chest?'or':null};
+ if(R.r==='tresor'){const pris=G.units.filter(x=>x.team===1&&x.tpl.id==='gobelin'&&x.dead&&!x.fled).length,b=pris*REG.voleurOr[first?0:1];rw.gold+=b;rw.vol={pris,fuis:R.fuis|0,b}}
+ SV.gold+=rw.gold;SV.gems+=rw.gems;SV.steel+=rw.steel;if(rw.chest)SV.chests[rw.chest]=(SV.chests[rw.chest]|0)+1;
+ c.v=(c.v|0)+1;if(first)c.n=i+1;if(i===NR-1)F('qct')('boss');
+ G.rew=rw;F('save')();E.pend={win:true,i,first,rew:rw};
+}
+const lootTxt=r=>r?`+${r.gold} or · +${r.gems} gemme${r.gems>1?'s':''} · +${r.steel} acier${r.chest?' · '+J('CH')[r.chest].n.toLowerCase():''} · 1 pièce d’équipement`:'';
+/* boîte de fin (reprise ensuite par l'écran de gains animé) */
+function finBox(){
+ const G=J('G'),r=G.rew||{},i=G.cav?G.cav.i:G.cavI,e=RENC[i],curLt=F('curLt'),V=J('V');
+ if(r.lost)return`<div class="endbox t1"><h2>Défaite</h2><p><b>Conseil :</b> ${E.pend&&E.pend.conseil||conseil(G)}</p><div class="rowb"><button class="btn big" data-x="cav:f:${i}">Réessayer</button><button class="btn ghost" data-go="cav">Caverne</button><button class="btn ghost" data-go="dragons">Mes dragons</button></div></div>`;
+ const CH=J('CH'),st=[];
+ if(r.vol)st.push(`<p class="story">${r.vol.pris} voleur${r.vol.pris>1?'s':''} abattu${r.vol.pris>1?'s':''}${r.vol.fuis?`, ${r.vol.fuis} enfui${r.vol.fuis>1?'s':''}`:''} : +${r.vol.b} or de trésor.</p>`);
+ if(i===NR-1&&r.first)st.push('<p class="story">Mâchefer s’effondre sur son trône de ferraille. Derrière lui, un courant d’air frais : la sortie de la grotte.</p>');
+ const nx=i<NR-1?`<button class="btn big" data-go="cav">${r.first?'Continuer l’aventure':'Retour à la caverne'}</button>${i+1<=lire().n?`<button class="btn ghost" data-x="cav:f:${i+1}">Rencontre ${i+2} tout de suite</button>`:''}`:`<button class="btn big" data-go="cav">${r.first?'Sortir de la grotte':'Retour à la caverne'}</button>`;
+ return`<div class="endbox t0"><h2>${e.t}</h2>${st.join('')}<div class="loot">${curLt(r.gold,'','or')}${curLt(r.gems,'','gemmes',.12)}${r.chest?`<div class="lt new" style="animation-delay:.2s"><span class="chest sm" style="--c:${CH[r.chest].c}"><i></i></span><span><b>${CH[r.chest].n}</b></span></div>`:''}${curLt(r.steel,'st','acier',.25)}${F('gearLt')(r.gear,.3)}</div><div class="rowb">${nx}</div></div>`;
+}
+/* l'écran de gains écrit « Épreuve · mission 1 » pour les sortes qu'il ne connaît pas : on corrige le sous-titre */
+function butin(h,G){
+ if(!G||G.kind!=='cav'||typeof h!=='string')return h;const i=G.cav?G.cav.i:G.cavI,r=G.rew||{};
+ return h.replace(/Épreuve · mission \d+/,`La Caverne des gobelins · rencontre ${i+1} / ${NR}`).replace('<span class="bt-badge">Première réussite</span>',r.first?'<span class="bt-badge">Première victoire</span>':'');
+}
+
+/* ====================== habillage des modèles : oreilles, arc, tambour, couronne, marteau, pioche ====================== */
+function deco(m,L){
+ if(!m||m.cvDeco||!L||!window.THREE)return;m.cvDeco=1;const T=THREE;
+ const mat=(c,o)=>{const x=new T.MeshStandardMaterial(Object.assign({color:c,roughness:.75},o||{}));x.userData.e=x.emissive.clone();m.mats.push(x);return x};
+ const add=(par,g,mt,x,y,z,rx=0,ry=0,rz=0)=>{const o=new T.Mesh(g,mt);o.position.set(x,y,z);o.rotation.set(rx,ry,rz);o.castShadow=true;par.add(o);return o};
+ try{
+  if(L.cvEar&&m.head){const sk=mat(L.skin||'#7a9a3a');[-1,1].forEach(s=>add(m.head,new T.ConeGeometry(.07,.36,5),sk,s*.21,.05,-.02,-.25,0,-s*1.3))}
+  const bi=m.body&&m.body.children[0];
+  if(L.cvArc&&m.armL){const w=mat('#6a4a2a'),g=new T.TorusGeometry(.55,.03,5,18,Math.PI);add(m.armL.k,g,w,0,-.45,.12,0,Math.PI/2,Math.PI/2);add(m.armL.k,new T.CylinderGeometry(.008,.008,1.1,4),mat('#e8e0c8'),0,-.45,.12);
+   if(bi){add(bi,new T.CylinderGeometry(.12,.1,.6,8),mat('#5a3a22'),.12,1.75,-.28,.3,0,-.3)}}
+  if(L.cvDrum&&bi){add(bi,new T.CylinderGeometry(.34,.34,.34,14),mat('#9a2a1a'),0,1.28,.38,Math.PI/2);add(bi,new T.CylinderGeometry(.35,.35,.04,14),mat('#e8d8b0'),0,1.28,.56,Math.PI/2)}
+  if(L.cvCouronne&&m.head){const g=mat('#e0b040',{metalness:.8,roughness:.3,emissive:'#3a2a04'});add(m.head,new T.CylinderGeometry(.21,.23,.1,10),g,0,.27,0);for(let k=0;k<5;k++){const a=k/5*Math.PI*2;add(m.head,new T.ConeGeometry(.045,.16,4),g,Math.sin(a)*.2,.38,Math.cos(a)*.2)}}
+  if(L.cvMarteau&&m.armR){const fe=mat('#2a2628',{metalness:.7,roughness:.4}),fo=mat('#ff6a1a',{emissive:'#ff5a10',emissiveIntensity:1.4});add(m.armR.k,new T.CylinderGeometry(.035,.04,1.2,6),mat('#4a3020'),0,-.5,.42,Math.PI/2);add(m.armR.k,new T.BoxGeometry(.42,.3,.3),fe,0,-.5,1.0);add(m.armR.k,new T.BoxGeometry(.44,.06,.32),fo,0,-.5,1.0)}
+  if(L.cvPioche&&m.armR){add(m.armR.k,new T.CylinderGeometry(.035,.04,1.3,6),mat('#5a3a22'),0,-.45,.45,Math.PI/2);const fe=mat('#8a8a90',{metalness:.7,roughness:.35});[-1,1].forEach(s=>add(m.armR.k,new T.ConeGeometry(.06,.55,5),fe,s*.25,-.45,1.08,0,0,-s*1.35))}
+  if(L.cvSouf&&bi){add(bi,new T.BoxGeometry(.5,.55,.22),mat('#6a4428'),0,1.55,-.36);add(bi,new T.SphereGeometry(.1,8,6),mat('#ff7a1a',{emissive:'#ff5a10',emissiveIntensity:1.2}),0,1.15,.33)}
+  if(L.cvOs&&bi){const os=mat('#e8e0c8');[-.12,0,.12].forEach((x,k)=>add(bi,new T.SphereGeometry(.07,7,5),os,x,1.72-Math.abs(x)*.6,.3))}
+ }catch(e){console.warn('Caverne (habillage) :',e)}
+}
+
+/* ====================== 3D : petites aides ====================== */
+const PI2=Math.PI*2,clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,k)=>a+(b-a)*k,sm=e=>e*e*(3-2*e),rd=(a,b)=>a+Math.random()*(b-a);
+const hh=(a,b)=>{let h=(Math.imul(a,374761393)+Math.imul(b,668265263))|0;h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296};
+const TX={};
+function textures(){
+ if(TX.ok)return;const tn=F('tn');
+ TX.sol=F('heightMaps')(512,(u,v)=>clamp(tn(u*2,v*2)*.65+tn(u*6,v*6)*.35,0,1),'#241a12','#8a7050');
+ TX.roc=F('heightMaps')(512,(u,v)=>Math.pow(1-Math.abs(tn(u*1.5,v*3)-.5)*2,1.6)*.7+tn(u*5,v*5)*.3,'#1c1816','#8a8078');
+ [TX.sol,TX.roc].forEach(m=>[m.col,m.nrm].forEach(t=>{t.wrapS=t.wrapT=THREE.RepeatWrapping}));
+ TX.flame=F('tex')((x,s)=>{const g=x.createRadialGradient(s/2,s*.64,0,s/2,s*.64,s*.44);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.4,'rgba(255,255,255,.7)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.beginPath();x.moveTo(s/2,s*.03);x.bezierCurveTo(s*.64,s*.34,s*.92,s*.62,s/2,s*.98);x.bezierCurveTo(s*.08,s*.62,s*.36,s*.34,s/2,s*.03);x.fill()},128);
+ TX.ok=1;
+}
+const uvs=(g,su,sv)=>{const u=g.attributes.uv;if(u)for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)*su,u.getY(i)*(sv==null?su:sv));return g};
+const TG=(g,...a)=>F('TG')(g,...a);
+const fusion=l=>{l=l.filter(Boolean);if(!l.length)return null;const g=F('mergeGeo')(l);l.forEach(x=>x.dispose());g.computeBoundingSphere();return g};
+const bosse=(g,amp,f,seed)=>{const p=g.attributes.position,NZ=F('NZ');for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),d=1+(NZ(x*f+seed*7.3+y*f*.7,z*f+seed*3.1-y*f*.6,3)-.5)*2*amp;p.setXYZ(i,x*d,y*d,z*d)}g.computeVertexNormals();return g};
+function matieres(list){
+ const rk=F('rockMaps')(),S=o=>{const m=new THREE.MeshStandardMaterial(Object.assign({roughness:.9,metalness:0,envMapIntensity:.3},o));list.push(m);return m};
+ return{roc:S({map:TX.roc.col,normalMap:TX.roc.nrm,color:'#8a8078'}),paroi:S({map:TX.roc.col,normalMap:TX.roc.nrm,color:'#5c544e',side:THREE.BackSide}),
+  sol:S({map:TX.sol.col,normalMap:TX.sol.nrm,color:'#a8927a',roughness:.95}),bois:S({color:'#6a4a30',map:rk.col,roughness:.9}),toile:S({color:'#7a5a3a',roughness:.95,side:THREE.DoubleSide}),
+  toile2:S({color:'#8a2a22',roughness:.95,side:THREE.DoubleSide}),fer:S({color:'#4a4650',metalness:.6,roughness:.45}),or:S({color:'#f0c050',metalness:.7,roughness:.3,emissive:'#5a3a08'}),
+  os:S({color:'#dcd3bc',roughness:.8}),cri:[S({color:'#7ae0ff',emissive:'#1a8ac8',emissiveIntensity:1.3,roughness:.12,metalness:.1,flatShading:true}),S({color:'#c890ff',emissive:'#7a3ad0',emissiveIntensity:1.3,roughness:.12,flatShading:true}),S({color:'#a0ff9a',emissive:'#2aa84a',emissiveIntensity:1.2,roughness:.12,flatShading:true})],
+  champ:S({color:'#9affe0',emissive:'#2ad0a0',emissiveIntensity:1.1,roughness:.5}),pied:S({color:'#d8d0c0',roughness:.8}),braise:new THREE.MeshBasicMaterial({color:'#ff6a1e',toneMapped:false})};
+}
+const CRIC=['#7ae0ff','#c890ff','#a0ff9a'];
+function feu(par,x,y,z,s,col,list){
+ const mk=(map,c,o)=>{const m=new THREE.SpriteMaterial({map,color:c,transparent:true,opacity:o,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false});if(list)list.push(m);const sp=new THREE.Sprite(m);sp.position.set(x,y,z);par.add(sp);return sp};
+ return{g:mk(F('glowT')(),col,.4),f:mk(TX.flame,col,.9),c:mk(TX.flame,'#fff1c8',.85),s,y,ph:Math.random()*20,k:1};
+}
+function attise(F_,t){const n=Math.sin(t*17+F_.ph)*.5+Math.sin(t*29+F_.ph*2)*.3+Math.sin(t*7.3+F_.ph)*.2,s=F_.s,k=F_.k,h=.25+.75*k;
+ F_.f.scale.set(.5*s*(1+n*.08),1.05*s*(.88+n*.14)*h,1);F_.f.position.y=F_.y+.4*s*h;F_.f.material.opacity=.9*Math.min(1,k*1.5);
+ F_.c.scale.set(.25*s,.5*s*(.9+n*.12)*h,1);F_.c.position.y=F_.y+.2*s*h;F_.c.material.opacity=.85*k;F_.g.scale.setScalar(2.6*s*(.92+n*.08)*(.35+.65*k));F_.g.material.opacity=.06+.34*k}
+const glo=(par,c,s,x,y,z,o,list)=>{const m=new THREE.SpriteMaterial({map:F('glowT')(),color:c,transparent:true,opacity:o,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false});if(list)list.push(m);const g=new THREE.Sprite(m);g.position.set(x,y,z);g.scale.setScalar(s);par.add(g);return g};
+/* pièces de décor (géométries, à fusionner par matière) */
+const P_={
+ stalactite:(x,y,z,l,r)=>TG(bosse(new THREE.ConeGeometry(r,l,7,3),.12,2,x+z),x,y-l/2,z,1,1,1,Math.PI,0,0),
+ stalagmite:(x,z,l,r)=>TG(bosse(new THREE.ConeGeometry(r,l,7,3),.12,2,x*3+z),x,l/2-.05,z),
+ roche:(x,z,s,seed)=>TG(bosse(new THREE.DodecahedronGeometry(1,1),.22,1.4,seed),x,s*.35,z,s*1.2,s*.75,s,0,seed,0),
+ cristaux:(out,x,y,z,s,seed)=>{for(let k=0;k<4;k++){const a=hh(k,seed)*PI2,l=s*(.8+hh(seed,k)*1.3);out.push(TG(new THREE.OctahedronGeometry(.28*s,0),x+Math.sin(a)*.35*s,y+l*.35,z+Math.cos(a)*.35*s,.55,l*1.8,.55,Math.cos(a)*.45,a,Math.sin(a)*.45))}},
+ champignons:(caps,pieds,x,z,seed)=>{for(let k=0;k<5;k++){const a=hh(k,seed+3)*PI2,r=hh(seed,k+2)*.9,h=.25+hh(k,seed)*.5,s=.18+hh(seed+1,k)*.25,px=x+Math.sin(a)*r,pz=z+Math.cos(a)*r;
+  pieds.push(TG(new THREE.CylinderGeometry(.04,.06,h,5),px,h/2,pz));caps.push(TG(new THREE.SphereGeometry(s,8,5,0,PI2,0,Math.PI/2),px,h,pz,1,.6,1))}},
+ tente:(x,z,ry,s)=>TG(new THREE.ConeGeometry(1.5*s,2.4*s,4,1,true),x,1.2*s,z,1,1,1,0,ry+Math.PI/4,0),
+ caisse:(x,z,s,ry)=>TG(new THREE.BoxGeometry(s,s,s),x,s/2,z,1,1,1,0,ry,0),
+ tonneau:(x,z,s)=>TG(new THREE.CylinderGeometry(.42*s,.42*s,1*s,10),x,.5*s,z),
+ poteau:(x,z,h)=>TG(new THREE.CylinderGeometry(.07,.09,h,6),x,h/2,z)
+};
+
+/* ====================== la salle de combat (décor 'caverne' de buildEnv) ====================== */
+function salle(){
+ if(!B||!J('V'))return false;
+ try{
+  textures();const T3=J('T3'),Ev=T3.env,sc=T3.scene,G=J('G'),i=G&&G.cavI!=null?G.cavI:0,ID=RENC[i]?RENC[i].id:'entree',q=J('QL'),boss=ID==='roi';
+  F('clr')(Ev);Ev.rotation.y=0;T3.envAnim=[];T3.envName='caverne#'+ID;
+  const cc=boss?'#ff7a2a':CRIC[i%3];
+  T3.theme={sky:['#03030a','#14101c','#08060c'],sun:[.4,.4,-1],sunC:'#ffd8b0',cloud:'#2a2430',fog:'#0c0a10',fd:.02,hemi:['#a8a0c8','#24180f',1.5],dl:['#ffcf9a',1.1],rim:cc,g:{g:['#6a5a48','#4a3e30','#2a2018'],ring:cc},amb:['#e8c9a0',.2,.25],liq:{a:'#0a0a10',b:'#2a2a3a',glow:.3,lvl:-.9,sc:.17,spec:.5},tc:['#2c2620','#363026','#221c16','#4c4236','#30282a'],pk:[10,22],hill:0,mtn:0,rock:'#3c3630'};
+  sc.fog=new THREE.FogExp2('#000000',boss?.017:.02);sc.fog.color.set(boss?'#1a0c08':'#0c0a12').convertLinearToSRGB();sc.background=sc.fog.color.clone();sc.environment=null;
+  T3.hemi.color.set('#a8a2c8');T3.hemi.groundColor.set('#2a1c12');T3.hemi.intensity=.8;T3.dl.color.set('#ffd2a6');T3.dl.intensity=1.15;T3.dl.position.set(7,26,15);T3.lb={h:.8,d:1.15};T3.rim.color.set(cc);
+  const FX=J('FX');if(FX.comp)FX.comp.uniforms.uG.value.set(1.03,.98,1.0);
+  const WIND=J('WIND');T3.envAnim.push((t,dt)=>{WIND.value=t;if(T3.fl)T3.fl.intensity*=Math.exp(-dt*.007);F('ptUpload')(dt)});
+  const L=[],M=matieres(L),an=fn=>T3.envAnim.push(fn),mesh=(g,m,o)=>{if(!g)return null;const x=new THREE.Mesh(g,m);x.receiveShadow=true;x.castShadow=!!o;Ev.add(x);return x};
+  const RO=[],ST=[],WO=[],TO=[],T2=[],FE=[],OS=[],OR=[],CR=[[],[],[]],CA=[],PD=[];
+  /* sol, parois, voûte */
+  const fl=new THREE.Mesh(uvs(new THREE.CircleGeometry(30,64),5),M.sol);fl.rotation.x=-Math.PI/2;fl.position.y=.02;fl.receiveShadow=true;Ev.add(fl);
+  const pr=new THREE.CylinderGeometry(25,29,24,48,8,true);bosse(pr,.08,.09,3);mesh(uvs(pr,8,3),M.paroi).position.y=10;
+  const vo=new THREE.SphereGeometry(27,36,10,0,PI2,0,Math.PI/2);bosse(vo,.06,.1,7);mesh(uvs(vo,6,2),M.paroi).position.y=19;
+  /* stalactites, stalagmites, rochers, cristaux, champignons */
+  for(let k=0;k<(q?46:22);k++){const a=hh(k,11)*PI2,r=6+hh(11,k)*19;ST.push(P_.stalactite(Math.sin(a)*r,24-r*.15+hh(k,5)*2,Math.cos(a)*r,1.5+hh(5,k)*4.5,.3+hh(k,6)*.6))}
+  for(let k=0;k<(q?30:14);k++){const a=hh(k,21)*PI2,r=15+hh(21,k)*9;if(Math.cos(a)>.75&&r<20)continue;ST.push(P_.stalagmite(Math.sin(a)*r,Math.cos(a)*r,1.2+hh(k,8)*3.5,.4+hh(8,k)*.7))}
+  for(let k=0;k<(q?22:10);k++){const a=hh(k,31)*PI2,r=14.5+hh(31,k)*8;if(Math.cos(a)>.8)continue;RO.push(P_.roche(Math.sin(a)*r,Math.cos(a)*r,.6+hh(k,9)*1.4,k))}
+  const crs=[];for(let k=0;k<(q?11:6);k++){const a=(k/(q?11:6))*PI2+.3,r=18+hh(k,41)*4,x=Math.sin(a)*r,z=Math.cos(a)*r;if(Math.cos(a)>.75)continue;const c=boss?0:(k+i)%3;P_.cristaux(CR[c],x,0,z,1+hh(41,k)*1.3,k);crs.push([x,z,c])}
+  for(let k=0;k<(q?9:4);k++){const a=hh(k,51)*PI2,r=13.5+hh(51,k)*4;if(Math.cos(a)>.7)continue;P_.champignons(CA,PD,Math.sin(a)*r,Math.cos(a)*r,k)}
+  /* campement : tentes, caisses, tonneaux, torches, os */
+  [[-12,-14,.4,1.2],[13,-13,-.5,1],[-17,-6,1.1,.9]].forEach(([x,z,r,s],k)=>{(k%2?T2:TO).push(P_.tente(x,z,r,s));WO.push(P_.poteau(x,z,2.9*s))});
+  [[-9,-15,1,.3],[-8,-15.6,.7,1],[10,-15,.9,.6],[16,-8,.8,.2],[-15,2,.9,1.2]].forEach(([x,z,s,r])=>WO.push(P_.caisse(x,z,s,r)));
+  [[9,-16.5],[11,-17],[-16,-9]].forEach(([x,z])=>WO.push(P_.tonneau(x,z,1)));
+  const fires=[],tor=[[-14,-8],[14,-8],[-7,-17],[7,-17],[-19,0],[19,0]];
+  tor.forEach(([x,z],k)=>{if(!q&&k>3)return;WO.push(P_.poteau(x,z,3.2));FE.push(TG(new THREE.CylinderGeometry(.22,.12,.3,8),x,3.3,z));fires.push(feu(Ev,x,3.6,z,1.1,'#ff9a3c',L))});
+  for(let k=0;k<(q?16:6);k++){const a=hh(k,61)*PI2,r=14+hh(61,k)*6,x=Math.sin(a)*r,z=Math.cos(a)*r;if(Math.cos(a)>.7)continue;OS.push(k%3?TG(new THREE.CylinderGeometry(.05,.05,.6,5),x,.06,z,1,1,1,Math.PI/2,a*3,0):TG(new THREE.SphereGeometry(.17,8,6),x,.14,z,1,.9,1.15))}
+  /* feu de camp au fond */
+  {const x=0,z=-18;for(let k=0;k<5;k++)WO.push(TG(new THREE.CylinderGeometry(.12,.14,1.6,6),x+Math.sin(k*1.26)*.4,.25,z+Math.cos(k*1.26)*.4,1,1,1,Math.PI/2.4,k*1.26,0));fires.push(feu(Ev,x,.6,z,2.2,'#ff8a2a',L))}
+  /* salles particulières */
+  if(boss){const z=-21;RO.push(TG(new THREE.BoxGeometry(5,1,3),0,.5,z),TG(new THREE.BoxGeometry(3.4,5,.8),0,3,z-1.2));for(let k=0;k<7;k++)FE.push(TG(new THREE.ConeGeometry(.18,1.4,5),-1.5+k*.5,6+Math.sin(k)*.3,z-1.2));
+   FE.push(TG(new THREE.BoxGeometry(1.6,.8,.8),-6,1.2,z+2),TG(new THREE.CylinderGeometry(.35,.5,.8,8),-6,.4,z+2));fires.push(feu(Ev,7,1.2,z+2,2.6,'#ff6a1a',L));RO.push(TG(new THREE.CylinderGeometry(1.4,1.7,1.2,10),7,.6,z+2));
+   glo(Ev,'#ff5a1a',16,0,6,z-2,.35,L)}
+  if(ID==='tresor')for(let k=0;k<9;k++){const a=-1.1+k*.28,r=17+hh(k,71)*3;OR.push(TG(bosse(new THREE.SphereGeometry(1,10,6,0,PI2,0,Math.PI/2),.15,2,k),Math.sin(a)*r,0,-Math.cos(a)*r,.9+hh(71,k),.5+hh(k,2)*.4,.9+hh(2,k)))}
+  if(ID==='mine'){for(let k=-3;k<=3;k++){WO.push(TG(new THREE.BoxGeometry(.35,7,.35),-6,3.5,-16+k*.02+k*0),TG(new THREE.BoxGeometry(.35,7,.35),6,3.5,-16));}WO.push(TG(new THREE.BoxGeometry(12.6,.45,.45),0,7,-16));
+   [-1,1].forEach(s=>FE.push(TG(new THREE.BoxGeometry(.12,.08,26),s*.7,.05,-6,1,1,1,0,0,0)));for(let k=0;k<12;k++)WO.push(TG(new THREE.BoxGeometry(1.9,.08,.25),0,.03,-18+k*2.2))}
+  mesh(fusion(RO),M.roc,1);mesh(fusion(ST),M.roc,1);mesh(fusion(WO),M.bois,1);mesh(fusion(TO),M.toile,1);mesh(fusion(T2),M.toile2,1);mesh(fusion(FE),M.fer,1);mesh(fusion(OS),M.os);mesh(fusion(OR),M.or);
+  CR.forEach((l,k)=>mesh(fusion(l),M.cri[k],1));mesh(fusion(CA),M.champ);mesh(fusion(PD),M.pied);
+  /* lueurs des cristaux et des champignons, deux vraies lumières */
+  crs.forEach(([x,z,c])=>glo(Ev,boss?'#ff7a2a':CRIC[c],5,x,1.6,z,.35,L));
+  const L1=new THREE.PointLight(boss?'#ff7a2a':CRIC[i%3],1.2,34,1.3);L1.position.set(-10,4,-10);Ev.add(L1);
+  const L2=new THREE.PointLight('#ff9a4a',1.4,30,1.2);L2.position.set(0,3,-16);Ev.add(L2);an(t=>{L2.intensity=1.3+Math.sin(t*11)*.12+Math.sin(t*6.3)*.1;L1.intensity=1.1+Math.sin(t*.9)*.2});
+  an(t=>fires.forEach(f=>attise(f,t)));
+  Ev.updateMatrixWorld(true);const em=fires.map(f=>f.f.getWorldPosition(new THREE.Vector3()));
+  an(()=>{if(Math.random()<.06*J('DET')){const p=em[Math.random()*em.length|0];F('emit')(p,Math.random()<.5?'#ffb347':'#ffe08a',(Math.random()-.5)*.35,.7+Math.random()*.7,(Math.random()-.5)*.35,1300,-.45,.11)}});
+  /* poussière qui flotte, brume basse */
+  {const n=Math.round(240*J('DET')),pa=new Float32Array(n*3);for(let k=0;k<n;k++){pa[k*3]=rd(-22,22);pa[k*3+1]=rd(0,14);pa[k*3+2]=rd(-24,12)}
+   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pa,3));const pm=new THREE.PointsMaterial({color:'#e8d0a8',size:.09,map:F('glowT')(),transparent:true,opacity:.7,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false});Ev.add(new THREE.Points(g,pm));
+   an((t,dt)=>{const v=dt/1000*.2;for(let k=0;k<n;k++){let y=pa[k*3+1]+v*(.5+(k%5)*.2);if(y>14)y=0;pa[k*3+1]=y;pa[k*3]+=Math.sin(t*.6+k)*.003}g.attributes.position.needsUpdate=true})}
+  for(let k=0;k<(q?9:4);k++){const a=rd(.6,5.7),r=rd(15,23);glo(Ev,'#4a4260',rd(12,18),Math.sin(a)*r,rd(.4,1.4),Math.cos(a)*r,rd(.1,.18),L).scale.y=rd(3,5)}
+  return true;
+ }catch(e){console.warn('Caverne (salle) :',e);return false}
+}
+
+/* ====================== l'écran de l'aventure : le tunnel ====================== */
+const E={live:false,gen:0,root:null,f:0,s:0,sT:0,tw:[],cam:null,skip:0,cine:0,pend:null,msg:null,prev:'',w:0,h:0,eq:0,plage:0,mods:{},fires:[],an:[],mats:null,recap:null,iaJoueur:null,wheel:0};
+const NP=t=>new THREE.Vector3(Math.sin(t*.8)*4.5,0,-t*14);           // point du chemin (t = numéro de rencontre, décimal)
+const dirP=t=>NP(t+.02).sub(NP(t)).normalize();
+const cote=t=>{const d=dirP(t);return new THREE.Vector3(-d.z,0,d.x)};
+const anim=(dur,fn,ease=sm)=>new Promise(r=>E.tw.push({t:0,dur,fn,ease,r}));
+const pause=ms=>anim(ms,()=>{});
+function cine(on){E.cine=on;document.body.classList.toggle('cv-cine',!!on);if(!on)E.skip=0}
+function msg(t,s,cls){E.msg=t?{t,s,cls}:null;montreMsg()}
+function montreMsg(){const el=document.querySelector('.cv-msg');if(!el)return;const m=E.msg;el.className='cv-msg'+(m?' on '+(m.cls||''):'');if(m)el.innerHTML=`<h2>${m.t}</h2>${m.s?`<p>${m.s}</p>`:''}`}
+function fondu(on,blanc){const el=document.querySelector('.cv-fade');if(el){el.classList.toggle('on',!!on);el.classList.toggle('blanc',!!blanc)}}
+function jeter(o){o.traverse(x=>{if(x.isMesh||x.isPoints){x.geometry.dispose()}});if(o.parent)o.parent.remove(o)}
+function tunnel(){
+ const M=E.M,root=E.root,q=J('QL'),pts=[];for(let t=-1.6;t<=10.6;t+=.4)pts.push(NP(t).add(new THREE.Vector3(0,3.2,0)));
+ const cu=new THREE.CatmullRomCurve3(pts),tg=new THREE.TubeGeometry(cu,170,9.5,18,false),p=tg.attributes.position,nm=tg.attributes.normal,NZ=F('NZ');
+ for(let k=0;k<p.count;k++){const x=p.getX(k),y=p.getY(k),z=p.getZ(k),d=(NZ(x*.18+z*.05,z*.18+y*.1,3)-.5)*4.2;p.setXYZ(k,x+nm.getX(k)*d,Math.max(y+nm.getY(k)*d,-6),z+nm.getZ(k)*d)}
+ tg.computeVertexNormals();uvs(tg,40,3);const tu=new THREE.Mesh(tg,M.paroi);root.add(tu);
+ /* sol : un ruban qui suit le chemin */
+ const N=240,pos=[],uv=[],id=[];for(let k=0;k<=N;k++){const t=-1.6+k*12.2/N,c=NP(t),s=cote(t);for(const w of[-9,9]){pos.push(c.x+s.x*w,.01,c.z+s.z*w);uv.push(w>0?3:0,k*.25)}if(k){const a=(k-1)*2;id.push(a,a+2,a+1,a+1,a+2,a+3)}}
+ const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));sg.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));sg.setIndex(id);sg.computeVertexNormals();
+ const so=new THREE.Mesh(sg,M.sol);so.receiveShadow=true;root.add(so);
+ const ST=[],RO=[],WO=[],TO=[],T2=[],FE=[],CR=[[],[],[]],CA=[],PD=[],OS=[];
+ for(let k=0;k<(q?120:60);k++){const t=-1.4+hh(k,3)*11.8,c=NP(t),s=cote(t),w=rd(-7.5,7.5);ST.push(P_.stalactite(c.x+s.x*w,11-Math.abs(w)*.35,c.z+s.z*w,1.2+hh(k,4)*3.4,.25+hh(4,k)*.5))}
+ for(let k=0;k<(q?60:30);k++){const t=-1.4+hh(k,13)*11.8,c=NP(t),s=cote(t),w=(k%2?1:-1)*rd(6.6,8.4);if(hh(k,14)<.5)ST.push(P_.stalagmite(c.x+s.x*w,c.z+s.z*w,1+hh(k,15)*3,.35+hh(15,k)*.6));else RO.push(P_.roche(c.x+s.x*w,c.z+s.z*w,.6+hh(k,16)*1.2,k))}
+ const crs=[];for(let k=0;k<(q?34:16);k++){const t=-1+k*(11.3/(q?34:16)),c=NP(t),s=cote(t),w=(k%2?1:-1)*rd(6.8,8),x=c.x+s.x*w,z=c.z+s.z*w,cc=k%3;P_.cristaux(CR[cc],x,0,z,.9+hh(k,17)*1.2,k);crs.push([x,z,cc])}
+ for(let k=0;k<(q?26:12);k++){const t=-1+hh(k,23)*11,c=NP(t),s=cote(t),w=(k%2?1:-1)*rd(5.4,7);P_.champignons(CA,PD,c.x+s.x*w,c.z+s.z*w,k+40)}
+ E.fires=[];E.nodes=[];
+ for(let i=0;i<NR;i++){const c=NP(i),s=cote(i),d=dirP(i),at=(w,f)=>new THREE.Vector3(c.x+s.x*w+d.x*f,0,c.z+s.z*w+d.z*f),nd={i,fires:[],camp:null};
+  [-5.6,5.6].forEach(w=>{const p=at(w,-1.5);WO.push(P_.poteau(p.x,p.z,3.1));FE.push(TG(new THREE.CylinderGeometry(.2,.11,.28,8),p.x,3.2,p.z));nd.fires.push(feu(root,p.x,3.5,p.z,1,'#ff9a3c',E.mats))});
+  const cp=at(-3.4,1.6);for(let k=0;k<5;k++)WO.push(TG(new THREE.CylinderGeometry(.1,.12,1.3,6),cp.x+Math.sin(k*1.26)*.35,.22,cp.z+Math.cos(k*1.26)*.35,1,1,1,Math.PI/2.4,k*1.26,0));
+  nd.camp=feu(root,cp.x,.5,cp.z,1.6,'#ff8a2a',E.mats);nd.cp=cp;
+  const tp=at(i%2?6.4:-6.6,4.5);(i%2?T2:TO).push(P_.tente(tp.x,tp.z,i*.7,1));WO.push(P_.poteau(tp.x,tp.z,2.6));
+  const cx=at(i%2?-6.2:6.2,3);WO.push(P_.caisse(cx.x,cx.z,.9,i),P_.caisse(cx.x+.7,cx.z-.6,.6,i+1));const tn=at(i%2?-5.4:5.4,5.2);WO.push(P_.tonneau(tn.x,tn.z,.9));
+  for(let k=0;k<4;k++){const o=at(rd(-6,6),rd(-4,4));OS.push(k%2?TG(new THREE.CylinderGeometry(.05,.05,.6,5),o.x,.06,o.z,1,1,1,Math.PI/2,k*2,0):TG(new THREE.SphereGeometry(.16,8,6),o.x,.13,o.z,1,.9,1.15))}
+  if(RENC[i].id==='tresor')for(let k=0;k<5;k++){const o=at(-4+k*2,-5.5);E.orG=E.orG||[];E.orG.push(TG(bosse(new THREE.SphereGeometry(1,10,6,0,PI2,0,Math.PI/2),.15,2,k),o.x,0,o.z,.8+hh(k,1)*.6,.5,.8))}
+  if(RENC[i].id==='roi'){const o=at(0,.6);RO.push(TG(new THREE.BoxGeometry(4,1,2.6),o.x,.5,o.z),TG(new THREE.BoxGeometry(3,4.4,.7),o.x,2.7,o.z-1.1));for(let k=0;k<6;k++)FE.push(TG(new THREE.ConeGeometry(.16,1.2,5),o.x-1.25+k*.5,5.3,o.z-1.1))}
+  if(RENC[i].id==='mine'){[-4.5,4.5].forEach(w=>{const o=at(w,-3);WO.push(TG(new THREE.BoxGeometry(.35,7.5,.35),o.x,3.75,o.z))});const o=at(0,-3);WO.push(TG(new THREE.BoxGeometry(9.6,.45,.45),o.x,7.5,o.z,1,1,1,0,Math.atan2(d.x,d.z),0))}
+  E.nodes.push(nd)}
+ const mesh=(g,m,o)=>{if(!g)return;const x=new THREE.Mesh(g,m);x.castShadow=!!o;x.receiveShadow=true;root.add(x)};
+ mesh(fusion(ST),M.roc);mesh(fusion(RO),M.roc);mesh(fusion(WO),M.bois);mesh(fusion(TO),M.toile);mesh(fusion(T2),M.toile2);mesh(fusion(FE),M.fer);mesh(fusion(OS),M.os);if(E.orG){mesh(fusion(E.orG),M.or);E.orG=null}
+ CR.forEach((l,k)=>mesh(fusion(l),M.cri[k]));mesh(fusion(CA),M.champ);mesh(fusion(PD),M.pied);
+ crs.forEach(([x,z,c])=>glo(root,CRIC[c],4.5,x,1.5,z,.32,E.mats));
+ /* la sortie : la lumière du jour au bout du tunnel ; l'entrée derrière */
+ const ex=NP(9.75);glo(root,'#eaf6ff',30,ex.x,4,ex.z,.95,E.mats);glo(root,'#ffe8b0',16,ex.x,2,ex.z+2,.7,E.mats);
+ const dm=new THREE.MeshBasicMaterial({color:'#f4fbff',toneMapped:false,fog:false});E.mats.push(dm);const dk=new THREE.Mesh(new THREE.CircleGeometry(9,32),dm);dk.position.set(ex.x,3.2,NP(10.4).z);root.add(dk);
+ const en=NP(-1.5);glo(root,'#cfe0ff',12,en.x,4,en.z,.3,E.mats);
+ /* poussière autour de la caméra */
+ const n=Math.round(260*J('DET')),pa=new Float32Array(n*3),dy=new Float32Array(n);for(let k=0;k<n;k++){pa[k*3]=rd(-9,9);pa[k*3+1]=rd(-6,8);pa[k*3+2]=rd(-14,14);dy[k]=rd(.05,.25)}
+ const pg=new THREE.BufferGeometry();pg.setAttribute('position',new THREE.BufferAttribute(pa,3));const pm=new THREE.PointsMaterial({color:'#e8c9a0',size:.08,map:F('glowT')(),transparent:true,opacity:.65,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false});E.mats.push(pm);
+ const pp=new THREE.Points(pg,pm);pp.frustumCulled=false;root.add(pp);E.dust={pts:pp,pa,dy,n};
+ E.lum=new THREE.PointLight('#ff9a4a',2.4,30,1.2);root.add(E.lum);E.lum2=new THREE.PointLight('#8ad8ff',1,26,1.4);root.add(E.lum2);
+}
+/* les gobelins qui attendent à chaque rencontre (seulement près de la caméra) */
+function modeles(){
+ const c=Math.round(clamp(E.s,0,NR)),want=[c-1,c,c+1].filter(i=>i>=0&&i<NR&&i>=lire().n);
+ for(const k in E.mods)if(!want.includes(+k)){E.mods[k].forEach(m=>{F('rm')(m.outer)});delete E.mods[k]}
+ want.forEach(i=>{if(E.mods[i])return;const ids=[];RENC[i].v[RENC[i].v.length-1].forEach(s=>{if(!ids.includes(s.id))ids.push(s.id)});
+  const show=ids.slice(0,3),C0=NP(i),s=cote(i),d=dirP(i),ms=[];
+  show.forEach((id,k)=>{const tpl=F('byId')(id);if(!tpl)return;const big=id==='cv_roi'?1.4:id==='cv_contre'?1.25:1,m=F('buildModel')(tpl.look,1,big);deco(m,tpl.look);m.base.visible=false;
+   const w=show.length===1?0:(k-(show.length-1)/2)*3.2,f=id==='cv_roi'||id==='cv_contre'?-1.2:-2.2+Math.abs(w)*.2;m.outer.position.set(C0.x+s.x*w+d.x*f,0,C0.z+s.z*w+d.z*f);m.outer.rotation.y=Math.atan2(-d.x,-d.z);m.ph0=Math.random()*9;E.root.add(m.outer);ms.push(m)});
+  E.mods[i]=ms});
+}
+function camNav(s,pos,look){const a=NP(s-.7),b=NP(s+.42),sd=cote(s);pos.set(a.x+sd.x*1.2,4.6,a.z+sd.z*1.2);look.set(b.x,1.3,b.z)}
+function camSize(){
+ const T3=J('T3'),c=T3.camera,w=J('ZW'),h=J('ZH'),fov=h<=480?56:50,ox=h<=480?-w*.15:w>=760?-w*.1:0,oy=(w<760&&h>480)?h*.2:0;
+ if(E.w!==w||E.h!==h||!c.view||!c.view.enabled||c.view.offsetX!==ox||c.view.offsetY!==oy||c.fov!==fov){T3.renderer.setSize(w,h,false);c.aspect=w/h;c.fov=fov;c.setViewOffset(w,h,ox,oy,w,h);c.updateProjectionMatrix();E.w=w;E.h=h}
+}
+const _p=new THREE.Vector3(),_l=new THREE.Vector3();
+async function arrivee(){
+ const g=E.gen,c=lire(),f=Math.min(c.n,NR-1);E.f=f;cine(1);E.s=-1.2;E.sT=f;
+ msg('La Caverne des gobelins',c.n>=NR?'Le roi est tombé. Les tunnels gardent encore de l’or.':`Chapitre 1 · rencontre ${f+1} sur ${NR}`,'titre');F('sfx')('cast','ombre');
+ await anim(Math.min(3200,1400+f*260),p=>{E.s=lerp(-1.2,f,sm(p))});if(g!==E.gen)return;msg(null);cine(0);E.s=E.sT=f;F('render')();
+}
+async function lancer(){
+ const i=E.f,c=lire();if(E.cine||E.eq||i>c.n||i>=NR||!equipe().length||!E.live)return;
+ const g=++E.gen;cine(1);F('sfx')('swipe');const s0=E.s;
+ (E.mods[i]||[]).forEach(m=>{F('burstAt')(m.outer.position.clone().setY(.3),'#d9cdb8',8,1);m.fly=1});
+ await anim(900,p=>{E.s=s0+.42*sm(p)});if(g!==E.gen)return;fondu(1);await pause(420);if(g!==E.gen||!E.live)return;
+ cine(0);combat(i);
+}
+async function retour(P){
+ const g=E.gen,i=P.i;cine(1);E.s=E.sT=E.f=i;
+ if(P.win){
+  await pause(500);if(g!==E.gen)return;const nd=E.nodes[i];
+  if(P.first){if(nd){nd.camp.k=.05;F('smoke')(nd.cp.clone().setY(.6),6,'#2c2830',1.6,.7)}(E.mods[i]||[]).forEach(m=>{F('burstAt')(m.outer.position.clone().setY(1),'#d9cdb8',12,1);m.outer.visible=false})}
+  msg(P.first?'Rencontre vaincue':'Victoire',lootTxt(P.rew),'vic');F('sfx')(P.first?'lvl':'coin');E.recap={i,t:lootTxt(P.rew)};
+  await pause(2200);if(g!==E.gen)return;
+  if(P.first&&i===NR-1)return sortie(g);
+  if(P.first){E.f=i+1;E.sT=i+1;msg(`Rencontre ${i+2}`,RENC[i+1].regle.n+' — '+RENC[i+1].t,'sub');await anim(2200,p=>{E.s=lerp(i,i+1,sm(p))});if(g!==E.gen)return}
+ }else{await pause(400);F('shake')(400);F('sfx')('debuff');msg('Repoussé','Conseil : '+P.conseil,'def');E.recap={i,c:P.conseil};await pause(3600);if(g!==E.gen)return}
+ msg(null);cine(0);F('render')();
+}
+/* sortie de la grotte : course vers la lumière, puis la plage */
+async function sortie(g0){
+ const g=g0||++E.gen;cine(1);E.plage=0;msg('Un courant d’air frais…','Au bout du tunnel, la lumière du jour.','titre');F('sfx')('cast','lumiere');
+ const s0=E.s;await anim(3000,p=>{E.s=lerp(s0,9.6,sm(p))});if(g!==E.gen)return;
+ fondu(1,1);await pause(700);if(g!==E.gen||!E.live)return;
+ plage();fondu(0,1);msg('La Côte','Le sel, le vent, et des voiles noires à l’horizon.','titre');F('sfx')('win');
+ await pause(3200);if(g!==E.gen)return;const c=prog();if(!c.fin){c.fin=1;F('save')()}msg(null);cine(0);F('render')();
+}
+function plage(){
+ if(E.root){jeter(E.root);E.root=null}E.mods={};E.plage=1;
+ try{F('buildEnv')('plage')}catch(e){console.warn('Caverne (plage) :',e)}
+ const T3=J('T3');E.pl&&E.pl.forEach(([l,k])=>l.intensity=k);
+ const SV=J('SV'),ids=equipe().slice(0,3);E.root=new THREE.Group();T3.view.add(E.root);E.drs=[];
+ ids.forEach((id,k)=>{const c=F('byId')(id),m=F('buildModel')(c.look,0,1);m.base.visible=false;m.outer.position.set((k-1)*5,0,k===1?1.5:-1.5);m.outer.rotation.y=(k-1)*-.35;m.ph0=k*2;E.root.add(m.outer);E.drs.push(m)});
+}
+function entrer(){
+ const T3=J('T3'),sc=T3.scene;textures();E.live=true;E.gen++;E.tw=[];E.mods={};E.cam=null;E.skip=0;E.w=0;E.an=[];E.mats=[];E.plage=0;E.eq=0;
+ B("[T3.units,T3.fx,T3.view].forEach(clr);tweens.length=0;parts.forEach(p=>{p.life=0;p.m.visible=false;p.d=p.tb=p.bn=p.gr=0;p.c2=null});ts=1;T3.shake=0;T3.ring.visible=false;T3.tring.visible=false;T3.zk=1;T3.camera.fov=58");
+ F('clr')(T3.env);T3.env.rotation.y=0;T3.envAnim=[];T3.envName='caverne-vue';
+ sc.fog=new THREE.FogExp2('#08070c',.032);sc.fog.color.convertLinearToSRGB();sc.background=sc.fog.color.clone();sc.environment=null;
+ T3.hemi.color.set('#8a86b0');T3.hemi.groundColor.set('#2a1a12');T3.hemi.intensity=.75;T3.dl.color.set('#a8b4ff');T3.dl.intensity=.35;T3.dl.position.set(4,30,6);T3.lb={h:.75,d:.35};T3.dl.castShadow=false;
+ const FX=J('FX');if(FX.comp)FX.comp.uniforms.uG.value.set(1.03,.98,1.02);
+ E.pl=sc.children.filter(o=>o.isPointLight&&o!==T3.fl).map(l=>[l,l.intensity]);E.pl.forEach(([l])=>l.intensity=0);T3.fl.intensity=0;
+ const WIND=J('WIND');T3.envAnim.push((t,dt)=>{WIND.value=t;F('ptUpload')(dt)});
+ E.root=new THREE.Group();T3.view.add(E.root);
+ if(!ouvert()){E.s=E.sT=0;E.M=matieres(E.mats);tunnel();ecoute();return}
+ E.M=matieres(E.mats);tunnel();
+ const P=E.pend;E.pend=null;E.recap=null;
+ if(P)retour(P);else if(E.revoir){E.revoir=0;E.s=E.sT=E.f=NR-1;sortie()}else if(E.prev==='battle'){const c=lire();E.f=Math.min(c.n,NR-1);E.s=E.sT=E.f}else arrivee();
+ ecoute();
+}
+function sortir(){
+ E.live=false;E.gen++;E.tw=[];E.cam=null;cine(0);E.msg=null;E.eq=0;fondu(0);
+ const T3=J('T3');if(E.pl)E.pl.forEach(([l,k])=>l.intensity=k);E.pl=null;T3.dl.castShadow=J('QL')>0;
+ for(const k in E.mods)E.mods[k].forEach(m=>F('rm')(m.outer));E.mods={};
+ if(E.root){jeter(E.root);E.root=null}if(E.mats)E.mats.forEach(m=>m.dispose&&m.dispose());E.mats=null;E.M=null;E.dust=null;E.lum=E.lum2=null;E.drs=null;E.plage=0;
+ T3.envName='';
+}
+function apres(){
+ if(!B)return;const S=J('S'),V=J('V'),on=!!(V&&S.screen==='cav');
+ if(on&&!E.live)entrer();else if(!on&&E.live)sortir();
+ if(on){montreMsg();if(E.cine)document.body.classList.add('cv-cine')}
+ regleBox(S);E.prev=S.screen;
+}
+const actif=()=>!!(E.live&&B&&J('V')&&J('S').screen==='cav');
+function frame(t,dt){
+ const T3=J('T3'),c=T3.camera;camSize();T3.dl.castShadow=false;
+ for(let k=E.tw.length-1;k>=0;k--){const w=E.tw[k];w.t+=E.skip?w.dur:dt;const p=Math.min(1,w.t/w.dur);w.fn(w.ease(p));if(p>=1){const j=E.tw.indexOf(w);if(j>=0)E.tw.splice(j,1);w.r()}}
+ F('stepFx')(t,dt);if(!E.live)return;
+ if(E.plage){const a=t*.12;c.position.set(Math.sin(a)*15,4.2,Math.cos(a)*15+2);c.lookAt(0,1.8,0);(E.drs||[]).forEach(m=>F('idleAnim')(m,t+m.ph0,c.position));F('draw')(c);return}
+ if(!E.cine)E.s+=(E.sT-E.s)*(1-Math.exp(-dt*.004));
+ modeles();camNav(E.s,_p,_l);if(T3.shake>0){T3.shake-=dt;_p.x+=(Math.random()-.5)*.3;_p.y+=(Math.random()-.5)*.3}
+ c.position.copy(_p);c.lookAt(_l);
+ (E.nodes||[]).forEach(nd=>{if(Math.abs(nd.i-E.s)>2.5)return;nd.fires.forEach(f=>attise(f,t));if(nd.i<lire().n&&!E.cine)nd.camp.k=.05;attise(nd.camp,t)});
+ for(const k in E.mods)E.mods[k].forEach(m=>F('idleAnim')(m,t+m.ph0,_p));
+ if(E.lum){const a=NP(clamp(E.s,0,NR)),b=NP(clamp(E.s,0,NR)+.3);E.lum.position.set(a.x,4,a.z-2);E.lum.intensity=2.2+Math.sin(t*13)*.12+Math.sin(t*7.7)*.1;E.lum2.position.set(b.x+3,2,b.z);E.lum2.intensity=.9+Math.sin(t*.8)*.2}
+ if(E.dust){const D=E.dust,pa=D.pa,dtt=dt/1000;D.pts.position.set(_p.x,0,_p.z);for(let k=0;k<D.n;k++){let y=pa[k*3+1]+D.dy[k]*dtt;if(y>9)y=-1;pa[k*3+1]=y;pa[k*3]+=Math.sin(t*.4+k)*.002}D.pts.geometry.attributes.position.needsUpdate=true}
+ F('draw')(c);
+}
+let ecoutes=0;
+function aller(i){i=clamp(Math.round(i),0,NR-1);if(E.cine||E.plage)return;if(i!==E.f){E.f=i;E.sT=i;F('sfx')('swipe');F('render')()}}
+function ecoute(){
+ if(ecoutes)return;ecoutes=1;const cv=J('canvas');if(!cv)return;
+ cv.addEventListener('pointerdown',()=>{if(actif()&&E.cine)E.skip=1});
+ cv.addEventListener('wheel',e=>{if(!actif()||E.cine||E.eq)return;e.preventDefault();const n=performance.now();if(n-E.wheel<380)return;E.wheel=n;aller(E.f+(e.deltaY>0?1:-1))},{passive:false});
+ addEventListener('keydown',e=>{if(!actif()||(e.target&&e.target.matches&&e.target.matches('input,textarea')))return;const k=e.key;
+  if(E.eq){if(k==='Escape'){E.eq=0;F('render')();e.preventDefault()}return}
+  if(E.cine){if(k==='Escape'||k===' '||k==='Enter'){E.skip=1;e.preventDefault()}return}
+  if(k==='ArrowDown'||k==='ArrowRight'||k==='PageDown'){aller(E.f+1);e.preventDefault()}else if(k==='ArrowUp'||k==='ArrowLeft'||k==='PageUp'){aller(E.f-1);e.preventDefault()}});
+}
+/* boutons data-x="cav:…" */
+function x(a,b){
+ if(a==='f'){E.pend=null;return combat(+b)}
+ if(a==='to')return aller(+b);if(a==='go')return J('V')&&E.live?lancer():combat(E.f);if(a==='skip'){E.skip=1;return}
+ if(a==='eq'){if(E.cine)return;E.eq=b==='1'?1:0;return F('render')()}
+ if(a==='sortie'){if(!lire().fin&&lire().n<NR)return;if(E.live){E.plage=0;if(!E.root){sortir();E.revoir=1;return F('render')()}E.s=E.sT=E.f=NR-1;return sortie()}return}
+ if(a==='retour'){if(E.live){sortir();F('render')()}return}
+}
+
+/* ====================== l'écran (par-dessus la scène) ====================== */
+function editeur(){
+ const team=equipe(),tp=team.reduce((a,id)=>a+F('pOwn')(id),0),tt=J('teamTools'),tpk=J('teamPick');
+ return`<div class="cv-eq"><div class="cv-eqin"><div class="cv-eqh"><h3>Ton équipe pour l’aventure <small>${team.length}/5 · puissance ${tp}</small></h3><button class="btn" data-x="cav:eq:0">Terminé</button></div>
+ <p class="cv-eqs">Touche un dragon pour l’ajouter ou le retirer. Les boutons 1, 2, 3 gardent trois équipes.</p>${tt?tt():''}${window.Camps?Camps.barre('team',team):''}${tpk?tpk('data-team',team,5).replace(/ disabled>/g,'>'):''}</div></div>`;
+}
+function vue(){
+ const SV=J('SV'),c=lire(),V=J('V'),nav=F('nav'),pic=F('pic'),byId=F('byId'),SHORT=F('SHORT');
+ if(!V&&!E.live)E.f=Math.min(c.n,NR-1);
+ if(!ouvert())return nav('Caverne des gobelins')+`<div class="cv"><aside class="cv-p lock"><div class="cv-h"><span class="cv-n">Caverne des gobelins</span><span class="cv-s lock">Fermée</span></div><p class="cv-t">Des rires aigus montent de la grotte, mais une barricade bloque l’entrée. Termine l’<b>étape ${REG.ouvre}</b> de la campagne pour l’ouvrir.</p><div class="cv-a"><button class="btn big" data-go="camp">Campagne</button></div></aside><div class="cv-msg"></div><div class="cv-fade"></div></div>`;
+ if(E.plage)return nav('Aventure')+`<div class="cv"><aside class="cv-p"><div class="cv-h"><span class="cv-n">Chapitre 2 : la Côte</span><span class="cv-s lock">Bientôt</span></div><p class="cv-t">${CHAPITRES[1].txt}</p><p class="cv-r"><span class="cv-ok">Chapitre 1 terminé : la Caverne des gobelins.</span></p><div class="cv-a"><button class="btn big" data-x="cav:retour">Revoir la caverne</button><button class="btn ghost" data-go="home">Accueil</button></div></aside><div class="cv-msg" aria-live="polite"></div><div class="cv-fade"></div><button class="btn ghost cv-skip" data-x="cav:skip">Passer ›</button></div>`;
+ const i=clamp(E.f|0,0,NR-1),e=RENC[i],k=i<c.n?'done':i===c.n?'cur':'lock',L=niv(i),r=REG.rec(i,L,k!=='done'),team=equipe(),tp=team.reduce((a,id)=>a+F('pOwn')(id),0);
+ const ids=[];e.v.forEach(w=>w.forEach(s=>{if(!ids.includes(s.id))ids.push(s.id)}));
+ const btn=k==='lock'?'<button class="btn big" disabled>Verrouillée</button>':!team.length?'<button class="btn big" disabled>Aucune équipe</button>':`<button class="btn big" data-x="cav:go">${k==='done'?'Rejouer':'Combattre'}</button>`;
+ const rec=E.recap&&E.recap.i===i?(E.recap.c?`<span class="cv-ko">Conseil : ${E.recap.c}</span>`:`<span class="cv-ok">Reçu : ${E.recap.t}</span>`):`${k==='done'?'Rejouer':'1re victoire'} : <b>${r.gold} or</b> · <b>${r.gems} gemme${r.gems>1?'s':''}</b> · ${r.steel} acier${r.chest?' · '+J('CH')[r.chest].n.toLowerCase():''} · 1 pièce`;
+ return nav('Caverne des gobelins')+`<div class="cv"><aside class="cv-p ${k}" aria-live="polite"><div class="cv-h"><span class="cv-n">${i===NR-1?'Boss':'Rencontre '+(i+1)}<small> / ${NR}</small></span><span class="cv-s ${k}">${{done:'Vaincue',cur:'À affronter',lock:'Plus loin'}[k]}</span></div>
+ <h3 class="cv-ti">${e.t}</h3>${SHORT()?'':`<p class="cv-tx">${e.txt}</p>`}<p class="cv-rg"><b>${e.regle.n}</b> ${e.regle.d}</p>
+ <div class="cv-en">${ids.map(id=>{const t=byId(id);return t?`<span title="${t.name}">${pic(t)}</span>`:''}).join('')}<small>${ids.map(id=>byId(id)&&byId(id).name).filter(Boolean).slice(0,3).join(', ')}${ids.length>3?'…':''} · niveau ${L}</small></div>
+ <p class="cv-r">${rec}</p>
+ <div class="cv-tm"><span class="cv-tmp">${team.map(id=>pic(byId(id))).join('')}</span><span class="cv-tmi">${team.length?`${team.length}/5 · ${SHORT()?'puiss.':'puissance'} ${tp}`:'Aucun dragon dans l’équipe'}</span><button class="btn ghost cv-tmb" data-x="cav:eq:1">${SHORT()?'Changer':'Changer l’équipe'}</button></div>
+ <div class="cv-a"><button class="btn ghost cv-ar" data-x="cav:to:${i-1}"${i>0?'':' disabled'} aria-label="Rencontre précédente" title="Précédente">◀</button>${btn}<button class="btn ghost cv-ar" data-x="cav:to:${i+1}"${i<NR-1?'':' disabled'} aria-label="Rencontre suivante" title="Suivante">▶</button></div></aside>
+ <nav class="cv-g" aria-label="Rencontres">${RENC.map((r_,n)=>{const kk=n<c.n?'done':n===c.n?'cur':'lock';return`<button class="${kk}${n===i?' on':''}" data-x="cav:to:${n}" aria-label="${r_.t}">${n===NR-1?'★':n+1}</button>`}).join('')}<button class="${c.fin||c.n>=NR?'done':'lock'} cv-out" data-x="cav:sortie"${c.fin||c.n>=NR?'':' disabled'} aria-label="Sortie de la grotte" title="Sortie">☀</button></nav>
+ ${V?'<p class="cv-hint">← → pour avancer dans la grotte</p>':''}<div class="cv-msg" aria-live="polite"></div><div class="cv-fade"></div><button class="btn ghost cv-skip" data-x="cav:skip">Passer ›</button>${E.eq?editeur():''}</div>`;
+}
+/* rappel de la règle pendant un combat de l'aventure */
+function regleBox(S){
+ let el=document.getElementById('cv-regle');const G=J('G'),on=S.screen==='battle'&&G&&G.kind==='cav'&&!G.over&&G.xd;
+ if(!on){if(el)el.remove();return}
+ if(!el){el=document.createElement('div');el.id='cv-regle';document.body.appendChild(el)}
+ const r=G.xd.regle,h=`<b>${r.n}</b><span>${r.d}</span>`;if(el.dataset.k!==r.n){el.dataset.k=r.n;el.innerHTML=h}
+}
+/* étiquette du haut pendant un combat */
+const etiquette=G=>{const i=G.cav?G.cav.i:G.cavI|0;return F('SHORT')()?`Caverne ${i+1}/${NR}`:`Caverne · ${i===NR-1?'boss':'rencontre '+(i+1)+'/'+NR} · niv. ${G.xd?G.xd.L:''}`};
+/* lieu de la liste de l'accueil */
+function lieu(){const c=lire();return['cav','Caverne des gobelins',!ouvert()?`S’ouvre après l’étape ${REG.ouvre}`:c.fin||c.n>=NR?'Chapitre 1 terminé · rejoue pour le butin':`Aventure · rencontre ${c.n+1}/${NR}`,ouvert()&&c.n<NR?'hot':'']}
+/* ====================== le lieu sur la carte d'accueil : la gueule de la grotte ====================== */
+function hub(h){
+ try{
+  textures();const ok=ouvert(),HX=4.8,HZ=-13.4,SC=1.35,g=h.grp(HX,HZ,'cav',-.1),L=[],M=matieres(L),T=THREE,mesh=(geo,m)=>{const o=new T.Mesh(geo,m);o.castShadow=o.receiveShadow=true;g.add(o);return o};
+  g.scale.setScalar(SC);M.roc.color.set('#8a8278');
+  const mo=new T.SphereGeometry(1,22,12,0,PI2,0,Math.PI/2);mo.scale(3.4,3,2.6);bosse(mo,.1,1.2,5);mo.translate(0,-.1,-1.2);mesh(uvs(mo,2),M.roc);
+  const bouche=new T.Mesh(new T.CircleGeometry(1.45,24,0,Math.PI),new T.MeshBasicMaterial({color:'#050306'}));bouche.position.set(0,0,1.28);bouche.scale.set(1,1.25,1);g.add(bouche);
+  const PS=[];for(let k=0;k<9;k++){const a=k/8*Math.PI,x=Math.cos(a)*1.45,y=Math.sin(a)*1.8;PS.push(TG(new T.ConeGeometry(.16,.55+hh(k,2)*.4,5),x*.92,y-.18,1.3,1,1,1,Math.PI,0,0))}
+  for(let k=0;k<6;k++){const a=hh(k,7)*Math.PI,r=2.6+hh(7,k)*.8;PS.push(P_.roche(Math.cos(a)*r,1.4+Math.sin(a)*.4,.4+hh(k,3)*.5,k))}
+  mesh(fusion(PS),M.roc);
+  const WO=[P_.poteau(-2,1.8,2.6),P_.poteau(2,1.8,2.6),P_.poteau(2.9,.6,3.4),P_.caisse(-2.8,1.6,.7,.4),P_.caisse(-3.3,1,.5,1),P_.tonneau(2.8,1.9,.7)];
+  if(!ok)for(let k=0;k<3;k++)WO.push(TG(new T.BoxGeometry(3.2,.28,.12),0,.5+k*.75,1.45,1,1,1,0,0,(k-1)*.18));
+  mesh(fusion(WO),M.bois);
+  const dr=new T.Mesh(new T.PlaneGeometry(1,1.5,1,4),M.toile2);dr.position.set(3.45,2.6,.6);g.add(dr);
+  const fires=[[-2,1.8],[2,1.8]].map(([x,z])=>{const F_=feu(g,x,2.85,z,.9,'#ff9a3c');return F_});
+  const gl=glo(g,ok?'#8aff9a':'#ff9a4a',ok?3.2:2,0,.9,.9,ok?.55:.25),cr=[];
+  if(ok)[[-1.1,.4],[1.2,.5],[.3,.2]].forEach(([x,z],k)=>{const o=new T.Mesh(new T.OctahedronGeometry(.18),new T.MeshBasicMaterial({color:CRIC[k],toneMapped:false}));o.position.set(x,.25,z+.9);o.scale.y=2;g.add(o);cr.push(o)});
+  g.updateMatrixWorld(true);const wp=new T.Vector3(0,.8,1.4);g.localToWorld(wp);
+  h.HUB.an.push(t=>{fires.forEach(f=>attise(f,t));gl.material.opacity=(ok?.45:.2)+Math.sin(t*1.7)*.12;dr.rotation.y=Math.sin(t*1.3)*.2;cr.forEach((o,k)=>o.rotation.y=t+k);
+   if(ok&&Math.random()<.03)F('emit')(wp,Math.random()<.5?'#8aff9a':'#ffe08a',(Math.random()-.5)*.4,.6+Math.random()*.6,.4+Math.random()*.3,1500,-.2,.11)});
+  h.HUB.lm[7+(window.Donjon?1:0)]=h.V_(HX,6.7,HZ);
+ }catch(e){console.warn('Caverne (accueil) :',e)}
+}
+/* ====================== style ====================== */
+function style(){
+ if(document.getElementById('cv-css'))return;const s=document.createElement('style');s.id='cv-css';s.textContent=`
+.cv{position:fixed;inset:0;pointer-events:none;z-index:4}
+.cv-p{position:fixed;left:max(14px,var(--sl,0px));bottom:max(14px,var(--sb,0px));width:min(410px,44vw);max-height:calc(100vh - 90px);overflow:auto;box-sizing:border-box;padding:12px 14px;border-radius:16px;background:rgba(14,10,8,.78);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.14);box-shadow:0 12px 34px rgba(0,0,0,.55);pointer-events:auto;transition:opacity .35s,transform .35s}
+.cv-p.cur{border-color:rgba(140,255,150,.5)}.cv-p.lock{border-color:rgba(255,160,110,.3)}
+.cv-h{display:flex;align-items:baseline;gap:10px}.cv-n{font-family:Anton,Impact,sans-serif;font-size:26px;line-height:1}.cv-n small{font-size:14px;color:var(--muted)}
+.cv-s{margin-left:auto;font-size:12px;font-weight:800;padding:3px 10px;border-radius:99px;white-space:nowrap}.cv-s.done{background:#244a2a;color:#b9f3a6}.cv-s.cur{background:#8aff9a;color:#10220e}.cv-s.lock{background:#4a2a18;color:#ffc89a}
+.cv-ti{margin:6px 0 2px;font-size:18px;color:var(--gold)}.cv-tx{margin:0 0 4px;font-size:12.5px;color:#d8cfc0;font-style:italic;line-height:1.35}
+.cv-rg{margin:4px 0;padding:6px 9px;border-radius:10px;background:rgba(138,255,154,.08);border:1px solid rgba(138,255,154,.25);font-size:12.5px;line-height:1.35}.cv-rg b{display:block;color:#a8ffb0;font-size:13px}
+.cv-en{display:flex;align-items:center;gap:4px;margin:6px 0 2px;flex-wrap:wrap}.cv-en .por{width:32px;height:32px;display:block}.cv-en .por img,.cv-en .por svg{width:100%;height:100%;border-radius:50%;display:block}.cv-en small{font-size:12px;color:var(--muted);margin-left:4px;flex:1;min-width:120px}
+.cv-r,.cv-t{margin:4px 0 0;font-size:12.5px;line-height:1.35;color:#ece2d0}.cv-r b{color:var(--gold)}.cv-ok{color:#b9f3a6;font-weight:700}.cv-ko{color:#ffb3a0;font-weight:700}
+.cv-tm{display:flex;align-items:center;gap:8px;margin:7px 0 0}.cv-tmp{display:flex;gap:3px;flex:none}.cv-tmp .por{width:28px;height:28px;display:block}.cv-tmp .por img,.cv-tmp .por svg{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
+.cv-tmi{font-size:12px;color:var(--muted);flex:1;min-width:0}.cv-tm .cv-tmb{padding:5px 11px;font-size:12.5px;min-height:0;white-space:nowrap}
+.cv-a{display:flex;gap:8px;align-items:stretch;margin-top:9px}.cv-a .btn.big{flex:1;padding:10px 14px}.cv-ar{min-width:46px;padding:8px 10px;font-size:15px}
+.cv-g{position:fixed;right:max(12px,var(--sr,0px));top:50%;transform:translateY(-46%);display:grid;gap:4px;pointer-events:auto;transition:opacity .35s}
+.cv-g button{width:38px;height:27px;border-radius:9px;border:1px solid rgba(255,255,255,.22);background:rgba(14,10,8,.7);color:#fff;font:800 12.5px Inter,system-ui,sans-serif;cursor:pointer;padding:0}
+.cv-g .done{border-color:#7fd06a;color:#b9f3a6}.cv-g .cur{border-color:#8aff9a;color:#8aff9a;box-shadow:0 0 12px rgba(138,255,154,.45)}.cv-g .lock{color:#a99c8f;border-color:rgba(255,255,255,.1)}
+.cv-g .on{background:#8aff9a;color:#10220e;border-color:#8aff9a}.cv-g button:disabled{opacity:.45;cursor:default}.cv-g button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.cv-hint{position:fixed;right:64px;bottom:14px;margin:0;font-size:12px;color:#e2d8c8;opacity:.8;pointer-events:none;text-shadow:0 1px 4px #000}
+.cv-msg{position:fixed;left:50%;top:21%;transform:translate(-50%,8px);width:min(92vw,740px);text-align:center;pointer-events:none;opacity:0;transition:opacity .5s,transform .5s}
+.cv-msg.on{opacity:1;transform:translate(-50%,0)}.cv-msg h2{font-size:clamp(28px,6vw,56px);color:#a8ffb0;text-shadow:0 4px 22px #000,0 0 30px rgba(120,255,140,.3)}
+.cv-msg.vic h2{color:var(--gold)}.cv-msg.def h2{color:#ff8a98}.cv-msg.sub h2{color:#fff}.cv-msg p{margin:8px auto 0;max-width:62ch;font-size:15px;font-weight:600;color:#fff;text-shadow:0 2px 8px #000,0 0 3px #000}
+.cv-fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .6s}.cv-fade.on{opacity:1}.cv-fade.blanc{background:#f4fbff}
+.cv-skip{position:fixed;right:max(14px,var(--sr,0px));bottom:14px;display:none;pointer-events:auto}
+body.cv-cine .cv-p,body.cv-cine .cv-g,body.cv-cine .cv-hint{opacity:0;pointer-events:none;transform:translateY(14px)}body.cv-cine .cv-g{transform:translateY(-46%)}body.cv-cine .cv-skip{display:block}body.cv-cine .cv-eq{display:none}
+.cv-eq{position:fixed;inset:0;background:rgba(6,4,4,.82);display:grid;place-items:center;pointer-events:auto;padding:64px 8px 8px;box-sizing:border-box;z-index:5}
+.cv-eqin{width:min(840px,100%);max-height:100%;overflow:auto;box-sizing:border-box;background:rgba(22,16,12,.97);border:1px solid rgba(138,255,154,.4);border-radius:16px;padding:12px 14px}
+.cv-eqh{display:flex;align-items:center;gap:10px;margin-bottom:4px}.cv-eqh h3{margin:0;flex:1}.cv-eqs{margin:0 0 8px;font-size:12.5px;color:var(--muted)}
+.cv-m{font-weight:800}.cv-urg{animation:cvb .9s ease-in-out infinite}.ef.cv-ok{background:#2a5a1a;color:#d0ffb0}@keyframes cvb{50%{filter:brightness(1.7);transform:scale(1.06)}}
+#cv-regle{position:fixed;right:max(14px,var(--sr,0px));top:calc(var(--st,0px) + 80px);z-index:3;max-width:min(320px,34vw);text-align:left;padding:5px 12px;border-radius:12px;background:rgba(14,10,8,.72);border:1px solid rgba(138,255,154,.3);font-size:12px;line-height:1.3;color:#e8e0d0;pointer-events:none;text-align:center}
+#cv-regle b{color:#a8ffb0;display:block}body.cine #cv-regle{opacity:0}
+html.short #cv-regle{top:48px;font-size:10.5px;padding:3px 9px;max-width:40vw}html.short #cv-regle span{display:none}
+html.short .cv-p{width:min(360px,46vw);padding:8px 11px 9px;bottom:8px;left:max(8px,var(--sl,0px));max-height:calc(100vh - 60px)}html.short .cv-n{font-size:20px}html.short .cv-ti{font-size:15px;margin:3px 0 1px}
+html.short .cv-rg,html.short .cv-r,html.short .cv-t{font-size:11px;line-height:1.28}html.short .cv-rg{padding:4px 7px;margin:3px 0}html.short .cv-en{margin:3px 0 1px}html.short .cv-en .por{width:24px;height:24px}html.short .cv-en small{font-size:11px}
+html.short .cv-tmp .por{width:22px;height:22px}html.short .cv-tm{margin-top:4px}html.short .cv-a{margin-top:6px}html.short .cv-a .btn{min-height:38px}html.short .cv-a .btn.big{font-size:15px;padding:6px 10px}
+html.short .cv-g{gap:2px;top:calc(50% + 16px)}html.short .cv-g button{height:22px;width:32px;font-size:11.5px}html.short .cv-hint{display:none}html.short .cv-msg{top:16%}html.short .cv-msg p{font-size:13px}html.short .cv-eq{padding:50px 4px 4px}html.short .cv-eqs{display:none}
+html.w759:not(.short) .cv-p{width:auto;right:60px}
+@media(prefers-reduced-motion:reduce){.cv-msg,.cv-p{transition:none}.cv-urg{animation:none}}`;document.head.appendChild(s);
+}
+/* ====================== démarrage ====================== */
+function init(ev){
+ B=ev;style();
+ const R=J('R');TPL.forEach(t=>{if(!R.find(c=>c.id===t.id))R.push(Object.assign({x:1,npc:1},t))});getters();
+ if(window.Jauge&&Jauge.assistPNJ)Jauge.assistPNJ({
+  cv_gobelot:{k:'basic',m:'hasard',p:.5,r:1,parmi:['cv_gobelot']},
+  cv_roi:{k:'basic',m:'tous',p:.45,r:1,parmi:['cv_gobelot','cv_archer'],max:2},
+  cv_contre:{k:'basic',m:'hasard',p:.5,r:1,parmi:['cv_gobelot','cv_archer']}});
+}
+window.Caverne={init,hub,lieu,etiquette,vue,apres,actif,frame,salle,x,ia,depart,marques,fin,finBox,butin,REG,RENC,CHAPITRES,
+ /* pour les essais seulement */ get __e(){return E},get __b(){return B},xdef,niv,combat,veille,conseil};
+})();

@@ -153,9 +153,9 @@
     if (k === 'ult') lienDe(u.tpl.id).forEach(l => poolDe(u).forEach(a => { if (l.ids.includes(a.tpl.id) && !list.some(x => x.a === a)) list.push({ a, p: l.p || LIEN_P, l: l.n }) }));
     const A = ASSIST[u.tpl.id];
     if (A && A.k === k) {
-      const pool = poolDe(u).filter(a => !list.some(x => x.a === a));
+      const pool = poolDe(u).filter(a => !list.some(x => x.a === a) && (!A.parmi || A.parmi.includes(a.tpl.id)));
       if (pool.length) {
-        if (A.m === 'tous') pool.forEach(a => list.push({ a, p: A.p }));
+        if (A.m === 'tous') pool.slice(0, A.max > 0 ? A.max : pool.length).forEach(a => list.push({ a, p: A.p }));
         else if (A.m === 'hasard') list.push({ a: pool[B.rnd() * pool.length | 0], p: A.p });
         else {
           let a = g.asel && pool.includes(g.asel) ? g.asel : (t && t.team === u.team && pool.includes(t) ? t : null);
@@ -191,7 +191,7 @@
     g.asel = null;
     if (!A || A.k !== k || A.m !== 'choix' || B.isAI(u)) return false;
     if (t && t.team === u.team && t !== u) return false;                 // Offrande : l'allié ciblé assiste
-    const pool = poolDe(u);
+    const pool = poolDe(u).filter(a => !A.parmi || A.parmi.includes(a.tpl.id));
     if (pool.length < 2) { g.asel = pool[0] || null; return false }      // un seul allié : pas besoin de demander
     const box = document.createElement('div');
     box.id = 'jgch'; box.className = 'jgch t' + u.team;
@@ -252,18 +252,23 @@
 
   /* ---------- démarrage : descriptions et compensation des compétences ---------- */
   const arr5 = v => Math.max(5, Math.round(v / 5) * 5);
-  function init(b) {
-    B = b;
-    Object.keys(ASSIST).forEach(id => {
-      const c = B.byId(id), A = ASSIST[id]; if (!c || !c[A.k]) return;
-      const a = c[A.k];
+  /* assists des ennemis (ex. caverne.js) : fusionne une table dans ASSIST ; parmi = alliés permis, max = assistants au plus (mode 'tous') */
+  function assistPNJ(table) {
+    Object.keys(table || {}).forEach(id => { ASSIST[id] = Object.assign({ r: 1 }, table[id]); if (B) prepare(id) });
+  }
+  function prepare(id) {
+      const c = B.byId(id), A = ASSIST[id]; if (!c || !c[A.k] || c[A.k].jgPrep) return;
+      const a = c[A.k]; a.jgPrep = 1;
       if (A.r < 1) {
         const f0 = a.f, r = A.r;
         a.f = function (u, t) { const s = u.atk; u.atk = s * r; try { return f0.apply(this, arguments) } finally { u.atk = s } };
         a.d = a.d.replace(/(\d+)% de dégâts/g, (m, n) => arr5(+n * r) + '% de dégâts');
       }
       a.d = a.d.replace(/\s*$/, '') + ' Assist : ' + txtAssist(A, a) + '.';
-    });
+  }
+  function init(b) {
+    B = b;
+    Object.keys(ASSIST).forEach(prepare);
     if (!document.getElementById('jgcss')) {
       const st = document.createElement('style'); st.id = 'jgcss';
       st.textContent = `.jgf{margin:6px 0;font-size:13px;line-height:1.35}.jgf b{color:var(--gold)}
@@ -281,5 +286,5 @@
     }
   }
 
-  window.Jauge = { init, av, agir, coup, soin, eff, mort, esq, assist, choix, ferme, code, lire, tag, ab, regles, phrase, src, SOURCES, BASE, ANCIEN, JAUGE, PNJ, ASSIST, LIENS, LIEN_P, ASSISTANT };
+  window.Jauge = { init, assistPNJ, av, agir, coup, soin, eff, mort, esq, assist, choix, ferme, code, lire, tag, ab, regles, phrase, src, SOURCES, BASE, ANCIEN, JAUGE, PNJ, ASSIST, LIENS, LIEN_P, ASSISTANT };
 })();
