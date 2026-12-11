@@ -6,7 +6,7 @@
      rang(n,cls,nx)        HTML de la rangée de 5 étoiles (pleines / vides, couleur selon le palier) ; nx = indice de la prochaine étoile à faire briller
      mini(n)               petite rangée (choix d'équipe)
      badge(s,id)           pastille d'étoiles posée sur l'illustration d'une carte de « Mes dragons »
-     eclats(id)            barre d'éclats (x/10), « Étoile à portée » si un achat du jour la donne
+     eclats(id)            barre d'éclats (x / éclats demandés par l'étoile suivante), « Étoile à portée » si un achat du jour la donne
      fiche(id)             bloc de la fiche : barre d'éclats + bouton « Gagner la n-ième étoile » (même action que la boutique)
      file(id,avant,apres)  appelé par le jeu quand une étoile vient d'être gagnée : la cérémonie sera jouée dès que l'écran est calme
      ceremonie(id,avant,apres,{manuel,court})  joue la cérémonie (renvoie une promesse, résolue à « Continuer »)
@@ -133,8 +133,10 @@
   }catch(e){}
   return null;
  }
+ /* éclats demandés par l'étoile suivante de ce dragon : de plus en plus cher (la table est dans le jeu : STC) */
+ const need=id=>(B&&B.shNeed?B.shNeed(id):10);
  /* vrai si un achat possible tout de suite donne une étoile */
- function pret(id){const a=achat(id);return !!(a&&(B.SV.sh[id]||0)+a.n>=10&&a.a>=a.prix)}
+ function pret(id){const a=achat(id);return !!(a&&(B.SV.sh[id]||0)+a.n>=need(id)&&a.a>=a.prix)}
  function badge(s,id){
   const p=id&&pret(id);
   return `<span class="etb${p?' pret':''}">${rang(s,'',p?s:-1)}</span>`;
@@ -143,7 +145,7 @@
   if(!B)return '';const o=B.SV.owned[id];if(!o)return '';
   if(o.s>=5)return '<div class="etx max">★ Étoiles au maximum</div>';
   const n=B.SV.sh[id]||0,p=pret(id);
-  return `<div class="etx${p?' pret':''}"><span class="etl">Éclats</span><span class="etj"><i style="width:${Math.min(100,n*10)}%"></i></span><b>${n}/10</b>${p?'<em>★ Étoile à portée</em>':''}</div>`;
+  return `<div class="etx${p?' pret':''}"><span class="etl">Éclats</span><span class="etj"><i style="width:${Math.min(100,Math.round(n/need(id)*100))}%"></i></span><b>${n}/${need(id)}</b>${p?'<em>★ Étoile à portée</em>':''}</div>`;
  }
  function fiche(id){
   if(!B)return '';const o=B.SV.owned[id];if(!o)return '';
@@ -151,9 +153,9 @@
   const a=achat(id),n=B.SV.sh[id]||0;
   if(a){
    const ok=a.a>=a.prix;
-   if(n+a.n>=10)h+=`<button class="btn big etbtn" data-x="${a.x}"${ok?'':' disabled'}>★ Gagner la ${o.s+1}<sup>e</sup> étoile · ${a.prix} ${a.mon}</button>${ok?'':`<p class="sub etsub">Il te manque ${a.prix-a.a} ${a.mon}.</p>`}`;
+   if(n+a.n>=need(id))h+=`<button class="btn big etbtn" data-x="${a.x}"${ok?'':' disabled'}>★ Gagner la ${o.s+1}<sup>e</sup> étoile · ${a.prix} ${a.mon}</button>${ok?'':`<p class="sub etsub">Il te manque ${a.prix-a.a} ${a.mon}.</p>`}`;
    else h+=`<p class="sub etsub">En vente aujourd’hui : +${a.n} éclat${a.n>1?'s':''} pour ${a.prix} ${a.mon} (boutique).</p>`;
-  }else h+='<p class="sub etsub">Une étoile = 10 éclats, ou un doublon trouvé dans un coffre.</p>';
+  }else h+=`<p class="sub etsub">La ${o.s+1}<sup>e</sup> étoile demande ${need(id)} éclats. Un doublon trouvé dans un coffre en donne ${B.DOUB||10}.</p>`;
   return h;
  }
 
