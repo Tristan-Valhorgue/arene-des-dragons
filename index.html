@@ -637,6 +637,7 @@ html.short .chapin p{font-size:14px;line-height:1.5;margin-bottom:10px}
 <script src="attaques.js"></script>
 <script src="decors.js"></script>
 <script src="compte.js"></script>
+<script src="classement.js"></script>
 <script src="etoiles.js"></script>
 <script src="butin.js"></script>
 <script src="equip.js"></script>
@@ -2431,7 +2432,7 @@ function musEl(){
 function synthOn(w){const t=AU.ctx.currentTime;AU.trk=w;AU.step=0;AU.nt=t+.5;AU.mg.gain.setTargetAtTime(TRK[w].vol,t+.5,.25)}
 const popSnd=p=>{const k=p.cls;if(k==='info'||k==='eff')return;sfx(k==='crit'?'crit':k==='heal'?'heal':k==='buff'?'buff':k==='debuff'?'debuff':/ESQUIV|RAT/i.test(p.text||'')?'miss':'hit')},
  abSnd=(u,k)=>sfx(k==='ult'?'ult':k==='special'?'cast':'swipe',u.tpl.el),
- endSnd=()=>{if(G&&!G.auto)sfx(G.mode==='pvp'?(G.rew&&G.rew.win?'win':'lose'):G.mode==='solo'&&G.winner!==0?'lose':'win')};
+ endSnd=()=>{if(G&&!G.auto&&G.mode==='rank')return sfx(G.winner===0?'win':'lose');if(G&&!G.auto)sfx(G.mode==='pvp'?(G.rew&&G.rew.win?'win':'lose'):G.mode==='solo'&&G.winner!==0?'lose':'win')};
 /* musique : boucle de quatre mesures en doubles croches, programmée un quart de seconde à l'avance */
 const TRK={
  menu:{bpm:74,key:50,vol:.85,ch:[[0,3,7,10],[-4,0,3,7],[-7,-3,0,4],[-2,2,5,9]]},
@@ -2586,7 +2587,7 @@ function checkEnd(){
  for(const t of[0,1])if(!alive(t).length){G.over=true;G.winner=1-t;G.active=null;G.busy=false;finish();if(window.Compte)Compte.combat(G);if(window.Quetes)Quetes.combat(G);endSnd();document.body.classList.remove('cine');render();return true}
  return false;
 }
-function finish(){
+function finish(){if(G.mode==='rank'){if(window.Classement)Classement.fin(G);return}
  if(G.rew)return;
  if(G.auto){G.rew={};return}
  if(G.kind)return finish2();
@@ -2659,7 +2660,7 @@ async function use(k,t){
  }else ap();
  endTurn(u);
 }
-const isAI=u=>(G.mode==='solo'&&(u.team===1||!!SV.auto))||(G.mode==='pvp'&&u.team!==G.me)||!!G.auto;
+const isAI=u=>(G.mode==='rank'&&u.team===1)||(G.mode==='solo'&&(u.team===1||!!SV.auto))||(G.mode==='pvp'&&u.team!==G.me)||!!G.auto;
 function autoTarget(u){
  const v=targets(u,'basic');G.tg=G.tg||{};const cur=G.units.find(x=>x.uid===G.tg[u.team]);
  if(!cur||!v.includes(cur))G.tg[u.team]=(v.slice().sort((a,b)=>a.hp/a.max-b.hp/b.max)[0]||{}).uid;
@@ -2789,7 +2790,7 @@ function vHome0(){
   <li><b>Expédition et épreuves.</b> L’expédition conserve les PV d’un combat à l’autre et rapporte des perles (éclats de dragons). Les épreuves exigent des dragons étoilés et de haut niveau, et débloquent deux légendaires exclusifs.</li>
   <li><b>Campagne.</b> Cinq chapitres d’une même histoire. Les combats se jouent en plusieurs phases : nuées, embuscades, élites, puis un Ancien géant au bout de chaque monde.</li>
   <li><b>Progression.</b> Les victoires donnent de l’or, des gemmes et des coffres. L’or monte les niveaux, les gemmes achètent des coffres à la boutique.</li>
-  <li><b>Crédits.</b> Musiques : « Ascending the Vale », « Five Armies » et « Volatile Reaction » de Kevin MacLeod (incompetech.com), sous licence Creative Commons Attribution 4.0 (creativecommons.org/licenses/by/4.0). Bruitages : Little Robot Sound Factory (www.littlerobotsoundfactory.com, licence CC BY 3.0), Kenney, rubberduck, artisticdude, JaggedStone, qubodup, PWL et Oiboo (domaine public, CC0). Sons coupés et convertis pour le jeu : détail dans snd/CREDITS.md. Illustrations des dragons créées avec Gemini.</li>
+  ${window.Classement?Classement.regle():''}<li><b>Crédits.</b> Musiques : « Ascending the Vale », « Five Armies » et « Volatile Reaction » de Kevin MacLeod (incompetech.com), sous licence Creative Commons Attribution 4.0 (creativecommons.org/licenses/by/4.0). Bruitages : Little Robot Sound Factory (www.littlerobotsoundfactory.com, licence CC BY 3.0), Kenney, rubberduck, artisticdude, JaggedStone, qubodup, PWL et Oiboo (domaine public, CC0). Sons coupés et convertis pour le jeu : détail dans snd/CREDITS.md. Illustrations des dragons créées avec Gemini.</li>
  </ul></section>`;
 }
 function teamPick(attr,list,max){
@@ -2883,7 +2884,7 @@ function vDraft(){
  <div class="grid">${R.map(c=>{const own=S.picks[0].includes(c.id)?0:S.picks[1].includes(c.id)?1:-1;
   return dcard(c,{l:10,cls:own>=0?'taken t'+own:'pickable',attr:own<0?`data-pick="${c.id}" role="button" tabindex="0"`:'',foot:own>=0?`<span class="owner c${own}">${esc(S.names[own])}</span>`:''})}).join('')}</div>`;
 }
-function vPvp(){
+function vPvp(){if(window.Classement){const h=Classement.vue();if(h)return h}
  const P=S.pvp,team=pvpTeam(),others=NET.peers.length;
  const st=NET.kind==='p2p'?p2pTxt():NET.kind==='room'?`Salon connecté · ${others} autre${others>1?'s':''} joueur${others>1?'s':''} sur la page en ce moment.`:NET.kind==='local'?'Salon en ligne indisponible ici : seul le test entre deux onglets de ce navigateur fonctionne.':'Connexion au salon en cours ou impossible depuis cet affichage.';
  return nav('Arène en ligne — 3 contre 3')+`<section class="poster">
@@ -2921,7 +2922,7 @@ function actions(u){
  const fxl=u.eff.length?`<p class="fxline">${u.eff.map(x=>`<span class="ef ${EFF[x.k].buff?'buff':'debuff'} k-${x.k}">${EFF[x.k].l}</span> ${EFF[x.k].d} (${x.n} tour${x.n>1?'s':''})`).join(' · ')}</p>`:'';
  return `<footer class="act t${u.team}">${fxl}<div class="who">${pic(u.tpl)}<span><b>${u.tpl.name} <small>niv. ${u.lvl}</small></b><small>${ELS[u.tpl.el].n} · ${u.tpl.passive.n} : ${u.tpl.passive.d}</small></span></div><div class="abs">${abs}</div><p class="hint">${hint}</p></footer>`;
 }
-function endBox(){const h=endBox0();return window.Butin&&G?Butin.fin(h,G):h}
+function endBox(){if(G.mode==='rank'&&window.Classement)return Classement.finBox(G);const h=endBox0();return window.Butin&&G?Butin.fin(h,G):h}
 function endBox0(){
  if(G.kind)return endBox2();
  if(G.mode==='pvp'){const r=G.rew||{};return `<div class="endbox t${r.win?0:1}"><h2>${r.win?'Victoire':'Défaite'}</h2><p>${esc(G.names[G.winner])} l’emporte en ${G.turn} tours.</p><div class="loot"><div class="lt gold"><span class="coin"></span><span><b>+${r.gold} or</b></span></div>${r.gems?`<div class="lt gold" style="animation-delay:.12s"><span class="coin gm"></span><span><b>+${r.gems} gemmes</b></span></div>`:''}</div><div class="rowb"><button class="btn big" data-go="pvp">Nouvelle partie</button><button class="btn ghost" data-go="home">Menu</button></div></div>`}
@@ -3086,7 +3087,7 @@ function turnPanel(){
  if(!G)return'';const me=G.mode==='pvp'?G.me:0,o=S.to&&!G.over?turnOrder():[];
  return `<button class="tobtn${S.to?' on':''}" data-x="to" aria-label="Ordre des tours" title="Ordre des tours">${S.to?'›':'‹'}<span>Tours</span></button>${S.to?`<aside class="topan${S.toA?' in':''}"><h4>Ordre des tours</h4>${o.map((u,i)=>`<div class="tor ${u.team===me?'me':'foe'}${i===0&&u===G.active?' now':''}">${pic(u.tpl)}<span>${u.tpl.name}</span></div>`).join('')}</aside>`:''}`;
 }
-function vBattle(){let h=vBattle0()+turnPanel();if(window.Compte)h=Compte.decore(h,G);S.toA=0;return h}
+function vBattle(){let h=vBattle0()+turnPanel();if(window.Compte)h=Compte.decore(h,G);if(window.Classement)h=Classement.decore(h,G);S.toA=0;return h}
 if(window.Equip)Equip.init(()=>({SV,S,GS,SETS,GN,GI,FRC,RARS,ELS,gearOf,gearB,gsets,gval,gsec,gpow,gname,gtxt,fmt,setN,upCost,recVal,pic,byId,R,nav,sfx,save,render,leave,statMul,pOwn,stars}));
 function X(v){
  const [c,a,b]=v.split(':'),g=a&&SV.gear.find(q=>q.i===+a);S.note=null;if(window.Equip&&Equip.x(c,a,b))return;
@@ -3175,8 +3176,8 @@ function hubFrame(t,dt){
 function vHome(){
  if(!V)return vHome0();
  const st=Math.min(NSTAGE,SV.stage+1),own=Object.keys(SV.owned).length,nc=nChests(),
-  L=[['camp','Campagne',SV.stage>=NSTAGE?'Terminée · rejoue pour farmer':`${WORLDS[Math.floor((st-1)/6)][1]} · étape ${st}/${NSTAGE}`,'main'],['exp','Expédition',`${Math.min(10,SV.ex.node)}/10 · perles`],['tri','Épreuves légendaires','Astraé, Nihil · médailles'],['dragons','Mes dragons',`${own} sur ${R.filter(c=>!c.npc).length}`],['chests','Coffres',nc?nc+' à ouvrir':'aucun pour l’instant',nc?'hot':''],['shop','Boutique','Coffres, forge, éclats, reliques'],['pvp','Arène en ligne','3 contre 3, chacun son appareil']];
- return `<div class="hub"><header class="hubtop"><h1 class="logo">Arène des Dragons<small class="ver">v24</small></h1><div class="hubres"><span class="gold">${SV.gold} or</span><span class="gem">${SV.gems} gemmes</span><span class="st">${SV.steel} acier</span><span class="pe">${SV.pearl} perles</span><span class="md">${SV.medal} médailles</span></div>${window.Compte?Compte.puce():''}</header>
+  L=[['camp','Campagne',SV.stage>=NSTAGE?'Terminée · rejoue pour farmer':`${WORLDS[Math.floor((st-1)/6)][1]} · étape ${st}/${NSTAGE}`,'main'],['exp','Expédition',`${Math.min(10,SV.ex.node)}/10 · perles`],['tri','Épreuves légendaires','Astraé, Nihil · médailles'],['dragons','Mes dragons',`${own} sur ${R.filter(c=>!c.npc).length}`],['chests','Coffres',nc?nc+' à ouvrir':'aucun pour l’instant',nc?'hot':''],['shop','Boutique','Coffres, forge, éclats, reliques'],['pvp','Arène en ligne',(window.Classement?'Duel en direct · arène classée':'3 contre 3, chacun son appareil')]];
+ return `<div class="hub"><header class="hubtop"><h1 class="logo">Arène des Dragons<small class="ver">v25</small></h1><div class="hubres"><span class="gold">${SV.gold} or</span><span class="gem">${SV.gems} gemmes</span><span class="st">${SV.steel} acier</span><span class="pe">${SV.pearl} perles</span><span class="md">${SV.medal} médailles</span></div>${window.Compte?Compte.puce():''}</header>
  ${S.toast?`<p class="toast hubtoast">${S.toast}</p>`:''}
  <nav class="hubl" aria-label="Menu principal">${L.map((x,i)=>`<button class="hl ${x[3]||''}" data-go="${x[0]}" data-h="${i}"><b>${x[1]}</b><span>${x[2]}</span></button>`).join('')}</nav>
  <footer class="hubbar"><button class="btn ghost hot" data-go="dj">Donjon</button><button class="btn ghost hot" data-go="quests">Quêtes${qready()?`<span class="badge">${qready()}</span>`:''}</button><button class="btn ghost" data-go="duel">Duel local</button>${window.Compte?'':'<button class="btn ghost" data-go="acct">Compte</button>'}<button class="btn ghost fsb" data-x="fs" aria-label="Plein écran" title="Plein écran">${FSI}<span>${fsEl()?'Quitter le plein écran':'Plein écran'}</span></button><button class="btn ghost sndb" data-x="snd">Son : ${['coupé','sans musique','tout'][SV.snd||0]}</button><button class="btn ghost" data-act="gfx">Graphismes : ${['bas','moyens','élevés'][SV.q==null?2:SV.q]}</button><details class="hrules"><summary class="btn ghost">Règles</summary>${(vHome0().match(/<ul class="rules">[\s\S]*?<\/ul>/)||[''])[0]}</details><span class="hubhint">Fais glisser pour tourner · clique un lieu ou son étiquette</span></footer></div>`;
@@ -3216,7 +3217,7 @@ function draftPick(id){
  S.picks[ORDER[S.pi]].push(id);S.pi++;
  if(S.pi>=n)startDuel();else render();
 }
-function leave(to){
+function leave(to){if(window.Classement)to=Classement.quitte(to);
  ENVV=0;
  if(G&&G.kind==='exp'&&!G.over&&!G.rew){G.winner=1;finish2()}
  if(G&&G.mode==='pvp')pvpLeave();if(S.screen==='pvp'&&to!=='pvp'&&to!=='battle')pvpLeave();
@@ -3477,7 +3478,7 @@ app.addEventListener('change',e=>{const f=e.target&&e.target.id==='af'&&e.target
 loadLocal();if(window.Etoiles)Etoiles.init({get SV(){return SV},get S(){return S},get V(){return V},get T3(){return T3},byId:i=>byId(i),get ART(){return ART},get ARTD(){return ARTD},get ELS(){return ELS},get RARS(){return RARS},get TRI(){return TRI},get SHP(){return SHP},get LEG(){return LEG},get LEGP(){return LEGP},shardOffer:()=>shardOffer(),pOwn:i=>pOwn(i),statMul:(c,l,s)=>statMul(c,l,s),gearB:i=>gearB(i),buildModel:(L,t,m)=>buildModel(L,t,m),clr:g=>clr(g),sfx:(n,o)=>sfx(n,o),render:()=>render(),pic:c=>pic(c)});if(window.Compte)Compte.init({get SV(){return SV},charger:j=>norm(j),fresh,save,render,portrait:id=>pic(byId(id)),sfx,nav,toast:t=>{S.toast=t},nDragons:()=>R.filter(c=>!c.npc).length,NSTAGE});zfit();
 if(SV.q!=null&&!SV.qlock&&!SV.qfix)SV.q=null;SV.qfix=1;
 try{const qc=(new URLSearchParams(location.search).get('c')||'').toUpperCase().replace(/[^A-Z]/g,'').slice(0,4);if(qc.length===4){S.pcode=qc;S.screen='pvp'}}catch(e){}
-if(window.Butin)Butin.init({get G(){return G},get S(){return S},get SV(){return SV},pic:c=>pic(c),byId,IC,GI,GS,GN,SETS,CH,TRI,setN,gtxt,stageDef,sfx,render,X});init3D();applyQ();
+if(window.Butin)Butin.init({get G(){return G},get S(){return S},get SV(){return SV},pic:c=>pic(c),byId,IC,GI,GS,GN,SETS,CH,TRI,setN,gtxt,stageDef,sfx,render,X});if(window.Classement)Classement.init({get SV(){return SV},get G(){return G},get S(){return S},save,render,beginBattle,byId,pic,teamPick,nav,esc,elChip,pOwn,gearB,power,sfx,leave,scTop,qct,envs:()=>Object.keys(ENVS),MAXLVL,R});init3D();applyQ();
 render();
 loadArt();setTimeout(makePics,7000);
 initCloud();
