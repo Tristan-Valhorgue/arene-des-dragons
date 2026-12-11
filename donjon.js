@@ -324,7 +324,7 @@ async function arrivee(fT,court){
  if(g!==E.gen)return;E.cam=null;E.s=E.sT=fT;msg(null);cine(0);
 }
 async function lancer(){
- const f=E.f,cl=B.SV.dj||0;if(E.cine||f>cl+1||!equipe().length||!E.live)return;
+ const f=E.f,cl=B.SV.dj||0;if(E.cine||E.eq||f>cl+1||!equipe().length||!E.live)return;
  const g=++E.gen,fl=E.fl[f];cine(1);E.skip=0;B.sfx('cast','ombre');
  if(fl){if(fl.boss)B.roar({m:fl.boss.m,team:1,dead:false,tpl:fl.boss.tpl,eff:[],sh:0,en:0});fl.tient={open:1,seal:1}}
  camNav(E.s,_p,_l);const p0=_p.clone(),l0=_l.clone(),gp=new V3(0,fl?fl.hs*.55:2,(fl?fl.ZG:-3.9)+1.2),ins=new V3(0,fl?fl.hs*.5:2,-12);if(fl){fl.g.localToWorld(gp);fl.g.localToWorld(ins)}
@@ -430,25 +430,34 @@ function ecoute(){
  cv.addEventListener('pointerup',fin);cv.addEventListener('pointercancel',()=>{if(E.drag&&E.drag.mv>8&&actif())aller(Math.round(E.s));E.drag=null});
  cv.addEventListener('wheel',e=>{if(!actif()||E.cine)return;e.preventDefault();const n=performance.now();if(n-E.wheel<380)return;E.wheel=n;aller(E.f+(e.deltaY>0?1:-1))},{passive:false});
  addEventListener('keydown',e=>{if(!actif()||(e.target&&e.target.matches&&e.target.matches('input,textarea')))return;const k=e.key;
+  if(E.eq){if(k==='Escape'){E.eq=0;B.render();e.preventDefault()}return}
   if(E.cine){if(k==='Escape'||k===' '||k==='Enter'){E.skip=1;e.preventDefault()}return}
   if(k==='ArrowDown'||k==='ArrowRight'||k==='PageDown'){aller(E.f+1);e.preventDefault()}else if(k==='ArrowUp'||k==='ArrowLeft'||k==='PageUp'){aller(E.f-1);e.preventDefault()}
   else if(k==='Enter'&&(!e.target||e.target===document.body)){lancer();e.preventDefault()}});
 }
-function x(a,b){if(a==='to')return aller(+b);if(a==='go')return lancer();if(a==='skip'){E.skip=1;return}}
+function x(a,b){if(a==='to')return aller(+b);if(a==='go')return lancer();if(a==='skip'){E.skip=1;return}if(a==='eq'){if(E.cine)return;E.eq=b==='1'?1:0;return B.render()}}
+/* choix de l'équipe sans quitter le Donjon : mêmes outils que « Mes dragons » (équipes 1 2 3, remplir, toucher un dragon) */
+function editeur(){
+ const team=equipe(),tp=team.reduce((a,id)=>a+B.pOwn(id),0);
+ return `<div class="dq-eq"><div class="dq-eqin"><div class="dq-eqh"><h3>Ton équipe pour le Donjon <small>${team.length}/5 · puissance ${tp}</small></h3><button class="btn" data-x="djv:eq:0">Terminé</button></div>
+ <p class="dq-eqs">Touche un dragon pour l’ajouter ou le retirer. Les boutons 1, 2, 3 gardent trois équipes : tu peux en réserver une au Donjon.</p>
+ ${B.teamTools?B.teamTools():''}${window.Camps?Camps.barre('team',team):''}${B.teamPick?B.teamPick('data-team',team,5).replace(/ disabled>/g,'>'):''}</div></div>`;
+}
 
 /* ---------- l'écran (par-dessus la scène) ---------- */
 function vue(){
- const SV=B.SV,cl=SV.dj||0;if(!E.live&&!E.pend)E.f=clamp(cl+1,1,NF);if(E.pend&&!E.live)E.f=E.pend.f;
+ const SV=B.SV,cl=SV.dj||0;if(!E.live)E.eq=0;if(!E.live&&!E.pend)E.f=clamp(cl+1,1,NF);if(E.pend&&!E.live)E.f=E.pend.f;
  const f=E.f,d=B.djDef(f),b=B.byId(d.boss),k=kindOf(f),done=k==='done',ok=k!=='lock',r=done?d.again:d.first,team=equipe(),tp=team.reduce((a,id)=>a+B.pOwn(id),0),gs=d.waves[0].map(z=>B.byId(z.id).name);
  const btn=!ok?'<button class="btn big" disabled>Scellé</button>':!team.length?'<button class="btn big" disabled>Aucune équipe</button>':`<button class="btn big" data-x="djv:go">${done?'Rejouer':'Combattre'}</button>`;
  const rec=E.recap&&(E.recap.f===f||E.recap.f===f-1);
  return B.nav('Donjon')+`<div class="dq"><aside class="dq-p ${k}" aria-live="polite"><div class="dq-h"><span class="dq-n">Étage ${f}<small> / 10</small></span><span class="dq-s ${k}">${{done:'Vaincu',cur:'À conquérir',lock:'Scellé'}[k]}</span></div>
  <div class="dq-b">${B.pic(b)}<span><b>${b.name}</b><small>${d.giant?'Géant':'Boss'} · niveau ${d.L} · gardiens : ${gs.join(', ')}</small></span></div>
  <p class="dq-r">${rec?`<span class="dq-ok">Reçu${E.recap.f!==f?` à l’étage ${E.recap.f}`:''} : ${E.recap.t}</span>`:`${done?'Rejouer':'Première victoire'} : <b>${r.pearl} perles</b> · <b>${r.gold} or</b>${r.gems?` · <b>${r.gems} gemmes</b>`:''} · ${8+2*f} acier · ${r.fr} fragments · ${r.sim} carte${r.sim>1?'s':''} · 1 pièce`}</p>
- <p class="dq-t">${ok?`Ton équipe : ${team.length}/5 · puissance ${tp}`:`Brise d’abord le sceau de l’étage ${cl+1}.`}</p>
+ ${ok?'':`<p class="dq-t">Brise d’abord le sceau de l’étage ${cl+1}.</p>`}
+ <div class="dq-tm"><span class="dq-tmp">${team.map(id=>B.pic(B.byId(id))).join('')}</span><span class="dq-tmi">${team.length?`${team.length}/5 · ${B.SHORT()?'puiss.':'puissance'} ${tp}`:'Aucun dragon dans l’équipe'}</span>${B.teamPick?`<button class="btn ghost dq-tmb" data-x="djv:eq:1">${B.SHORT()?'Changer':'Changer l’équipe'}</button>`:''}</div>
  <div class="dq-a"><button class="btn ghost dq-ar" data-x="djv:to:${f-1}"${f>1?'':' disabled'} aria-label="Remonter à l’étage ${f-1}" title="Remonter">▲</button>${btn}<button class="btn ghost dq-ar" data-x="djv:to:${f+1}"${f<NF?'':' disabled'} aria-label="Descendre à l’étage ${f+1}" title="Descendre">▼</button></div></aside>
  <nav class="dq-g" aria-label="Étages du Donjon">${Array.from({length:NF},(_,i)=>{const n=i+1,kk=kindOf(n);return `<button class="${kk}${n===f?' on':''}" data-x="djv:to:${n}" aria-label="Étage ${n}, ${{done:'vaincu',cur:'à conquérir',lock:'scellé'}[kk]}"${n===f?' aria-current="true"':''}>${n}</button>`}).join('')}</nav>
- <p class="dq-hint">Glisse pour descendre ou remonter · ↑ ↓ au clavier</p><div class="dq-msg" aria-live="polite"></div><div class="dq-fade"></div><button class="btn ghost dq-skip" data-x="djv:skip">Passer ›</button></div>`;
+ <p class="dq-hint">Glisse pour descendre ou remonter · ↑ ↓ au clavier</p><div class="dq-msg" aria-live="polite"></div><div class="dq-fade"></div><button class="btn ghost dq-skip" data-x="djv:skip">Passer ›</button>${E.eq?editeur():''}</div>`;
 }
 /* bouton du lieu sur l'accueil (liste des lieux de vHome) */
 function lieu(){const cl=B.SV.dj||0;return['dj','Donjon',cl>=NF?'Vaincu · rejoue pour le butin':`Étage ${cl+1}/10 · niveau ${(cl+1)*10}`,'']}
@@ -557,6 +566,13 @@ function style(){
 .dq-msg{position:fixed;left:50%;top:21%;transform:translate(-50%,8px);width:min(92vw,720px);text-align:center;pointer-events:none;opacity:0;transition:opacity .5s,transform .5s}
 .dq-msg.on{opacity:1;transform:translate(-50%,0)}.dq-msg h2{font-size:clamp(30px,6vw,58px);color:var(--gold);text-shadow:0 4px 22px #000,0 0 30px rgba(255,170,60,.35)}
 .dq-msg.def h2{color:#ff8a98}.dq-msg.sub h2{color:#fff}.dq-msg p{margin:8px auto 0;max-width:60ch;font-size:15px;font-weight:600;color:#fff;text-shadow:0 2px 8px #000,0 0 3px #000}
+.dq-tm{display:flex;align-items:center;gap:8px;margin:7px 0 0}.dq-tmp{display:flex;gap:3px;flex:none}.dq-tmp .por{width:30px;height:30px;display:block;flex:none}.dq-tmp .por img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
+.dq-tmi{font-size:12px;color:var(--muted);flex:1;min-width:0;line-height:1.25}.dq-tm .dq-tmb{padding:5px 11px;font-size:12.5px;min-height:0;white-space:nowrap}
+.dq-eq{position:fixed;inset:0;background:rgba(6,4,12,.82);display:grid;place-items:center;pointer-events:auto;padding:64px 8px 8px;box-sizing:border-box}
+.dq-eqin{width:min(840px,100%);max-height:100%;overflow:auto;box-sizing:border-box;background:rgba(18,12,32,.97);border:1px solid rgba(255,209,102,.45);border-radius:16px;padding:12px 14px;box-shadow:0 14px 40px rgba(0,0,0,.6)}
+.dq-eqh{display:flex;align-items:center;gap:10px;margin-bottom:4px}.dq-eqh h3{flex:1;margin:0;font-size:19px}.dq-eqh h3 small{font:600 13px Inter,system-ui,sans-serif;color:var(--muted);margin-left:8px}.dq-eqs{margin:0 0 8px;font-size:12.5px;color:var(--muted)}
+.dq-eqin .pick{margin-bottom:0}body.dq-cine .dq-eq{display:none}
+html.short .dq-tmp .por{width:24px;height:24px}html.short .dq-tm{margin-top:4px;gap:6px}html.short .dq-eq{padding:50px 4px 4px}html.short .dq-eqin{padding:8px 10px}html.short .dq-eqh h3{font-size:16px}html.short .dq-eqs{display:none}
 .dq-fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .45s}.dq-fade.on{opacity:1}
 .dq-skip{position:fixed;right:max(14px,var(--sr,0px));bottom:14px;display:none;pointer-events:auto}
 body.dq-cine .dq-p,body.dq-cine .dq-g,body.dq-cine .dq-hint{opacity:0;pointer-events:none;transform:translateY(14px)}body.dq-cine .dq-g{transform:translateY(-46%)}body.dq-cine .dq-skip{display:block}
