@@ -2129,6 +2129,7 @@ function mapEnter(){
  [T3.units,T3.fx,T3.view].forEach(clr);tweens.length=0;parts.forEach(p=>{p.life=0;p.m.visible=false;p.d=p.tb=p.bn=p.gr=0;p.c2=null});ts=1;T3.shake=0;T3.ring.visible=false;T3.tring.visible=false;T3.zk=1;T3.camera.fov=58;
  WORLD=true;buildEnv(WORLDS[w][0]);WORLD=false;T3.envName='';viewCam();
  const lp=MNODE[5],pp=MNODE[4],ll=Math.hypot(lp[0]-pp[0],lp[1]-pp[1]);MAP.pts=MNODE.map(p=>p.slice());MAP.pts[5]=[lp[0]-(lp[0]-pp[0])/ll*1.9,lp[1]-(lp[1]-pp[1])/ll*1.9];
+ {const fr=SV.stage-w*6;if(fr>=1&&fr<5){const a=MAP.pts[fr-1],b=MAP.pts[fr],l=Math.hypot(b[0]-a[0],b[1]-a[1]);MAP.pts[fr]=[b[0]-(b[0]-a[0])/l*.55,b[1]-(b[1]-a[1])/l*.55]}}   // l'équipe s'arrête un peu avant le gardien de l'étape à faire
  MAP.len=[0];for(let i=1;i<6;i++)MAP.len[i]=MAP.len[i-1]+Math.hypot(MAP.pts[i][0]-MAP.pts[i-1][0],MAP.pts[i][1]-MAP.pts[i-1][1]);
  MAP.max=MAP.len[Math.max(0,Math.min(5,SV.stage-w*6))];
  const T=T3.theme,SM=c=>new THREE.MeshStandardMaterial({color:c,flatShading:true,roughness:1}),st1=SM(T.g.g[1]),st2=SM(T.g.g[2]),wood=SM('#7a5a3a'),view=T3.view;
@@ -2144,9 +2145,9 @@ function mapEnter(){
    const f=new THREE.Sprite(new THREE.SpriteMaterial({toneMapped:false,map:T3.glowTex,color:T.g.ring,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false}));f.position.set(tx,1.25,tz);f.scale.setScalar(.9);f.userData.fl=a;g.add(f)});
   MAP.nodes.push({g,bc,r,x,z,big});
   if(sn>SV.stage){const d=stageDef(sn),id=d.giant?d.ids[0]:d.boss?d.ids[1]:d.ids[0],m=buildModel(byId(id).look,1,big?1.25:d.boss?.82:.6);m.base.visible=false;
-   const pv=MNODE[Math.max(0,i-1)],ang=i?Math.atan2(pv[0]-x,pv[1]-z):0;
-   if(big)m.outer.position.set(x-Math.sin(ang)*1.3,0,z-Math.cos(ang)*1.3);else m.outer.position.set(x+Math.cos(ang)*r*.58,0,z-Math.sin(ang)*r*.58);
-   m.outer.rotation.y=ang;view.add(m.outer);MAP.mobs.push(m)}
+   const pv=MNODE[Math.max(0,i-1)],nx=MNODE[Math.min(5,i+1)],ang=i?Math.atan2(pv[0]-x,pv[1]-z):Math.atan2(x-nx[0],z-nx[1]);
+   if(big)m.outer.position.set(x-Math.sin(ang)*1.3,0,z-Math.cos(ang)*1.3);else{const av=r*(i?.5:.62),co=r*.5;m.outer.position.set(x-Math.sin(ang)*av+Math.cos(ang)*co,0,z-Math.cos(ang)*av-Math.sin(ang)*co)}   // devant l'équipe et un peu sur le côté : il barre la route sans se mêler à elle
+   m.outer.rotation.y=big?ang:Math.atan2(x+Math.sin(ang)*.55-m.outer.position.x,z+Math.cos(ang)*.55-m.outer.position.z);view.add(m.outer);MAP.mobs.push(m)}
  });
  for(let i=0;i<5;i++){const a=MNODE[i],b=MNODE[i+1],L=Math.hypot(b[0]-a[0],b[1]-a[1]),dx=(b[0]-a[0])/L,dz=(b[1]-a[1])/L,s0=MAP.nodes[i].r*.93,s1=L-MAP.nodes[i+1].r*.93,ry=Math.atan2(dx,dz);
   for(let s=s0;s<=s1;s+=.46){const p=new THREE.Mesh(box(1.15,.1,.36),wood);p.position.set(a[0]+dx*s,-.06-Math.sin((s-s0)/(s1-s0)*PI)*.12,a[1]+dz*s);p.rotation.y=ry;p.receiveShadow=true;view.add(p)}
@@ -3180,17 +3181,22 @@ function vHome(){
  if(!V)return vHome0();
  const st=Math.min(NSTAGE,SV.stage+1),own=Object.keys(SV.owned).length,nc=nChests(),
   L=[['camp','Campagne',SV.stage>=NSTAGE?'Terminée · rejoue pour farmer':`${WORLDS[Math.floor((st-1)/6)][1]} · étape ${st}/${NSTAGE}`,'main'],['exp','Expédition',`${Math.min(10,SV.ex.node)}/10 · perles`],['tri','Épreuves légendaires',(window.Camps?'Champions des 5 camps · médailles':'Astraé, Nihil · médailles')],['dragons','Mes dragons',`${own} sur ${R.filter(c=>!c.npc).length}`],['chests','Coffres',nc?nc+' à ouvrir':'aucun pour l’instant',nc?'hot':''],['shop','Boutique','Coffres, forge, éclats, reliques'],['pvp','Arène en ligne',(window.Classement?'Duel en direct · arène classée':'3 contre 3, chacun son appareil')]];
- return `<div class="hub"><header class="hubtop"><h1 class="logo">Arène des Dragons<small class="ver">v28</small></h1><div class="hubres"><span class="gold">${SV.gold} or</span><span class="gem">${SV.gems} gemmes</span><span class="st">${SV.steel} acier</span><span class="pe">${SV.pearl} perles</span><span class="md">${SV.medal} médailles</span></div>${window.Compte?Compte.puce():''}</header>
+ return `<div class="hub"><header class="hubtop"><h1 class="logo">Arène des Dragons<small class="ver">v29</small></h1><div class="hubres"><span class="gold">${SV.gold} or</span><span class="gem">${SV.gems} gemmes</span><span class="st">${SV.steel} acier</span><span class="pe">${SV.pearl} perles</span><span class="md">${SV.medal} médailles</span></div>${window.Compte?Compte.puce():''}</header>
  ${S.toast?`<p class="toast hubtoast">${S.toast}</p>`:''}
  <nav class="hubl" aria-label="Menu principal">${L.map((x,i)=>`<button class="hl ${x[3]||''}" data-go="${x[0]}" data-h="${i}"><b>${x[1]}</b><span>${x[2]}</span></button>`).join('')}</nav>
  <footer class="hubbar"><button class="btn ghost hot" data-go="dj">Donjon</button><button class="btn ghost hot" data-go="quests">Quêtes${qready()?`<span class="badge">${qready()}</span>`:''}</button>${window.Camps?'<button class="btn ghost hot" data-go="camps">Camps</button>':''}<button class="btn ghost" data-go="duel">Duel local</button>${window.Compte?'':'<button class="btn ghost" data-go="acct">Compte</button>'}<button class="btn ghost fsb" data-x="fs" aria-label="Plein écran" title="Plein écran">${FSI}<span>${fsEl()?'Quitter le plein écran':'Plein écran'}</span></button><button class="btn ghost sndb" data-x="snd">Son : ${['coupé','sans musique','tout'][SV.snd||0]}</button><button class="btn ghost" data-act="gfx">Graphismes : ${['bas','moyens','élevés'][SV.q==null?2:SV.q]}</button><details class="hrules"><summary class="btn ghost">Règles</summary>${(vHome0().match(/<ul class="rules">[\s\S]*?<\/ul>/)||[''])[0]}</details><span class="hubhint">Fais glisser pour tourner · clique un lieu ou son étiquette</span></footer></div>`;
 }
+/* garde la position de défilement des panneaux quand un écran se redessine sans changer de page (choix d'équipe, listes…) */
+function scKey(){return S.screen+'|'+(S.screen==='camp'?S.stage:'')+'|'+(S.screen==='dragon'?S.view:'')+'|'+(S.screen==='tri'?(S.ti||0)+':'+(S.tm==null?'':S.tm):'')}
+function scKeep(){const k=[],n={};if(app.scrollTop>0)k.push(['',0,app.scrollTop]);app.querySelectorAll('[class]').forEach(e=>{const c=e.tagName+'.'+(e.classList[0]||''),i=n[c]=(n[c]||0)+1;if(e.scrollTop>0)k.push([c,i,e.scrollTop])});return{k,y:window.scrollY||0}}
+function scBack(p){const w={},n={};p.k.forEach(([c,i,t])=>{if(c)w[c+'#'+i]=t;else app.scrollTop=t});if(p.k.length)app.querySelectorAll('[class]').forEach(e=>{const c=e.tagName+'.'+(e.classList[0]||''),i=n[c]=(n[c]||0)+1,t=w[c+'#'+i];if(t)e.scrollTop=t});if(p.y&&Math.abs((window.scrollY||0)-p.y)>1)window.scrollTo(0,p.y)}
 function render(){
  auScene();document.body.classList.toggle('battle',S.screen==='battle');
  document.body.classList.toggle('viewer',V&&(viewing()||S.screen==='camp'||S.screen==='home'));
  document.body.classList.toggle('gfight',S.screen==='battle'&&!!G&&G.units.some(u=>u.giant));
  const v={equip:()=>window.Equip?Equip.vue():vDragons(),pvp:vPvp,home:vHome,camp:vCamp,dragons:vDragons,chests:vChests,duel:vDuel,draft:vDraft,battle:vBattle,dragon:vDragon,open:vOpen,shop:vShop,exp:vExp,tri:vTri,dj:vDj,quests:vQuests,acct:vAcct,camps:()=>window.Camps?Camps.vue():vHome(),compte:()=>window.Compte?Compte.vue():vAcct()}[S.screen];
- app.innerHTML=v()+mobOvl();S.bump=false;
+ const kp=S.screen!=='battle'&&render.scr===scKey()?scKeep():null;
+ app.innerHTML=v()+mobOvl();S.bump=false;render.scr=scKey();if(kp)scBack(kp);
  if(homing()){HUB.els=[...app.querySelectorAll('[data-h]')];if(!HUB.live)hubEnter()}else if(HUB.live){HUB.live=false;if(V){T3.camera.fov=58;T3.camera.updateProjectionMatrix()}}
  if(S.screen==='camp')MAP.els=[...app.querySelectorAll('[data-node]')];
  if(S.screen==='battle'&&G){G.units.forEach(u=>u.el=app.querySelector(`[data-uid="${u.uid}"]`));placeLabels();sync()}
