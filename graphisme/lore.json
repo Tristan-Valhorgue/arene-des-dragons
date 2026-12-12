@@ -29,7 +29,7 @@
 
  "titans": {
   "_lire": "Mode « Titans » (fait par un autre agent). Rien n'est fixé ici : la page « Les Titans » reste cachée tant que le jeu n'appelle pas Histoire.page('titans'). Remplacer le texte ci-dessous si le mode raconte autre chose.",
-  "texte": "Certains dragons ont dormi si longtemps sous le Voile qu'ils ont grandi comme des montagnes. On les appelle les Titans. Ils ne sont pas méchants : ils sont perdus, et lourds de chaînes que plus personne ne sait ouvrir. Pour les réveiller, il faut frapper fort, longtemps, et à plusieurs."
+  "texte": "Avant même les Anciens, cinq Titans dormaient sous le monde : leurs corps de lave, d'eau, de bois, de lumière et d'ombre portaient le Sceau comme des piliers. Quand le Sceau s'est fendu, le Voile s'est glissé jusqu'à eux et leur souffle de briser ce qu'ils portaient. Un Titan ne meurt pas : il faut le frapper assez fort pour que le Sceau gronde et le rappelle au sommeil. Aucun Lieur n'y arrive avec une seule équipe ; on les envoie l'une après l'autre, et chaque coup reste gravé dans la peau du Titan. Au fond de l'Antre, sous les côtes du monde, leurs cinq cœurs battent encore."
  },
 
  "pages": [

@@ -15,13 +15,37 @@ if(!window.THREE)return;
 const T=THREE,PI=Math.PI,V3=T.Vector3;
 let B=null;
 /* ---------- géométrie du puits : un palier par étage, le long d'une spirale ---------- */
-const NF=10,AST=1.5,DY=5.5,RL=11,RW=15.5,Y0=62;   // pas d'angle, hauteur d'un étage, rayon des paliers, rayon du puits, hauteur du 1er étage
+let NF=30;const AST=1.5,DY=5.5,RL=11,RW=15.5,Y0=62;   // étages (3 profondeurs de 10), pas d'angle, hauteur d'un étage, rayon des paliers, rayon du puits, hauteur du 1er étage
 const ang=s=>-(s-1)*AST,hy=s=>Y0-(s-1)*DY;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,k)=>a+(b-a)*k,sm=e=>e*e*(3-2*e),eo=e=>1-(1-e)*(1-e),ei=e=>e*e,rd=(a,b)=>a+Math.random()*(b-a);
-const GEANT=f=>f===5||f===10;
-/* couleur des flammes et des sceaux : plus on descend, plus la lumière devient étrange */
-const TEINTE=f=>f===10?{feu:'#d68cff',sc:'#f0c8ff',br:'#24123a'}:f>=6?{feu:'#5fe8c8',sc:'#a8ffe8',br:'#0c2426'}:f===5?{feu:'#ff5a2a',sc:'#ffb07a',br:'#34120e'}:{feu:'#ff9a3c',sc:'#ffd166',br:'#26180f'};
-const ROM=['I','II','III','IV','V','VI','VII','VIII','IX','X'];
+const GEANT=f=>f%5===0;
+/* ---------- les trois profondeurs (étages 1 à 10 : ceux d'index.html, inchangés ; 11 à 30 : ici) ---------- */
+const PROF=[
+ {n:'Les Cryptes scellées',c:'#ffd166',fog:'#0a0810'},
+ {n:'Les Forges englouties',c:'#ff7a3a',fog:'#1c0a06'},
+ {n:'L’Abîme sans étoiles',c:'#8fa8ff',fog:'#04061a'}];
+const prof=f=>clamp(Math.ceil(f/10),1,3)-1;
+/* réglages des étages 11 à 30 (validés par les simulations, voir essais/titans/) */
+const DREG={L0:100,Lp:2.5,hx0:2,hxp:.06,ax0:1.5,axp:.025,gh:6.6,ghp:.12,eh:3.2,
+ /* médailles (pour les éclats des champions) : 1re victoire 30 par étage, géants 15/20/25/30 : 120/150/180/250 ; rejouer : 10, géant 40 */
+ medal:{etage:30,geant:{15:120,20:150,25:180,30:250},rejoue:10,rejoueGeant:40},
+ first:f=>({pearl:20+10*f,gold:300*f,gems:20+2*(f-10),fr:6+f,sim:3,medal:GEANT(f)?DREG.medal.geant[f]:DREG.medal.etage}),again:f=>({pearl:5+Math.round((f-10)/2),gold:100*f,gems:0,fr:3,sim:1,medal:GEANT(f)?DREG.medal.rejoueGeant:DREG.medal.rejoue})};
+const DB2=['golem','manticore','troll','griffon','kaldera','basilic','sarn','ogre','paladin','leviathan',
+ 'necro','sentinelle','yeti','panthere','gaia','orquechef','griffon','mage','celeste','erebe'];
+const DG2=[['salamandre','forban','chamane'],['hyene','berserker','sorciere'],['orque','givreux','pretresse'],['aigle','lancier','mage'],['salamandre','golem','chevalier'],
+ ['cobra','crocodile','assassin'],['harpon','forban','sorciere'],['berserker','troll','chamane'],['chevalier','lancier','pretresse'],['crocodile','harpon','sarn'],
+ ['squelette','chauvesouris','sorciere'],['golem','mage','chasseur'],['givreux','loup','mammouth'],['tigre','assassin','corbeau'],['moussu','ours','pretresse'],
+ ['orque','berserker','chamane'],['aigle','manticore','lancier'],['necro','sorciere','sentinelle'],['paladin','pretresse','griffon'],['necro','assassin','manticore']];
+function def(f){
+ if(!(f>10&&f<=NF))return null;const R=DREG,i=f-11,L=Math.round(R.L0+R.Lp*(f-10)),g=GEANT(f),hx=R.hx0+R.hxp*(f-10),ax=R.ax0+R.axp*(f-10),b=DB2[i];
+ return{f,L,boss:b,giant:g,waves:[DG2[i].map((id,k)=>({id,l:L,k:k+1,hx,ax})),[g?{id:b,l:L,giant:true,gh:R.gh+R.ghp*(f-10),ax,k:99}:{id:b,l:L,boss:true,eh:R.eh,hx,ax:ax+.1,k:98}]],
+  caps:['Les gardiens',(B&&B.byId(b)||{name:b}).name],first:R.first(f),again:R.again(f),tier:3};
+}
+/* couleur des flammes et des sceaux : chaque profondeur a sa lumière (or, braise, glace bleue), plus étrange aux étages des géants */
+const TEINTE=f=>f>20?(f===30?{feu:'#ff3a6a',sc:'#ffb0c8',br:'#1a0412'}:f===25?{feu:'#b48cff',sc:'#e0d0ff',br:'#100a26'}:{feu:'#6a9cff',sc:'#c8d8ff',br:'#060a1e'})
+ :f>10?(f===20?{feu:'#ff3a1a',sc:'#ffc070',br:'#2c0804'}:f===15?{feu:'#ffb020',sc:'#ffe08a',br:'#2a1404'}:{feu:'#ff6a1e',sc:'#ffb070',br:'#260c06'})
+ :f===10?{feu:'#d68cff',sc:'#f0c8ff',br:'#24123a'}:f>=6?{feu:'#5fe8c8',sc:'#a8ffe8',br:'#0c2426'}:f===5?{feu:'#ff5a2a',sc:'#ffb07a',br:'#34120e'}:{feu:'#ff9a3c',sc:'#ffd166',br:'#26180f'};
+const ROM=['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII','XIII','XIV','XV','XVI','XVII','XVIII','XIX','XX','XXI','XXII','XXIII','XXIV','XXV','XXVI','XXVII','XXVIII','XXIX','XXX'];
 const E={live:false,gen:0,root:null,f:1,s:1,sT:1,fl:{},segs:{},kov:{},tw:[],cam:null,skip:0,cine:0,pend:null,recap:null,msg:null,prev:'',w:0,h:0,ox:0,oy:0,M:null,Mset:null,drag:null,pl:null,wheel:0};
 const kindOf=f=>{if(E.kov[f])return E.kov[f];const cl=B.SV.dj||0;return f<=cl?'done':f===cl+1?'cur':'lock'};
 const equipe=()=>B.SV.team.filter(id=>B.SV.owned[id]).slice(0,5);
@@ -51,8 +75,9 @@ function textures(){
  TX.rune=B.tex((x,s)=>runeDraw(x,s,0),512);
  TX.ring=B.tex((x,s)=>runeDraw(x,s,1),1024);
  TX.flame=B.tex((x,s)=>{const g=x.createRadialGradient(s/2,s*.64,0,s/2,s*.64,s*.44);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.4,'rgba(255,255,255,.7)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.beginPath();x.moveTo(s/2,s*.03);x.bezierCurveTo(s*.64,s*.34,s*.92,s*.62,s/2,s*.98);x.bezierCurveTo(s*.08,s*.62,s*.36,s*.34,s/2,s*.03);x.fill()},128);
- TX.plq=B.tex((x,s)=>{for(let i=0;i<10;i++){const cx=(i%2)*s/2,cy=Math.floor(i/2)*s/5,w=s/2,h=s/5;const g=x.createLinearGradient(0,cy,0,cy+h);g.addColorStop(0,'#3a3240');g.addColorStop(1,'#1e1824');x.fillStyle=g;x.fillRect(cx,cy,w,h);
-  x.strokeStyle='#9a8250';x.lineWidth=10;x.strokeRect(cx+14,cy+14,w-28,h-28);x.fillStyle='#f0d27a';x.shadowColor='#ffb347';x.shadowBlur=18;x.font='bold '+(s*.13|0)+'px Georgia,"Times New Roman",serif';x.textAlign='center';x.textBaseline='middle';x.fillText(ROM[i],cx+w/2,cy+h/2+6);x.shadowBlur=0}},1024);
+ /* plaques des 30 étages : 4 colonnes × 8 rangées (cases de 256 × 128) */
+ TX.plq=B.tex((x,s)=>{for(let i=0;i<NF;i++){const w=s/4,h=s/8,cx=(i%4)*w,cy=Math.floor(i/4)*h;const g=x.createLinearGradient(0,cy,0,cy+h);g.addColorStop(0,'#3a3240');g.addColorStop(1,'#1e1824');x.fillStyle=g;x.fillRect(cx,cy,w,h);
+  const t=ROM[i],fs=t.length>4?s*.042:t.length>2?s*.055:s*.07;x.strokeStyle='#9a8250';x.lineWidth=6;x.strokeRect(cx+8,cy+8,w-16,h-16);x.fillStyle='#f0d27a';x.shadowColor='#ffb347';x.shadowBlur=10;x.font='bold '+(fs|0)+'px Georgia,"Times New Roman",serif';x.textAlign='center';x.textBaseline='middle';x.fillText(t,cx+w/2,cy+h/2+3);x.shadowBlur=0}},1024);
  TX.ok=1;
 }
 /* ---------- kit Blender (facultatif) : petit lecteur GLB, même contrat que decors.js ---------- */
@@ -160,7 +185,7 @@ function porte(par,M,PS,o){
  [1,-1].forEach(k=>{const l=[];[.16,.5,.84].forEach(q=>l.push(box(r*.9,.1,.05,k*r*.47,hs*q,.12)));l.push(B.TG(new T.TorusGeometry(.13,.03,5,10),k*(r-.32),hs*.42,.15));maille(k>0?L:R,fusion(l),M.fer)});
  const Rs=Math.min(r*.82,1.15),sm=new T.MeshBasicMaterial({map:TX.rune,color:o.col,transparent:true,opacity:1,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false});
  [1,-1].forEach(k=>{const g=new T.PlaneGeometry(Rs,Rs*2),u=g.attributes.uv;for(let i=0;i<u.count;i++)u.setX(i,u.getX(i)*.5+(k>0?0:.5));const m=new T.Mesh(g,sm);m.position.set(k*(r-Rs/2),hs*.6,.125);(k>0?L:R).add(m)});
- let pl=null;if(o.plq>=0){const g=new T.PlaneGeometry(1.5,.6),u=g.attributes.uv,i0=o.plq,u0=(i0%2)*.5,v1=1-Math.floor(i0/2)*.2;for(let i=0;i<u.count;i++)u.setXY(i,u0+u.getX(i)*.5,v1-.2+u.getY(i)*.2);pl=maille(par,g,M.plq);pl.position.set(0,H+o.th+.62,z+.5)}
+ let pl=null;if(o.plq>=0){const g=new T.PlaneGeometry(1.5,.75),u=g.attributes.uv,i0=o.plq,u0=(i0%4)*.25,v1=1-Math.floor(i0/4)*.125;for(let i=0;i<u.count;i++)u.setXY(i,u0+u.getX(i)*.25,v1-.125+u.getY(i)*.125);pl=maille(par,g,M.plq);pl.position.set(0,H+o.th+.62,z+.5)}
  return{L,R,sm,vd,Rs,H};
 }
 
@@ -170,7 +195,11 @@ function puits(){
  maille(root,uvs(new T.CylinderGeometry(RW,RW,Hh,48,1,true),2*PI*RW/4,Hh/4),M.mur).position.y=yc;
  const PS=[];for(let i=0;i<12;i++){const a=i/12*2*PI+.13;PS.push(uvs(box(1.7,Hh,1.4,Math.sin(a)*(RW-.4),yc,Math.cos(a)*(RW-.4),a),.6,Hh/4))}
  /* anneaux de pierre tous les deux étages : on voit défiler les niveaux quand la caméra descend */
- for(let k=0;k<6;k++){const g=new T.TorusGeometry(RW-.35,.42,5,48);g.rotateX(PI/2);g.translate(0,top-6-k*11.6,0);PS.push(uvs(g,8,1))}
+ for(let k=0;top-6-k*11.6>bas;k++){const g=new T.TorusGeometry(RW-.35,.42,5,48);g.rotateX(PI/2);g.translate(0,top-6-k*11.6,0);PS.push(uvs(g,8,1))}
+ /* seuil de chaque profondeur : un gros anneau de pierre et un cercle de runes de la couleur de la profondeur suivante */
+ E.seuils=[];[10,20].forEach((f,i)=>{const y=hy(f+.5)-1.2,g=new T.TorusGeometry(RW-.6,.9,6,56);g.rotateX(PI/2);g.translate(0,y,0);PS.push(uvs(g,10,1));
+  const m=new T.MeshBasicMaterial({map:TX.ring,color:PROF[i+1].c,transparent:true,opacity:.5,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide,toneMapped:false});E.mats.push(m);
+  const r=new T.Mesh(new T.RingGeometry(RW-3.2,RW-.4,64,1),m);r.rotation.x=-PI/2;r.position.y=y+.95;root.add(r);E.seuils.push({r,m,y});E.an.push(t=>{r.rotation.z=t*(i?-.05:.05);m.opacity=.35+Math.sin(t*1.4+i)*.15})});
  maille(root,fusion(PS),M.pierre);
  /* le gouffre : une lueur rouge tout au fond, de la brume */
  const gm=new T.MeshBasicMaterial({map:B.glowT(),color:'#b02848',transparent:true,opacity:.9,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false});E.mats.push(gm);
@@ -293,7 +322,7 @@ function cine(on){E.cine=on;document.body.classList.toggle('dq-cine',!!on);if(!o
 function msg(t,s,cls){E.msg=t?{t,s,cls}:null;montreMsg()}
 function montreMsg(){const el=document.querySelector('.dq-msg');if(!el)return;const m=E.msg;el.className='dq-msg'+(m?' on '+(m.cls||''):'');if(m)el.innerHTML=`<h2>${m.t}</h2>${m.s?`<p>${m.s}</p>`:''}`}
 function fondu(on){const el=document.querySelector('.dq-fade');if(el)el.classList.toggle('on',!!on)}
-const lootTxt=r=>r?`+${r.gold} or · +${r.pearl} perles${r.gems?` · +${r.gems} gemmes`:''} · +${r.steel} acier · +${r.fr?r.fr[1]:0} fragments · +${r.sim} carte${r.sim>1?'s':''} · 1 pièce d’équipement`:'';
+const lootTxt=r=>r?`+${r.gold} or · +${r.pearl} perles${r.gems?` · +${r.gems} gemmes`:''}${r.medal?` · +${r.medal} médailles`:''} · +${r.steel} acier · +${r.fr?r.fr[1]:0} fragments · +${r.sim} carte${r.sim>1?'s':''} · 1 pièce d’équipement`:'';
 function eclats(fl){
  const D=fl.door,c=new V3(0,fl.hs*.6,fl.ZG-.1);fl.g.localToWorld(c);const col=TEINTE(fl.f).sc;
  const sm=new T.MeshBasicMaterial({color:col,transparent:true,opacity:1,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide,toneMapped:false}),geo=new T.CircleGeometry(.32,3),bits=[];
@@ -316,7 +345,7 @@ async function arrivee(fT,court){
  if(court){E.s=E.sT=fT;camNav(fT,_p,_l);E.cam={pos:_p.clone().add(new V3(0,3,0)),look:_l.clone(),k:1};await anim(900,p=>E.cam.k=1-p);E.cam=null;if(g===E.gen)cine(0);return}
  const cl=B.SV.dj||0;E.s=E.sT=Math.max(1,fT-1.4);
  const top=new V3(0,Y0+15,0),dn=new V3(.5,hy(fT)-14,.3);E.cam={pos:top.clone(),look:dn,k:1};
- msg('Le Donjon',cl>=NF?'Les dix sceaux sont brisés. Les gardiens t’attendent toujours.':`${cl} étage${cl>1?'s':''} sur 10 vaincu${cl>1?'s':''} · le gardien de l’étage ${fT} t’attend`,'titre');
+ msg('Le Donjon',cl>=NF?`Les ${NF===30?'trente':'dix'} sceaux sont brisés. Les gardiens t’attendent toujours.`:`${NF>10?PROF[prof(fT)].n+' · ':''}${cl} étage${cl>1?'s':''} sur ${NF} vaincu${cl>1?'s':''} · le gardien de l’étage ${fT} t’attend`,'titre');
  B.sfx('cast','ombre');
  await anim(1300,p=>{E.cam.pos.set(Math.sin(p*1.2)*1.5,Y0+15-p*4,Math.cos(p*1.2)*1.5)});
  if(g!==E.gen)return;B.sfx('swipe');const s0=E.s;
@@ -343,8 +372,9 @@ async function retour(P){
   await briser(f);msg(`Étage ${f} vaincu`,lootTxt(P.rew),'vic');B.sfx('lvl');
   await pause(1700);if(g!==E.gen)return;
   if(f>=NF)return finale(g,P);
-  msg(`Étage ${f+1}`,'Un nouveau sceau s’éveille…','sub');E.sT=f+1;E.f=f+1;
-  await anim(1700,p=>{E.s=lerp(f,f+1,sm(p))});if(g!==E.gen)return;
+  if(f%10===0){await passage(g,f);if(g!==E.gen)return}
+  else{msg(`Étage ${f+1}`,'Un nouveau sceau s’éveille…','sub');E.sT=f+1;E.f=f+1;
+  await anim(1700,p=>{E.s=lerp(f,f+1,sm(p))});if(g!==E.gen)return}
   await allumer(f+1);if(g!==E.gen)return;
   E.recap={f,t:lootTxt(P.rew)};
  }else if(P.win){
@@ -357,8 +387,19 @@ async function retour(P){
  }
  if(g!==E.gen)return;msg(null);cine(0);B.render();
 }
+/* passage d'une profondeur à la suivante : la caméra plonge au travers du seuil de runes, la lumière change */
+async function passage(g,f){
+ const i=prof(f+1),Pn=PROF[i],s=E.seuils&&E.seuils[i-1];
+ msg(i===1?'Deuxième profondeur':'Troisième profondeur',`${Pn.n} · les ennemis deviennent bien plus forts`,'sub');B.sfx('cast',i===1?'feu':'ombre');
+ camNav(f,_p,_l);const p0=_p.clone(),l0=_l.clone(),Y=s?s.y:hy(f+.5),mid=new V3(0,Y,0);E.cam={pos:p0.clone(),look:l0.clone(),k:1};
+ await anim(1100,p=>{E.cam.pos.lerpVectors(p0,new V3(0,Y+9,0),sm(p));E.cam.look.lerpVectors(l0,mid,sm(p));if(s)s.m.opacity=.5+p*.9});
+ if(g!==E.gen)return;B.flash(Pn.c+'66');B.shake(600);B.sfx('crit');if(s)B.burstAt(mid.clone().add(new V3(RW-2,0,0)),Pn.c,16,3);
+ E.s=E.sT=f+1;E.f=f+1;besoin();camNav(f+1,_p,_l);const p1=_p.clone(),l1=_l.clone();
+ await anim(2300,p=>{const e=sm(p);E.cam.pos.set(lerp(0,p1.x,e),lerp(Y-4,p1.y,e),lerp(0,p1.z,e));E.cam.look.lerpVectors(new V3(0,Y-20,0),l1,e);E.cam.k=1-sm(Math.max(0,p*1.4-.4));if(Math.random()<.08)B.burstAt(new V3(rd(-8,8),Y-rd(2,10),rd(-8,8)),Pn.c,3,1)});
+ E.cam=null;
+}
 async function finale(g,P){
- msg('Le Donjon est vaincu !','Les dix sceaux sont brisés. '+lootTxt(P.rew),'vic');B.sfx('win');
+ msg('Le Donjon est vaincu !',`Les ${NF===30?'trente':'dix'} sceaux sont brisés. `+lootTxt(P.rew),'vic');B.sfx('win');
  camNav(NF,_p,_l);const p0=_p.clone(),l0=_l.clone(),fl=E.fl[NF];E.cam={pos:p0.clone(),look:l0.clone(),k:1};
  const c=new V3();if(fl){c.set(0,2,fl.ZG+1);fl.g.localToWorld(c)}
  await anim(4200,p=>{const e=sm(p);E.cam.pos.set(lerp(p0.x,Math.sin(p*2)*3,e),lerp(p0.y,hy(NF)+24,e),lerp(p0.z,Math.cos(p*2)*3,e));E.cam.look.copy(l0).lerp(c,e);if(fl&&Math.random()<.06)B.burstAt(c.clone().add(new V3(rd(-3,3),rd(0,4),rd(-3,3))),Math.random()<.5?'#ffd166':TEINTE(NF).sc,10,3)});
@@ -406,6 +447,8 @@ function frame(t,dt){
  camNav(E.s,_p,_l);if(E.cam){_p.lerp(E.cam.pos,E.cam.k);_l.lerp(E.cam.look,E.cam.k)}
  if(T3.shake>0){T3.shake-=dt;_p.x+=(Math.random()-.5)*.3;_p.y+=(Math.random()-.5)*.3}
  c.position.copy(_p);c.lookAt(_l);
+ /* brume de la profondeur où se trouve la caméra */
+ {const sc=T3.scene,f=sc.fog;if(f&&f.color){const pi=_p.y>hy(10.5)?0:_p.y>hy(20.5)?1:2;if(!E.fogC)E.fogC=PROF.map(p=>new T.Color(p.fog).convertLinearToSRGB());f.color.lerp(E.fogC[pi],Math.min(1,dt*.002));if(sc.background&&sc.background.isColor)sc.background.copy(f.color)}}
  for(const k in E.fl)majEtage(E.fl[k],t,dt,_p);
  for(const k in E.segs)E.segs[k].fires.forEach(F=>{attise(F,t,1);braises(F,t,.6)});
  E.an.forEach(f=>f(t,dt));
@@ -447,20 +490,21 @@ function editeur(){
 /* ---------- l'écran (par-dessus la scène) ---------- */
 function vue(){
  const SV=B.SV,cl=SV.dj||0;if(!E.live)E.eq=0;if(!E.live&&!E.pend)E.f=clamp(cl+1,1,NF);if(E.pend&&!E.live)E.f=E.pend.f;
- const f=E.f,d=B.djDef(f),b=B.byId(d.boss),k=kindOf(f),done=k==='done',ok=k!=='lock',r=done?d.again:d.first,team=equipe(),tp=team.reduce((a,id)=>a+B.pOwn(id),0),gs=d.waves[0].map(z=>B.byId(z.id).name);
+ const f=E.f,d=B.djDef(f),b=B.byId(d.boss),k=kindOf(f),done=k==='done',ok=k!=='lock',r=done?d.again:d.first,team=equipe(),tp=team.reduce((a,id)=>a+B.pOwn(id),0),gs=d.waves[0].map(z=>B.byId(z.id).name),pi=prof(f),P0=pi*10;
  const btn=!ok?'<button class="btn big" disabled>Scellé</button>':!team.length?'<button class="btn big" disabled>Aucune équipe</button>':`<button class="btn big" data-x="djv:go">${done?'Rejouer':'Combattre'}</button>`;
  const rec=E.recap&&(E.recap.f===f||E.recap.f===f-1);
- return B.nav('Donjon')+`<div class="dq"><aside class="dq-p ${k}" aria-live="polite"><div class="dq-h"><span class="dq-n">Étage ${f}<small> / 10</small></span><span class="dq-s ${k}">${{done:'Vaincu',cur:'À conquérir',lock:'Scellé'}[k]}</span></div>
+ return B.nav('Donjon')+`<div class="dq"><aside class="dq-p ${k}" aria-live="polite"><div class="dq-h"><span class="dq-n">Étage ${f}<small> / ${NF}</small></span><span class="dq-s ${k}">${{done:'Vaincu',cur:'À conquérir',lock:'Scellé'}[k]}</span></div>
+ <p class="dq-pf" style="--pc:${PROF[pi].c}">${['Première','Deuxième','Troisième'][pi]} profondeur · ${PROF[pi].n}</p>
  <div class="dq-b">${B.pic(b)}<span><b>${b.name}</b><small>${d.giant?'Géant':'Boss'} · niveau ${d.L} · gardiens : ${gs.join(', ')}</small></span></div>
- <p class="dq-r">${rec?`<span class="dq-ok">Reçu${E.recap.f!==f?` à l’étage ${E.recap.f}`:''} : ${E.recap.t}</span>`:`${done?'Rejouer':'Première victoire'} : <b>${r.pearl} perles</b> · <b>${r.gold} or</b>${r.gems?` · <b>${r.gems} gemmes</b>`:''} · ${8+2*f} acier · ${r.fr} fragments · ${r.sim} carte${r.sim>1?'s':''} · 1 pièce`}</p>
+ <p class="dq-r">${rec?`<span class="dq-ok">Reçu${E.recap.f!==f?` à l’étage ${E.recap.f}`:''} : ${E.recap.t}</span>`:`${done?'Rejouer':'Première victoire'} : <b>${r.pearl} perles</b> · <b>${r.gold} or</b>${r.gems?` · <b>${r.gems} gemmes</b>`:''}${r.medal?` · <b>${r.medal} médailles</b>`:''} · ${8+2*f} acier · ${r.fr} fragments · ${r.sim} carte${r.sim>1?'s':''} · 1 pièce`}</p>
  ${ok?'':`<p class="dq-t">Brise d’abord le sceau de l’étage ${cl+1}.</p>`}
  <div class="dq-tm"><span class="dq-tmp">${team.map(id=>B.pic(B.byId(id))).join('')}</span><span class="dq-tmi">${team.length?`${team.length}/5 · ${B.SHORT()?'puiss.':'puissance'} ${tp}`:'Aucun dragon dans l’équipe'}</span>${B.teamPick?`<button class="btn ghost dq-tmb" data-x="djv:eq:1">${B.SHORT()?'Changer':'Changer l’équipe'}</button>`:''}</div>
  <div class="dq-a"><button class="btn ghost dq-ar" data-x="djv:to:${f-1}"${f>1?'':' disabled'} aria-label="Remonter à l’étage ${f-1}" title="Remonter">▲</button>${btn}<button class="btn ghost dq-ar" data-x="djv:to:${f+1}"${f<NF?'':' disabled'} aria-label="Descendre à l’étage ${f+1}" title="Descendre">▼</button></div></aside>
- <nav class="dq-g" aria-label="Étages du Donjon">${Array.from({length:NF},(_,i)=>{const n=i+1,kk=kindOf(n);return `<button class="${kk}${n===f?' on':''}" data-x="djv:to:${n}" aria-label="Étage ${n}, ${{done:'vaincu',cur:'à conquérir',lock:'scellé'}[kk]}"${n===f?' aria-current="true"':''}>${n}</button>`}).join('')}</nav>
+ <nav class="dq-g" aria-label="Étages du Donjon"><span class="dq-pr">${PROF.map((p,j)=>{const n=j*10+1,ok2=n<=cl+1;return `<button class="${j===pi?'on':''}" data-x="djv:to:${j===pi?f:clamp(cl+1,n,j*10+10)}" style="--pc:${p.c}"${ok2||j===pi?'':' disabled'} aria-label="${p.n}" title="${p.n}">${['I','II','III'][j]}</button>`}).join('')}</span>${Array.from({length:10},(_,i)=>{const n=P0+i+1,kk=kindOf(n);return `<button class="${kk}${n===f?' on':''}" data-x="djv:to:${n}" aria-label="Étage ${n}, ${{done:'vaincu',cur:'à conquérir',lock:'scellé'}[kk]}"${n===f?' aria-current="true"':''}>${n}</button>`}).join('')}</nav>
  <p class="dq-hint">Glisse pour descendre ou remonter · ↑ ↓ au clavier</p><div class="dq-msg" aria-live="polite"></div><div class="dq-fade"></div><button class="btn ghost dq-skip" data-x="djv:skip">Passer ›</button>${E.eq?editeur():''}</div>`;
 }
 /* bouton du lieu sur l'accueil (liste des lieux de vHome) */
-function lieu(){const cl=B.SV.dj||0;return['dj','Donjon',cl>=NF?'Vaincu · rejoue pour le butin':`Étage ${cl+1}/10 · niveau ${(cl+1)*10}`,'']}
+function lieu(){const cl=Math.min(B.SV.dj||0,NF);return['dj','Donjon',cl>=NF?'Vaincu · rejoue pour le butin':`Étage ${cl+1}/${NF} · niveau ${B.djDef(cl+1).L}`,cl===10||cl===20?'hot':'']}
 /* boutons de fin de combat gagné (gardés par l'écran de gains) */
 function boutons(r){return `<button class="btn big" data-go="dj">${r.f<NF&&r.first?`Descendre à l’étage ${r.f+1}`:'Retour au Donjon'}</button>${r.f<NF?`<button class="btn ghost" data-x="dj:${r.f+1}">Étage ${r.f+1} tout de suite</button>`:''}`}
 /* résultat d'un combat du donjon (appelé par finishDj, après l'ajout du butin à la sauvegarde) */
@@ -559,6 +603,9 @@ function style(){
 .dq-r,.dq-t{margin:4px 0 0;font-size:12.5px;line-height:1.35;color:#e6ddfa}.dq-r b{color:var(--gold)}.dq-t{color:var(--muted)}.dq-ok{color:#b9f3a6;font-weight:700}
 .dq-a{display:flex;gap:8px;align-items:stretch;margin-top:10px}.dq-a .btn.big{flex:1;padding:10px 14px}.dq-ar{min-width:46px;padding:8px 10px;font-size:16px}
 .dq-g{position:fixed;right:max(12px,var(--sr,0px));top:50%;transform:translateY(-46%);display:grid;gap:4px;pointer-events:auto;transition:opacity .35s}
+.dq-pf{margin:3px 0 0;font-size:12px;font-weight:800;color:var(--pc);letter-spacing:.02em}
+.dq-pr{display:flex;gap:2px;margin-bottom:3px}.dq-g .dq-pr button{width:12px;flex:1;height:20px;font-size:10px;border-color:color-mix(in srgb,var(--pc) 55%,transparent);color:var(--pc)}.dq-g .dq-pr button.on{background:var(--pc);color:#140c08}.dq-g .dq-pr button:disabled{opacity:.35;cursor:default}
+html.short .dq-pf{font-size:10.5px;margin:1px 0 0}html.short .dq-g .dq-pr button{height:17px}
 .dq-g button{width:38px;height:27px;border-radius:9px;border:1px solid rgba(255,255,255,.22);background:rgba(12,8,22,.66);color:#fff;font:800 12.5px Inter,system-ui,sans-serif;cursor:pointer;padding:0}
 .dq-g .done{border-color:#7fd06a;color:#b9f3a6}.dq-g .cur{border-color:var(--gold);color:var(--gold);box-shadow:0 0 12px rgba(255,209,102,.45)}.dq-g .lock{color:#a99cbf;border-color:rgba(255,255,255,.1);background:rgba(6,4,12,.7)}
 .dq-g .on{background:var(--gold);color:#1c1238;border-color:var(--gold)}.dq-g button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
@@ -583,7 +630,9 @@ html.short .dq-g{gap:3px;top:calc(50% + 18px)}html.short .dq-g button{height:22p
 html.w759:not(.short) .dq-p{width:auto;right:60px}
 @media(prefers-reduced-motion:reduce){.dq-msg,.dq-p{transition:none}}`;document.head.appendChild(s);
 }
-function init(b){B=b;style()}
-window.Donjon={init,hub,lieu,vue,apres,actif,frame,salle,resultat,boutons,x,
+function init(b){B=b;style();/* 30 étages seulement si index.html sait les lancer (patch des Titans) ; sinon les 10 d'avant */try{const d=b.djDef(11);NF=d&&d.f===11?30:10}catch(e){NF=10}}
+/* avant init : réponses neutres (render() peut appeler avant) */
+const sur=(f,v)=>(...a)=>{if(!B)return v;try{return f(...a)}catch(e){console.warn('Donjon :',e);return v}};
+window.Donjon={init,hub:sur(hub,undefined),lieu:sur(lieu,['dj','Donjon','','']),vue:sur(vue,''),apres,actif,frame,salle,resultat,boutons,x,def,get NF(){return NF},PROF,DREG,
  /* pour les essais seulement */ get __e(){return E},get __b(){return B},get __kit(){return KIT}};
 })();
