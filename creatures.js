@@ -17,7 +17,7 @@
    Essais : ?creat=liste:brasero lit models/creatures2/brasero.glb même s'il n'est pas dans DISPO ;
             ?creat=essai:brasero lit essais/creatures2_test/brasero.glb. */
 (()=>{
- const DISPO='brasero bruine scorie pyroclaste corail suie rocaille';
+ const DISPO='brasero bruine scorie pyroclaste corail suie rocaille sylve mycelia fulgur givrelame ronce lueur';
  const Q=(location.search.match(/[?&]creat=([^&]*)/)||[])[1];
  let DIR='models/creatures2/',LISTE=DISPO.split(' ').filter(Boolean);
  if(Q&&Q.indexOf('essai:')===0){DIR='essais/creatures2_test/';LISTE=decodeURIComponent(Q.slice(6)).split(',').filter(Boolean)}
