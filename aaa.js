@@ -25,17 +25,42 @@
   pilier:{ton:'#c0c0d0',lueur:.5},
   statue:{ton:'#cfcbc6',lueur:.4},
   brasero:{ton:'#d0c8c0',lueur:.5},
-  porte:{ton:'#c0bcb8',lueur:.4}
+  porte:{ton:'#c0bcb8',lueur:.4},
+  /* nouveaux, avec textures */
+  arbre_mort:{ton:'#d8d0c8',lueur:.9},
+  souche:{ton:'#d0d0c8',lueur:.9},
+  cristal:{ton:'#d8d0e0',lueur:1},
+  epave:{ton:'#d0c8bc'},
+  palmier:{ton:'#d6d6c8'},
+  sapin:{ton:'#d8dce0'},
+  roche:{ton:'#cfc8c4',lueur:1},
+  /* sans texture (matières en couleur unie : table COL), caverne et plage */
+  caisse:{s:1},tonneau:{s:1},torche:{s:1},trone:{s:1},wagon:{s:1},stalagmite:{s:1},
+  ancre:{s:1},ponton:{s:1},recif:{s:1},tonneau_p:{s:1}
  };
+ /* couleurs des matières des objets sans texture (le fichier n'en a pas : tout y est blanc) ; c = couleur, v = variation par sommet */
+ const COL={Bois_Caisse:'#8a5630',Fer_Forge:'#4a4a54',Or_Butin:'#e0b030',Chene_Tonneau:'#80502c',Cerclage_Fer:'#4c4c56',
+  Poutre_Mine:'#7c5030',Fer_Support:'#505058',Flamme_Torche:'#ff7a2a',Ferraille_Roi:'#52525c',Braise_Forge:'#ff5a14',Couronne_Or:'#e6b432',
+  Acier_Wagon:'#5a5a64',Traverse_Bois:'#7c5434',Minerai_Or:'#ffc060',Roche_Caverne:'#6a6470',Cristal_Mine:'#40ff80',
+  Rocher_Cote:'#9a9488',Ancre_Rouille:'#7a4430',Etoile_Mer:'#e8703c',Bois_Ponton:'#8a6844',Cordage_Marin:'#c8aa70',Laiton_Lanterne:'#d4a840',
+  Lueur_Lanterne:'#ffb040',Roche_Sable:'#d6c49c',Corail_Rose:'#f0789a',Corail_Turquoise:'#30d0c0',Perle_Nacre:'#f0ecf4',
+  Bois_Flotte:'#9a7c58',Fer_Rouille:'#744630',Cordage:'#c8aa70'};
  /* décors par monde : o = objet ; n = nombre ; r = [début, fin] de l'anneau ('+x' = rmin+x) ; s = échelle ; d = enfoncement ;
     tel = part gardée sur téléphone ; face = tourné vers le centre (écart permis) ; tilt = inclinaison au hasard */
  const RULES={
   foret:[{o:'arbre',n:6,r:['+2.5','+14'],s:[.9,1.25],d:.3,tel:.6},
-         {o:'statue',n:2,r:['+0.5',24],s:[.85,1.05],d:.1,face:.5,tel:.5}],
+         {o:'statue',n:2,r:['+0.5',24],s:[.85,1.05],d:.1,face:.5,tel:.5},
+         {o:'souche',n:4,r:['+1','+11'],s:[1.5,2.1],d:.1,tel:.6}],
   nuit:[{o:'mur',n:4,r:['+1.5',34],s:[.9,1.2],d:.15,face:.35,tel:.6},
-        {o:'pilier',n:4,r:['-0.5',32],s:[.85,1.1],d:.12,tilt:.04,tel:.6}],
-  cieux:[{o:'statue',n:2,r:['-1.2','+3'],s:[.9,1.1],d:.1,face:.5,tel:.5}],
-  volcan:[{o:'brasero',n:4,r:['-1.4','-0.4'],s:[.9,1.1],d:.05,tel:.5}]
+        {o:'pilier',n:4,r:['-0.5',32],s:[.85,1.1],d:.12,tilt:.04,tel:.6},
+        {o:'arbre_mort',n:3,r:['+2','+14'],s:[.9,1.25],d:.2,tel:.6},{o:'cristal',n:3,r:['+1.5','+13'],s:[.9,1.3],d:.1,tel:.5}],
+  cieux:[{o:'statue',n:2,r:['-1.2','+3'],s:[.9,1.1],d:.1,face:.5,tel:.5},{o:'cristal',n:2,r:['+0','+4'],s:[.9,1.2],d:.1,tel:.5}],
+  volcan:[{o:'brasero',n:4,r:['-1.4','-0.4'],s:[.9,1.1],d:.05,tel:.5},
+          {o:'roche',n:3,r:['+1.5','+16'],s:[.9,1.3],d:.2,tel:.5},{o:'arbre_mort',n:2,r:['+3','+14'],s:[.9,1.2],d:.2,tel:.5}],
+  glacier:[{o:'sapin',n:6,r:['+2.5','+14'],s:[.9,1.3],d:.3,tel:.6},{o:'cristal',n:3,r:['+1.5','+14'],s:[.9,1.3],d:.1,tel:.5}],
+  plage:[{o:'palmier',n:3,r:['+3','+14'],s:[.9,1.2],d:.2,tel:.6},{o:'epave',n:1,r:['+6','+13'],s:[.9,1.2],d:.15,face:1.2,tel:1},
+         {o:'ancre',n:3,r:['+1.5','+12'],s:[1.5,2],d:.1,tel:.6},{o:'ponton',n:3,r:['+2','+13'],s:[1.4,1.8],d:.1,tel:.6},
+         {o:'recif',n:4,r:['+0.5','+12'],s:[1.6,2.2],d:.1,tel:.5},{o:'tonneau_p',n:3,r:['+1','+13'],s:[1.4,1.9],d:.08,tel:.6}]
  };
  const ob={};   /* nom -> {ok, g:{p,n,u,i,r}, im:{c,n,o,l}, em, t:textures} */
  const attente={}; /* nom -> [rappels] */
@@ -53,12 +78,23 @@
    const dv=new DataView(ab);if(dv.getUint32(0,true)!==0x46546C67||dv.getUint32(4,true)!==2)throw 0;
    let o=12,J=null,B=-1;
    while(o+8<=ab.byteLength){const n=dv.getUint32(o,true),t=dv.getUint32(o+4,true);if(t===0x4E4F534A)J=JSON.parse(new TextDecoder().decode(new Uint8Array(ab,o+8,n)));else if(t===0x004E4942)B=o+8;o+=8+n}
-   if(!J||B<0||!J.nodes||!J.meshes||!J.accessors||!J.bufferViews||!J.materials||!J.images)throw 0;
+   if(!J||B<0||!J.nodes||!J.meshes||!J.accessors||!J.bufferViews||!J.materials)throw 0;
    const TY={5126:Float32Array,5123:Uint16Array,5125:Uint32Array},NB={SCALAR:1,VEC2:2,VEC3:3};
    const acc=(i,type)=>{const a=J.accessors[i],v=a&&J.bufferViews[a.bufferView],T=a&&TY[a.componentType];
     if(!v||!T||a.type!==type||v.byteStride||a.sparse)throw 0;const d=B+(v.byteOffset||0)+(a.byteOffset||0),len=a.count*NB[type]*T.BYTES_PER_ELEMENT;
     if(d+len>ab.byteLength)throw 0;return new T(ab.slice(d,d+len))};
-   const nd=J.nodes[0],pr=J.meshes[nd.mesh].primitives[0];if(pr.indices==null)throw 0;
+   const nd=J.nodes[0],prs=J.meshes[nd.mesh].primitives;
+   if(OBJ[nom].s){   /* objet sans texture : une surface par matière */
+    if(!prs.length||prs.length>6)throw 0;let r=0;
+    E.s=prs.map(pr=>{if(pr.indices==null)throw 0;const A=pr.attributes,P=acc(A.POSITION,'VEC3'),g={p:P,n:acc(A.NORMAL,'VEC3'),u:acc(A.TEXCOORD_0,'VEC2'),i:acc(pr.indices,'SCALAR')};
+     if(g.n.length!==P.length||g.u.length*3!==P.length*2)throw 0;for(let i=0;i<g.i.length;i++)if(g.i[i]*3>=P.length)throw 0;
+     for(let i=0;i<P.length;i+=3)r=Math.max(r,Math.hypot(P[i],P[i+2]));
+     const mt=J.materials[pr.material]||{},pb=mt.pbrMetallicRoughness||{},x=mt.extensions&&mt.extensions.KHR_materials_emissive_strength,ef=mt.emissiveFactor,
+      c=COL[mt.name]||'#808080';
+     g.m={c,m:pb.metallicFactor||0,r:pb.roughnessFactor==null?.8:pb.roughnessFactor,e:ef&&(ef[0]+ef[1]+ef[2])>0?1:0,ec:ef?new THREE.Color(ef[0],ef[1],ef[2]):null,ei:x&&x.emissiveStrength?x.emissiveStrength*.45:.6};
+     g.vc=!g.m.e;return g});
+    E.g=E.s[0];E.g.r=r;E.r=r;E.mt=[];return fin(1)}
+   const pr=prs[0];if(pr.indices==null||!J.images)throw 0;
    const A=pr.attributes,P=acc(A.POSITION,'VEC3');
    let r=0;for(let i=0;i<P.length;i+=3)r=Math.max(r,Math.hypot(P[i],P[i+2]));
    const g={p:P,n:acc(A.NORMAL,'VEC3'),u:acc(A.TEXCOORD_0,'VEC2'),i:acc(pr.indices,'SCALAR'),r};
@@ -192,14 +228,23 @@
  const M4=new THREE.Matrix4(),EU=new THREE.Euler();
  function fusion(L){
   let nv=0,ni=0;L.forEach(([g])=>{nv+=g.p.length/3;ni+=g.i.length});
-  const P=new Float32Array(nv*3),Nn=new Float32Array(nv*3),U=new Float32Array(nv*2),I=new(nv>65535?Uint32Array:Uint16Array)(ni);let vo=0,io=0;
+  const P=new Float32Array(nv*3),Nn=new Float32Array(nv*3),U=new Float32Array(nv*2),I=new(nv>65535?Uint32Array:Uint16Array)(ni),VC=L.length&&L[0][0].vc?new Float32Array(nv*3):null;let vo=0,io=0;
   L.forEach(([g,x,y,z,s,ry,tx,tz])=>{const e=M4.makeRotationFromEuler(EU.set(tx,ry,tz,'YXZ')).elements,p=g.p,n=g.n,m=p.length/3;
    for(let i=0;i<m;i++){const a=i*3,b=(vo+i)*3,px=p[a],py=p[a+1],pz=p[a+2],nx=n[a],ny=n[a+1],nz=n[a+2];
     P[b]=x+(e[0]*px+e[4]*py+e[8]*pz)*s;P[b+1]=y+(e[1]*px+e[5]*py+e[9]*pz)*s;P[b+2]=z+(e[2]*px+e[6]*py+e[10]*pz)*s;
-    Nn[b]=e[0]*nx+e[4]*ny+e[8]*nz;Nn[b+1]=e[1]*nx+e[5]*ny+e[9]*nz;Nn[b+2]=e[2]*nx+e[6]*ny+e[10]*nz}
+    Nn[b]=e[0]*nx+e[4]*ny+e[8]*nz;Nn[b+1]=e[1]*nx+e[5]*ny+e[9]*nz;Nn[b+2]=e[2]*nx+e[6]*ny+e[10]*nz;
+    if(VC){const v=.8+.3*(.5+.5*Math.sin(px*9+py*4.3)*Math.sin(pz*8.1+py*6.7)),w=v*(.92+.08*Math.sin(x*3.1+z*2.3));VC[b]=VC[b+1]=VC[b+2]=w}}
    U.set(g.u,vo*2);for(let k=0;k<g.i.length;k++)I[io+k]=g.i[k]+vo;io+=g.i.length;vo+=m});
   const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.BufferAttribute(P,3));bg.setAttribute('normal',new THREE.BufferAttribute(Nn,3));
-  bg.setAttribute('uv',new THREE.BufferAttribute(U,2));bg.setIndex(new THREE.BufferAttribute(I,1));bg.computeBoundingSphere();return bg;
+  bg.setAttribute('uv',new THREE.BufferAttribute(U,2));if(VC)bg.setAttribute('color',new THREE.BufferAttribute(VC,3));bg.setIndex(new THREE.BufferAttribute(I,1));bg.computeBoundingSphere();return bg;
+ }
+ /* matière d'une surface d'un objet sans texture (gardée, partagée entre les scènes) */
+ const matS=(e,k)=>{const g=e.s[k],m=g.m;return e.mt[k]||(e.mt[k]=new THREE.MeshStandardMaterial({color:m.c,metalness:m.m,roughness:m.r,
+   emissive:m.e?m.ec:0,emissiveIntensity:m.e?m.ei:0,vertexColors:!m.e,envMapIntensity:.55,side:THREE.DoubleSide}))};
+ /* ajoute les copies L = [[x,y,z,s,ry,tx,tz]…] de l'objet e (avec ou sans texture) au groupe E ; une surface = un maillage */
+ function ajoute(E,nom,e,L){
+  if(e.s)e.s.forEach((g,k)=>{const o=new THREE.Mesh(fusion(L.map(a=>[g,...a])),matS(e,k));o.castShadow=!g.m.e;o.userData.aaa=L.length;E.add(o)});
+  else{const o=new THREE.Mesh(fusion(L.map(a=>[e.g,...a])),matiere(e,nom));o.castShadow=true;o.userData.aaa=L.length;E.add(o)}
  }
  let jeton=0;
  function deco(E,nom,spots,rmin,R,W,H,opt){
@@ -213,9 +258,9 @@
     const tel=PETIT?g.tel||1:1,n=Math.max(1,Math.round(g.n*tel)),sc=g.s||[1,1],L=[];
     let r0=ra(g.r[0]),r1=ra(g.r[1]);if(W){r0=Math.max(r0,rmin);r1=Math.max(r1,r0+2)}
     spots(n,r0,r1,(x,h,z)=>{const s=R(sc[0],sc[1]),q=Math.min(e.g.r,1.6)*s*.75,y=Math.min(h,H(x+q,z),H(x-q,z),H(x,z+q),H(x,z-q))-(g.d||0)*s,
-      ry=g.face!=null?Math.atan2(-x,-z)+R(-g.face,g.face):R(0,6.283),tl=g.tilt?R(-g.tilt,g.tilt):0;L.push([e.g,x,y,z,s,ry,tl,tl])});
+      ry=g.face!=null?Math.atan2(-x,-z)+R(-g.face,g.face):R(0,6.283),tl=g.tilt?R(-g.tilt,g.tilt):0;L.push([x,y,z,s,ry,tl,tl])});
     if(!L.length)return;
-    const o=new THREE.Mesh(fusion(L),matiere(e,g.o));o.castShadow=true;o.userData.aaa=L.length;E.add(o);
+    ajoute(E,g.o,e,L);
    };
    charge(g.o,pose);
   });
@@ -224,6 +269,39 @@
  /* préchargement : le coffre 3 s après l'ouverture (tous appareils, 500 Ko), puis sur ordinateur les objets des décors, un par un */
  const libre=f=>(window.requestIdleCallback||(g=>setTimeout(g,50)))(f,{timeout:4000});
  function suite(l){if(l.length)libre(()=>charge(l[0],()=>setTimeout(()=>suite(l.slice(1)),300)))}
- addEventListener('load',()=>setTimeout(()=>suite(PETIT?['coffre']:['coffre','arbre','mur','pilier','statue','brasero']),3000));
- const AAA=window.AAA={coffre,deco,charge,ob,TYPES,OBJ,RULES,PETIT,ny:1};
+ addEventListener('load',()=>setTimeout(()=>suite(PETIT?['coffre']:['coffre','arbre','mur','pilier','statue','brasero','caisse','tonneau','torche','wagon','stalagmite','trone','ancre','ponton','recif','tonneau_p']),3000));
+ /* ---- la Caverne des gobelins (tunnel des rencontres et salle de combat), appelé par caverne.js ----
+    AAA.grotte(racine, {mode:'tunnel', NP, cote, dirP, NR, roi, q, T3}) : le long du chemin, entre les rencontres
+    AAA.grotte(racine, {mode:'salle', ID, boss, q, T3})                  : autour de l'arène (jamais dans la zone des combats)
+    Objets pas encore chargés : posés dès qu'ils arrivent, SEULEMENT si la scène n'a pas été reconstruite entre-temps. */
+ const hsh=k=>{const v=Math.sin(k*12.9898+7.13)*43758.5453;return v-Math.floor(v)};
+ function grotte(root,o){
+  if(!root||!o)return 0;
+  const k=++jeton;root.userData.aaa=k;const T3=o.T3,nom0=T3&&T3.envName,tel=PETIT?.6:1,lots={};
+  const add=(n,x,y,z,s,ry,keep)=>{if(PETIT&&keep!=null&&hsh(x*3.1+z*1.7)>keep)return;(lots[n]=lots[n]||[]).push([x,y,z,s,ry,0,0])};
+  if(o.mode==='tunnel'){
+   const NP=o.NP,cote=o.cote,dirP=o.dirP,NR=o.NR,at=(t,w,f)=>{const c=NP(t),s=cote(t),d=dirP(t);return{x:c.x+s.x*w+d.x*f,z:c.z+s.z*w+d.z*f,s,d}};
+   for(let i=-1;i<NR;i++){
+    const sg=i%2?1:-1;
+    {const p=at(i+.6,sg*5.4,0),ry=Math.atan2(p.d.x,p.d.z);if(i%3!==1)add('wagon',p.x,-.02,p.z,1.15,ry,.8)}
+    {const p=at(i+.5,-sg*5.5,0),dx=p.s.x*sg,dz=p.s.z*sg;add('torche',p.x,-.02,p.z,1.2,Math.atan2(-dz,dx),.8)}
+    for(const [t,w,s] of[[i+.3,sg*7.1,1.4],[i+.85,-sg*7,1.7],[i+.7,sg*7.4,1.1]]){const p=at(t,w,0);add('stalagmite',p.x,-.05,p.z,s,hsh(i*7+t)*6.28,.7)}
+    {const p=at(i+.42,-sg*6.6,0),q2=at(i+.42,-sg*6.1,1.1);if(i%2)add('caisse',p.x,-.02,p.z,1,hsh(i+3)*6.28,.8);else add('tonneau',q2.x,-.02,q2.z,1,hsh(i+9)*6.28,.5)}
+   }
+   if(o.roi!=null){const p=at(o.roi,0,.6),d=p.d;add('trone',p.x,1,p.z,1,Math.atan2(-d.x,-d.z))}
+  }else if(o.mode==='salle'){
+   /* en dehors du disque (rayon 13,35), côté caméra (z > 0) laissé libre */
+   [[-11.5,-15.5,1,.4],[15.5,-11,1.05,2.1],[-18,4,.95,1]].forEach(([x,z,s,r],j)=>add('caisse',x,-.02,z,s,r,[1,.9,.7][j]));
+   [[12.8,-15.6,1,.3],[-18.4,-9.4,1,1.6],[17.4,3.5,.95,2]].forEach(([x,z,s,r],j)=>add('tonneau',x,-.02,z,s,r,[1,.9,.7][j]));
+   [[-15.6,-3,1.25],[15.6,-3,1.25]].forEach(([x,z,s])=>add('torche',x,-.02,z,s,Math.atan2(0,-Math.sign(x)),.9));
+   [[-19.5,-12.5,1.2,.9],[19,-8,1.15,-.5]].forEach(([x,z,s,r],j)=>add('wagon',x,-.02,z,s,r,[1,.8][j]));
+   const n=o.q?7:5;for(let j=0;j<n;j++){const a=hsh(j*5.3)*6.283,r=17+hsh(j*2.9)*6,x=Math.sin(a)*r,z=Math.cos(a)*r;if(Math.cos(a)>.7)continue;add('stalagmite',x,-.05,z,1.1+hsh(j+1)*.8,hsh(j)*6.28,.7)}
+   if(o.boss)add('trone',0,1,-21,1.5,0);
+  }else return 0;
+  Object.keys(lots).forEach(n=>charge(n,e=>{
+   if(root.userData.aaa!==k||(T3&&T3.envName!==nom0))return;   /* scène reconstruite entre-temps */
+   ajoute(root,n,e,lots[n])}));
+  return 1;
+ }
+ const AAA=window.AAA={coffre,deco,grotte,charge,ob,TYPES,OBJ,RULES,PETIT,ny:1};
 })();

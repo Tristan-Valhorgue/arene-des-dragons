@@ -450,6 +450,7 @@ function salle(){
   const L1=new THREE.PointLight(boss?'#ff7a2a':CRIC[i%3],1.2,34,1.3);L1.position.set(-10,4,-10);Ev.add(L1);
   const L2=new THREE.PointLight('#ff9a4a',1.4,30,1.2);L2.position.set(0,3,-16);Ev.add(L2);an(t=>{L2.intensity=1.3+Math.sin(t*11)*.12+Math.sin(t*6.3)*.1;L1.intensity=1.1+Math.sin(t*.9)*.2});
   an(t=>fires.forEach(f=>attise(f,t)));
+  if(window.AAA&&AAA.grotte)try{AAA.grotte(Ev,{mode:'salle',ID,boss,q,T3})}catch(e){console.warn('AAA (salle) :',e)}
   Ev.updateMatrixWorld(true);const em=fires.map(f=>f.f.getWorldPosition(new THREE.Vector3()));
   an(()=>{if(Math.random()<.06*J('DET')){const p=em[Math.random()*em.length|0];F('emit')(p,Math.random()<.5?'#ffb347':'#ffe08a',(Math.random()-.5)*.35,.7+Math.random()*.7,(Math.random()-.5)*.35,1300,-.45,.11)}});
   /* poussière qui flotte, brume basse */
@@ -503,6 +504,7 @@ function tunnel(){
  mesh(fusion(ST),M.roc);mesh(fusion(RO),M.roc);mesh(fusion(WO),M.bois);mesh(fusion(TO),M.toile);mesh(fusion(T2),M.toile2);mesh(fusion(FE),M.fer);mesh(fusion(OS),M.os);if(E.orG){mesh(fusion(E.orG),M.or);E.orG=null}
  CR.forEach((l,k)=>mesh(fusion(l),M.cri[k]));mesh(fusion(CA),M.champ);mesh(fusion(PD),M.pied);
  crs.forEach(([x,z,c])=>glo(root,CRIC[c],4.5,x,1.5,z,.32,E.mats));
+ if(window.AAA&&AAA.grotte)try{AAA.grotte(root,{mode:'tunnel',NP,cote,dirP,NR,roi:RENC.findIndex(r=>r.id==='roi'),q,T3:J('T3')})}catch(e){console.warn('AAA (tunnel) :',e)}
  /* la sortie : la lumière du jour au bout du tunnel ; l'entrée derrière */
  const ex=NP(9.75);glo(root,'#eaf6ff',30,ex.x,4,ex.z,.95,E.mats);glo(root,'#ffe8b0',16,ex.x,2,ex.z+2,.7,E.mats);
  const dm=new THREE.MeshBasicMaterial({color:'#f4fbff',toneMapped:false,fog:true});E.mats.push(dm);const dk=new THREE.Mesh(new THREE.CircleGeometry(9,32),dm);dk.position.set(ex.x,3.2,NP(10.4).z);root.add(dk);
