@@ -1562,8 +1562,10 @@ function buildHuman(L,team,mul=1){
  return{neck:nk[0],nsg:nk,tsg,outer,inner,fig,body,by,head,armL,armR,legL,legR,kn:[armL.k,armR.k,legL.k,legR.k],handR,eyes,jaw,sn,tail:tsg[0],wingL,wingR,wh:[wingL.h,wingR.h],ch,blob,mats,bub,halo,base,size,fly:0,fk:1,tk:0,ly:0,ph:Math.random()*6,hum:1};
 }
 /* modèles d'Antigravity (creatures_boss_3d.js) : seulement les titans et les monstres de la suite de campagne, et seulement une fois leur fichier chargé */
-const B3OK={},B3P={},b3K=c=>c?(c.mob?'mob':/^ti_/.test(c.id||'')?'ti':''):'';function b3Pre(k){if(B3P[k]||!window.Boss3D||!T3)return;B3P[k]=1;R.forEach(c=>{if(b3K(c)!==k)return;let m=null;try{m=Boss3D.build(c.look,1,1,c)}catch(e){}if(!m||!m.titanGlb)return;let n=0;const t=setInterval(()=>{if(m.mats&&m.mats.length){B3OK[c.id]=1;clearInterval(t)}else if(++n>150)clearInterval(t)},400)})}
-function buildModel(L,team,mul=1){const c=R.find(x=>x.look===L),_k=b3K(c);if(_k)b3Pre(_k);let _b=null;if(_k&&window.Boss3D&&B3OK[c.id]===1){try{_b=Boss3D.build(L,team,mul,c)}catch(e){_b=null}if(_b&&!(_b.mats&&_b.mats.length))_b=null}const m=_b||(L.k==='human'?buildHuman(L,team,mul):buildDragon(L,team,mul));m.el=c&&L.k!=='human'?c.el:null;if(window.Creat&&!_b)Creat.pose(m,c&&c.id);if(!m.g)m.g=m.outer;return m}
+let B3NO=0,B3W=0,B3GO=0,B3F=0;const B3OK={},B3P={},b3K=c=>c?(c.mob?'mob':/^ti_/.test(c.id||'')?'ti':''):'';function b3Pre(k){if(B3P[k]||!window.Boss3D||!T3)return;B3P[k]=1;R.forEach(c=>{if(b3K(c)!==k)return;let m=null;try{m=Boss3D.build(c.look,1,1,c)}catch(e){}if(!m||!m.titanGlb)return;let n=0;const t=setInterval(()=>{if(m.mats&&m.mats.length){clearInterval(t);let h=NaN;try{const b=new THREE.Box3().setFromObject(m.outer);h=b.max.y-b.min.y}catch(e){}if(isFinite(h)&&h>.15&&h<90)B3OK[c.id]=1}else if(++n>150)clearInterval(t)},400)})}
+/* Acte III : avant un combat, laisser 4 s au plus aux modèles des monstres de l'étape pour arriver */
+function b3Att(s,suite){if(B3GO||!(s>60)||!V||!window.Boss3D)return false;if(B3W)return true;if(B3F&&Date.now()-B3F<60000)return false;const ids=[];try{stageDef(s).waves.forEach(w=>w.forEach(x=>{const c=byId(x.id);if(c&&c.mob&&B3OK[c.id]!==1&&ids.indexOf(c.id)<0)ids.push(c.id)}))}catch(e){return false}if(!ids.length)return false;b3Pre('mob');B3W=1;const sc=S.screen,t0=Date.now(),el=document.createElement('div');el.className='b3att';el.textContent='Chargement des monstres…';el.style.cssText='position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);padding:10px 20px;border-radius:12px;background:rgba(16,10,32,.94);border:1px solid #f5c542;color:#fff;font:600 15px Inter,system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.5)';($('#fx')||document.body).appendChild(el);const t=setInterval(()=>{const ok=ids.every(id=>B3OK[id]===1);if(!ok&&Date.now()-t0<4000)return;clearInterval(t);el.remove();B3W=0;if(!ok)B3F=Date.now();if(S.screen!==sc||S.screen==='battle')return;B3GO=1;try{suite()}finally{B3GO=0}},120);return true}
+function buildModel(L,team,mul=1){const c=R.find(x=>x.look===L),_k=b3K(c);if(_k&&!B3NO)b3Pre(_k);let _b=null;if(_k&&window.Boss3D&&B3OK[c.id]===1){try{_b=Boss3D.build(L,team,mul,c)}catch(e){_b=null}if(_b&&!(_b.mats&&_b.mats.length))_b=null}const m=_b||(L.k==='human'?buildHuman(L,team,mul):buildDragon(L,team,mul));m.el=c&&L.k!=='human'?c.el:null;if(window.Creat&&!_b)Creat.pose(m,c&&c.id);if(!m.g)m.g=m.outer;return m}
 function buildChar(u){
  const mul=u.giant?2:u.sc||(u.boss?1.4:1),m=buildModel(u.tpl.look,u.team,mul),sgn=u.team?1:-1,s=SLOT[u.slot];m.base.scale.setScalar(mul);
  m.front=u.slot<3;m.home=new V3(sgn*s[0],0,s[1]);m.ry=sgn*-.85;m.outer.userData.uid=u.uid;m.outer.position.copy(m.home);m.outer.rotation.y=m.ry;T3.units.add(m.outer);
@@ -1578,7 +1580,7 @@ function makePics(){
  const step=()=>{
   if(S.screen==='battle')return setTimeout(step,1200);
   if(!q.length){rt.dispose();return S.screen==='battle'?0:render()}
-  const c=byId(q.shift()),m=buildModel(c.look,0,1);m.base.visible=false;m.outer.rotation.y=-.8;m.wingR.rotation.set(-.25,-.6,.9);m.wingL.rotation.set(-.25,.6,-.9);m.wh.forEach(h=>h.rotation.z=-.8);m.blob.visible=false;sc.add(m.outer);
+  const c=byId(q.shift());B3NO=1;let m;try{m=buildModel(c.look,0,1)}finally{B3NO=0}m.base.visible=false;m.outer.rotation.y=-.8;m.wingR.rotation.set(-.25,-.6,.9);m.wingL.rotation.set(-.25,.6,-.9);m.wh.forEach(h=>h.rotation.z=-.8);m.blob.visible=false;sc.add(m.outer);
   sc.background=new THREE.Color(ELS[c.el].bg).convertLinearToSRGB();const k=m.size*(c.look.neck||1);
   cam.position.set(2.4*k,2.95*k,5.5*k);cam.lookAt(.3*k,2.25*k,.62*k);cam.clearViewOffset&&cam.clearViewOffset();
   T3.renderer.setRenderTarget(rt);T3.renderer.render(sc,cam);T3.renderer.readRenderTargetPixels(rt,0,0,320,320,buf);T3.renderer.setRenderTarget(null);for(let y=0;y<320;y++)im.data.set(buf.subarray((319-y)*1280,(320-y)*1280),y*1280);x1.putImageData(im,0,0);x2.drawImage(c1,0,0,160,160);PIC[c.id]=c2.toDataURL('image/jpeg',.86);sc.remove(m.outer);clr(m.outer);setTimeout(step,30);
@@ -2209,7 +2211,7 @@ function mapParty(){
 }
 function mapEnter(){
  if(!V)return;
- const st=Math.max(1,Math.min(NSTAGE,S.stage||SV.stage+1,SV.stage+1)),w=Math.floor((st-1)/6);S.stage=st;MAP.w=w;
+ const st=Math.max(1,Math.min(NSTAGE,S.stage||SV.stage+1,SV.stage+1)),w=Math.floor((st-1)/6);S.stage=st;MAP.w=w;if(w>=10)b3Pre('mob');
  [T3.units,T3.fx,T3.view].forEach(clr);tweens.length=0;parts.forEach(p=>{p.life=0;p.m.visible=false;p.d=p.tb=p.bn=p.gr=0;p.c2=null});ts=1;T3.shake=0;T3.ring.visible=false;T3.tring.visible=false;T3.zk=1;T3.camera.fov=58;
  WORLD=true;buildEnv(WORLDS[w][0]);WORLD=false;T3.envName='';viewCam();
  const lp=MNODE[5],pp=MNODE[4],ll=Math.hypot(lp[0]-pp[0],lp[1]-pp[1]);MAP.pts=MNODE.map(p=>p.slice());MAP.pts[5]=[lp[0]-(lp[0]-pp[0])/ll*1.9,lp[1]-(lp[1]-pp[1])/ll*1.9];
@@ -2302,7 +2304,7 @@ function frame(now){
  for(const u of G.units){const m=u.m;if(!m||u.dead)continue;
   idleAnim(m,t,G.active&&G.active!==u&&G.active.m?upos(G.active):null);
   if(u.en>=100&&Math.random()<.22)burstAt(upos(u),ELS[u.tpl.el].c,1,1);
-  {let db=false;for(const e of u.eff){if(!EFF[e.k].buff&&e.k!=='stun')db=true;const pc={scandal:'#7dff3a',burn:'#ff7a1a',regen:'#9dffb5'}[e.k];if(pc&&Math.random()<.16)burstAt(upos(u),pc,1,1)}m.deb.visible=db;m.deb.position.y=3.05*m.size*(m.hk||1)+Math.sin(t*5)*.12;m.deb.rotation.y=t*3}
+  {let db=false;for(const e of u.eff){if(!EFF[e.k].buff&&e.k!=='stun')db=true;const pc={scandal:'#7dff3a',burn:'#ff7a1a',regen:'#9dffb5'}[e.k];if(pc&&Math.random()<.16)burstAt(upos(u),pc,1,1)}m.deb.visible=db;m.deb.position.y=(m.dky||3.05*m.size*(m.hk||1))+Math.sin(t*5)*.12;m.deb.rotation.y=t*3}
   m.bub.visible=u.sh>0;m.bub.scale.setScalar(1+Math.sin(t*3+m.ph)*.03);m.halo.visible=u.eff.some(e=>e.k==='stun');m.halo.rotation.y=t*4;
   if(G.over&&u.team===G.winner){m.fly=1;m.inner.position.y=.9+Math.sin(t*3+m.ph)*.35;m.body.rotation.x=-.3}
  }
@@ -2332,7 +2334,7 @@ function placeLabels(){
 
 /* ---------- sauvegarde ---------- */
 let NSTAGE=60+(window.Campagne2?Campagne2.NB:0);
-const DMG=4.7,CH_HP=1.6,MN_HP=.5,SKEY='arene-dragons-v1',MAXLVL=90,GIANT_HP=6.5,PVPLV=15,PVPV=3,GMAX={atk:220,hp:270,spd:136,def:179};
+const DMG=4.7,CH_HP=1.6,MN_HP=.5,SKEY='arene-dragons-v1',MAXLVL=90,GIANT_HP=6.5,PVPLV=15,PVPV=4,GMAX={atk:220,hp:270,spd:136,def:179};
 const WORLDS=[['volcan','Terres de braise','kaldera'],['glacier','Banquise éternelle','leviathan'],['foret','Forêt ancienne','gaia'],['cieux','Îles célestes','celeste'],['nuit','Ruines nocturnes','erebe']];
 let RND=Math.random;
 const fresh=()=>({rev:0,gift1k:1,gift3k:1,fr:{},sim:5,snd:2,ct:{},qd:{},dj:0,seen:{},steel:0,pearl:0,medal:0,gear:[],gid:1,sh:{},ex:{node:0,hp:{},en:{}},tr:{},name:'',pvp:null,cine:true,gold:100,gems:20,chests:{bois:1,argent:0,or:0,legende:0,magique:0},stage:0,owned:{brasero:{l:1,s:0},maelstrom:{l:1,s:0},sylve:{l:1,s:0}},team:['brasero','maelstrom','sylve']});
@@ -2647,7 +2649,7 @@ function startDuel(){
  beginBattle('duel',[0,1].map(t=>S.picks[t].map(id=>({id,l:10}))),env,S.names.slice());
 }
 const foeSpec=d=>d.waves[0];
-function startSolo(s,A,auto){if(!A&&!auto&&window.Histoire&&Histoire.avant(s))return;if(!A&&!auto&&window.Campagne2&&Campagne2.avant(s))return;
+function startSolo(s,A,auto){if(!A&&!auto&&window.Histoire&&Histoire.avant(s))return;if(!A&&!auto&&window.Campagne2&&Campagne2.avant(s))return;if(!auto&&b3Att(s,()=>startSolo(s,A,auto)))return;
  const d=stageDef(s),team=A||SV.team.filter(id=>SV.owned[id]).slice(0,5).map(id=>({id,l:SV.owned[id].l,s:SV.owned[id].s,g:gearB(id)}));if(!team.length)return;
  beginBattle('solo',[team,d.waves[0]],d.env,['Toi','Les Voilés'],Object.assign({stage:s,waves:d.waves,wave:0,envv:STV[(s-1)%6]},auto?{auto:true}:{}));
  if(d.amb)G.units.forEach(u=>{if(u.team)u.tm=60});
@@ -2831,7 +2833,7 @@ const p2pTxt=()=>{const P=S.pvp,s=P2P.st;return !P?'Connexion directe entre vos 
 function netSet(patch){Object.assign(NET.me,patch);for(const k in NET.me)if(NET.me[k]==null)delete NET.me[k];if(NET.room)NET.room.presence(patch).catch(()=>{});else if(NET.kind==='srv'){if(window.Duel)Duel.envoyer(patch)}else if(NET.kind==='p2p')p2pSend();else if(NET.bc)NET.bc.postMessage({id:NET.id,p:NET.me})}
 const pvpF=()=>{const P=S.pvp;if(P&&P.f)return P.f;if(P)return 3;const fi=window.Duel?Duel.formatInvite():0;if(fi)return fi;return SV.pvpf===5&&Object.keys(SV.owned).length>=5?5:3};
 const pvpTeam=f=>{f=f||pvpF();const L=f===5?SV.pvp5:SV.pvp,t=(L||SV.team).filter(id=>SV.owned[id]).slice(0,f);if(!L&&f===5)Object.keys(SV.owned).sort((a,b)=>pOwn(b)-pOwn(a)).forEach(id=>{if(t.length<f&&!t.includes(id))t.push(id)});return t.length?t:Object.keys(SV.owned).slice(0,f)};
-const pvpR=()=>{if(pvpR.v)return pvpR.v;const ab=a=>a?[a.n,a.t,a.cd]:0,J=window.Jauge||{},K=window.Camps||{},txt=JSON.stringify([PVPV,PVPLV,DMG,MAXLVL,GMAX,R.map(c=>[c.id,c.rar,c.el,c.hp,c.atk,c.def,c.spd,c.crit,c.evade,c.startTm,c.ls,c.thorns,c.teamCrit,ab(c.basic),ab(c.special),ab(c.ult)]),J.JAUGE,J.ASSIST,J.LIENS,J.BASE,J.ASSISTANT,J.LIEN_P,K.CHEFS]);let h=2166136261;for(let i=0;i<txt.length;i++){h^=txt.charCodeAt(i);h=Math.imul(h,16777619)}return pvpR.v=(h>>>0).toString(36)};
+const pvpR=()=>{if(pvpR.v)return pvpR.v;const ab=a=>a?[a.n,a.t,a.cd]:0,J=window.Jauge||{},K=window.Camps||{},txt=JSON.stringify([PVPV,PVPLV,DMG,MAXLVL,GMAX,R.filter(c=>!c.npc).map(c=>[c.id,c.rar,c.el,c.hp,c.atk,c.def,c.spd,c.crit,c.evade,c.startTm,c.ls,c.thorns,c.teamCrit,ab(c.basic),ab(c.special),ab(c.ult)]),J.JAUGE,J.ASSIST,J.LIENS,J.BASE,J.ASSISTANT,J.LIEN_P,K.CHEFS]);let h=2166136261;for(let i=0;i<txt.length;i++){h^=txt.charCodeAt(i);h=Math.imul(h,16777619)}return pvpR.v=(h>>>0).toString(36)};
 const pvpFi=ids=>ids.filter(id=>SV.owned[id]&&byId(id)).map(id=>{const o=SV.owned[id];let g=null;try{g=gearB(id)}catch(e){}g=g||{};const r=v=>Math.round((+v||0)*10)/10;return [id,o.l|0||1,o.s|0,r(g.atk),r(g.hp),r(g.spd),r(g.def)].join('~')}).join(',');
 const pvpLit=(str,f)=>{const out=[],vu={},n=(v,lo,hi)=>{v=+v;return v===v&&isFinite(v)?Math.min(hi,Math.max(lo,v)):lo},d=v=>Math.round(v*10)/10;String(str||'').slice(0,4000).split(',').forEach(e=>{const a=e.split('~'),id=a[0],c=byId(id);if(!c||c.npc||c.mob||vu[id]||out.length>=f)return;vu[id]=1;const g={atk:d(n(a[3],0,GMAX.atk)),hp:d(n(a[4],0,GMAX.hp)),spd:d(n(a[5],0,GMAX.spd)),def:d(n(a[6],0,GMAX.def))};out.push({id,l:Math.round(n(a[1],1,MAXLVL)),s:Math.round(n(a[2],0,5)),g:g.atk||g.hp||g.spd||g.def?g:0})});return out};
 const pvpOpp=()=>{const P=S.pvp;if(!P||!P.code)return null;return NET.peers.filter(x=>x.p.c===P.code&&(x.p.h?1:0)!==(P.host?1:0)&&x.p.t&&x.p.v===PVPV&&(x.p.r||'')===pvpR()).sort((a,b)=>a.id<b.id?-1:1)[0]||null};
@@ -2942,7 +2944,7 @@ function teamPick(attr,list,max,o){
  return `<div class="tq tps"><span>Trier par</span>${[['power','Puissance'],['el','Type']].map(([q,n])=>`<button class="chip${k===q?' on':''}" data-tps="${q}">${n}</button>`).join('')}<span>Afficher</span><button class="chip${f?'':' on'}" data-tpf="">Tous</button>${eo.filter(nb).map(e=>`<button class="chip${f===e?' on':''}" data-tpf="${e}"><i class="dot" style="background:${ELS[e].c}"></i>${ELS[e].n}<small>${nb(e)}</small></button>`).join('')}</div><div class="pick">${ids.map(id=>{const c=byId(id),on=list.includes(id),h=k==='el'&&!f&&c.el!==last?`<span class="pkh" style="--e:${ELS[c.el].c}">${ELS[c.el].n} · ${nb(c.el)}</span>`:'';last=c.el;return h+`<button class="pk${on?' on':''}" ${attr}="${id}" title="${c.name}"${!on&&list.length>=max?' disabled':''}>${pic(c)}<b>${c.name}</b><small>Niv. ${o&&o.niv||SV.owned[id].l} · ${pw(id)}</small>${window.Etoiles?Etoiles.mini(SV.owned[id].s):''}${elChip(c)}</button>`}).join('')}</div>`;
 }
 const UT=x=>x.ut||(x.giant?'Ancien':x.boss?'Élite':x.ch?'Champion':x.mn?'Nuée':'');
-function stageBox(cur){
+function stageBox(cur){if(cur>60)b3Pre('mob');
  const d=stageDef(cur),first=cur>SV.stage,team=SV.team.filter(id=>SV.owned[id]),tp=team.reduce((a,id)=>a+pOwn(id),0),
   ep=Math.round(Math.max(...d.waves.map(wv=>wv.reduce((a,x)=>a+power(byId(x.id),d.lvl,0)*(x.pf||1)*(x.pf?1:x.giant?4.5:x.boss?2:x.ch?1.4:x.mn?.55:1),0))));
  return `<h2>${d.title}</h2>
@@ -3012,7 +3014,7 @@ function vShop0(){
 }
 function vDuel(){
  const n=S.dsize||5;
- return nav('Duel à 2 sur cet écran')+`<section class="poster"><p class="lead">Deux joueurs, un seul écran. Chacun choisit ${n} dragons parmi les ${R.length}, tous au niveau 10.</p>
+ return nav('Duel à 2 sur cet écran')+`<section class="poster"><p class="lead">Deux joueurs, un seul écran. Chacun choisit ${n} dragons parmi les ${R.filter(c=>!c.npc).length}, tous au niveau 10.</p>
  <form id="f" class="names">
   <label>Camp bleu<input id="n0" value="${esc(S.names[0])}" maxlength="16" autocomplete="off"></label>
   <label>Camp orange<input id="n1" value="${esc(S.names[1])}" maxlength="16" autocomplete="off"></label>
@@ -3026,7 +3028,7 @@ function vDraft(){
  return `<header class="top"><div class="turn t${p}">Draft — à <b class="c${p}">${esc(S.names[p])}</b> de choisir <small>(choix ${S.pi+1}/${n*2})</small></div>
  <div class="tools"><button class="btn ghost" data-act="rand">Compléter au hasard</button><button class="btn ghost" data-go="home">Menu</button></div></header>
  <div class="roster">${[0,1].map(t=>`<div class="mini t${t}"><b>${esc(S.names[t])}</b>${Array.from({length:n},(_,k)=>{const c=byId(S.picks[t][k]);return `<span class="slot">${c?pic(c):''}</span>`}).join('')}</div>`).join('')}</div>
- <div class="grid">${R.map(c=>{const own=S.picks[0].includes(c.id)?0:S.picks[1].includes(c.id)?1:-1;
+ <div class="grid">${R.filter(c=>!c.npc).map(c=>{const own=S.picks[0].includes(c.id)?0:S.picks[1].includes(c.id)?1:-1;
   return dcard(c,{l:10,cls:own>=0?'taken t'+own:'pickable',attr:own<0?`data-pick="${c.id}" role="button" tabindex="0"`:'',foot:own>=0?`<span class="owner c${own}">${esc(S.names[own])}</span>`:''})}).join('')}</div>`;
 }
 function vPvp(){if(window.Classement){const h=Classement.vue();if(h)return h}if(window.Duel&&Duel.vue){const h=Duel.vue();if(h)return h}
@@ -3328,7 +3330,7 @@ function vHome(){
  if(!V)return vHome0();
  const st=Math.min(NSTAGE,SV.stage+1),own=Object.keys(SV.owned).length,nc=nChests(),
   L=[['camp','Campagne',SV.stage>=NSTAGE?'Terminée · rejoue pour farmer':`${WORLDS[Math.floor((st-1)/6)][1]} · étape ${st}/${NSTAGE}`,'main'],['exp','Expédition',`${Math.min(10,SV.ex.node)}/10 · perles`],['tri','Épreuves légendaires',(window.Camps?'Champions des 5 camps · médailles':'Astraé, Nihil · médailles')],['dragons','Mes dragons',`${own} sur ${R.filter(c=>!c.npc).length}`],['chests','Coffres',nc?nc+' à ouvrir':'aucun pour l’instant',nc?'hot':''],['shop','Boutique','Coffres, forge, éclats, reliques'],['pvp','Arène en ligne',(window.Classement?'Duel en direct · arène classée':'3 contre 3, chacun son appareil')]];if(window.Donjon)L.push(Donjon.lieu());if(window.Caverne)L.push(Caverne.lieu());if(window.Titans)L.push(Titans.lieu());
- return `<div class="hub"><header class="hubtop"><h1 class="logo">Arène des Dragons<small class="ver">v72</small></h1><div class="hubres"><span class="gold">${SV.gold} or</span><span class="gem">${SV.gems} gemmes</span><span class="st">${SV.steel} acier</span><span class="pe">${SV.pearl} perles</span><span class="md">${SV.medal} médailles</span></div>${window.Compte?Compte.puce():''}</header>
+ return `<div class="hub"><header class="hubtop"><h1 class="logo">Arène des Dragons<small class="ver">v73</small></h1><div class="hubres"><span class="gold">${SV.gold} or</span><span class="gem">${SV.gems} gemmes</span><span class="st">${SV.steel} acier</span><span class="pe">${SV.pearl} perles</span><span class="md">${SV.medal} médailles</span></div>${window.Compte?Compte.puce():''}</header>
  ${S.toast?`<p class="toast hubtoast">${S.toast}</p>`:''}
  <nav class="hubl" aria-label="Menu principal">${L.map((x,i)=>`<button class="hl ${x[3]||''}" data-go="${x[0]}" data-h="${i}"><b>${x[1]}</b><span>${x[2]}</span></button>`).join('')}</nav>
  <footer class="hubbar">${window.Donjon?'':'<button class="btn ghost hot" data-go="dj">Donjon</button>'}${window.Histoire?Histoire.bouton():''}${window.Atelier?Atelier.bouton():''}<button class="btn ghost hot" data-go="quests">Quêtes${qready()?`<span class="badge">${qready()}</span>`:''}</button>${window.Camps?'<button class="btn ghost hot" data-go="camps">Camps</button>':''}<button class="btn ghost" data-go="duel">Duel local</button>${window.Compte?'':'<button class="btn ghost" data-go="acct">Compte</button>'}<button class="btn ghost fsb" data-x="fs" aria-label="Plein écran" title="Plein écran">${FSI}<span>${fsEl()?'Quitter le plein écran':'Plein écran'}</span></button><button class="btn ghost sndb" data-x="snd">Son : ${['coupé','sans musique','tout'][SV.snd||0]}</button><button class="btn ghost" data-act="gfx">Graphismes : ${['bas','moyens','élevés'][SV.q==null?2:SV.q]}</button><details class="hrules"><summary class="btn ghost">Règles</summary>${(vHome0().match(/<ul class="rules">[\s\S]*?<\/ul>/)||[''])[0]}</details><span class="hubhint">Fais glisser pour tourner · clique un lieu ou son étiquette</span></footer></div>`;

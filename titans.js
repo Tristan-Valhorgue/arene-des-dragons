@@ -147,6 +147,10 @@ function monte(G){
  /* plus grand qu'un Ancien, mais jamais coupé par le haut de l'écran : hauteur plafonnée */
  let k=REG.taille;try{const b=new THREE.Box3().setFromObject(m.outer),h=b.max.y-b.min.y;if(h>0)k=clamp(REG.hauteur/h,.75,REG.taille)}catch(e){}
  m.outer.scale.setScalar(k);m.hk=(m.hk||1)*k;
+ /* repère « affaibli » (cône rouge du jeu) : juste au-dessus du sommet réel du titan, quel que soit son modèle */
+ try{m.outer.updateMatrixWorld(true);const bb=new THREE.Box3(),sk=[m.blob,m.base,m.deb,m.bub,m.halo],vu=o=>{if(sk.indexOf(o)>=0||!o.visible)return;
+  if(o.isMesh&&o.geometry&&o.geometry.attributes&&o.geometry.attributes.position){const g=o.geometry;if(!g.boundingBox)g.computeBoundingBox();bb.union(g.boundingBox.clone().applyMatrix4(o.matrixWorld))}o.children.forEach(vu)};
+  vu(m.outer);const top=(bb.max.y-m.outer.position.y)/k;if(isFinite(top)&&top>0&&top<60)m.dky=top+.45/k}catch(e){}
  try{const T3=J('T3'),c=new THREE.Color(t.col),mat=new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.55,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false}),
   r=new THREE.Mesh(new THREE.RingGeometry(5.2,5.5,80),mat);r.rotation.x=-PI/2;r.position.copy(m.home).setY(.06);T3.fx.add(r);
   const r2=new THREE.Mesh(new THREE.RingGeometry(6.4,6.5,80),mat.clone());r2.material.opacity=.3;r2.rotation.x=-PI/2;r2.position.copy(r.position);T3.fx.add(r2);

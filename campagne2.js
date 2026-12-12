@@ -133,6 +133,7 @@ const S0=60,NM=Math.max(0,Math.min(MONDES.length,REG.mondes|0));
 const IDS=[...new Set(MONDES.slice(0,NM).flatMap(m=>Object.values(m.r)))];
 const MOBS=()=>window.MobsCampagne&&window.MobsCampagne.BY_ID;
 const PRET=!!(MOBS()&&IDS.length&&IDS.every(id=>MOBS()[id]));
+if(!PRET&&MOBS())try{console.warn('Campagne2 : il manque des monstres dans mobs_campagne.js, les étapes 61 à 90 sont coupées :',IDS.filter(id=>!MOBS()[id]).join(' '))}catch(e){}
 let NB=PRET?6*NM:0;                                    // étapes ajoutées (lu par index.html : NSTAGE = 60 + NB) ; retombe à 0 si init échoue
 let B=null;const C={};const J=n=>B(n),F=n=>C[n]||(C[n]=B(n));
 const M=w=>MONDES[w-10];                               // w = index de monde du jeu (10 à 14)
@@ -463,7 +464,10 @@ function portraits(){
  /* le jeu refait ses propres portraits 7 s après le chargement (makePics) : pour ces monstres, le nôtre passe devant
     (PIC[id] rend notre image dès qu'elle existe ; ce que le jeu écrit est gardé derrière) */
  try{const P=J('PIC');L.forEach(c=>{let v=P[c.id];Object.defineProperty(P,c.id,{configurable:true,enumerable:true,get:()=>MIEN[c.id]||v,set:x=>{v=x}})})}catch(e){}
- const att=()=>{const ok=W.filter(pret);if(ok.length<W.length&&Date.now()-t0<25000)return setTimeout(att,400);W.length=0;peindre(ok.map(w=>w.c))};
+ /* au bout de 25 s on peint ce qui est prêt ; les retardataires sont surveillés jusqu'à 64 s (le jeu attend ses modèles 60 s) */
+ const att=()=>{const ok=W.filter(pret);if(ok.length<W.length&&Date.now()-t0<25000)return setTimeout(att,400);
+  const reste=OK?W.filter(w=>!pret(w)):[];W.length=0;peindre(ok.map(w=>w.c));
+  if(reste.length){const att2=()=>{const ok2=reste.filter(pret);if(ok2.length<reste.length&&Date.now()-t0<64000)return setTimeout(att2,800);peindre(ok2.map(w=>w.c))};setTimeout(att2,800)}};
  setTimeout(att,300);
 }
 function peindre(q){
@@ -489,7 +493,8 @@ function peindre(q){
    /* cadrage sur le modèle lui-même (les modèles d'Antigravity n'ont pas la taille des dragons) : haut du corps, un peu de 3/4 */
    m.outer.updateMatrixWorld(true);const bx=new THREE.Box3().setFromObject(m.inner),sz=bx.getSize(new THREE.Vector3()),ct=bx.getCenter(new THREE.Vector3());
    if(!isFinite(sz.y)||sz.y<=0){const k=(m.size||1);cam.position.set(2.4*k,2.95*k,5.5*k);cam.lookAt(.3*k,2.25*k,.62*k)}
-   else{const h=Math.max(sz.y*.88,sz.x*.72,sz.z*.72),vis=new THREE.Vector3(ct.x,bx.min.y+sz.y*.56,ct.z),dir=new THREE.Vector3(.38,.32,1).normalize(),dist=h/(2*Math.tan(15*Math.PI/180))*1.12;
+   else{/* tout le modèle dans le rond : on cadre sur la sphère qui l'entoure (les têtes n'étaient pas toutes dans le cadre) */
+    const vis=new THREE.Vector3(ct.x,ct.y+sz.y*.03,ct.z),dir=new THREE.Vector3(.38,.32,1).normalize(),dist=sz.length()/2/Math.sin(15*Math.PI/180)*.86;
     cam.position.copy(vis).addScaledVector(dir,dist);cam.lookAt(vis)}
    T3.renderer.setRenderTarget(rt);T3.renderer.render(sc,cam);T3.renderer.readRenderTargetPixels(rt,0,0,320,320,buf);T3.renderer.setRenderTarget(null);
    for(let y=0;y<320;y++)im.data.set(buf.subarray((319-y)*1280,(320-y)*1280),y*1280);
