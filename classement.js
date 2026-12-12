@@ -1,6 +1,6 @@
 /* Arène des Dragons — pseudo + arène classée en différé.
-   Deux classements séparés : 3 contre 3 (niveaux, étoiles, équipement réels) et 5 contre 5 (mêmes règles que le duel
-   5 contre 5 : tous les dragons ramenés au niveau du duel, sans étoiles ni équipement, tous les paliers de chef).
+   Deux classements séparés : 3 contre 3 et 5 contre 5. Dans les deux, les dragons combattent tels qu'ils sont
+   (niveaux, étoiles, équipement réels, depuis le 12/12) ; en 5 contre 5 chaque chef a en plus tous ses paliers.
    Chaque format a ses points, sa défense, son tableau, son journal et ses attaques du jour (côté serveur : ?f=5).
    Chacun pose une équipe de défense (3 ou 5 dragons, le premier est le chef) ; les autres l'attaquent quand ils veulent,
    la défense étant jouée par l'ordinateur ; victoire ou défaite fait bouger les points des deux joueurs.
@@ -63,7 +63,6 @@
   const dodo = ms => new Promise(r => setTimeout(r, ms));
 
   /* ---------- format : 3 contre 3 ou 5 contre 5 ---------- */
-  const NIV5 = () => B.PVPLV || 15;                                   // niveau du duel en ligne
   const nOwned = () => Object.keys(SV().owned || {}).filter(possede).length;
   function fmt() { if (!E.f) { const f = cl().f; E.f = f === 5 && nOwned() >= 5 ? 5 : 3 } return E.f }
   const q = (f, sep) => f === 5 ? (sep || '?') + 'f=5' : '';         // le 3 contre 3 garde les adresses d'avant
@@ -89,7 +88,6 @@
   /* ---------- équipes ---------- */
   const possede = id => !!(SV().owned && SV().owned[id] && B.byId(id));
   function specDe(id, f) {
-    if ((f || fmt()) === 5) return { id, l: NIV5(), s: 0 };            // 5 contre 5 : niveau ramené, ni étoiles ni équipement
     const o = SV().owned[id], x = { id, l: o.l | 0 || 1, s: o.s | 0 };
     let g = null; try { g = B.gearB(id) } catch (e) { }
     if (g && (g.atk || g.hp || g.spd || g.def)) x.g = { atk: +g.atk || 0, hp: +g.hp || 0, spd: +g.spd || 0, def: +g.def || 0 };
@@ -106,8 +104,8 @@
   const defIds = () => { const c = cl(), n = fmt(); const t = (c[kDef()] || []).filter(possede).slice(0, n); return t.length === n ? t : null };
   function attIds() { const c = cl(), n = fmt(); let t = (c[kAtt()] || []).filter(possede).slice(0, n); if (t.length < n) t = defIds() || trioDefaut(); return t }
   const pTrio = ids => ids.reduce((a, id) => a + B.pOwn(id), 0);
-  const puiss = ids => fmt() === 5 ? ids.reduce((a, id) => a + B.power(B.byId(id), NIV5(), 0), 0) : pTrio(ids);   // puissance affichée selon le format
-  const tpo = () => fmt() === 5 ? { pw: id => B.power(B.byId(id), NIV5(), 0), niv: NIV5() } : null;   // tri et puissance du choix d'équipe selon le format
+  const puiss = ids => pTrio(ids);                                   // puissance affichée : la vraie, dans les deux formats
+  const tpo = () => null;                                             // choix d'équipe : vraie puissance, vrai niveau
   const memeEquipe = (a, b) => JSON.stringify((a || []).map(x => [x.id, x.l, x.s || 0, x.g ? [x.g.atk, x.g.hp, x.g.spd, x.g.def].map(v => Math.round(v * 10)) : 0])) === JSON.stringify((b || []).map(x => [x.id, x.l, x.s || 0, x.g ? [x.g.atk, x.g.hp, x.g.spd, x.g.def].map(v => Math.round(v * 10)) : 0]));
 
   /* ---------- messages ---------- */
@@ -183,10 +181,10 @@
   /* ---------- combat ---------- */
   function lancer(mine, theirs, nom, info) {
     const envs = B.envs(), env = envs[Math.random() * envs.length | 0] || 'volcan', f = info.f = fmt();
-    const foes = theirs.filter(x => x && B.byId(x.id)).slice(0, f).map(x => f === 5 ? { id: x.id, l: NIV5(), s: 0, g: 0 }
-      : ({ id: x.id, l: x.l | 0 || 1, s: x.s | 0, g: x.g ? { atk: +x.g.atk || 0, hp: +x.g.hp || 0, spd: +x.g.spd || 0, def: +x.g.def || 0 } : 0 }));
+    const foes = theirs.filter(x => x && B.byId(x.id)).slice(0, f).map(x =>   // niveaux, étoiles, équipement donnés par le serveur
+      ({ id: x.id, l: x.l | 0 || 1, s: x.s | 0, g: x.g ? { atk: +x.g.atk || 0, hp: +x.g.hp || 0, spd: +x.g.spd || 0, def: +x.g.def || 0 } : 0 }));
     E.conf = null; E.msg = '';
-    /* 5 contre 5 : comme le duel en ligne, tous les paliers de chef pour les deux équipes. camps.js ne lit le palier
+    /* 5 contre 5 : comme le duel en ligne, tous les paliers de chef pour les deux équipes (inchangé le 12/12). camps.js ne lit le palier
        qu'au départ du combat (Camps.depart, appelé pendant beginBattle) : on le fixe le temps de cet appel seulement. */
     const C = window.Camps, pal = f === 5 && C, avant = pal ? C.palTest : null;
     if (pal) C.palTest = { 0: C.PALIER_EN_LIGNE || 3, 1: C.PALIER_EN_LIGNE || 3 };
@@ -259,22 +257,34 @@
   }
 
   /* ---------- entraînement (robots locaux, rien n'est envoyé) ---------- */
+  // plafonds d'équipement (mêmes valeurs que equipement_max du serveur et GMAX du jeu)
+  const GMAX = { atk: 220, hp: 270, spd: 136, def: 179 };
+  // puissance d'une fiche {id,l,s,g} : même calcul que pOwn() du jeu (équipement compris)
+  function puissX(x) {
+    const c = B.byId(x.id), g = x.g || { atk: 0, hp: 0, spd: 0, def: 0 };
+    return Math.round(B.power(c, x.l, x.s || 0) * (1 + (g.atk * .55 + g.hp * .3) / 100) + g.spd * 1.2 + g.def * 2);
+  }
   function robotsLocaux() {
     const noms = NOMS_ROBOTS.slice().sort(() => Math.random() - .5);
-    if (fmt() === 5) {   // 5 contre 5 : tout le monde au niveau du duel ; la difficulté vient de la rareté des dragons
-      const rar = [['C', 'R'], ['C', 'R', 'E'], ['R', 'E', 'L']];
-      return CHIFFRES.robots.map(([niv], k) => {
-        let pool = B.R.filter(c => !c.npc && rar[k].includes(c.rar)); if (pool.length < 5) pool = B.R.filter(c => !c.npc);
-        const ids = []; while (ids.length < 5 && ids.length < pool.length) { const c = pool[Math.random() * pool.length | 0]; if (!ids.includes(c.id)) ids.push(c.id) }
-        return { pseudo: noms[k], niv, equipe: ids.map(id => ({ id, l: NIV5(), s: 0 })) };
-      });
-    }
-    const mes = attIds(), cible = pTrio(mes) / 3, et = Math.round(mes.reduce((a, id) => a + (SV().owned[id].s | 0), 0) / 3);
-    const pool = B.R.filter(c => !c.npc && c.rar !== 'L');
+    // 3 ou 5 contre 5 : robots réglés sur la vraie puissance de ton équipe (× 0,8 / 1 / 1,2).
+    // Niveau d'abord ; au niveau maximum, étoiles puis équipement, pour que Facile < Égal < Coriace reste vrai
+    // même contre une équipe très forte (niveau 90, 5 étoiles, équipée).
+    const n = fmt(), mes = attIds(), cible = pTrio(mes) / Math.max(1, mes.length), et = Math.round(mes.reduce((a, id) => a + (SV().owned[id].s | 0), 0) / Math.max(1, mes.length));
+    const pool = B.R.filter(c => !c.npc && !c.mob && c.rar !== 'L');   // !c.mob : les créatures de mobs_campagne.js ne sont pas des dragons jouables
+    const regler = (id, but) => {
+      const x = { id, l: 1, s: et };
+      while (x.l < B.MAXLVL && puissX({ id, l: x.l + 1, s: x.s }) <= but) x.l++;
+      if (x.l >= B.MAXLVL) {
+        while (x.s < 5 && puissX({ id, l: x.l, s: x.s + 1 }) <= but) x.s++;
+        let k = 0; const gk = k => ({ atk: Math.round(GMAX.atk * k) / 100, hp: Math.round(GMAX.hp * k) / 100, spd: Math.round(GMAX.spd * k) / 100, def: Math.round(GMAX.def * k) / 100 });
+        while (k < 100 && puissX({ id, l: x.l, s: x.s, g: gk(k + 1) }) <= but) k++;
+        if (k) x.g = gk(k);
+      }
+      return x;
+    };
     return CHIFFRES.robots.map(([niv, f], k) => {
-      const ids = []; while (ids.length < 3 && ids.length < pool.length) { const c = pool[Math.random() * pool.length | 0]; if (!ids.includes(c.id)) ids.push(c.id) }
-      const eq = ids.map(id => { const c = B.byId(id); let l = 1; while (l < B.MAXLVL && B.power(c, l + 1, et) <= cible * f) l++; return { id, l, s: et } });
-      return { pseudo: noms[k], niv, equipe: eq };
+      const ids = []; while (ids.length < n && ids.length < pool.length) { const c = pool[Math.random() * pool.length | 0]; if (!ids.includes(c.id)) ids.push(c.id) }
+      return { pseudo: noms[k], niv, equipe: ids.map(id => regler(id, cible * f)) };
     });
   }
 
@@ -324,7 +334,7 @@
   const tete = (t, retour) => B.nav(t, 'pvp', retour || 'Arène').replace('data-go="pvp"', 'data-cl="mode:choix"');
   const note = () => E.msg ? `<p class="note${E.bad ? ' bad' : ''} clmsg" role="status">${esc(E.msg)}${E.bad && base() ? ' <button class="btn ghost clmini" data-cl="reessai">Réessayer</button>' : ''}</p>` : '';
   function trio(eq, niv) {
-    return `<span class="cltrio${(eq || []).length > 3 ? ' c5' : ''}">${(eq || []).map((x, k) => { const id = x.id || x, c = B.byId(id); if (!c) return ''; const l = x.l && fmt() === 5 ? NIV5() : x.l; return `<span class="clm${k === 0 ? ' chef' : ''}" title="${esc(c.name)}${l ? ' · niv. ' + l : ''}">${B.pic(c)}${niv && l ? `<i>${l}</i>` : ''}</span>` }).join('')}</span>`;
+    return `<span class="cltrio${(eq || []).length > 3 ? ' c5' : ''}">${(eq || []).map((x, k) => { const id = x.id || x, c = B.byId(id); if (!c) return ''; const l = x.l; return `<span class="clm${k === 0 ? ' chef' : ''}" title="${esc(c.name)}${l ? ' · niv. ' + l : ''}">${B.pic(c)}${niv && l ? `<i>${l}</i>` : ''}</span>` }).join('')}</span>`;
   }
 
   function vueChoix() {
@@ -352,7 +362,7 @@
     const f = fmt(), n5 = nOwned() >= 5;
     return `<div class="sortbar clfmt" role="group" aria-label="Format">${[3, 5].map(k => `<button class="chip${f === k ? ' on' : ''}" data-cl="fmt:${k}"${k === 5 && !n5 || E.busy ? ' disabled' : ''}>${k} contre ${k}</button>`).join('')}${n5 ? '' : '<small class="sub">Le 5 contre 5 demande 5 dragons débloqués.</small>'}</div>`;
   }
-  const regle5 = () => `<p class="sub cl5r">5 contre 5 : tous les dragons sont ramenés au niveau ${NIV5()}, sans étoiles ni équipement, et chaque chef a tous ses paliers (comme le duel en ligne).</p>`;
+  const regle5 = () => `<p class="sub cl5r">5 contre 5 : les dragons combattent tels qu’ils sont (niveau, étoiles, équipement) et chaque chef a tous ses paliers (comme le duel en ligne).</p>`;
   function chef5(kind, list) {   // barre du chef de camps.js (palier « en ligne »), ses boutons rebranchés sur notre liste
     if (fmt() !== 5 || !window.Camps || !Camps.barre || !list || !list.length) return '';
     try { return Camps.barre('pvp', list).replace(/data-x="cpchef:pvp:/g, `data-cl="chef5:${kind}:`) } catch (e) { return '' }
@@ -375,7 +385,7 @@
   function ongletDef() {
     const m = E.moi, sel = E.selDef, f = fmt();
     if (sel) {
-      return `<p class="sub">Choisis ${f} dragons dans l’ordre : le premier est le <b>chef</b>. ${f === 5 ? `Ils défendent tous au niveau ${NIV5()}, sans étoiles ni équipement, avec tous les paliers de chef.` : 'Ils défendent avec leurs niveaux, étoiles et équipement du moment (mis à jour tout seuls quand ils progressent).'}</p>
+      return `<p class="sub">Choisis ${f} dragons dans l’ordre : le premier est le <b>chef</b>. Ils défendent avec leurs niveaux, étoiles et équipement du moment (mis à jour tout seuls quand ils progressent)${f === 5 ? ', avec tous les paliers de chef' : ''}.</p>
       <div class="clsel">${[0, 1, 2, 3, 4].slice(0, f).map(k => { const id = sel[k], c = id && B.byId(id); return `<span class="clslot${k === 0 ? ' chef' : ''}">${c ? B.pic(c) + `<small>${esc(c.name)}</small>` : '<small>?</small>'}${k === 0 ? '<i>Chef</i>' : ''}</span>` }).join('')}
       <span class="rowb l"><button class="btn" data-cl="poser"${sel.length === f && !E.busy ? '' : ' disabled'}>Enregistrer ma défense</button>${m && m.equipe ? '<button class="btn ghost" data-cl="defno">Annuler</button>' : ''}</span></div>
       ${chef5('def', sel)}${B.teamPick('data-cld', sel, f, tpo())}`;
@@ -433,7 +443,7 @@
     const mes = attIds(), f = fmt();
     return tete('Entraînement') + `<main class="pg clp">${formats()}<p class="sub">Combats contre des robots, sans points ni récompense, sans rien envoyer. ${f === 5 ? 'Ton équipe' : 'Ton trio'} : ${trio(mes.map(id => specDe(id)), 1)} puissance ${puiss(mes)} <button class="btn ghost clmini" data-cl="attpick">${E.attPick ? 'Fermer' : 'Changer'}</button></p>
     ${f === 5 ? regle5() : ''}${E.attPick ? chef5('att', mes) + B.teamPick('data-cla', mes, f, tpo()) : ''}${note()}
-    <div class="cladv">${E.entr.map((r, i) => `<div class="clcarte"><div class="clqui"><b>${esc(r.pseudo)}</b><i class="clbot">robot</i><small>${r.niv}</small></div>${trio(r.equipe, 1)}<small class="sub">Puissance ${r.equipe.reduce((a, x) => a + B.power(B.byId(x.id), x.l, x.s), 0)}</small><button class="btn" data-cl="entr:${i}"${mes.length < f ? ' disabled' : ''}>Combattre</button></div>`).join('')}</div>
+    <div class="cladv">${E.entr.map((r, i) => `<div class="clcarte"><div class="clqui"><b>${esc(r.pseudo)}</b><i class="clbot">robot</i><small>${r.niv}</small></div>${trio(r.equipe, 1)}<small class="sub">Puissance ${r.equipe.reduce((a, x) => a + puissX(x), 0)}</small><button class="btn" data-cl="entr:${i}"${mes.length < f ? ' disabled' : ''}>Combattre</button></div>`).join('')}</div>
     <div class="rowb l"><button class="btn ghost" data-cl="nouv">Autres robots</button>${base() ? '<button class="btn ghost" data-cl="mode:classee">Arène classée</button>' : ''}</div></main>`;
   }
   function vue() {
@@ -466,7 +476,7 @@
   }
   function regle() {
     const n = E.regles && E.regles.attaques_jour;
-    return `<li><b>Arène classée.</b> Deux classements séparés : 3 contre 3 (tes dragons tels qu’ils sont) et 5 contre 5 (tous au niveau du duel en ligne, sans étoiles ni équipement, tous les paliers de chef). Dans chacun, pose une équipe de défense, attaque celles des autres quand tu veux (${n ? n + ' attaques' : 'un nombre limité d’attaques'} par jour et par format) : la défense est jouée par l’ordinateur, chaque combat fait bouger les points des deux joueurs. Quitter un combat commencé compte comme une défaite. Le classement enregistre sur le serveur du jeu ton pseudo, ton équipe de défense et les résultats de tes combats, rien d’autre.</li>`;
+    return `<li><b>Arène classée.</b> Deux classements séparés : 3 contre 3 (tes dragons tels qu’ils sont) et 5 contre 5 (tes dragons tels qu’ils sont aussi, avec tous les paliers de chef). Dans chacun, pose une équipe de défense, attaque celles des autres quand tu veux (${n ? n + ' attaques' : 'un nombre limité d’attaques'} par jour et par format) : la défense est jouée par l’ordinateur, chaque combat fait bouger les points des deux joueurs. Quitter un combat commencé compte comme une défaite. Le classement enregistre sur le serveur du jeu ton pseudo, ton équipe de défense et les résultats de tes combats, rien d’autre.</li>`;
   }
 
   const CSS = `

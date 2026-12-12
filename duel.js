@@ -183,7 +183,7 @@
        rj = numéro de la manche que le joueur veut jouer (prêt) ; -numéro = il refuse ; absent = pas encore décidé.
        w  = vainqueur de chaque manche, dans l'ordre (0 = hôte, 1 = invité) : le score se lit pareil des deux côtés.
        sg = numéro de la manche que la graine « s » de l'hôte prépare (l'invité attend la bonne graine).
-     Chaque joueur renvoie ses équipes (t, t5) et remet ses actions (a) à zéro quand il se dit prêt. */
+     Chaque joueur renvoie ses équipes (t, t5 : fiches à jour) et remet ses actions (a) à zéro quand il se dit prêt. */
   const RECOMP_JOUR = 10;           // duels en ligne récompensés par jour sur cet appareil (À VALIDER PAR TRISTAN)
   const CLE_JOUR = 'arene-duel-jour', CLE_HISTO = 'arene-duel-histo', HISTO_MAX = 40, LENT = 60000;
   const RV = { t0: 0, to: 0 };
@@ -221,6 +221,8 @@
     const ks = Object.keys(h).sort((a, b) => (h[b][2] || 0) - (h[a][2] || 0)); ks.slice(HISTO_MAX).forEach(z => delete h[z]);
     lsSet(CLE_HISTO, h);
   }
+  /* fiche de chaque dragon (niveau, étoiles, équipement) : les deux appareils construisent les mêmes unités */
+  const fiche = l => B.pvpFi ? B.pvpFi(l) : l.join(',');
   const peut5 = o => Object.keys(B.SV.owned || {}).length >= 5 && !!o && String(o.p.t5 || '').split(',').filter(Boolean).length >= 5;
   function demarrer(o, g) {
     const P = S().pvp; P.g = g; P.state = 'play'; RV.t0 = 0; clearTimeout(RV.to);
@@ -242,8 +244,8 @@
     const p = { rj: e.g, a: '' };
     if (P.host) {
       const f = P.f === 5 && peut5(e.o) ? 5 : 3, ev = B.envs(); P.f = f;
-      Object.assign(p, { f, t: B.pvpTeam(f).join(','), s: Math.random() * 1e9 | 0, e: ev[Math.random() * Math.min(5, ev.length) | 0], sg: e.g });
-    } else Object.assign(p, { t: B.pvpTeam(3).join(','), t5: B.pvpTeam(5).join(',') });
+      Object.assign(p, { f, t: fiche(B.pvpTeam(f)), s: Math.random() * 1e9 | 0, e: ev[Math.random() * Math.min(5, ev.length) | 0], sg: e.g });
+    } else Object.assign(p, { t: fiche(B.pvpTeam(3)), t5: fiche(B.pvpTeam(5)) });   // fiches refaites à chaque manche (dragon monté entre-temps)
     RV.t0 = Date.now(); clearTimeout(RV.to); RV.to = setTimeout(() => { if (S().pvp && S().pvp.state === 'fin') revanche() }, LENT + 500);
     B.netSet(p); revanche();
   }
@@ -270,7 +272,7 @@
     if (inc && !e.parti && !e.moi) h += `<span class="rvmsg bad">Ton équipe de ${f} n’est pas complète (${n}/${f}) : ${enVue ? 'touche tes dragons ci-dessous' : 'touche « Changer d’équipe »'}.</span>`;
     if (P.host && f === 5 && e.o && !peut5(e.o) && !e.parti) h += `<span class="rvmsg">${a} n’a pas 5 dragons prêts : la manche se jouera en 3 contre 3 s’il ne complète pas son équipe.</span>`;
     if (e.parti) h += `<span class="rvmsg bad">${a} a quitté la rencontre.</span><button class="btn big" data-rv="quitter">Nouvelle partie</button>`;
-    else if (e.non) h += `<span class="rvmsg">${a} ne veut pas rejouer.</span>${e.moi ? '' : '<button class="btn" data-rv="pret"${inc}>Proposer quand même</button>'}<button class="btn big" data-rv="quitter">Quitter</button>`;
+    else if (e.non) h += `<span class="rvmsg">${a} ne veut pas rejouer.</span>${e.moi ? '' : `<button class="btn" data-rv="pret"${inc}>Proposer quand même</button>`}<button class="btn big" data-rv="quitter">Quitter</button>`;
     else if (e.lui && !e.moi) h += `<span class="rvmsg hot">${a} veut rejouer !</span><button class="btn big" data-rv="pret"${inc}>Accepter</button>${eq}<button class="btn ghost" data-rv="non">Refuser</button>`;
     else if (e.moi) h += `<span class="rvmsg">En attente de ${a}…${RV.t0 && Date.now() - RV.t0 > LENT ? ' Pas de réponse pour l’instant : tu peux attendre ou quitter.' : ''}</span><button class="btn ghost" data-rv="annuler">Annuler</button>`;
     else h += `<button class="btn big" data-rv="pret"${inc}>Rejouer</button>${eq}`;
@@ -305,7 +307,7 @@
     const choix = e.moi ? `<div class="pick">${team.map(id => { const c = B.byId(id); return c ? `<span class="pk on">${B.pic(c)}<b>${esc(c.name)}</b></span>` : '' }).join('')}</div>`
       : `${window.Camps && Camps.barre ? Camps.barre('pvp', team) : ''}${B.teamPick('data-pvp', team, 99)}<p class="sub">${team.length >= f ? 'Équipe complète : touche un autre dragon pour remplacer le moins puissant (le chef reste).' : 'Touche tes dragons pour former l’équipe ; le premier est le chef.'}</p>`;
     return B.nav('Revanche') + `<section class="pg rvpg"><h2>Rencontre contre ${a}</h2>${fmt}
-    <h3 class="h3c">${f === 5 ? 'Ton équipe de 5' : 'Ton trio'} <small>${team.length}/${f} · niveau ${B.PVPLV}</small></h3>${choix}
+    <h3 class="h3c">${f === 5 ? 'Ton équipe de 5' : 'Ton trio'} <small>${team.length}/${f} · puissance ${team.reduce((a, id) => a + (B.pOwn ? B.pOwn(id) : 0), 0)}</small></h3>${choix}
     <div class="rowb rvrow"><span class="rvz">${zone(1)}</span></div></section>`;
   }
   function scoreLocal(G) { if (G && G.over) finLocal(G); const d = S().dsc; return d && d.k === G.names.join('|') ? `<span class="rvsc">${esc(G.names[0])} <b>${d.w[0]} – ${d.w[1]}</b> ${esc(G.names[1])}</span>` : '' }
@@ -314,7 +316,7 @@
     const s = S(), k = G.names.join('|'); if (!s.dsc || s.dsc.k !== k) s.dsc = { k, w: [0, 0] };
     s.dsc.w[G.winner === 1 ? 1 : 0]++;
   }
-  const CSS = `.rvz{display:contents}.rvrow{flex-wrap:wrap;justify-content:center}
+  const CSS = `.rvz{display:contents}.rvrow{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:center;margin-top:12px}
 .rvsc{flex-basis:100%;text-align:center;font-weight:800;font-size:18px;margin:2px 0}.rvsc b{font:400 26px Anton,Impact,sans-serif;color:var(--gold);margin:0 8px}
 .rvmsg{flex-basis:100%;text-align:center;font-weight:700;font-size:15px}.rvmsg.hot{color:var(--gold)}.rvmsg.bad{color:#ff9d8a}
 .rvhi{flex-basis:100%;text-align:center;font-size:13px;color:var(--muted)}.rvtag{background:#6a3fe0!important;color:#fff!important}
