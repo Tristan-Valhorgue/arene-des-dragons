@@ -29,7 +29,7 @@ const prof=f=>clamp(Math.ceil(f/10),1,3)-1;
 const DREG={L0:100,Lp:2.5,hx0:2,hxp:.06,ax0:1.5,axp:.025,gh:6.6,ghp:.12,eh:3.2,
  /* médailles (pour les éclats des champions) : 1re victoire 30 par étage, géants 15/20/25/30 : 120/150/180/250 ; rejouer : 10, géant 40 */
  medal:{etage:30,geant:{15:120,20:150,25:180,30:250},rejoue:10,rejoueGeant:40},
- first:f=>({pearl:20+10*f,gold:300*f,gems:20+2*(f-10),fr:6+f,sim:3,medal:GEANT(f)?DREG.medal.geant[f]:DREG.medal.etage}),again:f=>({pearl:5+Math.round((f-10)/2),gold:100*f,gems:0,fr:3,sim:1,medal:GEANT(f)?DREG.medal.rejoueGeant:DREG.medal.rejoue})};
+ first:f=>({pearl:20+10*f,gold:300*f,gems:20+2*(f-10),fr:6+f,sim:3,medal:GEANT(f)?DREG.medal.geant[f]:DREG.medal.etage}),again:f=>({pearl:5+Math.round((f-10)/2),gold:60*f,gems:0,fr:3,sim:1,medal:GEANT(f)?DREG.medal.rejoueGeant:DREG.medal.rejoue})};
 const DB2=['golem','manticore','troll','griffon','kaldera','basilic','sarn','ogre','paladin','leviathan',
  'necro','sentinelle','yeti','panthere','gaia','orquechef','griffon','mage','celeste','erebe'];
 const DG2=[['salamandre','forban','chamane'],['hyene','berserker','sorciere'],['orque','givreux','pretresse'],['aigle','lancier','mage'],['salamandre','golem','chevalier'],

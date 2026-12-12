@@ -29,7 +29,7 @@ const REG={
  eclats:3,                         // rejouer un geôlier : éclats de son ancien prisonnier
  rec:(i,L,first)=>{const boss=BOSS[i],fin=i===9;
   if(first)return{gold:boss?260+90*L:Math.max(600,120+55*L),gems:boss?(fin?150:90):[15,18,0,20,22,0,25,25,28][i]||20,chest:fin?'magique':boss?'legende':i>=6?'or':i>=3?'or':'argent',steel:10+Math.floor(L/2)+(boss?25:0),tier:3};
-  return{gold:Math.min(520,(50+25*L)*(boss?2:1)),gems:boss?5:2,chest:null,steel:3+Math.floor(L/4),tier:Math.min(3,Math.floor(L/18))}}
+  return{gold:Math.min(320,Math.round((32+16*L)*(boss?1.6:1))),gems:boss?5:2,chest:null,steel:3+Math.floor(L/4),tier:Math.min(3,Math.floor(L/18))}}
 };
 const NR=10,BOSS={2:'cendrelys',5:'mordeseve',9:'nacrelune'};const GEOLIER={2:'ct_carapax',5:'ct_vasemere',9:'ct_kraken'};
 let B=null;const C={};

@@ -17,8 +17,8 @@
      Les points, la variation, les attaques par jour et les robots du classement sont réglés côté serveur
      (arene-serveur/app.py, en haut). Ici : ce que le jeu donne et ses délais. */
   const CHIFFRES = {
-    victoire: { or: 120, gemmes: 2 },       // attaque classée gagnée
-    defaite: { or: 40, gemmes: 0 },         // attaque classée perdue (rien pour un abandon)
+    victoire: { or: 80, gemmes: 2 },       // attaque classée gagnée
+    defaite: { or: 25, gemmes: 0 },         // attaque classée perdue (rien pour un abandon)
     entrainement: { or: 0, gemmes: 0 },     // combat contre un robot local : aucune récompense
     robots: [['Facile', 0.8], ['Égal', 1], ['Coriace', 1.2]],   // robots d'entraînement : × puissance de ton trio
     delai: 9000                              // ms d'attente d'une réponse du serveur

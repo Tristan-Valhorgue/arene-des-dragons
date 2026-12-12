@@ -8,8 +8,8 @@
 
   /* =================== RÉCOMPENSES (à régler ici) =================== */
   /* « or » = OR_BASE + OR_PAR_ETAPE × étape atteinte (arrondi à 10), fixé au tirage du matin.
-     Pour comparer : rejouer une étape gagnée rapporte 36 + 18 × étape en or et 1 gemme. */
-  const OR_BASE = 150, OR_PAR_ETAPE = 15;
+     Pour comparer : rejouer une étape gagnée rapporte 24 + 12 × étape en or (× 1,6 sur un géant) et 1 gemme. */
+  const OR_BASE = 100, OR_PAR_ETAPE = 10;
   /* récompense de chaque modèle : or = multiple de la somme ci-dessus ; gemmes, acier, perles, sim (cartes), coffre */
   const RECOMP = {
     win3:  { or: 1 },

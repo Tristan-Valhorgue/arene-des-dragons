@@ -17,7 +17,7 @@ const REG={
  hx:{cv_soufflet:2.4,chauvesouris:.85},ax:{},                   // multiplicateurs par sorte de gobelin (ex. hx:{cv_soufflet:1.2})
  couvert:.4,                      // part des dégâts que prend un archer à couvert (0,4 = −60 %)
  battements:3,frenesie:1.3,       // tambour : battements avant la frénésie, bonus d'attaque des petits
- fuite:4,voleurOr:[60,20],        // salle au trésor : tours avant la fuite ; or par voleur abattu (1re victoire, rejouer)
+ fuite:4,voleurOr:[60,12],        // salle au trésor : tours avant la fuite ; or par voleur abattu (1re victoire, rejouer)
  soufRegen:.2,                    // souffleur de forge : soins à chacun de ses tours (part de ses PV max)
  relevePV:.5,                     // chaman : PV d'un gobelin relevé
  bouclierAllies:.08,              // brute : protection donnée aux alliés quand elle lève son bouclier
@@ -27,7 +27,7 @@ const REG={
  /* récompenses : 1re victoire / rejouer (L = niveau des gobelins) — même ordre que la campagne (stageDef → first / again) */
  rec:(i,L,first)=>{const boss=i===8,demi=i===7;
   if(first)return{gold:Math.max(300,(boss?200:80)+40*L),gems:boss?60:demi?25:[8,8,10,12,12,14,14][i]||10,chest:boss?'magique':(i===3||i===6||demi)?'argent':'bois',steel:4+Math.floor(L/3)+(boss?10:0),tier:Math.min(3,Math.floor(L/20)+(boss||demi?1:0))};
-  return{gold:Math.min(230,(36+18*L)*(boss?2:1)),gems:boss?3:1,chest:null,steel:2+Math.floor(L/5),tier:Math.min(3,Math.floor(L/22))}}
+  return{gold:Math.min(140,Math.round((24+12*L)*(boss?1.6:1))),gems:boss?3:1,chest:null,steel:2+Math.floor(L/5),tier:Math.min(3,Math.floor(L/22))}}
 };
 const NR=9,PA=()=>Math.round((1-REG.boss.armure)*100);
 let B=null;const C={};const J=n=>B(n),F=n=>C[n]||(C[n]=B(n));

@@ -2304,7 +2304,7 @@ async function initCloud(){
 const CH={bois:{n:'Coffre en bois',c:'#a8744a',gold:[80,150],rolls:1,w:{C:75,R:22,E:3,L:0}},argent:{n:'Coffre d’argent',c:'#c9d3e0',gold:[250,400],rolls:2,w:{C:50,R:38,E:10,L:2}},or:{n:'Coffre d’or',c:'#ffd166',gold:[600,900],rolls:3,w:{C:20,R:45,E:28,L:7}},legende:{n:'Coffre légendaire',c:'#c77dff',gold:[900,1300],rolls:3,w:{C:0,R:0,E:72,L:28},shop:1},magique:{n:'Coffre magique',c:'#3fe0d0',gold:[2000,3000],rolls:5,w:{C:0,R:0,E:45,L:55},shop:1,mg:1,gar:'L',pearl:40}};
 const SHOP=[['bois',15],['argent',45],['or',120],['legende',320],['magique',900]],PACKS=[[500,25],[2500,100]];
 const nChests=()=>Object.values(SV.chests).reduce((a,b)=>a+b,0);
-const lvlCost=l=>30+20*l;
+const lvlCost=l=>30+20*l+(l>=60?30*(l-59):0);
 const statMul=(c,l,s)=>RARS[c.rar].m*(1+.08*(l-1))*(1+.05*s);
 function openChest(type){
  if(!SV.chests[type])return;sfx('chest');SV.chests[type]--;if(window.Quetes)Quetes.ev('qj_coffre');const k=CH[type],items=[],g=k.gold[0]+Math.floor(Math.random()*(k.gold[1]-k.gold[0]));SV.gold+=g;items.push({kind:'gold',txt:`+${g} or`});
@@ -2384,7 +2384,7 @@ function stageDef(s){
  const T=[mid?[big?'nno':'nn','nno']:['n','nn'],mid?['mmmmm',big?'nmnmm':'nmnm']:['mmm','mnm'],mid?['no','nen']:['m','mem'],[mid?(big?'ccc':'cnc'):'cc'],mid?[big?'mmmm':'mmm','non','ncn']:['mm','nn','mc'],[mid?'nn':'mm','G']][i];
  const waves=T.map(str=>str==='G'?[{id:WORLDS[w][2],l:s,giant:true,gh:GHB[w],ax:GAX[w],k:99}]:[...str].map(P)),lw=waves[waves.length-1],st=STORY[w].s[i];
  return{s,w,i,boss,giant,amb:i===3,lvl:s,waves,ids:lw.map(x=>x.id),env:WORLDS[w][0],title:st[0],text:st[1],caps:st[2],quote:giant?STORY[w].q:'',
-  first:{gold:(giant?200:80)+40*s,gems:giant?40:boss?12:5,chest:giant?(w===4?'legende':'or'):boss?'argent':'bois'},again:{gold:(36+18*s)*(giant?2:1),gems:giant?3:1}};
+  first:{gold:(giant?200:80)+40*s,gems:giant?40:boss?12:5,chest:giant?(w===4?'legende':'or'):boss?'argent':'bois'},again:{gold:Math.round((24+12*s)*(giant?1.6:1)),gems:giant?3:1}};
 }
 /* ---------- moteur de combat ---------- */
 const alive=t=>G.units.filter(u=>u.team===t&&!u.dead);
@@ -2628,7 +2628,7 @@ function finish(){if(G.mode==='rank'){if(window.Classement)Classement.fin(G);ret
  if(G.rew)return;
  if(G.auto){G.rew={};return}
  if(G.kind)return finish2();
- if(G.mode==='pvp'){qct('pvp');const win=G.winner===G.me;G.rew=Object.assign({pvp:1,win,gold:win?150:50,gems:win?3:0},window.Duel&&Duel.plafond?Duel.plafond(G):{});SV.gold+=G.rew.gold;SV.gems+=G.rew.gems;save();if(window.Duel&&Duel.finManche)Duel.finManche(G);return}
+ if(G.mode==='pvp'){qct('pvp');const win=G.winner===G.me;G.rew=Object.assign({pvp:1,win,gold:win?100:30,gems:win?3:0},window.Duel&&Duel.plafond?Duel.plafond(G):{});SV.gold+=G.rew.gold;SV.gems+=G.rew.gems;save();if(window.Duel&&Duel.finManche)Duel.finManche(G);return}
  if(G.mode==='duel'&&window.Duel&&Duel.finLocal)Duel.finLocal(G);
  if(G.mode!=='solo')return;
  if(G.winner===0){
@@ -2891,7 +2891,7 @@ function stageBox(cur){
  ${d.waves.map((wv,k)=>`<div class="ph"><small>Phase ${k+1} · ${d.caps[k]}</small><div class="foes">${wv.map(x=>{const c=byId(x.id),t=UT(x);return `<span class="foe${x.giant||x.boss?' big':x.mn?' min':''}">${pic(c)}<b>${c.name}</b>${t?`<i class="ut">${t}</i>`:elChip(c)}</span>`}).join('')}</div></div>`).join('')}
  <p class="rew">${d.amb?'<b>Embuscade :</b> les adversaires jouent avant toi. ':''}${d.giant?'L’Ancien frappe toute ton équipe, entre en rage à mi-vie et ne peut pas être étourdi. ':d.boss?'L’élite a beaucoup plus de PV et ne peut pas être étourdi. ':''}${d.waves.length>1?`Entre deux phases, tes dragons récupèrent ${Math.round(WAVE_HEAL*100)}% de PV et perdent leurs malus.`:''}</p>
  <p class="rew">Phase la plus forte ≈ <b>${ep}</b> · ton équipe <b>${tp}</b></p>
- <p class="rew">${first?`Première victoire : <b>${d.first.gold} or</b>, <b>${d.first.gems} gemmes</b> et un <b>${CH[d.first.chest].n.toLowerCase()}</b>.`:`Déjà terminée : <b>${d.again.gold} or</b> et <b>${d.again.gems} gemme${d.again.gems>1?'s':''}</b> par victoire, parfois un coffre en bois.`}</p>
+ <p class="rew">${first?`Première victoire : <b>${d.first.gold} or</b>, <b>${d.first.gems} gemmes</b> et un <b>${CH[d.first.chest].n.toLowerCase()}</b>.`:`Déjà terminée : <b>${d.again.gold} or</b> et <b>${d.again.gems} gemme${d.again.gems>1?'s':''}</b> par victoire, parfois un coffre en bois ; simulation : <b>${Math.round(d.again.gold*SIMOR)} or</b>.`}</p>
  <p class="rew">Butin d’équipement : séries <b>${setN(WSET[d.w][0])}</b> et <b>${setN(WSET[d.w][1])}</b>${d.giant?', parfois <b>Ancien</b>':''}.</p>${first?'':`<div class="simb"><span>${SV.sim} carte${SV.sim>1?'s':''} de simulation</span><button class="btn" data-x="sim:${cur}:1"${SV.sim<1?' disabled':''}>Simuler ×1</button><button class="btn" data-x="sim:${cur}:5"${SV.sim<5?' disabled':''}>Simuler ×5</button></div>`}${S.simr&&S.simS===cur?simBox(S.simr):''}
  <h3>Ton équipe <small>${team.length}/5</small></h3>${teamTools()}${window.Camps?Camps.barre('team',team):''}${teamPick('data-team',team,5).replace(/ disabled>/g,'>')}
  <button class="btn big" data-act="fight"${team.length&&cur<=SV.stage+1?'':' disabled'}>Combattre</button>`;
@@ -3045,8 +3045,9 @@ function rollGear(tier,sets){
 }
 const gearLt=(g,d=0)=>g?`<div class="lt new" style="animation-delay:${d}s"><span class="gic r${g.r}">${GI[g.s]}</span><span><b>${gname(g)}</b><small>${gtxt(g)}</small></span></div>`:'';
 const curLt=(n,cls,nm,d=0)=>n?`<div class="lt gold" style="animation-delay:${d}s"><span class="coin ${cls}"></span><span><b>+${n} ${nm}</b></span></div>`:'';
+const SIMOR=.6;
 function stageLoot(d,first,simu){
- const ws=WSET[d.w],rw={first,gold:first?d.first.gold:d.again.gold,gems:simu?0:first?d.first.gems:d.again.gems,chest:first?d.first.chest:Math.random()<(simu?.2:.35)?'bois':null};
+ const ws=WSET[d.w],rw={first,gold:first?d.first.gold:simu?Math.round(d.again.gold*SIMOR):d.again.gold,gems:simu?0:first?d.first.gems:d.again.gems,chest:first?d.first.chest:Math.random()<(simu?.2:.35)?'bois':null};
  rw.gear=rollGear(Math.floor((d.s-1)/8)+(d.giant?1:0),d.giant?ws.concat(11):ws);rw.steel=3+Math.floor(d.s/3)+(first?4:0);
  rw.fr=[d.giant&&Math.random()<.5?11:ws[Math.random()*2|0],2+(d.giant?3:d.boss?2:0)+(first?1:0)+(Math.random()*2|0)];rw.sim=simu?0:first?2:Math.random()<.5?1:0;
  SV.steel+=rw.steel;SV.gold+=rw.gold;SV.gems+=rw.gems;SV.sim+=rw.sim;addFr(rw.fr[0],rw.fr[1]);if(rw.chest)SV.chests[rw.chest]++;return rw;
@@ -3075,7 +3076,7 @@ function vShop(){
   card=(h,sub,odds,btn)=>`<div class="chestc">${h}<p class="sub">${sub}</p><p class="odds">${odds}</p>${btn}</div>`,B=(cmd,p,cur,have)=>`<button class="btn big" data-x="${cmd}"${have<p?' disabled':''}>${p} ${cur}</button>`;
  if(t===0)return head+vShop0().replace(nav('Boutique'),'');
  if(t===4)return head+`<p class="lead">Chaque victoire rapporte des fragments d’une série, selon le monde. Dix fragments forgent une pièce de cette série ; sur la fiche d’un dragon, ils font monter d’un rang une pièce équipée (commun, rare, épique, légendaire).</p>${note}<div class="chests">${SETS.map((T,i)=>{const n=SV.fr[i]||0,src=i===10?'Expédition':i===11?'Anciens et épreuves':WORLDS[WSET.findIndex(x=>x.includes(i))][1];return card(`<span class="gic r2 xl">${IC.frag}</span><h3>Série ${setN(i)}</h3>`,`${n} fragment${n>1?'s':''} · ${src}`,`Trois pièces : ${Object.entries(T[2]).map(([k,v])=>fmt(k,v)).join(', ')}`,`<button class="btn big" data-x="gcraft:${i}"${n<10?' disabled':''}>Forger une pièce · 10</button>`)}).join('')}</div>`;
- if(t===5)return head+`<p class="lead">Une carte de simulation donne le butin d’une étape de campagne déjà gagnée, sans rejouer le combat : or, acier, équipement et fragments, mais pas de gemmes. Tu en gagnes à chaque victoire. Tu as <b>${SV.sim}</b> carte${SV.sim>1?'s':''}.</p>${note}<div class="chests">${[['gems',40,'gemmes',SV.gems],['pearl',25,'perles',SV.pearl],['medal',20,'médailles',SV.medal]].map(o=>card(`<span class="gic r1 xl">${IC.card}</span><h3>10 cartes de simulation</h3>`,'À utiliser sur la carte de campagne','&nbsp;',B('simbuy:'+o[0],o[1],o[2],o[3]))).join('')}</div>`;
+ if(t===5)return head+`<p class="lead">Une carte de simulation donne le butin d’une étape de campagne déjà gagnée, sans rejouer le combat : or (60 % d’une victoire rejouée), acier, équipement et fragments, mais pas de gemmes. Tu en gagnes à chaque victoire. Tu as <b>${SV.sim}</b> carte${SV.sim>1?'s':''}.</p>${note}<div class="chests">${[['gems',80,'gemmes',SV.gems],['pearl',50,'perles',SV.pearl],['medal',40,'médailles',SV.medal]].map(o=>card(`<span class="gic r1 xl">${IC.card}</span><h3>10 cartes de simulation</h3>`,'À utiliser sur la carte de campagne','&nbsp;',B('simbuy:'+o[0],o[1],o[2],o[3]))).join('')}</div>`;
  if(t===1){const junk=SV.gear.filter(g=>!g.on&&g.r===0),jv=junk.reduce((a,g)=>a+recVal(g),0);
   return head+`<p class="lead">L’acier tombe à chaque victoire et se récupère en recyclant les pièces inutiles. Il sert à améliorer ton équipement et à en forger.</p>${note}<div class="chests">
   ${card(`<span class="gic r1 xl">${IC.forge}</span><h3>Caisse de forge</h3>`,'Une pièce d’équipement au hasard','Rare 35% · Épique 9% · Légendaire 1%',B('forge:1',45,'acier',SV.steel))}
@@ -3158,7 +3159,7 @@ function finish2(){
  if(G.kind==='exp'){G.units.forEach(u=>{if(u.team===0){SV.ex.hp[u.tpl.id]=u.dead?0:Math.max(.01,u.hp/u.max);SV.ex.en[u.tpl.id]=u.dead?0:u.en}});
   if(win){const d=G.xd,rw={gold:d.gold,pearl:d.pearl,steel:d.steel,gear:rollGear(d.tier,[10,8]),last:d.boss,fr:[Math.random()<.6?10:8,3+(d.boss?4:0)],sim:1};addFr(rw.fr[0],rw.fr[1]);SV.sim+=rw.sim;SV.gold+=rw.gold;SV.pearl+=rw.pearl;SV.steel+=rw.steel;SV.ex.node++;if(d.boss){SV.chests.or++;rw.chest=1}G.rew=rw}else G.rew={lost:true}}
  else{const T=TRI[G.ti],m=T.m[G.tmi],first=(SV.tr[T.id]||0)<=G.tmi;
-  if(win){const rw={medal:first?m.medal:Math.round(m.medal/2),steel:10,gold:first?300:80,gear:rollGear(T.tier,[11,10]),fr:[11,first?6:3],sim:first?3:1};addFr(11,rw.fr[1]);SV.sim+=rw.sim;SV.medal+=rw.medal;SV.steel+=rw.steel;SV.gold+=rw.gold;if(first){SV.tr[T.id]=G.tmi+1;if(G.tmi===T.m.length-1&&!SV.owned[T.id]){SV.owned[T.id]={l:1,s:0};rw.unlock=T.id}}G.rew=rw}else G.rew={lost:true}}
+  if(win){const rw={medal:first?m.medal:Math.round(m.medal/2),steel:10,gold:first?300:50,gear:rollGear(T.tier,[11,10]),fr:[11,first?6:3],sim:first?3:1};addFr(11,rw.fr[1]);SV.sim+=rw.sim;SV.medal+=rw.medal;SV.steel+=rw.steel;SV.gold+=rw.gold;if(first){SV.tr[T.id]=G.tmi+1;if(G.tmi===T.m.length-1&&!SV.owned[T.id]){SV.owned[T.id]={l:1,s:0};rw.unlock=T.id}}G.rew=rw}else G.rew={lost:true}}
  save();
 }
 function endBox2(){
@@ -3196,7 +3197,7 @@ function X(v){
  if(c==='gbest')for(let k=0;k<GS.length;k++){const best=SV.gear.filter(q=>q.s===k&&(!q.on||q.on===a)).sort((x,y)=>gpow(y)-gpow(x))[0];if(best){SV.gear.forEach(q=>{if(q.on===a&&q.s===k)q.on=null});best.on=a}}
  if(c==='gfu'&&g&&SETS[g.t]&&g.r<3&&(SV.fr[g.t]||0)>=FRC[g.r]){SV.fr[g.t]-=FRC[g.r];g.r++;qct('fuse')}
  if(c==='gcraft'&&SETS[+a]&&(SV.fr[+a]||0)>=10){SV.fr[+a]-=10;qct('forge');const n=rollGear(1,[+a]);S.note=`Forgé : ${gname(n)} (${gtxt(n)}).`}
- if(c==='simbuy'){const p={gems:40,pearl:25,medal:20}[a];if(p&&SV[a]>=p){SV[a]-=p;SV.sim+=10;S.note='+10 cartes de simulation.'}}
+ if(c==='simbuy'){const p={gems:80,pearl:50,medal:40}[a];if(p&&SV[a]>=p){SV[a]-=p;SV.sim+=10;S.note='+10 cartes de simulation.'}}
  if(c==='sim'){const st=+a,n=Math.min(+b||1,SV.sim);if(n>0&&st>=1&&st<=SV.stage){const d=stageDef(st),T={n,gold:0,steel:0,gear:[],fr:{},chest:0};for(let i=0;i<n;i++){const r=stageLoot(d,false,true);T.gold+=r.gold;T.steel+=r.steel;T.gear.push(r.gear);T.fr[r.fr[0]]=(T.fr[r.fr[0]]||0)+r.fr[1];if(r.chest)T.chest++}SV.sim-=n;qct('sim',n);S.simr=T;S.simS=st;if(window.Butin)Butin.simu(T,st)}}
  if(c==='forge'){const p=a==='3'?140:45;if(SV.steel>=p){SV.steel-=p;const n=rollGear(+a);S.note=`Forgé : ${gname(n)} (${gtxt(n)}).`}}
  if(c==='junk'){let v=0;SV.gear=SV.gear.filter(q=>{if(!q.on&&q.r===0){v+=recVal(q);return false}return true});SV.steel+=v;S.note=`+${v} acier.`}
@@ -3264,7 +3265,7 @@ function vHome(){
  if(!V)return vHome0();
  const st=Math.min(NSTAGE,SV.stage+1),own=Object.keys(SV.owned).length,nc=nChests(),
   L=[['camp','Campagne',SV.stage>=NSTAGE?'Terminée · rejoue pour farmer':`${WORLDS[Math.floor((st-1)/6)][1]} · étape ${st}/${NSTAGE}`,'main'],['exp','Expédition',`${Math.min(10,SV.ex.node)}/10 · perles`],['tri','Épreuves légendaires',(window.Camps?'Champions des 5 camps · médailles':'Astraé, Nihil · médailles')],['dragons','Mes dragons',`${own} sur ${R.filter(c=>!c.npc).length}`],['chests','Coffres',nc?nc+' à ouvrir':'aucun pour l’instant',nc?'hot':''],['shop','Boutique','Coffres, forge, éclats, reliques'],['pvp','Arène en ligne',(window.Classement?'Duel en direct · arène classée':'3 contre 3, chacun son appareil')]];if(window.Donjon)L.push(Donjon.lieu());if(window.Caverne)L.push(Caverne.lieu());if(window.Titans)L.push(Titans.lieu());
- return `<div class="hub"><header class="hubtop"><h1 class="logo">Arène des Dragons<small class="ver">v53</small></h1><div class="hubres"><span class="gold">${SV.gold} or</span><span class="gem">${SV.gems} gemmes</span><span class="st">${SV.steel} acier</span><span class="pe">${SV.pearl} perles</span><span class="md">${SV.medal} médailles</span></div>${window.Compte?Compte.puce():''}</header>
+ return `<div class="hub"><header class="hubtop"><h1 class="logo">Arène des Dragons<small class="ver">v54</small></h1><div class="hubres"><span class="gold">${SV.gold} or</span><span class="gem">${SV.gems} gemmes</span><span class="st">${SV.steel} acier</span><span class="pe">${SV.pearl} perles</span><span class="md">${SV.medal} médailles</span></div>${window.Compte?Compte.puce():''}</header>
  ${S.toast?`<p class="toast hubtoast">${S.toast}</p>`:''}
  <nav class="hubl" aria-label="Menu principal">${L.map((x,i)=>`<button class="hl ${x[3]||''}" data-go="${x[0]}" data-h="${i}"><b>${x[1]}</b><span>${x[2]}</span></button>`).join('')}</nav>
  <footer class="hubbar">${window.Donjon?'':'<button class="btn ghost hot" data-go="dj">Donjon</button>'}${window.Histoire?Histoire.bouton():''}<button class="btn ghost hot" data-go="quests">Quêtes${qready()?`<span class="badge">${qready()}</span>`:''}</button>${window.Camps?'<button class="btn ghost hot" data-go="camps">Camps</button>':''}<button class="btn ghost" data-go="duel">Duel local</button>${window.Compte?'':'<button class="btn ghost" data-go="acct">Compte</button>'}<button class="btn ghost fsb" data-x="fs" aria-label="Plein écran" title="Plein écran">${FSI}<span>${fsEl()?'Quitter le plein écran':'Plein écran'}</span></button><button class="btn ghost sndb" data-x="snd">Son : ${['coupé','sans musique','tout'][SV.snd||0]}</button><button class="btn ghost" data-act="gfx">Graphismes : ${['bas','moyens','élevés'][SV.q==null?2:SV.q]}</button><details class="hrules"><summary class="btn ghost">Règles</summary>${(vHome0().match(/<ul class="rules">[\s\S]*?<\/ul>/)||[''])[0]}</details><span class="hubhint">Fais glisser pour tourner · clique un lieu ou son étiquette</span></footer></div>`;
@@ -3504,7 +3505,7 @@ function vQuests(){
 const DJB=['orquechef','yeti','ogre','paladin','maree','manticore','necro','sarn','mammouth','nihil'],DJG=[['orque','gobelin','hyene'],['troll','berserker','loup'],['sanglier','bandit','sorciere'],['lancier','pretresse','chevalier'],['forban','harpon','crocodile'],['aigle','cobra','griffon'],['squelette','assassin','chauvesouris'],['forban','harpon','corbeau'],['ours','givreux','troll'],['sentinelle','mage','panthere']];
 function djDef(f){if(f>10&&window.Donjon&&Donjon.def)return Donjon.def(f);const L=f*10,g=f===5||f===10,hx=DJX[0]+DJX[1]*f,ax=DJX[2]+DJX[3]*f;
  return{f,L,boss:DJB[f-1],giant:g,waves:[DJG[f-1].map((id,k)=>({id,l:L,k:k+1,hx,ax})),[g?{id:DJB[f-1],l:L,giant:true,gh:DJX[4]+.1*f,ax,k:99}:{id:DJB[f-1],l:L,boss:true,eh:DJX[5],hx,ax:ax+.1,k:98}]],caps:['Les gardiens',byId(DJB[f-1]).name],
-  first:{pearl:20+10*f,gold:300*f,gems:20,fr:6+f,sim:3},again:{pearl:5,gold:100*f,gems:0,fr:3,sim:1},tier:Math.min(3,Math.ceil(f/3))}}
+  first:{pearl:20+10*f,gold:300*f,gems:20,fr:6+f,sim:3},again:{pearl:5,gold:60*f,gems:0,fr:3,sim:1},tier:Math.min(3,Math.ceil(f/3))}}
 const DJX=[1,.1,1,.05,4.6,3];
 function startDj(f){
  if(!(f>=1&&f<=(window.Donjon&&Donjon.NF||10))||f>(SV.dj||0)+1)return;const d=djDef(f),team=SV.team.filter(id=>SV.owned[id]).slice(0,5).map(id=>({id,l:SV.owned[id].l,s:SV.owned[id].s,g:window.__g||gearB(id)}));if(!team.length)return;

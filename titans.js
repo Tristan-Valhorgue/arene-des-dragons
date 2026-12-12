@@ -40,11 +40,11 @@ const REG={
  eclipse:5,                                       // Nocthérax : éclipse tous les 5 tours (énergie et bonus de tes dragons effacés)
  tentatives:5,                   // tentatives par jour qui donnent les récompenses de dégâts
  /* première victoire de chaque palier */
- premiere:[{gold:6000,gems:80,steel:60,pearl:40,medal:100,chest:'or',tier:2},{gold:9000,gems:120,steel:90,pearl:60,medal:150,chest:'legende',tier:3},
-  {gold:13000,gems:180,steel:130,pearl:90,medal:200,chest:'legende',tier:3},{gold:18000,gems:250,steel:180,pearl:130,medal:280,chest:'magique',tier:3},
-  {gold:25000,gems:350,steel:250,pearl:180,medal:380,chest:'magique',tier:3}],
+ premiere:[{gold:4800,gems:80,steel:60,pearl:40,medal:100,chest:'or',tier:2},{gold:7200,gems:120,steel:90,pearl:60,medal:150,chest:'legende',tier:3},
+  {gold:10400,gems:180,steel:130,pearl:90,medal:200,chest:'legende',tier:3},{gold:14400,gems:250,steel:180,pearl:130,medal:280,chest:'magique',tier:3},
+  {gold:20000,gems:350,steel:250,pearl:180,medal:380,chest:'magique',tier:3}],
  /* récompenses de dégâts : montant pour 100 % des PV du palier (proportionnel, plafonné à 100 %) */
- degats:[{gold:2500,steel:30,gems:10,medal:20},{gold:3600,steel:45,gems:15,medal:30},{gold:5000,steel:60,gems:20,medal:40},{gold:6600,steel:80,gems:28,medal:55},{gold:8500,steel:100,gems:36,medal:70}],
+ degats:[{gold:1500,steel:30,gems:10,medal:20},{gold:2200,steel:45,gems:15,medal:30},{gold:3000,steel:60,gems:20,medal:40},{gold:4000,steel:80,gems:28,medal:55},{gold:5100,steel:100,gems:36,medal:70}],
  piece:.5                        // une pièce d'équipement si l'assaut retire au moins 50 % des PV
 };
 let B=null;const C={};const J=n=>B(n),F=n=>C[n]||(C[n]=B(n));
