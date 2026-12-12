@@ -218,7 +218,9 @@
   if(tid)return buildTitanGLB(tid,L,team,mul,'models/titans_aaa/');
   const mid=detectMobGlb(L,c);
   if(mid)return buildTitanGLB(mid,L,team,mul,'models/mobs_campagne/');
-  if(c&&String(c.id||'').toLowerCase()==='prisme')return buildTitanGLB('prisme',L,team,mul,'models/prisme_aaa/');
+  const cid=String((c&&c.id)||'').toLowerCase();
+  if(cid==='prisme')return buildTitanGLB('prisme',L,team,mul,'models/prisme_aaa/');
+  if(/^(lueur|fulgur|orfeo|aurore|celeste|astrae|solarion|aurea|clairon|gnomon)$/.test(cid))return buildTitanGLB(cid,L,team,mul,'models/lumiere_aaa/');
   const kind=detectKind(L,c);
   if(!kind)return null;
 
