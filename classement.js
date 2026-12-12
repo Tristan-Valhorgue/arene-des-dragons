@@ -107,6 +107,7 @@
   function attIds() { const c = cl(), n = fmt(); let t = (c[kAtt()] || []).filter(possede).slice(0, n); if (t.length < n) t = defIds() || trioDefaut(); return t }
   const pTrio = ids => ids.reduce((a, id) => a + B.pOwn(id), 0);
   const puiss = ids => fmt() === 5 ? ids.reduce((a, id) => a + B.power(B.byId(id), NIV5(), 0), 0) : pTrio(ids);   // puissance affichée selon le format
+  const tpo = () => fmt() === 5 ? { pw: id => B.power(B.byId(id), NIV5(), 0), niv: NIV5() } : null;   // tri et puissance du choix d'équipe selon le format
   const memeEquipe = (a, b) => JSON.stringify((a || []).map(x => [x.id, x.l, x.s || 0, x.g ? [x.g.atk, x.g.hp, x.g.spd, x.g.def].map(v => Math.round(v * 10)) : 0])) === JSON.stringify((b || []).map(x => [x.id, x.l, x.s || 0, x.g ? [x.g.atk, x.g.hp, x.g.spd, x.g.def].map(v => Math.round(v * 10)) : 0]));
 
   /* ---------- messages ---------- */
@@ -377,7 +378,7 @@
       return `<p class="sub">Choisis ${f} dragons dans l’ordre : le premier est le <b>chef</b>. ${f === 5 ? `Ils défendent tous au niveau ${NIV5()}, sans étoiles ni équipement, avec tous les paliers de chef.` : 'Ils défendent avec leurs niveaux, étoiles et équipement du moment (mis à jour tout seuls quand ils progressent).'}</p>
       <div class="clsel">${[0, 1, 2, 3, 4].slice(0, f).map(k => { const id = sel[k], c = id && B.byId(id); return `<span class="clslot${k === 0 ? ' chef' : ''}">${c ? B.pic(c) + `<small>${esc(c.name)}</small>` : '<small>?</small>'}${k === 0 ? '<i>Chef</i>' : ''}</span>` }).join('')}
       <span class="rowb l"><button class="btn" data-cl="poser"${sel.length === f && !E.busy ? '' : ' disabled'}>Enregistrer ma défense</button>${m && m.equipe ? '<button class="btn ghost" data-cl="defno">Annuler</button>' : ''}</span></div>
-      ${chef5('def', sel)}${B.teamPick('data-cld', sel, f)}`;
+      ${chef5('def', sel)}${B.teamPick('data-cld', sel, f, tpo())}`;
     }
     if (!m || !m.equipe) return `<p class="sub">Tu n’as pas encore d’équipe de défense.</p><div class="rowb l"><button class="btn big" data-cl="defedit">Choisir ma défense</button></div>`;
     const bl = m.bilan || {};
@@ -390,7 +391,7 @@
     const mes = attIds(), sans = m && m.attaques <= 0;
     const f = fmt();
     let h = `<div class="clatt"><span class="cllab">${f === 5 ? 'Mon équipe d’attaque' : 'Mon trio d’attaque'}</span>${trio(mes.map(id => specDe(id)), 1)}<small>Puissance ${puiss(mes)}</small><button class="btn ghost clmini" data-cl="attpick">${E.attPick ? 'Fermer' : 'Changer'}</button></div>`;
-    if (E.attPick) h += chef5('att', mes) + B.teamPick('data-cla', mes, f);
+    if (E.attPick) h += chef5('att', mes) + B.teamPick('data-cla', mes, f, tpo());
     if (sans) h += `<p class="note bad clmsg">Plus d’attaques aujourd’hui : elles reviennent à minuit (dans ${hm(m.recharge)}).</p>`;
     if (!E.adv) return h + `<p class="sub">${E.busy ? 'Recherche d’adversaires…' : ''}</p>`;
     if (!E.adv.length) return h + '<p class="sub">Aucun adversaire pour l’instant.</p>';
@@ -431,7 +432,7 @@
     if (!E.entr) E.entr = robotsLocaux();
     const mes = attIds(), f = fmt();
     return tete('Entraînement') + `<main class="pg clp">${formats()}<p class="sub">Combats contre des robots, sans points ni récompense, sans rien envoyer. ${f === 5 ? 'Ton équipe' : 'Ton trio'} : ${trio(mes.map(id => specDe(id)), 1)} puissance ${puiss(mes)} <button class="btn ghost clmini" data-cl="attpick">${E.attPick ? 'Fermer' : 'Changer'}</button></p>
-    ${f === 5 ? regle5() : ''}${E.attPick ? chef5('att', mes) + B.teamPick('data-cla', mes, f) : ''}${note()}
+    ${f === 5 ? regle5() : ''}${E.attPick ? chef5('att', mes) + B.teamPick('data-cla', mes, f, tpo()) : ''}${note()}
     <div class="cladv">${E.entr.map((r, i) => `<div class="clcarte"><div class="clqui"><b>${esc(r.pseudo)}</b><i class="clbot">robot</i><small>${r.niv}</small></div>${trio(r.equipe, 1)}<small class="sub">Puissance ${r.equipe.reduce((a, x) => a + B.power(B.byId(x.id), x.l, x.s), 0)}</small><button class="btn" data-cl="entr:${i}"${mes.length < f ? ' disabled' : ''}>Combattre</button></div>`).join('')}</div>
     <div class="rowb l"><button class="btn ghost" data-cl="nouv">Autres robots</button>${base() ? '<button class="btn ghost" data-cl="mode:classee">Arène classée</button>' : ''}</div></main>`;
   }
