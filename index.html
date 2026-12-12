@@ -1090,7 +1090,7 @@ const envKey=e=>e+(ENVV?'#'+ENVV:''),
  IC={frag:ICO('M12 2l5 7-5 13-5-13zM7 9h10M12 2v20'),card:ICO('M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM10 9l5 3-5 3z'),forge:ICO('M4 8h13c0 3-2 4-4 4h-1l1 4h3v2H7v-2h3l1-4H9c-3 0-5-1-5-4z'),rec:ICO('M4 12a8 8 0 0 1 14-5l2-2v6h-6M20 12a8 8 0 0 1-14 5l-2 2v-6h6')};
 function buildEnv(name){if(name==='caverne'){if(window.Caverne&&Caverne.salle())return;name='nuit'}if(name==='donjon'){if(window.Donjon&&Donjon.salle())return;name='nuit'}
  const E=T3.env,sc=T3.scene,T=envVar(THEMES[name]),W=WORLD;clr(E);E.rotation.y=WORLD?0:ENVV*1.2566;T3.envAnim=[];T3.envName=WORLD?name:envKey(name);T3.theme=T;
- const C=h=>new THREE.Color(h),R=(a,b)=>a+Math.random()*(b-a),sd=name.length*17+name.charCodeAt(0);
+ const C=h=>new THREE.Color(h),R=(a,b)=>a+Math.random()*(b-a),sd=name.length*17+name.charCodeAt(0),AR=(W||name==='hub')?1:ARD;
  const put=(g,m,x=0,y=0,z=0,p=E)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);p.add(o);return o};
  const SM=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:1,metalness:0},o));
  /* lumière, brouillard, ciel */
@@ -1105,10 +1105,10 @@ function buildEnv(name){if(name==='caverne'){if(window.Caverne&&Caverne.salle())
  const H=(x,z)=>{const r=Math.hypot(x,z),b=(NZ(x*.036+sd,z*.036+sd*.7,4)-.5)*2;let h=b*T.hill*smst(15,42,r);
   if(T.mtn){const rg=1-Math.abs(NZ(x*.015+sd*2,z*.015-sd,5)-.5)*2;h+=Math.pow(rg,2.4)*T.mtn*smst(50,105,r)}
   if(name==='volcan'){const d=Math.hypot(x,z+100);h+=42*Math.pow(Math.max(0,1-d/58),1.25)-(d<10?(10-d)*2.6:0)}
-  h*=smst(13.4,20,r);
+  h*=smst(13.4*AR,20*AR,r);
   if(W)h=-2.7+(h+2.7)*smst(16.5,24,r);
-  if(T.island){const f=smst(30,44,r+b*5);h=h*(1-f)-f*70}
-  if(T.beach){const f=smst(24,46,r+b*5);h=h*(1-f)-f*2.4}
+  if(T.island){const f=smst(30*AR,44*AR,r+b*5);h=h*(1-f)-f*70}
+  if(T.beach){const f=smst(24*AR,46*AR,r+b*5);h=h*(1-f)-f*2.4}
   return h};
  const SEG=170,SZ=320,tg=new THREE.PlaneGeometry(SZ,SZ,SEG,SEG);tg.rotateX(-Math.PI/2);
  {const p=tg.attributes.position,col=new Float32Array(p.count*3),tc=T.tc.map(C),c=new THREE.Color(),lv=T.liq.lvl;
@@ -1118,8 +1118,8 @@ function buildEnv(name){if(name==='caverne'){if(window.Caverne&&Caverne.salle())
   tg.setAttribute('color',new THREE.BufferAttribute(col,3));tg.computeVertexNormals()}
  const so=soilN();so.repeat.set(70,70);const ter=put(tg,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95,metalness:0,map:grainT(),normalMap:so,normalScale:new THREE.Vector2(.9,.9),envMapIntensity:.45}));ter.receiveShadow=true;
  /* sol de l'arène */
- if(!W){const sm=stoneMaps(name==='hub'?'foret':name,T.g.g[2],T.g.g[0]),fl=put(new THREE.CircleGeometry(13.35,72),new THREE.MeshStandardMaterial({map:sm.col,normalMap:sm.nrm,normalScale:new THREE.Vector2(1.3,1.3),roughness:.78,metalness:.02,envMapIntensity:.6}),0,.02,0);fl.rotation.x=-Math.PI/2;fl.receiveShadow=true;if(window.Decor)Decor.sol(fl,name);
-  const rg=put(new THREE.RingGeometry(12.25,12.42,96),new THREE.MeshBasicMaterial({toneMapped:false,color:T.g.ring,transparent:true,opacity:.5,toneMapped:false}),0,.035,0);rg.rotation.x=-Math.PI/2}
+ if(!W){const sm=stoneMaps(name==='hub'?'foret':name,T.g.g[2],T.g.g[0]),fl=put(new THREE.CircleGeometry(13.35*AR,72),new THREE.MeshStandardMaterial({map:sm.col,normalMap:sm.nrm,normalScale:new THREE.Vector2(1.3,1.3),roughness:.78,metalness:.02,envMapIntensity:.6}),0,.02,0);fl.rotation.x=-Math.PI/2;fl.receiveShadow=true;if(window.Decor)Decor.sol(fl,name);
+  const rg=put(new THREE.RingGeometry(12.25*AR,12.25*AR+.17,96),new THREE.MeshBasicMaterial({toneMapped:false,color:T.g.ring,transparent:true,opacity:.5,toneMapped:false}),0,.035,0);rg.rotation.x=-Math.PI/2}
  /* eau, lave, glace ou mer de nuages */
  {const q=T.liq,lm=new THREE.ShaderMaterial({vertexShader:LQ_VS,fragmentShader:LQ_FS,uniforms:{uA:{value:C(q.a)},uB:{value:C(q.b)},uSky:{value:C(T.sky[1])},uFog:{value:rawC(T.fog)},uT:{value:0},uGlow:{value:q.glow},uSc:{value:q.sc},uFd:{value:T.fd},uSpec:{value:q.spec}}});
   if(!T.island||W){const lq=put(new THREE.CircleGeometry(q.r||165,48),lm,0,q.lvl,0);lq.rotation.x=-Math.PI/2}
@@ -1131,10 +1131,10 @@ function buildEnv(name){if(name==='caverne'){if(window.Caverne&&Caverne.salle())
   E.add(new THREE.Points(pg,new THREE.PointsMaterial({color:T.amb[0],size:T.amb[1],map:glowT(),transparent:true,opacity:.9,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false})));
   T3.envAnim.push((t,dt)=>{const v=T.amb[2]*dt/1000;for(let i=0;i<n;i++){let y=pa[i*3+1]+v*(.6+(i%5)*.2);if(y>14)y=0;if(y<0)y=14;pa[i*3+1]=y;pa[i*3]+=Math.sin(t*.8+i)*.004}pg.attributes.position.needsUpdate=true})}
  /* brume au sol */
- {const mm=()=>new THREE.SpriteMaterial({toneMapped:false,map:glowT(),color:T.fog,transparent:true,opacity:R(.1,.2),depthWrite:false});for(let i=0;i<12;i++){const s=new THREE.Sprite(mm()),a=R(0,6.28),r=R(17,48),y=R(.6,2.6);s.position.set(Math.cos(a)*r,y,Math.sin(a)*r-6);s.scale.set(R(16,26),R(5,8),1);E.add(s);const ph=R(0,6);T3.envAnim.push(t=>s.position.x+=Math.sin(t*.1+ph)*.004)}}
+ {const mm=()=>new THREE.SpriteMaterial({toneMapped:false,map:glowT(),color:T.fog,transparent:true,opacity:R(.1,.2),depthWrite:false});for(let i=0;i<12;i++){const s=new THREE.Sprite(mm()),a=R(0,6.28),r=R(17*AR,48*AR),y=R(.6,2.6);s.position.set(Math.cos(a)*r,y,Math.sin(a)*r-6);s.scale.set(R(16,26),R(5,8),1);E.add(s);const ph=R(0,6);T3.envAnim.push(t=>s.position.x+=Math.sin(t*.1+ph)*.004)}}
  /* placement : hors de l'arène et du champ de la caméra */
- const spots=(n,r0,r1,fn)=>{n=Math.round(n*DET);let k=0,g=0;while(k<n&&g++<n*30){const a=R(0,6.283),r=R(r0,r1),x=Math.cos(a)*r,z=Math.sin(a)*r;if(!W&&z>7&&Math.abs(x)<17)continue;const h=H(x,z);if(h<T.liq.lvl+.25||h>30)continue;fn(x,h,z,k++)}};
- const rmin=W?21:15.5,rk=rockMaps(),RM=(c,o)=>SM(c,Object.assign({map:rk.col,normalMap:rk.nrm,roughness:.9,envMapIntensity:.5},o)),V_=(x,y,z)=>new THREE.Vector3(x,y,z);
+ const spots=(n,r0,r1,fn)=>{n=Math.round(n*DET);let k=0,g=0;while(k<n&&g++<n*30){const a=R(0,6.283),r=R(r0,r1),x=Math.cos(a)*r,z=Math.sin(a)*r;if(!W&&z>7*AR&&Math.abs(x)<17*AR)continue;const h=H(x,z);if(h<T.liq.lvl+.25||h>30)continue;fn(x,h,z,k++)}};
+ const rmin=W?21:15.5*AR,rk=rockMaps(),RM=(c,o)=>SM(c,Object.assign({map:rk.col,normalMap:rk.nrm,roughness:.9,envMapIntensity:.5},o)),V_=(x,y,z)=>new THREE.Vector3(x,y,z);
  const stick=(a,b,r0,r1,rs=5)=>{const d=b.clone().sub(a),len=d.length(),g=new THREE.CylinderGeometry(r1,r0,len,rs,1);g.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(V_(0,1,0),d.normalize())));g.translate((a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2);return g};
  /* cartes de feuillage : trois plans croisés, normales en boule pour un éclairage doux */
  const card=(gs,cx,cy,cz,s,ox,oy,oz)=>{for(let j=0;j<3;j++){const g=TG(new THREE.PlaneGeometry(s,s),cx,cy,cz,1,1,1,R(-.5,.5),j*1.047+R(0,.5),0),p=g.attributes.position,n=g.attributes.normal;
@@ -1161,9 +1161,9 @@ function buildEnv(name){if(name==='caverne'){if(window.Caverne&&Caverne.salle())
       const nn=g.attributes.normal;for(let i=0;i<4;i++)nn.setXYZ(i,Math.cos(a)*.5,.86,-Math.sin(a)*.5);return g};lf.push(mk_(0));sn.push(mk_(.07*s))}}});
   if(!tr.length)return;put(mergeGeo(tr),RM('#4a3a2c')).castShadow=true;put(mergeGeo(co),SM('#14241c'));leafMesh(lf,'#3d6a52',needleT());leafMesh(sn,'#f2f8fc',needleT(),.72)};
  const ruins=(col,n=9)=>{const gs=[];spots(n,rmin-1.4,rmin+1.5,(x,h,z,k)=>gs.push(...pillar(x,h,z,k%3?R(3.4,6.6):R(1.2,2.4),k%3?0:R(-.12,.12))));
-  if(!W){const z=-16.5;gs.push(...pillar(-3.4,H(-3.4,z),z,8,0),...pillar(3.4,H(3.4,z),z,8,0),TG(new THREE.BoxGeometry(9,1,1.9),0,H(0,z)+8.4,z))}
+  if(!W){const z=-16.5*AR;gs.push(...pillar(-3.4,H(-3.4,z),z,8,0),...pillar(3.4,H(3.4,z),z,8,0),TG(new THREE.BoxGeometry(9,1,1.9),0,H(0,z)+8.4,z))}
   if(gs.length)put(mergeGeo(gs),RM(col,{roughness:.8})).castShadow=true};
- const grass=(n,col,r1=32)=>{const gs=[];spots(n,13.7,r1,(x,h,z)=>{const s=R(.45,.95);for(let j=0;j<2;j++){const g=new THREE.PlaneGeometry(s*1.5,s);g.translate(0,s/2,0);gs.push(TG(g,x+R(-.2,.2),h-.04,z+R(-.2,.2),1,1,1,0,j*1.57+R(0,1.5),0))}});
+ const grass=(n,col,r1=32)=>{const gs=[];spots(n,13.7*AR,Math.max(r1*AR,13.7*AR+4),(x,h,z)=>{const s=R(.45,.95);for(let j=0;j<2;j++){const g=new THREE.PlaneGeometry(s*1.5,s);g.translate(0,s/2,0);gs.push(TG(g,x+R(-.2,.2),h-.04,z+R(-.2,.2),1,1,1,0,j*1.57+R(0,1.5),0))}});
   if(!gs.length)return;const g=two(mergeGeo(gs)),nn=g.attributes.normal;for(let i=0;i<nn.count;i++)nn.setXYZ(i,0,1,0);
   const m=new THREE.MeshStandardMaterial({color:col,map:grassT(),alphaTest:.5,roughness:.9,envMapIntensity:.3});sway(m,.16);put(g,m).receiveShadow=true};
  const deadTrees=(n,r0,r1,col)=>{const ts=[];spots(n,r0,r1,(x,h,z)=>{const ht=R(3,7);ts.push(TG(new THREE.CylinderGeometry(.08,.34,ht,7),x,h+ht/2-.2,z,1,1,1,R(-.1,.1),0,R(-.1,.1)));
@@ -1188,7 +1188,7 @@ function buildEnv(name){if(name==='caverne'){if(window.Caverne&&Caverne.salle())
   [[-9,-.35],[3,.1],[12,.3],[-3,-.1]].forEach(([x,r],i)=>{const m=put(new THREE.ConeGeometry(4,40,16,1,true),new THREE.MeshBasicMaterial({toneMapped:false,color:'#fff3c0',transparent:true,opacity:.06,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,toneMapped:false}),x,17,-11-i*3);m.rotation.z=r;T3.envAnim.push(t=>m.material.opacity=.045+Math.sin(t*.6+i)*.02)});
  }
  if(name==='cieux'){
-  if(!KIT.ruines)ruins('#e6dccb',8);grass(700,'#8fbf5c');forest(14,rmin+2,27,'#5a4030',['#ff9ad5','#f7b8d8','#f3c6dc']);
+  if(!KIT.ruines)ruins('#e6dccb',8);grass(700,'#8fbf5c');forest(14,rmin+2,27*AR,'#5a4030',['#ff9ad5','#f7b8d8','#f3c6dc']);
   const cl=new THREE.Group();E.add(cl);const cm=c=>new THREE.SpriteMaterial({toneMapped:false,map:glowT(),color:c,transparent:true,opacity:.9,depthWrite:false});
   for(let i=0;i<70;i++){const a=R(0,6.283),r=R(30,150),y=r<60?R(-16,-5):R(-14,24),g=new THREE.Group();g.position.set(Math.cos(a)*r,y,Math.sin(a)*r);cl.add(g);const s=R(7,20),m=cm(['#ffffff','#ffe1d6','#f5c9d8'][i%3]);
    for(let j=0;j<5;j++){const p=new THREE.Sprite(m);p.position.set(R(-1,1)*s,R(-.2,.25)*s,R(-.5,.5)*s);p.scale.set(s*R(1,1.6),s*R(.5,.8),1);g.add(p)}}
@@ -1214,7 +1214,7 @@ function buildEnv(name){if(name==='caverne'){if(window.Caverne&&Caverne.salle())
   const wd=()=>RM('#5a4634',{side:THREE.DoubleSide}),hx=-16,hz=-21,hy=H(hx,hz);
   if(!KIT.epave)put(TG(new THREE.CylinderGeometry(2.6,1.4,11,14,1,true,0,Math.PI),hx,hy+.9,hz,1,1,1,Math.PI/2,.55,.4),wd()).castShadow=true;
   const bits=KIT.epave?[]:[stick(V_(hx+1,hy+.5,hz),V_(hx+3.5,hy+8.5,hz-1.5),.22,.12,7),stick(V_(hx+2.6,hy+5.6,hz-1.1),V_(hx-.6,hy+6.4,hz+.4),.08,.06,5)];
-  if(!KIT.caisses)spots(10,rmin,22,(x,h,z,k)=>{bits.push(k%2?TG(new THREE.CylinderGeometry(.42,.42,.95,10),x,h+.42,z,1,1,1,R(-.2,.2),0,k%4?0:1.57):TG(new THREE.BoxGeometry(1,1,1),x,h+.42,z,R(.8,1.2),R(.7,1),R(.8,1.2),0,R(0,3),R(-.1,.1)))});
+  if(!KIT.caisses)spots(10,rmin,22*AR,(x,h,z,k)=>{bits.push(k%2?TG(new THREE.CylinderGeometry(.42,.42,.95,10),x,h+.42,z,1,1,1,R(-.2,.2),0,k%4?0:1.57):TG(new THREE.BoxGeometry(1,1,1),x,h+.42,z,R(.8,1.2),R(.7,1),R(.8,1.2),0,R(0,3),R(-.1,.1)))});
   if(bits.length)put(mergeGeo(bits),wd()).castShadow=true;
  }
 }
@@ -1341,9 +1341,9 @@ function init3D(){
 function resize(){
  const w=ZW,h=ZH,c=T3.camera;T3.renderer.setSize(w,h,false);
  c.aspect=w/h;const k=h<=480?Math.max(G&&G.units&&G.units.length>6?1.3:1.02,2.1/c.aspect):Math.max(1,1.72/c.aspect);
- T3.cam0=new V3(0,8.4*k,13.6*k);c.setViewOffset(w,h,0,h*(h<=480?(G&&G.units&&G.units.length>6?.12:.16):.095),w,h);c.updateProjectionMatrix();
+ {const q=h<=480?(G&&G.units&&G.units.length>6?0.97:1.02):ARC;T3.cam0=new V3(0,8.4*k*q,13.6*k*q)}c.setViewOffset(w,h,0,h*(h<=480?(G&&G.units&&G.units.length>6?.12:.16):.095),w,h);c.updateProjectionMatrix();
 }
-const SLOT=[[2.7,2.6],[5.4,2.6],[8.1,2.6],[4.05,-2.9],[6.75,-2.9],[4.9,-.8]];
+const ARX=1.26,ARZ=1.2,ARD=1.25,ARC=1.12,SLOT=[[2.7,2.6],[5.4,2.6],[8.1,2.6],[4.05,-2.9],[6.75,-2.9],[4.9,-.8]].map(([x,z])=>[x*ARX,z*ARZ]);
 const WS={bat:[.9,.9,1],crystal:[.85,.9,.72],none:[.32,.32,1],leaf:[.8,.85,1],sleek:[1,.68,1],fin:[.5,.6,1],small:[.62,.62,1],big:[1.15,1.05,1],bone:[.95,.95,.3],feather:[.95,1,1]};
 const WPOLY={bat:[[0,0],[.55,.5],[1.1,.78],[2.05,.95],[1.7,.52],[1.85,.15],[1.42,-.02],[1.3,-.4],[.75,-.22],[.25,-.35]],
  feather:[[0,0],[.55,.5],[1.1,.78],[2.1,1],[1.75,.62],[2,.5],[1.6,.3],[1.85,.05],[1.4,-.05],[1.5,-.4],[1.05,-.3],[1,-.6],[.6,-.4],[.25,-.5]]};
@@ -1810,7 +1810,7 @@ const ANIM={
  await tw(260,p=>m.inner.position.y=1.8*(1-p),easeIn);m.fly=0}
 };
 /* ---------- animations génériques (nouveaux dragons) ---------- */
-const side=u=>u.team?1:-1,center=u=>new V3(-side(u)*5.4,1.2,0);
+const side=u=>u.team?1:-1,center=u=>new V3(-side(u)*5.4*ARX,1.2,0);
 const realWait=ms=>new Promise(r=>setTimeout(r,V?ms:0));
 const pillar=(p,color,h=9,r=.9,dur=700,o=.5)=>{if(window.Vfx&&Vfx.pillar){const pr=Vfx.pillar(p,color,h,r,dur,o);if(pr)return pr}const s=mk(cyl(r,r,h,14),BM(color,o,true));s.position.set(p.x,h/2,p.z);return tw(dur,q=>{const k=Math.sin(q*PI);s.scale.set(.2+k,1,.2+k);s.material.opacity=o*k},lin).then(()=>rm(s))};
 const spikesAt=(p,color,n=4)=>{if(window.Vfx&&Vfx.spikes&&Vfx.spikes(p,color,n))return;for(let i=0;i<n;i++){const h=1.4+Math.random()*1.2,c=mk(new THREE.ConeGeometry(.3,h,5),LM(color,{emissive:color,emissiveIntensity:.3})),a=i*PI*2/n+Math.random();
@@ -2003,7 +2003,7 @@ const slow=(k,ms)=>{if(!V)return Promise.resolve();ts=k;return realWait(ms).then
 function dim(k,dur=400){const h0=T3.hemi.intensity,d0=T3.dl.intensity,h1=T3.lb.h*k,d1=T3.lb.d*k;return tw(dur,p=>{T3.hemi.intensity=h0+(h1-h0)*p;T3.dl.intensity=d0+(d1-d0)*p},smooth,true)}
 function lines(color){const d=document.createElement('div');d.className='speed';d.style.setProperty('--c',color);$('#fx').appendChild(d);setTimeout(()=>d.remove(),900)}
 const EM=(c,o)=>LM(c,Object.assign({emissive:c,emissiveIntensity:.5},o));
-const ownC=u=>new V3(side(u)*5.4,0,0),foeC=u=>new V3(-side(u)*5.4,0,0);
+const ownC=u=>new V3(side(u)*5.4*ARX,0,0),foeC=u=>new V3(-side(u)*5.4*ARX,0,0);
 function orbitals(u,n,dur,make,o={}){
  const c0=wp(u,o.y||1.2),g=[];for(let i=0;i<n;i++)g.push(make(i));
  return tw(dur,p=>g.forEach((m,i)=>{const a=p*(o.turns||3)*PI*2+i*PI*2/n,r=(o.r0||3.2)*(1-p*(o.in??.7));m.position.set(c0.x+Math.cos(a)*r,c0.y+(o.rise||1.6)*p+Math.sin(a*2+i)*.2,c0.z+Math.sin(a)*r);m.rotation.x+=.2;m.rotation.y+=.15;m.scale.setScalar(Math.min(1,p*5))}),lin)
@@ -3264,7 +3264,7 @@ function vHome(){
  if(!V)return vHome0();
  const st=Math.min(NSTAGE,SV.stage+1),own=Object.keys(SV.owned).length,nc=nChests(),
   L=[['camp','Campagne',SV.stage>=NSTAGE?'Terminée · rejoue pour farmer':`${WORLDS[Math.floor((st-1)/6)][1]} · étape ${st}/${NSTAGE}`,'main'],['exp','Expédition',`${Math.min(10,SV.ex.node)}/10 · perles`],['tri','Épreuves légendaires',(window.Camps?'Champions des 5 camps · médailles':'Astraé, Nihil · médailles')],['dragons','Mes dragons',`${own} sur ${R.filter(c=>!c.npc).length}`],['chests','Coffres',nc?nc+' à ouvrir':'aucun pour l’instant',nc?'hot':''],['shop','Boutique','Coffres, forge, éclats, reliques'],['pvp','Arène en ligne',(window.Classement?'Duel en direct · arène classée':'3 contre 3, chacun son appareil')]];if(window.Donjon)L.push(Donjon.lieu());if(window.Caverne)L.push(Caverne.lieu());if(window.Titans)L.push(Titans.lieu());
- return `<div class="hub"><header class="hubtop"><h1 class="logo">Arène des Dragons<small class="ver">v52</small></h1><div class="hubres"><span class="gold">${SV.gold} or</span><span class="gem">${SV.gems} gemmes</span><span class="st">${SV.steel} acier</span><span class="pe">${SV.pearl} perles</span><span class="md">${SV.medal} médailles</span></div>${window.Compte?Compte.puce():''}</header>
+ return `<div class="hub"><header class="hubtop"><h1 class="logo">Arène des Dragons<small class="ver">v53</small></h1><div class="hubres"><span class="gold">${SV.gold} or</span><span class="gem">${SV.gems} gemmes</span><span class="st">${SV.steel} acier</span><span class="pe">${SV.pearl} perles</span><span class="md">${SV.medal} médailles</span></div>${window.Compte?Compte.puce():''}</header>
  ${S.toast?`<p class="toast hubtoast">${S.toast}</p>`:''}
  <nav class="hubl" aria-label="Menu principal">${L.map((x,i)=>`<button class="hl ${x[3]||''}" data-go="${x[0]}" data-h="${i}"><b>${x[1]}</b><span>${x[2]}</span></button>`).join('')}</nav>
  <footer class="hubbar">${window.Donjon?'':'<button class="btn ghost hot" data-go="dj">Donjon</button>'}${window.Histoire?Histoire.bouton():''}<button class="btn ghost hot" data-go="quests">Quêtes${qready()?`<span class="badge">${qready()}</span>`:''}</button>${window.Camps?'<button class="btn ghost hot" data-go="camps">Camps</button>':''}<button class="btn ghost" data-go="duel">Duel local</button>${window.Compte?'':'<button class="btn ghost" data-go="acct">Compte</button>'}<button class="btn ghost fsb" data-x="fs" aria-label="Plein écran" title="Plein écran">${FSI}<span>${fsEl()?'Quitter le plein écran':'Plein écran'}</span></button><button class="btn ghost sndb" data-x="snd">Son : ${['coupé','sans musique','tout'][SV.snd||0]}</button><button class="btn ghost" data-act="gfx">Graphismes : ${['bas','moyens','élevés'][SV.q==null?2:SV.q]}</button><details class="hrules"><summary class="btn ghost">Règles</summary>${(vHome0().match(/<ul class="rules">[\s\S]*?<\/ul>/)||[''])[0]}</details><span class="hubhint">Fais glisser pour tourner · clique un lieu ou son étiquette</span></footer></div>`;

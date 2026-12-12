@@ -23,7 +23,7 @@
     Une règle = un groupe d'objets ; o: noms des objets du GLB, pris à tour de rôle. Trois façons de les poser :
       1) au hasard sur le sol, par spots() de buildEnv (le réglage de détail DET s'applique, rien devant la caméra) :
          n: nombre ; r: [début, fin] de l'anneau, un nombre = distance au centre, une chaîne '+x' ou '-x' = rmin+x ou rmin-x
-         (rmin = 15,5 en combat, 21 sur la carte ; sur la carte rien en deçà de rmin, à cause des îles des étapes) ;
+         (rmin = 15,5 en combat, × 1,25 depuis l'arène agrandie du 12/12 : les rayons en chiffres suivent, 21 sur la carte ; sur la carte rien en deçà de rmin, à cause des îles des étapes) ;
       2) à des places fixes : at:[[x, z, orientation en radians, échelle], …] (DET ne s'applique pas) ; arene:1 = combat seulement ;
       3) en l'air : vol:[hauteur min, max] (hauteur absolue, pas posé sur le sol), r: [rayon min, max],
          arc:[angle min, max] (position = cos(a)·r, -sin(a)·r, comme les îles d'avant), bob: amplitude du balancement en mètres.
@@ -210,14 +210,15 @@
     Sans opt (ancien index.html) seul le volcan est posé : les autres mondes doubleraient leurs objets dessinés. */
  function kit(E,nom,spots,rmin,R,W,H,opt){
   const K=KITS[nom];if(!K||(!opt&&nom!=='volcan'))return 0;const e=kits[nom];if(!e){lit(nom);return 0}if(!e.ok)return 0;
-  const G=e.geo,L=[],F=[],ra=v=>typeof v==='string'?rmin+parseFloat(v):v,det=opt&&opt.det>0?opt.det:1,ang=g=>g.tilt?R(-g.tilt,g.tilt):0;
+  /* arène agrandie (12/12) : rmin vaut 15,5 × l'agrandissement ; les rayons écrits en chiffres (< 40) et les places fixes proches (< 30) s'écartent d'autant, sur la carte du monde rien ne bouge */
+  const dr=W?0:Math.max(0,rmin-15.5),G=e.geo,L=[],F=[],ra=v=>typeof v==='string'?rmin+parseFloat(v):v<40?v+dr:v,det=opt&&opt.det>0?opt.det:1,ang=g=>g.tilt?R(-g.tilt,g.tilt):0;
   const sous=(o,x,z,h,s,g)=>{const q=Math.min(o.r,1.6)*s*.75;return Math.min(h,H(x+q,z),H(x-q,z),H(x,z+q),H(x,z-q))-(g.d||0)*s};
   const yaw=(g,x,z)=>g.face!=null?Math.atan2(-x,-z)+R(-g.face,g.face):R(0,6.283);
   K.regles.forEach(g=>{const os=g.o.map(n=>G[n]).filter(Boolean);if(!os.length)return;
    const tel=PETIT?g.tel||1:1,sc=g.s||[1,1];
    if(g.at){if(g.arene&&W)return;
     /* places fixes : posées sur le sol (point le plus bas sous l'objet) */
-    g.at.forEach(([x,z,ry,s],k)=>{const o=os[k%os.length];s=s||1;L.push([o,x,sous(o,x,z,H(x,z),s,g),z,s,ry||0,ang(g),ang(g),0,0])});return}
+    g.at.forEach(([x,z,ry,s],k)=>{const o=os[k%os.length];s=s||1;{const d=Math.hypot(x,z);if(dr&&d>.1&&d<30){x*=(d+dr)/d;z*=(d+dr)/d}}L.push([o,x,sous(o,x,z,H(x,z),s,g),z,s,ry||0,ang(g),ang(g),0,0])});return}
    const n=Math.max(1,Math.round(g.n*tel*(g.vol?det:1)));
    if(g.vol){/* en l'air : hauteur donnée, pas de sol */
     const a0=g.arc?g.arc[0]:0,a1=g.arc?g.arc[1]:6.283;
