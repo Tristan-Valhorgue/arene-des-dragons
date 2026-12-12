@@ -1632,6 +1632,406 @@
     }
    ],
    "ligne_index_html": 3236
+  },
+  {
+   "id": "fumerolle",
+   "nom": "Fumerolle",
+   "element": "feu",
+   "role": "Dragonnet de vapeur",
+   "classe": "Kamikaze",
+   "couleurs": "ash grey, orange cracks, white steam",
+   "attaques": [
+    {
+     "n": 1,
+     "nom": "Jet de vapeur",
+     "type": "attaque de base",
+     "effet": "100% de dégâts. 30% de chance d’infliger DÉF− (2 tours).",
+     "icone": "jet of white steam with orange sparks"
+    },
+    {
+     "n": 2,
+     "nom": "Soupape",
+     "type": "compétence à recharge",
+     "effet": "Sacrifie 12% de ses PV max : 170% de dégâts et BRÛLURE (2 tours).",
+     "icone": "cracked rock valve bursting with orange fire",
+     "recharge": 3
+    },
+    {
+     "n": 3,
+     "nom": "Geyser",
+     "type": "ultime",
+     "effet": "150% de dégâts à tous les adversaires ; 220% si Fumerolle a moins de 50% de PV.",
+     "icone": "huge geyser of boiling steam and lava erupting",
+     "condition": "énergie à 100"
+    }
+   ],
+   "passifs": [
+    {
+     "nom": "Dernier souffle",
+     "effet": "Quand il tombe, il explose : 90% de son ATQ en dégâts à tous les adversaires et BRÛLURE (1 tour)."
+    }
+   ],
+   "fichier": "dragons2.js"
+  },
+  {
+   "id": "calcine",
+   "nom": "Calcine",
+   "element": "feu",
+   "role": "Dragonne de cendre",
+   "classe": "Berserker",
+   "couleurs": "charcoal black, ember red, pale bone",
+   "attaques": [
+    {
+     "n": 1,
+     "nom": "Griffe de cendre",
+     "type": "attaque de base",
+     "effet": "110% de dégâts.",
+     "icone": "black claw slash leaving glowing ember trail"
+    },
+    {
+     "n": 2,
+     "nom": "Pacte de braise",
+     "type": "compétence à recharge",
+     "effet": "Sacrifie 20% de ses PV actuels : ATQ+ (2 tours), 40% de jauge de tour et 20 d’énergie.",
+     "icone": "burning heart in black hand dripping embers",
+     "recharge": 3
+    },
+    {
+     "n": 3,
+     "nom": "Cœur calciné",
+     "type": "ultime",
+     "effet": "260% de dégâts. Se soigne de 30% des dégâts infligés.",
+     "icone": "charred heart exploding in crimson flames",
+     "condition": "énergie à 100"
+    }
+   ],
+   "passifs": [
+    {
+     "nom": "Rage de braise",
+     "effet": "Plus elle est blessée, plus elle frappe : +0,8% de dégâts par % de PV perdu (+60% au plus)."
+    }
+   ],
+   "fichier": "dragons2.js"
+  },
+  {
+   "id": "remous",
+   "nom": "Remous",
+   "element": "eau",
+   "role": "Dragon des contre-courants",
+   "classe": "Maître du tempo",
+   "couleurs": "teal, turquoise stripes, seafoam",
+   "attaques": [
+    {
+     "n": 1,
+     "nom": "Vague de fond",
+     "type": "attaque de base",
+     "effet": "95% de dégâts. La cible perd 15% de jauge de tour.",
+     "icone": "low teal wave rolling forward"
+    },
+    {
+     "n": 2,
+     "nom": "Marée inverse",
+     "type": "compétence à recharge",
+     "effet": "110% de dégâts, puis échange la jauge de tour de la cible avec celle de ton dragon le plus en retard.",
+     "icone": "two water arrows swapping in a circle",
+     "recharge": 3
+    },
+    {
+     "n": 3,
+     "nom": "Reflux",
+     "type": "ultime",
+     "effet": "160% de dégâts à tous. Chaque adversaire perd ses bonus, et 15% de jauge de tour par bonus perdu.",
+     "icone": "giant wave pulling back, dragging glowing runes",
+     "condition": "énergie à 100"
+    }
+   ],
+   "passifs": [
+    {
+     "nom": "Remous",
+     "effet": "Quand on le frappe, l’attaquant perd 10% de jauge de tour."
+    }
+   ],
+   "fichier": "dragons2.js"
+  },
+  {
+   "id": "thalweg",
+   "nom": "Thalweg",
+   "element": "eau",
+   "role": "Dragon des grands fonds",
+   "classe": "Protecteur",
+   "couleurs": "dark navy, slate blue, glowing cyan",
+   "attaques": [
+    {
+     "n": 1,
+     "nom": "Houle sourde",
+     "type": "attaque de base",
+     "effet": "90% de dégâts. Gagne une Protection de 6% de ses PV.",
+     "icone": "heavy dark blue swell with cyan shield edge"
+    },
+    {
+     "n": 2,
+     "nom": "Grand fond",
+     "type": "compétence à recharge",
+     "effet": "PROVOC et DÉF+ (2 tours), et se soigne de 12%.",
+     "icone": "dark dragon silhouette under glowing cyan dome",
+     "recharge": 3
+    },
+    {
+     "n": 3,
+     "nom": "Fosse",
+     "type": "ultime",
+     "effet": "170% de dégâts à tous. Pendant 2 tours, prend 50% des coups reçus par ses alliés (COURANT).",
+     "icone": "abyssal trench opening with cyan currents linking allies",
+     "condition": "énergie à 100"
+    }
+   ],
+   "passifs": [
+    {
+     "nom": "Courant partagé",
+     "effet": "Tant qu’elle est debout, elle prend 25% de chaque coup reçu par ses alliés et n’en encaisse que 70%."
+    }
+   ],
+   "fichier": "dragons2.js"
+  },
+  {
+   "id": "bouture",
+   "nom": "Bouture",
+   "element": "nature",
+   "role": "Dragonnet bourgeon",
+   "classe": "Increvable",
+   "couleurs": "moss green, cream, pink blossom",
+   "attaques": [
+    {
+     "n": 1,
+     "nom": "Pique-graine",
+     "type": "attaque de base",
+     "effet": "100% de dégâts. 30% de chance de POISON (2 tours).",
+     "icone": "sharp green seed flying with pink petal"
+    },
+    {
+     "n": 2,
+     "nom": "Semis",
+     "type": "compétence à recharge",
+     "effet": "Soigne tous tes dragons de 12%. Gagne une Protection de 10% de ses PV.",
+     "icone": "seeds sprouting from soil with green healing glow",
+     "recharge": 3
+    },
+    {
+     "n": 3,
+     "nom": "Floraison",
+     "type": "ultime",
+     "effet": "150% de dégâts à tous. Tes dragons gagnent RÉGÉN (2 tours).",
+     "icone": "explosion of pink blossoms and green leaves",
+     "condition": "énergie à 100"
+    }
+   ],
+   "passifs": [
+    {
+     "nom": "Repousse",
+     "effet": "La première fois qu’il tombe, s’il reste un allié debout, il repousse au bout de 2 tours de son équipe avec 35% de ses PV."
+    }
+   ],
+   "fichier": "dragons2.js"
+  },
+  {
+   "id": "lierre",
+   "nom": "Lierre",
+   "element": "nature",
+   "role": "Dragon grimpant",
+   "classe": "Parasite",
+   "couleurs": "dark green, lime, yellow",
+   "attaques": [
+    {
+     "n": 1,
+     "nom": "Vrille",
+     "type": "attaque de base",
+     "effet": "100% de dégâts. Vole 4% de l’ATQ de la cible.",
+     "icone": "curling ivy tendril biting with green glow"
+    },
+    {
+     "n": 2,
+     "nom": "Étreinte",
+     "type": "compétence à recharge",
+     "effet": "130% de dégâts. Vole 10% de l’ATQ de la cible.",
+     "icone": "ivy vines squeezing a red glowing sword",
+     "recharge": 3
+    },
+    {
+     "n": 3,
+     "nom": "Envahissement",
+     "type": "ultime",
+     "effet": "170% de dégâts à tous. Vole 6% de l’ATQ de chacun.",
+     "icone": "wall of ivy engulfing everything, red energy drained",
+     "condition": "énergie à 100"
+    }
+   ],
+   "passifs": [
+    {
+     "nom": "Greffe",
+     "effet": "Garde pour tout le combat l’ATQ qu’il vole (+40% de son ATQ au plus) ; la cible la perd. Un boss n’en perd que la moitié."
+    }
+   ],
+   "fichier": "dragons2.js"
+  },
+  {
+   "id": "clairon",
+   "nom": "Clairon",
+   "element": "lumiere",
+   "role": "Dragonnet héraut",
+   "classe": "Héraut",
+   "couleurs": "polished brass gold, cream, blue",
+   "attaques": [
+    {
+     "n": 1,
+     "nom": "Note claire",
+     "type": "attaque de base",
+     "effet": "90% de dégâts. Un autre de tes dragons, au hasard, gagne 10% de jauge de tour.",
+     "icone": "golden musical note shooting forward"
+    },
+    {
+     "n": 2,
+     "nom": "Sonnerie",
+     "type": "compétence à recharge",
+     "effet": "Ton dragon le plus fort (pas Clairon) rejoue aussitôt, avec ATQ+ (1 tour).",
+     "icone": "brass trumpet blasting golden sound rings",
+     "recharge": 4
+    },
+    {
+     "n": 3,
+     "nom": "Fanfare",
+     "type": "ultime",
+     "effet": "120% de dégâts à tous. Tes dragons gagnent ATQ+ (2 tours), les autres 30% de jauge de tour.",
+     "icone": "row of golden trumpets and banners, radiant blast",
+     "condition": "énergie à 100"
+    }
+   ],
+   "passifs": [
+    {
+     "nom": "Écho de cuivre",
+     "effet": "Chaque fois qu’un de ses alliés lance son ultime, Clairon gagne 25% de jauge de tour."
+    }
+   ],
+   "fichier": "dragons2.js"
+  },
+  {
+   "id": "gnomon",
+   "nom": "Gnomon",
+   "element": "lumiere",
+   "role": "Dragon cadran solaire",
+   "classe": "Gardien du temps",
+   "couleurs": "sandstone, bronze, gold, cyan",
+   "attaques": [
+    {
+     "n": 1,
+     "nom": "Rayon oblique",
+     "type": "attaque de base",
+     "effet": "95% de dégâts. 30% de chance d’infliger ATQ− (2 tours).",
+     "icone": "slanted golden sunbeam across stone"
+    },
+    {
+     "n": 2,
+     "nom": "Heure juste",
+     "type": "compétence à recharge",
+     "effet": "Soigne ton dragon le plus blessé de 22% et retire un malus à chacun de tes dragons.",
+     "icone": "sundial with healing golden glow",
+     "recharge": 3
+    },
+    {
+     "n": 3,
+     "nom": "Midi juste",
+     "type": "ultime",
+     "effet": "130% de dégâts à tous. Remet chacun de tes dragons debout aux PV qu’il avait au début du tour précédent de Gnomon (s’il en avait plus), et retire un malus.",
+     "icone": "sundial shadow turning backwards, blazing noon sun",
+     "condition": "énergie à 100"
+    }
+   ],
+   "passifs": [
+    {
+     "nom": "Heure fixe",
+     "effet": "Rien ne peut lui faire perdre de jauge de tour. Au début de chacun de ses tours, il retient les PV de ses alliés (pour Midi juste)."
+    }
+   ],
+   "fichier": "dragons2.js"
+  },
+  {
+   "id": "hantise",
+   "nom": "Hantise",
+   "element": "ombre",
+   "role": "Dragon spectre",
+   "classe": "Déplaceur de malus",
+   "couleurs": "misty blue grey, mint green",
+   "attaques": [
+    {
+     "n": 1,
+     "nom": "Frôlement",
+     "type": "attaque de base",
+     "effet": "100% de dégâts. 50% de chance d’infliger ATQ− (2 tours).",
+     "icone": "ghostly mint claw passing through"
+    },
+    {
+     "n": 2,
+     "nom": "Possession",
+     "type": "compétence à recharge",
+     "effet": "Retire à tes dragons leurs malus (ATQ−, DÉF−, poison, brûlure, étourdi, marque, chaîne) et les pose sur la cible. Puis 100% de dégâts.",
+     "icone": "ghost pulling dark curse runes into a victim",
+     "recharge": 3
+    },
+    {
+     "n": 3,
+     "nom": "Cauchemar",
+     "type": "ultime",
+     "effet": "150% de dégâts à tous. Chaque adversaire perd encore 8% de ses PV max par malus qu’il porte.",
+     "icone": "screaming mint ghost faces swirling in darkness",
+     "condition": "énergie à 100"
+    }
+   ],
+   "passifs": [
+    {
+     "nom": "Hanter",
+     "effet": "Au début de chacun de ses tours, retire un malus à l’allié qui en a le plus et le pose sur l’adversaire à la plus forte attaque."
+    }
+   ],
+   "fichier": "dragons2.js"
+  },
+  {
+   "id": "simulacre",
+   "nom": "Simulacre",
+   "element": "ombre",
+   "role": "Dragon des faux-semblants",
+   "classe": "Imitateur",
+   "couleurs": "plum black, lavender, white, porcelain",
+   "attaques": [
+    {
+     "n": 1,
+     "nom": "Faux pas",
+     "type": "attaque de base",
+     "effet": "105% de dégâts. Vole 10% de jauge de tour à la cible.",
+     "icone": "shadowy claw with stolen clock hand"
+    },
+    {
+     "n": 2,
+     "nom": "Masque",
+     "type": "compétence à recharge",
+     "effet": "120% de dégâts. Copie les bonus de la cible sur Simulacre (sans les lui retirer).",
+     "icone": "cracked porcelain mask reflecting golden aura",
+     "recharge": 3
+    },
+    {
+     "n": 3,
+     "nom": "Usurpation",
+     "type": "ultime",
+     "effet": "Lance l’ultime de l’adversaire à la plus forte attaque, avec 125% de sa propre force. Sans modèle à copier : 320% de dégâts.",
+     "icone": "shattered mirror releasing a stolen blazing attack",
+     "condition": "énergie à 100"
+    }
+   ],
+   "passifs": [
+    {
+     "nom": "Reflet",
+     "effet": "Chaque fois qu’un adversaire lance son ultime, Simulacre gagne 25 d’énergie."
+    }
+   ],
+   "fichier": "dragons2.js"
   }
  ],
  "planches": [
@@ -2269,6 +2669,173 @@
    ],
    "description": "A 3x2 grid of square fantasy game skill icons, evenly spaced, each in a thin dark frame, on a plain black background, painted AAA game art, no text. Row 1: black claw slash with crimson trail; deep crimson gash with black fang marks; huge black fang piercing red moon, crimson explosion. Row 2: violet curse sigil with dark plum smoke; unraveling violet thread knot, green poison drop; giant glowing violet-green spider web of threads.",
    "etat": "a_creer"
+  },
+  {
+   "id": "planche-15",
+   "grille": "3x3",
+   "elements": [
+    "eau",
+    "feu"
+   ],
+   "cases": [
+    [
+     "fumerolle",
+     1
+    ],
+    [
+     "fumerolle",
+     2
+    ],
+    [
+     "fumerolle",
+     3
+    ],
+    [
+     "calcine",
+     1
+    ],
+    [
+     "calcine",
+     2
+    ],
+    [
+     "calcine",
+     3
+    ],
+    [
+     "remous",
+     1
+    ],
+    [
+     "remous",
+     2
+    ],
+    [
+     "remous",
+     3
+    ]
+   ],
+   "description": "A 3x3 grid of square fantasy game skill icons, evenly spaced, each in a thin dark frame, on a plain black background, painted AAA game art, no text. Row 1: jet of white steam with orange sparks; cracked rock valve bursting with orange fire; huge geyser of boiling steam and lava erupting. Row 2: black claw slash leaving glowing ember trail; burning heart in black hand dripping embers; charred heart exploding in crimson flames. Row 3: low teal wave rolling forward; two water arrows swapping in a circle; giant wave pulling back, dragging glowing runes.",
+   "etat": "a_faire"
+  },
+  {
+   "id": "planche-16",
+   "grille": "3x3",
+   "elements": [
+    "eau",
+    "nature"
+   ],
+   "cases": [
+    [
+     "thalweg",
+     1
+    ],
+    [
+     "thalweg",
+     2
+    ],
+    [
+     "thalweg",
+     3
+    ],
+    [
+     "bouture",
+     1
+    ],
+    [
+     "bouture",
+     2
+    ],
+    [
+     "bouture",
+     3
+    ],
+    [
+     "lierre",
+     1
+    ],
+    [
+     "lierre",
+     2
+    ],
+    [
+     "lierre",
+     3
+    ]
+   ],
+   "description": "A 3x3 grid of square fantasy game skill icons, evenly spaced, each in a thin dark frame, on a plain black background, painted AAA game art, no text. Row 1: heavy dark blue swell with cyan shield edge; dark dragon silhouette under glowing cyan dome; abyssal trench opening with cyan currents linking allies. Row 2: sharp green seed flying with pink petal; seeds sprouting from soil with green healing glow; explosion of pink blossoms and green leaves. Row 3: curling ivy tendril biting with green glow; ivy vines squeezing a red glowing sword; wall of ivy engulfing everything, red energy drained.",
+   "etat": "a_faire"
+  },
+  {
+   "id": "planche-17",
+   "grille": "3x3",
+   "elements": [
+    "lumiere",
+    "ombre"
+   ],
+   "cases": [
+    [
+     "clairon",
+     1
+    ],
+    [
+     "clairon",
+     2
+    ],
+    [
+     "clairon",
+     3
+    ],
+    [
+     "gnomon",
+     1
+    ],
+    [
+     "gnomon",
+     2
+    ],
+    [
+     "gnomon",
+     3
+    ],
+    [
+     "hantise",
+     1
+    ],
+    [
+     "hantise",
+     2
+    ],
+    [
+     "hantise",
+     3
+    ]
+   ],
+   "description": "A 3x3 grid of square fantasy game skill icons, evenly spaced, each in a thin dark frame, on a plain black background, painted AAA game art, no text. Row 1: golden musical note shooting forward; brass trumpet blasting golden sound rings; row of golden trumpets and banners, radiant blast. Row 2: slanted golden sunbeam across stone; sundial with healing golden glow; sundial shadow turning backwards, blazing noon sun. Row 3: ghostly mint claw passing through; ghost pulling dark curse runes into a victim; screaming mint ghost faces swirling in darkness.",
+   "etat": "a_faire"
+  },
+  {
+   "id": "planche-18",
+   "grille": "3x1",
+   "elements": [
+    "ombre"
+   ],
+   "cases": [
+    [
+     "simulacre",
+     1
+    ],
+    [
+     "simulacre",
+     2
+    ],
+    [
+     "simulacre",
+     3
+    ]
+   ],
+   "description": "A 3x1 grid of square fantasy game skill icons, evenly spaced, each in a thin dark frame, on a plain black background, painted AAA game art, no text. Row 1: shadowy claw with stolen clock hand; cracked porcelain mask reflecting golden aura; shattered mirror releasing a stolen blazing attack.",
+   "etat": "a_faire"
   }
  ],
  "a_verifier": [

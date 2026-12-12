@@ -32,7 +32,9 @@
     /* Marées  */ givrelame: 'effet', maelstrom: 'chute', bruine: 'soin', abysse: 'crit', corail: 'subit', leviathan: 'inflige', thalassa: 'soin', nerys: 'tempo',
     /* Forêt   */ rocaille: 'subit', sylve: 'soin', ronce: 'inflige', mycelia: 'effet', sequoia: 'subit', gaia: 'tempo', yggra: 'soin', sylvaris: 'chute',
     /* Aube    */ fulgur: 'tempo', orfeo: 'crit', celeste: 'soin', lueur: 'effet', prisme: 'inflige', aurore: 'effet', astrae: 'chute', solarion: 'subit', aurea: 'tempo',
-    /* Nuit    */ miasme: 'effet', ossuaire: 'chute', suie: 'crit', nocturne: 'tempo', erebe: 'inflige', nihil: 'subit', noxar: 'crit', umbrielle: 'effet'
+    /* Nuit    */ miasme: 'effet', ossuaire: 'chute', suie: 'crit', nocturne: 'tempo', erebe: 'inflige', nihil: 'subit', noxar: 'crit', umbrielle: 'effet',
+    /* 12/12 : les dix des coffres */ fumerolle: 'subit', calcine: 'inflige', remous: 'effet', thalweg: 'subit', bouture: 'chute', lierre: 'inflige',
+    clairon: 'tempo', gnomon: 'soin', hantise: 'effet', simulacre: 'crit'
   };
 
   /* ---------- 3. adversaires non recrutables : selon leur type (champ cls du jeu) ---------- */
@@ -56,7 +58,9 @@
     ignivar:   { k: 'ult', m: 'tous', p: .40, r: .85 },
     gaia:      { k: 'ult', m: 'tous', p: .50, r: .85 },
     astrae:    { k: 'ult', m: 'tous', p: .45, r: .85 },
-    umbrielle: { k: 'ult', m: 'tous', p: .40, r: .85 }
+    umbrielle: { k: 'ult', m: 'tous', p: .40, r: .85 },
+    clairon:   { k: 'ult', m: 'tous', p: .35, r: .85 },     // Fanfare : toute l'équipe frappe avec lui
+    lierre:    { k: 'special', m: 'choix', p: .60, r: .85 }
   };
 
   /* ---------- 5. liens : quand l'un lance son ultime, les autres membres présents et debout assistent à 100 % ---------- */
@@ -71,7 +75,10 @@
     { n: 'Glace et ténèbres', ids: ['givrelame', 'nocturne'] },      // entre camps
     { n: 'Venins mêlés', ids: ['mycelia', 'miasme'] },               // entre camps
     { n: 'Ciel d’orage', ids: ['fulgur', 'maelstrom'] },              // entre camps
-    { n: 'Aube et Néant', ids: ['astrae', 'nihil'] }                  // entre camps (les deux champions de mission)
+    { n: 'Aube et Néant', ids: ['astrae', 'nihil'] },
+    { n: 'Vapeur et cendre', ids: ['fumerolle', 'calcine'] },       // 12/12
+    { n: 'Lierre et ronces', ids: ['lierre', 'ronce'] },              // 12/12
+    { n: 'Faux jour', ids: ['gnomon', 'simulacre'] }                  // 12/12, entre camps                  // entre camps (les deux champions de mission)
   ];
 
   /* ====================================================================== */

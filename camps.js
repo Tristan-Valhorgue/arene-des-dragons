@@ -105,6 +105,16 @@
     nihil: { n: 'Néant affamé', d: 'ATQ +20 % et se soignent de 10 % des dégâts qu’ils infligent.', a: 'rien', champ: 1, fx: [{ k: 'atk', v: .20 }, { k: 'ls', v: .10 }],
       p2: { d: 'Les adversaires commencent avec −15 % de jauge.', fx: [{ k: 'foeTm', v: -15 }] },
       p3: { d: 'Les adversaires commencent avec DÉF− (1 tour).', fx: [{ k: 'foeEff', e: 'defDown', v: 1 }] } },
+    /* 12/12 : chefs parmi les dix des coffres */
+    calcine: { n: 'Braise rageuse', d: '+20 % de dégâts contre les cibles sous 50 % de PV.', a: '+10 % contre les cibles sous 50 %', fx: [{ k: 'vs', e: 'bas', v: .20 }],
+      p2: { d: 'Quand l’un terrasse un adversaire : +15 % de jauge.', fx: [{ k: 'kill', v: 15 }] },
+      p3: { d: 'La 1re fois sous 50 % de PV : Protection de 10 %.', fx: [{ k: 'mi', v: .10 }] } },
+    thalweg: { n: 'Lit du fleuve', d: 'Dégâts subis −8 %.', a: '−4 %', fx: [{ k: 'red', v: .08 }],
+      p2: { d: 'Commencent avec une Protection de 8 % de leurs PV.', fx: [{ k: 'sh', v: .08 }] },
+      p3: { d: 'Récupèrent 1 % de leurs PV à chaque tour.', fx: [{ k: 'tour', v: .01 }] } },
+    simulacre: { n: 'Faux visages', d: 'Vitesse +6 %.', a: 'vitesse +3 %', fx: [{ k: 'spd', v: .06 }],
+      p2: { d: 'Les adversaires commencent avec ATQ− (1 tour).', fx: [{ k: 'foeEff', e: 'offDown', v: 1 }] },
+      p3: { d: 'Chaque coup critique donne 6 d’énergie.', fx: [{ k: 'crEn', v: 6 }] } },
     /* chefs tous types : toute l'équipe, quel que soit l'élément, chiffres plus faibles */
     bruine: { n: 'Petite pluie', tous: 1, d: 'Tous : PV max +6 %.', a: '', fx: [{ k: 'hp', v: .06 }],
       p2: { d: 'Tous récupèrent 1,5 % de leurs PV à chaque tour.', fx: [{ k: 'tour', v: .015 }] },

@@ -1,0 +1,470 @@
+/* Arène des Dragons — maîtrise des capacités (window.Maitrise).
+   Chaque dragon possédé peut monter ses 4 capacités (attaque de base, compétence, ultime, capacité unique) du niveau 1 au 5.
+   Chaque niveau renforce les chiffres ; aux niveaux 3 et 5 la capacité ÉVOLUE (un effet nouveau qui change la façon de la jouer).
+   Branché par essais/patch_maitrise.py (2 accroches : la balise <script> et Maitrise.init(__m=>eval(__m))).
+   Sans ce fichier, le jeu marche exactement comme avant. Une capacité au niveau 1 se comporte exactement comme avant.
+   Sauvegarde : une seule clé, SV.cap = { idDragon: [base, compétence, ultime, unique] } (absente = tout au niveau 1).
+   Combats : les ennemis ne changent pas (niveau 1). Duel en ligne et duel local : tout le monde au niveau NIV_EN_LIGNE,
+   rien n'est lu dans la sauvegarde, tirages par le hasard du combat (RND) seulement. Arène classée : niveau 1 des deux côtés
+   tant que le serveur ne transmet pas les niveaux (champ m:[b,s,u,p] d'un dragon de l'équipe, lu s'il existe).
+   Lisible : graphisme/maitrise.json (fabriqué depuis ce fichier par essais/maitrise/exporter.py). Tous les réglages sont ici. */
+(function () {
+  'use strict';
+
+  /* ======================= RÉGLAGES (à valider par Tristan) ======================= */
+  const NIV_MAX = 5;
+  const NIV_EN_LIGNE = 3;              // duel en ligne et duel local : toutes les capacités de tous les dragons à ce niveau
+  const NIV_EVO = [3, 5];              // niveaux où la capacité évolue
+  /* multiplicateur des dégâts, soins et protections de la capacité, par niveau (1 à 5) */
+  const MUL = {
+    basic: [1, 1.02, 1.04, 1.06, 1.08],
+    special: [1, 1.03, 1.06, 1.09, 1.12],
+    ult: [1, 1.03, 1.06, 1.09, 1.12]
+  };
+  const CD_NIV = 4, CD_MIN = 4;        // compétence : recharge −1 dès le niveau 4 (seulement si elle est de 4 tours ou plus)
+  const ULT_EN = [0, 0, 0, 5, 5];    // ultime : énergie au départ du combat, par niveau
+  /* capacité unique : PV et ATQ en plus (part), éveil (niveau 3) = énergie au départ, sublimation (niveau 5) selon le rôle */
+  const PASSIF = { stat: [0, .01, .02, .03, .05], eveil: 10 };
+  const SUBLIME = {
+    rempart: { n: 'Rempart vivant', d: 'commence le combat avec une Protection de 6 % de ses PV' },
+    soigneur: { n: 'Source intarissable', d: 'commence le combat avec RÉGÉN (1 tour)' },
+    frappeur: { n: 'Premier sang', d: 'commence le combat avec ATQ+ (1 tour)' },
+    furtif: { n: 'Ombre fuyante', d: '+3 % d’esquive' },
+    entraveur: { n: 'Coup d’avance', d: 'commence le combat avec 10 % de jauge en plus' },
+    chargeur: { n: 'Braises en réserve', d: 'commence le combat avec 1 charge' },
+    aucun: { n: 'Instinct', d: 'commence le combat avec 8 % de jauge en plus' }
+  };
+  const SUB_V = { rempart: .06, soigneur: 1, frappeur: 1, furtif: .03, chargeur: 1, entraveur: 10, aucun: 8 };   // chiffres de SUBLIME
+  /* coût pour ATTEINDRE le niveau n (index = niveau) et conditions sur le dragon (niveau, étoiles) */
+  const COUT = [null, null,
+    { or: 2000, acier: 20, niv: 10, et: 0 },
+    { or: 6000, acier: 60, niv: 20, et: 1 },
+    { or: 15000, acier: 150, perles: 40, niv: 35, et: 2 },
+    { or: 40000, acier: 300, perles: 100, medailles: 20, niv: 50, et: 4 }];
+  const RES = { or: ['gold', 'or'], acier: ['steel', 'acier'], perles: ['pearl', 'perles'], medailles: ['medal', 'médailles'], gemmes: ['gems', 'gemmes'] };
+
+  /* ======================= LES ÉVOLUTIONS =======================
+     Boîte à outils (op) — chaque évolution est une liste d'op :
+       ['eff', effet, tours, chance, cible]     effet du jeu (burn, scandal, offDown, defDown, stun, taunt, regen, defUp, offUp)
+       ['frappe2', part, effet?, tours?, chance?] frappe aussi le 2e adversaire le plus affaibli (+ effet éventuel)
+       ['soin', part, cible] ['prot', part, cible] ['purge', n, cible] ['energie', n, cible] ['jauge', n, cible] ['ralentit', n, cible]
+       ['acheve', seuil, part]   si la cible reste sous le seuil de PV, frappe encore
+       ['ricochet', part]        si la cible tombe, le coup rebondit sur l'adversaire le plus affaibli
+       ['relance', n]            si un adversaire tombe : +n % de jauge
+       ['brise'] ['dissipe']     AVANT le coup : brise la Protection / retire les bonus de la cible
+       ['pouv', marque|muet|sursis, tours, cible]   mécaniques de pouvoirs.js (ignorées si ce fichier manque)
+     cibles : t = la cible, tous = tous les adversaires, moi, allies = tous les alliés, faible = l'allié le plus blessé, cible = l'allié visé
+     Par dragon : { b: [niveau 3, niveau 5], s: [...], u: [...] } (b = attaque de base, s = compétence, u = ultime).
+     Un dragon absent de cette table reçoit des évolutions automatiques (auto()) d'après son élément et ses cibles. */
+  const EVO = {
+    brasero: { b: [['eff', 'burn', 1, .35, 't'], ['frappe2', .3]], s: [['eff', 'burn', 1, .5, 'tous'], ['eff', 'offUp', 2, 1, 'allies']], u: [['eff', 'defDown', 2, .6, 'tous'], ['relance', 30]] },
+    givrelame: { b: [['eff', 'stun', 1, .1, 't'], ['ralentit', 10, 'tous']], s: [['eff', 'defDown', 2, 1, 't'], ['frappe2', .45, 'stun', 1, .15]], u: [['ralentit', 15, 'tous'], ['eff', 'stun', 1, .1, 'tous']] },
+    rocaille: { b: [['prot', .05, 'faible'], ['soin', .04, 'moi']], s: [['prot', .08, 'moi'], ['eff', 'defUp', 2, 1, 'allies']], u: [['eff', 'offDown', 2, .6, 'tous'], ['prot', .08, 'allies']] },
+    sylve: { b: [['eff', 'scandal', 2, .5, 't'], ['purge', 1, 'faible']], s: [['purge', 1, 'allies'], ['prot', .06, 'allies']], u: [['energie', 10, 'allies'], ['eff', 'defUp', 2, 1, 'allies']] },
+    fulgur: { b: [['jauge', 10, 'moi'], ['frappe2', .4]], s: [['eff', 'defDown', 2, 1, 't'], ['energie', 10, 'allies']], u: [['ralentit', 15, 'tous'], ['relance', 35]] },
+    maelstrom: { b: [['ralentit', 15, 't'], ['eff', 'defDown', 2, .5, 't']], s: [['eff', 'offDown', 2, .5, 'tous'], ['prot', .06, 'allies']], u: [['eff', 'defDown', 2, .6, 'tous'], ['eff', 'stun', 1, .1, 'tous']] },
+    orfeo: { b: [['soin', .05, 'faible'], ['purge', 1, 'faible']], s: [['energie', 20, 'cible'], ['prot', .1, 'cible']], u: [['purge', 1, 'allies'], ['soin', .1, 'allies']] },
+    miasme: { b: [['eff', 'offDown', 1, .4, 't'], ['frappe2', .3, 'scandal', 2, 1]], s: [['eff', 'defDown', 2, 1, 't'], ['pouv', 'marque', 2, 't']], u: [['eff', 'offDown', 2, .6, 'tous'], ['ralentit', 15, 'tous']] },
+    ossuaire: { b: [['acheve', .3, .4], ['energie', 10, 'moi']], s: [['pouv', 'marque', 2, 't'], ['ricochet', .6]], u: [['brise'], ['ricochet', .9]] },
+    celeste: { b: [['soin', .05, 'faible'], ['jauge', 10, 'allies']], s: [['prot', .06, 'allies'], ['energie', 10, 'allies']], u: [['eff', 'regen', 2, 1, 'allies'], ['eff', 'stun', 1, .2, 'tous']] },
+    scorie: { b: [['eff', 'burn', 1, .4, 't'], ['relance', 25]], s: [['jauge', 15, 'moi'], ['frappe2', .45, 'burn', 2, 1]], u: [['brise'], ['ricochet', .8]] },
+    pyroclaste: { b: [['prot', .05, 'moi'], ['eff', 'burn', 1, .5, 't']], s: [['eff', 'taunt', 1, 1, 'moi'], ['eff', 'defDown', 2, .5, 'tous']], u: [['prot', .1, 'moi'], ['prot', .07, 'allies']] },
+    ignis: { b: [['eff', 'burn', 1, .35, 't'], ['soin', .04, 'moi']], s: [['acheve', .3, .45], ['frappe2', .4, 'burn', 2, 1]], u: [['eff', 'burn', 2, 1, 'tous'], ['energie', 15, 'allies']] },
+    kaldera: { b: [['eff', 'burn', 1, .4, 't'], ['frappe2', .3]], s: [['eff', 'burn', 2, .5, 'tous'], ['eff', 'defDown', 2, .6, 'tous']], u: [['ralentit', 15, 'tous'], ['relance', 35]] },
+    bruine: { b: [['ralentit', 10, 't'], ['purge', 1, 'faible']], s: [['eff', 'regen', 2, 1, 'allies'], ['prot', .06, 'allies']], u: [['energie', 10, 'allies'], ['jauge', 15, 'allies']] },
+    abysse: { b: [['ralentit', 15, 't'], ['soin', .04, 'moi']], s: [['eff', 'stun', 1, .15, 't'], ['frappe2', .4]], u: [['brise'], ['ricochet', .8]] },
+    corail: { b: [['prot', .05, 'faible'], ['ralentit', 10, 't']], s: [['purge', 1, 'allies'], ['eff', 'defUp', 2, 1, 'allies']], u: [['soin', .07, 'allies'], ['energie', 10, 'allies']] },
+    leviathan: { b: [['ralentit', 15, 't'], ['eff', 'offDown', 2, .5, 't']], s: [['ralentit', 10, 'tous'], ['eff', 'defDown', 2, .6, 'tous']], u: [['eff', 'stun', 1, .1, 'tous'], ['prot', .08, 'allies']] },
+    ronce: { b: [['eff', 'scandal', 2, .4, 't'], ['frappe2', .3]], s: [['eff', 'defDown', 2, 1, 't'], ['frappe2', .45, 'scandal', 2, 1]], u: [['eff', 'offDown', 2, .5, 'tous'], ['relance', 30]] },
+    mycelia: { b: [['eff', 'offDown', 1, .4, 't'], ['frappe2', .3, 'scandal', 2, 1]], s: [['ralentit', 10, 'tous'], ['eff', 'defDown', 2, .5, 'tous']], u: [['soin', .06, 'allies'], ['pouv', 'marque', 2, 'tous']] },
+    sequoia: { b: [['prot', .05, 'moi'], ['soin', .04, 'faible']], s: [['prot', .07, 'moi'], ['eff', 'regen', 2, 1, 'allies']], u: [['purge', 1, 'allies'], ['eff', 'defUp', 2, 1, 'allies']] },
+    gaia: { b: [['eff', 'scandal', 2, .4, 't'], ['purge', 1, 'faible']], s: [['eff', 'regen', 2, 1, 'allies'], ['energie', 10, 'allies']], u: [['eff', 'scandal', 2, 1, 'tous'], ['prot', .07, 'allies']] },
+    lueur: { b: [['jauge', 10, 'moi'], ['frappe2', .3]], s: [['eff', 'defDown', 2, 1, 't'], ['energie', 10, 'allies']], u: [['eff', 'offDown', 2, .5, 'tous'], ['jauge', 15, 'allies']] },
+    prisme: { b: [['frappe2', .3], ['energie', 10, 'moi']], s: [['eff', 'defDown', 2, 1, 't'], ['relance', 25]], u: [['eff', 'defDown', 2, .6, 'tous'], ['relance', 30]] },
+    aurore: { b: [['soin', .04, 'faible'], ['energie', 10, 'allies']], s: [['purge', 1, 'allies'], ['soin', .07, 'allies']], u: [['prot', .07, 'allies'], ['energie', 15, 'allies']] },
+    suie: { b: [['eff', 'offDown', 1, .4, 't'], ['relance', 25]], s: [['pouv', 'marque', 2, 't'], ['frappe2', .45]], u: [['dissipe'], ['ricochet', .8]] },
+    nocturne: { b: [['eff', 'defDown', 1, .4, 't'], ['frappe2', .3, 'offDown', 2, 1]], s: [['pouv', 'marque', 2, 't'], ['ralentit', 15, 't']], u: [['ralentit', 15, 'tous'], ['eff', 'stun', 1, .15, 'tous']] },
+    erebe: { b: [['eff', 'offDown', 1, .5, 't'], ['soin', .05, 'moi']], s: [['eff', 'defDown', 2, 1, 't'], ['frappe2', .45]], u: [['brise'], ['ricochet', .9]] },
+    astrae: { b: [['frappe2', .3], ['energie', 10, 'allies']], s: [['eff', 'defDown', 2, .5, 'tous'], ['energie', 10, 'allies']], u: [['purge', 1, 'allies'], ['prot', .07, 'allies']] },
+    nihil: { b: [['eff', 'offDown', 1, .5, 't'], ['frappe2', .3, 'scandal', 2, 1]], s: [['pouv', 'marque', 2, 't'], ['energie', 15, 'moi']], u: [['eff', 'offDown', 2, .6, 'tous'], ['relance', 30]] },
+    pyrrhos: { b: [['frappe2', .3, 'burn', 1, 1], ['acheve', .3, .4]], s: [['eff', 'defDown', 2, .5, 'tous'], ['relance', 25]], u: [['brise'], ['ricochet', .8]] },
+    ignivar: { b: [['eff', 'burn', 1, .4, 't'], ['frappe2', .3]], s: [['energie', 10, 'allies'], ['prot', .06, 'allies']], u: [['eff', 'burn', 2, 1, 'tous'], ['relance', 30]] },
+    thalassa: { b: [['ralentit', 15, 't'], ['prot', .05, 'faible']], s: [['purge', 1, 'allies'], ['soin', .07, 'allies']], u: [['ralentit', 15, 'tous'], ['prot', .08, 'allies']] },
+    nerys: { b: [['eff', 'defDown', 1, .4, 't'], ['frappe2', .3]], s: [['ralentit', 15, 't'], ['energie', 15, 'moi']], u: [['eff', 'offDown', 2, .5, 'tous'], ['eff', 'stun', 1, .1, 'tous']] },
+    yggra: { b: [['eff', 'scandal', 2, .4, 't'], ['purge', 1, 'faible']], s: [['purge', 1, 'allies'], ['prot', .06, 'allies']], u: [['energie', 10, 'allies'], ['pouv', 'sursis', 1, 'allies']] },
+    sylvaris: { b: [['eff', 'offDown', 1, .4, 't'], ['frappe2', .3, 'scandal', 2, 1]], s: [['eff', 'defDown', 2, .5, 'tous'], ['ralentit', 10, 'tous']], u: [['eff', 'scandal', 2, 1, 'tous'], ['relance', 30]] },
+    solarion: { b: [['eff', 'offDown', 1, .4, 't'], ['prot', .05, 'faible']], s: [['eff', 'defUp', 2, 1, 'moi'], ['jauge', 10, 'allies']], u: [['prot', .07, 'allies'], ['purge', 1, 'allies']] },
+    aurea: { b: [['energie', 10, 'moi'], ['frappe2', .3]], s: [['energie', 10, 'allies'], ['eff', 'defUp', 2, 1, 'allies']], u: [['eff', 'defDown', 2, .5, 'tous'], ['soin', .07, 'allies']] },
+    noxar: { b: [['acheve', .3, .4], ['relance', 25]], s: [['pouv', 'marque', 2, 't'], ['frappe2', .45]], u: [['brise'], ['ricochet', .8]] },
+    umbrielle: { b: [['eff', 'defDown', 1, .4, 't'], ['frappe2', .3, 'offDown', 2, 1]], s: [['ralentit', 15, 't'], ['pouv', 'muet', 1, 't']], u: [['pouv', 'marque', 2, 'tous'], ['ralentit', 15, 'tous']] }
+  };
+  /* évolutions automatiques (dragon sans ligne dans EVO) : d'après l'élément et le type de cible de la capacité */
+  const AUTO_EL = {
+    feu: { t: ['eff', 'burn', 1, .4, 't'], tous: ['eff', 'burn', 1, .5, 'tous'] },
+    eau: { t: ['ralentit', 15, 't'], tous: ['ralentit', 10, 'tous'] },
+    nature: { t: ['eff', 'scandal', 2, .4, 't'], tous: ['eff', 'scandal', 2, .5, 'tous'] },
+    lumiere: { t: ['energie', 10, 'moi'], tous: ['energie', 10, 'allies'] },
+    ombre: { t: ['eff', 'offDown', 1, .4, 't'], tous: ['eff', 'offDown', 2, .5, 'tous'] }
+  };
+  function auto(c, k) {
+    const a = c && c[k]; if (!a) return [];
+    const E = AUTO_EL[c.el] || AUTO_EL.feu, ty = a.t;
+    if (ty === 'allAllies' || ty === 'ally' || ty === 'self') return [['purge', 1, 'allies'], k === 'ult' ? ['energie', 10, 'allies'] : ['prot', .06, 'allies']];
+    if (ty === 'allEnemies') return [E.tous, ['relance', 30]];
+    return [E.t, k === 'ult' ? ['ricochet', .8] : ['frappe2', k === 'basic' ? .35 : .6]];
+  }
+  const KS = ['basic', 'special', 'ult'], KL = { basic: 'b', special: 's', ult: 'u' };
+  const KN = { basic: 'Attaque de base', special: 'Compétence', ult: 'Ultime', passive: 'Capacité unique' };
+  const evoDe = (c, k, i) => { const e = EVO[c.id]; const l = e && e[KL[k]]; const v = l ? l[i] : auto(c, k)[i]; return v ? (Array.isArray(v[0]) ? v : [v]) : [] };
+  /* évolutions acquises au niveau n : liste de { n: nom, ops, niv } */
+  function evos(c, k, n) { const r = []; NIV_EVO.forEach((nv, i) => { if (n >= nv) { const ops = evoDe(c, k, i); if (ops.length) r.push({ niv: nv, ops, n: nomEvo(ops) }) } }); return r }
+
+  /* ======================= pont avec le jeu ======================= */
+  let B = null, EV = null, CTX = null;
+  const E = { anim: null };
+  const PRE = { brise: 1, dissipe: 1 };
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const pc = v => Math.round(v * 100);
+  const esc = s => String(s).replace(/[&<>"]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]));
+
+  /* niveaux d'un dragon dans la sauvegarde : [b, s, u, p], tolérant avec les vieilles parties */
+  function niveaux(id, sv) {
+    sv = sv || (B && B.SV()); const l = sv && sv.cap && sv.cap[id];
+    return [0, 1, 2, 3].map(i => clamp((l && l[i]) | 0 || 1, 1, NIV_MAX));
+  }
+  /* niveaux d'un dragon au moment où le combat le crée */
+  function niveauxUnite(x, team, g) {
+    const M = window.Maitrise;
+    if (M && M.essai) { const e = M.essai[team]; if (e) return (typeof e === 'function' ? e(x) : e).map(v => clamp(v | 0 || 1, 1, NIV_MAX)) }
+    if (g.mode === 'pvp' || g.mode === 'duel') return [NIV_EN_LIGNE, NIV_EN_LIGNE, NIV_EN_LIGNE, NIV_EN_LIGNE];
+    if (Array.isArray(x.m)) return [0, 1, 2, 3].map(i => clamp(x.m[i] | 0 || 1, 1, NIV_MAX));
+    if (g.mode === 'rank' || team !== 0) return [1, 1, 1, 1];
+    const sv = B.SV(); if (!sv || !sv.owned || !sv.owned[x.id]) return [1, 1, 1, 1];
+    return niveaux(x.id, sv);
+  }
+
+  /* ======================= texte ======================= */
+  const EFL = k => { const e = B && B.EFF[k]; return e ? e.l : k };
+  const tours = n => n + ' tour' + (n > 1 ? 's' : '');
+  const CIB = { t: 'à la cible', tous: 'à tous les adversaires' };
+  const NOMS = {
+    frappe2: 'Double impact', soin: 'Souffle de vie', prot: 'Égide', purge: 'Purification', energie: 'Ferveur', jauge: 'Célérité',
+    ralentit: 'Entrave', acheve: 'Acharnement', ricochet: 'Rebond', relance: 'Élan', brise: 'Brise-bouclier', dissipe: 'Dissipation',
+    burn: 'Braise', scandal: 'Venin', offDown: 'Affaiblissement', defDown: 'Garde brisée', stun: 'Sidération', taunt: 'Défi', regen: 'Sève',
+    defUp: 'Carapace', offUp: 'Rage', marque: 'Marque du chasseur', muet: 'Silence', sursis: 'Dernier souffle'
+  };
+  function nomEvo(ops) { const o = ops[0]; return NOMS[o[0] === 'eff' || o[0] === 'pouv' ? o[1] : o[0]] || 'Évolution' }
+  function txtOp(o) {
+    const [k, a, b, c, d] = o;
+    const qui = (cb, moi, al, faible, cible) => ({ moi, allies: al, faible, cible, tous: al })[cb] || al;
+    switch (k) {
+      case 'eff': {
+        const buff = B && B.EFF[a] && B.EFF[a].buff;
+        if (buff) return qui(d, `gagne ${EFL(a)} (${tours(b)})`, `tous les alliés gagnent ${EFL(a)} (${tours(b)})`, `l’allié le plus blessé gagne ${EFL(a)}`, `l’allié visé gagne ${EFL(a)} (${tours(b)})`);
+        return `${c < 1 ? pc(c) + ' % de chance d’infliger ' : 'inflige '}${EFL(a)} (${tours(b)}) ${CIB[d] || 'à la cible'}`;
+      }
+      case 'frappe2': return `frappe aussi l’adversaire le plus affaibli à ${pc(a)} %${b ? (d != null && d < 1 ? `, ${pc(d)} % de chance de lui infliger ${EFL(b)}` : ` et lui inflige ${EFL(b)}`) + ` (${tours(c)})` : ''}`;
+      case 'soin': return qui(b, `se soigne de ${pc(a)} %`, `soigne tous les alliés de ${pc(a)} %`, `soigne de ${pc(a)} % l’allié le plus blessé`, `soigne l’allié visé de ${pc(a)} %`);
+      case 'prot': return qui(b, `gagne une Protection de ${pc(a)} %`, `Protection de ${pc(a)} % pour tous les alliés`, `Protection de ${pc(a)} % pour l’allié le plus blessé`, `Protection de ${pc(a)} % pour l’allié visé`);
+      case 'purge': return qui(b, `retire ${a} malus`, `retire ${a} malus à chaque allié`, `retire ${a} malus à l’allié le plus blessé`, `retire ${a} malus à l’allié visé`);
+      case 'energie': return qui(b, `+${a} d’énergie`, `tous les alliés gagnent ${a} d’énergie`, `l’allié le plus blessé gagne ${a} d’énergie`, `l’allié visé gagne ${a} d’énergie`);
+      case 'jauge': return qui(b, `+${a} % de jauge de tour`, `tous les alliés gagnent ${a} % de jauge`, `l’allié le plus blessé gagne ${a} % de jauge`, `l’allié visé gagne ${a} % de jauge`);
+      case 'ralentit': return b === 'tous' ? `tous les adversaires perdent ${a} % de jauge` : `la cible perd ${a} % de jauge`;
+      case 'acheve': return `si la cible reste sous ${pc(a)} % de PV, frappe encore (${pc(b)} %)`;
+      case 'ricochet': return `si la cible tombe, le coup rebondit sur l’adversaire le plus affaibli (${pc(a)} %)`;
+      case 'relance': return `si un adversaire tombe : +${a} % de jauge (rejoue plus vite)`;
+      case 'brise': return 'brise d’abord la Protection de la cible';
+      case 'dissipe': return 'retire d’abord tous les bonus de la cible';
+      case '_s': return a;
+      case 'pouv': {
+        const l = { marque: `MARQUÉ (${tours(b)})`, muet: `MUET (${tours(b)})`, sursis: `SURSIS (${tours(b)})` }[a] || a;
+        return a === 'sursis' ? `tous les alliés gagnent ${l}` : c === 'tous' ? `tous les adversaires deviennent ${l}` : `la cible devient ${l}`;
+      }
+    }
+    return '';
+  }
+  const txtOps = ops => { const t = ops.map(txtOp).filter(Boolean).join(' ; '); return t.charAt(0).toUpperCase() + t.slice(1) + '.' };
+  /* chiffres de la description, mis à l'échelle du niveau */
+  function echelle(d, mul) {
+    if (mul === 1) return d;
+    return String(d).replace(/(\d+)\s?% de dégâts/g, (m, v) => Math.round(v * mul) + '% de dégâts')
+      .replace(/((?:[Ss]oigne|[Pp]rotection)[^.%;]*?)(\d+)\s?%/g, (m, a, v) => a + Math.round(v * mul) + '%');
+  }
+  const cdDe = (cd, n) => n >= CD_NIV && cd >= CD_MIN ? cd - 1 : cd;
+  /* texte complet d'une capacité à un niveau donné (fiche et combat) */
+  function desc(c, k, n, sansEvo) {
+    if (k === 'passive') return c.passive.d + (n > 1 ? ' ' + txtPassif(c, n) : '');
+    const a = c[k], base = echelle(a.d, MUL[k][n - 1]), ev = evos(c, k, n);
+    let x = base;
+    if (k === 'special' && cdDe(a.cd, n) !== a.cd) x += ` Recharge ${cdDe(a.cd, n)} tours.`;
+    if (k === 'ult' && ULT_EN[n - 1]) x += ` Commence le combat avec ${ULT_EN[n - 1]} d’énergie.`;
+    if (!sansEvo) ev.forEach(e => { x += ` ✦ ${e.n} : ${txtOps(e.ops)}` });
+    return x;
+  }
+  const roleDe = id => (window.Pouvoirs && Pouvoirs.ROLE && Pouvoirs.ROLE[id]) || 'aucun';
+  function txtPassif(c, n) {
+    const l = [`+${pc(PASSIF.stat[n - 1])} % de PV et d’ATQ`];
+    if (n >= 3) l.push(`commence avec ${PASSIF.eveil} d’énergie (Éveil)`);
+    if (n >= 5) { const s = SUBLIME[roleDe(c.id)] || SUBLIME.aucun; l.push(`${s.d} (${s.n})`) }
+    return '✦ Maîtrise : ' + l.join(', ') + '.';
+  }
+
+  /* ======================= combat ======================= */
+  function cibles(u, t, cb) {
+    switch (cb) {
+      case 't': return t && !t.dead && t.team !== u.team ? [t] : [];
+      case 'tous': return B.foes(u).filter(x => !x.dead);
+      case 'moi': return u.dead ? [] : [u];
+      case 'faible': return B.allies(u).filter(x => !x.dead).sort((a, b) => a.hp / a.max - b.hp / b.max).slice(0, 1);
+      case 'cible': return t && !t.dead && t.team === u.team ? [t] : u.dead ? [] : [u];
+      default: return B.allies(u).filter(x => !x.dead);
+    }
+  }
+  function plusFaible(u, sauf) {
+    const g = B.G();
+    return B.foes(u).filter(x => !x.dead && x !== sauf).sort((a, b) => a.hp / a.max - b.hp / b.max || g.units.indexOf(a) - g.units.indexOf(b))[0];
+  }
+  function op(u, t, o, info) {
+    const [k, a, b, c, d] = o;
+    switch (k) {
+      case 'eff': if (!B.EFF[a]) return; cibles(u, t, d).forEach(x => { if (c >= 1 || B.rnd() < c) B.addEff(x, a, b) }); return;
+      case 'frappe2': { const x = plusFaible(u, t); if (!x) return; const r = B.hit(u, x, a); if (b && r && r.ok && !x.dead && B.EFF[b] && (d == null || d >= 1 || B.rnd() < d)) B.addEff(x, b, c); return }
+      case 'soin': cibles(u, t, b).forEach(x => B.heal(x, a)); return;
+      case 'prot': cibles(u, t, b).forEach(x => B.shield(x, a)); return;
+      case 'purge': cibles(u, t, b).forEach(x => B.cleanse(x, a)); return;
+      case 'energie': cibles(u, t, b).forEach(x => B.en(x, a)); return;
+      case 'jauge': cibles(u, t, b).forEach(x => B.tm(x, a)); return;
+      case 'ralentit': cibles(u, t, b === 'tous' ? 'tous' : 't').forEach(x => B.tm(x, -a)); return;
+      case 'acheve': if (t && !t.dead && t.team !== u.team && t.hp < t.max * a) B.hit(u, t, b); return;
+      case 'ricochet': if (info && info.tue) { const x = plusFaible(u, t); if (x) B.hit(u, x, a) } return;
+      case 'relance': if (info && info.morts > 0) B.tm(u, a); return;
+      case 'brise': if (t && !t.dead && t.team !== u.team && t.sh > 0) { t.sh = 0; B.pop(t, 'PROTECTION BRISÉE', 'debuff') } return;
+      case 'dissipe': if (t && !t.dead && t.team !== u.team) B.dispel(t); return;
+      case 'pouv': {
+        if (!B.EFF[a]) return;
+        const P = window.Pouvoirs && Pouvoirs.P;
+        if (a === 'sursis') { cibles(u, t, 'allies').forEach(x => B.addEff(x, 'sursis', b)); return }
+        cibles(u, t, c === 'tous' ? 'tous' : 't').forEach(x => { if (P && P[a]) P[a](x, b); else B.addEff(x, a, b) });
+        return;
+      }
+    }
+  }
+  /* la capacité jouée : chiffres × mul pendant qu'elle agit, puis ses évolutions (seulement quand le dragon agit lui-même,
+     pas quand il assiste un allié) */
+  function lancer(self, u, t, a0, f0, mul, ev) {
+    const g = B.G(), act = !!g && g.active === u && !u.pvOff, ops = act && !(window.Maitrise && Maitrise.sans && Maitrise.sans.evo) ? ev : [];
+    if (ops.length) ops.forEach(e => e.ops.forEach(o => { if (PRE[o[0]]) op(u, t, o, null) }));
+    const vivants = act ? B.foes(u).filter(x => !x.dead) : [], tVif = !!(t && !t.dead && t.team !== u.team);
+    const c0 = CTX; CTX = { u, mul }; const s = u.atk; u.atk = s * mul; let r;
+    try { r = f0.call(a0, u, t) } finally { u.atk = u.atk / mul; CTX = c0 }
+    if (ops.length && !u.dead && !(g && g.over)) {
+      const info = { morts: vivants.filter(x => x.dead).length, tue: tVif && t.dead };
+      ops.forEach(e => e.ops.forEach(o => { if (!PRE[o[0]] && !u.dead) try { op(u, t, o, info) } catch (er) { console.error('maitrise', o, er) } }));
+      B.log(`✦ ${B.N(u)} : ${ops.map(e => e.n).join(', ')}.`);
+    }
+    return r;
+  }
+  /* appelé à la création de chaque dragon du combat (mkUnit) */
+  function equiper(u, x, team) {
+    const g = B.G(); if (!g || !u || !u.tpl || u.tpl.npc) return;
+    const nv = niveauxUnite(x, team, g); if (nv.every(n => n <= 1)) return;
+    const c = u.tpl, T = Object.create(c); u.tpl = T; u.mt = nv;
+    KS.forEach((k, i) => {
+      const n = nv[i], a0 = c[k]; if (n <= 1 || !a0 || typeof a0.f !== 'function') return;
+      const SA = window.Maitrise && Maitrise.sans || {}, a = Object.create(a0), f0 = a0.f, mul = SA.num ? 1 : MUL[k][n - 1], ev = evos(c, k, n);
+      a.d = `Niv. ${n} · ` + desc(c, k, n); a.mt = n;
+      if (k === 'special' && !SA.num) { const cd = cdDe(a0.cd, n); if (cd !== a0.cd) a.cd = cd }
+      a.f = function (uu, tt) { return lancer(this, uu, tt, a0, f0, mul, ev) };
+      T[k] = a;
+    });
+    const SA = window.Maitrise && Maitrise.sans || {};
+    if (nv[2] > 1 && ULT_EN[nv[2] - 1] && !SA.num) u.en = Math.min(100, (u.en || 0) + ULT_EN[nv[2] - 1]);
+    const p = nv[3];
+    if (p > 1 && c.passive && !SA.passif) {
+      T.passive = Object.assign(Object.create(c.passive), { d: c.passive.d + ' ' + txtPassif(c, p) });
+      const b = PASSIF.stat[p - 1]; u.max = Math.round(u.max * (1 + b)); u.hp = Math.min(u.max, Math.round(u.hp * (1 + b))); u.atk *= 1 + b;
+      if (p >= 3) u.en = Math.min(100, (u.en || 0) + PASSIF.eveil);
+      if (p >= 5) {
+        const r = roleDe(c.id);
+        const V = SUB_V;
+        if (r === 'rempart') u.sh = (u.sh || 0) + Math.round(u.max * V.rempart);
+        else if (r === 'soigneur') u.eff.push({ k: 'regen', n: V.soigneur, fresh: false });
+        else if (r === 'frappeur') u.eff.push({ k: 'offUp', n: V.frappeur, fresh: false });
+        else if (r === 'furtif') T.evade = (c.evade || 0) + V.furtif;
+        else if (r === 'chargeur') u.pvCh = V.chargeur;
+        else u.tm = (u.tm || 0) + (r === 'entraveur' ? V.entraveur : V.aucun);
+      }
+    }
+  }
+
+  /* ======================= amélioration (fiche du dragon) ======================= */
+  function etat(id, i) {
+    const sv = B.SV(), o = sv.owned[id], n = niveaux(id)[i];
+    if (!o) return { n, max: n >= NIV_MAX, ok: false, pourquoi: 'Dragon pas encore débloqué.' };
+    if (n >= NIV_MAX) return { n, max: true, ok: false };
+    const C = COUT[n + 1], manque = [];
+    if ((o.l | 0) < C.niv) manque.push(`dragon niveau ${C.niv} (il est niveau ${o.l | 0})`);
+    if ((o.s | 0) < C.et) manque.push(`${C.et}★ (il en a ${o.s | 0})`);
+    const res = [];
+    for (const r in RES) if (C[r]) { const v = sv[RES[r][0]] | 0; res.push({ r, v: C[r], a: v, ok: v >= C[r] }) }
+    const pauvre = res.filter(x => !x.ok);
+    return { n, max: false, C, res, manque, ok: !manque.length && !pauvre.length, pourquoi: manque.length ? 'Il faut : ' + manque.join(' et ') + '.' : pauvre.length ? 'Il te manque ' + pauvre.map(x => `${x.v - x.a} ${RES[x.r][1]}`).join(', ') + '.' : '' };
+  }
+  function ameliorer(id, k) {
+    const i = KS.indexOf(k) >= 0 ? KS.indexOf(k) : k === 'passive' ? 3 : -1; if (i < 0 || !B) return;
+    const sv = B.SV(), c = B.byId(id), e = etat(id, i); if (!c || !e.ok) return;
+    for (const r of e.res) sv[RES[r.r][0]] -= r.v;
+    sv.cap = sv.cap && typeof sv.cap === 'object' ? sv.cap : {};
+    const l = niveaux(id); l[i] = e.n + 1; sv.cap[id] = l;
+    const evo = NIV_EVO.includes(e.n + 1);
+    E.anim = { id, k, evo, t: Date.now() };
+    B.save();
+    try { B.sfx('lvl') } catch (er) { }
+    try { B.lvlFx() } catch (er) { }
+    B.render();
+    if (evo) annonce(c, k, e.n + 1);
+    setTimeout(() => { if (E.anim && Date.now() - E.anim.t > 1500) E.anim = null }, 1700);
+  }
+  function annonce(c, k, n) {
+    const ev = k === 'passive' ? null : evos(c, k, n).find(x => x.niv === n);
+    const nom = k === 'passive' ? (n >= 5 ? (SUBLIME[roleDe(c.id)] || SUBLIME.aucun).n : 'Éveil') : ev ? ev.n : 'Évolution';
+    const txt = k === 'passive' ? (n >= 5 ? (SUBLIME[roleDe(c.id)] || SUBLIME.aucun).d : `commence le combat avec ${PASSIF.eveil} d’énergie`) : ev ? txtOps(ev.ops) : '';
+    const col = (B.ELS && B.ELS[c.el] && B.ELS[c.el].c) || '#ffd166';
+    const d = document.createElement('div'); d.className = 'mai-ov'; d.style.setProperty('--c', col);
+    d.innerHTML = `<div class="mai-ovb"><small>${esc(c.name)} · ${esc(k === 'passive' ? 'Capacité unique' : c[k].n)}</small><b>Évolution !</b><i>✦ ${esc(nom)}</i><p>${esc(txt.charAt(0).toUpperCase() + txt.slice(1))}</p></div>`;
+    d.addEventListener('click', () => d.remove());
+    document.body.appendChild(d);
+    try { B.sfx('cast.' + c.el) } catch (er) { }
+    setTimeout(() => d.classList.add('out'), 2600); setTimeout(() => d.remove(), 3200);
+  }
+
+  /* ======================= affichage ======================= */
+  const pips = n => `<span class="mai-pips">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= n ? 'on' : ''}${NIV_EVO.includes(i) ? ' ev' : ''}"></i>`).join('')}</span>`;
+  function ligneAvantApres(c, k, n) {
+    if (k === 'passive') {
+      const l = [`PV et ATQ : +${pc(PASSIF.stat[n - 1])} % → <b>+${pc(PASSIF.stat[n])} %</b>`];
+      return l.join(' · ');
+    }
+    const l = [`Puissance : ${pc(MUL[k][n - 1])} % → <b>${pc(MUL[k][n])} %</b>`];
+    if (k === 'special' && cdDe(c.special.cd, n + 1) !== cdDe(c.special.cd, n)) l.push(`Recharge : ${cdDe(c.special.cd, n)} → <b>${cdDe(c.special.cd, n + 1)} tours</b>`);
+    if (k === 'ult' && ULT_EN[n] !== ULT_EN[n - 1]) l.push(`Énergie au départ : ${ULT_EN[n - 1]} → <b>${ULT_EN[n]}</b>`);
+    return l.join(' · ');
+  }
+  function evoTxt(c, k, nv) {
+    if (k === 'passive') { if (nv === 3) return ['Éveil', `commence le combat avec ${PASSIF.eveil} d’énergie.`]; const s = SUBLIME[roleDe(c.id)] || SUBLIME.aucun; return [s.n, s.d + '.'] }
+    const ops = evoDe(c, k, NIV_EVO.indexOf(nv)); return ops.length ? [nomEvo(ops), txtOps(ops)] : null;
+  }
+  function bloc(c, k, i) {
+    const e = etat(c.id, i), n = e.n, A = E.anim && E.anim.id === c.id && E.anim.k === k ? (E.anim.evo ? ' evo' : ' up') : '';
+    const ico = k !== 'passive' && window.Att ? Att.ico(c.id, k, 0, 's') : '';
+    const nom = k === 'passive' ? c.passive.n : c[k].n;
+    const evl = NIV_EVO.map(nv => { const t = evoTxt(c, k, nv); if (!t) return ''; const has = n >= nv, next = n + 1 === nv;
+      return `<div class="mai-evo${has ? ' has' : next ? ' next' : ''}"><b>${has ? '✦' : '✧'} Niv. ${nv} — ${esc(t[0])}${has ? ' <small>acquise</small>' : next ? ' <small>au prochain niveau</small>' : ''}</b><span>${esc(t[1])}</span></div>` }).join('');
+    let suite = '';
+    if (e.max) suite = `<p class="mai-max">Maîtrise complète.</p>`;
+    else {
+      const C = e.C;
+      suite = `<div class="mai-next"><span class="mai-aa">Niv. ${n + 1} : ${ligneAvantApres(c, k, n)}</span>
+       <div class="mai-cost">${e.res.map(x => `<span class="${x.ok ? '' : 'no'}">${x.v} ${RES[x.r][1]}</span>`).join('')}<span class="${(B.SV().owned[c.id] || {}).l >= C.niv ? '' : 'no'}">niv. ${C.niv}</span>${C.et ? `<span class="${((B.SV().owned[c.id] || {}).s | 0) >= C.et ? '' : 'no'}">${C.et}★</span>` : ''}</div>
+       <button class="btn mai-btn${NIV_EVO.includes(n + 1) ? ' evo' : ''}" data-x="mai:${c.id}:${k}"${e.ok ? '' : ' disabled'}>${NIV_EVO.includes(n + 1) ? 'Améliorer et faire évoluer' : 'Améliorer'} → niv. ${n + 1}</button>
+       ${e.pourquoi ? `<small class="mai-why">${esc(e.pourquoi)}</small>` : ''}</div>`;
+    }
+    return `<div class="mai-c${A}" data-mai="${k}"><div class="mai-h">${ico}<b>${esc(nom)}</b><em>${KN[k]}${k === 'special' ? ` · recharge ${cdDe(c.special.cd, n)}` : ''}</em>${pips(n)}<i class="mai-n">${n}/${NIV_MAX}</i></div>
+      <p class="mai-d">${k === 'passive' ? c.passive.d + (n > 1 ? '<br>' + txtPassif(c, n) : '') : desc(c, k, n, 1)}</p>${evl}${suite}</div>`;
+  }
+  /* liste des capacités de la fiche, avec la maîtrise (remplace abil(c) sur la fiche d'un dragon possédé) */
+  function fiche(c) {
+    if (!B || !c || c.npc) return '';
+    const tot = niveaux(c.id).reduce((a, v) => a + v, 0);
+    return `<div class="mai"><h3 class="mai-t">Maîtrise des capacités <small>${tot}/${NIV_MAX * 4} · aux niveaux 3 et 5, la capacité évolue</small></h3>
+      ${KS.map((k, i) => bloc(c, k, i)).join('')}${bloc(c, 'passive', 3)}</div>`;
+  }
+  const CSS = `.mai{display:grid;gap:8px;margin:8px 0}.mai-t{margin:4px 0 0;font-size:16px}.mai-t small{display:block;font-size:11.5px;font-weight:500;opacity:.75}
+.mai-c{border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:7px 9px;background:rgba(255,255,255,.04);position:relative}
+.mai-h{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.mai-h b{font-size:14px}.mai-h em{font-style:normal;font-size:11px;opacity:.7;flex:1}
+.mai-n{font-style:normal;font-weight:800;font-size:12px;color:#ffd166}
+.mai-pips{display:inline-flex;gap:3px}.mai-pips i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.25)}
+.mai-pips i.ev{border-radius:2px;transform:rotate(45deg) scale(.9)}.mai-pips i.on{background:#ffd166;border-color:#ffd166}.mai-pips i.on.ev{background:#ff8a3c;border-color:#ffb37a;box-shadow:0 0 6px #ff8a3c}
+.mai-d{margin:4px 0;font-size:12.5px;line-height:1.35}
+.mai-evo{display:grid;gap:1px;font-size:12px;line-height:1.3;padding:3px 7px;margin:3px 0;border-left:3px solid rgba(255,255,255,.2);opacity:.6}
+.mai-evo b{font-size:12px}.mai-evo small{font-weight:600;opacity:.8}.mai-evo.has{opacity:1;border-color:#ff8a3c;background:rgba(255,138,60,.08)}
+.mai-evo.next{opacity:1;border-color:#ffd166;background:rgba(255,209,102,.12);animation:maiPulse 2.2s ease-in-out infinite}
+.mai-next{display:grid;gap:4px;margin-top:4px}.mai-aa{font-size:12px}.mai-cost{display:flex;flex-wrap:wrap;gap:4px}
+.mai-cost span{font-size:11px;font-weight:700;padding:1px 7px;border-radius:9px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18)}.mai-cost span.no{color:#ff8a8a;border-color:rgba(255,120,120,.5)}
+.mai-btn{justify-self:start;min-height:36px;padding:5px 14px;font-size:13px}.mai-btn.evo:not([disabled]){background:linear-gradient(90deg,#ff8a3c,#ffd166);color:#2a1408;font-weight:800}
+.mai-why{font-size:11px;opacity:.8}.mai-max{margin:4px 0 0;font-size:12px;color:#ffd166;font-weight:700}
+.mai-c.up{animation:maiUp .9s ease-out}.mai-c.evo{animation:maiEvo 1.4s ease-out}
+@keyframes maiUp{0%{box-shadow:0 0 0 0 rgba(255,209,102,.9);background:rgba(255,209,102,.25)}100%{box-shadow:0 0 0 14px rgba(255,209,102,0)}}
+@keyframes maiEvo{0%{box-shadow:0 0 0 0 rgba(255,138,60,1);background:rgba(255,138,60,.45);transform:scale(1.03)}40%{transform:scale(1)}100%{box-shadow:0 0 0 22px rgba(255,138,60,0)}}
+@keyframes maiPulse{50%{background:rgba(255,209,102,.22)}}
+.mai-ov{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:radial-gradient(circle,rgba(0,0,0,.35),rgba(0,0,0,.75));animation:maiOv .35s ease-out;cursor:pointer}
+.mai-ov.out{opacity:0;transition:opacity .6s}
+.mai-ovb{display:grid;gap:4px;text-align:center;padding:18px 26px;border-radius:18px;max-width:min(460px,86vw);background:rgba(20,12,8,.88);border:2px solid var(--c);box-shadow:0 0 40px var(--c),inset 0 0 30px rgba(255,255,255,.06);animation:maiBox .7s cubic-bezier(.2,1.6,.4,1)}
+.mai-ovb small{font-size:12px;opacity:.8}.mai-ovb b{font-size:30px;letter-spacing:1px;color:#ffd166;text-shadow:0 0 18px var(--c)}.mai-ovb i{font-style:normal;font-size:19px;font-weight:800;color:var(--c)}.mai-ovb p{margin:4px 0 0;font-size:14px;line-height:1.35}
+@keyframes maiOv{from{opacity:0}}@keyframes maiBox{0%{transform:scale(.3) rotate(-6deg);opacity:0}100%{transform:none;opacity:1}}
+html.short .mai-t{font-size:14px}html.short .mai-c{padding:5px 7px}html.short .mai-d,html.short .mai-evo,html.short .mai-aa{font-size:11px}
+html.short .mai-btn{min-height:32px;font-size:12px;padding:3px 10px}html.short .mai-ovb{padding:10px 16px}html.short .mai-ovb b{font-size:22px}html.short .mai-ovb p{font-size:12.5px}
+@media(prefers-reduced-motion:reduce){.mai-c.up,.mai-c.evo,.mai-evo.next,.mai-ov,.mai-ovb{animation:none}}`;
+
+  /* ======================= empreinte (duel en ligne) ======================= */
+  function hash(txt) { let h = 2166136261; for (let i = 0; i < txt.length; i++) { h ^= txt.charCodeAt(i); h = Math.imul(h, 16777619) } return (h >>> 0).toString(36) }
+  function empreinte() {
+    const R = B ? B.R() : [];
+    return hash(JSON.stringify(['m1', NIV_EN_LIGNE, NIV_EVO, MUL, CD_NIV, CD_MIN, ULT_EN, PASSIF, SUBLIME,
+      R.filter(c => !c.npc).map(c => [c.id, roleDe(c.id), KS.map(k => [evoDe(c, k, 0), evoDe(c, k, 1)])])]));
+  }
+
+  /* ======================= installation =======================
+     ev = __m=>eval(__m), écrit dans le bloc du jeu : il lit et remplace des fonctions du jeu (comme Caverne.init).
+     Appelé AVANT Pouvoirs.init / Camps.init, pour qu'ils reçoivent déjà heal et shield enveloppés. */
+  function init(ev) {
+    if (EV) return; EV = ev;
+    const f = n => ev(`(...a)=>${n}(...a)`);
+    B = {
+      G: ev('()=>G'), SV: ev('()=>SV'), S: ev('()=>S'), R: ev('()=>R'), rnd: ev('()=>RND()'), EFF: ev('EFF'), ELS: ev('ELS'),
+      byId: f('byId'), hit: f('hit'), heal: f('heal'), shield: f('shield'), addEff: f('addEff'), cleanse: f('cleanse'), dispel: f('dispel'),
+      tm: f('tm'), en: f('en'), allies: f('allies'), foes: f('foes'), pop: f('pop'), log: f('log'), N: f('N'),
+      save: f('save'), render: f('render'), sfx: f('sfx'), lvlFx: f('lvlFx')
+    };
+    /* soins et protections donnés par une capacité améliorée */
+    const heal0 = ev('heal'), shield0 = ev('shield');
+    ev('f=>{heal=f}')(function (t, p) { const c = CTX; if (c && c.mul !== 1 && t && c.u.team === t.team) p *= c.mul; return heal0(t, p) });
+    ev('f=>{shield=f}')(function (t, p) { const c = CTX; if (c && c.mul !== 1 && t && c.u.team === t.team) p *= c.mul; return shield0(t, p) });
+    /* création des dragons du combat */
+    const mk0 = ev('mkUnit');
+    ev('f=>{mkUnit=f}')(function (x, team, slot) { const u = mk0(x, team, slot); try { equiper(u, x, team) } catch (er) { console.error('maitrise', er) } return u });
+    /* fiche du dragon : les capacités avec leur maîtrise */
+    const abil0 = ev('abil');
+    ev('f=>{abil=f}')(function (c) {
+      try { const S = B.S(), sv = B.SV(); if (S && S.screen === 'dragon' && c && S.view === c.id && sv.owned[c.id] && !c.npc) return (window.Jauge ? Jauge.ab : (c, h) => h)(c, fiche(c)) } catch (er) { console.error('maitrise', er) }
+      return abil0(c);
+    });
+    /* bouton « Améliorer » (data-x="mai:id:capacité") */
+    const X0 = ev('X');
+    ev('f=>{X=f}')(function (v) { if (typeof v === 'string' && v.slice(0, 4) === 'mai:') { const p = v.split(':'); return ameliorer(p[1], p[2]) } return X0(v) });
+    if (!document.getElementById('maicss')) { const st = document.createElement('style'); st.id = 'maicss'; st.textContent = CSS; document.head.appendChild(st) }
+    /* empreinte des règles du duel en ligne : celle du jeu + la nôtre (après tous les autres init) */
+    setTimeout(() => { try { const p = ev('pvpR'); if (p && !p.mai) { const b = p(); p.v = hash(b + '|' + empreinte()); p.mai = 1 } } catch (er) { console.error('maitrise', er) } }, 0);
+  }
+
+  /* table lisible (pour graphisme/maitrise.json) */
+  function table() {
+    const R = B ? B.R().filter(c => !c.npc) : [];
+    return {
+      reglages: { NIV_MAX, NIV_EN_LIGNE, NIV_EVO, MUL, recharge: `−1 dès le niveau ${CD_NIV} si elle est de ${CD_MIN} tours ou plus`, ULT_EN, PASSIF, SUBLIME, COUT },
+      dragons: R.map(c => ({
+        id: c.id, nom: c.name, element: c.el, role: roleDe(c.id), auto: !EVO[c.id],
+        capacites: KS.map(k => ({ k, nom: c[k].n, evolutions: NIV_EVO.map((nv, i) => { const ops = evoDe(c, k, i); return { niveau: nv, nom: nomEvo(ops), texte: txtOps(ops), ops } }) }))
+          .concat([{ k: 'passive', nom: c.passive.n, evolutions: [{ niveau: 3, nom: 'Éveil', texte: `Commence le combat avec ${PASSIF.eveil} d’énergie.` }, { niveau: 5, nom: (SUBLIME[roleDe(c.id)] || SUBLIME.aucun).n, texte: txtOps([['_s', (SUBLIME[roleDe(c.id)] || SUBLIME.aucun).d]]) }] }])
+      }))
+    };
+  }
+
+  window.Maitrise = {
+    init, niveaux, fiche, desc, evos, empreinte, table, ameliorer, auto, txtOps,
+    NIV_MAX, NIV_EN_LIGNE, NIV_EVO, MUL, COUT, PASSIF, SUBLIME, EVO,
+    essai: null, sans: null,   /* essais seulement : sans = { evo, num, passif } coupe une partie de la maîtrise */
+   /* essais seulement : { 0: [b,s,u,p], 1: [...] } impose les niveaux par équipe */
+    get __ev() { return EV }
+  };
+})();

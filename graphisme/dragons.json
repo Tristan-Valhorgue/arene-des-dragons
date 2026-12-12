@@ -521,6 +521,136 @@
     0.3,
     0.27
    ]
+  },
+  {
+   "id": "fumerolle",
+   "nom": "Fumerolle",
+   "element": "feu",
+   "rarete": "C",
+   "etat": "a_creer",
+   "desc": "a stocky fire dragonling made of cooling volcanic rock: ash-grey stony scales with glowing orange cracks, a peach-orange belly, short rocky horns, small stubby wings, a heavy club-shaped tail tip, rock spikes along the spine, golden eyes, white steam hissing from its nostrils and the cracks of its body",
+   "fond": "a steaming geyser field at dusk, hot springs and sulfur vents",
+   "tete": [
+    0.5,
+    0.3
+   ]
+  },
+  {
+   "id": "calcine",
+   "nom": "Calcine",
+   "element": "feu",
+   "rarete": "E",
+   "etat": "a_creer",
+   "desc": "a gaunt female dragon of burnt ash: charcoal-black cracked scales, exposed pale bone ribs glowing ember-red from within, bone-like horns, skeletal bony wings with torn membranes, a scorpion-like sting tail, a long neck, fierce red glowing eyes, ember sparks rising from her body",
+   "fond": "a burnt-out forest of black tree trunks, glowing embers on the ground, smoky red sky",
+   "tete": [
+    0.5,
+    0.3
+   ]
+  },
+  {
+   "id": "remous",
+   "nom": "Remous",
+   "element": "eau",
+   "rarete": "R",
+   "etat": "a_creer",
+   "desc": "a sleek serpentine water dragon: teal scales with pale turquoise stripes, a seafoam-white belly, fin-shaped horns, fin-like wings, finned tail tip, a dorsal fin along a very long neck and long tail, pale glowing eyes, swirling water currents coiling around its body",
+   "fond": "a rocky coastline with a huge whirlpool and crashing waves",
+   "tete": [
+    0.5,
+    0.3
+   ]
+  },
+  {
+   "id": "thalweg",
+   "nom": "Thalweg",
+   "element": "eau",
+   "rarete": "L",
+   "etat": "a_creer",
+   "desc": "a massive ancient deep-sea dragon: very dark navy-blue scales, heavy armored body, pale slate-blue belly plates, rugged rock-like horns, large dark wings, a club-shaped tail, rocky spikes on the back, glowing pale cyan eyes and bioluminescent cyan markings, carrying the calm weight of the ocean floor",
+   "fond": "the abyssal ocean floor, faint shafts of light from far above, glowing deep-sea plants",
+   "tete": [
+    0.5,
+    0.3
+   ]
+  },
+  {
+   "id": "bouture",
+   "nom": "Bouture",
+   "element": "nature",
+   "rarete": "C",
+   "etat": "a_creer",
+   "desc": "a small cute sprout dragonling: fresh moss-green scales with patches of moss, a cream belly, tiny antler-like branch horns with pink blossoms, leaf-shaped wings, a leaf tail tip, leaf spikes along the back, big white eyes, small seeds and petals floating around it",
+   "fond": "a sunny garden nursery with seedlings in the soil and spring blossoms",
+   "tete": [
+    0.5,
+    0.3
+   ]
+  },
+  {
+   "id": "lierre",
+   "nom": "Lierre",
+   "element": "nature",
+   "rarete": "R",
+   "etat": "a_creer",
+   "desc": "a long creeping ivy dragon: dark green scales with lighter green stripes, a pale lime belly, curved horns wrapped in ivy, leafy wings, a stinger-like thorn tail tip, ivy leaves growing along its spine, very long neck and tail, piercing yellow eyes, ivy vines spreading from its claws",
+   "fond": "ruined stone walls overgrown with ivy in a shady forest",
+   "tete": [
+    0.5,
+    0.3
+   ]
+  },
+  {
+   "id": "clairon",
+   "nom": "Clairon",
+   "element": "lumiere",
+   "rarete": "C",
+   "etat": "a_creer",
+   "desc": "a small proud herald dragonling with polished brass-gold metallic scales, a pale cream belly, a little crown-shaped horn crest, sleek swept wings, a star-shaped tail tip, a fin crest, bright blue eyes, chest puffed out as if sounding a trumpet call, golden light rings around it",
+   "fond": "castle ramparts at sunrise with golden banners flying",
+   "tete": [
+    0.5,
+    0.3
+   ]
+  },
+  {
+   "id": "gnomon",
+   "nom": "Gnomon",
+   "element": "lumiere",
+   "rarete": "E",
+   "etat": "a_creer",
+   "desc": "a wise sundial dragon: pale sandstone scales, warm bronze-brown belly, a golden halo-ring behind the head like a sundial, crystal wings, a gem tail tip, crystal spikes, small star patterns on its scales, glowing cyan eyes, a long shadow cast like the needle of a sundial",
+   "fond": "a desert temple courtyard with a giant sundial at noon",
+   "tete": [
+    0.5,
+    0.3
+   ]
+  },
+  {
+   "id": "hantise",
+   "nom": "Hantise",
+   "element": "ombre",
+   "rarete": "R",
+   "etat": "a_creer",
+   "desc": "a ghostly specter dragon: misty blue-grey translucent scales, a pale ghostly belly, bat-like horns, skeletal bone wings, a stinger tail, a long thin neck, glowing mint-green eyes and mint-green wisps trailing from its body, half fading into the air",
+   "fond": "a foggy haunted graveyard at night with mint-green will-o'-the-wisps",
+   "tete": [
+    0.5,
+    0.3
+   ]
+  },
+  {
+   "id": "simulacre",
+   "nom": "Simulacre",
+   "element": "ombre",
+   "rarete": "L",
+   "etat": "a_creer",
+   "desc": "an elegant enigmatic shapeshifter dragon: dark plum-black scales, a pale lavender belly, crystal horns, feathered wings, a crystal tail tip, crystal spikes, blank glowing white eyes, a cracked porcelain mask on its face, mirror-like reflections of other dragons shimmering on its scales",
+   "fond": "a hall of broken mirrors lit by violet candles",
+   "tete": [
+    0.5,
+    0.3
+   ]
   }
  ]
 }

@@ -174,7 +174,9 @@
     rocaille: 'rempart', pyroclaste: 'rempart', corail: 'rempart', sequoia: 'rempart', thalassa: 'rempart', solarion: 'rempart',
     sylve: 'soigneur', orfeo: 'soigneur', celeste: 'soigneur', bruine: 'soigneur', gaia: 'soigneur', aurore: 'soigneur', yggra: 'soigneur',
     fulgur: 'furtif', scorie: 'furtif', lueur: 'furtif', suie: 'furtif', aurea: 'furtif', noxar: 'furtif',
-    ossuaire: 'chargeur', ignis: 'chargeur', kaldera: 'chargeur', abysse: 'chargeur', erebe: 'chargeur', nihil: 'chargeur'
+    ossuaire: 'chargeur', ignis: 'chargeur', kaldera: 'chargeur', abysse: 'chargeur', erebe: 'chargeur', nihil: 'chargeur',
+    /* 12/12 : les dix des coffres */ fumerolle: 'frappeur', lierre: 'frappeur', calcine: 'chargeur', simulacre: 'chargeur',
+    remous: 'entraveur', hantise: 'entraveur', thalweg: 'rempart', bouture: 'rempart', clairon: 'furtif', gnomon: 'soigneur'
   };
   const RC = { esquive: .25, chMax: 5, chPar: .12, soin: 1.25, accourt: 30, frappe: 1.2, frappeSeuil: .7 };
   const roleOf = u => !u || u.pvOff || u.pvSansRole ? null : ROLE[u.tpl.id] || null;

@@ -1,0 +1,6001 @@
+{
+ "_note": "Maîtrise des capacités (maitrise.js). Fabriqué par essais/maitrise/exporter.py : modifier maitrise.js (tables EVO, MUL, COUT…), puis relancer. Chiffres choisis par Claude, à valider par Tristan.",
+ "reglages": {
+  "NIV_MAX": 5,
+  "NIV_EN_LIGNE": 3,
+  "NIV_EVO": [
+   3,
+   5
+  ],
+  "MUL": {
+   "basic": [
+    1,
+    1.02,
+    1.04,
+    1.06,
+    1.08
+   ],
+   "special": [
+    1,
+    1.03,
+    1.06,
+    1.09,
+    1.12
+   ],
+   "ult": [
+    1,
+    1.03,
+    1.06,
+    1.09,
+    1.12
+   ]
+  },
+  "recharge": "−1 dès le niveau 4 si elle est de 4 tours ou plus",
+  "ULT_EN": [
+   0,
+   0,
+   0,
+   5,
+   5
+  ],
+  "PASSIF": {
+   "stat": [
+    0,
+    0.01,
+    0.02,
+    0.03,
+    0.05
+   ],
+   "eveil": 10
+  },
+  "SUBLIME": {
+   "rempart": {
+    "n": "Rempart vivant",
+    "d": "commence le combat avec une Protection de 6 % de ses PV"
+   },
+   "soigneur": {
+    "n": "Source intarissable",
+    "d": "commence le combat avec RÉGÉN (1 tour)"
+   },
+   "frappeur": {
+    "n": "Premier sang",
+    "d": "commence le combat avec ATQ+ (1 tour)"
+   },
+   "furtif": {
+    "n": "Ombre fuyante",
+    "d": "+3 % d’esquive"
+   },
+   "entraveur": {
+    "n": "Coup d’avance",
+    "d": "commence le combat avec 10 % de jauge en plus"
+   },
+   "chargeur": {
+    "n": "Braises en réserve",
+    "d": "commence le combat avec 1 charge"
+   },
+   "aucun": {
+    "n": "Instinct",
+    "d": "commence le combat avec 8 % de jauge en plus"
+   }
+  },
+  "COUT": [
+   null,
+   null,
+   {
+    "or": 2000,
+    "acier": 20,
+    "niv": 10,
+    "et": 0
+   },
+   {
+    "or": 6000,
+    "acier": 60,
+    "niv": 20,
+    "et": 1
+   },
+   {
+    "or": 15000,
+    "acier": 150,
+    "perles": 40,
+    "niv": 35,
+    "et": 2
+   },
+   {
+    "or": 40000,
+    "acier": 300,
+    "perles": 100,
+    "medailles": 20,
+    "niv": 50,
+    "et": 4
+   }
+  ]
+ },
+ "dragons": [
+  {
+   "id": "brasero",
+   "nom": "Braséro",
+   "element": "feu",
+   "role": "frappeur",
+   "auto": false,
+   "capacites": [
+    {
+     "k": "basic",
+     "nom": "Crachat de braise",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Braise",
+       "texte": "35 % de chance d’infliger BRÛLURE (1 tour) à la cible.",
+       "ops": [
+        [
+         "eff",
+         "burn",
+         1,
+         0.35,
+         "t"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Double impact",
+       "texte": "Frappe aussi l’adversaire le plus affaibli à 30 %.",
+       "ops": [
+        [
+         "frappe2",
+         0.3
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "special",
+     "nom": "Déluge de flammes",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Braise",
+       "texte": "50 % de chance d’infliger BRÛLURE (1 tour) à tous les adversaires.",
+       "ops": [
+        [
+         "eff",
+         "burn",
+         1,
+         0.5,
+         "tous"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Rage",
+       "texte": "Tous les alliés gagnent ATQ ▲ (2 tours).",
+       "ops": [
+        [
+         "eff",
+         "offUp",
+         2,
+         1,
+         "allies"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "ult",
+     "nom": "Enfer",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Garde brisée",
+       "texte": "60 % de chance d’infliger DÉF ▼ (2 tours) à tous les adversaires.",
+       "ops": [
+        [
+         "eff",
+         "defDown",
+         2,
+         0.6,
+         "tous"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Élan",
+       "texte": "Si un adversaire tombe : +30 % de jauge (rejoue plus vite).",
+       "ops": [
+        [
+         "relance",
+         30
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "passive",
+     "nom": "Sang ardent",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Éveil",
+       "texte": "Commence le combat avec 10 d’énergie."
+      },
+      {
+       "niveau": 5,
+       "nom": "Premier sang",
+       "texte": "Commence le combat avec ATQ+ (1 tour)."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "givrelame",
+   "nom": "Givrelame",
+   "element": "eau",
+   "role": "entraveur",
+   "auto": false,
+   "capacites": [
+    {
+     "k": "basic",
+     "nom": "Éclats de givre",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Sidération",
+       "texte": "10 % de chance d’infliger ÉTOURDI (1 tour) à la cible.",
+       "ops": [
+        [
+         "eff",
+         "stun",
+         1,
+         0.1,
+         "t"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Entrave",
+       "texte": "Tous les adversaires perdent 10 % de jauge.",
+       "ops": [
+        [
+         "ralentit",
+         10,
+         "tous"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "special",
+     "nom": "Prison de glace",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Garde brisée",
+       "texte": "Inflige DÉF ▼ (2 tours) à la cible.",
+       "ops": [
+        [
+         "eff",
+         "defDown",
+         2,
+         1,
+         "t"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Double impact",
+       "texte": "Frappe aussi l’adversaire le plus affaibli à 45 %, 15 % de chance de lui infliger ÉTOURDI (1 tour).",
+       "ops": [
+        [
+         "frappe2",
+         0.45,
+         "stun",
+         1,
+         0.15
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "ult",
+     "nom": "Ère glaciaire",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Entrave",
+       "texte": "Tous les adversaires perdent 15 % de jauge.",
+       "ops": [
+        [
+         "ralentit",
+         15,
+         "tous"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Sidération",
+       "texte": "10 % de chance d’infliger ÉTOURDI (1 tour) à tous les adversaires.",
+       "ops": [
+        [
+         "eff",
+         "stun",
+         1,
+         0.1,
+         "tous"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "passive",
+     "nom": "Sang-froid",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Éveil",
+       "texte": "Commence le combat avec 10 d’énergie."
+      },
+      {
+       "niveau": 5,
+       "nom": "Coup d’avance",
+       "texte": "Commence le combat avec 10 % de jauge en plus."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "rocaille",
+   "nom": "Rocaille",
+   "element": "nature",
+   "role": "rempart",
+   "auto": false,
+   "capacites": [
+    {
+     "k": "basic",
+     "nom": "Charge de granit",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Égide",
+       "texte": "Protection de 5 % pour l’allié le plus blessé.",
+       "ops": [
+        [
+         "prot",
+         0.05,
+         "faible"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Souffle de vie",
+       "texte": "Se soigne de 4 %.",
+       "ops": [
+        [
+         "soin",
+         0.04,
+         "moi"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "special",
+     "nom": "Carapace de roc",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Égide",
+       "texte": "Gagne une Protection de 8 %.",
+       "ops": [
+        [
+         "prot",
+         0.08,
+         "moi"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Carapace",
+       "texte": "Tous les alliés gagnent DÉF ▲ (2 tours).",
+       "ops": [
+        [
+         "eff",
+         "defUp",
+         2,
+         1,
+         "allies"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "ult",
+     "nom": "Séisme",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Affaiblissement",
+       "texte": "60 % de chance d’infliger ATQ ▼ (2 tours) à tous les adversaires.",
+       "ops": [
+        [
+         "eff",
+         "offDown",
+         2,
+         0.6,
+         "tous"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Égide",
+       "texte": "Protection de 8 % pour tous les alliés.",
+       "ops": [
+        [
+         "prot",
+         0.08,
+         "allies"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "passive",
+     "nom": "Inébranlable",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Éveil",
+       "texte": "Commence le combat avec 10 d’énergie."
+      },
+      {
+       "niveau": 5,
+       "nom": "Rempart vivant",
+       "texte": "Commence le combat avec une Protection de 6 % de ses PV."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sylve",
+   "nom": "Sylve",
+   "element": "nature",
+   "role": "soigneur",
+   "auto": false,
+   "capacites": [
+    {
+     "k": "basic",
+     "nom": "Graine vive",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Venin",
+       "texte": "50 % de chance d’infliger POISON (2 tours) à la cible.",
+       "ops": [
+        [
+         "eff",
+         "scandal",
+         2,
+         0.5,
+         "t"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Purification",
+       "texte": "Retire 1 malus à l’allié le plus blessé.",
+       "ops": [
+        [
+         "purge",
+         1,
+         "faible"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "special",
+     "nom": "Floraison",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Purification",
+       "texte": "Retire 1 malus à chaque allié.",
+       "ops": [
+        [
+         "purge",
+         1,
+         "allies"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Égide",
+       "texte": "Protection de 6 % pour tous les alliés.",
+       "ops": [
+        [
+         "prot",
+         0.06,
+         "allies"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "ult",
+     "nom": "Arbre-monde",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Ferveur",
+       "texte": "Tous les alliés gagnent 10 d’énergie.",
+       "ops": [
+        [
+         "energie",
+         10,
+         "allies"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Carapace",
+       "texte": "Tous les alliés gagnent DÉF ▲ (2 tours).",
+       "ops": [
+        [
+         "eff",
+         "defUp",
+         2,
+         1,
+         "allies"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "passive",
+     "nom": "Sève",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Éveil",
+       "texte": "Commence le combat avec 10 d’énergie."
+      },
+      {
+       "niveau": 5,
+       "nom": "Source intarissable",
+       "texte": "Commence le combat avec RÉGÉN (1 tour)."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "fulgur",
+   "nom": "Fulgur",
+   "element": "lumiere",
+   "role": "furtif",
+   "auto": false,
+   "capacites": [
+    {
+     "k": "basic",
+     "nom": "Étincelle",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Célérité",
+       "texte": "+10 % de jauge de tour.",
+       "ops": [
+        [
+         "jauge",
+         10,
+         "moi"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Double impact",
+       "texte": "Frappe aussi l’adversaire le plus affaibli à 40 %.",
+       "ops": [
+        [
+         "frappe2",
+         0.4
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "special",
+     "nom": "Éclair fulgurant",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Garde brisée",
+       "texte": "Inflige DÉF ▼ (2 tours) à la cible.",
+       "ops": [
+        [
+         "eff",
+         "defDown",
+         2,
+         1,
+         "t"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Ferveur",
+       "texte": "Tous les alliés gagnent 10 d’énergie.",
+       "ops": [
+        [
+         "energie",
+         10,
+         "allies"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "ult",
+     "nom": "Tempête",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Entrave",
+       "texte": "Tous les adversaires perdent 15 % de jauge.",
+       "ops": [
+        [
+         "ralentit",
+         15,
+         "tous"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Élan",
+       "texte": "Si un adversaire tombe : +35 % de jauge (rejoue plus vite).",
+       "ops": [
+        [
+         "relance",
+         35
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "passive",
+     "nom": "Vif-argent",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Éveil",
+       "texte": "Commence le combat avec 10 d’énergie."
+      },
+      {
+       "niveau": 5,
+       "nom": "Ombre fuyante",
+       "texte": "+3 % d’esquive."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "maelstrom",
+   "nom": "Maelström",
+   "element": "eau",
+   "role": "entraveur",
+   "auto": false,
+   "capacites": [
+    {
+     "k": "basic",
+     "nom": "Coup de queue",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Entrave",
+       "texte": "La cible perd 15 % de jauge.",
+       "ops": [
+        [
+         "ralentit",
+         15,
+         "t"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Garde brisée",
+       "texte": "50 % de chance d’infliger DÉF ▼ (2 tours) à la cible.",
+       "ops": [
+        [
+         "eff",
+         "defDown",
+         2,
+         0.5,
+         "t"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "special",
+     "nom": "Raz-de-marée",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Affaiblissement",
+       "texte": "50 % de chance d’infliger ATQ ▼ (2 tours) à tous les adversaires.",
+       "ops": [
+        [
+         "eff",
+         "offDown",
+         2,
+         0.5,
+         "tous"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Égide",
+       "texte": "Protection de 6 % pour tous les alliés.",
+       "ops": [
+        [
+         "prot",
+         0.06,
+         "allies"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "ult",
+     "nom": "Déluge",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Garde brisée",
+       "texte": "60 % de chance d’infliger DÉF ▼ (2 tours) à tous les adversaires.",
+       "ops": [
+        [
+         "eff",
+         "defDown",
+         2,
+         0.6,
+         "tous"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Sidération",
+       "texte": "10 % de chance d’infliger ÉTOURDI (1 tour) à tous les adversaires.",
+       "ops": [
+        [
+         "eff",
+         "stun",
+         1,
+         0.1,
+         "tous"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "passive",
+     "nom": "Marée montante",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Éveil",
+       "texte": "Commence le combat avec 10 d’énergie."
+      },
+      {
+       "niveau": 5,
+       "nom": "Coup d’avance",
+       "texte": "Commence le combat avec 10 % de jauge en plus."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "orfeo",
+   "nom": "Orféo",
+   "element": "lumiere",
+   "role": "soigneur",
+   "auto": false,
+   "capacites": [
+    {
+     "k": "basic",
+     "nom": "Pluie de pièces",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Souffle de vie",
+       "texte": "Soigne de 5 % l’allié le plus blessé.",
+       "ops": [
+        [
+         "soin",
+         0.05,
+         "faible"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Purification",
+       "texte": "Retire 1 malus à l’allié le plus blessé.",
+       "ops": [
+        [
+         "purge",
+         1,
+         "faible"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "special",
+     "nom": "Offrande",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Ferveur",
+       "texte": "L’allié visé gagne 20 d’énergie.",
+       "ops": [
+        [
+         "energie",
+         20,
+         "cible"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Égide",
+       "texte": "Protection de 10 % pour l’allié visé.",
+       "ops": [
+        [
+         "prot",
+         0.1,
+         "cible"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "ult",
+     "nom": "Trésor royal",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Purification",
+       "texte": "Retire 1 malus à chaque allié.",
+       "ops": [
+        [
+         "purge",
+         1,
+         "allies"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Souffle de vie",
+       "texte": "Soigne tous les alliés de 10 %.",
+       "ops": [
+        [
+         "soin",
+         0.1,
+         "allies"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "passive",
+     "nom": "Aura dorée",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Éveil",
+       "texte": "Commence le combat avec 10 d’énergie."
+      },
+      {
+       "niveau": 5,
+       "nom": "Source intarissable",
+       "texte": "Commence le combat avec RÉGÉN (1 tour)."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "miasme",
+   "nom": "Miasme",
+   "element": "ombre",
+   "role": "entraveur",
+   "auto": false,
+   "capacites": [
+    {
+     "k": "basic",
+     "nom": "Morsure venimeuse",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Affaiblissement",
+       "texte": "40 % de chance d’infliger ATQ ▼ (1 tour) à la cible.",
+       "ops": [
+        [
+         "eff",
+         "offDown",
+         1,
+         0.4,
+         "t"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Double impact",
+       "texte": "Frappe aussi l’adversaire le plus affaibli à 30 % et lui inflige POISON (2 tours).",
+       "ops": [
+        [
+         "frappe2",
+         0.3,
+         "scandal",
+         2,
+         1
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "special",
+     "nom": "Souffle corrosif",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Garde brisée",
+       "texte": "Inflige DÉF ▼ (2 tours) à la cible.",
+       "ops": [
+        [
+         "eff",
+         "defDown",
+         2,
+         1,
+         "t"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Marque du chasseur",
+       "texte": "La cible devient MARQUÉ (2 tours).",
+       "ops": [
+        [
+         "pouv",
+         "marque",
+         2,
+         "t"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "ult",
+     "nom": "Pandémie",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Affaiblissement",
+       "texte": "60 % de chance d’infliger ATQ ▼ (2 tours) à tous les adversaires.",
+       "ops": [
+        [
+         "eff",
+         "offDown",
+         2,
+         0.6,
+         "tous"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Entrave",
+       "texte": "Tous les adversaires perdent 15 % de jauge.",
+       "ops": [
+        [
+         "ralentit",
+         15,
+         "tous"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "passive",
+     "nom": "Toxine",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Éveil",
+       "texte": "Commence le combat avec 10 d’énergie."
+      },
+      {
+       "niveau": 5,
+       "nom": "Coup d’avance",
+       "texte": "Commence le combat avec 10 % de jauge en plus."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ossuaire",
+   "nom": "Ossuaire",
+   "element": "ombre",
+   "role": "chargeur",
+   "auto": false,
+   "capacites": [
+    {
+     "k": "basic",
+     "nom": "Griffe funeste",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Acharnement",
+       "texte": "Si la cible reste sous 30 % de PV, frappe encore (40 %).",
+       "ops": [
+        [
+         "acheve",
+         0.3,
+         0.4
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Ferveur",
+       "texte": "+10 d’énergie.",
+       "ops": [
+        [
+         "energie",
+         10,
+         "moi"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "special",
+     "nom": "Sentence",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Marque du chasseur",
+       "texte": "La cible devient MARQUÉ (2 tours).",
+       "ops": [
+        [
+         "pouv",
+         "marque",
+         2,
+         "t"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Rebond",
+       "texte": "Si la cible tombe, le coup rebondit sur l’adversaire le plus affaibli (60 %).",
+       "ops": [
+        [
+         "ricochet",
+         0.6
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "ult",
+     "nom": "Faucheuse",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Brise-bouclier",
+       "texte": "Brise d’abord la Protection de la cible.",
+       "ops": [
+        [
+         "brise"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Rebond",
+       "texte": "Si la cible tombe, le coup rebondit sur l’adversaire le plus affaibli (90 %).",
+       "ops": [
+        [
+         "ricochet",
+         0.9
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "passive",
+     "nom": "Sans peur",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Éveil",
+       "texte": "Commence le combat avec 10 d’énergie."
+      },
+      {
+       "niveau": 5,
+       "nom": "Braises en réserve",
+       "texte": "Commence le combat avec 1 charge."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "celeste",
+   "nom": "Céleste",
+   "element": "lumiere",
+   "role": "soigneur",
+   "auto": false,
+   "capacites": [
+    {
+     "k": "basic",
+     "nom": "Rayon purificateur",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Souffle de vie",
+       "texte": "Soigne de 5 % l’allié le plus blessé.",
+       "ops": [
+        [
+         "soin",
+         0.05,
+         "faible"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Célérité",
+       "texte": "Tous les alliés gagnent 10 % de jauge.",
+       "ops": [
+        [
+         "jauge",
+         10,
+         "allies"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "special",
+     "nom": "Bénédiction astrale",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Égide",
+       "texte": "Protection de 6 % pour tous les alliés.",
+       "ops": [
+        [
+         "prot",
+         0.06,
+         "allies"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Ferveur",
+       "texte": "Tous les alliés gagnent 10 d’énergie.",
+       "ops": [
+        [
+         "energie",
+         10,
+         "allies"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "ult",
+     "nom": "Jugement céleste",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Sève",
+       "texte": "Tous les alliés gagnent RÉGÉN (2 tours).",
+       "ops": [
+        [
+         "eff",
+         "regen",
+         2,
+         1,
+         "allies"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Sidération",
+       "texte": "20 % de chance d’infliger ÉTOURDI (1 tour) à tous les adversaires.",
+       "ops": [
+        [
+         "eff",
+         "stun",
+         1,
+         0.2,
+         "tous"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "passive",
+     "nom": "Constellation",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Éveil",
+       "texte": "Commence le combat avec 10 d’énergie."
+      },
+      {
+       "niveau": 5,
+       "nom": "Source intarissable",
+       "texte": "Commence le combat avec RÉGÉN (1 tour)."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "scorie",
+   "nom": "Scorie",
+   "element": "feu",
+   "role": "furtif",
+   "auto": false,
+   "capacites": [
+    {
+     "k": "basic",
+     "nom": "Flammèche",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Braise",
+       "texte": "40 % de chance d’infliger BRÛLURE (1 tour) à la cible.",
+       "ops": [
+        [
+         "eff",
+         "burn",
+         1,
+         0.4,
+         "t"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Élan",
+       "texte": "Si un adversaire tombe : +25 % de jauge (rejoue plus vite).",
+       "ops": [
+        [
+         "relance",
+         25
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "special",
+     "nom": "Embrasement",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Célérité",
+       "texte": "+15 % de jauge de tour.",
+       "ops": [
+        [
+         "jauge",
+         15,
+         "moi"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Double impact",
+       "texte": "Frappe aussi l’adversaire le plus affaibli à 45 % et lui inflige BRÛLURE (2 tours).",
+       "ops": [
+        [
+         "frappe2",
+         0.45,
+         "burn",
+         2,
+         1
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "ult",
+     "nom": "Comète",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Brise-bouclier",
+       "texte": "Brise d’abord la Protection de la cible.",
+       "ops": [
+        [
+         "brise"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Rebond",
+       "texte": "Si la cible tombe, le coup rebondit sur l’adversaire le plus affaibli (80 %).",
+       "ops": [
+        [
+         "ricochet",
+         0.8
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "passive",
+     "nom": "Braise vive",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Éveil",
+       "texte": "Commence le combat avec 10 d’énergie."
+      },
+      {
+       "niveau": 5,
+       "nom": "Ombre fuyante",
+       "texte": "+3 % d’esquive."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pyroclaste",
+   "nom": "Pyroclaste",
+   "element": "feu",
+   "role": "rempart",
+   "auto": false,
+   "capacites": [
+    {
+     "k": "basic",
+     "nom": "Coulée",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Égide",
+       "texte": "Gagne une Protection de 5 %.",
+       "ops": [
+        [
+         "prot",
+         0.05,
+         "moi"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Braise",
+       "texte": "50 % de chance d’infliger BRÛLURE (1 tour) à la cible.",
+       "ops": [
+        [
+         "eff",
+         "burn",
+         1,
+         0.5,
+         "t"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "special",
+     "nom": "Éruption",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Défi",
+       "texte": "Gagne PROVOC (1 tour).",
+       "ops": [
+        [
+         "eff",
+         "taunt",
+         1,
+         1,
+         "moi"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Garde brisée",
+       "texte": "50 % de chance d’infliger DÉF ▼ (2 tours) à tous les adversaires.",
+       "ops": [
+        [
+         "eff",
+         "defDown",
+         2,
+         0.5,
+         "tous"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "ult",
+     "nom": "Cataclysme",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Égide",
+       "texte": "Gagne une Protection de 10 %.",
+       "ops": [
+        [
+         "prot",
+         0.1,
+         "moi"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Égide",
+       "texte": "Protection de 7 % pour tous les alliés.",
+       "ops": [
+        [
+         "prot",
+         0.07,
+         "allies"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "passive",
+     "nom": "Croûte brûlante",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Éveil",
+       "texte": "Commence le combat avec 10 d’énergie."
+      },
+      {
+       "niveau": 5,
+       "nom": "Rempart vivant",
+       "texte": "Commence le combat avec une Protection de 6 % de ses PV."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ignis",
+   "nom": "Ignis",
+   "element": "feu",
+   "role": "chargeur",
+   "auto": false,
+   "capacites": [
+    {
+     "k": "basic",
+     "nom": "Plume ardente",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Braise",
+       "texte": "35 % de chance d’infliger BRÛLURE (1 tour) à la cible.",
+       "ops": [
+        [
+         "eff",
+         "burn",
+         1,
+         0.35,
+         "t"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Souffle de vie",
+       "texte": "Se soigne de 4 %.",
+       "ops": [
+        [
+         "soin",
+         0.04,
+         "moi"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "special",
+     "nom": "Ailes de feu",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Acharnement",
+       "texte": "Si la cible reste sous 30 % de PV, frappe encore (45 %).",
+       "ops": [
+        [
+         "acheve",
+         0.3,
+         0.45
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Double impact",
+       "texte": "Frappe aussi l’adversaire le plus affaibli à 40 % et lui inflige BRÛLURE (2 tours).",
+       "ops": [
+        [
+         "frappe2",
+         0.4,
+         "burn",
+         2,
+         1
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "ult",
+     "nom": "Supernova",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Braise",
+       "texte": "Inflige BRÛLURE (2 tours) à tous les adversaires.",
+       "ops": [
+        [
+         "eff",
+         "burn",
+         2,
+         1,
+         "tous"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Ferveur",
+       "texte": "Tous les alliés gagnent 15 d’énergie.",
+       "ops": [
+        [
+         "energie",
+         15,
+         "allies"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "passive",
+     "nom": "Cendres vivantes",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Éveil",
+       "texte": "Commence le combat avec 10 d’énergie."
+      },
+      {
+       "niveau": 5,
+       "nom": "Braises en réserve",
+       "texte": "Commence le combat avec 1 charge."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "kaldera",
+   "nom": "Kaldera",
+   "element": "feu",
+   "role": "chargeur",
+   "auto": false,
+   "capacites": [
+    {
+     "k": "basic",
+     "nom": "Griffe de lave",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Braise",
+       "texte": "40 % de chance d’infliger BRÛLURE (1 tour) à la cible.",
+       "ops": [
+        [
+         "eff",
+         "burn",
+         1,
+         0.4,
+         "t"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Double impact",
+       "texte": "Frappe aussi l’adversaire le plus affaibli à 30 %.",
+       "ops": [
+        [
+         "frappe2",
+         0.3
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "special",
+     "nom": "Pluie de météores",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Braise",
+       "texte": "50 % de chance d’infliger BRÛLURE (2 tours) à tous les adversaires.",
+       "ops": [
+        [
+         "eff",
+         "burn",
+         2,
+         0.5,
+         "tous"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Garde brisée",
+       "texte": "60 % de chance d’infliger DÉF ▼ (2 tours) à tous les adversaires.",
+       "ops": [
+        [
+         "eff",
+         "defDown",
+         2,
+         0.6,
+         "tous"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "ult",
+     "nom": "Fin du monde",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Entrave",
+       "texte": "Tous les adversaires perdent 15 % de jauge.",
+       "ops": [
+        [
+         "ralentit",
+         15,
+         "tous"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Élan",
+       "texte": "Si un adversaire tombe : +35 % de jauge (rejoue plus vite).",
+       "ops": [
+        [
+         "relance",
+         35
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "passive",
+     "nom": "Cœur de caldeira",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Éveil",
+       "texte": "Commence le combat avec 10 d’énergie."
+      },
+      {
+       "niveau": 5,
+       "nom": "Braises en réserve",
+       "texte": "Commence le combat avec 1 charge."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "bruine",
+   "nom": "Bruine",
+   "element": "eau",
+   "role": "soigneur",
+   "auto": false,
+   "capacites": [
+    {
+     "k": "basic",
+     "nom": "Goutte",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Entrave",
+       "texte": "La cible perd 10 % de jauge.",
+       "ops": [
+        [
+         "ralentit",
+         10,
+         "t"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Purification",
+       "texte": "Retire 1 malus à l’allié le plus blessé.",
+       "ops": [
+        [
+         "purge",
+         1,
+         "faible"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "special",
+     "nom": "Averse",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Sève",
+       "texte": "Tous les alliés gagnent RÉGÉN (2 tours).",
+       "ops": [
+        [
+         "eff",
+         "regen",
+         2,
+         1,
+         "allies"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Égide",
+       "texte": "Protection de 6 % pour tous les alliés.",
+       "ops": [
+        [
+         "prot",
+         0.06,
+         "allies"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "ult",
+     "nom": "Mousson",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Ferveur",
+       "texte": "Tous les alliés gagnent 10 d’énergie.",
+       "ops": [
+        [
+         "energie",
+         10,
+         "allies"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Célérité",
+       "texte": "Tous les alliés gagnent 15 % de jauge.",
+       "ops": [
+        [
+         "jauge",
+         15,
+         "allies"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "passive",
+     "nom": "Rosée",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Éveil",
+       "texte": "Commence le combat avec 10 d’énergie."
+      },
+      {
+       "niveau": 5,
+       "nom": "Source intarissable",
+       "texte": "Commence le combat avec RÉGÉN (1 tour)."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "abysse",
+   "nom": "Abysse",
+   "element": "eau",
+   "role": "chargeur",
+   "auto": false,
+   "capacites": [
+    {
+     "k": "basic",
+     "nom": "Morsure abyssale",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Entrave",
+       "texte": "La cible perd 15 % de jauge.",
+       "ops": [
+        [
+         "ralentit",
+         15,
+         "t"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Souffle de vie",
+       "texte": "Se soigne de 4 %.",
+       "ops": [
+        [
+         "soin",
+         0.04,
+         "moi"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "special",
+     "nom": "Étreinte",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Sidération",
+       "texte": "15 % de chance d’infliger ÉTOURDI (1 tour) à la cible.",
+       "ops": [
+        [
+         "eff",
+         "stun",
+         1,
+         0.15,
+         "t"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Double impact",
+       "texte": "Frappe aussi l’adversaire le plus affaibli à 40 %.",
+       "ops": [
+        [
+         "frappe2",
+         0.4
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "ult",
+     "nom": "Gouffre",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Brise-bouclier",
+       "texte": "Brise d’abord la Protection de la cible.",
+       "ops": [
+        [
+         "brise"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Rebond",
+       "texte": "Si la cible tombe, le coup rebondit sur l’adversaire le plus affaibli (80 %).",
+       "ops": [
+        [
+         "ricochet",
+         0.8
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "passive",
+     "nom": "Sangsue",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Éveil",
+       "texte": "Commence le combat avec 10 d’énergie."
+      },
+      {
+       "niveau": 5,
+       "nom": "Braises en réserve",
+       "texte": "Commence le combat avec 1 charge."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "corail",
+   "nom": "Corail",
+   "element": "eau",
+   "role": "rempart",
+   "auto": false,
+   "capacites": [
+    {
+     "k": "basic",
+     "nom": "Coup de récif",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Égide",
+       "texte": "Protection de 5 % pour l’allié le plus blessé.",
+       "ops": [
+        [
+         "prot",
+         0.05,
+         "faible"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Entrave",
+       "texte": "La cible perd 10 % de jauge.",
+       "ops": [
+        [
+         "ralentit",
+         10,
+         "t"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "special",
+     "nom": "Barrière de corail",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Purification",
+       "texte": "Retire 1 malus à chaque allié.",
+       "ops": [
+        [
+         "purge",
+         1,
+         "allies"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Carapace",
+       "texte": "Tous les alliés gagnent DÉF ▲ (2 tours).",
+       "ops": [
+        [
+         "eff",
+         "defUp",
+         2,
+         1,
+         "allies"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "ult",
+     "nom": "Récif vivant",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Souffle de vie",
+       "texte": "Soigne tous les alliés de 7 %.",
+       "ops": [
+        [
+         "soin",
+         0.07,
+         "allies"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Ferveur",
+       "texte": "Tous les alliés gagnent 10 d’énergie.",
+       "ops": [
+        [
+         "energie",
+         10,
+         "allies"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "passive",
+     "nom": "Carapace calcaire",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Éveil",
+       "texte": "Commence le combat avec 10 d’énergie."
+      },
+      {
+       "niveau": 5,
+       "nom": "Rempart vivant",
+       "texte": "Commence le combat avec une Protection de 6 % de ses PV."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "leviathan",
+   "nom": "Léviathan",
+   "element": "eau",
+   "role": "entraveur",
+   "auto": false,
+   "capacites": [
+    {
+     "k": "basic",
+     "nom": "Lame d’eau",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Entrave",
+       "texte": "La cible perd 15 % de jauge.",
+       "ops": [
+        [
+         "ralentit",
+         15,
+         "t"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Affaiblissement",
+       "texte": "50 % de chance d’infliger ATQ ▼ (2 tours) à la cible.",
+       "ops": [
+        [
+         "eff",
+         "offDown",
+         2,
+         0.5,
+         "t"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "special",
+     "nom": "Vortex",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Entrave",
+       "texte": "Tous les adversaires perdent 10 % de jauge.",
+       "ops": [
+        [
+         "ralentit",
+         10,
+         "tous"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Garde brisée",
+       "texte": "60 % de chance d’infliger DÉF ▼ (2 tours) à tous les adversaires.",
+       "ops": [
+        [
+         "eff",
+         "defDown",
+         2,
+         0.6,
+         "tous"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "ult",
+     "nom": "Raz du monde",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Sidération",
+       "texte": "10 % de chance d’infliger ÉTOURDI (1 tour) à tous les adversaires.",
+       "ops": [
+        [
+         "eff",
+         "stun",
+         1,
+         0.1,
+         "tous"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Égide",
+       "texte": "Protection de 8 % pour tous les alliés.",
+       "ops": [
+        [
+         "prot",
+         0.08,
+         "allies"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "passive",
+     "nom": "Courant profond",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Éveil",
+       "texte": "Commence le combat avec 10 d’énergie."
+      },
+      {
+       "niveau": 5,
+       "nom": "Coup d’avance",
+       "texte": "Commence le combat avec 10 % de jauge en plus."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ronce",
+   "nom": "Ronce",
+   "element": "nature",
+   "role": "frappeur",
+   "auto": false,
+   "capacites": [
+    {
+     "k": "basic",
+     "nom": "Griffure",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Venin",
+       "texte": "40 % de chance d’infliger POISON (2 tours) à la cible.",
+       "ops": [
+        [
+         "eff",
+         "scandal",
+         2,
+         0.4,
+         "t"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Double impact",
+       "texte": "Frappe aussi l’adversaire le plus affaibli à 30 %.",
+       "ops": [
+        [
+         "frappe2",
+         0.3
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "special",
+     "nom": "Fouet de ronces",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Garde brisée",
+       "texte": "Inflige DÉF ▼ (2 tours) à la cible.",
+       "ops": [
+        [
+         "eff",
+         "defDown",
+         2,
+         1,
+         "t"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Double impact",
+       "texte": "Frappe aussi l’adversaire le plus affaibli à 45 % et lui inflige POISON (2 tours).",
+       "ops": [
+        [
+         "frappe2",
+         0.45,
+         "scandal",
+         2,
+         1
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "ult",
+     "nom": "Jardin d’épines",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Affaiblissement",
+       "texte": "50 % de chance d’infliger ATQ ▼ (2 tours) à tous les adversaires.",
+       "ops": [
+        [
+         "eff",
+         "offDown",
+         2,
+         0.5,
+         "tous"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Élan",
+       "texte": "Si un adversaire tombe : +30 % de jauge (rejoue plus vite).",
+       "ops": [
+        [
+         "relance",
+         30
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "passive",
+     "nom": "Épines",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Éveil",
+       "texte": "Commence le combat avec 10 d’énergie."
+      },
+      {
+       "niveau": 5,
+       "nom": "Premier sang",
+       "texte": "Commence le combat avec ATQ+ (1 tour)."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "mycelia",
+   "nom": "Mycélia",
+   "element": "nature",
+   "role": "entraveur",
+   "auto": false,
+   "capacites": [
+    {
+     "k": "basic",
+     "nom": "Spore",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Affaiblissement",
+       "texte": "40 % de chance d’infliger ATQ ▼ (1 tour) à la cible.",
+       "ops": [
+        [
+         "eff",
+         "offDown",
+         1,
+         0.4,
+         "t"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Double impact",
+       "texte": "Frappe aussi l’adversaire le plus affaibli à 30 % et lui inflige POISON (2 tours).",
+       "ops": [
+        [
+         "frappe2",
+         0.3,
+         "scandal",
+         2,
+         1
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "special",
+     "nom": "Nuage de spores",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Entrave",
+       "texte": "Tous les adversaires perdent 10 % de jauge.",
+       "ops": [
+        [
+         "ralentit",
+         10,
+         "tous"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Garde brisée",
+       "texte": "50 % de chance d’infliger DÉF ▼ (2 tours) à tous les adversaires.",
+       "ops": [
+        [
+         "eff",
+         "defDown",
+         2,
+         0.5,
+         "tous"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "ult",
+     "nom": "Floraison toxique",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Souffle de vie",
+       "texte": "Soigne tous les alliés de 6 %.",
+       "ops": [
+        [
+         "soin",
+         0.06,
+         "allies"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Marque du chasseur",
+       "texte": "Tous les adversaires deviennent MARQUÉ (2 tours).",
+       "ops": [
+        [
+         "pouv",
+         "marque",
+         2,
+         "tous"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "passive",
+     "nom": "Mycotoxine",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Éveil",
+       "texte": "Commence le combat avec 10 d’énergie."
+      },
+      {
+       "niveau": 5,
+       "nom": "Coup d’avance",
+       "texte": "Commence le combat avec 10 % de jauge en plus."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sequoia",
+   "nom": "Séquoia",
+   "element": "nature",
+   "role": "rempart",
+   "auto": false,
+   "capacites": [
+    {
+     "k": "basic",
+     "nom": "Coup de tronc",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Égide",
+       "texte": "Gagne une Protection de 5 %.",
+       "ops": [
+        [
+         "prot",
+         0.05,
+         "moi"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Souffle de vie",
+       "texte": "Soigne de 4 % l’allié le plus blessé.",
+       "ops": [
+        [
+         "soin",
+         0.04,
+         "faible"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "special",
+     "nom": "Racines",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Égide",
+       "texte": "Gagne une Protection de 7 %.",
+       "ops": [
+        [
+         "prot",
+         0.07,
+         "moi"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Sève",
+       "texte": "Tous les alliés gagnent RÉGÉN (2 tours).",
+       "ops": [
+        [
+         "eff",
+         "regen",
+         2,
+         1,
+         "allies"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "ult",
+     "nom": "Forêt éternelle",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Purification",
+       "texte": "Retire 1 malus à chaque allié.",
+       "ops": [
+        [
+         "purge",
+         1,
+         "allies"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Carapace",
+       "texte": "Tous les alliés gagnent DÉF ▲ (2 tours).",
+       "ops": [
+        [
+         "eff",
+         "defUp",
+         2,
+         1,
+         "allies"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "passive",
+     "nom": "Écorce millénaire",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Éveil",
+       "texte": "Commence le combat avec 10 d’énergie."
+      },
+      {
+       "niveau": 5,
+       "nom": "Rempart vivant",
+       "texte": "Commence le combat avec une Protection de 6 % de ses PV."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "gaia",
+   "nom": "Gaïa",
+   "element": "nature",
+   "role": "soigneur",
+   "auto": false,
+   "capacites": [
+    {
+     "k": "basic",
+     "nom": "Souffle de vie",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Venin",
+       "texte": "40 % de chance d’infliger POISON (2 tours) à la cible.",
+       "ops": [
+        [
+         "eff",
+         "scandal",
+         2,
+         0.4,
+         "t"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Purification",
+       "texte": "Retire 1 malus à l’allié le plus blessé.",
+       "ops": [
+        [
+         "purge",
+         1,
+         "faible"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "special",
+     "nom": "Éveil de la forêt",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Sève",
+       "texte": "Tous les alliés gagnent RÉGÉN (2 tours).",
+       "ops": [
+        [
+         "eff",
+         "regen",
+         2,
+         1,
+         "allies"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Ferveur",
+       "texte": "Tous les alliés gagnent 10 d’énergie.",
+       "ops": [
+        [
+         "energie",
+         10,
+         "allies"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "ult",
+     "nom": "Colère de Gaïa",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Venin",
+       "texte": "Inflige POISON (2 tours) à tous les adversaires.",
+       "ops": [
+        [
+         "eff",
+         "scandal",
+         2,
+         1,
+         "tous"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Égide",
+       "texte": "Protection de 7 % pour tous les alliés.",
+       "ops": [
+        [
+         "prot",
+         0.07,
+         "allies"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "passive",
+     "nom": "Mère nature",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Éveil",
+       "texte": "Commence le combat avec 10 d’énergie."
+      },
+      {
+       "niveau": 5,
+       "nom": "Source intarissable",
+       "texte": "Commence le combat avec RÉGÉN (1 tour)."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "lueur",
+   "nom": "Lueur",
+   "element": "lumiere",
+   "role": "furtif",
+   "auto": false,
+   "capacites": [
+    {
+     "k": "basic",
+     "nom": "Étincelle vive",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Célérité",
+       "texte": "+10 % de jauge de tour.",
+       "ops": [
+        [
+         "jauge",
+         10,
+         "moi"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Double impact",
+       "texte": "Frappe aussi l’adversaire le plus affaibli à 30 %.",
+       "ops": [
+        [
+         "frappe2",
+         0.3
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "special",
+     "nom": "Éblouissement",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Garde brisée",
+       "texte": "Inflige DÉF ▼ (2 tours) à la cible.",
+       "ops": [
+        [
+         "eff",
+         "defDown",
+         2,
+         1,
+         "t"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Ferveur",
+       "texte": "Tous les alliés gagnent 10 d’énergie.",
+       "ops": [
+        [
+         "energie",
+         10,
+         "allies"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "ult",
+     "nom": "Feu d’artifice",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Affaiblissement",
+       "texte": "50 % de chance d’infliger ATQ ▼ (2 tours) à tous les adversaires.",
+       "ops": [
+        [
+         "eff",
+         "offDown",
+         2,
+         0.5,
+         "tous"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Célérité",
+       "texte": "Tous les alliés gagnent 15 % de jauge.",
+       "ops": [
+        [
+         "jauge",
+         15,
+         "allies"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "passive",
+     "nom": "Vol stationnaire",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Éveil",
+       "texte": "Commence le combat avec 10 d’énergie."
+      },
+      {
+       "niveau": 5,
+       "nom": "Ombre fuyante",
+       "texte": "+3 % d’esquive."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "prisme",
+   "nom": "Prisme",
+   "element": "lumiere",
+   "role": "frappeur",
+   "auto": false,
+   "capacites": [
+    {
+     "k": "basic",
+     "nom": "Éclat",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Double impact",
+       "texte": "Frappe aussi l’adversaire le plus affaibli à 30 %.",
+       "ops": [
+        [
+         "frappe2",
+         0.3
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Ferveur",
+       "texte": "+10 d’énergie.",
+       "ops": [
+        [
+         "energie",
+         10,
+         "moi"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "special",
+     "nom": "Rayon prismatique",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Garde brisée",
+       "texte": "Inflige DÉF ▼ (2 tours) à la cible.",
+       "ops": [
+        [
+         "eff",
+         "defDown",
+         2,
+         1,
+         "t"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Élan",
+       "texte": "Si un adversaire tombe : +25 % de jauge (rejoue plus vite).",
+       "ops": [
+        [
+         "relance",
+         25
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "ult",
+     "nom": "Spectre total",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Garde brisée",
+       "texte": "60 % de chance d’infliger DÉF ▼ (2 tours) à tous les adversaires.",
+       "ops": [
+        [
+         "eff",
+         "defDown",
+         2,
+         0.6,
+         "tous"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Élan",
+       "texte": "Si un adversaire tombe : +30 % de jauge (rejoue plus vite).",
+       "ops": [
+        [
+         "relance",
+         30
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "passive",
+     "nom": "Facettes",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Éveil",
+       "texte": "Commence le combat avec 10 d’énergie."
+      },
+      {
+       "niveau": 5,
+       "nom": "Premier sang",
+       "texte": "Commence le combat avec ATQ+ (1 tour)."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "aurore",
+   "nom": "Aurore",
+   "element": "lumiere",
+   "role": "soigneur",
+   "auto": false,
+   "capacites": [
+    {
+     "k": "basic",
+     "nom": "Rayon du matin",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Souffle de vie",
+       "texte": "Soigne de 4 % l’allié le plus blessé.",
+       "ops": [
+        [
+         "soin",
+         0.04,
+         "faible"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Ferveur",
+       "texte": "Tous les alliés gagnent 10 d’énergie.",
+       "ops": [
+        [
+         "energie",
+         10,
+         "allies"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "special",
+     "nom": "Aube",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Purification",
+       "texte": "Retire 1 malus à chaque allié.",
+       "ops": [
+        [
+         "purge",
+         1,
+         "allies"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Souffle de vie",
+       "texte": "Soigne tous les alliés de 7 %.",
+       "ops": [
+        [
+         "soin",
+         0.07,
+         "allies"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "ult",
+     "nom": "Zénith",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Égide",
+       "texte": "Protection de 7 % pour tous les alliés.",
+       "ops": [
+        [
+         "prot",
+         0.07,
+         "allies"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Ferveur",
+       "texte": "Tous les alliés gagnent 15 d’énergie.",
+       "ops": [
+        [
+         "energie",
+         15,
+         "allies"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "passive",
+     "nom": "Premier rayon",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Éveil",
+       "texte": "Commence le combat avec 10 d’énergie."
+      },
+      {
+       "niveau": 5,
+       "nom": "Source intarissable",
+       "texte": "Commence le combat avec RÉGÉN (1 tour)."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "suie",
+   "nom": "Suie",
+   "element": "ombre",
+   "role": "furtif",
+   "auto": false,
+   "capacites": [
+    {
+     "k": "basic",
+     "nom": "Coup bas",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Affaiblissement",
+       "texte": "40 % de chance d’infliger ATQ ▼ (1 tour) à la cible.",
+       "ops": [
+        [
+         "eff",
+         "offDown",
+         1,
+         0.4,
+         "t"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Élan",
+       "texte": "Si un adversaire tombe : +25 % de jauge (rejoue plus vite).",
+       "ops": [
+        [
+         "relance",
+         25
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "special",
+     "nom": "Embuscade",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Marque du chasseur",
+       "texte": "La cible devient MARQUÉ (2 tours).",
+       "ops": [
+        [
+         "pouv",
+         "marque",
+         2,
+         "t"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Double impact",
+       "texte": "Frappe aussi l’adversaire le plus affaibli à 45 %.",
+       "ops": [
+        [
+         "frappe2",
+         0.45
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "ult",
+     "nom": "Assassinat",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Dissipation",
+       "texte": "Retire d’abord tous les bonus de la cible.",
+       "ops": [
+        [
+         "dissipe"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Rebond",
+       "texte": "Si la cible tombe, le coup rebondit sur l’adversaire le plus affaibli (80 %).",
+       "ops": [
+        [
+         "ricochet",
+         0.8
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "passive",
+     "nom": "Furtif",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Éveil",
+       "texte": "Commence le combat avec 10 d’énergie."
+      },
+      {
+       "niveau": 5,
+       "nom": "Ombre fuyante",
+       "texte": "+3 % d’esquive."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "nocturne",
+   "nom": "Nocturne",
+   "element": "ombre",
+   "role": "entraveur",
+   "auto": false,
+   "capacites": [
+    {
+     "k": "basic",
+     "nom": "Voile d’ombre",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Garde brisée",
+       "texte": "40 % de chance d’infliger DÉF ▼ (1 tour) à la cible.",
+       "ops": [
+        [
+         "eff",
+         "defDown",
+         1,
+         0.4,
+         "t"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Double impact",
+       "texte": "Frappe aussi l’adversaire le plus affaibli à 30 % et lui inflige ATQ ▼ (2 tours).",
+       "ops": [
+        [
+         "frappe2",
+         0.3,
+         "offDown",
+         2,
+         1
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "special",
+     "nom": "Terreur",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Marque du chasseur",
+       "texte": "La cible devient MARQUÉ (2 tours).",
+       "ops": [
+        [
+         "pouv",
+         "marque",
+         2,
+         "t"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Entrave",
+       "texte": "La cible perd 15 % de jauge.",
+       "ops": [
+        [
+         "ralentit",
+         15,
+         "t"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "ult",
+     "nom": "Éclipse",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Entrave",
+       "texte": "Tous les adversaires perdent 15 % de jauge.",
+       "ops": [
+        [
+         "ralentit",
+         15,
+         "tous"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Sidération",
+       "texte": "15 % de chance d’infliger ÉTOURDI (1 tour) à tous les adversaires.",
+       "ops": [
+        [
+         "eff",
+         "stun",
+         1,
+         0.15,
+         "tous"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "passive",
+     "nom": "Noctambule",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Éveil",
+       "texte": "Commence le combat avec 10 d’énergie."
+      },
+      {
+       "niveau": 5,
+       "nom": "Coup d’avance",
+       "texte": "Commence le combat avec 10 % de jauge en plus."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "erebe",
+   "nom": "Érèbe",
+   "element": "ombre",
+   "role": "chargeur",
+   "auto": false,
+   "capacites": [
+    {
+     "k": "basic",
+     "nom": "Griffe du vide",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Affaiblissement",
+       "texte": "50 % de chance d’infliger ATQ ▼ (1 tour) à la cible.",
+       "ops": [
+        [
+         "eff",
+         "offDown",
+         1,
+         0.5,
+         "t"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Souffle de vie",
+       "texte": "Se soigne de 5 %.",
+       "ops": [
+        [
+         "soin",
+         0.05,
+         "moi"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "special",
+     "nom": "Faille",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Garde brisée",
+       "texte": "Inflige DÉF ▼ (2 tours) à la cible.",
+       "ops": [
+        [
+         "eff",
+         "defDown",
+         2,
+         1,
+         "t"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Double impact",
+       "texte": "Frappe aussi l’adversaire le plus affaibli à 45 %.",
+       "ops": [
+        [
+         "frappe2",
+         0.45
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "ult",
+     "nom": "Néant",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Brise-bouclier",
+       "texte": "Brise d’abord la Protection de la cible.",
+       "ops": [
+        [
+         "brise"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Rebond",
+       "texte": "Si la cible tombe, le coup rebondit sur l’adversaire le plus affaibli (90 %).",
+       "ops": [
+        [
+         "ricochet",
+         0.9
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "passive",
+     "nom": "Dévoreur",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Éveil",
+       "texte": "Commence le combat avec 10 d’énergie."
+      },
+      {
+       "niveau": 5,
+       "nom": "Braises en réserve",
+       "texte": "Commence le combat avec 1 charge."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "astrae",
+   "nom": "Astraé",
+   "element": "lumiere",
+   "role": "frappeur",
+   "auto": false,
+   "capacites": [
+    {
+     "k": "basic",
+     "nom": "Trait d’aube",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Double impact",
+       "texte": "Frappe aussi l’adversaire le plus affaibli à 30 %.",
+       "ops": [
+        [
+         "frappe2",
+         0.3
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Ferveur",
+       "texte": "Tous les alliés gagnent 10 d’énergie.",
+       "ops": [
+        [
+         "energie",
+         10,
+         "allies"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "special",
+     "nom": "Constellation",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Garde brisée",
+       "texte": "50 % de chance d’infliger DÉF ▼ (2 tours) à tous les adversaires.",
+       "ops": [
+        [
+         "eff",
+         "defDown",
+         2,
+         0.5,
+         "tous"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Ferveur",
+       "texte": "Tous les alliés gagnent 10 d’énergie.",
+       "ops": [
+        [
+         "energie",
+         10,
+         "allies"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "ult",
+     "nom": "Supernova",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Purification",
+       "texte": "Retire 1 malus à chaque allié.",
+       "ops": [
+        [
+         "purge",
+         1,
+         "allies"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Égide",
+       "texte": "Protection de 7 % pour tous les alliés.",
+       "ops": [
+        [
+         "prot",
+         0.07,
+         "allies"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "passive",
+     "nom": "Première lueur",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Éveil",
+       "texte": "Commence le combat avec 10 d’énergie."
+      },
+      {
+       "niveau": 5,
+       "nom": "Premier sang",
+       "texte": "Commence le combat avec ATQ+ (1 tour)."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "nihil",
+   "nom": "Nihil",
+   "element": "ombre",
+   "role": "chargeur",
+   "auto": false,
+   "capacites": [
+    {
+     "k": "basic",
+     "nom": "Morsure du Néant",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Affaiblissement",
+       "texte": "50 % de chance d’infliger ATQ ▼ (1 tour) à la cible.",
+       "ops": [
+        [
+         "eff",
+         "offDown",
+         1,
+         0.5,
+         "t"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Double impact",
+       "texte": "Frappe aussi l’adversaire le plus affaibli à 30 % et lui inflige POISON (2 tours).",
+       "ops": [
+        [
+         "frappe2",
+         0.3,
+         "scandal",
+         2,
+         1
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "special",
+     "nom": "Silence",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Marque du chasseur",
+       "texte": "La cible devient MARQUÉ (2 tours).",
+       "ops": [
+        [
+         "pouv",
+         "marque",
+         2,
+         "t"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Ferveur",
+       "texte": "+15 d’énergie.",
+       "ops": [
+        [
+         "energie",
+         15,
+         "moi"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "ult",
+     "nom": "Fin de toute chose",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Affaiblissement",
+       "texte": "60 % de chance d’infliger ATQ ▼ (2 tours) à tous les adversaires.",
+       "ops": [
+        [
+         "eff",
+         "offDown",
+         2,
+         0.6,
+         "tous"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Élan",
+       "texte": "Si un adversaire tombe : +30 % de jauge (rejoue plus vite).",
+       "ops": [
+        [
+         "relance",
+         30
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "passive",
+     "nom": "Insatiable",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Éveil",
+       "texte": "Commence le combat avec 10 d’énergie."
+      },
+      {
+       "niveau": 5,
+       "nom": "Braises en réserve",
+       "texte": "Commence le combat avec 1 charge."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pyrrhos",
+   "nom": "Pyrrhos",
+   "element": "feu",
+   "role": "frappeur",
+   "auto": false,
+   "capacites": [
+    {
+     "k": "basic",
+     "nom": "Souffle noir",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Double impact",
+       "texte": "Frappe aussi l’adversaire le plus affaibli à 30 % et lui inflige BRÛLURE (1 tour).",
+       "ops": [
+        [
+         "frappe2",
+         0.3,
+         "burn",
+         1,
+         1
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Acharnement",
+       "texte": "Si la cible reste sous 30 % de PV, frappe encore (40 %).",
+       "ops": [
+        [
+         "acheve",
+         0.3,
+         0.4
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "special",
+     "nom": "Terre brûlée",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Garde brisée",
+       "texte": "50 % de chance d’infliger DÉF ▼ (2 tours) à tous les adversaires.",
+       "ops": [
+        [
+         "eff",
+         "defDown",
+         2,
+         0.5,
+         "tous"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Élan",
+       "texte": "Si un adversaire tombe : +25 % de jauge (rejoue plus vite).",
+       "ops": [
+        [
+         "relance",
+         25
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "ult",
+     "nom": "Cataclysme",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Brise-bouclier",
+       "texte": "Brise d’abord la Protection de la cible.",
+       "ops": [
+        [
+         "brise"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Rebond",
+       "texte": "Si la cible tombe, le coup rebondit sur l’adversaire le plus affaibli (80 %).",
+       "ops": [
+        [
+         "ricochet",
+         0.8
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "passive",
+     "nom": "Cœur de fournaise",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Éveil",
+       "texte": "Commence le combat avec 10 d’énergie."
+      },
+      {
+       "niveau": 5,
+       "nom": "Premier sang",
+       "texte": "Commence le combat avec ATQ+ (1 tour)."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ignivar",
+   "nom": "Ignivar",
+   "element": "feu",
+   "role": "frappeur",
+   "auto": false,
+   "capacites": [
+    {
+     "k": "basic",
+     "nom": "Étincelle",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Braise",
+       "texte": "40 % de chance d’infliger BRÛLURE (1 tour) à la cible.",
+       "ops": [
+        [
+         "eff",
+         "burn",
+         1,
+         0.4,
+         "t"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Double impact",
+       "texte": "Frappe aussi l’adversaire le plus affaibli à 30 %.",
+       "ops": [
+        [
+         "frappe2",
+         0.3
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "special",
+     "nom": "Cri de forge",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Ferveur",
+       "texte": "Tous les alliés gagnent 10 d’énergie.",
+       "ops": [
+        [
+         "energie",
+         10,
+         "allies"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Égide",
+       "texte": "Protection de 6 % pour tous les alliés.",
+       "ops": [
+        [
+         "prot",
+         0.06,
+         "allies"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "ult",
+     "nom": "Brasier commun",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Braise",
+       "texte": "Inflige BRÛLURE (2 tours) à tous les adversaires.",
+       "ops": [
+        [
+         "eff",
+         "burn",
+         2,
+         1,
+         "tous"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Élan",
+       "texte": "Si un adversaire tombe : +30 % de jauge (rejoue plus vite).",
+       "ops": [
+        [
+         "relance",
+         30
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "passive",
+     "nom": "Flamme partagée",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Éveil",
+       "texte": "Commence le combat avec 10 d’énergie."
+      },
+      {
+       "niveau": 5,
+       "nom": "Premier sang",
+       "texte": "Commence le combat avec ATQ+ (1 tour)."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "thalassa",
+   "nom": "Thalassa",
+   "element": "eau",
+   "role": "rempart",
+   "auto": false,
+   "capacites": [
+    {
+     "k": "basic",
+     "nom": "Coup de nageoire",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Entrave",
+       "texte": "La cible perd 15 % de jauge.",
+       "ops": [
+        [
+         "ralentit",
+         15,
+         "t"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Égide",
+       "texte": "Protection de 5 % pour l’allié le plus blessé.",
+       "ops": [
+        [
+         "prot",
+         0.05,
+         "faible"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "special",
+     "nom": "Mur d’écume",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Purification",
+       "texte": "Retire 1 malus à chaque allié.",
+       "ops": [
+        [
+         "purge",
+         1,
+         "allies"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Souffle de vie",
+       "texte": "Soigne tous les alliés de 7 %.",
+       "ops": [
+        [
+         "soin",
+         0.07,
+         "allies"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "ult",
+     "nom": "Raz-de-marée",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Entrave",
+       "texte": "Tous les adversaires perdent 15 % de jauge.",
+       "ops": [
+        [
+         "ralentit",
+         15,
+         "tous"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Égide",
+       "texte": "Protection de 8 % pour tous les alliés.",
+       "ops": [
+        [
+         "prot",
+         0.08,
+         "allies"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "passive",
+     "nom": "Corps de récif",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Éveil",
+       "texte": "Commence le combat avec 10 d’énergie."
+      },
+      {
+       "niveau": 5,
+       "nom": "Rempart vivant",
+       "texte": "Commence le combat avec une Protection de 6 % de ses PV."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "nerys",
+   "nom": "Nérys",
+   "element": "eau",
+   "role": "entraveur",
+   "auto": false,
+   "capacites": [
+    {
+     "k": "basic",
+     "nom": "Courant froid",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Garde brisée",
+       "texte": "40 % de chance d’infliger DÉF ▼ (1 tour) à la cible.",
+       "ops": [
+        [
+         "eff",
+         "defDown",
+         1,
+         0.4,
+         "t"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Double impact",
+       "texte": "Frappe aussi l’adversaire le plus affaibli à 30 %.",
+       "ops": [
+        [
+         "frappe2",
+         0.3
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "special",
+     "nom": "Gel du temps",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Entrave",
+       "texte": "La cible perd 15 % de jauge.",
+       "ops": [
+        [
+         "ralentit",
+         15,
+         "t"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Ferveur",
+       "texte": "+15 d’énergie.",
+       "ops": [
+        [
+         "energie",
+         15,
+         "moi"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "ult",
+     "nom": "Abysse",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Affaiblissement",
+       "texte": "50 % de chance d’infliger ATQ ▼ (2 tours) à tous les adversaires.",
+       "ops": [
+        [
+         "eff",
+         "offDown",
+         2,
+         0.5,
+         "tous"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Sidération",
+       "texte": "10 % de chance d’infliger ÉTOURDI (1 tour) à tous les adversaires.",
+       "ops": [
+        [
+         "eff",
+         "stun",
+         1,
+         0.1,
+         "tous"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "passive",
+     "nom": "Eau dormante",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Éveil",
+       "texte": "Commence le combat avec 10 d’énergie."
+      },
+      {
+       "niveau": 5,
+       "nom": "Coup d’avance",
+       "texte": "Commence le combat avec 10 % de jauge en plus."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "yggra",
+   "nom": "Yggra",
+   "element": "nature",
+   "role": "soigneur",
+   "auto": false,
+   "capacites": [
+    {
+     "k": "basic",
+     "nom": "Épine douce",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Venin",
+       "texte": "40 % de chance d’infliger POISON (2 tours) à la cible.",
+       "ops": [
+        [
+         "eff",
+         "scandal",
+         2,
+         0.4,
+         "t"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Purification",
+       "texte": "Retire 1 malus à l’allié le plus blessé.",
+       "ops": [
+        [
+         "purge",
+         1,
+         "faible"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "special",
+     "nom": "Sève vive",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Purification",
+       "texte": "Retire 1 malus à chaque allié.",
+       "ops": [
+        [
+         "purge",
+         1,
+         "allies"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Égide",
+       "texte": "Protection de 6 % pour tous les alliés.",
+       "ops": [
+        [
+         "prot",
+         0.06,
+         "allies"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "ult",
+     "nom": "Printemps éternel",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Ferveur",
+       "texte": "Tous les alliés gagnent 10 d’énergie.",
+       "ops": [
+        [
+         "energie",
+         10,
+         "allies"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Dernier souffle",
+       "texte": "Tous les alliés gagnent SURSIS (1 tour).",
+       "ops": [
+        [
+         "pouv",
+         "sursis",
+         1,
+         "allies"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "passive",
+     "nom": "Racines profondes",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Éveil",
+       "texte": "Commence le combat avec 10 d’énergie."
+      },
+      {
+       "niveau": 5,
+       "nom": "Source intarissable",
+       "texte": "Commence le combat avec RÉGÉN (1 tour)."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sylvaris",
+   "nom": "Sylvaris",
+   "element": "nature",
+   "role": "entraveur",
+   "auto": false,
+   "capacites": [
+    {
+     "k": "basic",
+     "nom": "Morsure verte",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Affaiblissement",
+       "texte": "40 % de chance d’infliger ATQ ▼ (1 tour) à la cible.",
+       "ops": [
+        [
+         "eff",
+         "offDown",
+         1,
+         0.4,
+         "t"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Double impact",
+       "texte": "Frappe aussi l’adversaire le plus affaibli à 30 % et lui inflige POISON (2 tours).",
+       "ops": [
+        [
+         "frappe2",
+         0.3,
+         "scandal",
+         2,
+         1
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "special",
+     "nom": "Spores",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Garde brisée",
+       "texte": "50 % de chance d’infliger DÉF ▼ (2 tours) à tous les adversaires.",
+       "ops": [
+        [
+         "eff",
+         "defDown",
+         2,
+         0.5,
+         "tous"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Entrave",
+       "texte": "Tous les adversaires perdent 10 % de jauge.",
+       "ops": [
+        [
+         "ralentit",
+         10,
+         "tous"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "ult",
+     "nom": "Curée",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Venin",
+       "texte": "Inflige POISON (2 tours) à tous les adversaires.",
+       "ops": [
+        [
+         "eff",
+         "scandal",
+         2,
+         1,
+         "tous"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Élan",
+       "texte": "Si un adversaire tombe : +30 % de jauge (rejoue plus vite).",
+       "ops": [
+        [
+         "relance",
+         30
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "passive",
+     "nom": "Patience",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Éveil",
+       "texte": "Commence le combat avec 10 d’énergie."
+      },
+      {
+       "niveau": 5,
+       "nom": "Coup d’avance",
+       "texte": "Commence le combat avec 10 % de jauge en plus."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "solarion",
+   "nom": "Solarion",
+   "element": "lumiere",
+   "role": "rempart",
+   "auto": false,
+   "capacites": [
+    {
+     "k": "basic",
+     "nom": "Taille",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Affaiblissement",
+       "texte": "40 % de chance d’infliger ATQ ▼ (1 tour) à la cible.",
+       "ops": [
+        [
+         "eff",
+         "offDown",
+         1,
+         0.4,
+         "t"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Égide",
+       "texte": "Protection de 5 % pour l’allié le plus blessé.",
+       "ops": [
+        [
+         "prot",
+         0.05,
+         "faible"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "special",
+     "nom": "Serment",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Carapace",
+       "texte": "Gagne DÉF ▲ (2 tours).",
+       "ops": [
+        [
+         "eff",
+         "defUp",
+         2,
+         1,
+         "moi"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Célérité",
+       "texte": "Tous les alliés gagnent 10 % de jauge.",
+       "ops": [
+        [
+         "jauge",
+         10,
+         "allies"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "ult",
+     "nom": "Jugement",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Égide",
+       "texte": "Protection de 7 % pour tous les alliés.",
+       "ops": [
+        [
+         "prot",
+         0.07,
+         "allies"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Purification",
+       "texte": "Retire 1 malus à chaque allié.",
+       "ops": [
+        [
+         "purge",
+         1,
+         "allies"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "passive",
+     "nom": "Inébranlable",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Éveil",
+       "texte": "Commence le combat avec 10 d’énergie."
+      },
+      {
+       "niveau": 5,
+       "nom": "Rempart vivant",
+       "texte": "Commence le combat avec une Protection de 6 % de ses PV."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "aurea",
+   "nom": "Auréa",
+   "element": "lumiere",
+   "role": "furtif",
+   "auto": false,
+   "capacites": [
+    {
+     "k": "basic",
+     "nom": "Rayon",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Ferveur",
+       "texte": "+10 d’énergie.",
+       "ops": [
+        [
+         "energie",
+         10,
+         "moi"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Double impact",
+       "texte": "Frappe aussi l’adversaire le plus affaibli à 30 %.",
+       "ops": [
+        [
+         "frappe2",
+         0.3
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "special",
+     "nom": "Vent d’aurore",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Ferveur",
+       "texte": "Tous les alliés gagnent 10 d’énergie.",
+       "ops": [
+        [
+         "energie",
+         10,
+         "allies"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Carapace",
+       "texte": "Tous les alliés gagnent DÉF ▲ (2 tours).",
+       "ops": [
+        [
+         "eff",
+         "defUp",
+         2,
+         1,
+         "allies"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "ult",
+     "nom": "Premier jour",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Garde brisée",
+       "texte": "50 % de chance d’infliger DÉF ▼ (2 tours) à tous les adversaires.",
+       "ops": [
+        [
+         "eff",
+         "defDown",
+         2,
+         0.5,
+         "tous"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Souffle de vie",
+       "texte": "Soigne tous les alliés de 7 %.",
+       "ops": [
+        [
+         "soin",
+         0.07,
+         "allies"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "passive",
+     "nom": "Toujours la première",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Éveil",
+       "texte": "Commence le combat avec 10 d’énergie."
+      },
+      {
+       "niveau": 5,
+       "nom": "Ombre fuyante",
+       "texte": "+3 % d’esquive."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "noxar",
+   "nom": "Noxar",
+   "element": "ombre",
+   "role": "furtif",
+   "auto": false,
+   "capacites": [
+    {
+     "k": "basic",
+     "nom": "Entaille",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Acharnement",
+       "texte": "Si la cible reste sous 30 % de PV, frappe encore (40 %).",
+       "ops": [
+        [
+         "acheve",
+         0.3,
+         0.4
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Élan",
+       "texte": "Si un adversaire tombe : +25 % de jauge (rejoue plus vite).",
+       "ops": [
+        [
+         "relance",
+         25
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "special",
+     "nom": "Gorge ouverte",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Marque du chasseur",
+       "texte": "La cible devient MARQUÉ (2 tours).",
+       "ops": [
+        [
+         "pouv",
+         "marque",
+         2,
+         "t"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Double impact",
+       "texte": "Frappe aussi l’adversaire le plus affaibli à 45 %.",
+       "ops": [
+        [
+         "frappe2",
+         0.45
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "ult",
+     "nom": "Dernière nuit",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Brise-bouclier",
+       "texte": "Brise d’abord la Protection de la cible.",
+       "ops": [
+        [
+         "brise"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Rebond",
+       "texte": "Si la cible tombe, le coup rebondit sur l’adversaire le plus affaibli (80 %).",
+       "ops": [
+        [
+         "ricochet",
+         0.8
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "passive",
+     "nom": "Soif",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Éveil",
+       "texte": "Commence le combat avec 10 d’énergie."
+      },
+      {
+       "niveau": 5,
+       "nom": "Ombre fuyante",
+       "texte": "+3 % d’esquive."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "umbrielle",
+   "nom": "Umbrielle",
+   "element": "ombre",
+   "role": "entraveur",
+   "auto": false,
+   "capacites": [
+    {
+     "k": "basic",
+     "nom": "Mauvais sort",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Garde brisée",
+       "texte": "40 % de chance d’infliger DÉF ▼ (1 tour) à la cible.",
+       "ops": [
+        [
+         "eff",
+         "defDown",
+         1,
+         0.4,
+         "t"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Double impact",
+       "texte": "Frappe aussi l’adversaire le plus affaibli à 30 % et lui inflige ATQ ▼ (2 tours).",
+       "ops": [
+        [
+         "frappe2",
+         0.3,
+         "offDown",
+         2,
+         1
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "special",
+     "nom": "Dénouement",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Entrave",
+       "texte": "La cible perd 15 % de jauge.",
+       "ops": [
+        [
+         "ralentit",
+         15,
+         "t"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Silence",
+       "texte": "La cible devient MUET (1 tour).",
+       "ops": [
+        [
+         "pouv",
+         "muet",
+         1,
+         "t"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "ult",
+     "nom": "Toile noire",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Marque du chasseur",
+       "texte": "Tous les adversaires deviennent MARQUÉ (2 tours).",
+       "ops": [
+        [
+         "pouv",
+         "marque",
+         2,
+         "tous"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Entrave",
+       "texte": "Tous les adversaires perdent 15 % de jauge.",
+       "ops": [
+        [
+         "ralentit",
+         15,
+         "tous"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "passive",
+     "nom": "Fil invisible",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Éveil",
+       "texte": "Commence le combat avec 10 d’énergie."
+      },
+      {
+       "niveau": 5,
+       "nom": "Coup d’avance",
+       "texte": "Commence le combat avec 10 % de jauge en plus."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "fumerolle",
+   "nom": "Fumerolle",
+   "element": "feu",
+   "role": "frappeur",
+   "auto": true,
+   "capacites": [
+    {
+     "k": "basic",
+     "nom": "Jet de vapeur",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Braise",
+       "texte": "40 % de chance d’infliger BRÛLURE (1 tour) à la cible.",
+       "ops": [
+        [
+         "eff",
+         "burn",
+         1,
+         0.4,
+         "t"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Double impact",
+       "texte": "Frappe aussi l’adversaire le plus affaibli à 35 %.",
+       "ops": [
+        [
+         "frappe2",
+         0.35
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "special",
+     "nom": "Soupape",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Braise",
+       "texte": "40 % de chance d’infliger BRÛLURE (1 tour) à la cible.",
+       "ops": [
+        [
+         "eff",
+         "burn",
+         1,
+         0.4,
+         "t"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Double impact",
+       "texte": "Frappe aussi l’adversaire le plus affaibli à 60 %.",
+       "ops": [
+        [
+         "frappe2",
+         0.6
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "ult",
+     "nom": "Geyser",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Braise",
+       "texte": "50 % de chance d’infliger BRÛLURE (1 tour) à tous les adversaires.",
+       "ops": [
+        [
+         "eff",
+         "burn",
+         1,
+         0.5,
+         "tous"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Élan",
+       "texte": "Si un adversaire tombe : +30 % de jauge (rejoue plus vite).",
+       "ops": [
+        [
+         "relance",
+         30
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "passive",
+     "nom": "Dernier souffle",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Éveil",
+       "texte": "Commence le combat avec 10 d’énergie."
+      },
+      {
+       "niveau": 5,
+       "nom": "Premier sang",
+       "texte": "Commence le combat avec ATQ+ (1 tour)."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "calcine",
+   "nom": "Calcine",
+   "element": "feu",
+   "role": "chargeur",
+   "auto": true,
+   "capacites": [
+    {
+     "k": "basic",
+     "nom": "Griffe de cendre",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Braise",
+       "texte": "40 % de chance d’infliger BRÛLURE (1 tour) à la cible.",
+       "ops": [
+        [
+         "eff",
+         "burn",
+         1,
+         0.4,
+         "t"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Double impact",
+       "texte": "Frappe aussi l’adversaire le plus affaibli à 35 %.",
+       "ops": [
+        [
+         "frappe2",
+         0.35
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "special",
+     "nom": "Pacte de braise",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Purification",
+       "texte": "Retire 1 malus à chaque allié.",
+       "ops": [
+        [
+         "purge",
+         1,
+         "allies"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Égide",
+       "texte": "Protection de 6 % pour tous les alliés.",
+       "ops": [
+        [
+         "prot",
+         0.06,
+         "allies"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "ult",
+     "nom": "Cœur calciné",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Braise",
+       "texte": "40 % de chance d’infliger BRÛLURE (1 tour) à la cible.",
+       "ops": [
+        [
+         "eff",
+         "burn",
+         1,
+         0.4,
+         "t"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Rebond",
+       "texte": "Si la cible tombe, le coup rebondit sur l’adversaire le plus affaibli (80 %).",
+       "ops": [
+        [
+         "ricochet",
+         0.8
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "passive",
+     "nom": "Rage de braise",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Éveil",
+       "texte": "Commence le combat avec 10 d’énergie."
+      },
+      {
+       "niveau": 5,
+       "nom": "Braises en réserve",
+       "texte": "Commence le combat avec 1 charge."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "remous",
+   "nom": "Remous",
+   "element": "eau",
+   "role": "entraveur",
+   "auto": true,
+   "capacites": [
+    {
+     "k": "basic",
+     "nom": "Vague de fond",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Entrave",
+       "texte": "La cible perd 15 % de jauge.",
+       "ops": [
+        [
+         "ralentit",
+         15,
+         "t"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Double impact",
+       "texte": "Frappe aussi l’adversaire le plus affaibli à 35 %.",
+       "ops": [
+        [
+         "frappe2",
+         0.35
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "special",
+     "nom": "Marée inverse",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Entrave",
+       "texte": "La cible perd 15 % de jauge.",
+       "ops": [
+        [
+         "ralentit",
+         15,
+         "t"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Double impact",
+       "texte": "Frappe aussi l’adversaire le plus affaibli à 60 %.",
+       "ops": [
+        [
+         "frappe2",
+         0.6
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "ult",
+     "nom": "Reflux",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Entrave",
+       "texte": "Tous les adversaires perdent 10 % de jauge.",
+       "ops": [
+        [
+         "ralentit",
+         10,
+         "tous"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Élan",
+       "texte": "Si un adversaire tombe : +30 % de jauge (rejoue plus vite).",
+       "ops": [
+        [
+         "relance",
+         30
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "passive",
+     "nom": "Remous",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Éveil",
+       "texte": "Commence le combat avec 10 d’énergie."
+      },
+      {
+       "niveau": 5,
+       "nom": "Coup d’avance",
+       "texte": "Commence le combat avec 10 % de jauge en plus."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "thalweg",
+   "nom": "Thalweg",
+   "element": "eau",
+   "role": "rempart",
+   "auto": true,
+   "capacites": [
+    {
+     "k": "basic",
+     "nom": "Houle sourde",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Entrave",
+       "texte": "La cible perd 15 % de jauge.",
+       "ops": [
+        [
+         "ralentit",
+         15,
+         "t"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Double impact",
+       "texte": "Frappe aussi l’adversaire le plus affaibli à 35 %.",
+       "ops": [
+        [
+         "frappe2",
+         0.35
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "special",
+     "nom": "Grand fond",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Purification",
+       "texte": "Retire 1 malus à chaque allié.",
+       "ops": [
+        [
+         "purge",
+         1,
+         "allies"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Égide",
+       "texte": "Protection de 6 % pour tous les alliés.",
+       "ops": [
+        [
+         "prot",
+         0.06,
+         "allies"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "ult",
+     "nom": "Fosse",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Entrave",
+       "texte": "Tous les adversaires perdent 10 % de jauge.",
+       "ops": [
+        [
+         "ralentit",
+         10,
+         "tous"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Élan",
+       "texte": "Si un adversaire tombe : +30 % de jauge (rejoue plus vite).",
+       "ops": [
+        [
+         "relance",
+         30
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "passive",
+     "nom": "Courant partagé",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Éveil",
+       "texte": "Commence le combat avec 10 d’énergie."
+      },
+      {
+       "niveau": 5,
+       "nom": "Rempart vivant",
+       "texte": "Commence le combat avec une Protection de 6 % de ses PV."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "bouture",
+   "nom": "Bouture",
+   "element": "nature",
+   "role": "rempart",
+   "auto": true,
+   "capacites": [
+    {
+     "k": "basic",
+     "nom": "Pique-graine",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Venin",
+       "texte": "40 % de chance d’infliger POISON (2 tours) à la cible.",
+       "ops": [
+        [
+         "eff",
+         "scandal",
+         2,
+         0.4,
+         "t"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Double impact",
+       "texte": "Frappe aussi l’adversaire le plus affaibli à 35 %.",
+       "ops": [
+        [
+         "frappe2",
+         0.35
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "special",
+     "nom": "Semis",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Purification",
+       "texte": "Retire 1 malus à chaque allié.",
+       "ops": [
+        [
+         "purge",
+         1,
+         "allies"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Égide",
+       "texte": "Protection de 6 % pour tous les alliés.",
+       "ops": [
+        [
+         "prot",
+         0.06,
+         "allies"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "ult",
+     "nom": "Floraison",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Venin",
+       "texte": "50 % de chance d’infliger POISON (2 tours) à tous les adversaires.",
+       "ops": [
+        [
+         "eff",
+         "scandal",
+         2,
+         0.5,
+         "tous"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Élan",
+       "texte": "Si un adversaire tombe : +30 % de jauge (rejoue plus vite).",
+       "ops": [
+        [
+         "relance",
+         30
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "passive",
+     "nom": "Repousse",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Éveil",
+       "texte": "Commence le combat avec 10 d’énergie."
+      },
+      {
+       "niveau": 5,
+       "nom": "Rempart vivant",
+       "texte": "Commence le combat avec une Protection de 6 % de ses PV."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "lierre",
+   "nom": "Lierre",
+   "element": "nature",
+   "role": "frappeur",
+   "auto": true,
+   "capacites": [
+    {
+     "k": "basic",
+     "nom": "Vrille",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Venin",
+       "texte": "40 % de chance d’infliger POISON (2 tours) à la cible.",
+       "ops": [
+        [
+         "eff",
+         "scandal",
+         2,
+         0.4,
+         "t"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Double impact",
+       "texte": "Frappe aussi l’adversaire le plus affaibli à 35 %.",
+       "ops": [
+        [
+         "frappe2",
+         0.35
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "special",
+     "nom": "Étreinte",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Venin",
+       "texte": "40 % de chance d’infliger POISON (2 tours) à la cible.",
+       "ops": [
+        [
+         "eff",
+         "scandal",
+         2,
+         0.4,
+         "t"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Double impact",
+       "texte": "Frappe aussi l’adversaire le plus affaibli à 60 %.",
+       "ops": [
+        [
+         "frappe2",
+         0.6
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "ult",
+     "nom": "Envahissement",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Venin",
+       "texte": "50 % de chance d’infliger POISON (2 tours) à tous les adversaires.",
+       "ops": [
+        [
+         "eff",
+         "scandal",
+         2,
+         0.5,
+         "tous"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Élan",
+       "texte": "Si un adversaire tombe : +30 % de jauge (rejoue plus vite).",
+       "ops": [
+        [
+         "relance",
+         30
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "passive",
+     "nom": "Greffe",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Éveil",
+       "texte": "Commence le combat avec 10 d’énergie."
+      },
+      {
+       "niveau": 5,
+       "nom": "Premier sang",
+       "texte": "Commence le combat avec ATQ+ (1 tour)."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "clairon",
+   "nom": "Clairon",
+   "element": "lumiere",
+   "role": "furtif",
+   "auto": true,
+   "capacites": [
+    {
+     "k": "basic",
+     "nom": "Note claire",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Ferveur",
+       "texte": "+10 d’énergie.",
+       "ops": [
+        [
+         "energie",
+         10,
+         "moi"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Double impact",
+       "texte": "Frappe aussi l’adversaire le plus affaibli à 35 %.",
+       "ops": [
+        [
+         "frappe2",
+         0.35
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "special",
+     "nom": "Sonnerie",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Purification",
+       "texte": "Retire 1 malus à chaque allié.",
+       "ops": [
+        [
+         "purge",
+         1,
+         "allies"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Égide",
+       "texte": "Protection de 6 % pour tous les alliés.",
+       "ops": [
+        [
+         "prot",
+         0.06,
+         "allies"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "ult",
+     "nom": "Fanfare",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Ferveur",
+       "texte": "Tous les alliés gagnent 10 d’énergie.",
+       "ops": [
+        [
+         "energie",
+         10,
+         "allies"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Élan",
+       "texte": "Si un adversaire tombe : +30 % de jauge (rejoue plus vite).",
+       "ops": [
+        [
+         "relance",
+         30
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "passive",
+     "nom": "Écho de cuivre",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Éveil",
+       "texte": "Commence le combat avec 10 d’énergie."
+      },
+      {
+       "niveau": 5,
+       "nom": "Ombre fuyante",
+       "texte": "+3 % d’esquive."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "gnomon",
+   "nom": "Gnomon",
+   "element": "lumiere",
+   "role": "soigneur",
+   "auto": true,
+   "capacites": [
+    {
+     "k": "basic",
+     "nom": "Rayon oblique",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Ferveur",
+       "texte": "+10 d’énergie.",
+       "ops": [
+        [
+         "energie",
+         10,
+         "moi"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Double impact",
+       "texte": "Frappe aussi l’adversaire le plus affaibli à 35 %.",
+       "ops": [
+        [
+         "frappe2",
+         0.35
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "special",
+     "nom": "Heure juste",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Purification",
+       "texte": "Retire 1 malus à chaque allié.",
+       "ops": [
+        [
+         "purge",
+         1,
+         "allies"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Égide",
+       "texte": "Protection de 6 % pour tous les alliés.",
+       "ops": [
+        [
+         "prot",
+         0.06,
+         "allies"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "ult",
+     "nom": "Midi juste",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Ferveur",
+       "texte": "Tous les alliés gagnent 10 d’énergie.",
+       "ops": [
+        [
+         "energie",
+         10,
+         "allies"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Élan",
+       "texte": "Si un adversaire tombe : +30 % de jauge (rejoue plus vite).",
+       "ops": [
+        [
+         "relance",
+         30
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "passive",
+     "nom": "Heure fixe",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Éveil",
+       "texte": "Commence le combat avec 10 d’énergie."
+      },
+      {
+       "niveau": 5,
+       "nom": "Source intarissable",
+       "texte": "Commence le combat avec RÉGÉN (1 tour)."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hantise",
+   "nom": "Hantise",
+   "element": "ombre",
+   "role": "entraveur",
+   "auto": true,
+   "capacites": [
+    {
+     "k": "basic",
+     "nom": "Frôlement",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Affaiblissement",
+       "texte": "40 % de chance d’infliger ATQ ▼ (1 tour) à la cible.",
+       "ops": [
+        [
+         "eff",
+         "offDown",
+         1,
+         0.4,
+         "t"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Double impact",
+       "texte": "Frappe aussi l’adversaire le plus affaibli à 35 %.",
+       "ops": [
+        [
+         "frappe2",
+         0.35
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "special",
+     "nom": "Possession",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Affaiblissement",
+       "texte": "40 % de chance d’infliger ATQ ▼ (1 tour) à la cible.",
+       "ops": [
+        [
+         "eff",
+         "offDown",
+         1,
+         0.4,
+         "t"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Double impact",
+       "texte": "Frappe aussi l’adversaire le plus affaibli à 60 %.",
+       "ops": [
+        [
+         "frappe2",
+         0.6
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "ult",
+     "nom": "Cauchemar",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Affaiblissement",
+       "texte": "50 % de chance d’infliger ATQ ▼ (2 tours) à tous les adversaires.",
+       "ops": [
+        [
+         "eff",
+         "offDown",
+         2,
+         0.5,
+         "tous"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Élan",
+       "texte": "Si un adversaire tombe : +30 % de jauge (rejoue plus vite).",
+       "ops": [
+        [
+         "relance",
+         30
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "passive",
+     "nom": "Hanter",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Éveil",
+       "texte": "Commence le combat avec 10 d’énergie."
+      },
+      {
+       "niveau": 5,
+       "nom": "Coup d’avance",
+       "texte": "Commence le combat avec 10 % de jauge en plus."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "simulacre",
+   "nom": "Simulacre",
+   "element": "ombre",
+   "role": "chargeur",
+   "auto": true,
+   "capacites": [
+    {
+     "k": "basic",
+     "nom": "Faux pas",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Affaiblissement",
+       "texte": "40 % de chance d’infliger ATQ ▼ (1 tour) à la cible.",
+       "ops": [
+        [
+         "eff",
+         "offDown",
+         1,
+         0.4,
+         "t"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Double impact",
+       "texte": "Frappe aussi l’adversaire le plus affaibli à 35 %.",
+       "ops": [
+        [
+         "frappe2",
+         0.35
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "special",
+     "nom": "Masque",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Affaiblissement",
+       "texte": "40 % de chance d’infliger ATQ ▼ (1 tour) à la cible.",
+       "ops": [
+        [
+         "eff",
+         "offDown",
+         1,
+         0.4,
+         "t"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Double impact",
+       "texte": "Frappe aussi l’adversaire le plus affaibli à 60 %.",
+       "ops": [
+        [
+         "frappe2",
+         0.6
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "ult",
+     "nom": "Usurpation",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Affaiblissement",
+       "texte": "40 % de chance d’infliger ATQ ▼ (1 tour) à la cible.",
+       "ops": [
+        [
+         "eff",
+         "offDown",
+         1,
+         0.4,
+         "t"
+        ]
+       ]
+      },
+      {
+       "niveau": 5,
+       "nom": "Rebond",
+       "texte": "Si la cible tombe, le coup rebondit sur l’adversaire le plus affaibli (80 %).",
+       "ops": [
+        [
+         "ricochet",
+         0.8
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "k": "passive",
+     "nom": "Reflet",
+     "evolutions": [
+      {
+       "niveau": 3,
+       "nom": "Éveil",
+       "texte": "Commence le combat avec 10 d’énergie."
+      },
+      {
+       "niveau": 5,
+       "nom": "Braises en réserve",
+       "texte": "Commence le combat avec 1 charge."
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
