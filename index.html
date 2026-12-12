@@ -1909,6 +1909,14 @@ function showDragon(id,fx){
  if(fx){m.inner.scale.setScalar(.01);tw(520,p=>m.inner.scale.setScalar(Math.max(.01,p)),back);ringFx(upos(VW.u),ELS[c.el].c,5,800);pillar(upos(VW.u),ELS[c.el].c,11,1.7,1000,.3);burstAt(new V3(0,1,0),'#ffffff',18,3);roar(VW.u)}
 }
 async function roar(u){const m=u.m;m.fly=1;jaw(u,1);await pose(u,{b:-.5},260);await wait(520);jaw(u,0);await pose(u,{b:0},260);m.fly=0}
+/* montée de niveau : rester appuyé = rafale ; bouton « jusqu'au niveau N » */
+const lvlHold={id:null,t:0,n:0,skip:0};
+function lvlUp(id,calme){const o=SV.owned[id];if(!o)return false;const c=lvlCost(o.l);if(o.l>=MAXLVL||SV.gold<c)return false;SV.gold-=c;o.l++;save();S.bump=true;if(!calme){lvlFx();sfx('lvl')}render();return true}
+function lvlStop(){clearTimeout(lvlHold.t);lvlHold.id=null}
+function lvlTick(){const h=lvlHold;if(!h.id)return;if(lvlUp(h.id,h.n%4!==0)){h.n++;h.skip=1;h.t=setTimeout(lvlTick,h.n<5?140:80)}else lvlStop()}
+function lvlMaxBtn(id,l){let g=SV.gold,L=l,t=0;while(L<MAXLVL&&g>=lvlCost(L)){g-=lvlCost(L);t+=lvlCost(L);L++}return L>l+1?`<button class="btn ghost" data-lvlmax="${id}">Monter jusqu’au niveau ${L} — ${t} or</button>`:''}
+document.addEventListener('pointerdown',e=>{const b=e.target&&e.target.closest&&e.target.closest('[data-lvl]');lvlStop();lvlHold.skip=0;if(!b||b.disabled)return;lvlHold.id=b.dataset.lvl;lvlHold.n=0;lvlHold.t=setTimeout(lvlTick,420)},true);
+['pointerup','pointercancel'].forEach(n=>document.addEventListener(n,lvlStop,true));window.addEventListener('blur',lvlStop);
 function lvlFx(){
  const u=VW.u;if(!V||!u)return;const col=ELS[u.tpl.el].c,p0=upos(u);
  ringFx(p0,'#ffd166',5,700);ringFx(p0,col,3,900);pillar(p0,'#ffd166',10,1.5,850,.3);burstAt(p0,'#ffd166',16,1);burstAt(wp(u,2.2),col,14,3);hopU(u,.55,380);roar(u);
@@ -2935,7 +2943,7 @@ function vDragon(){
  <h2>${c.name}</h2><p class="sub">${c.role} · ${c.cls}</p><p>${elChip(c)} <span class="rar" style="color:${RARS[c.rar].c}">${RARS[c.rar].n}</span></p>${window.Camps?Camps.fiche(c):''}
  ${o?`<p class="lv"><b>Niveau ${l}</b> ${stars(st)||'<small>aucune étoile</small>'} · Puissance <b>${pOwn(c.id)}</b></p>${window.Etoiles?Etoiles.fiche(c.id):''}`:`<p class="lockt">Pas encore débloqué — ${c.x?(window.Camps?Camps.origine(c):'à gagner dans les Épreuves légendaires'):'à trouver dans les coffres ou la boutique d’éclats'}. Statistiques au niveau 1.</p>`}
  <div class="fstats">${rows.map(([nm,a,b])=>`<span><em>${nm}</em><b>${Math.round(a)}</b><i>${o&&!max&&b>a?'+'+Math.round(b-a):''}</i></span>`).join('')}</div>
- ${o?`<button class="btn big" data-lvl="${c.id}"${max||SV.gold<cost?' disabled':''}>${max?'Niveau maximum':`Monter au niveau ${l+1} — ${cost} or`}</button>${!max&&SV.gold<cost?`<p class="sub">Il te manque ${cost-SV.gold} or.</p>`:''}
+ ${o?`<button class="btn big" data-lvl="${c.id}"${max||SV.gold<cost?' disabled':''}>${max?'Niveau maximum':`Monter au niveau ${l+1} — ${cost} or`}</button>${max?'':lvlMaxBtn(c.id,l)}${!max&&SV.gold<cost?`<p class="sub">Il te manque ${cost-SV.gold} or.</p>`:''}
  <button class="btn ghost" data-team="${c.id}">${inT?'Retirer de l’équipe':SV.team.filter(x=>SV.owned[x]).length>=5?'Mettre dans l’équipe (remplace le moins puissant)':'Ajouter à l’équipe'}</button>`:''}
  ${ART[c.id]&&V?`<button class="btn ghost" data-x="v3d">${S.v3d===false?'Voir le dragon en 3D':'Voir l’illustration'}</button>`:''}
  ${o?gearH(c.id):''}${abil(c)}</aside>${art?`<div class="bigart r${c.rar}${anew?' in':''}"><img src="${ARTD}${c.id}.webp" alt="Illustration de ${c.name}"></div>`:V?'<p class="draghint">Fais glisser pour tourner autour du dragon</p>':`<div class="nov">${pic(c)}</div>`}`;
@@ -3265,7 +3273,7 @@ function vHome(){
  if(!V)return vHome0();
  const st=Math.min(NSTAGE,SV.stage+1),own=Object.keys(SV.owned).length,nc=nChests(),
   L=[['camp','Campagne',SV.stage>=NSTAGE?'Terminée · rejoue pour farmer':`${WORLDS[Math.floor((st-1)/6)][1]} · étape ${st}/${NSTAGE}`,'main'],['exp','Expédition',`${Math.min(10,SV.ex.node)}/10 · perles`],['tri','Épreuves légendaires',(window.Camps?'Champions des 5 camps · médailles':'Astraé, Nihil · médailles')],['dragons','Mes dragons',`${own} sur ${R.filter(c=>!c.npc).length}`],['chests','Coffres',nc?nc+' à ouvrir':'aucun pour l’instant',nc?'hot':''],['shop','Boutique','Coffres, forge, éclats, reliques'],['pvp','Arène en ligne',(window.Classement?'Duel en direct · arène classée':'3 contre 3, chacun son appareil')]];if(window.Donjon)L.push(Donjon.lieu());if(window.Caverne)L.push(Caverne.lieu());if(window.Titans)L.push(Titans.lieu());
- return `<div class="hub"><header class="hubtop"><h1 class="logo">Arène des Dragons<small class="ver">v56</small></h1><div class="hubres"><span class="gold">${SV.gold} or</span><span class="gem">${SV.gems} gemmes</span><span class="st">${SV.steel} acier</span><span class="pe">${SV.pearl} perles</span><span class="md">${SV.medal} médailles</span></div>${window.Compte?Compte.puce():''}</header>
+ return `<div class="hub"><header class="hubtop"><h1 class="logo">Arène des Dragons<small class="ver">v57</small></h1><div class="hubres"><span class="gold">${SV.gold} or</span><span class="gem">${SV.gems} gemmes</span><span class="st">${SV.steel} acier</span><span class="pe">${SV.pearl} perles</span><span class="md">${SV.medal} médailles</span></div>${window.Compte?Compte.puce():''}</header>
  ${S.toast?`<p class="toast hubtoast">${S.toast}</p>`:''}
  <nav class="hubl" aria-label="Menu principal">${L.map((x,i)=>`<button class="hl ${x[3]||''}" data-go="${x[0]}" data-h="${i}"><b>${x[1]}</b><span>${x[2]}</span></button>`).join('')}</nav>
  <footer class="hubbar">${window.Donjon?'':'<button class="btn ghost hot" data-go="dj">Donjon</button>'}${window.Histoire?Histoire.bouton():''}<button class="btn ghost hot" data-go="quests">Quêtes${qready()?`<span class="badge">${qready()}</span>`:''}</button>${window.Camps?'<button class="btn ghost hot" data-go="camps">Camps</button>':''}<button class="btn ghost" data-go="duel">Duel local</button>${window.Compte?'':'<button class="btn ghost" data-go="acct">Compte</button>'}<button class="btn ghost fsb" data-x="fs" aria-label="Plein écran" title="Plein écran">${FSI}<span>${fsEl()?'Quitter le plein écran':'Plein écran'}</span></button><button class="btn ghost sndb" data-x="snd">Son : ${['coupé','sans musique','tout'][SV.snd||0]}</button><button class="btn ghost" data-act="gfx">Graphismes : ${['bas','moyens','élevés'][SV.q==null?2:SV.q]}</button><details class="hrules"><summary class="btn ghost">Règles</summary>${(vHome0().match(/<ul class="rules">[\s\S]*?<\/ul>/)||[''])[0]}</details><span class="hubhint">Fais glisser pour tourner · clique un lieu ou son étiquette</span></footer></div>`;
@@ -3325,7 +3333,7 @@ app.addEventListener('submit',e=>{
 });
 app.addEventListener('click',e=>{
  if(e.target.closest('summary'))return;
- const el=e.target.closest('[data-world],[data-node],[data-sort],[data-fel],[data-dsize],[data-pvp],[data-go],[data-pick],[data-act],[data-ab],[data-uid],[data-env],[data-stage],[data-team],[data-lvl],[data-chest],[data-view],[data-buy],[data-pack],[data-x]');if(!el||el.disabled)return;
+ const el=e.target.closest('[data-world],[data-node],[data-sort],[data-fel],[data-dsize],[data-pvp],[data-go],[data-pick],[data-act],[data-ab],[data-uid],[data-env],[data-stage],[data-team],[data-lvl],[data-lvlmax],[data-chest],[data-view],[data-buy],[data-pack],[data-x]');if(!el||el.disabled)return;
  const D=el.dataset;sfx('ui');
  if(D.x)return X(D.x);
  if(D.world!=null){const w=+D.world;S.stage=Math.max(w*6+1,Math.min(SV.stage+1,w*6+6));mapEnter();return render()}
@@ -3341,7 +3349,7 @@ app.addEventListener('click',e=>{
  if(D.env){S.names=[$('#n0').value,$('#n1').value];S.env=D.env;return render()}
  if(D.stage){S.stage=+D.stage;return render()}
  if(D.team){teamSwap(D.team);save();if(S.screen==='camp')mapParty();return render()}
- if(D.lvl){const o=SV.owned[D.lvl],c=lvlCost(o.l);if(o.l<MAXLVL&&SV.gold>=c){SV.gold-=c;o.l++;save();S.bump=true;lvlFx();sfx('lvl');render()}return}
+ if(D.lvl){if(lvlHold.skip){lvlHold.skip=0;return}lvlUp(D.lvl);return} if(D.lvlmax){const o=SV.owned[D.lvlmax];let n=0;while(o&&o.l<MAXLVL&&SV.gold>=lvlCost(o.l)){SV.gold-=lvlCost(o.l);o.l++;n++}if(n){save();S.bump=true;lvlFx();sfx('lvl');render()}return}
  if(D.chest)return openChest(D.chest);
  if(D.pick){if(e.target.closest('details'))return;return draftPick(D.pick)}
  const act=D.act;

@@ -4597,7 +4597,7 @@ async function luneDeSang(u,t,ap,ab,big){
    m.inner.position.y=hSky*p;
    const my=-2.2+p*(big?9.0:8.0);
    moon.position.y=my;halo.position.set(mx,my,mz+.2);
-   if(B.T3&&B.T3.cam)halo.lookAt(B.T3.cam.position);
+   if(B.T3&&B.T3.camera)halo.lookAt(B.T3.camera.position);
    mMoon.uniforms.uT.value=p*2;mMoon.uniforms.uA.value=Math.min(1,p*1.4);
    mHalo.uniforms.uT.value=p*2;mHalo.uniforms.uA.value=Math.min(.85,p*1.2);
   },B.easeOut);
