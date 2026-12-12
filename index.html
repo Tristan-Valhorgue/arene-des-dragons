@@ -302,6 +302,11 @@ body.gfight .logbox{left:12px;transform:none;width:min(400px,calc(var(--vw)*46))
 .mlist{display:grid;gap:6px;margin:12px 0}
 .mi{all:unset;cursor:pointer;display:grid;gap:2px;padding:9px 12px;border-radius:12px;background:rgba(255,255,255,.06);border:2px solid transparent}
 .mi small{color:var(--muted);font-size:12px}.mi.on{border-color:var(--gold)}.mi.ok b::after{content:' ✓';color:#39d98a}.mi[disabled]{opacity:.4;cursor:not-allowed}
+#ti-hud .ti-eq{position:static;inset:auto;background:none;padding:0;pointer-events:none;place-items:normal;z-index:auto}
+html.rot #ti-hud{top:49px!important}
+html.rot body.ti-fight #ti-hud{width:min(300px,calc(var(--vw)*36))}
+html.short body.ti-fight #ti-hud,html.rot body.ti-fight #ti-hud{z-index:5}
+html.short body.ti-fight .lb.giant{width:min(240px,30%)!important}
 .tobtn{position:fixed;right:0;top:44%;z-index:12;border:0;cursor:pointer;display:grid;justify-items:center;gap:2px;padding:10px 7px;border-radius:12px 0 0 12px;background:rgba(18,12,36,.8);color:#fff;font-weight:800;font-size:16px}
 .tobtn span{writing-mode:vertical-rl;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
 .tobtn.on{right:150px}
@@ -1355,7 +1360,7 @@ function init3D(){
 function resize(){
  const w=ZW,h=ZH,c=T3.camera;T3.renderer.setSize(w,h,false);
  c.aspect=w/h;const k=h<=480?Math.max(G&&G.units&&G.units.length>6?1.3:1.02,2.1/c.aspect):Math.max(1,1.72/c.aspect);
- {const q=h<=480?(G&&G.units&&G.units.length>6?0.97:1.02):ARC;T3.cam0=new V3(0,8.4*k*q,13.6*k*q)}c.setViewOffset(w,h,0,h*(h<=480?(G&&G.units&&G.units.length>6?.12:.16):.095),w,h);c.updateProjectionMatrix();
+ {const q=h<=480?(G&&G.units&&G.units.length>6?0.97:1.02):ARC;T3.cam0=new V3(0,8.4*k*q,13.6*k*q)}c.setViewOffset(w,h,0,h*(h<=480?(G&&G.units&&G.units.length>6?.12:.16):.095),w,h);c.updateProjectionMatrix();titRz(c,w,h);
 }
 const ARX=1.26,ARZ=1.2,ARD=1.25,ARC=1.12,SLOT=[[2.7,2.6],[5.4,2.6],[8.1,2.6],[4.05,-2.9],[6.75,-2.9],[4.9,-.8]].map(([x,z])=>[x*ARX,z*ARZ]);
 const WS={bat:[.9,.9,1],crystal:[.85,.9,.72],none:[.32,.32,1],leaf:[.8,.85,1],sleek:[1,.68,1],fin:[.5,.6,1],small:[.62,.62,1],big:[1.15,1.05,1],bone:[.95,.95,.3],feather:[.95,1,1]};
@@ -2048,10 +2053,32 @@ function reculCam(cam,look,dt){
  const R=RECUL;if(R.g!==G){R.on=0;R.w=0;R.g=G;document.body.classList.remove('recul')}
  R.w=Math.max(0,Math.min(1,R.w+(R.on?dt/550:-dt/700)));if(!R.w||!R.c)return;
  const e=R.w*R.w*(3-2*R.w),[d,h,ly,lx]=R.c,c0=T3.cam0;
- R.l.set(R.tx*lx,ly,0);R.v.set(c0.x,c0.y-2.6,c0.z).multiplyScalar(d).add(R.l);R.v.y+=h;
+ const TQ=titCad();if(TQ){R.l.set(R.tx*lx,Math.max(ly,TQ.ly)+TQ.rly,0);R.v.set(c0.x,c0.y-TQ.ly,c0.z).multiplyScalar(d*TQ.rd).add(R.l);R.v.y+=h}else{R.l.set(R.tx*lx,ly,0);R.v.set(c0.x,c0.y-2.6,c0.z).multiplyScalar(d).add(R.l);R.v.y+=h}
  if(/^(caverne|donjon)#/.test(T3.envName||'')){const r=Math.hypot(R.v.x,R.v.z);if(r>20){R.v.x*=20/r;R.v.z*=20/r}R.v.y=Math.min(R.v.y,13)}  // salles fermées : rester sous les stalactites, devant les parois
  cam.lerp(R.v,e);look.lerp(R.l,e);
 }
+/* ---------- cadrage des assauts de titans (patch cadre) : caméra seule, seulement quand G.kind==='tit' ---------- */
+var TCAD={tel:{d:1.25,cy:-3,ly:4.6,lx:.8,vo:.19,fo:1.9,fy:7,fa:.45,rd:1.05,rly:1.2,vu:.72,vt:.3,vy:.5,vk:10},pc:{d:1.1,cy:0,ly:3.8,lx:0,vo:.05,fo:1.45,fy:1.4,fa:.65,rd:1,rly:.8,vu:.72,vt:.4,vy:.5,vk:10}};
+const TCV1=V3?new V3():null,TCV2=V3?new V3():null,TCV3=V3?new V3():null,TVP=V3?new V3():null,TVT=V3?new V3():null;let TVS=0;
+function titCad(){return V&&TCAD&&G&&G.kind==='tit'?TCAD[ZH<=480?'tel':'pc']:null}
+function titRz(c,w,h){const q=titCad();if(!q)return;TVS=0;T3.cam0.multiplyScalar(q.d);T3.cam0.y+=q.cy;c.setViewOffset(w,h,0,h*q.vo,w,h);c.updateProjectionMatrix()}
+function titFoc(cam,look,f,q){TCV2.copy(f.p);TCV2.y+=q.fy;TCV1.copy(f.off).multiplyScalar(q.fo).add(TCV2);cam.lerp(TCV1,f.a*q.fa);look.lerp(TCV2,f.a*q.fa)}
+function titVu(cam,look,q,dt){const u=G.units.find(x=>x.titan&&!x.dead&&x.m);let need=0;
+ if(u){const c=T3.camera,o=u.m.outer||u.m.g;if(o){o.updateMatrixWorld();TVP.setFromMatrixPosition(o.matrixWorld);TVT.copy(TVP);TVT.y+=u.m.dky||6;TVP.y+=(u.m.dky||6)*q.vy;
+  const ok=(s,p)=>{TCV2.copy(look).lerp(TVP,s);c.position.copy(cam);c.lookAt(TCV2);c.updateMatrixWorld();TCV3.copy(TVP).project(c);
+   if(!(TCV3.z<1&&Math.abs(TCV3.x)<=q.vu&&Math.abs(TCV3.y)<=q.vu))return false;if(!p)return true;TCV3.copy(TVT).project(c);return TCV3.z<1&&Math.abs(TCV3.x)<=q.vu&&TCV3.y<=q.vt};
+  for(const p of [1,0])if(ok(1,p)){if(!ok(0,p)){let a=0,b=1;for(let i=0;i<7;i++){const m=(a+b)/2;if(ok(m,p))b=m;else a=m}need=b}break}}}
+ TVS+=(need-TVS)*Math.min(1,dt*q.vk);if(TVS>1e-4)look.lerp(TVP,TVS)}
+/* fiches de vie pendant un assaut de titan, caméra au repos : celles du premier rang (sous les pieds) jamais derrière la
+   barre d'actions, celles du rang du fond (au-dessus de la tête) jamais sous la barre du haut. Pendant un gros plan ou le
+   plan large d'une ultime (TLK -> 0) elles suivent de nouveau les pieds, comme dans les autres combats : ainsi elles ne
+   couvrent pas les dragons pendant l'action. Hauteurs lues avant toute écriture. */
+let TLB=0,TLT=0,TLK=1;
+function titLb(h){TLB=0;if(!titCad())return;TLK=1-Math.min(1,Math.max(T3.foc.a*1.5,RECUL.w||0));const a=document.querySelector('#app footer.act');if(!a||!a.offsetHeight)return;
+ let t=a.offsetHeight;for(const e of a.children){if(e.offsetTop<0)t=Math.max(t,a.offsetHeight-e.offsetTop)}TLB=h-t-4;
+ const b=document.querySelector('#app header.top');TLT=b&&b.offsetHeight?b.offsetTop+b.offsetHeight+2:0;
+ for(const u of G.units)if(u.el&&u.m&&!u.titan)u.el._tlh=u.el.offsetHeight}
+function titLy(el,m,y){return !TLB?y:y+((m.front?Math.min(y,TLB-(el._tlh||0)):Math.max(y,TLT+(el._tlh||0)))-y)*TLK}
 const DEFOFF=()=>new V3(0,3.4,7.5);
 function shot(p,off,dur=400,a=1){const f=T3.foc,p0=f.p.clone(),o0=f.off.clone(),a0=f.a;if(a0<.05){p0.copy(p);o0.copy(off)}return tw(dur,q=>{f.p.lerpVectors(p0,p,q);f.off.lerpVectors(o0,off,q);f.a=a0+(a-a0)*q},smooth,true)}
 const cut=(p,off,a=1)=>{const f=T3.foc;f.p.copy(p);f.off.copy(off);f.a=a};
@@ -2316,20 +2343,20 @@ function frame(now){
  for(const p of parts){if(p.life<=0)continue;p.life-=dtt;const h=dtt/1000;p.v.y-=p.g*h;if(p.d)p.v.multiplyScalar(Math.max(0,1-p.d*h));if(p.tb){p.v.x+=(Math.random()-.5)*p.tb*h*6;p.v.y+=(Math.random()-.5)*p.tb*h*3;p.v.z+=(Math.random()-.5)*p.tb*h*6}p.m.position.addScaledVector(p.v,h);if(p.bn&&p.m.position.y<.03&&p.v.y<0){p.m.position.y=.03;p.v.y*=-.42;p.v.x*=.6;p.v.z*=.6;p.bn--}p.m.material.opacity=Math.min(1,p.life/240);if(p.life<=0||p.m.position.y<0){p.life=0;p.m.visible=false;p.d=p.tb=p.bn=p.gr=0;p.c2=null}}
  if(G.over&&(conf+=dt)>90){conf=0;confetti()}
  envRun(t,dt);
- const c=T3.camera,cam=T3.cam.copy(T3.cam0),look=T3.look.set(0,2.6,0),f=T3.foc;{const a=G.active,tr=T3.tring,tu=a&&!G.busy&&!G.over&&!G.sel&&G.tg&&!isAI(a)?G.units.find(x=>x.uid===G.tg[a.team]):null,ok=tu&&!tu.dead&&tu.m;tr.visible=!!ok;if(ok){tr.position.set(upos(tu).x,.07,upos(tu).z);tr.rotation.z=-t*1.4;tr.scale.setScalar((1+Math.sin(t*6)*.06)*Math.max(1,tu.m.size/.95))}}
+ const c=T3.camera,cam=T3.cam.copy(T3.cam0),look=T3.look.set(0,2.6,0),f=T3.foc,TQ=titCad();if(TQ)look.set(TQ.lx,TQ.ly,0);{const a=G.active,tr=T3.tring,tu=a&&!G.busy&&!G.over&&!G.sel&&G.tg&&!isAI(a)?G.units.find(x=>x.uid===G.tg[a.team]):null,ok=tu&&!tu.dead&&tu.m;tr.visible=!!ok;if(ok){tr.position.set(upos(tu).x,.07,upos(tu).z);tr.rotation.z=-t*1.4;tr.scale.setScalar((1+Math.sin(t*6)*.06)*Math.max(1,tu.m.size/.95))}}
  {const fv=58*T3.zk;if(Math.abs(c.fov-fv)>.01){c.fov=fv;c.updateProjectionMatrix()}}cam.x+=Math.sin(t*.25)*.6;{const k=T3.introK;if(k){cam.x+=11*k;cam.y+=4*k;cam.z+=9*k}if(G.over){const a=Math.sin(t*.3)*.45,x=cam.x,z=cam.z;cam.x=x*Math.cos(a)+z*Math.sin(a);cam.z=z*Math.cos(a)-x*Math.sin(a)}}
- if(f.a>0){cam.lerp(T3.tmp.copy(f.p).add(f.off),f.a);look.lerp(f.p,f.a)}reculCam(cam,look,dt);
+ if(f.a>0){if(TQ)titFoc(cam,look,f,TQ);else{cam.lerp(T3.tmp.copy(f.p).add(f.off),f.a);look.lerp(f.p,f.a)}}reculCam(cam,look,dt);if(TQ)titVu(cam,look,TQ,dt);
  if(T3.shake>0){T3.shake-=dt;cam.x+=(Math.random()-.5)*.25;cam.y+=(Math.random()-.5)*.25}
  c.position.copy(cam);c.lookAt(look);
  draw(c);placeLabels();
 }
 const v3=V3?new V3():null;
 function placeLabels(){
- if(!V||!G)return;const w=ZW,h=ZH;
+ if(!V||!G)return;const w=ZW,h=ZH;titLb(h);
  for(const u of G.units){const el=u.el;if(!el||!u.m)continue;
   const m=u.m;v3.copy(upos(u));v3.y+=2.3*m.size+m.inner.position.y;v3.project(T3.camera);u.hx=(v3.x+1)/2*w;u.hy=(1-v3.y)/2*h;
   if(m.front){v3.copy(m.home);v3.z+=1.1;v3.project(T3.camera)}else{v3.copy(u.dead?m.home:upos(u));v3.y+=u.dead?1.2:3.45*m.size*(m.hk||1)+m.inner.position.y;v3.project(T3.camera)}
-  el.style.transform=`translate(${((v3.x+1)/2*w).toFixed(1)}px,${(m.front||G.units.length<=6||h>480?(1-v3.y)/2*h:Math.max((1-v3.y)/2*h,92)).toFixed(1)}px) translate(-50%,${m.front?'0':'-100%'})${G.units.length>6&&h<=480?' scale(.8)':''}`;
+  el.style.transform=`translate(${((v3.x+1)/2*w).toFixed(1)}px,${titLy(el,m,(m.front||G.units.length<=6||h>480?(1-v3.y)/2*h:Math.max((1-v3.y)/2*h,92))).toFixed(1)}px) translate(-50%,${m.front?'0':'-100%'})${G.units.length>6&&h<=480?' scale(.8)':''}`;
   el.style.zIndex=Math.round((1-v3.z)*100000);
  }
 }
@@ -3332,7 +3359,7 @@ function vHome(){
  if(!V)return vHome0();
  const st=Math.min(NSTAGE,SV.stage+1),own=Object.keys(SV.owned).length,nc=nChests(),
   L=[['camp','Campagne',SV.stage>=NSTAGE?'Terminée · rejoue pour farmer':`${WORLDS[Math.floor((st-1)/6)][1]} · étape ${st}/${NSTAGE}`,'main'],['exp','Expédition',`${Math.min(10,SV.ex.node)}/10 · perles`],['tri','Épreuves légendaires',(window.Camps?'Champions des 5 camps · médailles':'Astraé, Nihil · médailles')],['dragons','Mes dragons',`${own} sur ${R.filter(c=>!c.npc).length}`],['chests','Coffres',nc?nc+' à ouvrir':'aucun pour l’instant',nc?'hot':''],['shop','Boutique','Coffres, forge, éclats, reliques'],['pvp','Arène en ligne',(window.Classement?'Duel en direct · arène classée':'3 contre 3, chacun son appareil')]];if(window.Donjon)L.push(Donjon.lieu());if(window.Caverne)L.push(Caverne.lieu());if(window.Titans)L.push(Titans.lieu());
- return `<div class="hub"><header class="hubtop"><h1 class="logo">Arène des Dragons<small class="ver">v79</small></h1><div class="hubres"><span class="gold">${SV.gold} or</span><span class="gem">${SV.gems} gemmes</span><span class="st">${SV.steel} acier</span><span class="pe">${SV.pearl} perles</span><span class="md">${SV.medal} médailles</span></div>${window.Compte?Compte.puce():''}</header>
+ return `<div class="hub"><header class="hubtop"><h1 class="logo">Arène des Dragons<small class="ver">v80</small></h1><div class="hubres"><span class="gold">${SV.gold} or</span><span class="gem">${SV.gems} gemmes</span><span class="st">${SV.steel} acier</span><span class="pe">${SV.pearl} perles</span><span class="md">${SV.medal} médailles</span></div>${window.Compte?Compte.puce():''}</header>
  ${S.toast?`<p class="toast hubtoast">${S.toast}</p>`:''}
  <nav class="hubl" aria-label="Menu principal">${L.map((x,i)=>`<button class="hl ${x[3]||''}" data-go="${x[0]}" data-h="${i}"><b>${x[1]}</b><span>${x[2]}</span></button>`).join('')}</nav>
  <footer class="hubbar">${window.Donjon?'':'<button class="btn ghost hot" data-go="dj">Donjon</button>'}${window.Histoire?Histoire.bouton():''}${window.Atelier?Atelier.bouton():''}<button class="btn ghost hot" data-go="quests">Quêtes${qready()?`<span class="badge">${qready()}</span>`:''}</button>${window.Camps?'<button class="btn ghost hot" data-go="camps">Camps</button>':''}<button class="btn ghost" data-go="duel">Duel local</button>${window.Compte?'':'<button class="btn ghost" data-go="acct">Compte</button>'}<button class="btn ghost fsb" data-x="fs" aria-label="Plein écran" title="Plein écran">${FSI}<span>${fsEl()?'Quitter le plein écran':'Plein écran'}</span></button><button class="btn ghost sndb" data-x="snd">Son : ${['coupé','sans musique','tout'][SV.snd||0]}</button><button class="btn ghost" data-act="gfx">Graphismes : ${['bas','moyens','élevés'][SV.q==null?2:SV.q]}</button><details class="hrules"><summary class="btn ghost">Règles</summary>${(vHome0().match(/<ul class="rules">[\s\S]*?<\/ul>/)||[''])[0]}</details><span class="hubhint">Fais glisser pour tourner · clique un lieu ou son étiquette</span></footer></div>`;
