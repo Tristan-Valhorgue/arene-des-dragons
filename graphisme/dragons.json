@@ -1,5 +1,5 @@
 {
- "_lire": "Liste de production des illustrations (Gemini, Nano Banana 3, format 3:4). Une image par dragon. Originaux : qg/img_dragon/dragon-<id>.jpeg. etat : a_faire | a_telecharger (image créée dans Gemini, pas encore sur le PC) | fait. tete : centre de la tête [x, y] en fraction de l'image (pour le portrait rond). Images pour le jeu : python graphisme/preparer.py. Discussions Gemini : « Fire Dragon Key Art », « Ember Dragon Concept », « Rain Dragon Art ». Le 10/12/2026, les 17 dragons et 42 ennemis encore « a_telecharger » ont été mis dans le jeu depuis des captures d’écran de Gemini (855 x 1140, pas les originaux) : leurs fichiers sont dans img/dragons/ et leurs identifiants dans ARTS (index.html). Ne pas remplacer ARTS par la seule sortie de preparer.py, qui ne liste que les originaux présents sur le PC ; quand un original arrive dans qg/img_dragon/, relancer preparer.py remplace la capture par la version nette.",
+ "_lire": "Liste de production des illustrations (Gemini, Nano Banana 3, format 3:4). Une image par dragon. Originaux : qg/img_dragon/dragon-<id>.jpeg. etat : a_faire | a_telecharger (image créée dans Gemini, pas encore sur le PC) | fait. tete : centre de la tête [x, y] en fraction de l'image (pour le portrait rond). Images pour le jeu : python graphisme/preparer.py. Discussions Gemini : « Fire Dragon Key Art », « Ember Dragon Concept », « Rain Dragon Art ». Le 10/12/2026, les 17 dragons et 42 ennemis encore « a_telecharger » ont été mis dans le jeu depuis des captures d’écran de Gemini (855 x 1140, pas les originaux) : leurs fichiers sont dans img/dragons/ et leurs identifiants dans ARTS (index.html). Ne pas remplacer ARTS par la seule sortie de preparer.py, qui ne liste que les originaux présents sur le PC ; quand un original arrive dans qg/img_dragon/, relancer preparer.py remplace la capture par la version nette. Le 12/12/2026, les 13 nouveaux dragons (10 des coffres : Fumerolle … Simulacre ; 3 de la Côte : Cendrelys, Mordesève, Nacrelune) ont été créés dans la discussion Gemini « Volcanic Dragonling Splash Art » (gemini.google.com/app/25083654ea9ff342, modèle Neon, format 3:4) et mis dans le jeu depuis des captures (941 x 1255) rangées sous le nom qg/img_dragon/dragon-<id>.jpeg : preparer.py les traite comme des originaux ; si les vrais originaux (1752 x 2336) sont téléchargés un jour, ils remplacent ces fichiers.",
  "gabarit": "Splash art for a fantasy dragon-collector game. One dragon: {desc} Dynamic three-quarter pose, {ailes}head turned toward the viewer, the whole body visible, head in the upper half of the image. Background: {fond}, soft blur, darker at the edges. Style: ultra-detailed cinematic realism, AAA video game key art, painted, dramatic rim light, sharp focus on the head. Portrait format 3:4. No text, no logo, no frame, no border.",
  "dragons": [
   {
@@ -527,12 +527,12 @@
    "nom": "Fumerolle",
    "element": "feu",
    "rarete": "C",
-   "etat": "a_creer",
+   "etat": "a_telecharger",
    "desc": "a stocky fire dragonling made of cooling volcanic rock: ash-grey stony scales with glowing orange cracks, a peach-orange belly, short rocky horns, small stubby wings, a heavy club-shaped tail tip, rock spikes along the spine, golden eyes, white steam hissing from its nostrils and the cracks of its body",
    "fond": "a steaming geyser field at dusk, hot springs and sulfur vents",
    "tete": [
-    0.5,
-    0.3
+    0.65,
+    0.26
    ]
   },
   {
@@ -540,12 +540,12 @@
    "nom": "Calcine",
    "element": "feu",
    "rarete": "E",
-   "etat": "a_creer",
+   "etat": "a_telecharger",
    "desc": "a gaunt female dragon of burnt ash: charcoal-black cracked scales, exposed pale bone ribs glowing ember-red from within, bone-like horns, skeletal bony wings with torn membranes, a scorpion-like sting tail, a long neck, fierce red glowing eyes, ember sparks rising from her body",
    "fond": "a burnt-out forest of black tree trunks, glowing embers on the ground, smoky red sky",
    "tete": [
-    0.5,
-    0.3
+    0.57,
+    0.24
    ]
   },
   {
@@ -553,12 +553,12 @@
    "nom": "Remous",
    "element": "eau",
    "rarete": "R",
-   "etat": "a_creer",
+   "etat": "a_telecharger",
    "desc": "a sleek serpentine water dragon: teal scales with pale turquoise stripes, a seafoam-white belly, fin-shaped horns, fin-like wings, finned tail tip, a dorsal fin along a very long neck and long tail, pale glowing eyes, swirling water currents coiling around its body",
    "fond": "a rocky coastline with a huge whirlpool and crashing waves",
    "tete": [
-    0.5,
-    0.3
+    0.48,
+    0.24
    ]
   },
   {
@@ -566,12 +566,12 @@
    "nom": "Thalweg",
    "element": "eau",
    "rarete": "L",
-   "etat": "a_creer",
+   "etat": "a_telecharger",
    "desc": "a massive ancient deep-sea dragon: very dark navy-blue scales, heavy armored body, pale slate-blue belly plates, rugged rock-like horns, large dark wings, a club-shaped tail, rocky spikes on the back, glowing pale cyan eyes and bioluminescent cyan markings, carrying the calm weight of the ocean floor",
    "fond": "the abyssal ocean floor, faint shafts of light from far above, glowing deep-sea plants",
    "tete": [
-    0.5,
-    0.3
+    0.6,
+    0.25
    ]
   },
   {
@@ -579,12 +579,12 @@
    "nom": "Bouture",
    "element": "nature",
    "rarete": "C",
-   "etat": "a_creer",
+   "etat": "a_telecharger",
    "desc": "a small cute sprout dragonling: fresh moss-green scales with patches of moss, a cream belly, tiny antler-like branch horns with pink blossoms, leaf-shaped wings, a leaf tail tip, leaf spikes along the back, big white eyes, small seeds and petals floating around it",
    "fond": "a sunny garden nursery with seedlings in the soil and spring blossoms",
    "tete": [
-    0.5,
-    0.3
+    0.46,
+    0.39
    ]
   },
   {
@@ -592,12 +592,12 @@
    "nom": "Lierre",
    "element": "nature",
    "rarete": "R",
-   "etat": "a_creer",
+   "etat": "a_telecharger",
    "desc": "a long creeping ivy dragon: dark green scales with lighter green stripes, a pale lime belly, curved horns wrapped in ivy, leafy wings, a stinger-like thorn tail tip, ivy leaves growing along its spine, very long neck and tail, piercing yellow eyes, ivy vines spreading from its claws",
    "fond": "ruined stone walls overgrown with ivy in a shady forest",
    "tete": [
-    0.5,
-    0.3
+    0.68,
+    0.24
    ]
   },
   {
@@ -605,12 +605,12 @@
    "nom": "Clairon",
    "element": "lumiere",
    "rarete": "C",
-   "etat": "a_creer",
+   "etat": "a_telecharger",
    "desc": "a small proud herald dragonling with polished brass-gold metallic scales, a pale cream belly, a little crown-shaped horn crest, sleek swept wings, a star-shaped tail tip, a fin crest, bright blue eyes, chest puffed out as if sounding a trumpet call, golden light rings around it",
    "fond": "castle ramparts at sunrise with golden banners flying",
    "tete": [
-    0.5,
-    0.3
+    0.59,
+    0.26
    ]
   },
   {
@@ -618,12 +618,12 @@
    "nom": "Gnomon",
    "element": "lumiere",
    "rarete": "E",
-   "etat": "a_creer",
+   "etat": "a_telecharger",
    "desc": "a wise sundial dragon: pale sandstone scales, warm bronze-brown belly, a golden halo-ring behind the head like a sundial, crystal wings, a gem tail tip, crystal spikes, small star patterns on its scales, glowing cyan eyes, a long shadow cast like the needle of a sundial",
    "fond": "a desert temple courtyard with a giant sundial at noon",
    "tete": [
-    0.5,
-    0.3
+    0.54,
+    0.28
    ]
   },
   {
@@ -631,12 +631,12 @@
    "nom": "Hantise",
    "element": "ombre",
    "rarete": "R",
-   "etat": "a_creer",
+   "etat": "a_telecharger",
    "desc": "a ghostly specter dragon: misty blue-grey translucent scales, a pale ghostly belly, bat-like horns, skeletal bone wings, a stinger tail, a long thin neck, glowing mint-green eyes and mint-green wisps trailing from its body, half fading into the air",
    "fond": "a foggy haunted graveyard at night with mint-green will-o'-the-wisps",
    "tete": [
-    0.5,
-    0.3
+    0.41,
+    0.27
    ]
   },
   {
@@ -644,12 +644,51 @@
    "nom": "Simulacre",
    "element": "ombre",
    "rarete": "L",
-   "etat": "a_creer",
+   "etat": "a_telecharger",
    "desc": "an elegant enigmatic shapeshifter dragon: dark plum-black scales, a pale lavender belly, crystal horns, feathered wings, a crystal tail tip, crystal spikes, blank glowing white eyes, a cracked porcelain mask on its face, mirror-like reflections of other dragons shimmering on its scales",
    "fond": "a hall of broken mirrors lit by violet candles",
    "tete": [
-    0.5,
-    0.3
+    0.55,
+    0.28
+   ]
+  },
+  {
+   "id": "cendrelys",
+   "nom": "Cendrelys",
+   "element": "feu",
+   "rarete": "L",
+   "etat": "a_telecharger",
+   "desc": "a graceful gentle female fire dragon, a healer: warm ember-orange scales, a soft cream-gold belly, large feathered wings in glowing peach-orange like embers, a ring of soft golden light floating behind her head like a halo, a tail ending in a petal-shaped flame like a lily, petal-like plumes along her spine, a long elegant neck, kind pale-gold glowing eyes, warm ash petals and tiny sparks drifting around her",
+   "fond": "a sea cave on a rocky coast at dawn, broken chains on the rocks, warm glowing embers",
+   "tete": [
+    0.41,
+    0.32
+   ]
+  },
+  {
+   "id": "mordeseve",
+   "nom": "Mordesève",
+   "element": "nature",
+   "rarete": "L",
+   "etat": "a_telecharger",
+   "desc": "a huge ferocious predatory nature dragon: very dark forest-green bark-like scales with patches of moss, a lime-green belly, massive antlers like thorny branches, big dark-green leathery wings, a heavy thorn-studded club tail, thorny leaves along the spine, a bulky muscular body, burning red eyes, jaws dripping glowing yellow-green sap, carnivorous thorn vines coiling around its claws",
+   "fond": "a dark tangled mangrove swamp on a stormy coast, glowing green sap pools",
+   "tete": [
+    0.46,
+    0.28
+   ]
+  },
+  {
+   "id": "nacrelune",
+   "nom": "Nacrelune",
+   "element": "eau",
+   "rarete": "L",
+   "etat": "a_telecharger",
+   "desc": "an elegant serene female water dragon of the moonlit tide: ocean-blue scales with a mother-of-pearl sheen and tiny star-like sparkles, a pearl-white belly, fin-shaped horns, translucent crystal-like wings in pale blue, a very long graceful neck and a very long tail ending in a wide fin, a dorsal fin crest, softly glowing white eyes, a ribbon of silver seawater flowing around her",
+   "fond": "a calm tidal shore at night under a huge full moon, wet sand reflecting the moonlight",
+   "tete": [
+    0.59,
+    0.28
    ]
   }
  ]

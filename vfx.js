@@ -887,6 +887,261 @@
  }
 
  /* ============================================================================
+    8b. COLONNE D'AURA / SOIN / BÉNÉDICTION 3D (pillar : aura, bloom, bless, ultIntro)
+    ============================================================================ */
+ function pillar(p,color,h=9,r=.9,dur=720,o=.55){
+  try{
+   if(!C||!C.V||!p)return null;
+   ensureGeo();
+   const el=elOf(),E=elCol(),c1=col3(color||E.a),c2=col3(E.b||'#ffffff');
+   const g=C.grp();g.position.set(p.x,0,p.z);
+
+   // Colonne énergétique FBM ascendante
+   const mCol=makeShader(`${GLSL_NOISE}uniform vec3 uC1,uC2;uniform float uT,uA;void main(){
+    float n=fbm(vec2(vU.x*7.+uT*2.2,vU.y*5.-uT*7.5));
+    float rays=.48+.52*sin(vU.x*25.13+uT*10.+n*3.);
+    float fade=smoothstep(0.,.18,vU.y)*smoothstep(1.,.15,vU.y);
+    vec3 c=mix(uC1,mix(uC2,vec3(1.),.45),rays*.55+n*.35)*1.42;
+    gl_FragColor=vec4(c,clamp(fade*(.45+.55*rays)*uA,0.,1.));
+   }`,{uC1:{value:c1},uC2:{value:c2},uT:{value:0},uA:{value:o}},true);
+   mCol._vfxOwned=1;
+   const colM=new THREE.Mesh(GEO.cyl,mCol);
+   colM.position.y=h*.5;colM.scale.set(r,h,r);g.add(colM);
+
+   // Hélice ascendante + anneau lumineux montant
+   const mHel=makeShader('uniform vec3 uC;uniform float uA;void main(){float s=sin(vU.x*3.14159)*sin(vU.y*3.14159);gl_FragColor=vec4(mix(uC,vec3(1.),.58)*1.55,s*uA);}',{uC:{value:c2},uA:{value:.85}},true);
+   mHel._vfxOwned=1;
+   const hel=new THREE.Mesh(GEO.helix,mHel);
+   hel.position.y=h*.46;hel.scale.set(r*1.32,h*.85,r*1.32);g.add(hel);
+
+   const halo=new THREE.Mesh(GEO.torus,mHel);
+   halo.rotation.x=Math.PI/2;halo.position.y=.4;halo.scale.setScalar(r*1.25);g.add(halo);
+
+   C.pfx(V3().set(p.x,.3,p.z),{n:12,col:color||E.a,col2:E.b||'#ffffff',sp:1.6,up:4.8,g:-1.2,drag:1.1,life:Math.min(780,dur),size:.16});
+   return C.tw(dur,q=>{
+    const k=Math.sin(q*Math.PI);
+    mCol.uniforms.uT.value=q*2.6;mCol.uniforms.uA.value=k*o*1.35;
+    mHel.uniforms.uA.value=k*.92;
+    colM.scale.set(r*(.45+k*.75),h,r*(.45+k*.75));
+    hel.rotation.y=q*9*(el==='ombre'?-1:1);
+    halo.position.y=.2+q*h*.72;
+    halo.scale.setScalar(r*(.9+k*.65));
+   },C.lin).then(()=>cleanMesh(g));
+  }catch(e){return null}
+ }
+
+ /* ============================================================================
+    8c. ÉRUPTION DE PICS / CRISTAUX / RONCES 3D (spikes : aoeQuake, U.quake)
+    ============================================================================ */
+ function spikes(p,color,n=4){
+  try{
+   if(!C||!C.V||!p)return false;
+   ensureGeo();
+   const el=elOf(),E=elCol(),c1=col3(color||E.a),c2=col3(E.b||'#ffd166');
+   const g=C.grp();g.position.set(p.x,0,p.z);
+   const mSpk=makeShader(`${GLSL_NOISE}uniform vec3 uC1,uC2;uniform float uA;void main(){
+    float n=fbm(vU*6.);
+    float tip=smoothstep(.25,.95,vU.y);
+    vec3 base=uC1*.38;
+    vec3 glow=mix(uC1*1.15,uC2*1.45,tip);
+    vec3 c=mix(base,glow,.45+tip*.55+n*.25);
+    gl_FragColor=vec4(c,uA);
+   }`,{uC1:{value:c1},uC2:{value:c2},uA:{value:1}},true,true);
+   mSpk._vfxOwned=1;
+
+   const list=[];
+   const count=Math.max(3,n+1);
+   for(let i=0;i<count;i++){
+    const a=i*(Math.PI*2/count)+(Math.random()-.5)*.45;
+    const rad=.45+Math.random()*.85;
+    const h=1.55+Math.random()*1.45;
+    const w=1.45+Math.random()*.75;
+    const sh=new THREE.Mesh(GEO.shard,mSpk);
+    sh.position.set(Math.cos(a)*rad,-.1,Math.sin(a)*rad);
+    sh.rotation.set(Math.sin(a)*.38,a,-Math.cos(a)*.38);
+    sh.scale.set(w,.02,w);
+    g.add(sh);list.push({m:sh,h,w});
+   }
+   ring(p,color||E.a,3.4,480);
+   pulseLight(V3().set(p.x,1.0,p.z),color||E.a,3.0,9,320);
+   C.pfx(V3().set(p.x,.35,p.z),{n:16,col:color||E.a,col2:E.b||'#ffffff',sp:6.2,up:4.8,g:15,drag:.95,life:540,size:.18,bn:1});
+   if(C.smoke)C.smoke(V3().set(p.x,.25,p.z),3,E.s||'#5a4d3f',1.1,.45);
+
+   C.tw(190,q=>{
+    const e=1-Math.pow(1-q,3);
+    for(let i=0;i<list.length;i++)list[i].m.scale.set(list[i].w,Math.max(.02,list[i].h*e),list[i].w);
+   },C.lin).then(()=>new Promise(r=>setTimeout(r,480))).then(()=>C.tw(240,q=>{
+    for(let i=0;i<list.length;i++)list[i].m.scale.set(list[i].w,Math.max(.02,list[i].h*(1-q)),list[i].w);
+    mSpk.uniforms.uA.value=1-q;
+   },C.easeIn)).then(()=>cleanMesh(g));
+   return true;
+  }catch(e){return false}
+ }
+
+ /* ============================================================================
+    8d. PROJECTILE COMÈTE ÉLÉMENTAIRE (proj : A.proj, A.aoeRain)
+    ============================================================================ */
+ function proj(from,to,cols,arc=.5,dur=350,sc=1,onHit){
+  try{
+   if(!C||!C.V||!from||!to)return null;
+   ensureGeo();
+   const E=elCol(),c1=col3((cols&&cols[0])||E.a),c2=col3((cols&&cols[1])||E.b||'#ffffff');
+   const g=C.grp();g.position.copy(from);
+
+   const mCore=makeShader('uniform vec3 uC;void main(){gl_FragColor=vec4(mix(uC,vec3(1.),.72)*1.6,1.);}',{uC:{value:c2}},true);
+   const mTail=makeShader(`${GLSL_NOISE}uniform vec3 uC1,uC2;uniform float uT;void main(){
+    float n=fbm(vec2(vU.x*6.,vU.y*8.-uT*14.));
+    float fade=smoothstep(0.,.18,vU.y)*smoothstep(1.,.1,vU.y);
+    gl_FragColor=vec4(mix(uC1,uC2,vU.y*.65+n*.35)*1.45,fade*(.62+.38*n));
+   }`,{uC1:{value:c1},uC2:{value:c2},uT:{value:0}},true);
+   mCore._vfxOwned=mTail._vfxOwned=1;
+
+   const orb=new THREE.Mesh(GEO.sph,mCore);orb.scale.setScalar(.24*sc);g.add(orb);
+   const tail=new THREE.Mesh(GEO.cone,mTail);
+   tail.rotation.x=Math.PI/2;tail.position.z=-.72*sc;tail.scale.set(.32*sc,1.45*sc,.32*sc);g.add(tail);
+
+   const prev=from.clone(),cur=V3();
+   let lastSp=0;
+   return C.tw(dur,p=>{
+    cur.lerpVectors(from,to,p);cur.y+=Math.sin(p*Math.PI)*arc;
+    g.position.copy(cur);
+    if(cur.distanceToSquared(prev)>1e-5)g.lookAt(cur.clone().add(cur.clone().sub(prev)));
+    prev.copy(cur);
+    mTail.uniforms.uT.value=p*3.0;
+    if(p-lastSp>.08){
+     lastSp=p;
+     C.pfx(cur,{n:2,col:(cols&&cols[0])||E.a,col2:(cols&&cols[1])||'#ffffff',sp:1.6,up:.6,g:2,drag:1.8,life:280,size:.15*sc});
+    }
+   },arc===0?C.easeIn:C.lin).then(()=>{
+    cleanMesh(g);
+    impact(to,(cols&&cols[0])||E.a,sc>1.1?14:9);
+    onHit&&onHit();
+   });
+  }catch(e){return null}
+ }
+
+ /* ============================================================================
+    8e. MÉTÉORE / ASTÉROÏDE ENFLAMMÉ 3D + CIBLE AU SOL + CRATÈRE (meteor : U.meteor)
+    ============================================================================ */
+ function meteor(from,to,cols,sc=1.0,dur=620,onHit){
+  try{
+   if(!C||!C.V||!from||!to)return null;
+   ensureGeo();
+   const E=elCol(),c1=col3((cols&&cols[0])||E.a),c2=col3((cols&&cols[1])||E.b||'#ffe49a');
+   const g=C.grp();g.position.copy(from);
+
+   // Noyau rocheux/magma FBM
+   const mRock=makeShader(`${GLSL_NOISE}uniform vec3 uC1,uC2;uniform float uT;void main(){
+    float n=fbm(vU*5.5+vec2(uT*1.2,-uT*1.5));
+    float crack=smoothstep(.42,.72,n);
+    vec3 c=mix(uC1*.28,mix(uC1*1.4,uC2*1.8,crack),crack);
+    gl_FragColor=vec4(c,1.);
+   }`,{uC1:{value:c1},uC2:{value:c2},uT:{value:0}},true,true);
+   // Bouclier de rentrée atmosphérique + traîne conique
+   const mFire=makeShader(`${GLSL_NOISE}uniform vec3 uC1,uC2;uniform float uT;void main(){
+    float n=fbm(vec2(vU.x*7.,vU.y*10.-uT*16.));
+    float fade=smoothstep(0.,.14,vU.y)*smoothstep(1.,.08,vU.y);
+    gl_FragColor=vec4(mix(uC1,mix(uC2,vec3(1.),.55),n*.7+vU.y*.3)*1.55,fade*(.55+.45*n));
+   }`,{uC1:{value:c1},uC2:{value:c2},uT:{value:0}},true);
+   mRock._vfxOwned=mFire._vfxOwned=1;
+
+   const rock=new THREE.Mesh(GEO.sph,mRock);rock.scale.setScalar(.82*sc);g.add(rock);
+   const tail=new THREE.Mesh(GEO.cone,mFire);
+   tail.rotation.x=Math.PI/2;tail.position.z=-2.2*sc;tail.scale.set(1.25*sc,4.6*sc,1.25*sc);g.add(tail);
+
+   // Réticule d'impact pulsant au sol avant l'atterrissage
+   const mRet=makeShader(`uniform vec3 uC;uniform float uP;void main(){
+    vec2 q=vU*2.-1.;float r=length(q);if(r>1.)discard;
+    float outer=smoothstep(.76,.90,r)*smoothstep(1.,.92,r);
+    float fill=smoothstep(uP+.05,uP-.08,r)*.32;
+    gl_FragColor=vec4(uC*1.4,clamp(outer*.9+fill,0.,1.));
+   }`,{uC:{value:c1},uP:{value:0}},true);
+   mRet._vfxOwned=1;
+   const ret=new THREE.Mesh(GEO.plane,mRet);
+   ret.rotation.x=-Math.PI/2;ret.position.set(to.x,.08,to.z);ret.scale.setScalar(1.85*sc);
+   C.T3.fx.add(ret);
+
+   g.lookAt(to);
+   let lastSp=0;
+   return C.tw(dur,p=>{
+    g.position.lerpVectors(from,to,p);
+    rock.rotation.x+=.18;rock.rotation.y+=.12;
+    mRock.uniforms.uT.value=p*3;mFire.uniforms.uT.value=p*3;
+    mRet.uniforms.uP.value=p;
+    if(p-lastSp>.06){
+     lastSp=p;
+     C.pfx(g.position,{n:3,col:(cols&&cols[0])||E.a,col2:(cols&&cols[1])||'#ffffff',sp:3.2,up:1.2,g:3,drag:1.2,life:420,size:.24*sc});
+     if(C.smoke)C.smoke(g.position,1,E.s||'#3a2a24',.8*sc,.3);
+    }
+   },C.easeIn).then(()=>{
+    cleanMesh(g);cleanMesh(ret);
+    impact(to,(cols&&cols[0])||E.a,18);
+    ring(to,(cols&&cols[0])||E.a,7.5*sc,780);
+    C.pfx(to,{n:28,col:'#ffffff',col2:(cols&&cols[0])||E.a,sp:11.0,up:5.2,g:14,drag:.9,life:620,size:.22,bn:1});
+    pulseLight(to,(cols&&cols[0])||E.a,4.8,16,380);
+    onHit&&onHit();
+   });
+  }catch(e){return null}
+ }
+
+ /* ============================================================================
+    8f. SUPERNOVA CATACLYSMIQUE 3D (nova : U.nova)
+    ============================================================================ */
+ function nova(u,cols,onBoom){
+  try{
+   if(!C||!C.V||!u||!u.m)return null;
+   ensureGeo();
+   const E=elCol(u),c1=col3((cols&&cols[0])||E.a),c2=col3((cols&&cols[1])||E.b||'#ffffff');
+   const p0=C.wp(u,1.6);
+   const g=C.grp();g.position.copy(p0);
+
+   // Sphère Fresnel d'implosion puis d'explosion
+   const mOrb=makeShader(`${GLSL_NOISE}uniform vec3 uC1,uC2;uniform float uT,uA;void main(){
+    float n=fbm(vU*6.+vec2(uT*3.,-uT*2.5));
+    float bands=.5+.5*sin(vU.y*22.-uT*16.+n*4.);
+    vec3 c=mix(uC1,mix(uC2,vec3(1.),.65),bands*.65+n*.35)*1.55;
+    gl_FragColor=vec4(c,clamp((.52+.48*bands)*uA,0.,1.));
+   }`,{uC1:{value:c1},uC2:{value:c2},uT:{value:0},uA:{value:.95}},true);
+   mOrb._vfxOwned=1;
+   const orb=new THREE.Mesh(GEO.sph,mOrb);orb.scale.setScalar(.25);g.add(orb);
+
+   // 2 anneaux équatoriaux croisés
+   const mRing=makeShader('uniform vec3 uC;uniform float uA;void main(){gl_FragColor=vec4(mix(uC,vec3(1.),.55)*1.6,uA);}',{uC:{value:c2},uA:{value:.9}},true);
+   mRing._vfxOwned=1;
+   const r1=new THREE.Mesh(GEO.torus,mRing),r2=new THREE.Mesh(GEO.torus,mRing);
+   r1.rotation.x=Math.PI/2;r2.rotation.set(Math.PI/3,Math.PI/4,0);
+   g.add(r1,r2);
+
+   pulseLight(p0,(cols&&cols[0])||E.a,3.2,14,620);
+   return C.tw(580,p=>{
+    u.m.inner.position.y=p*1.4;
+    g.position.y=p0.y+p*1.4;
+    const sc=.25+p*1.45+Math.sin(p*42)*.07;
+    orb.scale.setScalar(sc);
+    r1.scale.setScalar(sc*1.55);r2.scale.setScalar(sc*1.35);
+    r1.rotation.z=p*12;r2.rotation.y=-p*14;
+    mOrb.uniforms.uT.value=p*3;
+    if(Math.random()<.55){
+     const a=Math.random()*6.28;
+     C.pfx(V3().set(g.position.x+Math.cos(a)*3.2,g.position.y+(Math.random()-.5)*2.2,g.position.z+Math.sin(a)*3.2),{n:2,col:(cols&&cols[1])||E.b,col2:(cols&&cols[0])||E.a,sp:2.2,up:.4,g:0,drag:1.4,life:320,size:.17});
+    }
+   },C.easeOut).then(()=>{
+    onBoom&&onBoom();
+    pulseLight(g.position,(cols&&cols[0])||E.a,5.5,22,520);
+    ring(C.upos(u),(cols&&cols[0])||E.a,17,880);
+    C.pfx(g.position,{n:36,col:'#ffffff',col2:(cols&&cols[0])||E.a,sp:13.5,up:3.5,g:9,drag:.85,life:720,size:.24,bn:1});
+    return C.tw(780,p=>{
+     orb.scale.setScalar(1.7+p*17);
+     r1.scale.setScalar(2.4+p*21);r2.scale.setScalar(2.1+p*19);
+     const a=(1-p)*(1-p);
+     mOrb.uniforms.uT.value=3+p*4;mOrb.uniforms.uA.value=a*.92;
+     mRing.uniforms.uA.value=a*.95;
+    },C.easeOut).then(()=>cleanMesh(g));
+   });
+  }catch(e){return null}
+ }
+
+ /* ============================================================================
     9. VIE AMBIANTE EN COMBAT : Auras des dragons, Boucliers 3D, Statuts & Météo
     ============================================================================ */
  function clearUnitFx(){
@@ -1047,6 +1302,6 @@
 
  window.Vfx={
   init(ctx){C=ctx;ensureGeo();patchPt();startLoop()},
-  patchPt,slash,beam,bolt,ring,wave,breath,charge,impact
+  patchPt,slash,beam,bolt,ring,wave,pillar,spikes,proj,meteor,nova,breath,charge,impact
  };
 })();

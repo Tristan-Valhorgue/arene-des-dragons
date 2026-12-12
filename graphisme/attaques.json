@@ -1,5 +1,5 @@
 {
- "_lire": "Liste exhaustive des attaques ACTIVES des 40 dragons jouables d'Arène des Dragons (3 par dragon : attaque de base, compétence à recharge, ultime) avec, pour chacune, une description courte en anglais (icone, 10 mots maximum) à passer à Gemini pour fabriquer une icône peinte. Les passifs sont listés mais n'ont pas d'icône pour l'instant. PLANCHES : Gemini fabrique une image par demande, donc une planche = une image en grille 3x3 (un dragon par ligne, ses 3 attaques de gauche à droite dans l'ordre des boutons : base, compétence, ultime). 12 planches de 3 dragons + 2 planches 3x2 de 2 dragons (planche-13 et planche-14, car 40 = 12x3 + 2x2) = 14 images au total. Les dragons du même élément sont regroupés ; planche-12 regroupe les trois légendaires restants Ignivar, Thalassa et Nérys (feu et eau). Envoyer le champ description tel quel (modèle « Analyse plus approfondie, 4 Neon », format carré 1:1 pour une grille 3x3 ; pour une 3x2 demander 3:2 si possible). Les cases se lisent dans l'ordre de cases[] (gauche à droite, haut en bas) : [identifiant du dragon, n]. etat : a_creer | a_telecharger | fait. FICHIERS : télécharger l'image sous qg/img_attaque/<id planche>.jpeg (suggestion, comme qg/img_dragon/), puis un script découpe chaque planche en cases égales, retire le cadre et le fond noir, et exporte en webp 128x128 dans img/attaques/<id du dragon>-<n>.webp avec n = 1 (base), 2 (compétence), 3 (ultime), dans l'ordre des boutons (ex. img/attaques/scorie-3.webp = Comète). Les textes d'effet et les noms viennent de index.html (lus le 10/12/2026). Si un nom d'attaque change dans le jeu, la description d'icône reste valable tant que l'effet ne change pas. Le champ interface donne les endroits du code à modifier (boutons de combat, fiche de compétences) et le mécanisme d'images optionnelles à copier.",
+ "_lire": "Liste exhaustive des attaques ACTIVES des 40 dragons jouables d'Arène des Dragons (3 par dragon : attaque de base, compétence à recharge, ultime) avec, pour chacune, une description courte en anglais (icone, 10 mots maximum) à passer à Gemini pour fabriquer une icône peinte. Les passifs sont listés mais n'ont pas d'icône pour l'instant. PLANCHES : Gemini fabrique une image par demande, donc une planche = une image en grille 3x3 (un dragon par ligne, ses 3 attaques de gauche à droite dans l'ordre des boutons : base, compétence, ultime). 12 planches de 3 dragons + 2 planches 3x2 de 2 dragons (planche-13 et planche-14, car 40 = 12x3 + 2x2) = 14 images au total. Les dragons du même élément sont regroupés ; planche-12 regroupe les trois légendaires restants Ignivar, Thalassa et Nérys (feu et eau). Envoyer le champ description tel quel (modèle « Analyse plus approfondie, 4 Neon », format carré 1:1 pour une grille 3x3 ; pour une 3x2 demander 3:2 si possible). Les cases se lisent dans l'ordre de cases[] (gauche à droite, haut en bas) : [identifiant du dragon, n]. etat : a_creer | a_telecharger | fait. FICHIERS : télécharger l'image sous qg/img_attaque/<id planche>.jpeg (suggestion, comme qg/img_dragon/), puis un script découpe chaque planche en cases égales, retire le cadre et le fond noir, et exporte en webp 128x128 dans img/attaques/<id du dragon>-<n>.webp avec n = 1 (base), 2 (compétence), 3 (ultime), dans l'ordre des boutons (ex. img/attaques/scorie-3.webp = Comète). Les textes d'effet et les noms viennent de index.html (lus le 10/12/2026). Si un nom d'attaque change dans le jeu, la description d'icône reste valable tant que l'effet ne change pas. Le champ interface donne les endroits du code à modifier (boutons de combat, fiche de compétences) et le mécanisme d'images optionnelles à copier. Le 12/12/2026 : planches 15 à 19 (13 nouveaux dragons, 39 icônes) créées dans une discussion Gemini « Fantasy Skill Icons » (gemini.google.com/app/8e068198556a8c82) : 15 à 17 en 1:1 (grille 3x3), 18 et 19 en 4:3 (grille 3x2, cases bien carrées) ; captures dans qg/img_dragon/attaques/planche-NN.png.",
  "interface": {
   "_note": "Numéros de ligne de index.html au 10/12/2026 (3335 lignes) : ils bougent dès qu'on modifie le fichier, chercher plutôt le nom de la fonction.",
   "effectifs": "40 dragons jouables (28 de base l.526-694, Astraé l.695 et Nihil l.701 dans le même tableau R, 10 légendaires via LG(...) l.3200-3237). Chacun a exactement 3 attaques actives (boutons) : basic, special (recharge), ult, et 1 passif (jamais un bouton). Donc 120 attaques actives, 40 passifs. Marée-Noire (l.707, npc:1) est une monture de boss non jouable : exclue.",
@@ -2032,6 +2032,126 @@
     }
    ],
    "fichier": "dragons2.js"
+  },
+  {
+   "id": "cendrelys",
+   "nom": "Cendrelys",
+   "element": "feu",
+   "role": "Dragonne des braises douces",
+   "classe": "Soigneuse",
+   "couleurs": "ember orange, cream gold, peach",
+   "attaques": [
+    {
+     "n": 1,
+     "nom": "Braise tiède",
+     "type": "attaque de base",
+     "effet": "90% de dégâts, puis soigne de 8% l’allié le plus blessé.",
+     "icone": "soft orange ember drifting with gentle golden glow"
+    },
+    {
+     "n": 2,
+     "nom": "Lys de cendre",
+     "type": "compétence à recharge",
+     "effet": "Soigne tous tes dragons de 16%, retire un malus à chacun et donne RÉGÉN (2 tours).",
+     "icone": "glowing lily flower made of ash and embers",
+     "recharge": 3
+    },
+    {
+     "n": 3,
+     "nom": "Aube de cendre",
+     "type": "ultime",
+     "effet": "Soigne tous tes dragons de 28%, PROTECTION de 12% et ATQ▲ (2 tours).",
+     "icone": "radiant orange sunrise over grey ashes, golden healing rays",
+     "condition": "énergie à 100"
+    }
+   ],
+   "passifs": [
+    {
+     "nom": "Cœur de braise",
+     "effet": "Au début de chacun de ses tours, si un allié est sous 35% de PV, elle le soigne de 12%."
+    }
+   ],
+   "fichier": "cote.js"
+  },
+  {
+   "id": "mordeseve",
+   "nom": "Mordesève",
+   "element": "nature",
+   "role": "Dévoreur de sève",
+   "classe": "Attaquant",
+   "couleurs": "dark forest green, lime, yellow sap, red",
+   "attaques": [
+    {
+     "n": 1,
+     "nom": "Croc d’épine",
+     "type": "attaque de base",
+     "effet": "110% de dégâts (140% si la cible est sous 50% de PV).",
+     "icone": "thorny green fang bite dripping yellow sap"
+    },
+    {
+     "n": 2,
+     "nom": "Ronces voraces",
+     "type": "compétence à recharge",
+     "effet": "180% de dégâts. S’il achève sa cible, il rejoue aussitôt (+100% de jauge).",
+     "icone": "dark thorn brambles lashing forward with red glow",
+     "recharge": 3
+    },
+    {
+     "n": 3,
+     "nom": "Floraison carnivore",
+     "type": "ultime",
+     "effet": "300% de dégâts à la cible et 100% à tous les autres, avec POISON (2 tours).",
+     "icone": "giant carnivorous flower with fangs, green poison mist",
+     "condition": "énergie à 100"
+    }
+   ],
+   "passifs": [
+    {
+     "nom": "Sève vorace",
+     "effet": "Quand une de ses attaques achève un adversaire, il récupère 15% de ses PV et 25 d’énergie."
+    }
+   ],
+   "fichier": "cote.js"
+  },
+  {
+   "id": "nacrelune",
+   "nom": "Nacrelune",
+   "element": "eau",
+   "role": "La marée qui revient",
+   "classe": "Contrôle",
+   "couleurs": "ocean blue, pearl white, silver",
+   "attaques": [
+    {
+     "n": 1,
+     "nom": "Écume d’argent",
+     "type": "attaque de base",
+     "effet": "95% de dégâts et retire un bonus de la cible.",
+     "icone": "splash of silver sea foam with pearl sparkles"
+    },
+    {
+     "n": 2,
+     "nom": "Contre-courant",
+     "type": "compétence à recharge",
+     "effet": "120% de dégâts : la cible perd 35% de jauge et ton dragon le plus lent les gagne.",
+     "icone": "blue water current curling backwards in a spiral",
+     "recharge": 3
+    },
+    {
+     "n": 3,
+     "nom": "Reflux",
+     "type": "ultime",
+     "effet": "La marée note l’état de ton équipe : au début du prochain tour de Nacrelune, chaque dragon retrouve les PV perdus depuis, et ceux tombés entre-temps se relèvent (40%). +20% de jauge à tous.",
+     "icone": "moonlit tide pulling back from shore, huge full moon",
+     "condition": "énergie à 100"
+    }
+   ],
+   "passifs": [
+    {
+     "nom": "La marée revient toujours",
+     "effet": "Commence avec +20% de jauge. Si elle tombe avant son prochain tour, le Reflux est perdu : protège-la."
+    }
+   ],
+   "fichier": "cote.js"
   }
  ],
  "planches": [
@@ -2716,7 +2836,7 @@
     ]
    ],
    "description": "A 3x3 grid of square fantasy game skill icons, evenly spaced, each in a thin dark frame, on a plain black background, painted AAA game art, no text. Row 1: jet of white steam with orange sparks; cracked rock valve bursting with orange fire; huge geyser of boiling steam and lava erupting. Row 2: black claw slash leaving glowing ember trail; burning heart in black hand dripping embers; charred heart exploding in crimson flames. Row 3: low teal wave rolling forward; two water arrows swapping in a circle; giant wave pulling back, dragging glowing runes.",
-   "etat": "a_faire"
+   "etat": "fait"
   },
   {
    "id": "planche-16",
@@ -2764,7 +2884,7 @@
     ]
    ],
    "description": "A 3x3 grid of square fantasy game skill icons, evenly spaced, each in a thin dark frame, on a plain black background, painted AAA game art, no text. Row 1: heavy dark blue swell with cyan shield edge; dark dragon silhouette under glowing cyan dome; abyssal trench opening with cyan currents linking allies. Row 2: sharp green seed flying with pink petal; seeds sprouting from soil with green healing glow; explosion of pink blossoms and green leaves. Row 3: curling ivy tendril biting with green glow; ivy vines squeezing a red glowing sword; wall of ivy engulfing everything, red energy drained.",
-   "etat": "a_faire"
+   "etat": "fait"
   },
   {
    "id": "planche-17",
@@ -2812,13 +2932,14 @@
     ]
    ],
    "description": "A 3x3 grid of square fantasy game skill icons, evenly spaced, each in a thin dark frame, on a plain black background, painted AAA game art, no text. Row 1: golden musical note shooting forward; brass trumpet blasting golden sound rings; row of golden trumpets and banners, radiant blast. Row 2: slanted golden sunbeam across stone; sundial with healing golden glow; sundial shadow turning backwards, blazing noon sun. Row 3: ghostly mint claw passing through; ghost pulling dark curse runes into a victim; screaming mint ghost faces swirling in darkness.",
-   "etat": "a_faire"
+   "etat": "fait"
   },
   {
    "id": "planche-18",
-   "grille": "3x1",
+   "grille": "3x2",
    "elements": [
-    "ombre"
+    "ombre",
+    "feu"
    ],
    "cases": [
     [
@@ -2832,10 +2953,58 @@
     [
      "simulacre",
      3
+    ],
+    [
+     "cendrelys",
+     1
+    ],
+    [
+     "cendrelys",
+     2
+    ],
+    [
+     "cendrelys",
+     3
     ]
    ],
-   "description": "A 3x1 grid of square fantasy game skill icons, evenly spaced, each in a thin dark frame, on a plain black background, painted AAA game art, no text. Row 1: shadowy claw with stolen clock hand; cracked porcelain mask reflecting golden aura; shattered mirror releasing a stolen blazing attack.",
-   "etat": "a_faire"
+   "description": "A 3x2 grid of square fantasy game skill icons (3 columns, 2 rows), evenly spaced, each in a thin dark frame, on a plain black background, painted AAA game art, no text. Row 1: shadowy claw with stolen clock hand; cracked porcelain mask reflecting golden aura; shattered mirror releasing a stolen blazing attack. Row 2: soft orange ember drifting with gentle golden glow; glowing lily flower made of ash and embers; radiant orange sunrise over grey ashes, golden healing rays.",
+   "etat": "fait"
+  },
+  {
+   "id": "planche-19",
+   "grille": "3x2",
+   "elements": [
+    "nature",
+    "eau"
+   ],
+   "cases": [
+    [
+     "mordeseve",
+     1
+    ],
+    [
+     "mordeseve",
+     2
+    ],
+    [
+     "mordeseve",
+     3
+    ],
+    [
+     "nacrelune",
+     1
+    ],
+    [
+     "nacrelune",
+     2
+    ],
+    [
+     "nacrelune",
+     3
+    ]
+   ],
+   "description": "A 3x2 grid of square fantasy game skill icons (3 columns, 2 rows), evenly spaced, each in a thin dark frame, on a plain black background, painted AAA game art, no text. Row 1: thorny green fang bite dripping yellow sap; dark thorn brambles lashing forward with red glow; giant carnivorous flower with fangs, green poison mist. Row 2: splash of silver sea foam with pearl sparkles; blue water current curling backwards in a spiral; moonlit tide pulling back from shore, huge full moon.",
+   "etat": "fait"
   }
  ],
  "a_verifier": [

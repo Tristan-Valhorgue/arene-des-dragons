@@ -974,7 +974,7 @@ let S={screen:'home',names:['Joueur bleu','Joueur orange'],picks:[[],[]],pi:0,en
 let G=null,pops=[],speed=1,ts=1,ASK=1;const PIC={};
 /* ---------- illustrations ---------- fichiers img/dragons/<id>.webp (carte), <id>-bd.webp (bandeau) et <id>-pp.webp (portrait).
    ARTS = identifiant:hauteur de la tête en % (donné par graphisme/preparer.py). Si un fichier manque, le jeu garde le rendu d'avant. */
-const ARTD='img/dragons/',ART={},ARTS='brasero:28 maelstrom:27 sylve:34 scorie:25 bruine:34 rocaille:24 ronce:27 lueur:29 suie:26 givrelame:24 pyroclaste:26 corail:31 mycelia:25 fulgur:24 prisme:24 miasme:25 nocturne:33 orfeo:19 ossuaire:21 abysse:22 sequoia:36 kaldera:23 leviathan:24 ignis:28 aurore:29 gaia:29 celeste:28 erebe:24 astrae:29 nihil:23 pyrrhos:27 ignivar:28 thalassa:26 nerys:24 yggra:29 sylvaris:25 solarion:34 aurea:27 noxar:24 umbrielle:27 orque:18 orquechef:20 gobelin:22 chamane:26 troll:18 yeti:26 berserker:15 bandit:21 sorciere:20 ogre:23 pretresse:19 lancier:16 paladin:19 assassin:24 necro:19 givreux:20 moussu:24 sentinelle:20 sanglier:45 hyene:38 salamandre:30 mammouth:28 crocodile:36 corbeau:34 chauvesouris:44 panthere:40 cobra:20 manticore:42 aigle:38 loup:42 ours:18 tigre:36 griffon:26 basilic:26 golem:18 squelette:20 chasseur:19 chevalier:21 mage:20 forban:21 harpon:21 sarn:19';
+const ARTD='img/dragons/',ART={},ARTS='brasero:28 maelstrom:27 sylve:34 scorie:25 bruine:34 rocaille:24 ronce:27 lueur:29 suie:26 givrelame:24 pyroclaste:26 corail:31 mycelia:25 fulgur:24 prisme:24 miasme:25 nocturne:33 orfeo:19 ossuaire:21 abysse:22 sequoia:36 kaldera:23 leviathan:24 ignis:28 aurore:29 gaia:29 celeste:28 erebe:24 astrae:29 nihil:23 pyrrhos:27 ignivar:28 thalassa:26 nerys:24 yggra:29 sylvaris:25 solarion:34 aurea:27 noxar:24 umbrielle:27 orque:18 orquechef:20 gobelin:22 chamane:26 troll:18 yeti:26 berserker:15 bandit:21 sorciere:20 ogre:23 pretresse:19 lancier:16 paladin:19 assassin:24 necro:19 givreux:20 moussu:24 sentinelle:20 sanglier:45 hyene:38 salamandre:30 mammouth:28 crocodile:36 corbeau:34 chauvesouris:44 panthere:40 cobra:20 manticore:42 aigle:38 loup:42 ours:18 tigre:36 griffon:26 basilic:26 golem:18 squelette:20 chasseur:19 chevalier:21 mage:20 forban:21 harpon:21 sarn:19 fumerolle:26 calcine:24 remous:24 thalweg:25 bouture:39 lierre:24 clairon:26 gnomon:28 hantise:27 simulacre:28 cendrelys:32 mordeseve:28 nacrelune:28';
 function loadArt(){let t=0;ARTS.split(' ').forEach(e=>{const[id,y]=e.split(':'),i=new Image();i.onload=()=>{ART[id]=+y;clearTimeout(t);t=setTimeout(()=>{if(S.screen!=='battle'&&S.screen!=='open')render()},150)};i.src=ARTD+id+'-pp.webp'})}
 function cutin(u){const id=u.tpl.id;if(!ART[id])return;const d=document.createElement('div'),y=Math.max(0,Math.min(100,Math.round((ART[id]-9)/.8)));d.className='cutin c'+u.team;d.style.setProperty('--e',ELS[u.tpl.el].c);d.innerHTML=`<i><img src="${ARTD}${id}.webp" alt="" style="object-position:50% ${y}%"></i>`;$('#fx').appendChild(d);setTimeout(()=>d.remove(),1500)}
 
@@ -1811,12 +1811,14 @@ const ANIM={
 /* ---------- animations génériques (nouveaux dragons) ---------- */
 const side=u=>u.team?1:-1,center=u=>new V3(-side(u)*5.4,1.2,0);
 const realWait=ms=>new Promise(r=>setTimeout(r,V?ms:0));
-const pillar=(p,color,h=9,r=.9,dur=700,o=.5)=>{const s=mk(cyl(r,r,h,14),BM(color,o,true));s.position.set(p.x,h/2,p.z);return tw(dur,q=>{const k=Math.sin(q*PI);s.scale.set(.2+k,1,.2+k);s.material.opacity=o*k},lin).then(()=>rm(s))};
-const spikesAt=(p,color,n=4)=>{for(let i=0;i<n;i++){const h=1.4+Math.random()*1.2,c=mk(new THREE.ConeGeometry(.3,h,5),LM(color,{emissive:color,emissiveIntensity:.3})),a=i*PI*2/n+Math.random();
+const pillar=(p,color,h=9,r=.9,dur=700,o=.5)=>{if(window.Vfx&&Vfx.pillar){const pr=Vfx.pillar(p,color,h,r,dur,o);if(pr)return pr}const s=mk(cyl(r,r,h,14),BM(color,o,true));s.position.set(p.x,h/2,p.z);return tw(dur,q=>{const k=Math.sin(q*PI);s.scale.set(.2+k,1,.2+k);s.material.opacity=o*k},lin).then(()=>rm(s))};
+const spikesAt=(p,color,n=4)=>{if(window.Vfx&&Vfx.spikes&&Vfx.spikes(p,color,n))return;for(let i=0;i<n;i++){const h=1.4+Math.random()*1.2,c=mk(new THREE.ConeGeometry(.3,h,5),LM(color,{emissive:color,emissiveIntensity:.3})),a=i*PI*2/n+Math.random();
  c.position.set(p.x+Math.cos(a)*1,0,p.z+Math.sin(a)*1);c.rotation.z=Math.cos(a)*-.3;c.rotation.x=Math.sin(a)*.3;c.scale.y=.01;
  tw(200,q=>{c.scale.y=Math.max(.01,q);c.position.y=h*q/2},back).then(()=>wait(520)).then(()=>tw(200,q=>{c.scale.y=Math.max(.01,1-q);c.position.y=h*(1-q)/2})).then(()=>rm(c))}};
 const A={
- proj:async(u,t,ap,c)=>{await faceTo(u,upos(t));await pose(u,{b:-.3},150);jaw(u,1);pose(u,{b:.25},90);const f=grp();mk(sph(.26,10,8),BM(c.c[0],1,true),f);mk(sph(.15,8,6),BM(c.c[1]||'#ffffff',1,true),f);const to=wp(t,1.2);
+ proj:async(u,t,ap,c)=>{await faceTo(u,upos(t));await pose(u,{b:-.3},150);jaw(u,1);pose(u,{b:.25},90);const to=wp(t,1.2);
+  if(window.Vfx&&Vfx.proj){const pr=Vfx.proj(mouthP(u),to,c.c,c.arc??.5,340,1,()=>{jaw(u,0);shake(180);ap()});if(pr)return await pr}
+  const f=grp();mk(sph(.26,10,8),BM(c.c[0],1,true),f);mk(sph(.15,8,6),BM(c.c[1]||'#ffffff',1,true),f);
   await fly(f,mouthP(u),to,340,c.arc??.5,m=>burstAt(m.position,c.c[0],1,2));rm(f);jaw(u,0);burstAt(to,c.c[0],14);burstAt(to,c.c[1]||'#ffffff',6);shake(180);ap()},
  breath:async(u,t,ap,c)=>{await faceTo(u,upos(t));await pose(u,{b:-.3},160);pose(u,{b:.3},100);await breath(u,wp(t,1.2),c.c,{n:c.n||16,spread:1.1,grow:2.8,onI:i=>{if(i===7){ap();squash(t,.25,350)}}})},
  claw:async(u,t,ap,c)=>{await melee(u,t,ap);slash(t,c.c[0])},
@@ -1836,6 +1838,7 @@ const A={
   await tw(950,p=>{w.position.set(s*1.5-s*12*p,-1.5+1.5*Math.sin(Math.min(1,p*1.25)*PI),0);burstAt(new V3(w.position.x,1.2,(Math.random()-.5)*10),c.c[1]||'#e8fbff',1,0);if(p>.42&&!d){d=true;shake(520);ap();fs.forEach(x=>hopU(x,.85,440))}},lin);rm(w)},
  aoeQuake:async(u,t,ap,c)=>{await faceTo(u,center(u));await pose(u,{r:-1.6,l:-1.6,b:-.6},260);await pose(u,{r:0,l:0,b:.15},100);shake(480);ringFx(upos(u),c.c[0],12,700);const fs=foes(u);fs.forEach(x=>spikesAt(upos(x),c.c[0],3));await wait(160);ap();fs.forEach(x=>hopU(x,.6,400));pose(u,{b:0},150)},
  aoeRain:async(u,t,ap,c)=>{await faceTo(u,center(u));u.m.fly=1;await pose(u,{b:-.5},240);jaw(u,1);const fs=foes(u);
+  if(window.Vfx&&Vfx.proj){fs.forEach((x,i)=>Vfx.proj(wp(x,11).add(new V3(side(u)*4,0,0)),wp(x,.8),c.c,0,420+i*70,1.25,()=>ringFx(upos(x),c.c[0],2.8,450)));await wait(430);shake(420);ap();await wait(300);jaw(u,0);u.m.fly=0;pose(u,{b:0},150);return}
   fs.forEach((x,i)=>{const o=mk(sph(.38,8,6),BM(c.c[0],1,true));fly(o,wp(x,11).add(new V3(side(u)*4,0,0)),wp(x,.8),420+i*70,0,m=>burstAt(m.position,c.c[1]||c.c[0],1,2),easeIn).then(()=>{rm(o);burstAt(wp(x,.8),c.c[0],10);ringFx(upos(x),c.c[0],2.5,450)})});
   await wait(430);shake(420);ap();await wait(300);jaw(u,0);u.m.fly=0;pose(u,{b:0},150)},
  aura:async(u,t,ap,c)=>{u.m.fly=1;await pose(u,{r:-1.4,l:-1.4,b:-.55},260);jaw(u,1);ringFx(upos(u),c.c[0],4,600);pillar(upos(u),c.c[0],7,1.3,700);burstAt(upos(u),c.c[0],12,1);shake(200);await wait(260);ap();await wait(350);jaw(u,0);u.m.fly=0},
@@ -1844,15 +1847,18 @@ const A={
 /* ---------- ultimes ---------- */
 const U={
  meteor:async(u,t,ap,c)=>{const tg=c.all?foes(u):[t];await faceTo(u,c.all?center(u):upos(t));u.m.fly=1;await pose(u,{b:-.6},260);jaw(u,1);
+  if(window.Vfx&&Vfx.meteor){tg.forEach((x,i)=>Vfx.meteor(wp(x,15).add(new V3(side(u)*9,0,-2)),wp(x,.6),c.c,c.all?.78:1.25,620+i*70,()=>squash(x,.6,600)));await wait(630);shake(800);ap();await wait(500);jaw(u,0);u.m.fly=0;return}
   tg.forEach((x,i)=>{const g=grp();mk(sph(1,12,10),BM(c.c[0],1),g);mk(sph(1.5,12,10),BM(c.c[1]||c.c[0],.35,true),g);g.scale.setScalar(c.all?.7:1.25);
    fly(g,wp(x,15).add(new V3(side(u)*9,0,-2)),wp(x,.6),620+i*70,0,m=>{burstAt(m.position,c.c[0],2,2);m.rotation.x+=.2},easeIn).then(()=>{rm(g);burstAt(wp(x,1),c.c[0],18);burstAt(wp(x,1),c.c[1]||'#ffffff',10,3);ringFx(upos(x),c.c[0],7,800);ringFx(upos(x),'#ffffff',4,500);squash(x,.6,600)})});
   await wait(630);shake(800);ap();await wait(500);jaw(u,0);u.m.fly=0},
  breath:async(u,t,ap,c)=>{const s=side(u),m=u.m;await runTo(u,new V3(s*2.2,0,.4),300);await faceTo(u,center(u));m.fly=1;await tw(320,p=>m.inner.position.y=p*2.6,easeOut);pose(u,{b:.4},150);const fs=foes(u);
   await breath(u,center(u),c.c,{n:44,spread:7,grow:4.4,dur:420,gap:26,onI:i=>{if(i===12){shake(900);ap();fs.forEach(x=>hopU(x,.5,300))}if(i%4===0)ringFx(new V3(-s*(2.5+Math.random()*6),0,(Math.random()-.5)*7),c.c[0],3,500)}});
   await tw(260,p=>m.inner.position.y=2.6*(1-p),easeIn);m.fly=0},
- nova:async(u,t,ap,c)=>{const m=u.m;await faceTo(u,center(u));m.fly=1;pose(u,{b:-.5},300);const o=mk(sph(1,16,12),BM(c.c[0],.9,true));o.position.copy(wp(u,1.6));
+ nova:async(u,t,ap,c)=>{const m=u.m;await faceTo(u,center(u));m.fly=1;pose(u,{b:-.5},300);const fs=foes(u);
+  if(window.Vfx&&Vfx.nova){const pr=Vfx.nova(u,c.c,()=>{shake(900);ap();fs.forEach(x=>{hopU(x,.7,400);burstAt(wp(x,1),c.c[0],10)})});if(pr){await pr;await tw(240,p=>m.inner.position.y=1.4*(1-p),easeIn);m.fly=0;return}}
+  const o=mk(sph(1,16,12),BM(c.c[0],.9,true));o.position.copy(wp(u,1.6));
   await tw(600,p=>{m.inner.position.y=p*1.4;o.position.y=1.6+p*1.4;o.scale.setScalar(.2+p*1.3+Math.sin(p*40)*.06);burstAt(o.position.clone().add(rnd(5)),c.c[1]||c.c[0],1,2)},easeOut);
-  shake(900);const fs=foes(u);tw(900,p=>{o.scale.setScalar(1.5+p*20);o.material.opacity=.9*(1-p)},easeOut).then(()=>rm(o));ringFx(upos(u),c.c[0],18,900);ringFx(upos(u),'#ffffff',12,700);
+  shake(900);tw(900,p=>{o.scale.setScalar(1.5+p*20);o.material.opacity=.9*(1-p)},easeOut).then(()=>rm(o));ringFx(upos(u),c.c[0],18,900);ringFx(upos(u),'#ffffff',12,700);
   await wait(200);ap();fs.forEach(x=>{hopU(x,.7,400);burstAt(wp(x,1),c.c[0],10)});await wait(500);await tw(240,p=>m.inner.position.y=1.4*(1-p),easeIn);m.fly=0},
  quake:async(u,t,ap,c)=>{const s=side(u);await runTo(u,new V3(s*2,0,.3),300);await faceTo(u,center(u));await pose(u,{r:-1.7,l:-1.7,b:-.75},340);await wait(120);await pose(u,{r:0,l:0,b:.2},90);
   shake(1000);const fs=foes(u);[14,10,6].forEach((k,i)=>ringFx(upos(u),i%2?'#ffffff':c.c[0],k,700+i*150));fs.forEach(x=>spikesAt(upos(x),c.c[0],6));burstAt(upos(u),c.c[1]||c.c[0],20);
@@ -2692,7 +2698,7 @@ async function use(k,t){
   render()};
  if(V){
   try{
-   abSnd(u,k);FXU=u;chargeFx(u,k);const fn=ANIM[u.tpl.id+'.'+k]||(ab.a&&((a,b,c)=>(ult?U:A)[ab.a[0]](a,b,c,ab.a[1])))||((a,b,c)=>melee(a,b,c));
+   abSnd(u,k);FXU=u;chargeFx(u,k);const fn=ANIM[u.tpl.id+'.'+k]||(ab.a&&((ult?U:A)[ab.a[0]]||A[ab.a[0]]||U[ab.a[0]])&&((a,b,c)=>((ult?U:A)[ab.a[0]]||A[ab.a[0]]||U[ab.a[0]])(a,b,c,ab.a[1])))||((a,b,c)=>melee(a,b,c));
    if(ult){if(cine)await ultCine(u,t,ab,ap,fn);else{await ultIntro(u,ab);if(G!==g)return;await fn(u,t,ap)}}
    else{
     if(k==='special'){
@@ -3257,7 +3263,7 @@ function vHome(){
  if(!V)return vHome0();
  const st=Math.min(NSTAGE,SV.stage+1),own=Object.keys(SV.owned).length,nc=nChests(),
   L=[['camp','Campagne',SV.stage>=NSTAGE?'Terminée · rejoue pour farmer':`${WORLDS[Math.floor((st-1)/6)][1]} · étape ${st}/${NSTAGE}`,'main'],['exp','Expédition',`${Math.min(10,SV.ex.node)}/10 · perles`],['tri','Épreuves légendaires',(window.Camps?'Champions des 5 camps · médailles':'Astraé, Nihil · médailles')],['dragons','Mes dragons',`${own} sur ${R.filter(c=>!c.npc).length}`],['chests','Coffres',nc?nc+' à ouvrir':'aucun pour l’instant',nc?'hot':''],['shop','Boutique','Coffres, forge, éclats, reliques'],['pvp','Arène en ligne',(window.Classement?'Duel en direct · arène classée':'3 contre 3, chacun son appareil')]];if(window.Donjon)L.push(Donjon.lieu());if(window.Caverne)L.push(Caverne.lieu());if(window.Titans)L.push(Titans.lieu());
- return `<div class="hub"><header class="hubtop"><h1 class="logo">Arène des Dragons<small class="ver">v48</small></h1><div class="hubres"><span class="gold">${SV.gold} or</span><span class="gem">${SV.gems} gemmes</span><span class="st">${SV.steel} acier</span><span class="pe">${SV.pearl} perles</span><span class="md">${SV.medal} médailles</span></div>${window.Compte?Compte.puce():''}</header>
+ return `<div class="hub"><header class="hubtop"><h1 class="logo">Arène des Dragons<small class="ver">v49</small></h1><div class="hubres"><span class="gold">${SV.gold} or</span><span class="gem">${SV.gems} gemmes</span><span class="st">${SV.steel} acier</span><span class="pe">${SV.pearl} perles</span><span class="md">${SV.medal} médailles</span></div>${window.Compte?Compte.puce():''}</header>
  ${S.toast?`<p class="toast hubtoast">${S.toast}</p>`:''}
  <nav class="hubl" aria-label="Menu principal">${L.map((x,i)=>`<button class="hl ${x[3]||''}" data-go="${x[0]}" data-h="${i}"><b>${x[1]}</b><span>${x[2]}</span></button>`).join('')}</nav>
  <footer class="hubbar">${window.Donjon?'':'<button class="btn ghost hot" data-go="dj">Donjon</button>'}${window.Histoire?Histoire.bouton():''}<button class="btn ghost hot" data-go="quests">Quêtes${qready()?`<span class="badge">${qready()}</span>`:''}</button>${window.Camps?'<button class="btn ghost hot" data-go="camps">Camps</button>':''}<button class="btn ghost" data-go="duel">Duel local</button>${window.Compte?'':'<button class="btn ghost" data-go="acct">Compte</button>'}<button class="btn ghost fsb" data-x="fs" aria-label="Plein écran" title="Plein écran">${FSI}<span>${fsEl()?'Quitter le plein écran':'Plein écran'}</span></button><button class="btn ghost sndb" data-x="snd">Son : ${['coupé','sans musique','tout'][SV.snd||0]}</button><button class="btn ghost" data-act="gfx">Graphismes : ${['bas','moyens','élevés'][SV.q==null?2:SV.q]}</button><details class="hrules"><summary class="btn ghost">Règles</summary>${(vHome0().match(/<ul class="rules">[\s\S]*?<\/ul>/)||[''])[0]}</details><span class="hubhint">Fais glisser pour tourner · clique un lieu ou son étiquette</span></footer></div>`;
