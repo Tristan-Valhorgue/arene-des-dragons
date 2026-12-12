@@ -615,7 +615,7 @@
   }
   function stats() {
     const sv = SV(), ct = sv.ct || {}, tot = B.nDragons(), tr = Object.values(sv.tr || {}).reduce((a, b) => a + (b | 0), 0);
-    return `<div class="cpst">${[['Victoires', ct.win | 0], ['Dragons', `${Object.keys(sv.owned).length} / ${tot}`], ['Campagne', `${sv.stage | 0} / ${B.NSTAGE}`], ['Donjon', `${sv.dj | 0} / 10`], ['Missions légendaires', tr], ['Combats en ligne', ct.pvp | 0]].map(([k, v]) => `<span><small>${k}</small><b>${v}</b></span>`).join('')}</div>`;
+    return `<div class="cpst">${[['Victoires', ct.win | 0], ['Dragons', `${Object.keys(sv.owned).length} / ${tot}`], ['Campagne', `${sv.stage | 0} / ${B.NSTAGE}`], ['Donjon', `${sv.dj | 0} / 30`], ['Missions légendaires', tr], ['Combats en ligne', ct.pvp | 0]].map(([k, v]) => `<span><small>${k}</small><b>${v}</b></span>`).join('')}</div>`;
   }
   /* ligne d'état de la sauvegarde en ligne (id cpsync : mise à jour sans redessiner l'écran) */
   function ligneEtat() {

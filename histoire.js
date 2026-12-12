@@ -25,9 +25,10 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;',
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),sm=e=>e*e*(3-2*e),lerp=(a,b,k)=>a+(b-a)*k;
 
 /* ---------- chargement des textes ---------- */
+let HKO=0;   // heure du dernier chargement raté des textes (0 = aucun échec) : voir vue()
 function charger(){
  if(LORE)return Promise.resolve(LORE);if(CH)return CH;
- CH=(window.fetch?fetch('graphisme/lore.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null):Promise.resolve(null)).then(j=>{LORE=j&&j.scenes?j:null;if(LORE)setTimeout(apres,50);return LORE},()=>null);
+ CH=(window.fetch?fetch('graphisme/lore.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null):Promise.resolve(null)).then(j=>{LORE=j&&j.scenes?j:null;if(LORE)setTimeout(apres,50);else CH=null;return LORE},()=>{CH=null;return null});
  return CH}
 function ajouter(o){charger().then(L=>{if(!L||!o)return;if(o.scenes)Object.assign(L.scenes,o.scenes);if(o.pages)o.pages.forEach(p=>{const i=L.pages.findIndex(x=>x.id===p.id);if(i>=0)L.pages[i]=p;else L.pages.push(p)})})}
 
@@ -298,7 +299,9 @@ function condPage(p){
 function indice(p){const d=p.debloque||'';let m;if((m=/^etape:(\d+)$/.exec(d)))return 'Se débloque à l’étape '+m[1]+' de la campagne.';if((m=/^possede:(\w+)$/.exec(d)))return 'Se débloque en recrutant '+nomDe(m[1])+'.';if(d==='caverne_fin')return 'Se débloque à la sortie de la Caverne des gobelins.';return 'Pas encore découverte.'}
 function vue(){
  const S=Sx(),SV=SVx(),h=etat(),tab=S.hsT||'scenes',nav=F('nav'),pic=F('pic'),byId=F('byId'),ELS=F('ELS');
- if(!LORE){charger().then(()=>{if(Sx().screen==='hist')F('render')()});return nav('Chroniques')+'<main class="pg"><p class="lead">Chargement des Chroniques…</p></main>'}
+ if(!LORE){/* textes pas arrivés : jamais de boucle render → vue → render ; après un échec, un nouvel essai au plus toutes les 4 s, sans faire clignoter l'écran */
+  const ko=HKO;if(!ko||Date.now()-ko>4000){if(ko)HKO=Date.now();charger().then(j=>{HKO=j?0:Date.now();if((j||!ko)&&Sx().screen==='hist')F('render')()})}
+  return nav('Chroniques')+'<main class="pg"><p class="lead">'+(ko?'Les Chroniques ne se chargent pas pour l’instant. Vérifie ta connexion : elles reviendront toutes seules.':'Chargement des Chroniques…')+'</p></main>'}
  const T=[['scenes','Scènes'],['histoire','Histoire'],['clans','Clans'],['dragons','Dragons']];
  let corps='';
  if(tab==='scenes'){
