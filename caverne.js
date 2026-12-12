@@ -482,6 +482,8 @@ function tunnel(){
  /* sol : un ruban qui suit le chemin */
  const N=240,pos=[],uv=[],id=[];for(let k=0;k<=N;k++){const t=-1.6+k*12.2/N,c=NP(t),s=cote(t);for(const w of[-9,9]){pos.push(c.x+s.x*w,.01,c.z+s.z*w);uv.push(w>0?3:0,k*.25)}if(k){const a=(k-1)*2;id.push(a,a+2,a+1,a+1,a+2,a+3)}}
  const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));sg.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));sg.setIndex(id);sg.computeVertexNormals();
+ /* le ruban doit montrer sa face vers le haut : sinon il est invisible et on voit le fond du tube, 5 m plus bas */
+ if(sg.attributes.normal.getY(0)<0){for(let k=0;k<id.length;k+=3){const x=id[k+1];id[k+1]=id[k+2];id[k+2]=x}sg.setIndex(id);sg.computeVertexNormals()}
  const so=new THREE.Mesh(sg,M.sol);so.receiveShadow=true;root.add(so);
  const ST=[],RO=[],WO=[],TO=[],T2=[],FE=[],CR=[[],[],[]],CA=[],PD=[],OS=[];
  for(let k=0;k<(q?120:60);k++){const t=-1.4+hh(k,3)*11.8,c=NP(t),s=cote(t),w=rd(-7.5,7.5);ST.push(P_.stalactite(c.x+s.x*w,11-Math.abs(w)*.35,c.z+s.z*w,1.2+hh(k,4)*3.4,.25+hh(4,k)*.5))}
