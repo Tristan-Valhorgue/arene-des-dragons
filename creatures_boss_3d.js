@@ -1,0 +1,602 @@
+/* Silhouettes 3D réalistes & uniques pour Boss, Titans & Bêtes non-dragons (Three.js r128).
+   Fichier 100 % autonome, chargé par <script src="creatures_boss_3d.js"> : sans lui, le jeu garde buildDragon d'origine.
+   Élimine l'effet « dragon sans ailes / sans pattes » sur :
+     - Cerf-Montagne (ti_sylvorne) : vrai grand cerf élancé à sabots fendus, cou fier, tête fine à oreilles,
+       bois de chêne colossaux à 14 branches + feuillage lumineux & forêt sur le dos !
+     - Serpent géant / Basilic / Marée-Noire (ti_ondulame, basilic, maree, k:'serpent') : véritable serpent marin
+       enroulé en S massif au sol, buste dressé façon cobra géant à collerette nageoire, crochets & queue fouet !
+     - Bêtes quadrupèdes (ours, loup, hyene, tigre, manticore, sanglier, salamandre) : vraies silhouettes anatomiques
+       (ours massif, loup élancé à queue touffue, sanglier à défenses d'ivoire, tigre/manticore félin) !
+     - Créatures ailées (aigle, griffon, chauvesouris) : bec crochu de rapace / grandes oreilles de chauve-souris ! */
+(()=>{
+ 'use strict';
+ let E=null;
+ const GLB_CACHE={},GLB_PROM={};
+
+ function parseGLB(buf){
+  const dv=new DataView(buf);
+  if(dv.getUint32(0,true)!==0x46546C67)return null;
+  let off=12,json=null,bin=null;
+  while(off<buf.byteLength){
+   const len=dv.getUint32(off,true),type=dv.getUint32(off+4,true);off+=8;
+   if(type===0x4E4F534A)json=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,off,len)));
+   else if(type===0x004E4942)bin=buf.slice(off,off+len);
+   off+=len;
+  }
+  if(!json||!bin)return null;
+  const NCOMP={SCALAR:1,VEC2:2,VEC3:3,VEC4:4,MAT4:16};
+  const CTOR={5120:Int8Array,5121:Uint8Array,5122:Int16Array,5123:Uint16Array,5125:Uint32Array,5126:Float32Array};
+  const readAcc=idx=>{
+   const a=json.accessors[idx],bv=json.bufferViews[a.bufferView];
+   const n=NCOMP[a.type]||1,C=CTOR[a.componentType];
+   const bo=(bv.byteOffset||0)+(a.byteOffset||0);
+   return{arr:new C(bin,bo,a.count*n),n};
+  };
+  const texCache=[];
+  const getTex=(ti,isSRGB)=>{
+   if(ti===undefined||!json.textures||!json.textures[ti])return null;
+   const key=ti+(isSRGB?'s':'l');
+   if(texCache[key])return texCache[key];
+   const td=json.textures[ti],im=json.images&&json.images[td.source];
+   if(!im||im.bufferView===undefined)return null;
+   const bv=json.bufferViews[im.bufferView];
+   const bytes=new Uint8Array(bin,bv.byteOffset||0,bv.byteLength);
+   const url=URL.createObjectURL(new Blob([bytes],{type:im.mimeType||'image/jpeg'}));
+   const tx=new THREE.Texture();
+   tx.flipY=false;tx.wrapS=tx.wrapT=THREE.RepeatWrapping;
+   if(isSRGB)tx.encoding=THREE.sRGBEncoding;
+   const img=new Image();
+   img.onload=()=>{tx.image=img;tx.needsUpdate=true;URL.revokeObjectURL(url);};
+   img.src=url;
+   texCache[key]=tx;
+   return tx;
+  };
+  const mats=(json.materials||[]).map(md=>{
+   const p=md.pbrMetallicRoughness||{};
+   const bc=p.baseColorFactor||[1,1,1,1];
+   const ef=md.emissiveFactor||[0,0,0];
+   const es=(md.extensions&&md.extensions.KHR_materials_emissive_strength&&md.extensions.KHR_materials_emissive_strength.emissiveStrength)||1;
+   const map=p.baseColorTexture?getTex(p.baseColorTexture.index,true):null;
+   const nrm=md.normalTexture?getTex(md.normalTexture.index,false):null;
+   const emMap=md.emissiveTexture?getTex(md.emissiveTexture.index,true):null;
+   const col=map?new THREE.Color(bc[0],bc[1],bc[2]):new THREE.Color(bc[0],bc[1],bc[2]).convertSRGBToLinear();
+   const em=emMap?new THREE.Color(ef[0]||1,ef[1]||1,ef[2]||1):new THREE.Color(ef[0],ef[1],ef[2]).convertSRGBToLinear();
+   const hasEm=!!emMap||(ef[0]+ef[1]+ef[2])>0.001;
+   return new THREE.MeshStandardMaterial({
+    color:col,map,normalMap:nrm,emissiveMap:emMap,
+    roughness:p.roughnessFactor!==undefined?Math.max(0.12,p.roughnessFactor):0.68,
+    metalness:p.metallicFactor!==undefined?p.metallicFactor:0.0,
+    emissive:em,
+    emissiveIntensity:hasEm?Math.min(1.45,0.45+es*0.28):0,
+    transparent:bc[3]<0.99||md.alphaMode==='BLEND',
+    opacity:bc[3],
+    side:md.doubleSided||md.alphaMode==='BLEND'?THREE.DoubleSide:THREE.FrontSide,
+    envMapIntensity:1.15
+   });
+  });
+  const root=new THREE.Group();
+  const buildNode=ni=>{
+   const nd=json.nodes[ni],g=new THREE.Group();
+   if(nd.name)g.name=nd.name;
+   if(nd.translation)g.position.set(nd.translation[0],nd.translation[1],nd.translation[2]);
+   if(nd.rotation)g.quaternion.set(nd.rotation[0],nd.rotation[1],nd.rotation[2],nd.rotation[3]);
+   if(nd.scale)g.scale.set(nd.scale[0],nd.scale[1],nd.scale[2]);
+   if(nd.mesh!==undefined){
+    const mdef=json.meshes[nd.mesh];
+    for(const pr of mdef.primitives){
+     const geo=new THREE.BufferGeometry();
+     const pos=readAcc(pr.attributes.POSITION);
+     geo.setAttribute('position',new THREE.BufferAttribute(pos.arr,pos.n));
+     if(pr.attributes.NORMAL!==undefined){
+      const nor=readAcc(pr.attributes.NORMAL);
+      geo.setAttribute('normal',new THREE.BufferAttribute(nor.arr,nor.n));
+     }else geo.computeVertexNormals();
+     if(pr.attributes.TEXCOORD_0!==undefined){
+      const uv=readAcc(pr.attributes.TEXCOORD_0);
+      geo.setAttribute('uv',new THREE.BufferAttribute(uv.arr,uv.n));
+     }
+     if(pr.indices!==undefined){
+      const idx=readAcc(pr.indices);
+      geo.setIndex(new THREE.BufferAttribute(idx.arr,1));
+     }
+     const mat=pr.material!==undefined?mats[pr.material]:new THREE.MeshStandardMaterial({color:0xcccccc});
+     const mesh=new THREE.Mesh(geo,mat);
+     mesh.castShadow=mesh.receiveShadow=true;
+     g.add(mesh);
+    }
+   }
+   if(nd.children)for(const ci of nd.children)g.add(buildNode(ci));
+   return g;
+  };
+  const scDef=(json.scenes&&json.scenes[json.scene||0])||{nodes:[]};
+  for(const ni of (scDef.nodes||[]))root.add(buildNode(ni));
+  return root;
+ }
+
+ function loadGLBUrl(key,url,cb){
+  if(GLB_CACHE[key]){cb(GLB_CACHE[key]);return;}
+  if(!GLB_PROM[key]){
+   GLB_PROM[key]=fetch(url)
+    .then(r=>r.ok?r.arrayBuffer():null)
+    .then(buf=>{if(!buf)return null;const sc=parseGLB(buf);if(sc)GLB_CACHE[key]=sc;return sc;})
+    .catch(()=>null);
+  }
+  GLB_PROM[key].then(sc=>{if(sc)cb(sc);});
+ }
+
+ function detectMobGlb(L,c){
+  const id=String((c&&c.id)||(L&&L.mobGlb)||'').toLowerCase();
+  if(/^mob_[a-z0-9_]+$/.test(id))return id;
+  return null;
+ }
+
+ function detectTitanId(L,c){
+  const id=String((c&&c.id)||'').toLowerCase();
+  if(/^ti_(gorgefonte|ondulame|sylvorne|aurelith|noctherax)$/.test(id))return id;
+  if(!L)return null;
+  if(L.golem&&L.c==='#2c1c16'&&L.c3==='#ff6a1a')return 'ti_gorgefonte';
+  if(L.k==='serpent'&&L.c==='#0d3550'&&L.glow)return 'ti_ondulame';
+  if(L.k==='beast'&&L.moss&&L.horn==='antler'&&L.c==='#3d4a2c')return 'ti_sylvorne';
+  if(L.stars&&L.horn==='halo'&&L.wing==='crystal'&&L.c==='#f2e6c4')return 'ti_aurelith';
+  if(L.ribs&&L.horn==='bat'&&L.c==='#120c1c')return 'ti_noctherax';
+  return null;
+ }
+
+ function buildTitanGLB(tid,L,team,mul=1,urlPrefix='models/titans_aaa/'){
+  if(!E||!window.THREE)return null;
+  const T3=E.T3,sph=E.sph,BM=E.BM,TEAMC=E.TEAMC,PI=Math.PI,G=()=>new THREE.Group();
+  const size=(L.size||1.25)*mul;
+  const outer=G(),inner=G(),fig=G(),body=G(),bi=G(),head=G(),ch=G(),jaw=G(),eyes=G();
+  outer.add(inner);inner.add(fig);fig.add(body);body.add(bi);
+  fig.scale.setScalar(size);
+  const by=1.45;body.position.set(0,by,0);bi.position.set(0,-by,0);
+  ch.position.set(0,1.6,0);bi.add(ch);
+  const nk=[G(),G(),G()];bi.add(nk[0]);nk[0].add(nk[1]);nk[1].add(nk[2]);nk[2].add(head);head.add(eyes);head.add(jaw);
+  const sn=new THREE.Object3D();sn.position.set(0,2.4,1.2);bi.add(sn);
+  const tsg=[G()];bi.add(tsg[0]);
+  const armL=G(),armR=G(),legL=G(),legR=G(),kn=[G(),G(),G(),G()];bi.add(armL,armR,legL,legR);
+  const wingL=G(),wingR=G();wingL.h=G();wingL.add(wingL.h);wingR.h=G();wingR.add(wingR.h);bi.add(wingL,wingR);
+  const mats=[];
+
+  const mountScene=sc=>{
+   const cl=sc.clone(true);
+   cl.traverse(o=>{
+    if(!o.isMesh)return;
+    o.castShadow=o.receiveShadow=true;
+    const ms=Array.isArray(o.material)?o.material:[o.material];
+    const cloned=ms.map(m=>{
+     const cm=m.clone();
+     cm.userData=cm.userData||{};
+     cm.userData.e=cm.emissive?cm.emissive.clone():new THREE.Color(0);
+     mats.push(cm);
+     return cm;
+    });
+    o.material=Array.isArray(o.material)?cloned:cloned[0];
+   });
+   bi.add(cl);
+  };
+
+  loadGLBUrl(tid,urlPrefix+tid+'.glb',mountScene);
+
+  const blob=new THREE.Mesh(new THREE.CircleGeometry(1.35*size,20),new THREE.MeshBasicMaterial({toneMapped:false,map:T3.glowTex,color:'#000000',transparent:true,opacity:.58,depthWrite:false}));
+  blob.rotation.x=-PI/2;blob.position.y=.03;outer.add(blob);
+  const base=new THREE.Mesh(new THREE.RingGeometry(1.35,1.46,48),BM(TEAMC[team]||'#ff8844',.75));
+  base.rotation.x=-PI/2;base.position.y=.04;outer.add(base);
+  const bub=new THREE.Mesh(sph(2.1*size,18,14),BM('#8fd0ff',.18));bub.position.set(0,1.5*size,0);bub.visible=false;outer.add(bub);
+  const halo=new THREE.Group();halo.position.y=3.4*size;outer.add(halo);halo.visible=false;
+  for(let k=0;k<3;k++){
+   const o=new THREE.Mesh(new THREE.OctahedronGeometry(.14),new THREE.MeshBasicMaterial({toneMapped:false,color:'#ffe14d'}));
+   o.position.set(Math.cos(k*2.1)*.5,0,Math.sin(k*2.1)*.5);halo.add(o);
+  }
+  return{
+   neck:nk[0],nsg:nk,tsg,outer,inner,fig,body,by,head,armL,armR,legL,legR,kn,
+   eyes,jaw,sn,tail:tsg[0],wingL,wingR,wh:[wingL.h,wingR.h],ch,blob,mats,bub,halo,base,size,
+   fly:(L&&L.fly)||tid==='ti_aurelith'||tid==='ti_noctherax'?1:0,fk:1,tk:0,ly:0,ph:Math.random()*6,kind:tid,titanGlb:1
+  };
+ }
+
+ function detectKind(L,c){
+  const id=String((c&&c.id)||'').toLowerCase();
+  const nm=String((c&&c.name)||'').toLowerCase();
+  if(L.k==='human')return null; // déjà géré par ennemis_3d.js
+  if(id==='ti_sylvorne'||nm.includes('cerf')||(L.k==='beast'&&L.horn==='antler'))return 'stag';
+  if(id==='ti_ondulame'||id==='basilic'||id==='maree'||L.k==='serpent'||(L.nl&&L.nw))return 'serpent';
+  if(id==='ours')return 'bear';
+  if(id==='sanglier')return 'boar';
+  if(id==='loup'||id==='hyene')return 'wolf';
+  if(id==='tigre'||id==='manticore')return 'feline';
+  if(id==='aigle'||id==='griffon')return 'raptor';
+  if(id==='chauvesouris')return 'bat';
+  if(id==='salamandre')return 'salamander';
+  if(L.k==='beast')return 'wolf';
+  return null; // Les vrais dragons gardent buildDragon / GLB Blender !
+ }
+
+ function build(L,team,mul=1,c=null){
+  if(!E||!window.THREE)return null;
+  const tid=detectTitanId(L,c);
+  if(tid)return buildTitanGLB(tid,L,team,mul,'models/titans_aaa/');
+  const mid=detectMobGlb(L,c);
+  if(mid)return buildTitanGLB(mid,L,team,mul,'models/mobs_campagne/');
+  if(c&&String(c.id||'').toLowerCase()==='prisme')return buildTitanGLB('prisme',L,team,mul,'models/prisme_aaa/');
+  const kind=detectKind(L,c);
+  if(!kind)return null;
+
+  const T3=E.T3,TG=E.TG,mergeGeo=E.mergeGeo,sph=E.sph,lumpy=E.lumpy,BM=E.BM,TEAMC=E.TEAMC;
+  const V3=THREE.Vector3,PI=Math.PI,G=()=>new THREE.Group();
+  const v=(x,y,z)=>new V3(x,y,z),UP=new V3(0,1,0);
+  const id=String((c&&c.id)||'').toLowerCase();
+  const mats=[];
+  const size=(L.size||1)*mul;
+
+  const M=(col,o)=>{
+   const m=new THREE.MeshStandardMaterial(Object.assign({color:col,roughness:.76,metalness:.04,envMapIntensity:.8},o||{}));
+   m.userData.e=m.emissive.clone();
+   mats.push(m);
+   return m;
+  };
+  const C1=M(L.c||'#4a5538',{roughness:.82});
+  const C2=M(L.c2||'#8c9964',{roughness:.84,side:THREE.DoubleSide});
+  const C3=M(L.c3||'#b7f36b',L.glow?{emissive:L.c3||'#b7f36b',emissiveIntensity:.9,roughness:.35}:{roughness:.55});
+  const DARK=M('#18161d',{roughness:.65});
+  const BONE=M('#e8dec6',{roughness:.45,metalness:.06});
+  const WOOD=M('#4e3622',{roughness:.88});
+  const LEAF=M('#3d8c3a',{roughness:.72,emissive:'#1d4a1a',emissiveIntensity:.35});
+  const FIN=M(L.c2||'#7fe0ff',{roughness:.28,metalness:.12,side:THREE.DoubleSide,transparent:true,opacity:.86});
+
+  const bk=new Map();
+  const put=(par,mat,g)=>{
+   const k=par.uuid+mat.uuid;
+   let b=bk.get(k);
+   if(!b)bk.set(k,b={par,mat,gs:[]});
+   b.gs.push(g);
+  };
+  const obj=(g,m,par,p,sc,rx=0,ry=0,rz=0)=>put(par,m,TG(g,p.x,p.y,p.z,sc?sc[0]:1,sc?sc[1]:1,sc?sc[2]:1,rx,ry,rz));
+  const box=(w,h,d,m,p,par,rx=0,ry=0,rz=0)=>obj(new THREE.BoxGeometry(w,h,d),m,par,p,null,rx,ry,rz);
+  const cyl=(rT,rB,h,segs,m,p,par,sc,rx=0,ry=0,rz=0)=>obj(new THREE.CylinderGeometry(rT,rB,h,segs),m,par,p,sc,rx,ry,rz);
+  const cone=(r,h,segs,m,p,par,sc,rx=0,ry=0,rz=0)=>obj(new THREE.ConeGeometry(r,h,segs),m,par,p,sc,rx,ry,rz);
+  const ball=(r,m,p,par,sc)=>obj(new THREE.IcosahedronGeometry(r,2),m,par,p,sc);
+  const rock=(r,m,p,par,sc)=>obj(lumpy(new THREE.IcosahedronGeometry(r,1),.22,2.3,r*9),m,par,p,sc);
+  const seg=(a,b,r1,r2,m,par,segs=9)=>{
+   const d=new V3().subVectors(b,a),len=Math.max(.02,d.length());
+   const g=new THREE.CylinderGeometry(r2,r1,len,segs,1);
+   g.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(UP,d.normalize())));
+   g.translate((a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2);
+   put(par,m,g);
+  };
+  const glow=(col,sc,p,par,op=.72)=>{
+   const sp=new THREE.Sprite(new THREE.SpriteMaterial({toneMapped:false,map:T3.glowTex,color:col,blending:THREE.AdditiveBlending,transparent:true,opacity:op,depthWrite:false}));
+   sp.scale.setScalar(sc);sp.position.copy(p);par.add(sp);
+  };
+
+  // Hiérarchie rig standard compatible avec idleAnim, roar, Titans, Vfx Nen et 107 cinématiques
+  const outer=G(),inner=G(),fig=G(),body=G(),bi=G(),head=G(),ch=G(),jaw=G(),eyes=G();
+  outer.add(inner);inner.add(fig);fig.add(body);body.add(bi);
+  fig.scale.setScalar(size);
+  const nk=[G(),G(),G()],tsg=[],kn=[];
+  let by=1.35,armL=G(),armR=G(),legL=G(),legR=G(),wingL=G(),wingR=G(),sn=new THREE.Object3D();
+  wingL.h=G();wingL.add(wingL.h);wingL.rotation.order='YXZ';bi.add(wingL);
+  wingR.h=G();wingR.add(wingR.h);wingR.rotation.order='YXZ';bi.add(wingR);
+  const eyeCol=L.eye||'#ffe466';
+  const eyeM=new THREE.MeshBasicMaterial({toneMapped:false,color:eyeCol});
+
+  // ============================================================================
+  // 1. CERF-MONTAGNE (Sylvorne) — VRAI GRAND CERF MAJESTUEUX À BOIS DE CHÊNE !
+  // ============================================================================
+  if(kind==='stag'){
+   by=1.55;
+   body.position.set(0,by,0);bi.position.set(0,-by,0);
+   ch.position.set(0,by+.12,.55);bi.add(ch);
+
+   // Corps élancé de cervidé (poitrail haut, ventre rentré, croupe arrondie)
+   ball(.48,C1,v(0,by+.08,.48),bi,[.92,1.02,1.15]);    // poitrail
+   cyl(.42,.38,1.15,10,C1,v(0,by+.04,-.06),bi,[.88,1,1],PI/2,0,0); // tronc svelte
+   ball(.42,C1,v(0,by+.08,-.64),bi,[.90,.96,1.05]);    // croupe
+   ball(.34,C2,v(0,by-.18,.05),bi,[.80,.62,1.45]);     // ventre clair
+   // Crinière de mousse & mini-forêt de chêne sur le dos de Sylvorne !
+   rock(.42,LEAF,v(0,by+.52,.32),bi,[1.15,.65,1.2]);
+   rock(.36,LEAF,v(0,by+.48,-.28),bi,[1.05,.58,1.1]);
+   if(L.moss){
+    // 2 petits arbres/buissons poussant sur la crête dorsale
+    cyl(.06,.09,.48,6,WOOD,v(-.12,by+.68,.15),bi,null,0,0,.14);
+    rock(.26,LEAF,v(-.15,by+.96,.15),bi,[1.1,.85,1.1]);
+    cyl(.05,.08,.40,6,WOOD,v(.14,by+.62,-.22),bi,null,0,0,-.12);
+    rock(.22,C3,v(.16,by+.86,-.22),bi,[1.05,.8,1.05]);
+   }
+
+   // Cou long, droit et fier (incliné vers le haut, typique d'un cerf)
+   nk[0].position.set(0,by+.36,.78);bi.add(nk[0]);
+   nk[1].position.set(0,.42,.18);nk[0].add(nk[1]);
+   nk[2].position.set(0,.38,.12);nk[1].add(nk[2]);
+   seg(v(0,-.08,-.05),v(0,.46,.20),.28,.20,C1,nk[0],10);
+   seg(v(0,-.04,0),v(0,.42,.14),.20,.15,C1,nk[1],9);
+   // Touffe de poils sous la gorge
+   cone(.22,.48,7,C2,v(0,.12,.22),nk[0],[.7,1,.8],PI+.35,0,0);
+
+   // Tête fine de cerf (museau allongé fin, grandes oreilles en feuille, nez noir)
+   head.position.set(0,.12,.06);nk[2].add(head);
+   ball(.22,C1,v(0,.04,.02),head,[.82,.88,1.18]);       // crâne fin
+   cyl(.11,.16,.38,8,C1,v(0,-.04,.30),head,[.88,1,.85],PI/2+.12,0,0); // museau de cerf
+   ball(.09,DARK,v(0,-.07,.50),head,[1,.75,.8]);        // truffe noire
+   head.add(jaw);
+   sn.position.set(0,-.05,.56);head.add(sn);
+   // Grandes oreilles de cerf
+   [-1,1].forEach(s=>cone(.09,.36,6,C2,v(s*.22,.16,-.06),head,[.45,1,.8],-.25,0,s*-.95));
+
+   // BOIS DE CHÊNE COLOSSAUX (14 ramures sculptées + feuillage lumineux !)
+   [-1,1].forEach(s=>{
+    const p0=v(s*.10,.20,-.02),p1=v(s*.36,.62,-.10),p2=v(s*.72,1.12,-.18),p3=v(s*.98,1.62,-.08);
+    seg(p0,p1,.065,.052,WOOD,head,7);
+    seg(p1,p2,.052,.042,WOOD,head,7);
+    seg(p2,p3,.042,.022,WOOD,head,6);
+    // Andouillers frontaux & couronnes de ramures
+    seg(p1,v(s*.32,.84,.28),.04,.016,WOOD,head,6);
+    seg(p2,v(s*.58,1.48,.16),.036,.014,WOOD,head,6);
+    seg(p2,v(s*.98,1.36,-.34),.034,.014,WOOD,head,6);
+    seg(p3,v(s*1.22,1.88,.08),.024,.010,WOOD,head,5);
+    seg(p3,v(s*.82,1.94,-.14),.024,.010,WOOD,head,5);
+    // Feuillage & lueur de sève dans les bois !
+    rock(.22,LEAF,v(s*.76,1.42,-.06),head,[1.2,.85,1.1]);
+    rock(.16,C3,v(s*1.04,1.76,-.02),head,[1.0,.9,1.0]);
+    glow(L.c3||'#b7f36b',.65,v(s*.92,1.55,0),head,.55);
+   });
+
+   eyes.position.set(0,.06,.16);head.add(eyes);
+   [-1,1].forEach(s=>{
+    const em=new THREE.Mesh(sph(.038,8,6),eyeM);
+    em.position.set(s*.15,0,0);eyes.add(em);
+    glow(eyeCol,.26,v(s*.15,0,.02),eyes,.7);
+   });
+
+   // 4 longues pattes fines de cerf avec genoux articulés & sabots fendus noirs
+   const mkStagLeg=(sx,sz)=>{
+    const g=G(),k=G();
+    g.position.set(sx*.34,by-.06,sz);
+    seg(v(0,0,0),v(0,-.72,sz>0?-.06:-.14),.13,.085,C1,g,8);
+    k.position.set(0,-.72,sz>0?-.06:-.14);g.add(k);g.k=k;kn.push(k);
+    seg(v(0,0,0),v(0,-.72,sz>0?.04:.08),.08,.055,C1,k,8);
+    cyl(.068,.082,.14,7,DARK,v(0,-.74,sz>0?.06:.10),k); // sabot noir
+    fig.add(g);return g;
+   };
+   armL=mkStagLeg(-1,.56);armR=mkStagLeg(1,.56);
+   legL=mkStagLeg(-1,-.62);legR=mkStagLeg(1,-.62);
+
+   // Petite queue touffue blanche de cerf
+   const t0=G();t0.position.set(0,by+.08,-1.02);bi.add(t0);tsg.push(t0);
+   cone(.14,.32,7,C2,v(0,-.08,-.12),t0,null,-PI*.75,0,0);
+
+  // ============================================================================
+  // 2. SERPENT GÉANT / LÉVIATHAN / BASILIC (Ondulame) — VRAI SERPENT ENROULÉ !
+  // ============================================================================
+  }else if(kind==='serpent'){
+   by=1.25;
+   body.position.set(0,by,0);bi.position.set(0,-by,0);
+   ch.position.set(0,by+.6,.35);bi.add(ch);
+
+   // Anneaux massifs enroulés en S sur le sol (base de serpent colossal !)
+   const coilPts=[
+    v(-.85,.28,-.85),v(-.10,.30,-1.15),v(.88,.32,-.78),v(1.05,.36,.08),
+    v(.45,.42,.78),v(-.55,.46,.62),v(-.82,.52,-.08),v(-.22,.62,-.38),
+    v(.22,.88,-.12),v(.14,1.32,.18),v(.0,1.78,.36)
+   ];
+   for(let i=0;i<coilPts.length-1;i++){
+    const t=i/(coilPts.length-1);
+    const r1=.22+.24*Math.sin(t*PI*.85+.25),r2=.22+.24*Math.sin((t+.1)*PI*.85+.25);
+    seg(coilPts[i],coilPts[i+1],r1,r2,C1,bi,10);
+    // Écailles ventrales claires + nageoire dorsale
+    ball(r1*.82,C2,coilPts[i].clone().add(v(0,-.06,.05)),bi,[.95,.7,1.0]);
+    if(i>=3){
+     cone(.06,.34+t*.18,4,FIN,coilPts[i].clone().add(v(0,r1+.12,-.08)),bi,[.35,1,1.3],-.35,0,0);
+    }
+   }
+
+   // Cou dressé façon Cobra géant / Serpent des mers + collerette nageoire déployée !
+   nk[0].position.set(0,1.78,.36);bi.add(nk[0]);
+   nk[1].position.set(0,.46,.14);nk[0].add(nk[1]);
+   nk[2].position.set(0,.42,.16);nk[1].add(nk[2]);
+   seg(v(0,-.04,0),v(0,.48,.16),.30,.24,C1,nk[0],10);
+   seg(v(0,-.04,0),v(0,.44,.18),.24,.19,C1,nk[1],10);
+   // Large collerette de cobra / nageoires abyssales latérales !
+   [-1,1].forEach(s=>{
+    cone(.42,.88,5,FIN,v(s*.36,.24,.02),nk[1],[.28,1,.95],.15,s*.35,s*-.42);
+    cone(.22,.56,5,C3,v(s*.46,.32,-.04),nk[1],[.2,1,.8],.2,s*.3,s*-.62);
+   });
+
+   // Tête triangulaire de vipère/serpent marin + mâchoire articulée + 2 grands crochets !
+   head.position.set(0,.12,.14);nk[2].add(head);
+   cone(.32,.68,6,C1,v(0,.04,.22),head,[1.08,.62,1.15],PI/2,0,0);
+   ball(.24,C1,v(0,.06,-.04),head,[1.15,.68,1.0]);
+   [-1,1].forEach(s=>{
+    cone(.06,.48,5,FIN,v(s*.24,.12,-.16),head,[.4,1,1.1],-.6,0,s*-.55); // nageoires céphaliques
+    cone(.032,.22,5,BONE,v(s*.11,-.10,.44),head,null,PI-.12,0,0);        // crochets venimeux !
+   });
+   jaw.position.set(0,-.08,.04);head.add(jaw);
+   cone(.24,.56,6,C2,v(0,-.02,.20),jaw,[1.0,.42,1.0],PI/2,0,0);
+   sn.position.set(0,-.02,.62);head.add(sn);
+
+   eyes.position.set(0,.10,.20);head.add(eyes);
+   [-1,1].forEach(s=>{
+    const em=new THREE.Mesh(sph(.055,8,6),eyeM);
+    em.position.set(s*.16,0,0);eyes.add(em);
+    glow(eyeCol,.36,v(s*.16,0,.04),eyes,.82);
+   });
+
+   // Queue fouet longue en bout de spirale
+   for(let k=0;k<3;k++){
+    const tg=G();tg.position.set(k?0:-.85,k?0:.28,k?-.52:-.85);
+    (k?tsg[k-1]:bi).add(tg);tsg.push(tg);
+    seg(v(0,0,0),v(0,.04,-.52),.18-k*.05,.13-k*.04,C1,tg,8);
+    if(k===2)cone(.20,.58,5,FIN,v(0,.06,-.74),tg,[.25,1,1.2],-PI/2,0,0);
+   }
+   // Groupes factices pour compatibilité rig sans jambes ni ailes
+   bi.add(armL,armR,legL,legR);
+
+  // ============================================================================
+  // 3. QUADRUPÈDES FÉROCES (Ours, Loup/Hyène, Tigre/Manticore, Sanglier, Salamandre)
+  // ============================================================================
+  }else if(kind==='bear'||kind==='wolf'||kind==='feline'||kind==='boar'||kind==='salamander'){
+   const isBear=kind==='bear',isBoar=kind==='boar',isWolf=kind==='wolf',isSal=kind==='salamander';
+   by=isSal?.52:isBoar?.78:isBear?1.15:.96;
+   body.position.set(0,by,0);bi.position.set(0,-by,0);
+   ch.position.set(0,by+.08,.45);bi.add(ch);
+
+   const bw=isBear?1.35:isBoar?1.25:isSal?.88:.95;
+   const bl=isSal?1.45:isBear?1.15:isBoar?.92:1.12;
+   ball(.48*bw,C1,v(0,by+.10,.40*bl),bi,[1.02,isBear?1.12:.95,1.08]); // épaules puissantes
+   cyl(.42*bw,.36*bw,1.05*bl,10,C1,v(0,by+.04,-.06),bi,[.95,1,.95],PI/2,0,0);
+   ball(.40*bw,C1,v(0,by+.04,-.56*bl),bi,[.96,.95,1.05]);
+   ball(.34*bw,C2,v(0,by-.16,.02),bi,[.82,.62,1.35]); // ventre
+
+   if(isBoar){
+    // Crête de soies hérissées sur le dos du sanglier
+    for(let i=0;i<5;i++)cone(.07,.28,5,DARK,v(0,by+.48,.35-i*.22),bi,[.4,1,1.3],-.25,0,0);
+   }else if(isWolf){
+    // Collerette de fourrure épaisse autour du cou
+    rock(.46,C2,v(0,by+.14,.62),bi,[1.05,.95,.75]);
+   }
+
+   nk[0].position.set(0,by+.22,.68*bl);bi.add(nk[0]);
+   nk[1].position.set(0,.16,.18);nk[0].add(nk[1]);
+   nk[2].position.set(0,.12,.14);nk[1].add(nk[2]);
+   seg(v(0,-.04,-.06),v(0,.22,.24),.28*bw,.22*bw,C1,nk[0],9);
+
+   head.position.set(0,.06,.12);nk[2].add(head);
+   ball(.28*(isBear?1.15:1),C1,v(0,.04,0),head,[1.05,.94,1.06]);
+   // Museau spécifique : groin plat + défenses (sanglier), museau long (loup), museau large (ours/félin)
+   if(isBoar){
+    cyl(.13,.18,.34,8,C1,v(0,-.04,.28),head,[1,.88,1],PI/2,0,0);
+    cyl(.14,.14,.05,8,C2,v(0,-.04,.46),head,null,PI/2,0,0); // groin
+    [-1,1].forEach(s=>cone(.055,.38,6,BONE,v(s*.18,.04,.38),head,null,.45,0,s*-.55)); // grandes défenses d'ivoire !
+   }else if(isWolf){
+    cone(.16,.44,7,C1,v(0,-.04,.32),head,[.88,.72,1],PI/2,0,0);
+    ball(.06,DARK,v(0,-.04,.52),head);
+   }else{
+    box(.24,.18,.26,C2,v(0,-.05,.24),head);
+    ball(.07,DARK,v(0,-.02,.38),head,[1,.7,.8]);
+   }
+   // Oreilles
+   if(!isSal)[-1,1].forEach(s=>{
+    if(isBear)ball(.095,C1,v(s*.22,.24,-.04),head,[1,1,.6]);
+    else cone(.085,.24,5,C1,v(s*.18,.26,-.04),head,[.65,1,.7],.1,0,s*-.35);
+   });
+   head.add(jaw);sn.position.set(0,-.04,.48);head.add(sn);
+   eyes.position.set(0,.08,.22);head.add(eyes);
+   [-1,1].forEach(s=>{
+    const em=new THREE.Mesh(sph(.038,8,6),eyeM);em.position.set(s*.12,0,0);eyes.add(em);
+    glow(eyeCol,.24,v(s*.12,0,.02),eyes,.65);
+   });
+
+   // 4 pattes quadrupèdes musclées
+   const mkQLeg=(sx,sz)=>{
+    const g=G(),k=G();
+    g.position.set(sx*.36*bw,by-.06,sz*bl);
+    const l1=by*.52,l2=by*.46,r=isBear?.18:isBoar?.13:.12;
+    seg(v(0,0,0),v(0,-l1,-.05),r,r*.82,C1,g,8);
+    k.position.set(0,-l1,-.05);g.add(k);g.k=k;kn.push(k);
+    seg(v(0,0,0),v(0,-l2,.06),r*.82,r*.72,C1,k,8);
+    box(r*1.8,.11,r*2.4,DARK,v(0,-l2-.02,.10),k);
+    fig.add(g);return g;
+   };
+   armL=mkQLeg(-1,.48);armR=mkQLeg(1,.48);
+   legL=mkQLeg(-1,-.54);legR=mkQLeg(1,-.54);
+
+   // Queue (courte pour ours/sanglier, longue touffue pour loup, fouet/dard scorpion pour manticore)
+   const nT=isBear||isBoar?1:3;
+   for(let k=0;k<nT;k++){
+    const tg=G();tg.position.set(0,k?0:by+.06,k?-.42:-.88*bl);
+    (k?tsg[k-1]:bi).add(tg);tsg.push(tg);
+    seg(v(0,0,0),v(0,id==='manticore'?.26:-.06,-.42),isWolf?.13:.09,isWolf?.09:.06,isWolf?C2:C1,tg,7);
+    if(id==='manticore'&&k===2)cone(.10,.34,6,C3,v(0,.34,-.44),tg,null,.6,0,0);
+   }
+
+  // ============================================================================
+  // 4. RAPACES & CHAUVE-SOURIS (Aigle, Griffon, Chauve-souris)
+  // ============================================================================
+  }else{
+   const isBat=kind==='bat',isGrif=id==='griffon';
+   by=isBat?1.15:1.08;
+   body.position.set(0,by,0);bi.position.set(0,-by,0);
+   ch.position.set(0,by+.1,.35);bi.add(ch);
+
+   ball(isBat?.34:.44,C1,v(0,by+.05,.18),bi,[.92,1.02,isGrif?1.35:1.12]);
+   ball(isBat?.26:.36,C2,v(0,by-.10,.26),bi,[.88,.85,1.0]);
+   nk[0].position.set(0,by+.28,.45);bi.add(nk[0]);
+   nk[1].position.set(0,.22,.10);nk[0].add(nk[1]);
+   nk[2].position.set(0,.16,.08);nk[1].add(nk[2]);
+   seg(v(0,-.04,0),v(0,.24,.10),.20,.16,C2,nk[0],8);
+
+   head.position.set(0,.08,.08);nk[2].add(head);
+   ball(isBat?.20:.23,C2,v(0,.04,0),head,[.95,.92,1.05]);
+   if(isBat){
+    // Grandes oreilles radar de chauve-souris + museau retroussé
+    [-1,1].forEach(s=>cone(.11,.42,5,C1,v(s*.16,.28,-.02),head,[.65,1,.45],.15,0,s*-.28));
+    cone(.07,.16,5,DARK,v(0,0,.22),head,null,PI/2-.2,0,0);
+   }else{
+    // Bec crochu doré de rapace / griffon + crête de plumes
+    cone(.11,.36,6,BONE,v(0,-.02,.28),head,[.82,.92,1],PI/2+.28,0,0);
+    [-1,1].forEach(s=>cone(.06,.26,5,C1,v(s*.14,.22,-.12),head,null,-.65,0,s*-.3));
+   }
+   head.add(jaw);sn.position.set(0,-.02,.46);head.add(sn);
+   eyes.position.set(0,.06,.18);head.add(eyes);
+   [-1,1].forEach(s=>{
+    const em=new THREE.Mesh(sph(.036,8,6),eyeM);em.position.set(s*.11,0,0);eyes.add(em);
+    glow(eyeCol,.24,v(s*.11,0,.02),eyes,.7);
+   });
+
+   // Grandes ailes déployées (plumes pour aigle/griffon, membrane dentelée pour chauve-souris)
+   [-1,1].forEach(s=>{
+    const wg=s<0?wingL:wingR;
+    wg.position.set(s*.36,by+.22,.22);
+    seg(v(0,0,0),v(s*1.05,.42,-.12),.08,.05,C1,wg,7);
+    box(1.15,.04,.65,isBat?DARK:C1,v(s*.62,.22,-.28),wg,.18,0,s*.28);
+    box(1.05,.035,.55,isBat?C2:C2,v(s*1.42,.38,-.34),wg.h,.12,0,s*.08);
+   });
+
+   // Serres / pattes
+   const mkTalon=(sx,sz)=>{
+    const g=G(),k=G();g.position.set(sx*.24,by-.18,sz);
+    seg(v(0,0,0),v(0,-by*.46,0),.08,.055,C1,g,7);
+    k.position.set(0,-by*.46,0);g.add(k);g.k=k;kn.push(k);
+    seg(v(0,0,0),v(0,-by*.40,.06),.055,.04,BONE,k,6);
+    fig.add(g);return g;
+   };
+   legL=mkTalon(-1,isGrif?-.45:-.08);legR=mkTalon(1,isGrif?-.45:-.08);
+   if(isGrif){armL=mkTalon(-1,.38);armR=mkTalon(1,.38)}else bi.add(armL,armR);
+
+   const t0=G();t0.position.set(0,by-.05,-.58);bi.add(t0);tsg.push(t0);
+   cone(.24,.56,5,C1,v(0,-.04,-.28),t0,[1.2,.25,1],-PI/2,0,0);
+  }
+
+  bk.forEach(b=>{
+   const o=new THREE.Mesh(b.gs.length>1?mergeGeo(b.gs):b.gs[0],b.mat);
+   o.castShadow=o.receiveShadow=true;
+   b.par.add(o);
+  });
+
+  const blob=new THREE.Mesh(new THREE.CircleGeometry(1.15*size,20),new THREE.MeshBasicMaterial({toneMapped:false,map:T3.glowTex,color:'#000000',transparent:true,opacity:.55,depthWrite:false}));
+  blob.rotation.x=-PI/2;blob.position.y=.03;outer.add(blob);
+  const base=new THREE.Mesh(new THREE.RingGeometry(1.15,1.25,48),BM(TEAMC[team],.7));
+  base.rotation.x=-PI/2;base.position.y=.04;outer.add(base);
+  const bub=new THREE.Mesh(sph(1.85*size,18,14),BM('#8fd0ff',.18));
+  bub.position.set(0,1.35*size,0);bub.visible=false;outer.add(bub);
+  const halo=new THREE.Group();halo.position.y=3.1*size;outer.add(halo);halo.visible=false;
+  for(let k=0;k<3;k++){
+   const o=new THREE.Mesh(new THREE.OctahedronGeometry(.13),new THREE.MeshBasicMaterial({toneMapped:false,color:'#ffe14d'}));
+   o.position.set(Math.cos(k*2.1)*.45,0,Math.sin(k*2.1)*.45);halo.add(o);
+  }
+
+  while(kn.length<4)kn.push(G());
+  return{
+   neck:nk[0],nsg:nk,tsg,outer,inner,fig,body,by,head,armL,armR,legL,legR,kn,
+   eyes,jaw,sn,tail:tsg[0],wingL,wingR,wh:[wingL.h,wingR.h],ch,blob,mats,bub,halo,base,size,
+   fly:kind==='bat'||kind==='raptor'?1:0,fk:1,tk:0,ly:0,ph:Math.random()*6,kind
+  };
+ }
+
+ window.Boss3D={
+  init(ctx){E=ctx},
+  build,
+  detectKind,
+  detectTitanId
+ };
+})();
