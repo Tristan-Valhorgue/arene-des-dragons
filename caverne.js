@@ -133,6 +133,17 @@ const RENC=[
   v:[[SF,ROI,SF]],conseil:''}
 ];
 const CHAPITRES=[{n:1,t:'La Caverne des gobelins',renc:RENC},{n:2,t:'La Côte',bientot:1,txt:'Au-delà des dunes, des voiles noires approchent. La suite de l’aventure arrive bientôt.'}];
+/* ====================== chapitres suivants (fichiers à part : cote.js…) ======================
+   Un chapitre se déclare par Caverne.chapitre(K) : K = {n, nom, ouvert(), lieu(), vue(), entrer(E), sortir(E), frame(t,dt), aller(i), x(a,b),
+   salle(), depart(G), ia(u), marques(u), fin(win), finBox(), butin(h,G), etiquette(G)}. Ses combats ont G.kind 'cav' et G.cavC = K.n ;
+   l'écran reste S.screen 'cav' (E.ch = numéro du chapitre affiché). Le chapitre 1 (ce fichier) ne change pas. */
+const CHX={};
+const chapitre=K=>{CHX[K.n]=K;if(!E.ch)E.ch=1};
+const KG=G=>(G&&G.cavC&&CHX[G.cavC])||null;
+const KE=()=>(E.ch>1&&CHX[E.ch])||null;
+const dernier=()=>{let n=1;for(const k in CHX)if(CHX[k].ouvert&&CHX[k].ouvert()&&+k>n)n=+k;return n};
+function onglets(){const l=[1,...Object.keys(CHX).map(Number).filter(k=>CHX[k].ouvert&&CHX[k].ouvert())].sort((a,b)=>a-b);if(l.length<2)return'';
+ return`<div class="cv-chs">${l.map(n=>`<button class="${(E.ch||1)===n?'on':''}" data-x="cav:ch:${n}">${n===1?'Ch. 1 · Caverne':'Ch. '+n+' · '+CHX[n].court}</button>`).join('')}</div>`}
 
 /* ====================== progression, niveaux ====================== */
 const prog=()=>{const SV=J('SV');if(!SV.cav||typeof SV.cav!=='object')SV.cav={n:0,v:0,d:0,fin:0};return SV.cav};
@@ -159,7 +170,7 @@ function combat(i){
 }
 /* juste avant la construction 3D d'un combat : état de la rencontre, tailles */
 function depart(G){
- if(!G||G.kind!=='cav')return;const d=G.xd;
+ if(!G||G.kind!=='cav')return;{const K=KG(G);if(K)return K.depart(G)}const d=G.xd;
  G.cav={i:G.cavI,r:d.id,L:d.L,armure:d.id==='roi',ph:1,nk:0,fuis:0,coups:0,brises:0,rage:0,vq:0};
  G.units.forEach(u=>{if(u.tpl.id==='cv_roi')u.sc=1.45});
 }
@@ -236,7 +247,7 @@ function veille(){
 }
 /* décision des adversaires de l'aventure (avant aiTurn) ; vrai = le tour est pris en charge */
 function ia(u){
- const G=J('G');if(!G||G.kind!=='cav'||G.over||!G.cav)return false;
+ const G=J('G');if(!G||G.kind!=='cav'||G.over)return false;{const K=KG(G);if(K)return K.ia(u)}if(!G.cav)return false;
  if(u.team===0)return E.iaJoueur?!!E.iaJoueur(u,{J,F,G}):false;
  veille();if(u.dead)return false;
  const id=u.tpl.id,R=G.cav,use=(k,t)=>{F('use')(k,t);return true},vs=F('targets')(u,'basic');
@@ -266,7 +277,7 @@ function ia(u){
 }
 /* repères sur la fiche de vie (chips à côté des effets) */
 function marques(u){
- const G=J('G');if(!G||G.kind!=='cav'||!G.cav||u.dead)return'';
+ const G=J('G');if(!G||G.kind!=='cav'||u.dead)return'';{const K=KG(G);if(K)return K.marques(u)}if(!G.cav)return'';
  if(J('V')&&u.m&&!u.m.cvDeco)deco(u.m,u.tpl.look);
  if(!G.cav.vq&&!G.over){G.cav.vq=1;setTimeout(()=>{const g=J('G');if(g&&g.cav){g.cav.vq=0;veille()}},0)}
  const id=u.tpl.id,R=G.cav,sh=F('SHORT')(),ch=(t,c,ti)=>`<span class="ef ${c} cv-m" title="${ti||''}">${t}</span>`;
@@ -296,6 +307,7 @@ function conseil(G){
 }
 /* fin d'un combat de l'aventure (appelé par finish2 ; le gain est ajouté ici, une seule fois) */
 function fin(win){
+ {const K=KG(J('G'));if(K)return K.fin(win)}
  const G=J('G'),SV=J('SV'),c=prog(),R=G.cav||{i:G.cavI},i=R.i;
  if(!win){c.d=(c.d|0)+1;G.rew={lost:true};E.pend={win:false,i,conseil:conseil(G)};F('save')();return}
  const first=i>=(c.n|0),L=R.L||niv(i),r=REG.rec(i,L,first),rw={cav:1,i,first,gold:r.gold,gems:r.gems,steel:r.steel,gear:F('rollGear')(r.tier),chest:r.chest&&J('CH')[r.chest]?r.chest:r.chest?'or':null};
@@ -307,6 +319,7 @@ function fin(win){
 const lootTxt=r=>r?`+${r.gold} or · +${r.gems} gemme${r.gems>1?'s':''} · +${r.steel} acier${r.chest?' · '+J('CH')[r.chest].n.toLowerCase():''} · 1 pièce d’équipement`:'';
 /* boîte de fin (reprise ensuite par l'écran de gains animé) */
 function finBox(){
+ {const K=KG(J('G'));if(K)return K.finBox()}
  const G=J('G'),r=G.rew||{},i=G.cav?G.cav.i:G.cavI,e=RENC[i],curLt=F('curLt'),V=J('V');
  if(r.lost)return`<div class="endbox t1"><h2>Défaite</h2><p><b>Conseil :</b> ${E.pend&&E.pend.conseil||conseil(G)}</p><div class="rowb"><button class="btn big" data-x="cav:f:${i}">Réessayer</button><button class="btn ghost" data-go="cav">Caverne</button><button class="btn ghost" data-go="dragons">Mes dragons</button></div></div>`;
  const CH=J('CH'),st=[];
@@ -317,7 +330,7 @@ function finBox(){
 }
 /* l'écran de gains écrit « Épreuve · mission 1 » pour les sortes qu'il ne connaît pas : on corrige le sous-titre */
 function butin(h,G){
- if(!G||G.kind!=='cav'||typeof h!=='string')return h;const i=G.cav?G.cav.i:G.cavI,r=G.rew||{};
+ if(!G||G.kind!=='cav'||typeof h!=='string')return h;{const K=KG(G);if(K)return K.butin(h,G)}const i=G.cav?G.cav.i:G.cavI,r=G.rew||{};
  return h.replace(/Épreuve · mission \d+/,`La Caverne des gobelins · rencontre ${i+1} / ${NR}`).replace('<span class="bt-badge">Première réussite</span>',r.first?'<span class="bt-badge">Première victoire</span>':'');
 }
 
@@ -390,6 +403,7 @@ const P_={
 /* ====================== la salle de combat (décor 'caverne' de buildEnv) ====================== */
 function salle(){
  if(!B||!J('V'))return false;
+ {const K=KG(J('G'));if(K)return K.salle()}
  try{
   textures();const T3=J('T3'),Ev=T3.env,sc=T3.scene,G=J('G'),i=G&&G.cavI!=null?G.cavI:0,ID=RENC[i]?RENC[i].id:'entree',q=J('QL'),boss=ID==='roi';
   F('clr')(Ev);Ev.rotation.y=0;T3.envAnim=[];T3.envName='caverne#'+ID;
@@ -558,6 +572,7 @@ function entrer(){
  const T3=J('T3'),sc=T3.scene;textures();E.live=true;E.gen++;E.tw=[];E.mods={};E.cam=null;E.skip=0;E.w=0;E.an=[];E.mats=[];E.plage=0;E.eq=0;
  B("[T3.units,T3.fx,T3.view].forEach(clr);tweens.length=0;parts.forEach(p=>{p.life=0;p.m.visible=false;p.d=p.tb=p.bn=p.gr=0;p.c2=null});ts=1;T3.shake=0;T3.ring.visible=false;T3.tring.visible=false;T3.zk=1;T3.camera.fov=58");
  F('clr')(T3.env);T3.env.rotation.y=0;T3.envAnim=[];T3.envName='caverne-vue';
+ {const K=KE();if(K){E.root=new THREE.Group();T3.view.add(E.root);K.entrer(E);ecoute();return}}
  sc.fog=new THREE.FogExp2('#08070c',.032);sc.fog.color.convertLinearToSRGB();sc.background=sc.fog.color.clone();sc.environment=null;
  T3.hemi.color.set('#8a86b0');T3.hemi.groundColor.set('#2a1a12');T3.hemi.intensity=.75;T3.dl.color.set('#a8b4ff');T3.dl.intensity=.35;T3.dl.position.set(4,30,6);T3.lb={h:.75,d:.35};T3.dl.castShadow=false;
  const FX=J('FX');if(FX.comp)FX.comp.uniforms.uG.value.set(1.03,.98,1.02);
@@ -571,6 +586,7 @@ function entrer(){
  ecoute();
 }
 function sortir(){
+ {const K=KE();if(K&&K.sortir)try{K.sortir(E)}catch(e){console.warn('Caverne (chapitre) :',e)}}
  E.live=false;E.gen++;E.tw=[];E.cam=null;cine(0);E.msg=null;E.eq=0;fondu(0);
  const T3=J('T3');if(E.pl)E.pl.forEach(([l,k])=>l.intensity=k);E.pl=null;T3.dl.castShadow=J('QL')>0;
  for(const k in E.mods)E.mods[k].forEach(m=>F('rm')(m.outer));E.mods={};
@@ -579,6 +595,7 @@ function sortir(){
 }
 function apres(){
  if(!B)return;const S=J('S'),V=J('V'),on=!!(V&&S.screen==='cav');
+ if(S.screen==='cav'&&E.prev!=='cav'&&E.prev!=='battle'&&!E.live&&!E.pend){const n=dernier();if(n!==(E.ch||1)){E.ch=n}}
  if(on&&!E.live)entrer();else if(!on&&E.live)sortir();
  if(on){montreMsg();if(E.cine)document.body.classList.add('cv-cine')}
  regleBox(S);E.prev=S.screen;
@@ -588,6 +605,7 @@ function frame(t,dt){
  const T3=J('T3'),c=T3.camera;camSize();T3.dl.castShadow=false;
  for(let k=E.tw.length-1;k>=0;k--){const w=E.tw[k];w.t+=E.skip?w.dur:dt;const p=Math.min(1,w.t/w.dur);w.fn(w.ease(p));if(p>=1){const j=E.tw.indexOf(w);if(j>=0)E.tw.splice(j,1);w.r()}}
  F('stepFx')(t,dt);if(!E.live)return;
+ {const K=KE();if(K)return K.frame(t,dt)}
  if(E.plage){const a=t*.12;c.position.set(Math.sin(a)*15,4.2,Math.cos(a)*15+2);c.lookAt(0,1.8,0);(E.drs||[]).forEach(m=>F('idleAnim')(m,t+m.ph0,c.position));F('draw')(c);return}
  if(!E.cine)E.s+=(E.sT-E.s)*(1-Math.exp(-dt*.004));
  modeles();camNav(E.s,_p,_l);if(T3.shake>0){T3.shake-=dt;_p.x+=(Math.random()-.5)*.3;_p.y+=(Math.random()-.5)*.3}
@@ -599,7 +617,7 @@ function frame(t,dt){
  F('draw')(c);
 }
 let ecoutes=0;
-function aller(i){i=clamp(Math.round(i),0,NR-1);if(E.cine||E.plage)return;if(i!==E.f){E.f=i;E.sT=i;F('sfx')('swipe');F('render')()}}
+function aller(i){{const K=KE();if(K)return K.aller(i)}i=clamp(Math.round(i),0,NR-1);if(E.cine||E.plage)return;if(i!==E.f){E.f=i;E.sT=i;F('sfx')('swipe');F('render')()}}
 function ecoute(){
  if(ecoutes)return;ecoutes=1;const cv=J('canvas');if(!cv)return;
  cv.addEventListener('pointerdown',()=>{if(actif()&&E.cine)E.skip=1});
@@ -611,6 +629,10 @@ function ecoute(){
 }
 /* boutons data-x="cav:…" */
 function x(a,b){
+ if(a==='ch'){const n=+b||1;if(n>1&&!(CHX[n]&&CHX[n].ouvert()))return;if(n===(E.ch||1)&&E.live)return;if(E.live)sortir();E.ch=n;E.pend=null;return F('render')()}
+ if(a==='eq'){if(E.cine)return;E.eq=b==='1'?1:0;return F('render')()}
+ if(a==='skip'){E.skip=1;return}
+ {const K=KE();if(K)return K.x(a,b)}
  if(a==='f'){E.pend=null;return combat(+b)}
  if(a==='to')return aller(+b);if(a==='go')return J('V')&&E.live?lancer():combat(E.f);if(a==='skip'){E.skip=1;return}
  if(a==='eq'){if(E.cine)return;E.eq=b==='1'?1:0;return F('render')()}
@@ -625,15 +647,16 @@ function editeur(){
  <p class="cv-eqs">Touche un dragon pour l’ajouter ou le retirer. Les boutons 1, 2, 3 gardent trois équipes.</p>${tt?tt():''}${window.Camps?Camps.barre('team',team):''}${tpk?tpk('data-team',team,5).replace(/ disabled>/g,'>'):''}</div></div>`;
 }
 function vue(){
+ {const K=KE();if(K)return K.vue()}
  const SV=J('SV'),c=lire(),V=J('V'),nav=F('nav'),pic=F('pic'),byId=F('byId'),SHORT=F('SHORT');
  if(!V&&!E.live)E.f=Math.min(c.n,NR-1);
  if(!ouvert())return nav('Caverne des gobelins')+`<div class="cv"><aside class="cv-p lock"><div class="cv-h"><span class="cv-n">Caverne des gobelins</span><span class="cv-s lock">Fermée</span></div><p class="cv-t">Des rires aigus montent de la grotte, mais une barricade bloque l’entrée. Termine l’<b>étape ${REG.ouvre}</b> de la campagne pour l’ouvrir.</p><div class="cv-a"><button class="btn big" data-go="camp">Campagne</button></div></aside><div class="cv-msg"></div><div class="cv-fade"></div></div>`;
- if(E.plage)return nav('Aventure')+`<div class="cv"><aside class="cv-p"><div class="cv-h"><span class="cv-n">Chapitre 2 : la Côte</span><span class="cv-s lock">Bientôt</span></div><p class="cv-t">${CHAPITRES[1].txt}</p><p class="cv-r"><span class="cv-ok">Chapitre 1 terminé : la Caverne des gobelins.</span></p><div class="cv-a"><button class="btn big" data-x="cav:retour">Revoir la caverne</button><button class="btn ghost" data-go="home">Accueil</button></div></aside><div class="cv-msg" aria-live="polite"></div><div class="cv-fade"></div><button class="btn ghost cv-skip" data-x="cav:skip">Passer ›</button></div>`;
+ if(E.plage)return nav('Aventure')+`<div class="cv"><aside class="cv-p"><div class="cv-h"><span class="cv-n">Chapitre 2 : la Côte</span><span class="cv-s ${CHX[2]?'cur':'lock'}">${CHX[2]?'Ouvert':'Bientôt'}</span></div><p class="cv-t">${CHX[2]&&CHX[2].annonce?CHX[2].annonce:CHAPITRES[1].txt}</p><p class="cv-r"><span class="cv-ok">Chapitre 1 terminé : la Caverne des gobelins.</span></p><div class="cv-a">${CHX[2]&&CHX[2].ouvert()?'<button class="btn big" data-x="cav:ch:2">Partir sur la Côte</button><button class="btn ghost" data-x="cav:retour">Revoir la caverne</button>':'<button class="btn big" data-x="cav:retour">Revoir la caverne</button>'}<button class="btn ghost" data-go="home">Accueil</button></div></aside><div class="cv-msg" aria-live="polite"></div><div class="cv-fade"></div><button class="btn ghost cv-skip" data-x="cav:skip">Passer ›</button></div>`;
  const i=clamp(E.f|0,0,NR-1),e=RENC[i],k=i<c.n?'done':i===c.n?'cur':'lock',L=niv(i),r=REG.rec(i,L,k!=='done'),team=equipe(),tp=team.reduce((a,id)=>a+F('pOwn')(id),0);
  const ids=[];e.v.forEach(w=>w.forEach(s=>{if(!ids.includes(s.id))ids.push(s.id)}));
  const btn=k==='lock'?'<button class="btn big" disabled>Verrouillée</button>':!team.length?'<button class="btn big" disabled>Aucune équipe</button>':`<button class="btn big" data-x="cav:go">${k==='done'?'Rejouer':'Combattre'}</button>`;
  const rec=E.recap&&E.recap.i===i?(E.recap.c?`<span class="cv-ko">Conseil : ${E.recap.c}</span>`:`<span class="cv-ok">Reçu : ${E.recap.t}</span>`):`${k==='done'?'Rejouer':'1re victoire'} : <b>${r.gold} or</b> · <b>${r.gems} gemme${r.gems>1?'s':''}</b> · ${r.steel} acier${r.chest?' · '+J('CH')[r.chest].n.toLowerCase():''} · 1 pièce`;
- return nav('Caverne des gobelins')+`<div class="cv"><aside class="cv-p ${k}" aria-live="polite"><div class="cv-h"><span class="cv-n">${i===NR-1?'Boss':'Rencontre '+(i+1)}<small> / ${NR}</small></span><span class="cv-s ${k}">${{done:'Vaincue',cur:'À affronter',lock:'Plus loin'}[k]}</span></div>
+ return nav('Caverne des gobelins')+`<div class="cv"><aside class="cv-p ${k}" aria-live="polite">${onglets()}<div class="cv-h"><span class="cv-n">${i===NR-1?'Boss':'Rencontre '+(i+1)}<small> / ${NR}</small></span><span class="cv-s ${k}">${{done:'Vaincue',cur:'À affronter',lock:'Plus loin'}[k]}</span></div>
  <h3 class="cv-ti">${e.t}</h3>${SHORT()?'':`<p class="cv-tx">${e.txt}</p>`}<p class="cv-rg"><b>${e.regle.n}</b> ${e.regle.d}</p>
  <div class="cv-en">${ids.map(id=>{const t=byId(id);return t?`<span title="${t.name}">${pic(t)}</span>`:''}).join('')}<small>${ids.map(id=>byId(id)&&byId(id).name).filter(Boolean).slice(0,3).join(', ')}${ids.length>3?'…':''} · niveau ${L}</small></div>
  <p class="cv-r">${rec}</p>
@@ -650,9 +673,9 @@ function regleBox(S){
  const r=G.xd.regle,h=`<b>${r.n}</b><span>${r.d}</span>`;if(el.dataset.k!==r.n){el.dataset.k=r.n;el.innerHTML=h}
 }
 /* étiquette du haut pendant un combat */
-const etiquette=G=>{const i=G.cav?G.cav.i:G.cavI|0;return F('SHORT')()?`Caverne ${i+1}/${NR}`:`Caverne · ${i===NR-1?'boss':'rencontre '+(i+1)+'/'+NR} · niv. ${G.xd?G.xd.L:''}`};
+const etiquette=G=>{{const K=KG(G);if(K)return K.etiquette(G)}const i=G.cav?G.cav.i:G.cavI|0;return F('SHORT')()?`Caverne ${i+1}/${NR}`:`Caverne · ${i===NR-1?'boss':'rencontre '+(i+1)+'/'+NR} · niv. ${G.xd?G.xd.L:''}`};
 /* lieu de la liste de l'accueil */
-function lieu(){const c=lire();return['cav','Caverne des gobelins',!ouvert()?`S’ouvre après l’étape ${REG.ouvre}`:c.fin||c.n>=NR?'Chapitre 1 terminé · rejoue pour le butin':`Aventure · rencontre ${c.n+1}/${NR}`,ouvert()&&c.n<NR?'hot':'']}
+function lieu(){{const n=dernier();if(n>1&&CHX[n].lieu)return CHX[n].lieu()}const c=lire();return['cav','Caverne des gobelins',!ouvert()?`S’ouvre après l’étape ${REG.ouvre}`:c.fin||c.n>=NR?'Chapitre 1 terminé · rejoue pour le butin':`Aventure · rencontre ${c.n+1}/${NR}`,ouvert()&&c.n<NR?'hot':'']}
 /* ====================== le lieu sur la carte d'accueil : la gueule de la grotte ====================== */
 function hub(h){
  try{
@@ -705,6 +728,7 @@ body.cv-cine .cv-p,body.cv-cine .cv-g,body.cv-cine .cv-hint{opacity:0;pointer-ev
 .cv-eq{position:fixed;inset:0;background:rgba(6,4,4,.82);display:grid;place-items:center;pointer-events:auto;padding:64px 8px 8px;box-sizing:border-box;z-index:5}
 .cv-eqin{width:min(840px,100%);max-height:100%;overflow:auto;box-sizing:border-box;background:rgba(22,16,12,.97);border:1px solid rgba(138,255,154,.4);border-radius:16px;padding:12px 14px}
 .cv-eqh{display:flex;align-items:center;gap:10px;margin-bottom:4px}.cv-eqh h3{margin:0;flex:1}.cv-eqs{margin:0 0 8px;font-size:12.5px;color:var(--muted)}
+.cv-chs{display:flex;gap:4px;margin:0 0 6px}.cv-chs button{flex:1;padding:3px 6px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:#e8e0d0;font:700 11.5px Inter,system-ui,sans-serif;cursor:pointer}.cv-chs .on{background:#8aff9a;color:#10220e;border-color:#8aff9a}html.short .cv-chs button{font-size:10.5px;padding:2px 4px}
 .cv-m{font-weight:800}.cv-urg{animation:cvb .9s ease-in-out infinite}.ef.cv-ok{background:#2a5a1a;color:#d0ffb0}@keyframes cvb{50%{filter:brightness(1.7);transform:scale(1.06)}}
 #cv-regle{position:fixed;right:max(14px,var(--sr,0px));top:calc(var(--st,0px) + 80px);z-index:3;max-width:min(320px,34vw);text-align:left;padding:5px 12px;border-radius:12px;background:rgba(14,10,8,.72);border:1px solid rgba(138,255,154,.3);font-size:12px;line-height:1.3;color:#e8e0d0;pointer-events:none;text-align:center}
 #cv-regle b{color:#a8ffb0;display:block}body.cine #cv-regle{opacity:0}
@@ -725,6 +749,7 @@ function init(ev){
   cv_roi:{k:'basic',m:'tous',p:.45,r:1,parmi:['cv_gobelot','cv_archer'],max:2},
   cv_contre:{k:'basic',m:'hasard',p:.5,r:1,parmi:['cv_gobelot','cv_archer']}});
 }
-window.Caverne={init,hub,lieu,etiquette,vue,apres,actif,frame,salle,x,ia,depart,marques,fin,finBox,butin,REG,RENC,CHAPITRES,
+const outils={get J(){return J},get F(){return F},E,deco,textures,TX,matieres,feu,attise,glo,P_,uvs,TG,fusion,bosse,hh,rd,clamp,lerp,sm,PI2,anim,pause,cine,msg,montreMsg,fondu,jeter,camSize,editeur,equipe,nivBase,regleBox,onglets,sansMarque,has,hit,addEff,pop,log,Nn,foes,allies,tmv,dmg,heal,shield,rnd,placeLibre,tourAnnonce,lire,prog};
+window.Caverne={chapitre,outils,CHX,init,hub,lieu,etiquette,vue,apres,actif,frame,salle,x,ia,depart,marques,fin,finBox,butin,REG,RENC,CHAPITRES,
  /* pour les essais seulement */ get __e(){return E},get __b(){return B},xdef,niv,combat,veille,conseil};
 })();
