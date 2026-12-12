@@ -7665,6 +7665,290 @@ async function explosionDOmbre(u,t,ap,ab,big){
 }
 
  /* ============================================================================
+    BANQUE DÉDIÉE AUX CAPACITÉS DE SOUTIEN / SOIN / BOUCLIER / BUFF / PROVOCATION
+    (100 % NON-OFFENSIVES : ciblent uniquement le lanceur ou son équipe alliée,
+     jamais les ennemis, jamais de secousse d'explosion ni de projectile hostile !)
+    ============================================================================ */
+ function supportTargets(u,t,ab){
+  if(ab.t==='self')return [u];
+  if(ab.t==='ally'&&t&&!t.dead)return [t];
+  const al=B.allies(u).filter(x=>x&&!x.dead);
+  return al.length?al:[u];
+ }
+ function allyCenter(list,u){
+  if(!list.length)return B.upos(u);
+  const c=V3();
+  list.forEach(x=>c.add(B.upos(x)));
+  return c.multiplyScalar(1/list.length);
+ }
+
+ // 1. SANCTUAIRE DE SOIN (Pluie douce de gouttes lumineuses + piliers de vie sur chaque allié)
+ async function sanctuaireDeSoin(u,t,ap,ab,big){
+  ensureGeo();
+  const m=u.m,al=supportTargets(u,t,ab),cPos=allyCenter(al,u);
+  const c1=(ab.a&&ab.a[1]&&ab.a[1].c&&ab.a[1].c[0])||'#5be8b8';
+  const c2=(ab.a&&ab.a[1]&&ab.a[1].c&&ab.a[1].c[1])||'#c8fff0';
+  const g=B.grp();let done=false;const doHit=()=>{if(!done){done=true;ap()}};
+  try{
+   await B.pose(u,{r:-.45,l:-.45,b:-.22},220);
+   const mRing=mkSh('uniform vec3 uC;uniform float uA;void main(){gl_FragColor=vec4(uC*1.35,uA);}',{uC:{value:col3(c1)},uA:{value:0}});
+   const rings=al.map(x=>{
+    const r=new THREE.Mesh(GEO.torus,mRing);r.rotation.x=Math.PI/2;
+    const p=B.upos(x);r.position.set(p.x,.15,p.z);r.scale.setScalar(.3);g.add(r);return{r,p};
+   });
+   const mDrop=mkSh('uniform vec3 uC;uniform float uA;void main(){gl_FragColor=vec4(uC*1.6,uA);}',{uC:{value:col3(c2)},uA:{value:0}});
+   const drops=[];
+   for(let i=0;i<(big?26:16);i++){
+    const dst=al[i%al.length],dp=B.upos(dst);
+    const d=new THREE.Mesh(GEO.sph,mDrop);d.scale.set(.09,.24,.09);
+    const ox=(Math.random()-.5)*1.5,oz=(Math.random()-.5)*1.5,y0=4.2+Math.random()*2.6;
+    d.position.set(dp.x+ox,y0,dp.z+oz);g.add(d);drops.push({d,y0,ph:Math.random()*.45});
+   }
+   await B.tw(560,p=>{
+    mRing.uniforms.uA.value=Math.sin(p*Math.PI)*.85;
+    mDrop.uniforms.uA.value=Math.sin(p*Math.PI)*.9;
+    rings.forEach(o=>{o.r.scale.setScalar(.6+p*1.25);o.r.position.y=.15+p*2.1});
+    drops.forEach(o=>{const lp=(p+o.ph)%1;o.d.position.y=o.y0*(1-lp)+.2});
+    if(p>.45&&!done){
+     doHit();
+     al.forEach(x=>{
+      if(window.Vfx)Vfx.pillar(B.upos(x),c1,7.5,1.1,680,.52);
+      B.pfx(B.wp(x,.9),{n:14,col:c1,col2:c2,sp:2.2,up:4.2,g:-1.2,drag:1.4,life:680,size:.16});
+     });
+    }
+   },B.lin);
+   B.pose(u,{r:0,l:0,b:0},180);
+  }finally{doHit();B.pose(u,{r:0,l:0,b:0},100);clean(g)}
+ }
+
+ // 2. ARBRE-MONDE DE VIE (Éclosion florale & rubans de sève dorée au centre des alliés)
+ async function arbreMondeVie(u,t,ap,ab,big){
+  ensureGeo();
+  const al=supportTargets(u,t,ab),cPos=allyCenter(al,u);
+  const c1='#52e87c',c2='#ffe680';
+  const g=B.grp();let done=false;const doHit=()=>{if(!done){done=true;ap()}};
+  try{
+   await B.pose(u,{r:-.5,l:-.5,b:-.25},200);
+   const mLot=mkSh('uniform vec3 uC1,uC2;uniform float uA;void main(){gl_FragColor=vec4(mix(uC1,uC2,vU.y)*1.4,uA);}',
+    {uC1:{value:col3(c1)},uC2:{value:col3(c2)},uA:{value:0}});
+   const petals=[];
+   for(let i=0;i<8;i++){
+    const a=i*Math.PI/4,pm=new THREE.Mesh(GEO.cone,mLot);
+    pm.position.set(cPos.x+Math.cos(a)*.8,0.25,cPos.z+Math.sin(a)*.8);
+    pm.rotation.set(Math.sin(a)*.75,0,-Math.cos(a)*.75);
+    pm.scale.set(.45,1.4,.18);g.add(pm);petals.push({m:pm,a});
+   }
+   await B.tw(640,p=>{
+    const env=Math.sin(p*Math.PI);
+    mLot.uniforms.uA.value=env*.85;
+    petals.forEach(o=>{
+     const r=.5+p*(big?2.4:1.8);
+     o.m.position.set(cPos.x+Math.cos(o.a+p*1.2)*r,.3+p*1.1,cPos.z+Math.sin(o.a+p*1.2)*r);
+    });
+    if(p>.4&&!done){
+     doHit();
+     al.forEach(x=>{
+      if(window.Vfx){Vfx.ring(B.upos(x),c1,2.6,620);Vfx.pillar(B.upos(x),c2,8,1.0,620,.45)}
+      B.pfx(B.wp(x,.8),{n:16,col:c1,col2:c2,sp:2.6,up:4.8,g:-1.4,drag:1.3,life:720,size:.18});
+     });
+    }
+   },B.easeOut);
+   B.pose(u,{r:0,l:0,b:0},180);
+  }finally{doHit();B.pose(u,{r:0,l:0,b:0},100);clean(g)}
+ }
+
+ // 3. REMPART DE CRISTAL (Dômes protecteurs & anneaux runiques autour de chaque allié)
+ async function rempartDeCristal(u,t,ap,ab,big){
+  ensureGeo();
+  const al=supportTargets(u,t,ab);
+  const c1=(ab.a&&ab.a[1]&&ab.a[1].c&&ab.a[1].c[0])||'#5fd8ff';
+  const c2='#e8fbff';
+  const g=B.grp();let done=false;const doHit=()=>{if(!done){done=true;ap()}};
+  try{
+   await B.pose(u,{r:-.4,l:-.4,b:-.18},180);
+   const mDome=mkSh(`uniform vec3 uC;uniform float uA;void main(){
+    float rim=0.55+0.45*sin(vU.x*6.28318);
+    gl_FragColor=vec4(uC*(.9+rim*.8),(.45+rim*.45)*uA);
+   }`,{uC:{value:col3(c1)},uA:{value:0}});
+   const mBand=mkSh('uniform vec3 uC;uniform float uA;void main(){gl_FragColor=vec4(uC*1.6,uA);}',{uC:{value:col3(c2)},uA:{value:0}});
+   const shields=al.map(x=>{
+    const sg=new THREE.Group();sg.position.copy(B.wp(x,1.1));
+    const dm=new THREE.Mesh(GEO.torus,mDome);dm.rotation.set(Math.PI/3,0,0);dm.scale.setScalar(.2);sg.add(dm);
+    const rg=new THREE.Mesh(GEO.torus,mBand);rg.rotation.x=Math.PI/2;rg.scale.setScalar(.2);sg.add(rg);
+    g.add(sg);return{sg,dm,rg,x};
+   });
+   await B.tw(580,p=>{
+    const env=p<.75?Math.min(1,p*2.4):(1-(p-.75)/.25);
+    mDome.uniforms.uA.value=env;mBand.uniforms.uA.value=env*.85;
+    shields.forEach((s,i)=>{
+     const sc=(big?1.55:1.35)*Math.min(1,p*1.8);
+     s.dm.scale.setScalar(sc);s.rg.scale.setScalar(sc*1.12);
+     s.rg.rotation.z=p*4+i;s.rg.rotation.x=Math.PI/2+Math.sin(p*5+i)*.3;
+    });
+    if(p>.42&&!done){
+     doHit();
+     al.forEach(x=>{
+      if(window.Vfx)Vfx.ring(B.upos(x),c1,2.8,560);
+      B.pfx(B.wp(x,1.1),{n:12,col:c1,col2:c2,sp:2.8,up:2.4,g:-.5,drag:1.6,life:540,size:.15});
+     });
+    }
+   },B.easeOut);
+   B.pose(u,{r:0,l:0,b:0},160);
+  }finally{doHit();B.pose(u,{r:0,l:0,b:0},100);clean(g)}
+ }
+
+ // 4. BASTION DE PROVOCATION (Rempart de pierre/racines & aura de défi autour du lanceur)
+ async function bastionDeProvocation(u,t,ap,ab,big){
+  ensureGeo();
+  const up=B.upos(u);
+  const c1=(ab.a&&ab.a[1]&&ab.a[1].c&&ab.a[1].c[0])||'#ffd166';
+  const c2='#a88a5e';
+  const g=B.grp();let done=false;const doHit=()=>{if(!done){done=true;ap()}};
+  try{
+   await B.pose(u,{r:-.55,l:-.55,b:.2},190);
+   const mWal=mkSh('uniform vec3 uC;uniform float uA;void main(){gl_FragColor=vec4(uC*1.35,uA);}',{uC:{value:col3(c1)},uA:{value:0}});
+   const plates=[];
+   for(let i=0;i<6;i++){
+    const a=i*Math.PI/3,pl=new THREE.Mesh(GEO.shard,mWal);
+    pl.position.set(up.x+Math.cos(a)*1.45,0,up.z+Math.sin(a)*1.45);
+    pl.scale.set(.34,1.35,.22);g.add(pl);plates.push({pl,a});
+   }
+   await B.tw(540,p=>{
+    const env=Math.sin(p*Math.PI);
+    mWal.uniforms.uA.value=env*.88;
+    plates.forEach(o=>{
+     const ang=o.a+p*1.6;
+     o.pl.position.set(up.x+Math.cos(ang)*1.45,.15+env*.95,up.z+Math.sin(ang)*1.45);
+    });
+    if(p>.38&&!done){
+     doHit();
+     if(window.Vfx){Vfx.ring(up,c1,3.6,580);Vfx.pillar(up,c1,7.0,1.2,520,.5)}
+     B.pfx(B.wp(u,.8),{n:18,col:c1,col2:c2,sp:3.6,up:3.8,g:2,drag:1.4,life:580,size:.18});
+    }
+   },B.easeOut);
+   B.pose(u,{r:0,l:0,b:0},160);
+  }finally{doHit();B.pose(u,{r:0,l:0,b:0},100);clean(g)}
+ }
+
+ // 5. BÉNÉDICTION ASTRALE (Rayons doux du ciel + purification + couronnes dorées sur les alliés)
+ async function benedictionAstrale(u,t,ap,ab,big){
+  ensureGeo();
+  const al=supportTargets(u,t,ab);
+  const c1='#ffe88a',c2='#ffffff';
+  const g=B.grp();let done=false;const doHit=()=>{if(!done){done=true;ap()}};
+  try{
+   await B.pose(u,{r:-.5,l:-.5,b:-.28},200);
+   const mHalo=mkSh('uniform vec3 uC;uniform float uA;void main(){gl_FragColor=vec4(uC*1.65,uA);}',{uC:{value:col3(c1)},uA:{value:0}});
+   const halos=al.map(x=>{
+    const h=new THREE.Mesh(GEO.torus,mHalo);h.rotation.x=Math.PI/2;
+    const p=B.upos(x);h.position.set(p.x,3.2,p.z);h.scale.setScalar(.85);g.add(h);return{h,p};
+   });
+   await B.tw(600,p=>{
+    const env=Math.sin(p*Math.PI);
+    mHalo.uniforms.uA.value=env*.92;
+    halos.forEach(o=>{o.h.position.y=3.4-p*1.0;o.h.scale.setScalar(.75+p*.45)});
+    if(p>.35&&!done){
+     doHit();
+     al.forEach(x=>{
+      if(window.Vfx)Vfx.pillar(B.upos(x),c1,9.5,1.15,700,.55);
+      B.pfx(B.wp(x,1.2),{n:16,col:c1,col2:c2,sp:2.4,up:5.2,g:-1.5,drag:1.4,life:700,size:.16});
+     });
+    }
+   },B.easeOut);
+   B.pose(u,{r:0,l:0,b:0},160);
+  }finally{doHit();B.pose(u,{r:0,l:0,b:0},100);clean(g)}
+ }
+
+ // 6. SOUFFLE D'AURORE (Spirales d'accélération dorées sous les alliés — boost jauge / vitesse / ATQ+)
+ async function souffleDAurore(u,t,ap,ab,big){
+  ensureGeo();
+  const al=supportTargets(u,t,ab);
+  const c1=(ab.a&&ab.a[1]&&ab.a[1].c&&ab.a[1].c[0])||'#ffd866';
+  const c2='#fff7cc';
+  const g=B.grp();let done=false;const doHit=()=>{if(!done){done=true;ap()}};
+  try{
+   await B.pose(u,{r:-.45,l:-.45,b:-.22},180);
+   const mSp=mkSh('uniform vec3 uC;uniform float uA;void main(){gl_FragColor=vec4(uC*1.55,uA);}',{uC:{value:col3(c1)},uA:{value:0}});
+   const rings=[];
+   al.forEach(x=>{
+    const p=B.upos(x);
+    for(let k=0;k<2;k++){
+     const r=new THREE.Mesh(GEO.torus,mSp);r.rotation.x=Math.PI/2;
+     r.position.set(p.x,.2+k*.7,p.z);r.scale.setScalar(.7);g.add(r);rings.push({r,k});
+    }
+   });
+   await B.tw(540,p=>{
+    const env=Math.sin(p*Math.PI);
+    mSp.uniforms.uA.value=env*.9;
+    rings.forEach(o=>{
+     o.r.position.y=.2+((p*2.6+o.k*.5)%1)*2.4;
+     o.r.scale.setScalar(.85+Math.sin(p*Math.PI)*.45);
+     o.r.rotation.z=p*6;
+    });
+    if(p>.4&&!done){
+     doHit();
+     al.forEach(x=>{
+      if(window.Vfx)Vfx.ring(B.upos(x),c1,2.6,520);
+      B.pfx(B.wp(x,.6),{n:14,col:c1,col2:c2,sp:3.2,up:5.6,g:-1.8,drag:1.2,life:620,size:.16});
+     });
+    }
+   },B.lin);
+   B.pose(u,{r:0,l:0,b:0},160);
+  }finally{doHit();B.pose(u,{r:0,l:0,b:0},100);clean(g)}
+ }
+
+ // 7. TRÔNE D'OR ROYAL (Bannière d'énergie & braises de puissance sur l'équipe alliée)
+ async function troneDOrRoyal(u,t,ap,ab,big){
+  ensureGeo();
+  const al=supportTargets(u,t,ab),cPos=allyCenter(al,u);
+  const c1=(ab.a&&ab.a[1]&&ab.a[1].c&&ab.a[1].c[0])||'#ffae34';
+  const c2='#fff0a6';
+  const g=B.grp();let done=false;const doHit=()=>{if(!done){done=true;ap()}};
+  try{
+   await B.pose(u,{r:-.6,l:-.6,b:-.3},200);
+   const mCr=mkSh('uniform vec3 uC;uniform float uA;void main(){gl_FragColor=vec4(uC*1.65,uA);}',{uC:{value:col3(c1)},uA:{value:0}});
+   const crown=new THREE.Mesh(GEO.torus,mCr);crown.rotation.x=Math.PI/2;
+   crown.position.set(cPos.x,.2,cPos.z);crown.scale.setScalar(.4);g.add(crown);
+   await B.tw(580,p=>{
+    const env=Math.sin(p*Math.PI);
+    mCr.uniforms.uA.value=env*.92;
+    crown.scale.setScalar(.5+p*(big?4.4:3.4));
+    crown.position.y=.2+p*1.6;
+    if(p>.38&&!done){
+     doHit();
+     al.forEach(x=>{
+      if(window.Vfx){Vfx.ring(B.upos(x),c2,2.8,560);Vfx.pillar(B.upos(x),c1,8.5,1.0,600,.48)}
+      B.pfx(B.wp(x,.9),{n:16,col:c1,col2:c2,sp:3.0,up:5.0,g:-1.2,drag:1.3,life:650,size:.17});
+     });
+    }
+   },B.easeOut);
+   B.pose(u,{r:0,l:0,b:0},160);
+  }finally{doHit();B.pose(u,{r:0,l:0,b:0},100);clean(g)}
+ }
+
+ const SUPPORT_CINES={
+  sanctuaireDeSoin,arbreMondeVie,rempartDeCristal,bastionDeProvocation,
+  benedictionAstrale,souffleDAurore,troneDOrRoyal
+ };
+ const SUPPORT_KEYS=Object.keys(SUPPORT_CINES);
+
+ function resolveSupportAnim(u,slot,ab){
+  const nm=normStr((ab.n||'')+' '+(ab.d||''));
+  if(ab.t==='self'){
+   if(/protection|bouclier/.test(nm))return 'rempartDeCristal';
+   return 'bastionDeProvocation';
+  }
+  if(/protection|bouclier|recif|barriere|mur d.?ecume/.test(nm))return 'rempartDeCristal';
+  if(/arbre|foret|printemps|seve|eveil/.test(nm))return 'arbreMondeVie';
+  if(/averse|mousson|floraison|soigne|regen/.test(nm)&&!/retire.*debuff|astral|celeste/.test(nm))return 'sanctuaireDeSoin';
+  if(/benediction|astral|celeste|retire.*debuff/.test(nm))return 'benedictionAstrale';
+  if(/jauge|aube|zenith|vent|offrande/.test(nm))return 'souffleDAurore';
+  if(/tresor|forge|cri|atq\+|energie/.test(nm))return 'troneDOrRoyal';
+  const id=(u.tpl&&u.tpl.id)||'sup';
+  return SUPPORT_KEYS[hashId(id+':'+slot)%SUPPORT_KEYS.length];
+ }
+
+ /* ============================================================================
     REGISTRE DES 107 CINÉMATIQUES — UNICITÉ ABSOLUE 1 ANIMATION UNIQUE / ATTAQUE !
     (53 dragons jouables × 2 compétences = 106 attaques -> 106 animations uniques !)
     ============================================================================ */
@@ -7858,6 +8142,12 @@ async function explosionDOmbre(u,t,ap,ab,big){
   if(!ult&&!spec&&!isBoss)return null;
   const slot=ult?'ult':(spec?'special':'basic');
   const big=ult||isBoss;
+  // Capacités non-offensives (soin, bouclier, buff, provocation sur soi/alliés) -> TOUJOURS une animation de soutien dédiée !
+  const isPureSupport=(ab.t==='self'||ab.t==='ally'||ab.t==='allAllies')&&!/d[ée]g[âa]ts/i.test(ab.d||'');
+  if(isPureSupport){
+   const sfn=SUPPORT_CINES[resolveSupportAnim(u,slot,ab)];
+   return sfn?(a,b,ap)=>sfn(a,b,ap,ab,big):null;
+  }
   const fnName=resolveAnim(u,slot,ab);
   const fn=ALL_CINES[fnName];
   return fn?(a,b,ap)=>fn(a,b,ap,ab,big):null;
@@ -7888,5 +8178,5 @@ async function explosionDOmbre(u,t,ap,ab,big){
   };
  }
 
- window.Cine=Object.assign({init(ctx){B=ctx;ensureGeo()},pick,audit,ALL_CINES},ALL_CINES);
+ window.Cine=Object.assign({init(ctx){B=ctx;ensureGeo()},pick,audit,ALL_CINES,SUPPORT_CINES,resolveSupportAnim},ALL_CINES,SUPPORT_CINES);
 })();
