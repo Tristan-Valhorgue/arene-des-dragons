@@ -123,6 +123,7 @@ html.short #tir .tchip{font-size:13px;padding:3px 10px 3px 4px}html.short #tir .
  function texte(it){
   const t=it.txt||'';let m;
   if(it.kind==='new')return{cls:'new',tag:'Nouveau !',em:'Nouveau dragon',sm:'Rejoint ta réserve'};
+  if((m=t.match(/^Éclats : \+(\d+) \((\d+)\/(\d+)\)/)))return{cls:'dbl',em:`+${m[1]} éclats`,sm:`${m[2]}/${m[3]} pour le débloquer`,bar:+m[2]/Math.max(1,+m[3])};
   if((m=t.match(/^Doublon : \+(\d+) éclats \((\d+)\/(\d+)\)/)))return{cls:'dbl',em:`+${m[1]} éclats`,sm:`Éclats ${m[2]}/${m[3]}`,bar:+m[2]/Math.max(1,+m[3])};
   if((m=t.match(/^Étoile (\d)\/5/)))return{cls:'st',tag:'★ Étoile !',em:`★ Étoile ${m[1]}/5`,sm:'+5 % de stats'};
   if((m=t.match(/^Déjà au maximum : \+(\d+) gemmes/)))return{cls:'gm',em:`+${m[1]} gemmes`,sm:'Déjà au maximum'};
@@ -235,7 +236,7 @@ html.short #tir .tchip{font-size:13px;padding:3px 10px 3px 4px}html.short #tir .
     /* ---- le vrai moment : ralenti, faisceau, secousse, rugissement ---- */
     son('ult',el);
     fx3(()=>{const p0=new THREE.Vector3(0,0,0);B.pillar(p0,k.rc,20,1.8,D(2400),.55);B.pillar(p0,'#ffffff',20,.7,D(1600),.4);B.ringFx(p0,k.rc,10,900);B.shake(D(700));B.flash(k.rc)});
-    const big=document.createElement('div');big.className='tbig';big.innerHTML=`${it.kind==='new'?'Légendaire !':'Légendaire'}<small>${it.kind==='new'?'Un nouveau dragon rejoint ta réserve':'Encore lui !'}</small>`;
+    const big=document.createElement('div');big.className='tbig';big.innerHTML=`${it.kind==='new'?'Légendaire !':'Légendaire'}<small>${it.kind==='new'?'Un nouveau dragon rejoint ta réserve':it.kind==='shard'?'Des éclats pour le débloquer':'Encore lui !'}</small>`;
     big.style.top=(court?Hh*.1:Hh*.09)+'px';chips.style.transition='opacity .3s';chips.style.opacity=.15;ov.appendChild(big);
     const top={x:cx,y:court?Hh*.42:Hh*.42};
     k.d.style.opacity=1;
