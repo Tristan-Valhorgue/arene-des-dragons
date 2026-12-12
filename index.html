@@ -182,7 +182,7 @@ body.battle .top{position:fixed;left:0;right:0}
 .pop.eff{color:#ffe14d;font-size:15px}
 body.battle::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:2;background:radial-gradient(ellipse at 50% 45%,transparent 55%,rgba(0,0,0,.45))}
 body::before{content:"";position:fixed;inset:0;z-index:20;pointer-events:none;opacity:0;transition:opacity .3s;background:linear-gradient(#000 0 calc(var(--vh)*9),transparent calc(var(--vh)*9) calc(100% - calc(var(--vh)*9)),#000 calc(100% - calc(var(--vh)*9)))}
-body.cine::before{opacity:1}
+body.cine::before{opacity:1}body.cine.recul::before{opacity:0}
 body.cine .act{transform:translateY(110%)}body.cine .top,body.cine .logbox{opacity:0}body.cine #hud{opacity:.25}
 .act,.top,.logbox,#hud{transition:transform .3s,opacity .3s}
 .cast small{display:block;font:800 clamp(14px,calc(var(--vw)*2),22px) Inter,sans-serif;letter-spacing:.02em;color:#fff;text-shadow:0 2px 6px #000}
@@ -2002,6 +2002,31 @@ function viewerFrame(t,dt){
 }
 
 /* ---------- mise en scène : caméra, ralentis, effets signature ---------- */
+/* ---------- recul : plan large pendant les chorégraphies de cinematiques.js (caméra seule, rien du combat) ---------- */
+const RCAD={_:[1.3,1,3.4,.3],
+ kamehamehaSolaire:[1.42,0,5.2,.3],finDuMondeSpace:[1.5,0,6,.45],tempeteFoudroyante:[1.42,0,5,.35],
+ ereGlaciaire:[1.3,.5,3.6,.4],eclipseDuNeant:[1.28,.5,3.2,.4],colereDeGaia:[1.22,3.5,1.6,.3],couleeDeLave:[1.25,4,1.4,.12],
+ tsunamiAbyssal:[1.35,.5,4,.3],pluieDeLames:[1.35,0,4.6,.35],souffleDuRoiDragon:[1.3,1,3,.2],
+ marteauDeLaMontagne:[1.25,2,2.4,.3],voleeDeFleches:[1.3,1,3.6,.2],jugementDesTitans:[1.4,1,4.6,.25],toileEtMalediction:[1.28,1,3,.35],
+ feuxDartificeDraconique:[1.35,0,4.6,.3],assautFurtifOmbre:[1.2,1,2.4,.4],moussonEtRecif:[1.3,1,3.4,.35],
+ tresorEtPrintemps:[1.25,2,2.6,.05],corDeGuerre:[1.25,1.5,2.8,.05]};
+const RECUL={on:0,w:0,g:null,c:null,tx:0,nm:'',v:new V3(),l:new V3()};
+function reculFn(u,t,k,ab,cf){
+ const nm=(String(cf).match(/=>\s*(?:Cine\.)?([A-Za-z]+)\(/)||[])[1]||'',c=RCAD[nm]||RCAD._;
+ return async(a,b,ap)=>{
+  const ty=ab.t;RECUL.tx=ty==='enemy'&&b&&b.m?upos(b).x:ty==='allEnemies'||ty==='enemy'?center(a).x:a.m?upos(a).x*.6:0;
+  RECUL.c=c;RECUL.nm=nm;RECUL.g=G;RECUL.on=1;document.body.classList.add('recul');
+  return cf(a,b,ap)}
+}
+function reculFin(){RECUL.on=0;document.body.classList.remove('recul')}
+function reculCam(cam,look,dt){
+ const R=RECUL;if(R.g!==G){R.on=0;R.w=0;R.g=G;document.body.classList.remove('recul')}
+ R.w=Math.max(0,Math.min(1,R.w+(R.on?dt/550:-dt/700)));if(!R.w||!R.c)return;
+ const e=R.w*R.w*(3-2*R.w),[d,h,ly,lx]=R.c,c0=T3.cam0;
+ R.l.set(R.tx*lx,ly,0);R.v.set(c0.x,c0.y-2.6,c0.z).multiplyScalar(d).add(R.l);R.v.y+=h;
+ if(/^(caverne|donjon)#/.test(T3.envName||'')){const r=Math.hypot(R.v.x,R.v.z);if(r>20){R.v.x*=20/r;R.v.z*=20/r}R.v.y=Math.min(R.v.y,13)}  // salles fermées : rester sous les stalactites, devant les parois
+ cam.lerp(R.v,e);look.lerp(R.l,e);
+}
 const DEFOFF=()=>new V3(0,3.4,7.5);
 function shot(p,off,dur=400,a=1){const f=T3.foc,p0=f.p.clone(),o0=f.off.clone(),a0=f.a;if(a0<.05){p0.copy(p);o0.copy(off)}return tw(dur,q=>{f.p.lerpVectors(p0,p,q);f.off.lerpVectors(o0,off,q);f.a=a0+(a-a0)*q},smooth,true)}
 const cut=(p,off,a=1)=>{const f=T3.foc;f.p.copy(p);f.off.copy(off);f.a=a};
@@ -2268,7 +2293,7 @@ function frame(now){
  T3.envAnim.forEach(f=>f(t,dt));
  const c=T3.camera,cam=T3.cam.copy(T3.cam0),look=T3.look.set(0,2.6,0),f=T3.foc;{const a=G.active,tr=T3.tring,tu=a&&!G.busy&&!G.over&&!G.sel&&G.tg&&!isAI(a)?G.units.find(x=>x.uid===G.tg[a.team]):null,ok=tu&&!tu.dead&&tu.m;tr.visible=!!ok;if(ok){tr.position.set(upos(tu).x,.07,upos(tu).z);tr.rotation.z=-t*1.4;tr.scale.setScalar((1+Math.sin(t*6)*.06)*Math.max(1,tu.m.size/.95))}}
  {const fv=58*T3.zk;if(Math.abs(c.fov-fv)>.01){c.fov=fv;c.updateProjectionMatrix()}}cam.x+=Math.sin(t*.25)*.6;{const k=T3.introK;if(k){cam.x+=11*k;cam.y+=4*k;cam.z+=9*k}if(G.over){const a=Math.sin(t*.3)*.45,x=cam.x,z=cam.z;cam.x=x*Math.cos(a)+z*Math.sin(a);cam.z=z*Math.cos(a)-x*Math.sin(a)}}
- if(f.a>0){cam.lerp(T3.tmp.copy(f.p).add(f.off),f.a);look.lerp(f.p,f.a)}
+ if(f.a>0){cam.lerp(T3.tmp.copy(f.p).add(f.off),f.a);look.lerp(f.p,f.a)}reculCam(cam,look,dt);
  if(T3.shake>0){T3.shake-=dt;cam.x+=(Math.random()-.5)*.25;cam.y+=(Math.random()-.5)*.25}
  c.position.copy(cam);c.lookAt(look);
  draw(c);placeLabels();
@@ -2707,7 +2732,7 @@ async function use(k,t){
   render()};
  if(V){
   try{
-   abSnd(u,k);FXU=u;chargeFx(u,k);const fn=(window.Cine&&Cine.pick(u,k,ab))||ANIM[u.tpl.id+'.'+k]||(ab.a&&((ult?U:A)[ab.a[0]]||A[ab.a[0]]||U[ab.a[0]])&&((a,b,c)=>((ult?U:A)[ab.a[0]]||A[ab.a[0]]||U[ab.a[0]])(a,b,c,ab.a[1])))||((a,b,c)=>melee(a,b,c));
+   abSnd(u,k);FXU=u;chargeFx(u,k);const cf=window.Cine&&Cine.pick(u,k,ab),fn=(cf&&reculFn(u,t,k,ab,cf))||ANIM[u.tpl.id+'.'+k]||(ab.a&&((ult?U:A)[ab.a[0]]||A[ab.a[0]]||U[ab.a[0]])&&((a,b,c)=>((ult?U:A)[ab.a[0]]||A[ab.a[0]]||U[ab.a[0]])(a,b,c,ab.a[1])))||((a,b,c)=>melee(a,b,c));
    if(ult){if(cine)await ultCine(u,t,ab,ap,fn);else{await ultIntro(u,ab);if(G!==g)return;await fn(u,t,ap)}}
    else{
     if(k==='special'){
@@ -2718,7 +2743,7 @@ async function use(k,t){
     await fn(u,t,ap);
    }
   }catch(e){console.error('anim',u.tpl.id,k,e)}
-  if(G!==g)return;ap();
+  reculFin();if(G!==g)return;ap();
   if(G.asq&&G.asq.length){const q=G.asq;G.asq=null;await asJoue(q);if(G!==g)return}
   if(ult&&!cine){await realWait(750);ts=1}
   await wait(300);if(G!==g)return;
@@ -3273,7 +3298,7 @@ function vHome(){
  if(!V)return vHome0();
  const st=Math.min(NSTAGE,SV.stage+1),own=Object.keys(SV.owned).length,nc=nChests(),
   L=[['camp','Campagne',SV.stage>=NSTAGE?'Terminée · rejoue pour farmer':`${WORLDS[Math.floor((st-1)/6)][1]} · étape ${st}/${NSTAGE}`,'main'],['exp','Expédition',`${Math.min(10,SV.ex.node)}/10 · perles`],['tri','Épreuves légendaires',(window.Camps?'Champions des 5 camps · médailles':'Astraé, Nihil · médailles')],['dragons','Mes dragons',`${own} sur ${R.filter(c=>!c.npc).length}`],['chests','Coffres',nc?nc+' à ouvrir':'aucun pour l’instant',nc?'hot':''],['shop','Boutique','Coffres, forge, éclats, reliques'],['pvp','Arène en ligne',(window.Classement?'Duel en direct · arène classée':'3 contre 3, chacun son appareil')]];if(window.Donjon)L.push(Donjon.lieu());if(window.Caverne)L.push(Caverne.lieu());if(window.Titans)L.push(Titans.lieu());
- return `<div class="hub"><header class="hubtop"><h1 class="logo">Arène des Dragons<small class="ver">v57</small></h1><div class="hubres"><span class="gold">${SV.gold} or</span><span class="gem">${SV.gems} gemmes</span><span class="st">${SV.steel} acier</span><span class="pe">${SV.pearl} perles</span><span class="md">${SV.medal} médailles</span></div>${window.Compte?Compte.puce():''}</header>
+ return `<div class="hub"><header class="hubtop"><h1 class="logo">Arène des Dragons<small class="ver">v58</small></h1><div class="hubres"><span class="gold">${SV.gold} or</span><span class="gem">${SV.gems} gemmes</span><span class="st">${SV.steel} acier</span><span class="pe">${SV.pearl} perles</span><span class="md">${SV.medal} médailles</span></div>${window.Compte?Compte.puce():''}</header>
  ${S.toast?`<p class="toast hubtoast">${S.toast}</p>`:''}
  <nav class="hubl" aria-label="Menu principal">${L.map((x,i)=>`<button class="hl ${x[3]||''}" data-go="${x[0]}" data-h="${i}"><b>${x[1]}</b><span>${x[2]}</span></button>`).join('')}</nav>
  <footer class="hubbar">${window.Donjon?'':'<button class="btn ghost hot" data-go="dj">Donjon</button>'}${window.Histoire?Histoire.bouton():''}<button class="btn ghost hot" data-go="quests">Quêtes${qready()?`<span class="badge">${qready()}</span>`:''}</button>${window.Camps?'<button class="btn ghost hot" data-go="camps">Camps</button>':''}<button class="btn ghost" data-go="duel">Duel local</button>${window.Compte?'':'<button class="btn ghost" data-go="acct">Compte</button>'}<button class="btn ghost fsb" data-x="fs" aria-label="Plein écran" title="Plein écran">${FSI}<span>${fsEl()?'Quitter le plein écran':'Plein écran'}</span></button><button class="btn ghost sndb" data-x="snd">Son : ${['coupé','sans musique','tout'][SV.snd||0]}</button><button class="btn ghost" data-act="gfx">Graphismes : ${['bas','moyens','élevés'][SV.q==null?2:SV.q]}</button><details class="hrules"><summary class="btn ghost">Règles</summary>${(vHome0().match(/<ul class="rules">[\s\S]*?<\/ul>/)||[''])[0]}</details><span class="hubhint">Fais glisser pour tourner · clique un lieu ou son étiquette</span></footer></div>`;
