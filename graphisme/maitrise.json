@@ -1457,21 +1457,7 @@
     },
     {
      "k": "special",
-     "nom": "Éruption",
-     "evolutions": [
-      {
-       "niveau": 3,
-       "nom": "Défi",
-       "texte": "Gagne PROVOC (1 tour).",
-       "ops": [
-        [
-         "eff",
-         "taunt",
-         1,
-         1,
-         "moi"
-        ]
-       ]
+     "nom": "Carapace de basalte", "evolutions": [ { "niveau": 3, "nom": "Égide", "texte": "Protection de 6 % des PV max aux alliés.", "ops": [ [ "prot", 0.06, "allies" ] ]
       },
       {
        "niveau": 5,

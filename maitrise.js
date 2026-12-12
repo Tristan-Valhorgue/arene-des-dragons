@@ -68,7 +68,7 @@
     ossuaire: { b: [['acheve', .3, .4], ['energie', 10, 'moi']], s: [['pouv', 'marque', 2, 't'], ['ricochet', .6]], u: [['brise'], ['ricochet', .9]] },
     celeste: { b: [['soin', .05, 'faible'], ['jauge', 10, 'allies']], s: [['prot', .06, 'allies'], ['energie', 10, 'allies']], u: [['eff', 'regen', 2, 1, 'allies'], ['eff', 'stun', 1, .2, 'tous']] },
     scorie: { b: [['eff', 'burn', 1, .4, 't'], ['relance', 25]], s: [['jauge', 15, 'moi'], ['frappe2', .45, 'burn', 2, 1]], u: [['brise'], ['ricochet', .8]] },
-    pyroclaste: { b: [['prot', .05, 'moi'], ['eff', 'burn', 1, .5, 't']], s: [['eff', 'taunt', 1, 1, 'moi'], ['eff', 'defDown', 2, .5, 'tous']], u: [['prot', .1, 'moi'], ['prot', .07, 'allies']] },
+    pyroclaste: { b: [['prot', .05, 'moi'], ['eff', 'burn', 1, .5, 't']], s: [['prot', .06, 'allies'], ['eff', 'defDown', 2, .5, 'tous']], u: [['prot', .1, 'moi'], ['prot', .07, 'allies']] },
     ignis: { b: [['eff', 'burn', 1, .35, 't'], ['soin', .04, 'moi']], s: [['acheve', .3, .45], ['frappe2', .4, 'burn', 2, 1]], u: [['eff', 'burn', 2, 1, 'tous'], ['energie', 15, 'allies']] },
     kaldera: { b: [['eff', 'burn', 1, .4, 't'], ['frappe2', .3]], s: [['eff', 'burn', 2, .5, 'tous'], ['eff', 'defDown', 2, .6, 'tous']], u: [['ralentit', 15, 'tous'], ['relance', 35]] },
     bruine: { b: [['ralentit', 10, 't'], ['purge', 1, 'faible']], s: [['eff', 'regen', 2, 1, 'allies'], ['prot', .06, 'allies']], u: [['energie', 10, 'allies'], ['jauge', 15, 'allies']] },
