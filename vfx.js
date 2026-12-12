@@ -17,7 +17,7 @@
  let fxLight=null,fxLightT=0;
  const unitFx=new Map();
  let lastBattle=null;
- let rafStarted=false,lastTs=0,accAura=0,accEnv=0,accStat=0;
+ let rafStarted=false,lastTs=0,accAura=0,accEnv=0,accStat=0,accNenSmoke=0;
 
  // Bruit procédural 2D léger (2 octaves) partagé dans les fragment shaders GLSL
  const GLSL_NOISE=`
@@ -1142,11 +1142,158 @@
  }
 
  /* ============================================================================
-    9. VIE AMBIANTE EN COMBAT : Auras des dragons, Boucliers 3D, Statuts & Météo
+    9. AURA "NEN" (STYLE HUNTER×HUNTER) SUIVANT LA CORPULENCE + VIE AMBIANTE
     ============================================================================ */
+ function makeNenMat(c1Hex,c2Hex,isSkinned){
+  const skinPars=isSkinned?'#include <skinning_pars_vertex>':'';
+  const skinCalc=isSkinned?`
+   vec3 objectNormal=normal;
+   #include <skinbase_vertex>
+   #include <skinnormal_vertex>
+   vec3 transformed=position;
+   #include <skinning_vertex>
+  `:`
+   vec3 objectNormal=normal;
+   vec3 transformed=position;
+  `;
+  const m=new THREE.ShaderMaterial({
+   uniforms:{uT:{value:0},uC1:{value:col3(c1Hex)},uC2:{value:col3(c2Hex)},uInt:{value:1.0}},
+   vertexShader:`
+    uniform float uT;
+    varying vec3 vN,vV,vW;
+    ${skinPars}
+    void main(){
+     ${skinCalc}
+     vec4 wp0=modelMatrix*vec4(transformed,1.);
+     // Ondulation verticale organique façon aura Nen (suit exactement la silhouette du dragon)
+     float wave=.075+.052*sin(uT*8.5-wp0.y*5.2+wp0.x*3.4+wp0.z*2.7)+.028*cos(uT*13.-wp0.y*9.0);
+     transformed+=normalize(objectNormal)*wave;
+     vec4 wp=modelMatrix*vec4(transformed,1.);
+     vW=wp.xyz;
+     vec4 mv=viewMatrix*wp;
+     vV=normalize(-mv.xyz);
+     vN=normalize(normalMatrix*objectNormal);
+     gl_Position=projectionMatrix*mv;
+    }
+   `,
+   fragmentShader:`
+    uniform float uT,uInt;
+    uniform vec3 uC1,uC2;
+    varying vec3 vN,vV,vW;
+    ${GLSL_NOISE}
+    void main(){
+     float ndv=abs(dot(normalize(vN),normalize(vV)));
+     float fresnel=pow(clamp(1.-ndv,0.,1.),1.45);
+     // Flammes Nen ondulantes qui montent le long du corps
+     float n1=fbm(vec2((vW.x+vW.z)*2.1,vW.y*2.4-uT*3.4));
+     float n2=fbm(vec2((vW.x-vW.z)*3.5+uT*.8,vW.y*3.8-uT*5.2));
+     float wisp=smoothstep(.18,.78,n1*.62+n2*.38);
+     float edge=fresnel*(.68+1.05*wisp)+wisp*.16;
+     vec3 c=mix(uC1,mix(uC2,vec3(1.),.6),pow(fresnel,1.25)*.65+wisp*.35)*1.55;
+     float a=clamp(edge*uInt,0.,.94);
+     gl_FragColor=vec4(c,a);
+    }
+   `,
+   transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+   side:THREE.FrontSide,skinning:!!isSkinned
+  });
+  m._vfxOwned=1;
+  return m;
+ }
+
+ function attachNenAura(u,c1Hex,c2Hex,intensity){
+  const clones=[];
+  const mats=[];
+  const root=u.m&&(u.m.fig||u.m.inner||u.m.outer);
+  if(!root)return null;
+  let matSkin=null,matMesh=null;
+  const targets=[];
+  root.traverse(o=>{
+   if(!o.isMesh||o.userData._nenAura||!o.geometry)return;
+   // Ignorer les yeux/sprites/anneaux de base
+   if(o===u.m.base||o===u.m.blob||o===u.m.deb)return;
+   targets.push(o);
+  });
+  for(let i=0;i<targets.length;i++){
+   const o=targets[i];
+   if(!o.parent)continue;
+   if(o.isSkinnedMesh&&o.skeleton){
+    if(!matSkin){matSkin=makeNenMat(c1Hex,c2Hex,true);mats.push(matSkin)}
+    const cl=new THREE.SkinnedMesh(o.geometry,matSkin);
+    cl.bind(o.skeleton,o.bindMatrix);
+    cl.position.copy(o.position);cl.rotation.copy(o.rotation);cl.scale.copy(o.scale);
+    cl.userData._nenAura=1;cl.frustumCulled=false;cl.renderOrder=4;
+    o.parent.add(cl);clones.push(cl);
+   }else{
+    if(!matMesh){matMesh=makeNenMat(c1Hex,c2Hex,false);mats.push(matMesh)}
+    const cl=new THREE.Mesh(o.geometry,matMesh);
+    cl.position.copy(o.position);cl.rotation.copy(o.rotation);cl.scale.copy(o.scale);
+    cl.userData._nenAura=1;cl.renderOrder=4;
+    o.parent.add(cl);clones.push(cl);
+   }
+  }
+  mats.forEach(m=>{m.uniforms.uInt.value=intensity});
+
+  // Voile de fumée Nen montante autour de l'entité (style Ten / Ren dans Hunter×Hunter)
+  ensureGeo();
+  const smokeMat=new THREE.ShaderMaterial({
+   uniforms:{uT:{value:0},uC1:{value:col3(c1Hex)},uC2:{value:col3(c2Hex)},uInt:{value:intensity}},
+   vertexShader:`
+    varying vec2 vU;
+    varying vec3 vN,vV;
+    void main(){
+     vU=uv;
+     vec4 mv=modelViewMatrix*vec4(position,1.);
+     vV=normalize(-mv.xyz);
+     vN=normalize(normalMatrix*normal);
+     gl_Position=projectionMatrix*mv;
+    }
+   `,
+   fragmentShader:`
+    uniform float uT,uInt;
+    uniform vec3 uC1,uC2;
+    varying vec2 vU;
+    varying vec3 vN,vV;
+    ${GLSL_NOISE}
+    void main(){
+     float ndv=abs(dot(normalize(vN),normalize(vV)));
+     float softEdge=smoothstep(0.05,0.65,ndv);
+     // Panaches de fumée/vapeur qui montent et ondulent lentement
+     float s1=fbm(vec2(vU.x*6.283+sin(vU.y*4.-uT*1.8)*.35, vU.y*3.2-uT*1.65));
+     float s2=fbm(vec2(vU.x*10.0-uT*.55, vU.y*5.2-uT*2.55));
+     float wisp=smoothstep(.26,.82,s1*.62+s2*.38);
+     float vFade=smoothstep(0.,.22,vU.y)*smoothstep(1.,.12,vU.y);
+     float colMix=clamp(vU.y*.45+wisp*.55,0.,1.);
+     vec3 c=mix(uC1,mix(uC2,vec3(1.),.48),colMix)*1.15;
+     float a=clamp(wisp*vFade*softEdge*.46*uInt,0.,.55);
+     gl_FragColor=vec4(c,a);
+    }
+   `,
+   transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide
+  });
+  smokeMat._vfxOwned=1;
+  mats.push(smokeMat);
+  const sc=(u.m.size||1)*(u.giant?1.55:1);
+  const veil=new THREE.Mesh(GEO.cyl,smokeMat);
+  veil.scale.set(1.32*sc,2.95*sc,1.32*sc);
+  veil.position.set(0,1.42*sc,0);
+  veil.userData._nenAura=1;
+  veil.renderOrder=5;
+  u.m.outer.add(veil);
+  clones.push(veil);
+
+  return {clones,mats,c1:c1Hex,c2:c2Hex,key:c1Hex+':'+targets.length};
+ }
+
+ function removeNenAura(nen){
+  if(!nen)return;
+  nen.clones.forEach(cl=>{if(cl.parent)cl.parent.remove(cl)});
+  nen.mats.forEach(m=>{try{m.dispose()}catch(e){}});
+ }
+
  function clearUnitFx(){
   unitFx.forEach(fx=>{
-   if(fx.shield)cleanMesh(fx.shield);
+   if(fx.nen)removeNenAura(fx.nen);
    if(fx.ultRing)cleanMesh(fx.ultRing);
   });
   unitFx.clear();
@@ -1154,27 +1301,28 @@
 
  function ensureUnitFx(u){
   let fx=unitFx.get(u.uid);
-  if(!fx){fx={shield:null,ultRing:null};unitFx.set(u.uid,fx)}
+  if(!fx){fx={nen:null,ultRing:null};unitFx.set(u.uid,fx)}
   const alive=!u.dead&&u.m&&u.m.outer;
 
-  if(alive&&u.sh>0){
-   if(!fx.shield){
-    ensureGeo();
-    const m=makeShader(`uniform float uT;void main(){
-     float hex=.55+.45*sin(vU.x*36.+uT*2.2)*sin(vU.y*24.-uT*1.6);
-     float rim=pow(abs(vU.y-.5)*2.,1.2);
-     gl_FragColor=vec4(vec3(.42,.88,1.)*1.28,clamp((.14+hex*.18+rim*.22),0.,.42));
-    }`,{uT:{value:0}},true);
-    m._vfxOwned=1;
-    const mesh=new THREE.Mesh(GEO.sph,m);
-    const r=1.18*(u.m.size||1)*(u.giant?1.75:1);
-    mesh.scale.set(r,r*.92,r);
-    mesh.position.set(0,r*.85,0);
-    u.m.outer.add(mesh);
-    fx.shield=mesh;
+  // Aura Nen moulée sur la corpulence exacte du dragon (bleu-cyan si PROT., couleur élémentaire si ULTIME PRÊTE)
+  const wantShield=alive&&u.sh>0;
+  const wantUlt=alive&&!wantShield&&u.en>=100;
+  if(wantShield||wantUlt){
+   const E=elCol(u);
+   const c1=wantShield?'#44dcff':E.a;
+   const c2=wantShield?'#e8fbff':E.b;
+   const inten=wantShield?1.15:.85;
+   // Compter les maillages actuels (si un GLB Blender vient de finir de charger, on met à jour l'aura Nen !)
+   let nMesh=0;
+   const root=u.m.fig||u.m.inner||u.m.outer;
+   if(root)root.traverse(o=>{if(o.isMesh&&!o.userData._nenAura&&o!==u.m.base&&o!==u.m.blob&&o!==u.m.deb)nMesh++});
+   const wantKey=c1+':'+nMesh;
+   if(!fx.nen||fx.nen.key!==wantKey){
+    if(fx.nen)removeNenAura(fx.nen);
+    fx.nen=attachNenAura(u,c1,c2,inten);
    }
-  }else if(fx.shield){
-   cleanMesh(fx.shield);fx.shield=null;
+  }else if(fx.nen){
+   removeNenAura(fx.nen);fx.nen=null;
   }
 
   if(alive&&u.en>=100){
@@ -1226,10 +1374,27 @@
   for(let i=0;i<G.units.length;i++){
    const u=G.units[i];
    const fx=ensureUnitFx(u);
-   if(fx.shield)fx.shield.material.uniforms.uT.value=t;
+   if(fx.nen)for(let m=0;m<fx.nen.mats.length;m++)fx.nen.mats[m].uniforms.uT.value=t;
    if(fx.ultRing){
     fx.ultRing.material.uniforms.uT.value=t;
     fx.ultRing.rotation.z=t*.9;
+   }
+  }
+
+  accNenSmoke+=dt;
+  if(accNenSmoke>=.16){
+   accNenSmoke=0;
+   for(let i=0;i<G.units.length;i++){
+    const u=G.units[i];
+    if(u.dead||!u.m||!u.m.outer)continue;
+    const fx=unitFx.get(u.uid);
+    if(!fx||!fx.nen)continue;
+    const p=C.upos(u),sc=(u.m.size||1)*(u.giant?1.55:1);
+    const ang=Math.random()*6.283,rad=(.55+Math.random()*.75)*sc;
+    const sp=V3().set(p.x+Math.cos(ang)*rad, (.35+Math.random()*1.15)*sc, p.z+Math.sin(ang)*rad);
+    // Volutes de fumée Nen lumineuse qui montent autour du corps
+    if(C.smoke)C.smoke(sp,1,fx.nen.c2,.62*sc,.28*sc);
+    C.pfx(sp,{n:1,col:fx.nen.c2,col2:fx.nen.c1,sp:.45,up:2.35,g:-.85,drag:1.35,life:1050,size:.15*sc});
    }
   }
 
