@@ -36,7 +36,8 @@
   roche:{ton:'#cfc8c4',lueur:1},
   /* sans texture (matières en couleur unie : table COL), caverne et plage */
   caisse:{s:1},tonneau:{s:1},torche:{s:1},trone:{s:1},wagon:{s:1},stalagmite:{s:1},
-  ancre:{s:1},ponton:{s:1},recif:{s:1},tonneau_p:{s:1}
+  ancre:{s:1},ponton:{s:1},recif:{s:1},tonneau_p:{s:1},
+  arche_mine:{s:1},forge:{s:1},butin:{s:1},grappe:{s:1},pont_bois:{s:1},totem_crane:{s:1},horizon_grotte:{s:1},pilier_geant:{s:1},barque:{s:1},campement:{s:1},coffre_pirate:{s:1}
  };
  /* couleurs des matières des objets sans texture (le fichier n'en a pas : tout y est blanc) ; c = couleur, v = variation par sommet */
  const COL={Bois_Caisse:'#8a5630',Fer_Forge:'#4a4a54',Or_Butin:'#e0b030',Chene_Tonneau:'#80502c',Cerclage_Fer:'#4c4c56',
@@ -44,7 +45,19 @@
   Acier_Wagon:'#5a5a64',Traverse_Bois:'#7c5434',Minerai_Or:'#ffc060',Roche_Caverne:'#6a6470',Cristal_Mine:'#40ff80',
   Rocher_Cote:'#9a9488',Ancre_Rouille:'#7a4430',Etoile_Mer:'#e8703c',Bois_Ponton:'#8a6844',Cordage_Marin:'#c8aa70',Laiton_Lanterne:'#d4a840',
   Lueur_Lanterne:'#ffb040',Roche_Sable:'#d6c49c',Corail_Rose:'#f0789a',Corail_Turquoise:'#30d0c0',Perle_Nacre:'#f0ecf4',
-  Bois_Flotte:'#9a7c58',Fer_Rouille:'#744630',Cordage:'#c8aa70'};
+  Bois_Flotte:'#9a7c58',Fer_Rouille:'#744630',Cordage:'#c8aa70',
+  BoisMine:'#7c5030',FerForge:'#4a4a54',LanterneFeu:'#ff9a30',BasalteNoir:'#3a3840',LaveCascade:'#ff5a14',PierreNoire:'#3c3a44',AcierEnclume:'#5a5a64',BillotChene:'#80502c',BraisesForge:'#ff5a14',
+  BastionPierre:'#5a5560',PointeFer:'#55555e',BraseroTour:'#ff7a20',TunnelRoche:'#5c5660',PoutreTunnel:'#7c5030',FondTunnel:'#0e0c12',MagmaGouffre:'#ff5a14',PontPierre:'#6a6470',
+  BasalteSocle:'#4a4650',CristalEmeraude:'#30e070',CristalCyan:'#40d8ff',StrateAvant:'#5a5460',StrateFond:'#3e3a48',FailleLointaine:'#ff6a20',SchisteSombre:'#403c48',CristalVert:'#30e070',
+  BasalteParoi:'#4e4a52',FilonOr:'#e0b030',MousseGrotte:'#4a7a3a',FalaiseMur:'#5c5660',BoisPasserelle:'#7c5434',LanterneGarde:'#ffb040',PilierBasalte:'#4a4650',Echafaudage:'#7c5030',
+  BraseroPilier:'#ff7a20',PlanchePont:'#8a6844',CordeEpaisse:'#c8aa70',AncrageRoche:'#6a6470',BoisCoffre:'#8a5630',OrBrillant:'#ffc040',GemmeEmeraude:'#30e070',FerCoffre:'#4a4a54',
+  BoisTotem:'#7c5030',OsCornes:'#e8e0c8',BouclierFer:'#5a5a64',CristalTotem:'#40d8ff',VouteRoche:'#4a4650',PointeHumide:'#5a5a66',
+  RocheCotiere:'#9a9488',HerbeMarine:'#4f8a3a',CoquillageRose:'#f0a0b8',BoisFlotte:'#9a7c58',CoquePeinte:'#3a6a9a',CordageMarin:'#c8aa70',BoisCamp:'#8a6844',VoileLin:'#e8dcc0',
+  GaletsPlage:'#aaa59a',FeuDeCamp:'#ff7a2a',BoisPirate:'#7a4a28',LaitonOxyde:'#8a9a5a',PiecesOr:'#ffc040',RubisGeant:'#e02040',SableDore:'#e2c890',OyatsPlage:'#a8b060',
+  RocheTropicale:'#8a7a6a',EauCascade:'#bfe8f4',MousseCascade:'#4f8a3a',CalcaireOcre:'#d4b080',PlateauHerbe:'#5a9a3a',CoqueGalion:'#6a4428',VoileBlanche:'#f4f0e4',OrProue:'#e0b030',
+  SoleilCouchant:'#ffd890',NuageRose:'#f0c0c8',SableIle:'#e2c890',JungleIle:'#3f8a3a',PitonRoche:'#6a5a50',EcumeIle:'#f4f8fa',SableIlot:'#e2c890',TroncPalmier:'#7a6248',PalmeVerte:'#4f8a3a',
+  MerLagonContinue:'#2aa8b8',CalcairePlage:'#e8e0cc',BronzePatine:'#5a9a8a',FanalPhare:'#ffd070',RocherMarin:'#6a6a70',AnneauEcume:'#f4f8fa',VagueLagon:'#3ab8c8',RouleauEcume:'#f4f8fa',
+  BoisTiki:'#7a4a28',NacreCoquillage:'#f0ecf4',FlammeTiki:'#ff7a2a'};
  /* décors par monde : o = objet ; n = nombre ; r = [début, fin] de l'anneau ('+x' = rmin+x) ; s = échelle ; d = enfoncement ;
     tel = part gardée sur téléphone ; face = tourné vers le centre (écart permis) ; tilt = inclinaison au hasard */
  const RULES={
@@ -60,8 +73,14 @@
   glacier:[{o:'sapin',n:6,r:['+2.5','+14'],s:[.9,1.3],d:.3,tel:.6},{o:'cristal',n:3,r:['+1.5','+14'],s:[.9,1.3],d:.1,tel:.5}],
   plage:[{o:'palmier',n:3,r:['+3','+14'],s:[.9,1.2],d:.2,tel:.6},{o:'epave',n:1,r:['+6','+13'],s:[.9,1.2],d:.15,face:1.2,tel:1},
          {o:'ancre',n:3,r:['+1.5','+12'],s:[1.5,2],d:.1,tel:.6},{o:'ponton',n:3,r:['+2','+13'],s:[1.4,1.8],d:.1,tel:.6},
-         {o:'recif',n:4,r:['+0.5','+12'],s:[1.6,2.2],d:.1,tel:.5},{o:'tonneau_p',n:3,r:['+1','+13'],s:[1.4,1.9],d:.08,tel:.6}]
+         {o:'recif',n:4,r:['+0.5','+12'],s:[1.6,2.2],d:.1,tel:.5},{o:'tonneau_p',n:3,r:['+1','+13'],s:[1.4,1.9],d:.08,tel:.6},
+         {o:'barque',n:1,r:['+4','+12'],s:[1.6,1.9],d:.1,face:1,tel:1},
+         {o:'campement',n:1,r:['+3','+12'],s:[1.5,1.8],d:.05,tel:1},{o:'coffre_pirate',n:1,r:['+2','+11'],s:[1.6,1.9],d:.05,tel:1}]
+         /* arche_roc et tiki retirés le 12/12 (aplats qui juraient : anneau gris pâle, poteau brun ; arche en double dans la salle de Carapax) */
  };
+ /* pièces fixes lointaines : [objet, x, y (null = relief), z, échelle, part gardée sur téléphone] ; aucune pour l'instant
+    (les blocs lointains de la plage cachaient le panorama peint, plus beau : retirés le 12/12) */
+ const FIX={};
  const ob={};   /* nom -> {ok, g:{p,n,u,i,r}, im:{c,n,o,l}, em, t:textures} */
  const attente={}; /* nom -> [rappels] */
  const reduit=(im,max)=>{const g=Math.max(im.width,im.height);if(g<=max)return im;
@@ -86,7 +105,7 @@
    const nd=J.nodes[0],prs=J.meshes[nd.mesh].primitives;
    if(OBJ[nom].s){   /* objet sans texture : une surface par matière */
     if(!prs.length||prs.length>6)throw 0;let r=0;
-    E.s=prs.map(pr=>{if(pr.indices==null)throw 0;const A=pr.attributes,P=acc(A.POSITION,'VEC3'),g={p:P,n:acc(A.NORMAL,'VEC3'),u:acc(A.TEXCOORD_0,'VEC2'),i:acc(pr.indices,'SCALAR')};
+    E.s=prs.map(pr=>{if(pr.indices==null)throw 0;const A=pr.attributes,P=acc(A.POSITION,'VEC3'),g={p:P,n:acc(A.NORMAL,'VEC3'),u:A.TEXCOORD_0!=null?acc(A.TEXCOORD_0,'VEC2'):new Float32Array(P.length/3*2),i:acc(pr.indices,'SCALAR')};
      if(g.n.length!==P.length||g.u.length*3!==P.length*2)throw 0;for(let i=0;i<g.i.length;i++)if(g.i[i]*3>=P.length)throw 0;
      for(let i=0;i<P.length;i+=3)r=Math.max(r,Math.hypot(P[i],P[i+2]));
      const mt=J.materials[pr.material]||{},pb=mt.pbrMetallicRoughness||{},x=mt.extensions&&mt.extensions.KHR_materials_emissive_strength,ef=mt.emissiveFactor,
@@ -264,6 +283,10 @@
    };
    charge(g.o,pose);
   });
+  (FIX[nom]||[]).forEach(f=>charge(f[0],e=>{
+   if(E.userData.aaa!==k||!e||!e.ok)return;
+   if(PETIT&&f[5]<1&&hsh(f[1]*3.1+f[3]*1.7)>f[5])return;
+   const y=f[2]==null?H(f[1],f[3]):f[2];ajoute(E,f[0],e,[[f[1],y,f[3],f[4],Math.atan2(-f[1],-f[3]),0,0]])}));
   return 1;
  }
  /* préchargement : le coffre 3 s après l'ouverture (tous appareils, 500 Ko), puis sur ordinateur les objets des décors, un par un */
@@ -277,7 +300,7 @@
  const hsh=k=>{const v=Math.sin(k*12.9898+7.13)*43758.5453;return v-Math.floor(v)};
  function grotte(root,o){
   if(!root||!o)return 0;
-  const k=++jeton;root.userData.aaa=k;const T3=o.T3,nom0=T3&&T3.envName,tel=PETIT?.6:1,lots={};
+  const k=++jeton;root.userData.aaa=k;const lots={},temoin=new THREE.Group();root.add(temoin);
   const add=(n,x,y,z,s,ry,keep)=>{if(PETIT&&keep!=null&&hsh(x*3.1+z*1.7)>keep)return;(lots[n]=lots[n]||[]).push([x,y,z,s,ry,0,0])};
   if(o.mode==='tunnel'){
    const NP=o.NP,cote=o.cote,dirP=o.dirP,NR=o.NR,at=(t,w,f)=>{const c=NP(t),s=cote(t),d=dirP(t);return{x:c.x+s.x*w+d.x*f,z:c.z+s.z*w+d.z*f,s,d}};
@@ -288,6 +311,14 @@
     for(const [t,w,s] of[[i+.3,sg*7.1,1.4],[i+.85,-sg*7,1.7],[i+.7,sg*7.4,1.1]]){const p=at(t,w,0);add('stalagmite',p.x,-.05,p.z,s,hsh(i*7+t)*6.28,.7)}
     {const p=at(i+.42,-sg*6.6,0),q2=at(i+.42,-sg*6.1,1.1);if(i%2)add('caisse',p.x,-.02,p.z,1,hsh(i+3)*6.28,.8);else add('tonneau',q2.x,-.02,q2.z,1,hsh(i+9)*6.28,.5)}
    }
+   for(let i=0;i<NR;i++){
+    const sg=i%2?1:-1,m=i%3;
+    if(m===0){const p=at(i+.3,0,0);add('arche_mine',p.x,0,p.z,3,Math.atan2(p.d.x,p.d.z),.8);
+     const f=at(i+.2,sg*5.3,0);add('forge',f.x,-.02,f.z,1.5,Math.atan2(-f.s.x*sg,-f.s.z*sg),.7)}
+    if(m===1){const b=at(i+.3,-sg*5.6,0);add('butin',b.x,-.02,b.z,1.5,Math.atan2(b.s.x*sg,b.s.z*sg),.8);const g=at(i+.75,sg*6,0);add('grappe',g.x,-.02,g.z,1.7,hsh(i)*6.28,.7)}
+    if(m===2){const t=at(i+.35,-sg*5.4,0);add('totem_crane',t.x,-.02,t.z,1.6,Math.atan2(t.s.x*sg,t.s.z*sg),.8);const bu=at(i+.8,sg*5.6,0);add('butin',bu.x,-.02,bu.z,1.3,hsh(i+5)*6.28,.6)}
+    /* parois ('paroi_roche', 'paroi_cristal') et cascade de lave retirées du tunnel le 12/12 : posées derrière la paroi du tube, elles en dépassaient (cristaux, filons et plaques qui flottent) */
+   }
    if(o.roi!=null){const p=at(o.roi,0,.6),d=p.d;add('trone',p.x,1,p.z,1,Math.atan2(-d.x,-d.z))}
   }else if(o.mode==='salle'){
    /* en dehors du disque (rayon 13,35), côté caméra (z > 0) laissé libre */
@@ -296,10 +327,18 @@
    [[-15.6,-3,1.25],[15.6,-3,1.25]].forEach(([x,z,s])=>add('torche',x,-.02,z,s,Math.atan2(0,-Math.sign(x)),.9));
    [[-19.5,-12.5,1.2,.9],[19,-8,1.15,-.5]].forEach(([x,z,s,r],j)=>add('wagon',x,-.02,z,s,r,[1,.8][j]));
    const n=o.q?7:5;for(let j=0;j<n;j++){const a=hsh(j*5.3)*6.283,r=17+hsh(j*2.9)*6,x=Math.sin(a)*r,z=Math.cos(a)*r;if(Math.cos(a)>.7)continue;add('stalagmite',x,-.05,z,1.1+hsh(j+1)*.8,hsh(j)*6.28,.7)}
+   [[-17,-17,1.5,.6],[8.5,-21,1.5,-.2]].forEach(([x,z,s,r],j)=>add(j?'totem_crane':'forge',x,-.02,z,s,Math.atan2(-x,-z)+r,[1,.8][j]));
+   [[17.5,-16,1.4,.4],[-22,-6,1.3,.8]].forEach(([x,z,s,r],j)=>add('butin',x,-.02,z,s,Math.atan2(-x,-z)+r,[1,.7][j]));
+   [[-22,3,1.7],[22,6,1.7]].forEach(([x,z,s],j)=>add('grappe',x,-.02,z,s,j*2,[.9,.7][j]));
+   add('pont_bois',14,-.02,-19.5,1.5,Math.atan2(-14,19.5)+1.5708,.7);
+   if(!o.boss)add('arche_mine',0,0,-24,2.6,0);
+   /* parois ('paroi_roche', 'paroi_cristal') et cascade de lave retirées de la salle le 12/12 : filons jaunes et cristaux qui flottent, cascade crème au lieu de lave */
+   if(!o.boss)add('horizon_grotte',0,-.3,-26,2.6,0);
+   add('pilier_geant',-23,-.02,-8,2,Math.atan2(23,8),.8);add('pilier_geant',23,-.02,-8,2,Math.atan2(-23,8),.8);
    if(o.boss)add('trone',0,1,-21,1.5,0);
   }else return 0;
   Object.keys(lots).forEach(n=>charge(n,e=>{
-   if(root.userData.aaa!==k||(T3&&T3.envName!==nom0))return;   /* scène reconstruite entre-temps */
+   if(root.userData.aaa!==k||temoin.parent!==root)return;   /* scène reconstruite ou vidée entre-temps (le témoin a été retiré) : rien n'est posé */
    ajoute(root,n,e,lots[n])}));
   return 1;
  }
