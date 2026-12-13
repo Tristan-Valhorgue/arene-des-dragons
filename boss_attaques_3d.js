@@ -42,7 +42,7 @@ function clean(g){
   if(B&&B.rm)B.rm(g);else if(g.parent)g.parent.remove(g);
  }catch(e){}
 }
-function posOf(u){return B&&B.upos?B.upos(u):(u&&u.m?u.m.outer.position.clone():V3())}
+function posOf(u){const p=B&&B.upos?B.upos(u):(u&&u.m?u.m.outer.position:null);return p?p.clone():V3()}
 function targetsOf(a,b){
  if(Array.isArray(b))return b.filter(x=>x&&x.m&&!x.dead);
  return b&&b.m&&!b.dead?[b]:(B&&B.foes?B.foes(a):[]);

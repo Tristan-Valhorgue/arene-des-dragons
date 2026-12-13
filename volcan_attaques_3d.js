@@ -37,7 +37,7 @@ function targetList(a,b){
  if(Array.isArray(b))return b.filter(x=>x&&x.m&&!x.dead);
  return b&&b.m?[b]:(B&&B.foes?B.foes(a):[]);
 }
-function posOf(u){return B&&B.upos?B.upos(u):(u&&u.m?u.m.outer.position.clone():V3())}
+function posOf(u){const p=B&&B.upos?B.upos(u):(u&&u.m?u.m.outer.position:null);return p?p.clone():V3()}
 function makeBolt(p0,p1,col,rad=.14,segs=9){
  const g=new T.Group(),mat=mkMat(col,{blending:T.AdditiveBlending});
  let prev=p0.clone();
@@ -153,7 +153,7 @@ async function dardDeBraise(a,b,ap){
   burst.scale.setScalar(.6+p*2.6);burst.material.opacity=(1-p)*.85;
   a.m.outer.position.copy(p1).lerp(p0,B.easeOut(p));a.m.outer.position.y=Math.sin(p*Math.PI)*1.1;a.m.inner.rotation.z=0;
  });
- a.m.outer.position.copy(p0);clean(g);
+ a.m.outer.position.copy(a.m.home||p0);a.m.outer.position.y=0;a.m.inner.rotation.z=0;clean(g);
 }
 
 // 2) Golem d'Orgues Basaltiques — Orgues Sismiques (7 colonnes hexagonales surgissant en vague)
@@ -280,7 +280,7 @@ async function piqueDeCendres(a,b,ap){
   cyc.rotation.y=p*9;cyc.scale.setScalar(1+p*.6);cyc.material.opacity=(1-p)*.72;cone.material.opacity=(1-p)*.65;
   a.m.outer.position.copy(p1).lerp(p0,B.easeOut(p));a.m.outer.position.y=Math.sin(p*Math.PI)*2;
  });
- a.m.outer.position.copy(p0);clean(g);
+ a.m.outer.position.copy(a.m.home||p0);a.m.outer.position.y=0;a.m.inner.rotation.z=0;clean(g);
 }
 
 // 7) Molosse d'Obsidienne — Crocs d'Obsidienne (3 sauts-ombres rouges + double entaille croisée)
@@ -303,7 +303,7 @@ async function crocsDObsidienne(a,b,ap){
   const sc=.4+B.easeOut(p)*1.8;s1.scale.setScalar(sc);s2.scale.setScalar(sc);
   s1.rotation.z+=.18;s2.rotation.z-=.18;slM.opacity=1-p;
  });
- a.m.outer.position.copy(p0);clean(g);
+ a.m.outer.position.copy(a.m.home||p0);a.m.outer.position.y=0;a.m.inner.rotation.z=0;clean(g);
 }
 
 // 8) Gardien du Creuset — Vague de Fournaise (cône de flammes blanches-or + 3 chaînes ardentes)
