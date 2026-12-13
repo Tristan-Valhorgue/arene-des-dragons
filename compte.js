@@ -770,5 +770,13 @@ html.short .hubtop .cpuce{margin-left:4px}
     }
     L.minuteur = setInterval(() => { if (base() && ses && !document.hidden && !L.vol && !L.tm) relancer() }, SYNC.verif);
   }
-  window.Compte = { init, puce, vue, combat, decore, quete, avant, sauve, niveau, besoin, XP, stock: () => Stock, session: () => ses && { nom: ses.nom } };
+  /* pour les autres fichiers (guilde.js) : connecté au compte en ligne ? et appel au serveur avec la session du compte,
+     sans jamais donner le jeton. Rejette comme api() : { code, st, msg }. Session refusée (401) : perdSession(). */
+  const enLigne = () => !!(ses && en() && en().j);
+  async function appel(meth, chemin, corps) {
+    const e = en(); if (!ses || !e || !e.j) throw erreur('hors');
+    try { return await api(meth, chemin, corps, e.j) }
+    catch (er) { if (er.st === 401 && er.code === 'session') perdSession(); throw er }
+  }
+  window.Compte = { init, puce, vue, combat, decore, quete, avant, sauve, niveau, besoin, XP, stock: () => Stock, session: () => ses && { nom: ses.nom }, enLigne, appel };
 })();
