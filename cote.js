@@ -454,6 +454,8 @@ function salle(){
  try{
   const G=J('G'),i=G&&G.cavI!=null?G.cavI:0,e=RENC[i]||RENC[0],T3=J('T3');
   F('buildEnv')('plage');T3.envName='cote#'+e.id;const Ev=T3.env,T=THREE,L=[],an=fn=>T3.envAnim.push(fn);
+  /* demande de Tristan (13/12) : pas de grand tourbillon au sol pendant le combat d'Abyssombre (posé par l'habillage cote_aaa.js après cette fonction : on le retire aux premières images) */
+  if(e.id==='abyssombre'){let k=0;an(()=>{if(k++>5)return;for(const o of Ev.children.slice())if(o.isMesh&&o.position.y<.2&&o.material&&o.material.isShaderMaterial&&o.material.uniforms&&o.material.uniforms.uTime)Ev.remove(o)})}
   const mt=(c,o)=>new T.MeshStandardMaterial(Object.assign({color:c,roughness:.85},o||{})),mesh=(g,m,x,y,z,ry=0,s=1)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);o.rotation.y=ry;o.scale.setScalar(s);o.castShadow=o.receiveShadow=true;Ev.add(o);return o};
   const bois=mt('#6a4a30'),roc=mt('#6a6460'),co=mt('#ff8a7a',{roughness:.5}),co2=mt('#ffb050',{roughness:.5});
   const epave=(x,z,ry,s)=>{const h=new T.CylinderGeometry(1.6,1.6,6,14,1,true,0,Math.PI);const o=mesh(h,mt('#5a3a24',{side:T.DoubleSide}),x,.7*s,z,ry,s);o.rotation.z=Math.PI/2+.25;mesh(new T.CylinderGeometry(.12,.15,6,6),bois,x+1*s,2.4*s,z,ry,s).rotation.z=.5};
