@@ -1183,14 +1183,14 @@
     ${GLSL_NOISE}
     void main(){
      float ndv=abs(dot(normalize(vN),normalize(vV)));
-     float fresnel=pow(clamp(1.-ndv,0.,1.),1.45);
-     // Flammes Nen ondulantes qui montent le long du corps
+     float fresnel=pow(clamp(1.-ndv,0.,1.),2.15);
+     // Flammes Nen douces qui suivent le contour sans éblouir le corps du dragon
      float n1=fbm(vec2((vW.x+vW.z)*2.1,vW.y*2.4-uT*3.4));
      float n2=fbm(vec2((vW.x-vW.z)*3.5+uT*.8,vW.y*3.8-uT*5.2));
-     float wisp=smoothstep(.18,.78,n1*.62+n2*.38);
-     float edge=fresnel*(.68+1.05*wisp)+wisp*.16;
-     vec3 c=mix(uC1,mix(uC2,vec3(1.),.6),pow(fresnel,1.25)*.65+wisp*.35)*1.55;
-     float a=clamp(edge*uInt,0.,.94);
+     float wisp=smoothstep(.22,.80,n1*.62+n2*.38);
+     float edge=fresnel*(.58+.85*wisp)+wisp*.08;
+     vec3 c=mix(uC1,uC2,pow(fresnel,1.45)*.55+wisp*.28)*.86;
+     float a=clamp(edge*uInt*.62,0.,.58);
      gl_FragColor=vec4(c,a);
     }
    `,
@@ -1264,8 +1264,8 @@
      float wisp=smoothstep(.26,.82,s1*.62+s2*.38);
      float vFade=smoothstep(0.,.22,vU.y)*smoothstep(1.,.12,vU.y);
      float colMix=clamp(vU.y*.45+wisp*.55,0.,1.);
-     vec3 c=mix(uC1,mix(uC2,vec3(1.),.48),colMix)*1.15;
-     float a=clamp(wisp*vFade*softEdge*.46*uInt,0.,.55);
+     vec3 c=mix(uC1,uC2,colMix)*.76;
+     float a=clamp(wisp*vFade*softEdge*.28*uInt,0.,.34);
      gl_FragColor=vec4(c,a);
     }
    `,
@@ -1299,19 +1299,46 @@
   unitFx.clear();
  }
 
+ const CHAR_AURA={
+  prisme:['#a855f7','#67e8f9'],aurore:['#f472b6','#fde68a'],celeste:['#93c5fd','#fef08a'],
+  fulgur:['#22d3ee','#facc15'],orfeo:['#eab308','#34d399'],solarion:['#f59e0b','#fef3c7'],
+  astrae:['#fbbf24','#7dd3fc'],aurea:['#f59e0b','#f9a8d4'],clairon:['#f59e0b','#38bdf8'],
+  gnomon:['#d97706','#67e8f9'],lueur:['#facc15','#86efac'],nacrelune:['#38bdf8','#f5d0fe'],
+  brasero:['#ef4444','#fb923c'],kaldera:['#dc2626','#f97316'],ignis:['#f97316','#fde047'],
+  cendrelys:['#fb7185','#fcd34d'],givrelame:['#38bdf8','#bae6fd'],corail:['#fb7185','#2dd4bf'],
+  maelstrom:['#0284c7','#38bdf8'],bruine:['#38bdf8','#a7f3d0'],leviathan:['#1d4ed8','#38bdf8'],
+  sylve:['#22c55e','#bef264'],gaia:['#16a34a','#fde047'],mycelia:['#4ade80','#c084fc'],
+  ronce:['#15803d','#84cc16'],rocaille:['#a16207','#facc15'],mordeseve:['#65a30d','#bef264'],
+  nocturne:['#be123c','#9333ea'],erebe:['#7e22ce','#c084fc'],nihil:['#6d28d9','#e2e8f0'],
+  ossuaire:['#64748b','#a855f7'],miasme:['#4d7c0f','#a855f7'],suie:['#475569','#94a3b8']
+ };
+ function charAuraCols(u,wantShield){
+  const id=(u&&u.tpl&&u.tpl.id)||'';
+  const E=elCol(u);
+  const L=(u&&u.tpl&&u.tpl.look)||{};
+  let c1=E.a,c2=E.b;
+  if(CHAR_AURA[id]){c1=CHAR_AURA[id][0];c2=CHAR_AURA[id][1]}
+  else if(L.c1||L.c){c1=L.c1||L.c;c2=L.c2||L.acc||E.b}
+  if(wantShield){
+   // Garde la vraie couleur du perso tout en ajoutant une teinte protectrice cristalline
+   const m1=col3(c1).lerp(col3('#38d9ff'),.35);
+   const m2=col3(c2).lerp(col3('#a5f3fc'),.42);
+   return ['#'+m1.getHexString(),'#'+m2.getHexString()];
+  }
+  return [c1,c2];
+ }
+
  function ensureUnitFx(u){
   let fx=unitFx.get(u.uid);
   if(!fx){fx={nen:null,ultRing:null};unitFx.set(u.uid,fx)}
   const alive=!u.dead&&u.m&&u.m.outer;
 
-  // Aura Nen moulée sur la corpulence exacte du dragon (bleu-cyan si PROT., couleur élémentaire si ULTIME PRÊTE)
+  // Aura Nen douce aux VRAIES couleurs du personnage (contour fin, zéro éblouissement)
   const wantShield=alive&&u.sh>0;
   const wantUlt=alive&&!wantShield&&u.en>=100;
   if(wantShield||wantUlt){
-   const E=elCol(u);
-   const c1=wantShield?'#44dcff':E.a;
-   const c2=wantShield?'#e8fbff':E.b;
-   const inten=wantShield?1.15:.85;
+   const [c1,c2]=charAuraCols(u,wantShield);
+   const inten=wantShield?.70:.54;
    // Compter les maillages actuels (si un GLB Blender vient de finir de charger, on met à jour l'aura Nen !)
    let nMesh=0;
    const root=u.m.fig||u.m.inner||u.m.outer;
