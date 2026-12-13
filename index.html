@@ -673,6 +673,7 @@ html.short .chapin p{font-size:14px;line-height:1.5;margin-bottom:10px}
 <script src="attaques.js"></script>
 <script src="vfx.js"></script>
 <script src="cinematiques.js"></script>
+<script src="sons_aaa.js"></script>
 <script src="ennemis_3d.js"></script>
 <script src="creatures_boss_3d.js"></script>
 <script src="mobs_campagne.js"></script>
@@ -2556,7 +2557,7 @@ SFX={
  lose:(t,d)=>[[0,69],[.22,65],[.44,62],[.7,57]].forEach(([x,n])=>auT(t+x,NOTE(n),x>.6?1:.32,'triangle',.2,d,.01)),
  chest:(t,d)=>{auN(t,.12,.25,d,'lowpass',1400,300);[88,91,95,100,103].forEach((n,i)=>auT(t+.1+i*.06,NOTE(n),.4,'sine',.1,d,.004))}};
 function sfx(n,o){
- const c=AU.ctx;if(!c||!SV.snd||c.state!=='running')return;const now=c.currentTime;if(now-(AU.last[n]||-9)<(n==='ui'?.04:.07))return;AU.last[n]=now;
+ const c=AU.ctx;if(!c||!SV.snd||c.state!=='running')return;const now=c.currentTime;if(window.SonsAAA&&SonsAAA.play(n,o,c))return;if(now-(AU.last[n]||-9)<(n==='ui'?.04:.07))return;AU.last[n]=now;
  try{if(n==='ult'){const a=smp('ult',now),b=smp('cast.'+o,now+.5);if(a||b)return}else if(smp(n==='cast'?'cast.'+o:n,now))return;
   (SFX[n]||(n==='lvl'?SFX.buff:n==='coin'?SFX.ui:SFX.hit))(now+.005,AU.sg,1+(Math.random()-.5)*.14,o)}catch(e){}}
 /* ---------- vrais sons ---------- fichiers snd/<nom>.mp3 : bruitages (SND) et musiques (MUS). Liste, auteurs et licences : snd/CREDITS.md.
@@ -3394,7 +3395,7 @@ function vHome(){
  if(!V)return vHome0();
  const st=Math.min(NSTAGE,SV.stage+1),own=Object.keys(SV.owned).length,nc=nChests(),
   L=[['camp','Campagne',SV.stage>=NSTAGE?'Terminée · rejoue pour farmer':`${WORLDS[Math.floor((st-1)/6)][1]} · étape ${st}/${NSTAGE}`,'main'],['exp','Expédition',`${Math.min(10,SV.ex.node)}/10 · perles`],['tri','Épreuves légendaires',(window.Camps?'Champions des 5 camps · médailles':'Astraé, Nihil · médailles')],['dragons','Mes dragons',`${own} sur ${R.filter(c=>!c.npc).length}`],['chests','Coffres',nc?nc+' à ouvrir':'aucun pour l’instant',nc?'hot':''],['shop','Boutique','Coffres, forge, éclats, reliques'],['pvp','Arène en ligne',(window.Classement?'Duel en direct · arène classée':'3 contre 3, chacun son appareil')]];if(window.Donjon)L.push(Donjon.lieu());if(window.Caverne)L.push(Caverne.lieu());if(window.Titans)L.push(Titans.lieu());
- return `<div class="hub"><header class="hubtop"><h1 class="logo">Arène des Dragons<small class="ver">v84</small></h1><div class="hubres"><span class="gold">${SV.gold} or</span><span class="gem">${SV.gems} gemmes</span><span class="st">${SV.steel} acier</span><span class="pe">${SV.pearl} perles</span><span class="md">${SV.medal} médailles</span></div>${window.Compte?Compte.puce():''}</header>
+ return `<div class="hub"><header class="hubtop"><h1 class="logo">Arène des Dragons<small class="ver">v85</small></h1><div class="hubres"><span class="gold">${SV.gold} or</span><span class="gem">${SV.gems} gemmes</span><span class="st">${SV.steel} acier</span><span class="pe">${SV.pearl} perles</span><span class="md">${SV.medal} médailles</span></div>${window.Compte?Compte.puce():''}</header>
  ${S.toast?`<p class="toast hubtoast">${S.toast}</p>`:''}
  <nav class="hubl" aria-label="Menu principal">${L.map((x,i)=>`<button class="hl ${x[3]||''}" data-go="${x[0]}" data-h="${i}"><b>${x[1]}</b><span>${x[2]}</span></button>`).join('')}</nav>
  <footer class="hubbar">${window.Donjon?'':'<button class="btn ghost hot" data-go="dj">Donjon</button>'}${window.Histoire?Histoire.bouton():''}${window.Atelier?Atelier.bouton():''}<button class="btn ghost hot" data-go="quests">Quêtes${qready()?`<span class="badge">${qready()}</span>`:''}</button>${window.Camps?'<button class="btn ghost hot" data-go="camps">Camps</button>':''}<button class="btn ghost" data-go="duel">Duel local</button>${window.Compte?'':'<button class="btn ghost" data-go="acct">Compte</button>'}<button class="btn ghost fsb" data-x="fs" aria-label="Plein écran" title="Plein écran">${FSI}<span>${fsEl()?'Quitter le plein écran':'Plein écran'}</span></button><button class="btn ghost sndb" data-x="snd">Son : ${['coupé','sans musique','tout'][SV.snd||0]}</button><button class="btn ghost" data-act="gfx">Graphismes : ${['bas','moyens','élevés'][SV.q==null?2:SV.q]}</button><details class="hrules"><summary class="btn ghost">Règles</summary>${(vHome0().match(/<ul class="rules">[\s\S]*?<\/ul>/)||[''])[0]}</details><span class="hubhint">Fais glisser pour tourner · clique un lieu ou son étiquette</span></footer></div>`;
