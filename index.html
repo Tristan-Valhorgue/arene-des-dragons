@@ -540,6 +540,35 @@ html.short .cast.ult{top:10%}
 /* -- en-tête des écrans de menu -- */
 html.short body:not(.battle) .top{padding:calc(3px + var(--st)) calc(8px + var(--sr)) 3px calc(8px + var(--sl))}
 html.short body:not(.battle) .top .btn{min-height:40px}
+/* -- barre du haut repliable au téléphone pendant un combat (patch_barre) -- */
+.bhp{display:none}
+.bhp svg{flex:none;display:block}
+/* la pastille « Au tour de » sert de bouton : petit chevron devant le texte (la zone tactile est élargie dans le tri
+   des clics : BHR.zx / BHR.zy autour de la pastille) */
+html.short body.battle .top .turn.bhk{padding-left:6px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+html.short body.battle .top .turn.bhk::before{content:'';display:inline-block;width:11px;height:11px;margin:0 4px 0 0;vertical-align:-1px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23efe7ff' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 15l7-7 7 7'/%3E%3C/svg%3E") center/contain no-repeat;opacity:.9}
+html.short body.battle .top .turn.bhk:active{filter:brightness(1.6);outline:2px solid rgba(255,214,110,.8);outline-offset:1px}
+html.short body.battle.bhko .top .turn.bhk::before{display:none}
+html.short body.battle.bhko .top .turn.bhk{cursor:default}
+html.short body.battle.bh .top{transform:translateY(calc(-100% - 8px));opacity:0;pointer-events:none}
+html.short body.battle.bhanim .top,html.short body.battle.bhanim .logbox,html.short body.battle.bhanim .lb.giant,html.short body.battle.bhanim .topan,html.short body.battle.bhanim #ti-hud{transition:transform var(--bhms),opacity var(--bhms),top var(--bhms)!important}
+html.short body.battle.bh .bhp{display:inline-flex;align-items:center;gap:5px;position:fixed;z-index:7;left:calc(6px + var(--sl));top:calc(2px + var(--st));height:var(--bhh);min-height:0;min-width:var(--bhw0);max-width:var(--bhw);padding:0 10px 0 7px;border-radius:9px;background:rgba(14,9,28,.5);border:1px solid rgba(255,255,255,.16);color:var(--ink);font:700 11px/1 Inter,system-ui,sans-serif;opacity:.85;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+html.short body.battle.bh .bhp.t0{box-shadow:inset 0 0 0 1.5px var(--t0),0 2px 8px rgba(0,0,0,.35)}
+html.short body.battle.bh .bhp.t1{box-shadow:inset 0 0 0 1.5px var(--t1),0 2px 8px rgba(0,0,0,.35)}
+.bhp i{flex:none;width:7px;height:7px;border-radius:50%;background:var(--muted)}
+.bhp.t0 i{background:var(--t0)}.bhp.t1 i{background:var(--t1)}
+.bhp span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+html.short body.battle.bh .bhp:active{opacity:1;background:rgba(48,34,84,.9)}
+html.short body.battle.bh.cine .bhp{opacity:0;pointer-events:none;transition:opacity .3s}
+html.short body.battle.bh.bhanim .bhp{animation:bhin var(--bhms) ease-out}
+@keyframes bhin{from{opacity:0;transform:translateY(-10px)}}
+@media(prefers-reduced-motion:reduce){html.short body.battle.bh.bhanim .bhp{animation:none}}
+html.short body.battle.bh .logbox{top:calc(3px + var(--st))}
+html.short body.battle.bh.gfight .logbox{top:calc(var(--bhh) + 6px + var(--st));left:calc(8px + var(--sl))}
+html.short body.battle.bh .logbox li:first-child{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+html.short body.battle.bh .lb.giant{top:calc(16px + var(--st))!important}
+html.short body.battle.bh #ti-hud{top:calc(4px + var(--st,0px))!important}
+html.short body.battle.bh .topan{top:calc(6px + var(--st))}
 
 /* -- accueil : menu compact à gauche, scène dégagée -- */
 html.short .hubtop{padding:calc(4px + var(--st)) calc(8px + var(--sr)) 12px calc(10px + var(--sl));gap:6px;background:linear-gradient(rgba(12,8,24,.7),rgba(12,8,24,0))}
@@ -2076,7 +2105,7 @@ function titVu(cam,look,q,dt){const u=G.units.find(x=>x.titan&&!x.dead&&x.m);let
 let TLB=0,TLT=0,TLK=1;
 function titLb(h){TLB=0;if(!titCad())return;TLK=1-Math.min(1,Math.max(T3.foc.a*1.5,RECUL.w||0));const a=document.querySelector('#app footer.act');if(!a||!a.offsetHeight)return;
  let t=a.offsetHeight;for(const e of a.children){if(e.offsetTop<0)t=Math.max(t,a.offsetHeight-e.offsetTop)}TLB=h-t-4;
- const b=document.querySelector('#app header.top');TLT=b&&b.offsetHeight?b.offsetTop+b.offsetHeight+2:0;
+ const b=document.querySelector('#app header.top');TLT=BHA?0:b&&b.offsetHeight?b.offsetTop+b.offsetHeight+2:0;
  for(const u of G.units)if(u.el&&u.m&&!u.titan)u.el._tlh=u.el.offsetHeight}
 function titLy(el,m,y){return !TLB?y:y+((m.front?Math.min(y,TLB-(el._tlh||0)):Math.max(y,TLT+(el._tlh||0)))-y)*TLK}
 const DEFOFF=()=>new V3(0,3.4,7.5);
@@ -2352,11 +2381,11 @@ function frame(now){
 }
 const v3=V3?new V3():null;
 function placeLabels(){
- if(!V||!G)return;const w=ZW,h=ZH;titLb(h);
+ if(!V||!G)return;const w=ZW,h=ZH;bhLb(h);titLb(h);
  for(const u of G.units){const el=u.el;if(!el||!u.m)continue;
   const m=u.m;v3.copy(upos(u));v3.y+=2.3*m.size+m.inner.position.y;v3.project(T3.camera);u.hx=(v3.x+1)/2*w;u.hy=(1-v3.y)/2*h;
   if(m.front){v3.copy(m.home);v3.z+=1.1;v3.project(T3.camera)}else{v3.copy(u.dead?m.home:upos(u));v3.y+=u.dead?1.2:3.45*m.size*(m.hk||1)+m.inner.position.y;v3.project(T3.camera)}
-  el.style.transform=`translate(${((v3.x+1)/2*w).toFixed(1)}px,${titLy(el,m,(m.front||G.units.length<=6||h>480?(1-v3.y)/2*h:Math.max((1-v3.y)/2*h,92))).toFixed(1)}px) translate(-50%,${m.front?'0':'-100%'})${G.units.length>6&&h<=480?' scale(.8)':''}`;
+  el.style.transform=`translate(${((v3.x+1)/2*w+(BHA&&!m.front?el._bhx||0:0)).toFixed(1)}px,${titLy(el,m,(BHA?bhY(el,m,(1-v3.y)/2*h,(v3.x+1)/2*w):m.front||G.units.length<=6||h>480?(1-v3.y)/2*h:Math.max((1-v3.y)/2*h,92))).toFixed(1)}px) translate(-50%,${m.front?'0':'-100%'})${G.units.length>6&&h<=480?' scale(.8)':''}`;
   el.style.zIndex=Math.round((1-v3.z)*100000);
  }
 }
@@ -3111,8 +3140,9 @@ function endBox0(){
 function vBattle0(){
  const u=G.active,mine=u&&!G.busy&&!G.over&&!isAI(u),valid=!mine?[]:targets(u,G.sel||'basic'),selU=mine&&!G.sel&&G.tg?G.tg[u.team]:null;
  const phz=G.waves&&G.waves.length>1?`<span class="phz">Phase ${G.wave+1}/${G.waves.length}</span>`:'';const banner=G.over?'Fin du combat':u?`Au tour de <b class="c${u.team}">${esc(G.names[u.team])}</b> · ${u.tpl.name}`:'Le combat commence…';
- return `<header class="top"><div class="turn${u?' t'+u.team:''}">${stgTag()}${phz}${banner}</div>
+ return `<header class="top"><div class="turn${u?' t'+u.team:''}${SHORT()&&!G.over?' bhk':''}">${stgTag()}${phz}${banner}</div>
  <div class="tools">${G.mode==='solo'?`<button class="btn ${SV.auto?'':'ghost'}" data-act="auto" title="L’ordinateur joue ton équipe à ta place">${SHORT()?'Auto':'Auto : '+(SV.auto?'activé':'désactivé')}</button>`:''}<button class="btn ghost" data-act="cine" title="Séquences longues des ultimes et ralentis des spéciales">${SHORT()?'Ciné':'Cinématiques :'} ${SV.cine!==false?'longues':'courtes'}</button><button class="btn ghost" data-act="speed">${SHORT()?'':'Vitesse '}×${speed}</button><button class="btn ghost" data-act="quit">${G.quit?(SHORT()?'Sûr ?':'Confirmer : quitter ?'):'Quitter'}</button><button class="btn ghost fsb ico" data-x="snd" aria-label="Son : ${['coupé','sans musique','tout'][SV.snd||0]}" title="Son : ${['coupé','sans musique','tout'][SV.snd||0]}">${SV.snd?SPK:SPK0}</button><button class="btn ghost fsb ico" data-x="fs" aria-label="Plein écran" title="Plein écran">${FSI}</button></div></header>
+ <button class="bhp${u?' t'+u.team:''}" data-x="bh" aria-label="Montrer la barre" title="Montrer la barre">${BHI(1)}<i></i><span>${G.over?'':u?esc(G.names[u.team]):'…'}</span></button>
  <ol class="logbox">${G.log.slice(0,3).map(l=>`<li>${l}</li>`).join('')}</ol>
  <div id="hud"${V?'':' class="flat"'}>${G.units.map(x=>label(x,valid.includes(x),x.uid===selU)).join('')}</div>
  ${actions(u)}
@@ -3274,7 +3304,7 @@ function X(v){
  const [c,a,b]=v.split(':'),g=a&&SV.gear.find(q=>q.i===+a);S.note=null;if(window.Camps&&c.slice(0,2)==='cp')return Camps.x(c,a,b);if(window.Equip&&Equip.x(c,a,b))return;if(window.Atelier&&Atelier.x(c,a,b))return;
  if(c==='his'&&window.Histoire)return Histoire.x(a,b);if(c==='cav'&&window.Caverne)return Caverne.x(a,b);if(c==='tit'&&window.Titans)return Titans.x(a,b);if(c==='ac')return accDo(a);if(c==='djv'&&window.Donjon)return Donjon.x(a,b);if(c==='dj')return startDj(+a);if(c==='qc')return qClaim(a);if(c==='qbuy')return qBuy(a);if(c==='qj'&&window.Quetes)return Quetes.x(a);
  if(c==='tq'){teamQuick(a,b);save();if(S.screen==='camp')mapParty();return render()}if(c==='snd')return sndSet();if(c==='v3d'){S.v3d=S.v3d===false;return render()}
- if(c==='inv')return p2pInvite();if(c==='fs')return fsTog();if(c==='fsx'){S.fsHelp=0;return render()}if(c==='fsno'){S.fsAsk=0;return render()}
+ if(c==='inv')return p2pInvite();if(c==='bh')return barTog();if(c==='fs')return fsTog();if(c==='fsx'){S.fsHelp=0;return render()}if(c==='fsno'){S.fsAsk=0;return render()}
  if(c==='to'){S.to=!S.to;S.toA=1;return render()}
  if(c==='tab'){S.tab=+a;return render()}
  if(c==='gs'){S.gs=S.gs===+a?null:+a;return render()}
@@ -3359,7 +3389,7 @@ function vHome(){
  if(!V)return vHome0();
  const st=Math.min(NSTAGE,SV.stage+1),own=Object.keys(SV.owned).length,nc=nChests(),
   L=[['camp','Campagne',SV.stage>=NSTAGE?'Terminée · rejoue pour farmer':`${WORLDS[Math.floor((st-1)/6)][1]} · étape ${st}/${NSTAGE}`,'main'],['exp','Expédition',`${Math.min(10,SV.ex.node)}/10 · perles`],['tri','Épreuves légendaires',(window.Camps?'Champions des 5 camps · médailles':'Astraé, Nihil · médailles')],['dragons','Mes dragons',`${own} sur ${R.filter(c=>!c.npc).length}`],['chests','Coffres',nc?nc+' à ouvrir':'aucun pour l’instant',nc?'hot':''],['shop','Boutique','Coffres, forge, éclats, reliques'],['pvp','Arène en ligne',(window.Classement?'Duel en direct · arène classée':'3 contre 3, chacun son appareil')]];if(window.Donjon)L.push(Donjon.lieu());if(window.Caverne)L.push(Caverne.lieu());if(window.Titans)L.push(Titans.lieu());
- return `<div class="hub"><header class="hubtop"><h1 class="logo">Arène des Dragons<small class="ver">v82</small></h1><div class="hubres"><span class="gold">${SV.gold} or</span><span class="gem">${SV.gems} gemmes</span><span class="st">${SV.steel} acier</span><span class="pe">${SV.pearl} perles</span><span class="md">${SV.medal} médailles</span></div>${window.Compte?Compte.puce():''}</header>
+ return `<div class="hub"><header class="hubtop"><h1 class="logo">Arène des Dragons<small class="ver">v83</small></h1><div class="hubres"><span class="gold">${SV.gold} or</span><span class="gem">${SV.gems} gemmes</span><span class="st">${SV.steel} acier</span><span class="pe">${SV.pearl} perles</span><span class="md">${SV.medal} médailles</span></div>${window.Compte?Compte.puce():''}</header>
  ${S.toast?`<p class="toast hubtoast">${S.toast}</p>`:''}
  <nav class="hubl" aria-label="Menu principal">${L.map((x,i)=>`<button class="hl ${x[3]||''}" data-go="${x[0]}" data-h="${i}"><b>${x[1]}</b><span>${x[2]}</span></button>`).join('')}</nav>
  <footer class="hubbar">${window.Donjon?'':'<button class="btn ghost hot" data-go="dj">Donjon</button>'}${window.Histoire?Histoire.bouton():''}${window.Atelier?Atelier.bouton():''}<button class="btn ghost hot" data-go="quests">Quêtes${qready()?`<span class="badge">${qready()}</span>`:''}</button>${window.Camps?'<button class="btn ghost hot" data-go="camps">Camps</button>':''}<button class="btn ghost" data-go="duel">Duel local</button>${window.Compte?'':'<button class="btn ghost" data-go="acct">Compte</button>'}<button class="btn ghost fsb" data-x="fs" aria-label="Plein écran" title="Plein écran">${FSI}<span>${fsEl()?'Quitter le plein écran':'Plein écran'}</span></button><button class="btn ghost sndb" data-x="snd">Son : ${['coupé','sans musique','tout'][SV.snd||0]}</button><button class="btn ghost" data-act="gfx">Graphismes : ${['bas','moyens','élevés'][SV.q==null?2:SV.q]}</button><details class="hrules"><summary class="btn ghost">Règles</summary>${(vHome0().match(/<ul class="rules">[\s\S]*?<\/ul>/)||[''])[0]}</details><span class="hubhint">Fais glisser pour tourner · clique un lieu ou son étiquette</span></footer></div>`;
@@ -3369,7 +3399,7 @@ function scKey(){return S.screen+'|'+(S.screen==='camp'?S.stage:'')+'|'+(S.scree
 function scKeep(){const k=[],n={};if(app.scrollTop>0)k.push(['',0,app.scrollTop]);app.querySelectorAll('[class]').forEach(e=>{const c=e.tagName+'.'+(e.classList[0]||''),i=n[c]=(n[c]||0)+1;if(e.scrollTop>0)k.push([c,i,e.scrollTop])});return{k,y:window.scrollY||0}}
 function scBack(p){const w={},n={};p.k.forEach(([c,i,t])=>{if(c)w[c+'#'+i]=t;else app.scrollTop=t});if(p.k.length)app.querySelectorAll('[class]').forEach(e=>{const c=e.tagName+'.'+(e.classList[0]||''),i=n[c]=(n[c]||0)+1,t=w[c+'#'+i];if(t)e.scrollTop=t});if(p.y&&Math.abs((window.scrollY||0)-p.y)>1)window.scrollTo(0,p.y)}
 function render(){
- auScene();document.body.classList.toggle('battle',S.screen==='battle');
+ auScene();document.body.classList.toggle('battle',S.screen==='battle');bhMaj();
  document.body.classList.toggle('viewer',V&&(viewing()||S.screen==='camp'||S.screen==='home'||(S.screen==='cav'&&!!window.Caverne)||(S.screen==='tit'&&!!window.Titans)||(S.screen==='dj'&&!!window.Donjon)||(S.screen==='pvp'&&!!window.Arene3D&&Arene3D.actif())));
  document.body.classList.toggle('gfight',S.screen==='battle'&&!!G&&G.units.some(u=>u.giant));
  const v={equip:()=>window.Equip?Equip.vue():vDragons(),atelier:()=>window.Atelier?Atelier.vue():vHome(),pvp:vPvp,home:vHome,camp:()=>window.Atelier?Atelier.decore(vCamp()):vCamp(),dragons:vDragons,chests:vChests,duel:vDuel,draft:vDraft,battle:vBattle,dragon:vDragon,open:vOpen,shop:vShop,exp:vExp,tri:vTri,dj:vDj,hist:()=>window.Histoire?Histoire.vue():vHome(),cav:()=>window.Caverne?Caverne.vue():vHome(),tit:()=>window.Titans?Titans.vue():vHome(),quests:vQuests,acct:vAcct,camps:()=>window.Camps?Camps.vue():vHome(),compte:()=>window.Compte?Compte.vue():vAcct()}[S.screen];
@@ -3419,6 +3449,7 @@ app.addEventListener('submit',e=>{
 });
 app.addEventListener('click',e=>{
  if(e.target.closest('summary'))return;
+ if(bhTouche(e)){sfx('ui');return barTog()}
  const el=e.target.closest('[data-world],[data-node],[data-sort],[data-fel],[data-tps],[data-tpf],[data-dsize],[data-pvp],[data-go],[data-pick],[data-act],[data-ab],[data-uid],[data-env],[data-stage],[data-team],[data-lvl],[data-lvlmax],[data-chest],[data-view],[data-buy],[data-pack],[data-x]');if(!el||el.disabled)return;
  const D=el.dataset;sfx('ui');
  if(D.x)return X(D.x);
@@ -3478,6 +3509,31 @@ if(location.protocol==='file:')window.__dbg={env:e=>{buildEnv(e)},fx:()=>{ts=.03
 /* ---------- téléphone : plein écran, paysage forcé, écran peu haut ---------- */
 const COARSE=!!(window.matchMedia&&matchMedia('(pointer:coarse)').matches),DE=document.documentElement,
  FSI='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
+/* barre du haut repliable au téléphone en combat (patch_barre) : réglage de l'appareil, jamais dans la partie (SV) */
+const BHR={cle:'arene-barre',haut:30,larg0:44,larg:120,marge:3,ms:200,zx:8,zy:9};
+let BH=false,BHA=false;const BHO=[],BHP=[];try{BH=localStorage.getItem(BHR.cle)==='1'}catch(e){}
+{const r=document.documentElement.style;r.setProperty('--bhh',BHR.haut+'px');r.setProperty('--bhw0',BHR.larg0+'px');r.setProperty('--bhw',BHR.larg+'px');r.setProperty('--bhms',BHR.ms+'ms')}
+const BHI=d=>`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d?'M6 9l6 6 6-6':'M6 15l6-6 6 6'}"/></svg>`;
+/* repli possible : combat en cours, téléphone, et pas en duel en ligne quand l'adversaire est parti ou la liaison coupée
+   (le texte du bas dit alors « tu peux quitter » : le bouton Quitter doit rester visible) */
+function bhOK(){if(S.screen!=='battle'||!G||G.over||ZH>480)return false;try{if(G.mode==='pvp'&&window.Duel&&Duel.etat&&(Duel.etat.parti||Duel.coupe&&Duel.coupe()))return false}catch(e){}return true}
+function bhMaj(){const ok=bhOK(),bd=document.body;bd.classList.toggle('bh',BH&&ok);bd.classList.toggle('bhko',!ok&&S.screen==='battle'&&!!G&&!G.over&&ZH<=480);const t=document.querySelector('#app header.top .turn.bhk');if(t&&!t.title){t.setAttribute('role','button');t.setAttribute('aria-label','Cacher la barre');t.title='Cacher la barre'}}
+/* toucher sur la pastille ou juste autour (fond de la barre, pas un bouton) */
+function bhTouche(e){if(!bhOK())return false;const t=document.querySelector('#app header.top .turn.bhk');if(!t)return false;if(t.contains(e.target))return true;
+ if(!e.target.closest('#app header.top')||e.target.closest('button'))return false;const r=t.getBoundingClientRect();
+ return e.clientX>=r.left-BHR.zx&&e.clientX<=r.right+BHR.zx&&e.clientY>=r.top-BHR.zy&&e.clientY<=r.bottom+BHR.zy}
+function barTog(){if(!bhOK())return;BH=!BH;try{localStorage.setItem(BHR.cle,BH?'1':'0')}catch(e){}const b=document.body;b.classList.add('bhanim');clearTimeout(barTog.t);barTog.t=setTimeout(()=>b.classList.remove('bhanim'),BHR.ms+120);bhMaj()}
+/* à chaque image, avant d'écrire : obstacles du haut (poignée, journal, bandeau des titans, fiche du géant) dans le repère du jeu */
+function bhLb(h){BHA=h<=480&&document.body.classList.contains('bh');BHO.length=0;BHP.length=0;if(!BHA)return;
+ const add=e=>{if(!e||!e.getClientRects().length)return;const r=e.getBoundingClientRect();if(r.width<2||r.height<2)return;BHO.push(ROT?{l:r.top,r:r.bottom,b:ZH-r.left}:{l:r.left,r:r.right,b:r.bottom})};
+ add(document.querySelector('#app .bhp'));const lg=document.querySelector('#app .logbox');if(lg&&lg.textContent.trim())add(lg);add(document.getElementById('ti-hud'));document.querySelectorAll('.lb.giant').forEach(add);
+ for(const u of G.units)if(u.el&&!u.el.classList.contains('giant')){u.el._bhh=u.el.offsetHeight;u.el._bhw=u.el.offsetWidth}}
+/* fiche du rang du fond (ancrée par le bas) : jamais sous un obstacle du haut qu'elle croise en largeur */
+function bhY(el,m,y,x){if(m.front)return y;const k=G.units.length>6?.8:1,H=el._bhh||0,W=(el._bhw||0)*k,h2=H*(1+k)/2,x0=x;let f=BHR.marge;
+ for(const o of BHO)if(o.r>x-W/2-2&&o.l<x+W/2+2)f=Math.max(f,o.b+BHR.marge);y=Math.max(y,f+h2);
+ /* deux fiches du fond poussées à la même hauteur : on les écarte un peu de côté (ou on descend si c'est trop) */
+ for(const p of BHP){const t=y-h2,b=t+H*k;if(t<p.b&&b>p.t&&x-W/2<p.r+2&&x+W/2>p.l-2){const dx=x>=p.c?p.r+2-(x-W/2):(p.l-2)-(x+W/2);if(Math.abs(dx)<=W*.5)x+=dx;else y=p.b+2+h2}}
+ el._bhx=x-x0;BHP.push({l:x-W/2,r:x+W/2,c:x,t:y-h2,b:y-h2+H*k});return y}
 let ZW=innerWidth,ZH=innerHeight,RW=ZW,RH=ZH,ROT=false,WL=null;
 const SHORT=()=>ZH<=480,
  PHONE=()=>COARSE&&Math.min(screen.width,screen.height)<=600,
