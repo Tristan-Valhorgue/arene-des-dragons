@@ -33,9 +33,9 @@
  }
  function bouton(u,k,a,o){
   o=o||{};
-  const id=u.tpl.id,ik=k==='special2'?'special':k,ico=window.Att&&Att.has(id,ik),cdu=k==='special2'?(u.cd2||0):u.cd,cd=(k==='special'||k==='special2')&&cdu>0,ult=k==='ult',pc=Math.max(0,Math.min(100,Math.floor(u.en||0))),rdy=ult&&pc>=100;
+  const id=u.tpl.id,ik=k==='special2'&&!(window.Att&&Att.has(id,'special2'))?'special':k,ico=window.Att&&Att.has(id,ik),cdu=k==='special2'?(u.cd2||0):u.cd,cd=(k==='special'||k==='special2')&&cdu>0,ult=k==='ult',pc=Math.max(0,Math.min(100,Math.floor(u.en||0))),rdy=ult&&pc>=100;
   let x=`<i class="abn">${esc(a.n)}</i>`;
-  if(ico)x+=Att.ico(id,ik,ik==='special'?0:100);
+  if(ico)x+=Att.ico(id,ik,ik==='ult'?100:0);
   if(k==='special2')x+='<small class="abp" style="top:3px;bottom:auto;right:4px;left:auto;font-size:9px;color:#ffd166">II</small>';
   if(ult&&!rdy)x+=`<u class="abf" style="height:${100-pc}%"></u><svg class="abr" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><rect class="abt" x="2" y="2" width="96" height="96" rx="15"/><rect x="2" y="2" width="96" height="96" rx="15" pathLength="100" stroke-dasharray="${pc} 100"/></svg><small class="abp">${pc}<sup>%</sup></small>`;
   if(cd)x+=`<em class="abc">${cdu}</em>`;
