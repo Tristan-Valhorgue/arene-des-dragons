@@ -472,7 +472,18 @@ const ANIM_TO_ARCH={
  cendre_nuage:'dragon_fire',basalte_proj:'earth_quake',scorie_pluie:'meteor_space',obsidienne_lames:'blade_rain',
  pyromancien_orbe:'supernova',golem_poing:'earth_quake',salamandre_jet:'magma_flow',forgeur_enclume:'forge_anvil',
  vulcanor_marteau:'earth_quake',vulcanor_faille:'magma_flow',igniferra_fouet:'dragon_fire',igniferra_cage:'titan_chains',
- cataclysme_meteor:'meteor_space',cataclysme_caldeira:'magma_flow'
+ cataclysme_meteor:'meteor_space',cataclysme_caldeira:'magma_flow',
+ // Boss & Titans dédiés (20)
+ titan_gorgefonte_forge:'forge_anvil',titan_gorgefonte_catapulte:'meteor_space',
+ titan_ondulame_abyssal:'tsunami_wave',titan_ondulame_vague:'tsunami_wave',
+ titan_sylvorne_ramure:'earth_quake',titan_sylvorne_foret:'vine_roots',
+ titan_aurelith_soleil:'solar_beam',titan_aurelith_jugement:'star_prism',
+ titan_noctherax_devoreur:'void_eclipse',titan_noctherax_fracture:'spectral_scythe',
+ boss_carapax_pince:'earth_quake',boss_carapax_barrage:'ice_cathedral',
+ boss_vasemere_boue:'toxic_swarm',boss_vasemere_hydre:'spectral_scythe',
+ boss_abyssombre_tentacules:'tsunami_wave',boss_abyssombre_encre:'void_eclipse',
+ boss_machefer_fergris:'forge_anvil',boss_sarn_bordee:'arrow_volley',
+ boss_nihil_effacement:'void_eclipse',boss_ordre_voile:'titan_chains'
 };
 
 function guessArchFromName(nm,el,isSupport){
@@ -558,6 +569,9 @@ function playAb(u,k,ctx){
  try{
   if(window.VolcanFX&&VolcanFX.ROUTE&&VolcanFX.ROUTE[id]){
    const rt=VolcanFX.ROUTE[id];animName=rt[k]||rt.special||rt.basic||'';
+  }
+  if(!animName&&window.BossFX&&BossFX.ROUTE&&BossFX.ROUTE[id]){
+   const rt=BossFX.ROUTE[id];animName=rt[k]||rt.ult||rt.special||'';
   }
   if(!animName&&window.Cine&&Cine.audit){
    const au=Cine.audit([Object.assign({},u.tpl,{ab:{special:u.tpl.special,ult:u.tpl.ult}})]);
