@@ -1211,7 +1211,9 @@
   root.traverse(o=>{
    if(!o.isMesh||o.userData._nenAura||!o.geometry)return;
    // Ignorer les yeux/sprites/anneaux de base
-   if(o===u.m.base||o===u.m.blob||o===u.m.deb)return;
+   if(o===u.m.base||o===u.m.blob||o===u.m.deb||o===u.m.bub)return;
+   /* pièces cachées (ancien dessin en code sous un modèle 3D) : pas d'aura, sinon des boules apparaissent autour du dragon */
+   for(let p=o;p;p=p.parent){if(!p.visible)return;if(p===root)break}
    targets.push(o);
   });
   for(let i=0;i<targets.length;i++){
@@ -1342,7 +1344,7 @@
    // Compter les maillages actuels (si un GLB Blender vient de finir de charger, on met à jour l'aura Nen !)
    let nMesh=0;
    const root=u.m.fig||u.m.inner||u.m.outer;
-   if(root)root.traverse(o=>{if(o.isMesh&&!o.userData._nenAura&&o!==u.m.base&&o!==u.m.blob&&o!==u.m.deb)nMesh++});
+   if(root)root.traverse(o=>{if(o.isMesh&&!o.userData._nenAura&&o!==u.m.base&&o!==u.m.blob&&o!==u.m.deb&&o!==u.m.bub){for(let p=o;p;p=p.parent){if(!p.visible)return;if(p===root)break}nMesh++}});
    const wantKey=c1+':'+nMesh;
    if(!fx.nen||fx.nen.key!==wantKey){
     if(fx.nen)removeNenAura(fx.nen);
