@@ -1166,7 +1166,7 @@
      ${skinCalc}
      vec4 wp0=modelMatrix*vec4(transformed,1.);
      // Ondulation verticale organique façon aura Nen (suit exactement la silhouette du dragon)
-     float wave=.075+.052*sin(uT*8.5-wp0.y*5.2+wp0.x*3.4+wp0.z*2.7)+.028*cos(uT*13.-wp0.y*9.0);
+     float wave=.095+.06*sin(uT*8.5-wp0.y*5.2+wp0.x*3.4+wp0.z*2.7)+.028*cos(uT*13.-wp0.y*9.0);
      transformed+=normalize(objectNormal)*wave;
      vec4 wp=modelMatrix*vec4(transformed,1.);
      vW=wp.xyz;
@@ -1188,9 +1188,9 @@
      float n1=fbm(vec2((vW.x+vW.z)*2.1,vW.y*2.4-uT*3.4));
      float n2=fbm(vec2((vW.x-vW.z)*3.5+uT*.8,vW.y*3.8-uT*5.2));
      float wisp=smoothstep(.22,.80,n1*.62+n2*.38);
-     float edge=fresnel*(.58+.85*wisp)+wisp*.08;
+     float edge=fresnel*(.72+.95*wisp)+wisp*.14;
      vec3 c=mix(uC1,uC2,pow(fresnel,1.45)*.55+wisp*.28)*.86;
-     float a=clamp(edge*uInt*.62,0.,.58);
+     float a=clamp(edge*uInt*.95,0.,.8);/* aura plus visible (demande de Tristan, 13/12) : avant .62 / .58 */
      gl_FragColor=vec4(c,a);
     }
    `,
