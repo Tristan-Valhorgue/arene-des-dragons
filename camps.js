@@ -122,16 +122,16 @@
     fulgur: { n: 'Avant-garde', tous: 1, d: 'Tous : vitesse +4 %.', a: '', fx: [{ k: 'spd', v: .04 }],
       p2: { d: 'Tous : +10 d’énergie au départ.', fx: [{ k: 'en', v: 10 }] },
       p3: { d: 'Tous : +5 % d’esquive.', fx: [{ k: 'evade', v: .05 }] } },
-    orfeo: { n: 'Mécène', tous: 1, d: 'Tous : ATQ +6 %.', a: '', fx: [{ k: 'atk', v: .06 }],
-      p2: { d: 'Tous : +5 % de chances de critique.', fx: [{ k: 'crit', v: .05 }] },
+    orfeo: { n: 'Rempart d’or', tous: 1, d: 'Tous : PV max +10 % et dégâts subis −6 %.', a: '', fx: [{ k: 'hp', v: .10 }, { k: 'red', v: .06 }],
+      p2: { d: 'Tous commencent avec une Protection de 10 % de leurs PV.', fx: [{ k: 'sh', v: .10 }] },
       p3: { d: 'Quand l’un lance son ultime, les autres gagnent 8 d’énergie.', fx: [{ k: 'ultEn', v: 8 }] } },
     celeste: { n: 'Ciel ouvert', tous: 1, d: 'Tous : dégâts subis −6 %.', a: '', fx: [{ k: 'red', v: .06 }],
       p2: { d: 'Tous : +10 d’énergie au départ.', fx: [{ k: 'en', v: 10 }] },
       p3: { d: 'Tous : la 1re fois sous 50 % de PV, Protection de 8 %.', fx: [{ k: 'mi', v: .08 }] } },
-    /* chef de l'équipe mélangée : n = nombre d'éléments différents dans l'équipe */
-    prisme: { n: 'Arc-en-ciel', mix: 1, d: 'Tous : ATQ +3 % par élément différent dans l’équipe.', a: '', fx: [{ k: 'atk', v: .03, parEl: 1 }],
-      p2: { d: 'Tous : +5 d’énergie au départ par élément différent.', fx: [{ k: 'en', v: 5, parEl: 1 }] },
-      p3: { d: 'Si aucun élément ne se répète (3 dragons ou plus) : tous +10 % de critique.', fx: [{ k: 'crit', v: .10, tousDiff: 1 }] } }
+    /* chef des 5 éléments : actif dès qu'il y a 1 dragon de chaque élément (Feu, Eau, Nature, Lumière, Ombre) */
+    prisme: { n: 'Harmonie des 5 Éléments', mix: 1, cinq: 1, d: 'Avec 1 dragon de chaque élément (5 éléments) : tous +20 % ATQ, +20 % PV et +10 % Vitesse.', a: '', fx: [{ k: 'atk', v: .20, cinqEl: 1 }, { k: 'hp', v: .20, cinqEl: 1 }, { k: 'spd', v: .10, cinqEl: 1 }],
+      p2: { d: 'Avec les 5 éléments : tous +25 d’énergie au départ et Protection de 12 %.', fx: [{ k: 'en', v: 25, cinqEl: 1 }, { k: 'sh', v: .12, cinqEl: 1 }] },
+      p3: { d: 'Avec les 5 éléments : tous +15 % de critique et +8 % d’esquive.', fx: [{ k: 'crit', v: .15, cinqEl: 1 }, { k: 'evade', v: .08, cinqEl: 1 }] } }
   };
   const palierDe = (g, lead, t) => (window.Camps.palTest && window.Camps.palTest[t]) ? window.Camps.palTest[t] : (g.mode === 'duel' || g.mode === 'pvp') ? PALIER_EN_LIGNE : 1 + ETOILES_PALIER.filter((s, i) => i && (lead.st | 0) >= s).length;
   const palierSv = id => { const o = B.SV.owned && B.SV.owned[id]; return o ? 1 + ETOILES_PALIER.filter((s, i) => i && (o.s | 0) >= s).length : 1 };
@@ -312,6 +312,7 @@
             if (f.k === 'ultEn') { g.cp.ue[t] = { camp: ch.tous || ch.mix ? null : camp, v: f.v }; return }
             if (f.k === 'foeEff' || f.k === 'foeTm') return;
             if (f.tousDiff && !diff) return;
+            if (f.cinqEl && nEl < 5) return;
             applique(u, f, f.parEl ? k * nEl : k);
           });
         });
@@ -411,13 +412,13 @@
   const triCamp = T => T && T.cp ? ` <b>${esc(CAMPS[T.cp].du)}</b>` : '';
   /* aide sous le choix d'équipe quand il manque des dragons : ceux du camp qui ne sont pas prêts, et ce qui leur manque */
   function triAide(T, m, n) {
-    if (!T || !T.cp || n >= 3) return '';
-    const K = CAMPS[T.cp], own = B.SV.owned;
-    const pas = Object.keys(own).filter(id => { const c = B.byId(id), o = own[id]; return c && c.el === T.cp && (o.s < m.st || o.l < m.lv) })
+    if (!T || !T.cp || n >= 5) return '';
+    const K = CAMPS[T.cp], own = B.SV.owned, reqSt = Math.max(5, m.st || 5);
+    const pas = Object.keys(own).filter(id => { const c = B.byId(id), o = own[id]; return c && c.el === T.cp && (o.s < reqSt || o.l < m.lv) })
       .sort((x, y) => (own[y].l - own[x].l) || (own[y].s - own[x].s));
     const cartes = pas.map(id => { const c = B.byId(id), o = own[id];
-      return `<span class="pk cpnon">${B.pic(c)}<b>${esc(c.name)}</b>${o.l < m.lv ? `<small class="cpmq">Niv. ${o.l} → ${m.lv}</small>` : `<small>Niv. ${o.l}</small>`}${o.s < m.st ? `<small class="cpmq">${o.s}★ → ${m.st}★</small>` : `<small>${o.s}★</small>`}</span>` }).join('');
-    return `<div class="cpaide"><p><b>Il faut au moins 3 dragons ${esc(K.du)}</b> à ${m.st}★ et niveau ${m.lv} : tu en as ${n}. Les dragons des autres camps ne peuvent pas entrer dans cette mission.</p>
+      return `<span class="pk cpnon">${B.pic(c)}<b>${esc(c.name)}</b>${o.l < m.lv ? `<small class="cpmq">Niv. ${o.l} → ${m.lv}</small>` : `<small>Niv. ${o.l}</small>`}${o.s < reqSt ? `<small class="cpmq">${o.s}★ → ${reqSt}★</small>` : `<small>${o.s}★</small>`}</span>` }).join('');
+    return `<div class="cpaide"><p><b>Il faut 5 dragons ${esc(K.du)}</b> à ${reqSt}★ et niveau ${m.lv} : tu en as ${n}. Les dragons des autres camps ne peuvent pas entrer dans cette mission.</p>
 ${pas.length ? `<p class="sub">Tes dragons ${esc(K.du)} pas encore prêts (ce qui leur manque est en orange) :</p><div class="pick">${cartes}</div>` : `<p class="sub">Tu n’as ${n ? 'pas d’autre' : 'encore aucun'} dragon ${esc(K.du)} : ils sortent des coffres.</p>`}
 <p class="sub">Les niveaux se montent avec l’or, les étoiles avec les éclats (coffres et boutique d’éclats).</p>
 <button class="btn ghost" data-x="cpvoir:${T.cp}">Voir le ${esc(K.n)}</button></div>`;
@@ -433,7 +434,7 @@ ${pas.length ? `<p class="sub">Tes dragons ${esc(K.du)} pas encore prêts (ce qu
     const pal = kind === 'pvp' ? PALIER_EN_LIGNE : palierSv(lead.id);
     return `<div class="cpbar"><div class="cpteam">${list.map((id, i) => { const c = B.byId(id), ok = ch && (tous || c.el === camp ? 'ok' : demi ? 'mi' : 'no');
       return `<button class="cpm${i ? '' : ' cplead'} ${ch ? ok : ''}" data-x="cpchef:${kind}:${id}"${i ? '' : ' disabled'} aria-label="${i ? 'Nommer ' + esc(c.name) + ' chef' : esc(c.name) + ' est le chef'}">${i ? '' : COURONNE}${B.pic(c)}<small>${i ? esc(c.name) : 'Chef'}</small>${window.Pouvoirs ? Pouvoirs.roleMini(id) : ''}</button>` }).join('')}</div>
-      <p class="cpt">${ch ? `${COURONNE}<b>${esc(lead.name)} · ${esc(ch.n)}</b> <small class="cppx">palier ${ROMAIN[pal - 1]}${kind === 'pvp' ? ' (en ligne : tous les paliers pour tous)' : ''}</small>${paliersHtml(ch, pal, 'mini')}<small>${tous ? (ch.mix ? `Tous tes dragons en profitent · ${nEl} élément${nEl > 1 ? 's' : ''} différent${nEl > 1 ? 's' : ''}` : 'Chef pour tous les types : tous tes dragons en profitent') : `${emb(camp)} ${pleine} dragon${pleine > 1 ? 's' : ''} ${esc(K.du)} en profite${pleine > 1 ? 'nt' : ''} pleinement${demi ? `, ${demi} à moitié pour le palier I (${esc(ch.a)})` : ch.champ || ch.seul ? ' ; les autres camps : rien' : ''}${ch.pure ? (pure ? ' · équipe pure : bonus actif' : ` · équipe pure (${PURE_MIN} dragons ${esc(K.du)} ou plus, rien d’autre) : bonus en plus`) : ''}`}.</small>`
+      <p class="cpt">${ch ? `${COURONNE}<b>${esc(lead.name)} · ${esc(ch.n)}</b> <small class="cppx">palier ${ROMAIN[pal - 1]}${kind === 'pvp' ? ' (en ligne : tous les paliers pour tous)' : ''}</small>${paliersHtml(ch, pal, 'mini')}<small>${tous ? (ch.cinq ? (nEl >= 5 ? `5/5 éléments réunis : Harmonie active pour toute l’équipe !` : `${nEl}/5 éléments différents — ajoute 1 dragon de chaque élément pour activer le bonus`) : ch.mix ? `Tous tes dragons en profitent · ${nEl} élément${nEl > 1 ? 's' : ''} différent${nEl > 1 ? 's' : ''}` : 'Chef pour tous les types : tous tes dragons en profitent') : `${emb(camp)} ${pleine} dragon${pleine > 1 ? 's' : ''} ${esc(K.du)} en profite${pleine > 1 ? 'nt' : ''} pleinement${demi ? `, ${demi} à moitié pour le palier I (${esc(ch.a)})` : ch.champ || ch.seul ? ' ; les autres camps : rien' : ''}${ch.pure ? (pure ? ' · équipe pure : bonus actif' : ` · équipe pure (${PURE_MIN} dragons ${esc(K.du)} ou plus, rien d’autre) : bonus en plus`) : ''}`}.</small>`
         : `${COURONNE}<b>${esc(lead.name)}</b> n’a pas de capacité de chef. <small>Touche un autre dragon de l’équipe pour le nommer chef.</small>`}</p></div>`;
   }
   /* format du duel (3 ou 5) : donné par le jeu si le pont le fournit, sinon d'après la liste qui contient le dragon */
@@ -548,11 +549,11 @@ ${pas.length ? `<p class="sub">Tes dragons ${esc(K.du)} pas encore prêts (ce qu
     /* champions : hors coffres (déjà exclus : x), hors perles, missions de camp */
     ORDRE.forEach(k => { const id = CAMPS[k].champ, c = B.byId(id); if (!c) return; c.x = 1; const i = B.LEG.indexOf(id); if (i >= 0) B.LEG.splice(i, 1) });
     B.TRI.forEach(T => { const k = ORDRE.find(j => CAMPS[j].champ === T.id); if (!k) return; T.cp = k; T.m.forEach(m => { m.cp = k }) });
-    const nh = B.TRI.find(T => T.id === 'nihil'); if (nh) nh.m.forEach((m, i) => { if (NIHIL_ETOILES[i] != null) m.st = NIHIL_ETOILES[i] });
+    const nh = B.TRI.find(T => T.id === 'nihil'); if (nh) nh.m.forEach((m, i) => { m.st = 5 });
     MISSIONS.forEach(M => {
       if (B.TRI.some(T => T.id === M.id)) return;
       B.TRI.push({ id: M.id, cm: 1, cp: M.cp, t: M.t, tier: 2, env: M.env, gh: M.gh, q: M.q, i: M.i, o: M.o,
-        m: PALIERS.map((p, j) => ({ t: M.m[j][0], d: M.m[j][1], st: p.st, lv: p.lv, w: p.w.slice(), medal: p.medal, cp: M.cp })) });
+        m: PALIERS.map((p, j) => ({ t: M.m[j][0], d: M.m[j][1], st: 5, lv: p.lv, w: p.w.slice(), medal: p.medal, cp: M.cp })) });
     });
   }
 

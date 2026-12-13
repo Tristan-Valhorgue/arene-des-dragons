@@ -147,13 +147,13 @@
     suie: { ult: { tag: 'fauche', w: ' Coup fatal : achève la cible sous 25% de PV (50% si MARQUÉE).', f: (u, t) => P.fauche(u, t, .25) } },
     ossuaire: { special: { tag: 'fauche', d: '190% de dégâts. Coup fatal : achève la cible sous 25% de PV (50% si MARQUÉE). Si la cible tombe, rejoue immédiatement.',
       f: (u, t) => { B.hit(u, t, 1.9); if (!t.dead) P.fauche(u, t, .25); if (t.dead && !u.dead) { B.tm(u, 100); B.log(`${N(u)} rejoue !`) } } } },
-    erebe: { special: { tag: 'muet', w: ' La cible devient MUETTE (2 tours).', f: (u, t) => P.muet(t, 2) } },
+    erebe: { special: { tag: 'miroir', w: ' Gagne aussi MIROIR (2 tours).', f: u => B.addEff(u, 'miroir', 2) } },
     nihil: { special: { tag: 'fract', d: 'Retire les buffs de la cible, 170% de dégâts et FRACTURE (2 tours).', f: (u, t) => { B.dispel(t); if (B.hit(u, t, 1.7).ok) P.fracture(u, t, 2) } } },
     noxar: { special: { tag: 'permute', pre: 1, w: ' D’abord, si Noxar a moins de PV (en %) que la cible, il échange leurs PV.', f: (u, t) => P.permute(u, t) } },
     miasme: { special: { tag: 'larcin', d: 'Vole tous les bonus de la cible, retire sa Protection, 110% de dégâts et POISON (2 tours).',
       f: (u, t) => { P.larcin(u, t); t.sh = 0; if (B.hit(u, t, 1.1).ok) B.addEff(t, 'scandal', 2) } } },
     nocturne: { ult: { tag: 'marque', w: ' Tous sont MARQUÉS (2 tours).', f: u => B.foes(u).forEach(t => P.marque(t, 2)) } },
-    umbrielle: { special: { tag: 'glas', w: ' Pose le GLAS (3 tours) : la cible tombe à la fin de son 3e tour si on ne le retire pas.', f: (u, t) => P.glas(u, t) } }
+    umbrielle: { ult: { tag: 'sursis', w: ' Tous les alliés gagnent SURSIS (1 tour).', f: u => B.allies(u).forEach(a => B.addEff(a, 'sursis', 1)) } }
   };
   /* mécaniques montrées dans le lexique de chaque fiche (en plus des tags) */
   const LEX = { pyrrhos: ['marque'], sylvaris: ['marque'], suie: ['marque'], ossuaire: ['marque'], nocturne: ['fauche'], scorie: ['fauche'], kaldera: [], nerys: [], nihil: [] };
@@ -170,11 +170,11 @@
   };
   const ROLE = {
     brasero: 'frappeur', ronce: 'frappeur', prisme: 'frappeur', astrae: 'frappeur', pyrrhos: 'frappeur', ignivar: 'frappeur',
-    givrelame: 'entraveur', maelstrom: 'entraveur', miasme: 'entraveur', leviathan: 'entraveur', mycelia: 'entraveur', nocturne: 'entraveur', nerys: 'entraveur', sylvaris: 'entraveur', umbrielle: 'entraveur',
-    rocaille: 'rempart', pyroclaste: 'rempart', corail: 'rempart', sequoia: 'rempart', thalassa: 'rempart', solarion: 'rempart',
-    sylve: 'soigneur', orfeo: 'soigneur', celeste: 'soigneur', bruine: 'soigneur', gaia: 'soigneur', aurore: 'soigneur', yggra: 'soigneur',
+    givrelame: 'entraveur', maelstrom: 'entraveur', miasme: 'entraveur', leviathan: 'entraveur', mycelia: 'entraveur', nocturne: 'entraveur', nerys: 'entraveur', sylvaris: 'entraveur',
+    rocaille: 'rempart', pyroclaste: 'rempart', corail: 'rempart', sequoia: 'rempart', thalassa: 'rempart', solarion: 'rempart', orfeo: 'rempart', erebe: 'rempart',
+    sylve: 'soigneur', celeste: 'soigneur', bruine: 'soigneur', gaia: 'soigneur', aurore: 'soigneur', yggra: 'soigneur', umbrielle: 'soigneur',
     fulgur: 'furtif', scorie: 'furtif', lueur: 'furtif', suie: 'furtif', aurea: 'furtif', noxar: 'furtif',
-    ossuaire: 'chargeur', ignis: 'chargeur', kaldera: 'chargeur', abysse: 'chargeur', erebe: 'chargeur', nihil: 'chargeur',
+    ossuaire: 'chargeur', ignis: 'chargeur', kaldera: 'chargeur', abysse: 'chargeur', nihil: 'chargeur',
     /* 12/12 : les dix des coffres */ fumerolle: 'frappeur', lierre: 'frappeur', calcine: 'chargeur', simulacre: 'chargeur',
     remous: 'entraveur', hantise: 'entraveur', thalweg: 'rempart', bouture: 'rempart', clairon: 'furtif', gnomon: 'soigneur'
   };

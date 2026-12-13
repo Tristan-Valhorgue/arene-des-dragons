@@ -191,17 +191,31 @@
       .replace(/((?:[Ss]oigne|[Pp]rotection)[^.%;]*?)(\d+)\s?%/g, (m, a, v) => a + Math.round(v * mul) + '%');
   }
   const cdDe = (cd, n) => n >= CD_NIV && cd >= CD_MIN ? cd - 1 : cd;
+  const roleDe = id => (window.Pouvoirs && Pouvoirs.ROLE && Pouvoirs.ROLE[id]) || 'aucun';
+  /* bonus variés par niveau (au-delà du niv. 1) selon le rôle du dragon :
+     chaque montée de niveau renforce un axe différent (dégâts/crit, jauge, stun, soin, protection, esquive, énergie) */
+  const VARIE_ROLE = {
+    frappeur: { dmg: .05, crit: .03, txt: d => `+${d * 5}% dégâts, +${d * 3}% critique` },
+    entraveur: { stun: .05, ral: 4, txt: d => `+${d * 5}% chance d’ÉTOURDIR, −${d * 4}% jauge cible` },
+    soigneur: { heal: .06, healW: .03, txt: d => `+${d * 6}% soins, soigne le plus blessé de ${d * 3}%` },
+    rempart: { prot: .03, dmg: .02, txt: d => `+${d * 3}% Protection après action` },
+    furtif: { evade: .02, tm: 4, txt: d => `+${d * 2}% esquive permanente, +${d * 4}% jauge` },
+    chargeur: { en: 3, dmg: .04, txt: d => `+${d * 4}% dégâts, +${d * 3} énergie` },
+    aucun: { dmg: .04, tm: 3, txt: d => `+${d * 4}% dégâts, +${d * 3}% jauge` }
+  };
+  const varieDe = id => VARIE_ROLE[roleDe(id)] || VARIE_ROLE.aucun;
   /* texte complet d'une capacité à un niveau donné (fiche et combat) */
   function desc(c, k, n, sansEvo) {
     if (k === 'passive') return c.passive.d + (n > 1 ? ' ' + txtPassif(c, n) : '');
     const a = c[k], base = echelle(a.d, MUL[k][n - 1]), ev = evos(c, k, n);
+    const d = Math.max(0, n - 1), v = varieDe(c.id);
     let x = base;
+    if (d > 0) x += ` [Niv.${n} : ${v.txt(d)}]`;
     if (k === 'special' && cdDe(a.cd, n) !== a.cd) x += ` Recharge ${cdDe(a.cd, n)} tours.`;
     if (k === 'ult' && ULT_EN[n - 1]) x += ` Commence le combat avec ${ULT_EN[n - 1]} d’énergie.`;
     if (!sansEvo) ev.forEach(e => { x += ` ✦ ${e.n} : ${txtOps(e.ops)}` });
     return x;
   }
-  const roleDe = id => (window.Pouvoirs && Pouvoirs.ROLE && Pouvoirs.ROLE[id]) || 'aucun';
   function txtPassif(c, n) {
     const l = [`+${pc(PASSIF.stat[n - 1])} % de PV et d’ATQ`];
     if (n >= 3) l.push(`commence avec ${PASSIF.eveil} d’énergie (Éveil)`);
@@ -251,12 +265,22 @@
   }
   /* la capacité jouée : chiffres × mul pendant qu'elle agit, puis ses évolutions (seulement quand le dragon agit lui-même,
      pas quand il assiste un allié) */
-  function lancer(self, u, t, a0, f0, mul, ev) {
+  function lancer(self, u, t, a0, f0, mul, ev, niv) {
     const g = B.G(), act = !!g && g.active === u && !u.pvOff, ops = act && !(window.Maitrise && Maitrise.sans && Maitrise.sans.evo) ? ev : [];
+    const d = Math.max(0, (niv || 1) - 1), v = varieDe(u.tpl.id);
+    const effMul = mul + (v.dmg ? v.dmg * d : 0) + (v.heal ? v.heal * d : 0);
     if (ops.length) ops.forEach(e => e.ops.forEach(o => { if (PRE[o[0]]) op(u, t, o, null) }));
     const vivants = act ? B.foes(u).filter(x => !x.dead) : [], tVif = !!(t && !t.dead && t.team !== u.team);
-    const c0 = CTX; CTX = { u, mul }; const s = u.atk; u.atk = s * mul; let r;
-    try { r = f0.call(a0, u, t) } finally { u.atk = u.atk / mul; CTX = c0 }
+    const c0 = CTX; CTX = { u, mul: effMul }; const s = u.atk; u.atk = s * effMul; let r;
+    try { r = f0.call(a0, u, t) } finally { u.atk = u.atk / effMul; CTX = c0 }
+    if (act && d > 0 && !u.dead && !(g && g.over)) {
+      if (v.tm) B.tm(u, v.tm * d);
+      if (v.en) B.en(u, v.en * d);
+      if (v.prot) B.shield(u, v.prot * d);
+      if (v.healW) { const w = B.allies(u).filter(x => !x.dead).sort((a, b) => a.hp / a.max - b.hp / b.max)[0]; if (w) B.heal(w, v.healW * d) }
+      if (v.stun && t && !t.dead && t.team !== u.team && B.rnd() < v.stun * d) B.addEff(t, 'stun', 1);
+      if (v.ral && t && !t.dead && t.team !== u.team) B.tm(t, -v.ral * d);
+    }
     if (ops.length && !u.dead && !(g && g.over)) {
       const info = { morts: vivants.filter(x => x.dead).length, tue: tVif && t.dead };
       ops.forEach(e => e.ops.forEach(o => { if (!PRE[o[0]] && !u.dead) try { op(u, t, o, info) } catch (er) { console.error('maitrise', o, er) } }));
@@ -274,9 +298,14 @@
       const SA = window.Maitrise && Maitrise.sans || {}, a = Object.create(a0), f0 = a0.f, mul = SA.num ? 1 : MUL[k][n - 1], ev = evos(c, k, n);
       a.d = `Niv. ${n} · ` + desc(c, k, n); a.mt = n;
       if (k === 'special' && !SA.num) { const cd = cdDe(a0.cd, n); if (cd !== a0.cd) a.cd = cd }
-      a.f = function (uu, tt) { return lancer(this, uu, tt, a0, f0, mul, ev) };
+      a.f = function (uu, tt) { return lancer(this, uu, tt, a0, f0, mul, ev, n) };
       T[k] = a;
     });
+    const maxCapD = Math.max(0, Math.max(nv[0], nv[1], nv[2]) - 1), vr = varieDe(c.id);
+    if (maxCapD > 0) {
+      if (vr.crit) T.crit = (c.crit ?? .1) + vr.crit * maxCapD;
+      if (vr.evade) T.evade = (c.evade || 0) + vr.evade * maxCapD;
+    }
     const SA = window.Maitrise && Maitrise.sans || {};
     if (nv[2] > 1 && ULT_EN[nv[2] - 1] && !SA.num) u.en = Math.min(100, (u.en || 0) + ULT_EN[nv[2] - 1]);
     const p = nv[3];

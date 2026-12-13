@@ -14,7 +14,7 @@
  const LP=350,MV=10,HOV=220,CLE='arene-aide-appui';
  const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
  const pl=(n,m)=>n+' '+m+(n>1?'s':'');
- const TY={basic:'Attaque de base',special:'Compétence',ult:'Ultime'};
+ const TY={basic:'Attaque de base',special:'Compétence',special2:'Compétence II',ult:'Ultime'};
  const LOCK='<svg class="abmu" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.2" fill="#2a0d18" stroke="#ff6b7d" stroke-width="2"/><path d="M8.2 10.5V8a3.8 3.8 0 0 1 7.6 0v2.5" fill="none" stroke="#ff6b7d" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="15.3" r="1.6" fill="#ff6b7d"/></svg>';
 
  function jauge(u){
@@ -25,7 +25,7 @@
  }
  function bulle(u,k,a,o){
   let ty=TY[k]||'',et='';
-  if(k==='special'){ty+=a.cd?' · recharge '+pl(a.cd,'tour'):'';et=u.cd>0?'Disponible dans '+pl(u.cd,'tour'):'Prête'}
+  if(k==='special'||k==='special2'){const cdu=k==='special2'?(u.cd2||0):u.cd;ty+=a.cd?' · recharge '+pl(a.cd,'tour'):'';et=cdu>0?'Disponible dans '+pl(cdu,'tour'):'Prête'}
   if(k==='ult')et=u.en>=100?'ULTIME PRÊTE':'Jauge '+Math.floor(u.en)+' %';
   if(k==='ult')et+=jauge(u);
   if(o.muet)et='MUET : bloquée'+(et?' · '+et:'');
@@ -33,11 +33,12 @@
  }
  function bouton(u,k,a,o){
   o=o||{};
-  const id=u.tpl.id,ico=window.Att&&Att.has(id,k),cd=k==='special'&&u.cd>0,ult=k==='ult',pc=Math.max(0,Math.min(100,Math.floor(u.en||0))),rdy=ult&&pc>=100;
+  const id=u.tpl.id,ik=k==='special2'?'special':k,ico=window.Att&&Att.has(id,ik),cdu=k==='special2'?(u.cd2||0):u.cd,cd=(k==='special'||k==='special2')&&cdu>0,ult=k==='ult',pc=Math.max(0,Math.min(100,Math.floor(u.en||0))),rdy=ult&&pc>=100;
   let x=`<i class="abn">${esc(a.n)}</i>`;
-  if(ico)x+=Att.ico(id,k,k==='special'?0:100);
+  if(ico)x+=Att.ico(id,ik,ik==='special'?0:100);
+  if(k==='special2')x+='<small class="abp" style="top:3px;bottom:auto;right:4px;left:auto;font-size:9px;color:#ffd166">II</small>';
   if(ult&&!rdy)x+=`<u class="abf" style="height:${100-pc}%"></u><svg class="abr" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><rect class="abt" x="2" y="2" width="96" height="96" rx="15"/><rect x="2" y="2" width="96" height="96" rx="15" pathLength="100" stroke-dasharray="${pc} 100"/></svg><small class="abp">${pc}<sup>%</sup></small>`;
-  if(cd)x+=`<em class="abc">${u.cd}</em>`;
+  if(cd)x+=`<em class="abc">${cdu}</em>`;
   if(o.muet)x+=LOCK;
   const cl=`ab abv ${k}${o.on?' on':''}${rdy?' rdy':''}${ico?' hi':' noi'}${cd?' cd':''}${o.muet?' mu':''}`;
   return `<button class="${cl}" data-ab="${k}" data-u="${esc(u.uid)}" aria-label="${esc(a.n)}"${o.dis?' disabled':''}>${x}<template class="abd">${bulle(u,k,a,o)}</template></button>`;

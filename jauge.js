@@ -31,8 +31,8 @@
     /* Brasier */ brasero: 'crit', scorie: 'tempo', pyroclaste: 'subit', ignis: 'chute', kaldera: 'inflige', pyrrhos: 'effet', ignivar: 'effet',
     /* Marées  */ givrelame: 'effet', maelstrom: 'chute', bruine: 'soin', abysse: 'crit', corail: 'subit', leviathan: 'inflige', thalassa: 'soin', nerys: 'tempo',
     /* Forêt   */ rocaille: 'subit', sylve: 'soin', ronce: 'inflige', mycelia: 'effet', sequoia: 'subit', gaia: 'tempo', yggra: 'soin', sylvaris: 'chute',
-    /* Aube    */ fulgur: 'tempo', orfeo: 'crit', celeste: 'soin', lueur: 'effet', prisme: 'inflige', aurore: 'effet', astrae: 'chute', solarion: 'subit', aurea: 'tempo',
-    /* Nuit    */ miasme: 'effet', ossuaire: 'chute', suie: 'crit', nocturne: 'tempo', erebe: 'inflige', nihil: 'subit', noxar: 'crit', umbrielle: 'effet',
+    /* Aube    */ fulgur: 'tempo', orfeo: 'subit', celeste: 'soin', lueur: 'effet', prisme: 'inflige', aurore: 'effet', astrae: 'chute', solarion: 'subit', aurea: 'tempo',
+    /* Nuit    */ miasme: 'effet', ossuaire: 'chute', suie: 'crit', nocturne: 'tempo', erebe: 'subit', nihil: 'subit', noxar: 'crit', umbrielle: 'soin',
     /* 12/12 : les dix des coffres */ fumerolle: 'subit', calcine: 'inflige', remous: 'effet', thalweg: 'subit', bouture: 'chute', lierre: 'inflige',
     clairon: 'tempo', gnomon: 'soin', hantise: 'effet', simulacre: 'crit'
   };
@@ -63,22 +63,33 @@
     lierre:    { k: 'special', m: 'choix', p: .60, r: .85 }
   };
 
-  /* ---------- 5. liens : quand l'un lance son ultime, les autres membres présents et debout assistent à 100 % ---------- */
+  /* ---------- 5. liens variés : déclencheurs et effets différents selon la paire / trio ---------- */
   const LIEN_P = 1;
+  const LIEN_TXT = {
+    ult_assist: l => `quand l’un lance son ultime, les autres présents frappent aussi (${Math.round((l.p || LIEN_P) * 100)} %)`,
+    crit_tempo: () => 'quand l’un réussit un coup critique, le partenaire gagne +25 % de jauge et +10 d’énergie',
+    soin_prot: () => 'quand l’un soigne ou protège, les autres gagnent Protection de 10 % et +15 % de jauge',
+    tank_aura: () => 'quand l’un encaisse un coup, le partenaire gagne +12 d’énergie et soigne le plus blessé de 8 %',
+    debuff_en: () => 'quand l’un pose un malus, le partenaire gagne +12 d’énergie et +15 % de jauge',
+    debuff_tm: () => 'quand l’un pose un malus, le partenaire gagne +18 % de jauge et ralentit les ennemis (−10 %)',
+    kill_fureur: () => 'quand l’un terrasse un ennemi, le partenaire gagne ATQ+ (2 tours) et +35 % de jauge',
+    esq_boost: () => 'quand l’un esquive une attaque, le partenaire gagne +30 % de jauge et +15 d’énergie'
+  };
   const LIENS = [
-    { n: 'Braises jumelles', ids: ['brasero', 'scorie'] },
-    { n: 'Forge ancienne', ids: ['ignivar', 'pyrrhos', 'kaldera'] },
-    { n: 'Courants profonds', ids: ['abysse', 'leviathan'] },
-    { n: 'Racines mêlées', ids: ['sylve', 'sequoia', 'yggra'] },
-    { n: 'Lames de minuit', ids: ['suie', 'noxar'] },   // un lien peut avoir sa propre force : p: .6 (sinon LIEN_P)
-    { n: 'Cour dorée', ids: ['orfeo', 'aurore'] },
-    { n: 'Glace et ténèbres', ids: ['givrelame', 'nocturne'] },      // entre camps
-    { n: 'Venins mêlés', ids: ['mycelia', 'miasme'] },               // entre camps
-    { n: 'Ciel d’orage', ids: ['fulgur', 'maelstrom'] },              // entre camps
-    { n: 'Aube et Néant', ids: ['astrae', 'nihil'] },
-    { n: 'Vapeur et cendre', ids: ['fumerolle', 'calcine'] },       // 12/12
-    { n: 'Lierre et ronces', ids: ['lierre', 'ronce'] },              // 12/12
-    { n: 'Faux jour', ids: ['gnomon', 'simulacre'] }                  // 12/12, entre camps                  // entre camps (les deux champions de mission)
+    { n: 'Braises jumelles', ids: ['brasero', 'scorie'], ty: 'crit_tempo' },
+    { n: 'Forge ancienne', ids: ['ignivar', 'pyrrhos', 'kaldera'], ty: 'ult_assist' },
+    { n: 'Courants profonds', ids: ['abysse', 'leviathan'], ty: 'debuff_en' },
+    { n: 'Racines mêlées', ids: ['sylve', 'sequoia', 'yggra'], ty: 'soin_prot' },
+    { n: 'Lames de minuit', ids: ['suie', 'noxar'], ty: 'kill_fureur' },
+    { n: 'Cour dorée', ids: ['orfeo', 'aurore'], ty: 'tank_aura' },
+    { n: 'Glace et ténèbres', ids: ['givrelame', 'nocturne'], ty: 'debuff_tm' },
+    { n: 'Venins mêlés', ids: ['mycelia', 'miasme'], ty: 'debuff_en' },
+    { n: 'Ciel d’orage', ids: ['fulgur', 'maelstrom'], ty: 'esq_boost' },
+    { n: 'Aube et Néant', ids: ['astrae', 'nihil'], ty: 'ult_assist' },
+    { n: 'Vapeur et cendre', ids: ['fumerolle', 'calcine'], ty: 'tank_aura' },
+    { n: 'Lierre et ronces', ids: ['lierre', 'ronce'], ty: 'crit_tempo' },
+    { n: 'Faux jour', ids: ['gnomon', 'simulacre'], ty: 'soin_prot' },
+    { n: 'Bastion d’ombre', ids: ['erebe', 'umbrielle'], ty: 'tank_aura' }
   ];
 
   /* ====================================================================== */
@@ -111,6 +122,23 @@
     if (s === 'tempo') gagne(u, SOURCES.tempo.v);
   }
 
+  function declLien(u, ty) {
+    const g = G(); if (!g || g.jas || g.jgL || !u || u.dead) return;
+    const ls = lienDe(u.tpl.id).filter(l => l.ty === ty); if (!ls.length) return;
+    g.jgL = 1;
+    try {
+      ls.forEach(l => poolDe(u).forEach(a => {
+        if (!l.ids.includes(a.tpl.id)) return;
+        if (ty === 'crit_tempo') { if (B.tm) B.tm(a, 25, 1); gagne(a, 10); B.pop(a, 'LIEN · TEMPO', 'buff') }
+        else if (ty === 'soin_prot') { if (B.shield) B.shield(a, .1); if (B.tm) B.tm(a, 15, 1); B.pop(a, 'LIEN · ÉGIDE', 'buff') }
+        else if (ty === 'tank_aura') { gagne(a, 12); if (B.heal) { const w = B.allies(u).filter(x => !x.dead).sort((p, q) => p.hp / p.max - q.hp / q.max)[0]; if (w) B.heal(w, .08) } B.pop(a, 'LIEN · BASTION', 'buff') }
+        else if (ty === 'debuff_en') { gagne(a, 12); if (B.tm) B.tm(a, 15, 1); B.pop(a, 'LIEN · SYNERGIE', 'buff') }
+        else if (ty === 'debuff_tm') { if (B.tm) { B.tm(a, 18, 1); g.units.filter(x => !x.dead && x.team !== u.team).forEach(x => B.tm(x, -10)) } B.pop(a, 'LIEN · ENTRAVE', 'buff') }
+        else if (ty === 'kill_fureur') { if (B.addEff) B.addEff(a, 'offUp', 2); if (B.tm) B.tm(a, 35, 1); B.pop(a, 'LIEN · FUREUR', 'buff') }
+        else if (ty === 'esq_boost') { if (B.tm) B.tm(a, 30, 1); gagne(a, 15); B.pop(a, 'LIEN · ÉCLAIR', 'buff') }
+      }));
+    } finally { g.jgL = 0 }
+  }
   function coup(u, t, dealt, crit) {                       // remplace en(t,12,1) dans hit()
     const g = G(), st = src(t);
     /* celui qui reçoit */
@@ -120,9 +148,11 @@
         gagne(t, BASE.recu);
         if (st === 'subit') { const S = SOURCES.subit; gagne(t, Math.min(S.cap, S.v * dealt / t.max * 100)) }
       }
+      if (dealt > 0) declLien(t, 'tank_aura');
     }
     /* celui qui frappe (pas l'assistant, pas pendant son ultime) */
     if (!u || u.dead || g.jas || enUlt(u)) return;
+    if (crit) declLien(u, 'crit_tempo');
     const su = src(u);
     if (su === 'inflige') { const S = SOURCES.inflige; gagne(u, plafond('inflige', u, Math.min(S.cap, S.v * dealt / t.max * 100), S.capA)) }
     else if (su === 'crit') { const S = SOURCES.crit; gagne(u, plafond('crit', u, S.coup + (crit ? S.v : 0), S.capA)) }
@@ -131,24 +161,31 @@
 
   function soin(t, v) {                                    // soins (heal) et protections (shield)
     const g = G(); if (!ctx || !g || g.jas) return;
-    const u = ctx.u; if (u.team !== t.team || src(u) !== 'soin' || enUlt(u)) return;
+    const u = ctx.u; if (u.team !== t.team) return;
+    if (!ctx.sl) { ctx.sl = 1; declLien(u, 'soin_prot') }
+    if (src(u) !== 'soin' || enUlt(u)) return;
     const S = SOURCES.soin; gagne(u, plafond('soin', u, S.v * v / t.max * 100, S.capA));
   }
 
   function eff(t, k) {                                     // effet posé (après les immunités)
     const g = G(); if (!ctx || !g || g.jas) return;
-    const u = ctx.u; if (src(u) !== 'effet' || enUlt(u)) return;
+    const u = ctx.u;
+    if (t.team !== u.team && !ctx.dl) { ctx.dl = 1; declLien(u, 'debuff_en'); declLien(u, 'debuff_tm') }
+    if (src(u) !== 'effet' || enUlt(u)) return;
     const S = SOURCES.effet; gagne(u, plafond('effet', u, S.v, S.capA));
   }
 
   function mort(t) {                                       // un dragon vient de tomber
     const g = G(); if (!g || !g.units) return;
     const C = SOURCES.chute;
-    if (ctx && !g.jas && ctx.u.team !== t.team && src(ctx.u) === 'chute' && !enUlt(ctx.u)) gagne(ctx.u, C.kill);
+    if (ctx && !g.jas && ctx.u.team !== t.team) {
+      declLien(ctx.u, 'kill_fureur');
+      if (src(ctx.u) === 'chute' && !enUlt(ctx.u)) gagne(ctx.u, C.kill);
+    }
     g.units.forEach(a => { if (a !== t && !a.dead && a.team === t.team && src(a) === 'chute') gagne(a, C.ami) });
   }
 
-  function esq(t) { if (src(t) === 'tempo') gagne(t, SOURCES.tempo.esq) }
+  function esq(t) { declLien(t, 'esq_boost'); if (src(t) === 'tempo') gagne(t, SOURCES.tempo.esq) }
 
   /* ---------- assists ---------- */
   function lienDe(id) { return LIENS.filter(l => l.ids.includes(id)) }
@@ -157,7 +194,7 @@
   function assist(u, k, t) {
     const g = G(); if (!g || g.jas || u.dead || window.Jauge.off) { if (g) g.asel = null; return }   // Jauge.off : coupe les assists (essais)
     const list = [];
-    if (k === 'ult') lienDe(u.tpl.id).forEach(l => poolDe(u).forEach(a => { if (l.ids.includes(a.tpl.id) && !list.some(x => x.a === a)) list.push({ a, p: l.p || LIEN_P, l: l.n }) }));
+    if (k === 'ult') lienDe(u.tpl.id).filter(l => !l.ty || l.ty === 'ult_assist').forEach(l => poolDe(u).forEach(a => { if (l.ids.includes(a.tpl.id) && !list.some(x => x.a === a)) list.push({ a, p: l.p || LIEN_P, l: l.n }) }));
     const A = ASSIST[u.tpl.id];
     if (A && A.k === k) {
       const pool = poolDe(u).filter(a => !list.some(x => x.a === a) && (!A.parmi || A.parmi.includes(a.tpl.id)));
@@ -254,7 +291,8 @@
     if (p) x += `<p class="jgf"><b>Jauge d’ultime :</b> ${p.charAt(0).toLowerCase() + p.slice(1)}</p>`;
     if (A) x += `<p class="jgf"><b>Assist (${A.k === 'ult' ? 'ultime' : 'compétence spéciale'}) :</b> ${txtAssist(A, c[A.k])}.</p>`;
     L.forEach(l => {
-      x += `<div class="jgf jglien"><b>Lien « ${esc(l.n)} »</b> <small>quand l’un d’eux lance son ultime, les autres présents frappent aussi (${Math.round((l.p || LIEN_P) * 100)} %)</small><span class="jgp">${l.ids.filter(i => i !== c.id).map(i => { const o = B.byId(i), own = SV && SV.owned && SV.owned[i];
+      const descL = (LIEN_TXT[l.ty || 'ult_assist'] || LIEN_TXT.ult_assist)(l);
+      x += `<div class="jgf jglien"><b>Lien « ${esc(l.n)} »</b> <small>${descL}</small><span class="jgp">${l.ids.filter(i => i !== c.id).map(i => { const o = B.byId(i), own = SV && SV.owned && SV.owned[i];
         return `<span class="jgm${own ? '' : ' off'}" title="${esc(nom(i))}${own ? '' : ' (pas encore à toi)'}">${o ? B.pic(o) : ''}<small>${esc(nom(i))}</small></span>` }).join('')}</span></div>`;
     });
     return h + x;
