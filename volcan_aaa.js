@@ -183,27 +183,137 @@ function hookVolcan(){
   return ok;
  };
 
- /* 2. Sublimation de la CARTE 3D D'ASCENSION (entrer) */
+ /* 2. Sublimation de la CARTE 3D D'ASCENSION (entrer) — raccordement sol/horizon + crêtes 3D + brume */
  const origEntrer=K.entrer;
  K.entrer=function(E){
   const r=origEntrer?origEntrer.apply(this,arguments):undefined;
   try{
    const root=E&&E.root,ST=window.Volcan&&Volcan.__s;
    if(!root)return r;
-   // Remplace le ruban orange plat par une rivière de lave GLSL FBM animée
+
+   // A) Remplace le grand sol marron plat (#241c1c) par un vrai terrain volcanique basaltique FBM
+   //    qui se raccorde progressivement en brume chaude jusqu'à l'horizon (zéro bande marron vide !)
+   const extGroundMat=new T.ShaderMaterial({
+    uniforms:{uT:{value:0}},
+    vertexShader:'varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
+    fragmentShader:`${GLSL_MAGMA}
+     uniform float uT;varying vec3 vW;
+     void main(){
+      vec2 p=vW.xz*.075;
+      float r1=fbm(p);
+      float r2=fbm(p*2.6+vec2(r1*1.4,-r1*.9));
+      float crack=smoothstep(.66,.86,r2)*smoothstep(-85.,-12.,vW.z);
+      // Teinte de zone progressive : Cendres (0..90) -> Forges (90..180) -> Caldeira (180..300)
+      float z1=smoothstep(65.,115.,vW.x);
+      float z2=smoothstep(155.,205.,vW.x);
+      vec3 rock=mix(vec3(.19,.16,.15),mix(vec3(.15,.09,.08),vec3(.11,.05,.06),z2),z1);
+      rock*=(.68+.58*r1);
+      vec3 lava=mix(vec3(.88,.76,.22),mix(vec3(1.,.36,.08),vec3(1.,.24,.06),z2),z1);
+      vec3 col=mix(rock,lava*1.35,crack*.65);
+      // Fondu progressif dans la brume volcanique de l'horizon vers le fond (z = -24 -> -92)
+      float fogK=smoothstep(-18.,-92.,vW.z);
+      vec3 fogC=mix(vec3(.42,.32,.28),mix(vec3(.40,.19,.12),vec3(.44,.12,.08),z2),z1);
+      col=mix(col,fogC,fogK*.88);
+      gl_FragColor=vec4(col,1.);
+     }`
+   });
+   // Remplace le matériau du grand plan de base (420x160) et adoucit les bords des fonds peints
+   const bgPlanes=[];
+   root.traverse(o=>{
+    if(!o.isMesh||!o.geometry)return;
+    if(o.geometry.type==='PlaneGeometry'&&o.geometry.parameters&&o.geometry.parameters.width>=400){
+     o.material=extGroundMat;
+    }
+    if(o.geometry.type==='PlaneGeometry'&&o.geometry.parameters&&o.geometry.parameters.width===190){
+     bgPlanes.push(o);
+    }
+   });
+   // Abaisse légèrement les fonds peints pour ancrer leur base derrière la chaîne rocheuse (zéro coupure nette)
+   bgPlanes.forEach(f=>{f.position.y=24;f.scale.set(1.18,1.15,1)});
+
+   // B) Chaîne de crêtes rocheuses basaltiques 3D + cônes fumants en plan intermédiaire (z = -26 à -62)
+   //    pour raccorder naturellement le sol du chemin aux montagnes peintes du fond !
+   const ridgeGroup=new T.Group();
+   const rockMats=[
+    new T.MeshStandardMaterial({color:'#2c2422',roughness:.95,metalness:.05}),
+    new T.MeshStandardMaterial({color:'#261816',roughness:.92,metalness:.08,emissive:'#381006',emissiveIntensity:.35}),
+    new T.MeshStandardMaterial({color:'#1f1112',roughness:.90,metalness:.10,emissive:'#4a1208',emissiveIntensity:.45})
+   ];
+   const coneGeo=new T.ConeGeometry(1,1,7);
+   const rockGeo=new T.DodecahedronGeometry(1,0);
+   let seed=1337;
+   const rnd=()=>{seed=(seed*16807)%2147483647;return(seed-1)/2147483646};
+   for(let x=-25;x<=315;x+=8.5){
+    const zi=x<90?0:x<180?1:2;
+    const rm=rockMats[zi];
+    // 1re rangée de falaises/orgues (z = -23 à -32) qui masque la bordure arrière du chemin peint
+    const m1=new T.Mesh(rockGeo,rm);
+    const sx1=5.5+rnd()*5.5,sy1=3.2+rnd()*4.8,sz1=4.5+rnd()*3.5;
+    m1.scale.set(sx1,sy1,sz1);
+    m1.position.set(x+(rnd()-.5)*4,sy1*.32,-24.5-rnd()*7.5);
+    m1.rotation.set((rnd()-.5)*.25,rnd()*6.28,(rnd()-.5)*.2);
+    ridgeGroup.add(m1);
+
+    // 2e rangée de pics volcaniques plus hauts (z = -44 à -66) faisant la jonction avec le décor peint
+    if(rnd()<.82){
+     const m2=new T.Mesh(coneGeo,rm);
+     const r2=8+rnd()*9,h2=12+rnd()*18;
+     m2.scale.set(r2,h2,r2*(.8+rnd()*.4));
+     m2.position.set(x+(rnd()-.5)*6,h2*.42,-44-rnd()*22);
+     m2.rotation.y=rnd()*6.28;
+     ridgeGroup.add(m2);
+    }
+   }
+   // Raccord rocheux naturel sur les 2 frontières de zones (x = 86 et x = 176) pour masquer la coupe droite du sol peint
+   [86,176].forEach((bx,bi)=>{
+    for(let zz=-22;zz<=14;zz+=5.5){
+     if(Math.abs(zz)<2.8)continue; // laisse le chemin central bien dégagé
+     const br=new T.Mesh(rockGeo,rockMats[bi+1]);
+     const sc=1.3+rnd()*1.6;
+     br.scale.set(sc*1.1,sc*.55,sc*1.2);
+     br.position.set(bx+(rnd()-.5)*2.4,sc*.18,zz+(rnd()-.5)*1.8);
+     br.rotation.set(rnd()*.4,rnd()*6.28,rnd()*.4);
+     ridgeGroup.add(br);
+    }
+   });
+   root.add(ridgeGroup);
+
+   // C) Voile de brume volcanique lumineuse au ras de la crête (z = -34 et z = -74) : fond tout en douceur !
+   const mistMat=new T.ShaderMaterial({
+    uniforms:{uT:{value:0}},
+    vertexShader:'varying vec2 vU;varying vec3 vW;void main(){vU=uv;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
+    fragmentShader:`${GLSL_MAGMA}
+     uniform float uT;varying vec2 vU;varying vec3 vW;
+     void main(){
+      float n=fbm(vec2(vW.x*.045+uT*.06,vU.y*2.4-uT*.04));
+      float z1=smoothstep(65.,115.,vW.x);
+      float z2=smoothstep(155.,205.,vW.x);
+      vec3 c=mix(vec3(.68,.54,.44),mix(vec3(.78,.36,.16),vec3(.82,.24,.12),z2),z1);
+      float v=smoothstep(0.,.28,vU.y)*smoothstep(1.,.12,vU.y);
+      gl_FragColor=vec4(c,v*(.32+.36*n));
+     }`,
+    transparent:true,depthWrite:false,side:T.DoubleSide
+   });
+   const mist1=new T.Mesh(new T.PlaneGeometry(380,26),mistMat);
+   mist1.position.set(140,8.5,-35);mist1.renderOrder=2;root.add(mist1);
+   const mist2=new T.Mesh(new T.PlaneGeometry(420,42),mistMat);
+   mist2.position.set(140,15,-76);mist2.renderOrder=1;root.add(mist2);
+
+   // D) Rivière de lave GLSL FBM animée + 160 braises flottantes le long de l'ascension
    const lavaMat=makeLavaMat('#220906','#ff5212','#ffe270',42,2.4);
    if(ST&&ST.lave){
     ST.lave.material=lavaMat;
     ST.lave.scale.set(1,1.8,1);
     ST.lave.position.y=.05;
    }
-   // 160 braises flottantes le long de l'ascension du volcan
    const emb=makeEmbers(160,290,34,14,'#ff9a3c',130);
    root.add(emb.pts);
 
    const J=Caverne.outils.J,T3=J('T3');
    T3.envAnim.push((t,dt)=>{
     if(!root.parent)return;
+    extGroundMat.uniforms.uT.value=t;
+    mistMat.uniforms.uT.value=t;
     lavaMat.uniforms.uT.value=t;
     emb.step(t,dt);
    });
