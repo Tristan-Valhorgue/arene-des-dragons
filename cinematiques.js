@@ -397,7 +397,7 @@
     ============================================================================ */
  async function ereGlaciaire(u,t,ap,ab,big){
   ensureGeo();
-  const m=u.m,fs=ab.t==='enemy'&&t&&!t.dead?[t]:B.foes(u),tgt=B.center(u);
+  const m=u.m,fs=ab.t==='enemy'&&t&&!t.dead?[t]:B.foes(u),tgt=(ab.t==='enemy'&&t&&!t.dead?B.upos(t).clone().setY(1.2):B.center(u));
   const c1='#5ad8ff',c2='#e8fbff';
   const restore=moodLight('#3898e8',.50,.55);
   const g=B.grp();
@@ -506,7 +506,7 @@
     ============================================================================ */
  async function tempeteFoudroyante(u,t,ap,ab,big){
   ensureGeo();
-  const m=u.m,fs=ab.t==='enemy'&&t&&!t.dead?[t]:B.foes(u),tgt=B.center(u);
+  const m=u.m,fs=ab.t==='enemy'&&t&&!t.dead?[t]:B.foes(u),tgt=(ab.t==='enemy'&&t&&!t.dead?B.upos(t).clone().setY(1.2):B.center(u));
   const c1=(ab.a&&ab.a[1]&&ab.a[1].c&&ab.a[1].c[0])||'#5ce8ff';
   const restore=moodLight('#1c2a48',.32,.32);
   const g=B.grp();
@@ -594,7 +594,7 @@
     ============================================================================ */
  async function tsunamiAbyssal(u,t,ap,ab,big){
   ensureGeo();
-  const m=u.m,s=B.side(u),tgt=B.center(u),fs=B.foes(u);
+  const m=u.m,s=B.side(u),tgt=(ab.t==='enemy'&&t&&!t.dead?B.upos(t).clone().setY(1.2):B.center(u)),fs=B.foes(u);
   const c1=(ab.a&&ab.a[1]&&ab.a[1].c&&ab.a[1].c[0])||'#1898e8';
   const c2=(ab.a&&ab.a[1]&&ab.a[1].c&&ab.a[1].c[1])||'#b8f6ff';
   const restore=moodLight('#1a6699',.40,.35);
@@ -816,7 +816,7 @@
     ============================================================================ */
  async function souffleDuRoiDragon(u,t,ap,ab,big){
   ensureGeo();
-  const m=u.m,s=B.side(u),tgt=B.center(u),fs=B.foes(u);
+  const m=u.m,s=B.side(u),tgt=(ab.t==='enemy'&&t&&!t.dead?B.upos(t).clone().setY(1.2):B.center(u)),fs=B.foes(u);
   const c1=(ab.a&&ab.a[1]&&ab.a[1].c&&ab.a[1].c[0])||'#ff4810';
   const c2=(ab.a&&ab.a[1]&&ab.a[1].c&&ab.a[1].c[1])||'#ffe066';
   const restore=moodLight(c1,.36,.32);
@@ -905,7 +905,7 @@
     ============================================================================ */
  async function marteauDeLaMontagne(u,t,ap,ab,big){
   ensureGeo();
-  const m=u.m,tgt=B.center(u),fs=B.foes(u);
+  const m=u.m,tgt=(ab.t==='enemy'&&t&&!t.dead?B.upos(t).clone().setY(1.2):B.center(u)),fs=B.foes(u);
   const c1=(ab.a&&ab.a[1]&&ab.a[1].c&&ab.a[1].c[0])||'#ff5a1a';
   const c2=(ab.a&&ab.a[1]&&ab.a[1].c&&ab.a[1].c[1])||'#ffd08a';
   const restore=moodLight('#6a2810',.40,.35);
@@ -1059,7 +1059,7 @@
     ============================================================================ */
  async function voleeDeFleches(u,t,ap,ab,big){
   ensureGeo();
-  const m=u.m,tgt=B.center(u),fs=B.foes(u);
+  const m=u.m,tgt=(ab.t==='enemy'&&t&&!t.dead?B.upos(t).clone().setY(1.2):B.center(u)),fs=B.foes(u);
   const c1=(ab.a&&ab.a[1]&&ab.a[1].c&&ab.a[1].c[0])||'#ff7a2a';
   const c2=(ab.a&&ab.a[1]&&ab.a[1].c&&ab.a[1].c[1])||'#ffd08a';
   const restore=moodLight('#4a2414',.38,.35);
@@ -1192,7 +1192,7 @@
     ============================================================================ */
  async function jugementDesTitans(u,t,ap,ab,big){
   ensureGeo();
-  const m=u.m,tgt=B.center(u),fs=B.foes(u);
+  const m=u.m,tgt=(ab.t==='enemy'&&t&&!t.dead?B.upos(t).clone().setY(1.2):B.center(u)),fs=B.foes(u);
   const c1=(ab.a&&ab.a[1]&&ab.a[1].c&&ab.a[1].c[0])||'#ffd166';
   const c2=(ab.a&&ab.a[1]&&ab.a[1].c&&ab.a[1].c[1])||'#b07dff';
   const restore=moodLight(c1,.28,.25);
@@ -1363,7 +1363,7 @@
     ============================================================================ */
  async function toileEtMalediction(u,t,ap,ab,big){
   ensureGeo();
-  const m=u.m,tgt=B.center(u),fs=B.foes(u);
+  const m=u.m,tgt=(ab.t==='enemy'&&t&&!t.dead?B.upos(t).clone().setY(1.2):B.center(u)),fs=B.foes(u);
   const c1=(ab.a&&ab.a[1]&&ab.a[1].c&&ab.a[1].c[0])||'#b066ff';
   const c2=(ab.a&&ab.a[1]&&ab.a[1].c&&ab.a[1].c[1])||'#4a0e78';
   const restore=moodLight('#260a42',.28,.25);
@@ -2523,7 +2523,7 @@ async function moussonEtRecif(u,t,ap,ab,big){
     ============================================================================ */
  async function constellationAstrale(u,t,ap,ab,big){
   ensureGeo();
-  const m=u.m,ctr=B.center(u),fs=B.foes(u),tgts=fs.length?fs:(t?[t]:[]);
+  const m=u.m,ctr=(ab.t==='enemy'&&t&&!t.dead?B.upos(t).clone().setY(1.2):B.center(u)),fs=B.foes(u),tgts=fs.length?fs:(t?[t]:[]);
   const cMain=(ab.a&&ab.a[1]&&ab.a[1].c&&ab.a[1].c[0])||'#ffe27a';
   const restore=moodLight('#26367a',.25,.24),g=B.grp();
   let hitDone=false;const doHit=()=>{if(!hitDone){hitDone=true;ap()}};
@@ -2589,7 +2589,7 @@ async function moussonEtRecif(u,t,ap,ab,big){
     ============================================================================ */
  async function supernovaStellaire(u,t,ap,ab,big){
   ensureGeo();
-  const m=u.m,ctr=B.center(u),fs=B.foes(u),tgts=fs.length?fs:(t?[t]:[]);
+  const m=u.m,ctr=(ab.t==='enemy'&&t&&!t.dead?B.upos(t).clone().setY(1.2):B.center(u)),fs=B.foes(u),tgts=fs.length?fs:(t?[t]:[]);
   const restore=moodLight('#1c103b',.2,.18),g=B.grp();
   let hitDone=false;const doHit=()=>{if(!hitDone){hitDone=true;ap()}};
   try{
@@ -2648,7 +2648,7 @@ async function moussonEtRecif(u,t,ap,ab,big){
     ============================================================================ */
  async function chariotAurore(u,t,ap,ab,big){
   ensureGeo();
-  const m=u.m,ctr=B.center(u),u0=B.upos(u),fs=B.foes(u),tgts=fs.length?fs:(t?[t]:[]);
+  const m=u.m,ctr=(ab.t==='enemy'&&t&&!t.dead?B.upos(t).clone().setY(1.2):B.center(u)),u0=B.upos(u),fs=B.foes(u),tgts=fs.length?fs:(t?[t]:[]);
   const restore=moodLight('#124438',.28,.26),g=B.grp();
   let hitDone=false;const doHit=()=>{if(!hitDone){hitDone=true;ap()}};
   try{
@@ -2712,7 +2712,7 @@ async function moussonEtRecif(u,t,ap,ab,big){
     ============================================================================ */
  async function cathedraleAnges(u,t,ap,ab,big){
   ensureGeo();
-  const m=u.m,ctr=B.center(u),uPos=B.upos(u),fs=B.foes(u),tgts=fs.length?fs:(t?[t]:[]);
+  const m=u.m,ctr=(ab.t==='enemy'&&t&&!t.dead?B.upos(t).clone().setY(1.2):B.center(u)),uPos=B.upos(u),fs=B.foes(u),tgts=fs.length?fs:(t?[t]:[]);
   const restore=moodLight('#ffe2a8',.34,.28),g=B.grp();
   let hitDone=false;const doHit=()=>{if(!hitDone){hitDone=true;ap()}};
   try{
@@ -2782,7 +2782,7 @@ async function moussonEtRecif(u,t,ap,ab,big){
     ============================================================================ */
  async function miroirPrismatique(u,t,ap,ab,big){
   ensureGeo();
-  const m=u.m,ctr=B.center(u),fs=B.foes(u),tgts=fs.length?fs:(t?[t]:[]);
+  const m=u.m,ctr=(ab.t==='enemy'&&t&&!t.dead?B.upos(t).clone().setY(1.2):B.center(u)),fs=B.foes(u),tgts=fs.length?fs:(t?[t]:[]);
   const restore=moodLight('#1f3b5c',.32,.3),g=B.grp();
   let hitDone=false;const doHit=()=>{if(!hitDone){hitDone=true;ap()}};
   try{
@@ -2854,7 +2854,7 @@ async function moussonEtRecif(u,t,ap,ab,big){
     ============================================================================ */
  async function pluieDeCometesOr(u,t,ap,ab,big){
   ensureGeo();
-  const m=u.m,ctr=B.center(u),fs=B.foes(u),tgts=fs.length?fs:(t?[t]:[]);
+  const m=u.m,ctr=(ab.t==='enemy'&&t&&!t.dead?B.upos(t).clone().setY(1.2):B.center(u)),fs=B.foes(u),tgts=fs.length?fs:(t?[t]:[]);
   const restore=moodLight('#3d2b0c',.28,.26),g=B.grp();
   let hitDone=false;const doHit=()=>{if(!hitDone){hitDone=true;ap()}};
   try{
@@ -2919,7 +2919,7 @@ async function moussonEtRecif(u,t,ap,ab,big){
     ============================================================================ */
  async function eclipseSolaireInversion(u,t,ap,ab,big){
   ensureGeo();
-  const m=u.m,ctr=B.center(u),fs=B.foes(u),tgts=fs.length?fs:(t?[t]:[]);
+  const m=u.m,ctr=(ab.t==='enemy'&&t&&!t.dead?B.upos(t).clone().setY(1.2):B.center(u)),fs=B.foes(u),tgts=fs.length?fs:(t?[t]:[]);
   const restore=moodLight('#140c04',.16,.15),g=B.grp();
   let hitDone=false;const doHit=()=>{if(!hitDone){hitDone=true;ap()}};
   try{
@@ -3348,7 +3348,7 @@ async function danseDesBraises(u,t,ap,ab,big){
 /* 6. MUR DE FLAMMES INFERNALES : rideau FBM de 14 m qui avance sur toute l'arène + fumée noire */
 async function murDeFlammesInfernales(u,t,ap,ab,big){
  ensureGeo();
- const m=u.m,s=B.side(u),tgt=B.center(u);
+ const m=u.m,s=B.side(u),tgt=(ab.t==='enemy'&&t&&!t.dead?B.upos(t).clone().setY(1.2):B.center(u));
  const fs=ab.t==='enemy'&&t&&!t.dead?[t]:B.foes(u);
  const c1='#ff2a00',c2='#ffcc33';
  const restore=moodLight('#b81d00',.35,.32);
@@ -4561,7 +4561,7 @@ async function colosseDeRonces(u,t,ap,ab,big){
    ---------------------------------------------------------------------------- */
 async function luneDeSang(u,t,ap,ab,big){
  ensureGeo();
- const m=u.m,s=B.side(u),cPos=B.center(u),fs=ab.t==='enemy'&&t&&!t.dead?[t]:B.foes(u);
+ const m=u.m,s=B.side(u),cPos=(ab.t==='enemy'&&t&&!t.dead?B.upos(t).clone().setY(1.2):B.center(u)),fs=ab.t==='enemy'&&t&&!t.dead?[t]:B.foes(u);
  const restore=moodLight('#9e0b22',.24,.20);
  const g=B.grp();
  let hitDone=false;
@@ -4651,7 +4651,7 @@ async function luneDeSang(u,t,ap,ab,big){
    ---------------------------------------------------------------------------- */
 async function faucheuseSpectrale(u,t,ap,ab,big){
  ensureGeo();
- const m=u.m,s=B.side(u),dir=-s,cPos=B.center(u),fs=ab.t==='enemy'&&t&&!t.dead?[t]:B.foes(u);
+ const m=u.m,s=B.side(u),dir=-s,cPos=(ab.t==='enemy'&&t&&!t.dead?B.upos(t).clone().setY(1.2):B.center(u)),fs=ab.t==='enemy'&&t&&!t.dead?[t]:B.foes(u);
  const restore=moodLight('#4a0e78',.26,.24);
  const g=B.grp();
  let hitDone=false;
@@ -4724,7 +4724,7 @@ async function faucheuseSpectrale(u,t,ap,ab,big){
    ---------------------------------------------------------------------------- */
 async function portailDesAmes(u,t,ap,ab,big){
  ensureGeo();
- const m=u.m,s=B.side(u),cPos=B.center(u),fs=ab.t==='enemy'&&t&&!t.dead?[t]:B.foes(u);
+ const m=u.m,s=B.side(u),cPos=(ab.t==='enemy'&&t&&!t.dead?B.upos(t).clone().setY(1.2):B.center(u)),fs=ab.t==='enemy'&&t&&!t.dead?[t]:B.foes(u);
  const restore=moodLight('#2e1a66',.28,.26);
  const g=B.grp();
  let hitDone=false;
@@ -4812,7 +4812,7 @@ async function portailDesAmes(u,t,ap,ab,big){
    ---------------------------------------------------------------------------- */
 async function graviteZeroNeant(u,t,ap,ab,big){
  ensureGeo();
- const m=u.m,cPos=B.center(u),fs=ab.t==='enemy'&&t&&!t.dead?[t]:B.foes(u);
+ const m=u.m,cPos=(ab.t==='enemy'&&t&&!t.dead?B.upos(t).clone().setY(1.2):B.center(u)),fs=ab.t==='enemy'&&t&&!t.dead?[t]:B.foes(u);
  const restore=moodLight('#2c0a5e',.22,.20);
  const g=B.grp();
  let hitDone=false;
@@ -4890,7 +4890,7 @@ async function graviteZeroNeant(u,t,ap,ab,big){
    ---------------------------------------------------------------------------- */
 async function pluieDOmbresAiguilles(u,t,ap,ab,big){
  ensureGeo();
- const m=u.m,cPos=B.center(u),fs=ab.t==='enemy'&&t&&!t.dead?[t]:B.foes(u);
+ const m=u.m,cPos=(ab.t==='enemy'&&t&&!t.dead?B.upos(t).clone().setY(1.2):B.center(u)),fs=ab.t==='enemy'&&t&&!t.dead?[t]:B.foes(u);
  const restore=moodLight('#0d061a',.16,.14);
  const g=B.grp();
  let hitDone=false;
@@ -4967,7 +4967,7 @@ async function pluieDOmbresAiguilles(u,t,ap,ab,big){
    ---------------------------------------------------------------------------- */
 async function miroirDuCauchemar(u,t,ap,ab,big){
  ensureGeo();
- const m=u.m,cPos=B.center(u),fs=ab.t==='enemy'&&t&&!t.dead?[t]:B.foes(u);
+ const m=u.m,cPos=(ab.t==='enemy'&&t&&!t.dead?B.upos(t).clone().setY(1.2):B.center(u)),fs=ab.t==='enemy'&&t&&!t.dead?[t]:B.foes(u);
  const restore=moodLight('#590d66',.25,.22);
  const g=B.grp();
  let hitDone=false;
@@ -5581,7 +5581,7 @@ async function pilierDeVerite(u,t,ap,ab,big){
 /* 1. PLUIE DE BRAISE NOIRE : ciel cendreux + 18 braises volcaniques + fumée noire */
 async function pluieDeBraiseNoire(u,t,ap,ab,big){
  ensureGeo();
- const m=u.m,ctr=B.center(u),fs=ab.t==='enemy'&&t&&!t.dead?[t]:B.foes(u);
+ const m=u.m,ctr=(ab.t==='enemy'&&t&&!t.dead?B.upos(t).clone().setY(1.2):B.center(u)),fs=ab.t==='enemy'&&t&&!t.dead?[t]:B.foes(u);
  const restore=moodLight('#3a1510',.32,.28),g=B.grp();
  let hitDone=false;const doHit=()=>{if(!hitDone){hitDone=true;ap()}};
  try{
@@ -5632,7 +5632,7 @@ async function pluieDeBraiseNoire(u,t,ap,ab,big){
 /* 2. GEYSER DE MAGMA : 4 geysers épais qui percent le sol + gerbes de lave */
 async function geyserDeMagma(u,t,ap,ab,big){
  ensureGeo();
- const m=u.m,ctr=B.center(u),fs=ab.t==='enemy'&&t&&!t.dead?[t]:B.foes(u);
+ const m=u.m,ctr=(ab.t==='enemy'&&t&&!t.dead?B.upos(t).clone().setY(1.2):B.center(u)),fs=ab.t==='enemy'&&t&&!t.dead?[t]:B.foes(u);
  const restore=moodLight('#ff4500',.38,.36),g=B.grp();
  let hitDone=false;const doHit=()=>{if(!hitDone){hitDone=true;ap()}};
  try{
@@ -5772,7 +5772,7 @@ async function cometeIncandescente(u,t,ap,ab,big){
 /* 5. VAGUE DE CENDRES : mur de cendres ardentes et fumée rougeoyante */
 async function vagueDeCendres(u,t,ap,ab,big){
  ensureGeo();
- const m=u.m,s=B.side(u),ctr=B.center(u),fs=ab.t==='enemy'&&t&&!t.dead?[t]:B.foes(u);
+ const m=u.m,s=B.side(u),ctr=(ab.t==='enemy'&&t&&!t.dead?B.upos(t).clone().setY(1.2):B.center(u)),fs=ab.t==='enemy'&&t&&!t.dead?[t]:B.foes(u);
  const restore=moodLight('#4a180d',.34,.3),g=B.grp();
  let hitDone=false;const doHit=()=>{if(!hitDone){hitDone=true;ap()}};
  try{
@@ -5811,7 +5811,7 @@ async function vagueDeCendres(u,t,ap,ab,big){
 /* 6. ANNEAU DE FEU SACRÉ : gigantesque anneau horizontal qui s'étend du lanceur */
 async function anneauDeFeuSacre(u,t,ap,ab,big){
  ensureGeo();
- const m=u.m,up=B.upos(u),ctr=B.center(u),fs=ab.t==='enemy'&&t&&!t.dead?[t]:B.foes(u);
+ const m=u.m,up=B.upos(u),ctr=(ab.t==='enemy'&&t&&!t.dead?B.upos(t).clone().setY(1.2):B.center(u)),fs=ab.t==='enemy'&&t&&!t.dead?[t]:B.foes(u);
  const restore=moodLight('#ff9922',.38,.36),g=B.grp();
  let hitDone=false;const doHit=()=>{if(!hitDone){hitDone=true;ap()}};
  try{
@@ -5922,7 +5922,7 @@ async function souffleDeForge(u,t,ap,ab,big){
 /* 9. PLUIE DE SILEX : 12 éclats d'obsidienne enflammés en diagonale + explosions */
 async function pluieDeSilex(u,t,ap,ab,big){
  ensureGeo();
- const m=u.m,s=B.side(u),ctr=B.center(u),fs=ab.t==='enemy'&&t&&!t.dead?[t]:B.foes(u);
+ const m=u.m,s=B.side(u),ctr=(ab.t==='enemy'&&t&&!t.dead?B.upos(t).clone().setY(1.2):B.center(u)),fs=ab.t==='enemy'&&t&&!t.dead?[t]:B.foes(u);
  const restore=moodLight('#3d120c',.35,.32),g=B.grp();
  let hitDone=false;const doHit=()=>{if(!hitDone){hitDone=true;ap()}};
  try{
@@ -5964,8 +5964,8 @@ async function pluieDeSilex(u,t,ap,ab,big){
 /* 10. COEUR DE VOLCAN : sphère de magma pulsante qui sort du sol + 8 jets radiaux */
 async function coeurDeVolcan(u,t,ap,ab,big){
  ensureGeo();
- const m=u.m,ctr=V3(0,.1,0),fs=ab.t==='enemy'&&t&&!t.dead?[t]:B.foes(u);
- const restore=moodLight('#ff3b00',.34,.3),g=B.grp();
+ const m=u.m,ctr=(ab.t==='enemy'&&t&&!t.dead?B.upos(t).clone():B.center(u)).setY(.1),fs=ab.t==='enemy'&&t&&!t.dead?[t]:B.foes(u);
+ const restore=moodLight('#ff3b00',.34,.3),g=B.grp();g.position.set(ctr.x,0,ctr.z);
  let hitDone=false;const doHit=()=>{if(!hitDone){hitDone=true;ap()}};
  try{
   await B.faceTo(u,ctr);B.jaw(u,1);B.pose(u,{b:-.35,r:-.9,l:-.9},300);
@@ -5989,7 +5989,7 @@ async function coeurDeVolcan(u,t,ap,ab,big){
    mCore.uniforms.uT.value=p*5;B.shake(.16*p,90);
   },B.easeOut);
   B.flash('#ff6600',.48,220);B.shake(big?.54:.38,360);
-  if(window.Vfx)Vfx.ring(V3(0,.2,0),'#ff5500',big?6:4.8,420);
+  if(window.Vfx)Vfx.ring(V3(ctr.x,.2,ctr.z),'#ff5500',big?6:4.8,420);
   await B.tw(640,p=>{
    const pulse=1+Math.sin(p*36)*.15;
    core.scale.setScalar((big?1.9:1.5)*pulse*(1-p*.2));
@@ -6662,7 +6662,7 @@ async function delugeAbyssal(u,t,ap,ab,big){
 /* 1. FORÊT DE BAMBOUS — 12 tiges de bambou/lances vertes qui percent le sol sous toute la zone ennemie */
 async function foretDeBambous(u,t,ap,ab,big){
  ensureGeo();
- const m=u.m,cPos=B.center(u),fs=ab.t==='enemy'&&t&&!t.dead?[t]:B.foes(u);
+ const m=u.m,cPos=(ab.t==='enemy'&&t&&!t.dead?B.upos(t).clone().setY(1.2):B.center(u)),fs=ab.t==='enemy'&&t&&!t.dead?[t]:B.foes(u);
  const restore=moodLight('#2d8a4e',.46,.42);
  const g=B.grp();let hitDone=false;const doHit=()=>{if(!hitDone){hitDone=true;ap()}};
  try{
@@ -6762,7 +6762,7 @@ async function pluieDePollen(u,t,ap,ab,big){
 /* 3. SÉISME EN ÉTOILE — 5 lignes de pics rocheux jaillissant en étoile depuis le lanceur vers tous les ennemis */
 async function seismeEnEtoile(u,t,ap,ab,big){
  ensureGeo();
- const m=u.m,uPos=B.upos(u),cPos=B.center(u),fs=ab.t==='enemy'&&t&&!t.dead?[t]:B.foes(u);
+ const m=u.m,uPos=B.upos(u),cPos=(ab.t==='enemy'&&t&&!t.dead?B.upos(t).clone().setY(1.2):B.center(u)),fs=ab.t==='enemy'&&t&&!t.dead?[t]:B.foes(u);
  const restore=moodLight('#8c5a2b',.42,.4);
  const g=B.grp();let hitDone=false;const doHit=()=>{if(!hitDone){hitDone=true;ap()}};
  try{
@@ -6776,11 +6776,12 @@ async function seismeEnEtoile(u,t,ap,ab,big){
    float lava=smoothstep(.82,.98,n)*(1.-vU.y);
    gl_FragColor=vec4(col+vec3(1.,.55,.12)*lava*1.6,uA);
   }`,{uA:{value:1}},true,true);
-  const baseAng=Math.atan2(cPos.z-uPos.z,cPos.x-uPos.x),spikes=[];
+  const aim=ab.t==='enemy'&&t&&!t.dead?B.upos(t):cPos,reach=Math.max(2,Math.hypot(aim.x-uPos.x,aim.z-uPos.z)-.4);
+  const baseAng=Math.atan2(aim.z-uPos.z,aim.x-uPos.x),spikes=[];
   for(let ray=0;ray<5;ray++){
-   const ang=baseAng+(ray-2)*.34;
+   const ang=baseAng+(ray-2)*.34*Math.min(1,7.8/reach);
    for(let k=1;k<=4;k++){
-    const dist=k*(big?2.35:1.95),x=uPos.x+Math.cos(ang)*dist,z=uPos.z+Math.sin(ang)*dist;
+    const dist=k*reach/4,x=uPos.x+Math.cos(ang)*dist,z=uPos.z+Math.sin(ang)*dist;
     const h=1.1+k*(big?.65:.48),sp=new THREE.Mesh(GEO.shard,mRock);
     sp.scale.set(.55+k*.18,h,.55+k*.18);sp.position.set(x,-h,z);sp.rotation.y=ang+k;
     g.add(sp);spikes.push({m:sp,x,z,h,d:(k-1)*.11+Math.abs(ray-2)*.03,hit:false});
@@ -6805,7 +6806,7 @@ async function seismeEnEtoile(u,t,ap,ab,big){
 /* 4. RACINES GÉANTES — 6 arches de racines noueuses qui surgissent du sol et s'abattent comme des fouets */
 async function racinesGeantes(u,t,ap,ab,big){
  ensureGeo();
- const m=u.m,cPos=B.center(u),fs=ab.t==='enemy'&&t&&!t.dead?[t]:B.foes(u);
+ const m=u.m,cPos=(ab.t==='enemy'&&t&&!t.dead?B.upos(t).clone().setY(1.2):B.center(u)),fs=ab.t==='enemy'&&t&&!t.dead?[t]:B.foes(u);
  const restore=moodLight('#3b5e2b',.38,.36);
  const g=B.grp();let hitDone=false;const doHit=()=>{if(!hitDone){hitDone=true;ap()}};
  try{
@@ -6853,7 +6854,7 @@ async function racinesGeantes(u,t,ap,ab,big){
 /* 5. ESSAIM DE GUÊPES — Nuée de 18 éclats d'ambre/dards rapides en zigzags serrés sur les ennemis */
 async function essaimDeGuepes(u,t,ap,ab,big){
  ensureGeo();
- const m=u.m,cPos=B.center(u),fs=ab.t==='enemy'&&t&&!t.dead?[t]:B.foes(u);
+ const m=u.m,cPos=(ab.t==='enemy'&&t&&!t.dead?B.upos(t).clone().setY(1.2):B.center(u)),fs=ab.t==='enemy'&&t&&!t.dead?[t]:B.foes(u);
  const restore=moodLight('#d49a1a',.52,.48);
  const g=B.grp();let hitDone=false;const doHit=()=>{if(!hitDone){hitDone=true;ap()}};
  try{
@@ -6949,7 +6950,7 @@ async function fleurDeLotusGeante(u,t,ap,ab,big){
 /* 7. PLUIE DE ROCHERS — 10 gros rochers sombres qui tombent du ciel en rebondissant avec nuages de poussière */
 async function pluieDeRochers(u,t,ap,ab,big){
  ensureGeo();
- const m=u.m,cPos=B.center(u),fs=ab.t==='enemy'&&t&&!t.dead?[t]:B.foes(u);
+ const m=u.m,cPos=(ab.t==='enemy'&&t&&!t.dead?B.upos(t).clone().setY(1.2):B.center(u)),fs=ab.t==='enemy'&&t&&!t.dead?[t]:B.foes(u);
  const restore=moodLight('#5c4a3a',.4,.38);
  const g=B.grp();let hitDone=false;const doHit=()=>{if(!hitDone){hitDone=true;ap()}};
  try{
@@ -7000,7 +7001,7 @@ async function pluieDeRochers(u,t,ap,ab,big){
 /* 8. BRUME VENIMEUSE — Nappe de brouillard vert-violet rampant au sol + bulles d'acide qui éclatent */
 async function brumeVenimeuse(u,t,ap,ab,big){
  ensureGeo();
- const m=u.m,cPos=B.center(u),fs=ab.t==='enemy'&&t&&!t.dead?[t]:B.foes(u);
+ const m=u.m,cPos=(ab.t==='enemy'&&t&&!t.dead?B.upos(t).clone().setY(1.2):B.center(u)),fs=ab.t==='enemy'&&t&&!t.dead?[t]:B.foes(u);
  const restore=moodLight('#4b1d6b',.34,.3);
  const g=B.grp();let hitDone=false;const doHit=()=>{if(!hitDone){hitDone=true;ap()}};
  try{
@@ -7099,7 +7100,7 @@ async function pilierDeMousse(u,t,ap,ab,big){
 /* 10. ONDE DE SÈVE — Vague d'ambre doré liquide qui traverse l'arène en cristallisant des éclats lumineux */
 async function ondeDeSeve(u,t,ap,ab,big){
  ensureGeo();
- const m=u.m,uPos=B.upos(u),cPos=B.center(u),fs=ab.t==='enemy'&&t&&!t.dead?[t]:B.foes(u);
+ const m=u.m,uPos=B.upos(u),cPos=(ab.t==='enemy'&&t&&!t.dead?B.upos(t).clone().setY(1.2):B.center(u)),fs=ab.t==='enemy'&&t&&!t.dead?[t]:B.foes(u);
  const restore=moodLight('#d98a1c',.48,.44);
  const g=B.grp();let hitDone=false;const doHit=()=>{if(!hitDone){hitDone=true;ap()}};
  try{
@@ -7150,7 +7151,7 @@ async function ondeDeSeve(u,t,ap,ab,big){
 /* 11. TORNADE DE FEUILLES — Cyclone vert-or à 3 anneaux qui soulève des feuilles lumineuses autour des ennemis */
 async function tornadeDeFeuilles(u,t,ap,ab,big){
  ensureGeo();
- const m=u.m,cPos=B.center(u),fs=ab.t==='enemy'&&t&&!t.dead?[t]:B.foes(u);
+ const m=u.m,cPos=(ab.t==='enemy'&&t&&!t.dead?B.upos(t).clone().setY(1.2):B.center(u)),fs=ab.t==='enemy'&&t&&!t.dead?[t]:B.foes(u);
  const restore=moodLight('#4ca832',.46,.42);
  const g=B.grp();let hitDone=false;const doHit=()=>{if(!hitDone){hitDone=true;ap()}};
  try{
