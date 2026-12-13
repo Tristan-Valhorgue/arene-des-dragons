@@ -1188,9 +1188,9 @@
      float n1=fbm(vec2((vW.x+vW.z)*2.1,vW.y*2.4-uT*3.4));
      float n2=fbm(vec2((vW.x-vW.z)*3.5+uT*.8,vW.y*3.8-uT*5.2));
      float wisp=smoothstep(.22,.80,n1*.62+n2*.38);
-     float edge=fresnel*(.72+.95*wisp)+wisp*.14;
+     float edge=fresnel*(.9+1.1*wisp)+wisp*.2;
      vec3 c=mix(uC1,uC2,pow(fresnel,1.45)*.55+wisp*.28)*.86;
-     float a=clamp(edge*uInt*.95,0.,.8);/* aura plus visible (demande de Tristan, 13/12) : avant .62 / .58 */
+     float a=clamp(edge*uInt*1.42,0.,.95);/* aura plus visible (demande de Tristan, 13/12) : avant .62 / .58 */
      gl_FragColor=vec4(c,a);
     }
    `,
