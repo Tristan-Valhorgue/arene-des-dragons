@@ -1,36 +1,58 @@
 /* Arène des Dragons — Aventure, chapitre 1 : « La Caverne des gobelins » (fichier à part, branché par essais/patch_caverne.py).
    - un lieu sur l'accueil (la gueule de la grotte), ouvert quand l'étape 3 de la campagne est finie ;
-   - l'écran de l'aventure : un tunnel en 3D, neuf rencontres le long du chemin, puis la sortie sur la plage ;
-   - neuf combats qui ont chacun leur règle (meute, archers à couvert, brute à bouclier, tambour, embuscade, chaman,
-     voleurs, éboulement, et le roi Mâchefer avec ses phases) ; la salle de combat de la grotte (décor 'caverne').
+   - l'écran de l'aventure : un tunnel en 3D par étage, dix rencontres par étage, la sortie vers la Côte au bout de l'étage 1 ;
+   - 30 combats en 3 étages (v103) : 1) les Galeries hautes (meute, archers à couvert, brute à bouclier, tambour, embuscade ;
+     boss : le contremaître et ses éboulements), 2) les Puits noyés (chaman qui relève, voleurs, sapeurs et leurs barils ;
+     boss : Ossegrise et son lien des âmes), 3) la Cité de fonte (souffleurs de forge, garde royale qui se venge ;
+     boss : le roi Mâchefer avec ses phases) ; la salle de combat de la grotte (décor 'caverne').
    Pont vers le jeu : Caverne.init(c=>eval(c)) — une seule fonction qui lit n'importe quel nom du jeu au moment voulu.
-   Sauvegarde : une seule clé, SV.cav = {n: rencontres gagnées (0 à 9), v: victoires, d: défaites, fin: 1 quand la sortie est vue}.
+   Sauvegarde : une seule clé, SV.cav = {n: rencontres gagnées dans l'ordre (0 à 30), v: victoires, d: défaites, fin: 1 quand la sortie
+   vers la Côte est vue, e: 2 (format à 30 rencontres), anc: ancien n (sauvegarde convertie)}. Ancien format (9 rencontres, sans e) :
+   converti à chaque lecture par migre() — n de 0 à 7 garde sa valeur (les 5 premières salles sont les mêmes), n = 8 (contremaître
+   battu) ou 9 (roi battu) → 10 (étage 1 fini, la Côte s'ouvre ; le roi est maintenant le boss de l'étage 3). cote.js lit SV.cav
+   directement (e===2 ? n>=10 : n>=8).
    Sans ce fichier, le jeu marche exactement comme avant (toutes les accroches sont gardées par window.Caverne). */
 (()=>{
 'use strict';
-/* ====================== RÉGLAGES (tout ce qui se règle est ici) ====================== */
+/* ====================== RÉGLAGES (tout ce qui se règle est ici ; chiffres à valider par Tristan) ====================== */
 const REG={
  ouvre:3,                         // (sans window.Debloc seulement) étape de campagne à finir pour entrer ; sinon niveau de compte 10 (index.html, DEBLOC)
- nivMin:1,nivMax:90,nivRec:62,    // bornes du niveau des gobelins ; les récompenses restent calculées comme avant (niveau 62 au plus)
- dec:[0,-4,-1,2,-7,3,4,5,4],       // décalage de niveau par rencontre (par rapport à la moyenne de tes 5 meilleurs dragons)
+ /* niveau FIXE des gobelins, rencontre par rencontre (comme le Volcan) : il ne suit plus tes dragons */
+ niv:[27,28,28,29,30,31,32,33,34,36,   46,47,48,49,50,51,52,54,55,58,   72,73,74,75,76,78,79,81,83,86],
  pv:3.4,atq:2.5,                 // multiplicateurs communs à tous les gobelins (PV, attaque)
- suivi:.75,suiviVD:.75,                       // part de la force de tes étoiles et de ton équipement que les gobelins copient (0 = rien, 1 = tout)
+ /* par étage : PV, attaque, et VIT / DÉF ajoutées comme un équipement (tes dragons équipés en ont autant) */
+ etage:[{pv:1.0,atq:1.0,g:{spd:4,def:6}},{pv:2.33,atq:2.33,g:{spd:30,def:40}},{pv:3.03,atq:3.03,g:{spd:55,def:75}}],
+ dur:{0:1.55,1:1.01,2:1.07,3:1.44,4:0.82,5:0.62,6:0.93,7:0.8,8:0.94,9:0.79,10:1.09,11:1.11,12:1.7,13:1.08,14:0.68,15:1.16,16:1.31,17:0.78,18:0.79,19:0.67,20:0.92,21:1.72,22:0.88,23:1.14,24:0.66,25:0.86,26:1.0,27:0.8,28:0.96,29:0.97},   // en plus, rencontre par rencontre (rang 0 à 29) : PV et attaque, réglé par simulation (essais/caverne30/regle_auto.py)
  hx:{cv_soufflet:2.4,chauvesouris:.4,cv_archer:.5},ax:{},                   // multiplicateurs par sorte de gobelin (ex. hx:{cv_soufflet:1.2})
+ sapeur:{meche:3,boum:.22},       // sapeur : son baril explose à son 3e tour (22 % des PV max à tes dragons, moitié avec DÉF▲) ; abattu avant = baril désamorcé
+ garde:{rage:.2,max:3,jauge:25},  // garde royal : chaque gobelin qui tombe lui donne +20 % d'attaque (3 fois au plus) et +25 % de jauge
+ contreP2:.5,                     // contremaître : sous 50 % de ses PV, il siffle ses mineurs (renforts, une fois)
+ osse:{eh:3,part:.2,brise:.2,change:4,tient:.5,relien:2,relien2:1,p2:.5,releve:2,rage:16,rageDeg:.12,rageAjout:.06},  // Ossegrise (voir la règle du boss plus bas)
  couvert:.3,                      // part des dégâts que prend un archer à couvert (0,4 = −60 %)
  battements:3,frenesie:1.4,       // tambour : battements avant la frénésie, bonus d'attaque des petits
  fuite:4,voleurOr:[60,12],        // salle au trésor : tours avant la fuite ; or par voleur abattu (1re victoire, rejouer)
- soufRegen:.2,                    // souffleur de forge : soins à chacun de ses tours (part de ses PV max)
+ soufRegen:.18,soufTours:8,       // souffleur de forge : soins à chacun de ses tours (part de ses PV max), de moins en moins : plus rien à partir de son 9e tour (la forge refroidit ; évite les combats sans fin)
  relevePV:.6,                     // chaman : PV d'un gobelin relevé
  bouclierAllies:.12,              // brute : protection donnée aux alliés quand elle lève son bouclier
  contre:{eh:3,cycle:3,chute:.3,chuteGob:.1},   // contremaître : PV de boss, tous les 3 tours il annonce, chute = part des PV max
  boss:{eh:3.5,ehNiv:0,axNiv:0,armure:.25,renvoi:1,rupture:.2,charge:2,tour1:2,cycle:4,coupTous:3.4,coupProv:2.6,p2:.6,p3:.3,fureur:1.3,
   sonne:2,renfortTous:2,renfortMax:4,rage:7,rageDeg:.15,rageAjout:.08},
- /* récompenses : 1re victoire / rejouer (L = niveau des gobelins) — même ordre que la campagne (stageDef → first / again) */
- rec:(i,L,first)=>{const boss=i===8,demi=i===7;
-  if(first)return{gold:Math.max(300,(boss?200:80)+40*L),gems:boss?60:demi?25:[8,8,10,12,12,14,14][i]||10,chest:boss?'magique':(i===3||i===6||demi)?'argent':'bois',steel:4+Math.floor(L/3)+(boss?10:0),tier:Math.min(3,Math.floor(L/20)+(boss||demi?1:0))};
-  return{gold:Math.min(140,Math.round((24+12*L)*(boss?1.6:1))),gems:boss?3:1,chest:null,steel:2+Math.floor(L/5),tier:Math.min(3,Math.floor(L/22))}}
+ /* récompenses : 1re victoire / rejouer (L = niveau des gobelins) — même ordre que la campagne (stageDef → first / again).
+    Repères : Côte max(600, 120+55L) or et 15-28 gemmes par rencontre ; Volcan ~4 100-4 850 or et 20-28 gemmes ; boss 260+90L or. */
+ rec:(i,L,first)=>{const e=ET(i),b=!!RENC[i].boss,k=i%10;
+  if(first)return{gold:b?300+80*L:Math.max(300,60+40*L),gems:b?[60,90,150][e]:[10,16,22][e]+(k>>2)*2,
+   chest:b?['or','legende','magique'][e]:[k%3===2?'argent':'bois',k%3===2?'or':'argent','or'][e],steel:4+Math.floor(L/3)+(b?10+10*e:0),tier:Math.min(3,e+1+(b?1:0))};
+  return{gold:Math.min([140,220,320][e],Math.round((24+12*L)*(b?1.6:1))),gems:b?[3,4,5][e]:[1,2,2][e],chest:null,steel:2+Math.floor(L/5),tier:Math.min(3,Math.floor(L/22))}},
+ prime:[{gold:500,gems:10},{gold:1000,gems:20},{gold:1500,gems:30}]   // prime d'étage : en plus, à la 1re victoire sur le boss de l'étage
 };
-const NR=9,PA=()=>Math.round((1-REG.boss.armure)*100);
+const NR=30,NE=10,ET=i=>Math.max(0,Math.min(2,Math.floor(i/NE))),LO=i=>i-ET(i)*NE,PA=()=>Math.round((1-REG.boss.armure)*100);
+const ETAGES=[
+ {nom:'Les Galeries hautes',court:'Galeries',conseil:'25 à 35',intro:'Les galeries où la meute monte la garde : des rires aigus, des archers sur les corniches, et un contremaître qui tient la mine.',
+  neuf:'Meute, archers à couvert, brute à bouclier, tambour, embuscade',fog:'#08070c',lum:'#8ad8ff',cri:['#7ae0ff','#c890ff','#a0ff9a']},
+ {nom:'Les Puits noyés',court:'Puits',conseil:'45 à 60',intro:'Plus bas, des puits noyés de fumée verte. Les chamans y relèvent les morts, les sapeurs y posent leurs barils, et Ossegrise y garde les âmes.',
+  neuf:'Chaman qui relève, voleurs, sapeurs et barils de poudre',fog:'#050b0a',lum:'#7affc8',cri:['#7affc8','#a0ff9a','#c8ff7a']},
+ {nom:'La Cité de fonte',court:'Cité',conseil:'75 à 90',intro:'Au cœur de la montagne, la cité de Mâchefer : des forges qui ronflent, une garde royale qui ne recule jamais, et le trône de ferraille.',
+  neuf:'Souffleurs de forge, garde royale qui se venge',fog:'#120806',lum:'#ffb070',cri:['#ffb070','#ff7a2a','#ffd166']}];
 let B=null;const C={};const J=n=>B(n),F=n=>C[n]||(C[n]=B(n));
 /* ====================== LES GOBELINS ====================== */
 const hit=(u,t,m)=>F('hit')(u,t,m),addEff=(t,k,n)=>F('addEff')(t,k,n),pop=(u,s,c)=>F('pop')(u,s,c),log=h=>F('log')(h),Nn=u=>F('N')(u),
@@ -54,7 +76,7 @@ const TPL=[
   basic:{n:'Flèche',t:'enemy',d:'100% de dégâts. Vise ton dragon le plus fragile.',f:(u,t)=>hit(u,t,1),a:['proj',{c:['#c8b48a','#ffffff'],arc:.25}]},
   special:{n:'Flèche marquante',cd:3,t:'enemy',d:'120% de dégâts et MARQUE la cible : DÉF▼ (2 tours).',f:(u,t)=>{if(hit(u,t,1.2).ok){addEff(t,'defDown',2);pop(t,'MARQUÉ','debuff')}},a:['proj',{c:['#ff5a3a','#ffd08a'],arc:.2}]},
   ult:{n:'Volée de flèches',t:'enemy',d:'110% de dégâts à tous.',f:(u,t)=>foes(u).forEach(x=>hit(u,x,1.1)),a:['storm',{c:['#c8b48a','#7a5a3a']}]},
-  passive:{n:'À couvert',d:'Tant qu’un petit gobelin ou une brute est debout, l’archer est à couvert : −60 % de dégâts reçus.'}},
+  passive:{n:'À couvert',get d(){return`Tant qu’un petit gobelin ou une brute est debout, l’archer est à couvert : −${100-Math.round(REG.couvert*100)} % de dégâts reçus.`}}},
  {id:'cv_brute',name:'Brute à bouclier',role:'Mur vivant',el:'nature',rar:'R',cls:'Rempart',hp:1500,atk:98,def:48,spd:76,
   look:Object.assign({k:'human',hat:'helm',wp:'sword',shield:1,skin:'#6f9a34',c:'#6a5a44',c2:'#3a2e20',c3:'#9a8a6a',eye:'#ffcf5a',size:1.16,thick:1.7},EAR),
   basic:{n:'Coup de bouclier',t:'enemy',d:'100% de dégâts, puis baisse son bouclier : DÉF▼ jusqu’à son prochain tour.',f:(u,t)=>{hit(u,t,1);baisse(u)},a:['charge',{c:['#d9cdb8']}]},
@@ -78,7 +100,7 @@ const TPL=[
   basic:{n:'Tison',t:'enemy',d:'90% de dégâts.',f:(u,t)=>hit(u,t,.9),a:['proj',{c:['#ff8a2a','#ffd08a'],arc:.5}]},
   special:{n:'Rapiéçage',cd:2,t:'allAllies',d:'Donne au Roi une protection de 6% de ses PV.',f:u=>{const r=roi();if(r){shield(r,.06);pop(r,'RAPIÉCÉ','buff')}else heal(F('weakest')(allies(u)),.12)},a:['aura',{c:['#ff8a2a','#ffd166']}]},
   ult:{n:'Bouffée de forge',t:'enemy',d:'110% de dégâts à tous et BRÛLURE (2 tours).',f:u=>foes(u).forEach(x=>{if(hit(u,x,1.1).ok)addEff(x,'burn',2)}),a:['storm',{c:['#ff7a2a','#ffd08a']}]},
-  onTurn:u=>{if(!u.dead&&u.hp<u.max&&REG.soufRegen)heal(u,REG.soufRegen)},
+  onTurn:u=>{if(u.dead||!REG.soufRegen)return;u.cvR=(u.cvR|0)+1;const f=Math.max(0,1-(u.cvR-1)/(REG.soufTours||1e9));if(f>0&&u.hp<u.max)heal(u,REG.soufRegen*f)},
   passive:{n:'Armure de fonte',d:`Tant qu’un souffleur est debout, l’armure du Roi absorbe ${PA()} % des coups et renvoie la chaleur à qui la frappe. La chaleur de la forge le soigne un peu à chacun de ses tours : concentre tes coups sur lui.`}},
  {id:'cv_contre',name:'Contremaître Pioche-Dure',role:'Chef de la mine',el:'nature',rar:'E',cls:'Meneur',hp:1400,atk:112,def:40,spd:96,stunImmune:1,
   look:Object.assign({k:'human',hat:'helm',skin:'#6f9a34',c:'#7a6a4a',c2:'#4a3a2a',c3:'#e0c060',eye:'#ffcf5a',size:1.18,thick:1.6,cvPioche:1},EAR),
@@ -91,50 +113,141 @@ const TPL=[
   basic:{n:'Masse de fonte',t:'enemy',d:'100% de dégâts.',f:(u,t)=>hit(u,t,1),a:['charge',{c:['#ff8a2a']}]},
   special:{n:'Cor des tunnels',cd:3,t:'self',d:'Appelle des gobelins en renfort (à partir de la phase 2).',f:u=>renforts(['cv_gobelot','cv_gobelot']),a:['aura',{c:['#ff8a2a','#ffd166']}]},
   ult:{n:'Marteau de la Montagne',t:'enemy',d:`Annoncé ${REG.boss.charge} tours à l’avance : ${Math.round(REG.boss.coupTous*100)}% à tous, ou ${Math.round(REG.boss.coupProv*100)}% au seul dragon qui le PROVOQUE. Brisé si on lui inflige ${Math.round(REG.boss.rupture*100)}% de ses PV pendant qu’il charge.`,f:(u,t)=>marteau(u),a:['quake',{c:['#ff5a1a','#ffd08a']}]},
-  passive:{n:'Roi des tunnels',d:'Armure de fonte tant que ses souffleurs vivent · Marteau annoncé · renforts sous 60% · fureur sous 30% · la mine s’effondre si le combat traîne. Insensible à l’étourdissement et aux coups fatals.'}}
+  passive:{n:'Roi des tunnels',d:'Armure de fonte tant que ses souffleurs vivent · Marteau annoncé · renforts sous 60% · fureur sous 30% · la mine s’effondre si le combat traîne. Insensible à l’étourdissement et aux coups fatals.'}},
+ /* étage 2 : le sapeur et son baril de poudre */
+ {id:'cv_sapeur',name:'Sapeur gobelin',role:'Pose des barils',el:'feu',rar:'R',cls:'Assassin',hp:700,atk:92,def:20,spd:114,
+  look:Object.assign({k:'human',hat:'band',wp:'sword',skin:'#7fa83a',c:'#5a3a1a',c2:'#2a1a10',c3:'#ff9a2a',eye:'#ffe14d',size:.8,thick:1,cvBaril:1},EAR),
+  basic:{n:'Pétard',t:'enemy',d:'90% de dégâts.',f:(u,t)=>hit(u,t,.9),a:['proj',{c:['#ff9a2a','#ffd08a'],arc:.5}]},
+  special:{n:'Allume la mèche',cd:3,t:'self',d:'Allume la mèche de son baril.',f:u=>{u.cvM=REG.sapeur.meche;pop(u,'MÈCHE ALLUMÉE','debuff')},a:['aura',{c:['#ff9a2a','#ffd166']}]},
+  ult:{n:'Grenade',t:'enemy',d:'100% de dégâts à tous.',f:u=>foes(u).forEach(x=>hit(u,x,1)),a:['storm',{c:['#ff7a2a','#ffd08a']}]},
+  passive:{n:'Baril de poudre',get d(){return`Son baril explose à son ${REG.sapeur.meche}e tour : ${Math.round(REG.sapeur.boum*100)} % de leurs PV max à tes dragons (moitié avec DÉF▲). Abats-le avant : le baril est désamorcé.`}}},
+ /* étage 3 : la garde royale */
+ {id:'cv_garde',name:'Garde royal',role:'Ne recule jamais',el:'ombre',rar:'E',cls:'Rempart',hp:1600,atk:112,def:50,spd:92,
+  look:Object.assign({k:'human',hat:'helm',arm:1,wp:'sword',shield:1,skin:'#5f8a2c',c:'#3a3640',c2:'#7a1f1a',c3:'#e0b040',eye:'#ff7a2a',size:1.08,thick:1.5},EAR),
+  basic:{n:'Hallebarde',t:'enemy',d:'100% de dégâts.',f:(u,t)=>hit(u,t,1),a:['charge',{c:['#e0b040']}]},
+  special:{n:'Coup de garde',cd:3,t:'enemy',d:'140% de dégâts et DÉF▼ (2 tours).',f:(u,t)=>{if(hit(u,t,1.4).ok)addEff(t,'defDown',2)},a:['charge',{c:['#ff7a2a','#e0b040']}]},
+  ult:{n:'Charge royale',t:'enemy',d:'120% de dégâts à tous.',f:u=>foes(u).forEach(x=>hit(u,x,1.2)),a:['quake',{c:['#e0b040','#7a1f1a']}]},
+  passive:{n:'Serment de vengeance',get d(){return`Chaque fois qu’un gobelin tombe, le garde gagne +${Math.round(REG.garde.rage*100)} % d’attaque (${REG.garde.max} fois au plus) et +${REG.garde.jauge} % de jauge. Abats les gardes d’abord, ou tout le monde à la fois.`}},
+  onAllyDeath:(u,t)=>{if(u.dead||t===u||!J('G')||J('G').kind!=='cav')return;tmv(u,REG.garde.jauge,true);if((u.cvV|0)<REG.garde.max){u.cvV=(u.cvV|0)+1;u.atk*=1+REG.garde.rage;pop(u,'VENGEANCE '+u.cvV,'debuff')}}},
+ /* boss de l'étage 2 : Ossegrise, la Mère des Os (silhouette de mystique : capuche et bâton) */
+ {id:'cv_ossegrise',name:'Ossegrise, la Mère des Os',role:'Gardienne des âmes',el:'ombre',rar:'L',cls:'Soutien',hp:1500,atk:112,def:36,spd:100,stunImmune:1,fatalImmune:1,noExec:1,
+  look:Object.assign({k:'human',hat:'hood',wp:'staff',cape:1,skin:'#6a8a3a',c:'#2a2232',c2:'#4a3a5a',c3:'#c8ff7a',eye:'#c8ff7a',size:1.12,thick:1.15,cvOs:1,cvCouronne:1},EAR),
+  basic:{n:'Os maudit',t:'enemy',d:'100% de dégâts.',f:(u,t)=>hit(u,t,1),a:['proj',{c:['#c8ff7a','#ffffff'],arc:.5}]},
+  special:{n:'Lien des âmes',cd:0,t:'self',d:'Lie son âme à l’un de ses gobelins.',f:u=>lier(u),a:['bloom',{c:['#c8ff7a','#7a5aff']}]},
+  ult:{n:'Cri des âmes',t:'enemy',d:'140% de dégâts à tous et ATQ▼ (1 tour).',f:u=>foes(u).forEach(x=>{if(hit(u,x,1.4).ok)addEff(x,'offDown',1)}),a:['storm',{c:['#c8ff7a','#7a5aff']}]},
+  passive:{n:'Lien des âmes',get d(){return`Son âme est liée à l’un de ses gobelins (marqué ÂME LIÉE) : tant qu’il vit, elle ne prend que ${Math.round(REG.osse.part*100)} % des coups. Abats le gobelin lié : âme brisée, elle perd ${Math.round(REG.osse.brise*100)} % de ses PV et se découvre (DÉF▼). Insensible à l’étourdissement et aux coups fatals.`}}}
 ];
 const IDS=TPL.map(t=>t.id);
 /* défenses dynamiques : couvert des archers, armure du roi */
 /* DÉF dynamique ; une copie équipée du modèle (Object.create) qui reçoit sa propre DÉF garde la règle avec sa nouvelle base */
 function dyn(o,cond,k){const mk=(t,b)=>Object.defineProperty(t,'def',{configurable:true,enumerable:true,get:()=>cond()?(100+b)/k()-100:b,set:function(v){mk(this,v)}});mk(o,o.def)}
 function getters(){
- const ar=F('byId')('cv_archer'),ro=F('byId')('cv_roi');
+ const ar=F('byId')('cv_archer'),ro=F('byId')('cv_roi'),os=F('byId')('cv_ossegrise');
  if(ar&&!ar.cvG){ar.cvG=1;dyn(ar,couvert,()=>REG.couvert)}
+ if(os&&!os.cvG){os.cvG=1;dyn(os,()=>!!lie(),()=>REG.osse.part)}
  if(ro&&!ro.cvG){ro.cvG=1;dyn(ro,armure,()=>REG.boss.armure);Object.defineProperty(ro,'thorns',{configurable:true,get:()=>armure()?REG.boss.renvoi:0})}
 }
 
-/* ====================== LES RENCONTRES (chapitre 1) ====================== */
+/* ====================== LES RENCONTRES (chapitre 1 : 3 étages de 10) ====================== */
 const P={id:'cv_gobelot',r:'mn'},A={id:'cv_archer'},BR={id:'cv_brute',r:'ch'},TB={id:'cv_tambour'},CM={id:'cv_chaman'},PI={id:'gobelin'},CS={id:'chauvesouris'},
- SF={id:'cv_soufflet'},CT={id:'cv_contre',r:'boss',eh:REG.contre.eh},ROI={id:'cv_roi',r:'boss',eh:REG.boss.eh};
+ SF={id:'cv_soufflet'},SP={id:'cv_sapeur'},GR={id:'cv_garde',r:'ch'},CT={id:'cv_contre',r:'boss'},OS={id:'cv_ossegrise',r:'boss'},ROI={id:'cv_roi',r:'boss'};
+const pc=x=>Math.round(x*100),COUV=()=>100-pc(REG.couvert);
 const RENC=[
+ /* ---------- étage 1 : les Galeries hautes ---------- */
  {id:'entree',t:'L’entrée de la grotte',txt:'Des rires aigus résonnent dans le noir. Une meute de petits gobelins se jette sur toi.',
   regle:{n:'Meute',d:'Quand un petit gobelin frappe, un autre petit frappe aussi. Ils sont fragiles : les attaques de zone les balaient.'},
   v:[[P,P,P,P,P]],conseil:'Abats les petits avec des attaques de zone : chacun meurt vite, mais ensemble ils frappent très souvent.'},
  {id:'surplomb',t:'Le surplomb des archers',txt:'Sur une corniche, de grands gobelins bandent leurs arcs. Les petits gardent le passage.',
-  regle:{n:'À couvert',d:'Les archers visent ton dragon le plus fragile. Tant qu’un petit gobelin est debout, ils sont à couvert : −60 % de dégâts.'},
+  regle:{n:'À couvert',d:`Les archers visent ton dragon le plus fragile. Tant qu’un petit gobelin est debout, ils sont à couvert : −${COUV()} % de dégâts.`},
   v:[[P,P,P,A,A]],conseil:'Tue d’abord les petits gobelins : tant qu’ils sont debout, les archers ne prennent presque rien. Soigne le dragon qu’ils visent.'},
  {id:'mur',t:'Le mur de boucliers',txt:'Une brute énorme bouche le tunnel derrière son bouclier de porte de mine.',
   regle:{n:'Bouclier levé, bouclier baissé',d:'Un tour sur deux, la brute lève son bouclier (PROVOC, DÉF▲, protège ses alliés). Le tour suivant, elle frappe et se découvre (DÉF▼).'},
   v:[[P,BR,P,A]],conseil:'Frappe la brute quand son bouclier est baissé (DÉF▼) ; quand il est levé, prépare-toi ou soigne.'},
  {id:'tambour',t:'Les tambours de guerre',txt:'Boum. Boum. Plus le tambour bat, plus les petits deviennent fous.',
-  regle:{n:'Rythme de guerre',d:'À chaque battement, les petits gagnent de la vitesse et ATQ▲. Au 3e battement : frénésie (+30 % d’attaque). Fais taire le tambour.'},
+  regle:{n:'Rythme de guerre',d:`À chaque battement, les petits gagnent de la vitesse et ATQ▲. Au ${REG.battements}e battement : frénésie (+${pc(REG.frenesie-1)} % d’attaque). Fais taire le tambour.`},
   v:[[P,P,P,TB,P]],conseil:'Fais taire le tambour avant son 3e battement, sinon les petits deviennent enragés.'},
  {id:'tunnels',t:'Les tunnels obscurs',txt:'Les torches s’éteignent. Des ailes, puis des dagues, dans le noir.',amb:1,
   regle:{n:'Embuscade',d:'Ils t’attendaient : les ennemis jouent les premiers, en deux vagues (chauves-souris, puis pillards).'},caps:['Les ailes dans le noir','Les pillards'],
   v:[[CS,CS,CS],[PI,P,P,PI]],conseil:'Ils jouent en premier : prends des dragons qui soignent ou protègent toute l’équipe, et garde un ultime pour la 2e vague.'},
+ {id:'barricade',t:'La double barricade',txt:'Deux brutes bouchent la galerie. Derrière leurs boucliers, des archers tirent sans se montrer.',
+  regle:{n:'Boucliers et couvert',d:`Les brutes lèvent leur bouclier un tour sur deux (PROVOC, DÉF▲). Tant qu’une brute est debout, les archers sont à couvert (−${COUV()} %).`},
+  v:[[BR,A,A,BR]],conseil:'Frappe chaque brute quand son bouclier est baissé ; une fois les brutes tombées, les archers ne tiennent pas.'},
+ {id:'garnison',t:'La relève de la garde',txt:'Tu as abattu les sentinelles… toute la garnison arrive au pas de course, tambour en tête.',
+  regle:{n:'Deux vagues · Rythme de guerre',d:'Une meute menée par un tambour, puis la garde à bouclier. Fais taire le tambour avant son 3e battement.'},caps:['La meute au tambour','La garde'],
+  v:[[P,P,TB,P,P],[P,BR,A,P]],conseil:'Fais taire le tambour vite, et garde un ultime de zone pour la 2e vague.'},
+ {id:'nid',t:'Le nid des chauves-souris',txt:'Le plafond grouille. Les chauves-souris tombent sur toi, et des archers profitent du chaos.',amb:1,
+  regle:{n:'Embuscade · À couvert',d:'Ils jouent les premiers. L’archer est à couvert tant qu’un petit gobelin est debout.'},
+  v:[[CS,P,A,P,CS]],conseil:'Un soigneur de groupe tient l’embuscade ; abats les petits pour découvrir l’archer.'},
+ {id:'avantposte',t:'L’avant-poste de la mine',txt:'La dernière barricade avant la mine : tout ce que les galeries comptent de gobelins, en rang.',
+  regle:{n:'Toutes les règles des galeries',d:'Meute, tambour, bouclier et archer ensemble. Choisis l’ordre : le tambour d’abord, puis la brute quand elle baisse son bouclier.'},
+  v:[[P,TB,BR,A,P]],conseil:'Fais taire le tambour d’abord, puis frappe la brute quand son bouclier est baissé.'},
+ {id:'mine',t:'La mine du contremaître',txt:'Des rails, des étais pourris, et un contremaître qui frappe tout ce qui bouge, la roche comprise.',boss:'contre',
+  regle:{n:'Boss · Pioche-Dure, le contremaître',d:`Deux vagues. Il frappe la paroi tous les ${REG.contre.cycle} tours : au tour suivant, la roche tombe (${pc(REG.contre.chute)} % de leurs PV max à tes dragons, moitié avec DÉF▲, la protection absorbe). Sous ${pc(REG.contreP2)} % de ses PV, il siffle ses mineurs.`,get c(){return`Deux vagues. Tous les ${REG.contre.cycle} tours, la roche tombe sur tes dragons ; sous ${pc(REG.contreP2)} %, il siffle ses mineurs.`}},caps:['Les mineurs','Le contremaître'],
+  v:[[P,A,P,A],[P,BR,CT,P]],conseil:'Quand le contremaître frappe la paroi, protège ton équipe (DÉF▲, protection) et garde tes soins pour après la chute. Garde un ultime pour ses renforts.'},
+ /* ---------- étage 2 : les Puits noyés ---------- */
  {id:'chaman',t:'Le cercle du chaman',txt:'Des os pendent au plafond. Un chaman chante, et les morts se relèvent.',
-  regle:{n:'Relève',d:'Quand un gobelin tombe, le chaman des os le relève à son tour suivant (à 50 % de ses PV, une fois chacun). Abats le chaman d’abord.'},
-  v:[[P,BR,P,CM]],conseil:'Le chaman relève ses gobelins : abats-le en premier, quand la brute baisse son bouclier.'},
- {id:'tresor',t:'La salle au trésor',txt:'De l’or partout ! Des pillards remplissent leurs sacs… et regardent déjà la sortie.',
-  regle:{n:'Voleurs',d:'Chaque pillard s’enfuit avec sa part au bout de 4 de ses tours. Chaque voleur abattu avant sa fuite ajoute de l’or au butin.'},
-  v:[[PI,BR,PI,PI]],conseil:'Les voleurs filent au bout de 4 tours : frappe-les vite, avec des attaques de zone si possible.'},
- {id:'mine',t:'La mine du contremaître',txt:'Des rails, des étais pourris, et un contremaître qui frappe tout ce qui bouge, la roche comprise.',
-  regle:{n:'Éboulement',d:'Le contremaître frappe la paroi : à son tour suivant, la roche tombe (25 % de leurs PV max à tes dragons, moitié avec DÉF▲, la protection absorbe).'},caps:['Les mineurs','Le contremaître'],
-  v:[[P,A,P],[P,CT,P]],conseil:'Quand le contremaître frappe la paroi, protège ton équipe (DÉF▲, protection) et garde tes soins pour après la chute.'},
- {id:'roi',t:'Le trône de Mâchefer',txt:'Au fond de la mine, sur un trône de ferraille, le roi des gobelins lève son marteau de forge.',boss:1,
-  regle:{n:'Le roi Mâchefer',d:`Armure de fonte tant que ses 2 souffleurs vivent (−${PA()} % de dégâts, et elle renvoie les coups). Marteau annoncé ${REG.boss.charge} tours avant : brise sa garde (${Math.round(REG.boss.rupture*100)} % de ses PV) ou provoque-le. Renforts sous ${Math.round(REG.boss.p2*100)} %, fureur sous ${Math.round(REG.boss.p3*100)} %, et la mine s’effondre si le combat traîne.`},
+  regle:{n:'Relève',d:`Quand un gobelin tombe, le chaman des os le relève à son tour suivant (à ${pc(REG.relevePV)} % de ses PV, une fois chacun). Abats le chaman d’abord.`},
+  v:[[P,BR,P,CM,P]],conseil:'Le chaman relève ses gobelins : abats-le en premier, quand la brute baisse son bouclier.'},
+ {id:'tresor',t:'La salle au trésor',txt:'De l’or partout ! Des pillards remplissent leurs sacs… et regardent déjà la sortie.',fuite:1,
+  regle:{n:'Voleurs',d:`Chaque pillard s’enfuit avec sa part au bout de ${REG.fuite} de ses tours. Chaque voleur abattu avant sa fuite ajoute de l’or au butin.`},
+  v:[[PI,BR,PI,PI,P]],conseil:'Les voleurs filent au bout de 4 tours : frappe-les vite, avec des attaques de zone si possible.'},
+ {id:'sapeurs',t:'Les sapeurs',txt:'Des barils de poudre partout, et deux gobelins qui jouent avec des mèches allumées.',
+  regle:{n:'Baril de poudre',d:`Chaque sapeur allume la mèche de son baril : il explose à son ${REG.sapeur.meche}e tour (${pc(REG.sapeur.boum)} % de leurs PV max à tes dragons, moitié avec DÉF▲), puis il en rallume un. Abats-le avant : le baril est désamorcé.`},
+  v:[[P,SP,P,SP]],conseil:'Abats les sapeurs en premier ; si tu n’y arrives pas, donne DÉF▲ ou une protection à ton équipe juste avant l’explosion.'},
+ {id:'choeur',t:'Le chœur des os',txt:'Deux chamans chantent ensemble. Chaque gobelin qui tombe se relève aussitôt.',
+  regle:{n:'Relève ×2',d:'Deux chamans relèvent les gobelins tombés (une fois chacun). Ils ne se relèvent pas entre eux : abats les chamans d’abord.'},
+  v:[[P,CM,BR,CM,P]],conseil:'Abats les deux chamans d’abord : tant qu’ils vivent, tout ce que tu abats se relève.'},
+ {id:'noyee',t:'La galerie noyée',txt:'L’eau monte aux genoux. Des ailes, des mèches qui grésillent, puis des pas dans l’eau.',amb:1,
+  regle:{n:'Embuscade · Baril de poudre',d:'Ils jouent les premiers, en deux vagues : chauves-souris et sapeur, puis la garde du chaman.'},caps:['Les ailes et la poudre','La garde du chaman'],
+  v:[[CS,SP,CS,CS],[P,A,CM,A,P]],conseil:'Abats le sapeur avant son baril, puis le chaman de la 2e vague.'},
+ {id:'poudriere',t:'La poudrière',txt:'Des brutes montent la garde devant les barils. Derrière elles, les sapeurs allument les mèches en riant.',
+  regle:{n:'Boucliers · Baril de poudre',d:'Les brutes lèvent leur bouclier (PROVOC) pour protéger les sapeurs. Frappe les sapeurs quand les boucliers sont baissés, ou avec des attaques de zone.'},
+  v:[[SP,BR,BR,SP]],conseil:'Les attaques de zone passent les boucliers : vise les sapeurs avec, et garde tes soins pour les explosions.'},
+ {id:'pillage',t:'Le pillage du puits',txt:'Des pillards vident les réserves, pressés par un tambour. Ils ne resteront pas longtemps.',fuite:1,
+  regle:{n:'Voleurs · Rythme de guerre',d:`Les pillards s’enfuient au bout de ${REG.fuite} de leurs tours (de l’or en plus pour chaque voleur abattu). Le tambour accélère les petits.`},
+  v:[[PI,P,TB,P,PI]],conseil:'Fais taire le tambour, puis rattrape les pillards avant leur fuite.'},
+ {id:'relais',t:'Le relais des puits',txt:'Une meute garde le relais. Derrière, un chaman veille sur deux sapeurs chargés de poudre.',
+  regle:{n:'Deux vagues · Relève · Baril',d:'Une meute et ses archers, puis deux sapeurs gardés par un chaman qui relève les morts.'},caps:['La meute','Les sapeurs du chaman'],
+  v:[[P,A,P,A,P],[SP,CM,SP]],conseil:'Garde un ultime pour la 2e vague : les sapeurs d’abord, puis le chaman.'},
+ {id:'antre',t:'L’antichambre des os',txt:'Des crânes empilés jusqu’au plafond. Tout le puits s’est rassemblé ici.',
+  regle:{n:'Toutes les règles du puits',d:'Brute, chaman, sapeur et archer ensemble : le chaman relève, le sapeur explose, la brute protège.'},
+  v:[[BR,CM,SP,A,P]],conseil:'Le sapeur d’abord (il explose), puis le chaman (il relève), puis le reste.'},
+ {id:'ossegrise',t:'Le puits d’Ossegrise',txt:'Au fond du puits, une vieille gobeline couronnée d’os tisse des fils verts entre elle et ses gardes.',boss:'osse',
+  regle:{n:'Boss · Ossegrise, la Mère des Os',get c(){return`Elle ne prend que ${pc(REG.osse.part)} % des coups tant que vit le gobelin marqué ÂME LIÉE : abats-le d’abord, puis frappe-la.`},d:`Lien des âmes : elle lie son âme à l’un de ses gobelins (marqué ÂME LIÉE). Tant qu’il vit, elle ne prend que ${pc(REG.osse.part)} % des coups. Abats le gobelin lié : âme brisée (−${pc(REG.osse.brise)} % de ses PV, DÉF▼), et elle ne se relie que ${REG.osse.relien} tours plus tard. Tous les ${REG.osse.change} tours, elle change de lien, sauf si le gobelin lié est déjà sous ${pc(REG.osse.tient)} % de ses PV : vise-le sans lâcher. Sous ${pc(REG.osse.p2)} %, elle relève ses gobelins tombés.`},
+  v:[[P,A,OS,BR,P]],conseil:''},
+ /* ---------- étage 3 : la Cité de fonte ---------- */
+ {id:'portes',t:'Les portes de la cité',txt:'Deux gardes royaux en armure noire tiennent les portes. Ils ne reculent jamais.',
+  regle:{n:'Serment de vengeance',d:`Chaque gobelin qui tombe rend les gardes royaux plus forts (+${pc(REG.garde.rage)} % d’attaque, ${REG.garde.max} fois au plus) et plus rapides. Abats les gardes d’abord, ou tout le monde à la fois.`},
+  v:[[P,GR,A,GR,P]],conseil:'Chaque petit qui tombe rend les gardes plus forts : vise les gardes d’abord, ou balaie tout le monde avec des attaques de zone.'},
+ {id:'forges',t:'Les forges',txt:'Des souffleurs attisent les forges. La chaleur les soigne, et ils soignent les autres.',
+  regle:{n:'Forge',d:`Les souffleurs se soignent de ${pc(REG.soufRegen)} % à leurs tours, de moins en moins (la forge refroidit en ${REG.soufTours} tours), et rapiècent le plus blessé de leurs alliés. Concentre tes coups sur un souffleur à la fois.`},
+  v:[[SF,BR,SF,P,P]],conseil:'Concentre tous tes coups sur un souffleur à la fois : sinon la forge les soigne plus vite que tu ne frappes.'},
+ {id:'caserne',t:'La caserne',txt:'Le tambour réveille la caserne. Les petits courent devant, les gardes suivent.',
+  regle:{n:'Vengeance · Rythme de guerre',d:'Le tambour rend les petits fous ; chaque petit qui tombe rend les gardes plus forts. Fais taire le tambour, puis vise les gardes.'},
+  v:[[GR,TB,GR,P,P]],conseil:'Fais taire le tambour, puis vise les gardes avant les petits.'},
+ {id:'fonderie',t:'La fonderie',txt:'Le métal coule dans les rigoles. Des ailes et des mèches dans la fumée, puis un garde au milieu des souffleurs.',amb:1,
+  regle:{n:'Embuscade · Baril · Forge',d:'Ils jouent les premiers : chauves-souris et sapeurs, puis un garde royal soigné par deux souffleurs.'},caps:['Les ailes et la poudre','Le garde des forges'],
+  v:[[CS,SP,CS,SP],[SF,GR,SF]],conseil:'Les sapeurs d’abord ; à la 2e vague, un souffleur à la fois, puis le garde.'},
+ {id:'arsenal',t:'L’arsenal',txt:'Des râteliers de lances, une brute derrière son bouclier, et des archers bien à l’abri.',
+  regle:{n:'Vengeance · Bouclier · À couvert',d:`Deux gardes royaux, une brute à bouclier, et des archers à couvert tant qu’elle est debout (−${COUV()} %).`},
+  v:[[GR,A,BR,A,GR]],conseil:'Vise les gardes d’abord ; frappe la brute quand son bouclier est baissé, puis les archers à découvert.'},
+ {id:'ossuaire',t:'L’ossuaire royal',txt:'Les rois gobelins reposent ici. Leurs chamans veillent, et leurs gardes aussi.',
+  regle:{n:'Relève · Vengeance',d:'Les chamans relèvent les gobelins tombés… et chaque chute rend les gardes plus forts. Abats les chamans, puis les gardes.'},
+  v:[[CM,GR,P,GR,CM]],conseil:'Abats les chamans d’abord (sinon tout se relève), puis les gardes.'},
+ {id:'pont',t:'Le pont de fonte',txt:'Un pont de fer au-dessus d’un fleuve de métal fondu. On ne le passe qu’en deux fois.',
+  regle:{n:'Deux vagues · Rythme · Baril · Vengeance',d:'Une meute au tambour, puis deux gardes royaux et deux sapeurs.'},caps:['La meute du pont','Les gardes du pont'],
+  v:[[P,P,TB,P,P],[GR,SP,GR,SP]],conseil:'Garde tes ultimes pour la 2e vague : les sapeurs d’abord, puis les gardes.'},
+ {id:'tresorroyal',t:'Le trésor royal',txt:'L’or de Mâchefer, gardé par sa garde royale… et des pillards qui en profitent.',fuite:1,
+  regle:{n:'Voleurs · Vengeance',d:`Les pillards s’enfuient au bout de ${REG.fuite} de leurs tours ; chaque gobelin qui tombe rend les gardes plus forts.`},
+  v:[[PI,GR,PI,GR,PI]],conseil:'Choisis : l’or des pillards (ils rendent les gardes plus forts en tombant) ou les gardes d’abord.'},
+ {id:'antichambre',t:'L’antichambre du trône',txt:'Les dernières portes. Deux souffleurs, une brute, et les deux meilleurs gardes du roi.',
+  regle:{n:'Forge · Vengeance · Bouclier',d:'Les souffleurs soignent, la brute protège, les gardes se vengent. Un ennemi à la fois, dans le bon ordre.'},
+  v:[[SF,GR,BR,GR,SF]],conseil:'Un souffleur à la fois, puis les gardes, puis la brute quand son bouclier est baissé.'},
+ {id:'roi',t:'Le trône de Mâchefer',txt:'Au fond de la cité, sur un trône de ferraille, le roi des gobelins lève son marteau de forge.',boss:'roi',
+  regle:{n:'Boss · Le roi Mâchefer',get c(){return`Armure tant que ses 2 souffleurs vivent : abats-les. Marteau annoncé : brise sa garde ou provoque-le.`},d:`Armure de fonte tant que ses 2 souffleurs vivent (−${PA()} % de dégâts, et elle renvoie les coups). Marteau annoncé ${REG.boss.charge} tours avant : brise sa garde (${pc(REG.boss.rupture)} % de ses PV) ou provoque-le. Renforts sous ${pc(REG.boss.p2)} %, fureur sous ${pc(REG.boss.p3)} %, et la mine s’effondre si le combat traîne.`},
   v:[[SF,ROI,SF]],conseil:''}
 ];
+const BOSSI=RENC.map((e,i)=>e.boss?i:-1).filter(i=>i>=0);   // [9,19,29]
 const CHAPITRES=[{n:1,t:'La Caverne des gobelins',renc:RENC},{n:2,t:'La Côte',bientot:1,txt:'Au-delà des dunes, des voiles noires approchent. La suite de l’aventure arrive bientôt.'}];
 /* ====================== chapitres suivants (fichiers à part : cote.js…) ======================
    Un chapitre se déclare par Caverne.chapitre(K) : K = {n, nom, ouvert(), lieu(), vue(), entrer(E), sortir(E), frame(t,dt), aller(i), x(a,b),
@@ -149,23 +262,26 @@ function onglets(){const l=[1,...Object.keys(CHX).map(Number).filter(k=>CHX[k].o
  return`<div class="cv-chs">${l.map(n=>`<button class="${(E.ch||1)===n?'on':''}" data-x="cav:ch:${n}">${n===1?'Ch. 1 · Caverne':'Ch. '+n+' · '+CHX[n].court}</button>`).join('')}</div>`}
 
 /* ====================== progression, niveaux ====================== */
-const prog=()=>{const SV=J('SV');if(!SV.cav||typeof SV.cav!=='object')SV.cav={n:0,v:0,d:0,fin:0};return SV.cav};
-const lire=()=>{const SV=J('SV'),c=(SV&&SV.cav)||{};return{n:Math.max(0,Math.min(NR,c.n|0)),fin:c.fin|0}};
+/* ancienne sauvegarde (9 rencontres, sans c.e) → format à 30 rencontres ; refait sans risque à chaque lecture (le nuage peut remplacer SV à tout moment) */
+function migre(c){if(!c||typeof c!=='object'||c.e===2)return c;const a=Math.max(0,c.n|0);c.anc=a;c.n=a>=8?NE:a;c.e=2;return c}
+const prog=()=>{const SV=J('SV');if(!SV.cav||typeof SV.cav!=='object')SV.cav={n:0,v:0,d:0,fin:0,e:2};return migre(SV.cav)};
+const lire=()=>{const SV=J('SV'),c=SV&&SV.cav&&typeof SV.cav==='object'?migre(SV.cav):{};return{n:Math.max(0,Math.min(NR,c.n|0)),fin:c.fin|0}};
 const ouvert=()=>window.Debloc?Debloc.ok('cav'):(J('SV').stage|0)>=REG.ouvre;
 const ferme=()=>window.Debloc?Debloc.txt('cav'):`S’ouvre après l’étape ${REG.ouvre}`;
+/* étage k ouvert : le boss de l'étage précédent est battu */
+const etOuvert=k=>k<=0||lire().n>=k*NE;
 function nivBase(){const SV=J('SV'),l=Object.keys(SV.owned).map(id=>SV.owned[id].l|0).sort((a,b)=>b-a).slice(0,5);return l.length?Math.round(l.reduce((a,b)=>a+b,0)/l.length):1}
-const niv=i=>Math.max(REG.nivMin,Math.min(REG.nivMax,nivBase()+REG.dec[i]));
-/* force de l'équipe hors niveau (étoiles, équipement) : les gobelins en copient une part (REG.suivi) */
-function force(team){const SV=J('SV'),T=team||equipe().map(id=>({s:SV.owned[id].s,g:F('gearB')(id)}));if(!T.length)return[1,1,0,0];let h=0,a=0,v=0,d=0;
- T.forEach(x=>{const st=1+.05*(x.s|0),g=x.g||{};h+=st*(1+(g.hp||0)/100);a+=st*(1+(g.atk||0)/100);v+=g.spd||0;d+=g.def||0});const n=T.length;
- /* la VIT et la DÉF de l'équipement s'ajoutent telles quelles aux stats : les gobelins en copient aussi une part, sinon une équipe très équipée joue deux fois plus souvent et ne prend presque plus de dégâts */
- return[Math.pow(h/n,REG.suivi),Math.pow(a/n,REG.suivi),Math.round(v/n*REG.suiviVD),Math.round(d/n*REG.suiviVD)]}
-function xdef(i,team){
- const e=RENC[i],L=niv(i),fo=force(team);let k=0;
- const mk=s=>{const x={id:s.id,l:L,k:++k,hx:REG.pv*fo[0]*(REG.hx[s.id]||1),ax:REG.atq*fo[1]*(REG.ax[s.id]||1)};if(fo[2]||fo[3])x.g={atk:0,hp:0,spd:fo[2]|0,def:fo[3]|0};if(s.r==='mn')x.mn=1;if(s.r==='ch')x.ch=1;if(s.r==='boss'){x.boss=true;if(s.id==='cv_roi')x.ax*=1+(REG.boss.axNiv||0)*Math.max(0,L-30)/60;x.eh=s.id==='cv_roi'?REG.boss.eh*(1+(REG.boss.ehNiv||0)*Math.max(0,L-30)/60):s.id==='cv_contre'?REG.contre.eh:s.eh}return x};
- return{i,id:e.id,t:e.t,txt:e.txt,regle:e.regle,L,fo,waves:e.v.map(w=>w.map(mk)),caps:e.caps||e.v.map(()=>e.t),amb:!!e.amb,quote:'',boss:!!e.boss};
+const niv=i=>REG.niv[i]||REG.niv[REG.niv.length-1];
+/* (ancien) force de l'équipe : les gobelins ne copient plus tes étoiles ni ton équipement ; gardé pour les essais */
+function force(){return[1,1,0,0]}
+function xdef(i){
+ const e=RENC[i],L=niv(i),z=REG.etage[ET(i)]||REG.etage[0],du=REG.dur[i]||1,fo=[z.pv*du,z.atq*du,(z.g&&z.g.spd)|0,(z.g&&z.g.def)|0];let k=0;
+ const mk=s=>{const x={id:s.id,l:L,k:++k,hx:REG.pv*fo[0]*(REG.hx[s.id]||1),ax:REG.atq*fo[1]*(REG.ax[s.id]||1)};if(fo[2]||fo[3])x.g={atk:0,hp:0,spd:fo[2],def:fo[3]};if(s.r==='mn')x.mn=1;if(s.r==='ch')x.ch=1;
+  if(s.r==='boss'){x.boss=true;x.eh=s.id==='cv_roi'?REG.boss.eh:s.id==='cv_contre'?REG.contre.eh:s.id==='cv_ossegrise'?REG.osse.eh:(s.eh||2.6)}return x};
+ return{i,id:e.id,t:e.t,txt:e.txt,regle:e.regle,L,fo,et:ET(i),waves:e.v.map(w=>w.map(mk)),caps:e.caps||e.v.map(()=>e.t),amb:!!e.amb,quote:'',boss:!!e.boss,bt:e.boss||'',fuite:!!e.fuite};
 }
 const equipe=()=>{const SV=J('SV');return SV.team.filter(id=>SV.owned[id]).slice(0,5)};
+const sousT=i=>`Caverne · étage ${ET(i)+1} · ${RENC[i].boss?'boss':'rencontre '+(LO(i)+1)+' / '+NE}`;
 /* lancer un combat de l'aventure (comme startDj) */
 function combat(i){
  const SV=J('SV'),c=lire();if(!ouvert()||!(i>=0&&i<NR)||i>c.n)return;
@@ -173,15 +289,17 @@ function combat(i){
  const d=xdef(i,team);E.pend=null;
  F('beginBattle')('solo',[team,d.waves[0]],'caverne',['Toi','Les gobelins'],{kind:'cav',cavI:i,waves:d.waves,wave:0,stage:0,xd:d,envv:0});
  const G=J('G');if(d.amb)G.units.forEach(u=>{if(u.team)u.tm=60});
- G.log=[`<b>${d.t}</b> — <b>${d.regle.n}</b> : ${d.regle.d}`];
- if(J('V')){const g=G;setTimeout(()=>{if(J('G')===g)F('banner')(d.t,1,'Caverne · rencontre '+(i+1)+' / '+NR)},500);setTimeout(()=>{if(J('G')===g&&!g.over)F('banner')(d.regle.n,1,'Règle de la salle')},2600)}
+ G.log=[`<b>${d.t}</b> — <b>${d.regle.n}</b> : ${d.regle.d}`];{const x=d.bt==='osse'&&lie();if(x)G.log.push(`Ossegrise lie son âme à <b>${x.tpl.name}</b> : abats-le d’abord.`)}
+ if(J('V')){const g=G;setTimeout(()=>{if(J('G')===g)F('banner')(d.t,1,sousT(i))},500);setTimeout(()=>{if(J('G')===g&&!g.over)F('banner')(d.regle.n,1,d.boss?'Règle du boss':'Règle de la salle')},2600);
+  if(d.bt==='osse')setTimeout(()=>{const x=lie();if(J('G')===g&&!g.over&&x)F('banner')('Lien des âmes',1,`Âme liée : ${x.tpl.name} · abats-le, sinon elle ne prend que ${pc(REG.osse.part)} % des coups`)},4700)}
  F('render')();
 }
 /* juste avant la construction 3D d'un combat : état de la rencontre, tailles */
 function depart(G){
  if(!G||G.kind!=='cav')return;{const K=KG(G);if(K)return K.depart(G)}const d=G.xd;
- G.cav={i:G.cavI,r:d.id,L:d.L,armure:d.id==='roi',ph:1,nk:0,fuis:0,coups:0,brises:0,rage:0,vq:0};
- G.units.forEach(u=>{if(u.tpl.id==='cv_roi')u.sc=1.45});
+ G.cav={i:G.cavI,r:d.id,L:d.L,armure:d.bt==='roi',bt:d.bt,fuite:d.fuite,ph:1,nk:0,fuis:0,coups:0,brises:0,rage:0,vq:0,boum:0,lien:null,tLien:0,relien:0,anLien:0,p2c:0};
+ G.units.forEach(u=>{if(u.tpl.id==='cv_roi')u.sc=1.45;if(u.tpl.id==='cv_ossegrise')u.sc=1.3;if(u.tpl.id==='cv_contre')u.sc=1.25});
+ if(d.bt==='osse'){const o=G.units.find(x=>x.team===1&&x.tpl.id==='cv_ossegrise');if(o)lier(o,1)}
 }
 /* ====================== mécaniques ====================== */
 const roi=()=>{const G=J('G');return G&&G.units.find(x=>x.team===1&&!x.dead&&x.tpl.id==='cv_roi')};
@@ -226,7 +344,7 @@ function renforts(ids){
  for(const id of ids){
   if(nbVivants(['cv_gobelot','cv_archer'])>=REG.boss.renfortMax)break;
   const sl=placeLibre();if(sl==null)break;
-  const fo=(G.xd&&G.xd.fo)||[1,1],x={id,l:G.cav.L,k:900+(++G.cav.nk),hx:REG.pv*fo[0],ax:REG.atq*fo[1]};if(id==='cv_gobelot')x.mn=1;
+  const fo=(G.xd&&G.xd.fo)||[1,1,0,0],x={id,l:G.cav.L,k:900+(++G.cav.nk),hx:REG.pv*fo[0]*(REG.hx[id]||1),ax:REG.atq*fo[1]*(REG.ax[id]||1)};if(id==='cv_gobelot')x.mn=1;if(fo[2]||fo[3])x.g={atk:0,hp:0,spd:fo[2]|0,def:fo[3]|0};
   const u=F('mkUnit')(x,1,sl);u.tm=30;G.units.push(u);n++;
   if(J('V')){u.m=F('buildChar')(u);deco(u.m,u.tpl.look);F('waveIntro')([u])}
   pop(u,'RENFORT','info');
@@ -245,15 +363,69 @@ function tourAnnonce(u,txt,ban,sub){
  pop(u,txt,'debuff');if(J('V')){if(ban)F('banner')(ban,1,sub);if(u.m){F('ringFx')(F('upos')(u),'#ff8a2a',5,800);F('burstAt')(F('wp')(u,1.8),'#ffb347',16,1)}}
  F('sfx')('buff');F('render')();F('later')(()=>F('endTurn')(u),1100);
 }
-/* surveille les mécaniques du roi (appelé après chaque affichage et au début de ses tours) */
+/* relève un gobelin tombé (chaman, Ossegrise) */
+function relever(x,pv){
+ x.dead=false;x.hp=Math.max(1,Math.round(x.max*pv));x.eff=[];x.sh=0;x.en=0;x.tm=20;x.fell=0;x.cvRel=1;
+ if(J('V')&&x.m){F('rm')(x.m.outer);x.m=F('buildChar')(x);deco(x.m,x.tpl.look);F('waveIntro')([x])}
+ pop(x,'RELEVÉ','buff');
+}
+/* ---- étage 2 : sapeurs ---- */
+function boum(u){
+ const G=J('G'),V=J('V');G.cav.boum=(G.cav.boum|0)+1;if(V){F('shake')(650);F('flash')('#ff8a2a55')}
+ pop(u,'BOUM !','debuff');log(`<b>BOUM !</b> Le baril de ${Nn(u)} explose sur ton équipe.`);
+ foes(u).forEach(x=>dmg(x,Math.max(1,Math.round(x.max*REG.sapeur.boum*(has(x,'defUp')?.5:1))),false,'baril de poudre'));
+ if(V)F('banner')('Baril de poudre !',1,'Abats les sapeurs avant leur 3e tour');
+}
+/* ---- étage 2 : Ossegrise et le lien des âmes ---- */
+const osse=()=>{const G=J('G');return G&&G.units.find(x=>x.team===1&&!x.dead&&x.tpl.id==='cv_ossegrise')};
+/* le gobelin lié (vivant), ou null */
+function lie(){const G=J('G');if(!G||G.kind!=='cav'||!G.cav||!G.cav.lien)return null;const x=G.units.find(y=>y.uid===G.cav.lien);return x&&!x.dead?x:null}
+function lier(u,quiet){
+ const G=J('G'),R=G.cav,old=R.lien,libres=()=>G.units.filter(x=>x.team===1&&!x.dead&&x!==u&&!x.boss);
+ let c=libres().filter(x=>x.uid!==old);if(!c.length)c=libres();
+ if(!c.length&&!quiet){renforts(['cv_gobelot','cv_gobelot']);c=libres()}
+ if(!c.length){R.lien=null;return null}
+ const x=c.sort((a,b)=>(b.hp+b.sh)-(a.hp+a.sh))[0];
+ R.lien=x.uid;R.tLien=u.cvT|0;R.relien=0;
+ if(!quiet){pop(x,'ÂME LIÉE','debuff');log(`${Nn(u)} lie son âme à ${Nn(x)} : <b>abats-le</b>, sinon elle ne prend que ${pc(REG.osse.part)} % des coups.`);F('sfx')('debuff');
+  if(J('V')&&x.m)F('ringFx')(F('upos')(x),'#c8ff7a',4,900)}
+ return x;
+}
+function veilleOsse(G){
+ const R=G.cav,u=osse(),V=J('V'),O=REG.osse;if(!u)return;let ch=0;
+ if(R.lien&&!lie()){R.lien=null;R.brises++;ch=1;R.relien=(u.cvT|0)+(R.ph>=2?O.relien2:O.relien);
+  addEff(u,'defDown',2);tmv(u,-40,true);pop(u,'ÂME BRISÉE','debuff');log(`<b>Âme brisée !</b> Le lien de ${Nn(u)} se rompt : elle se découvre (DÉF▼, −40% de jauge).`);F('sfx')('crit');
+  if(V){F('banner')('Âme brisée !',0,'Ossegrise est à découvert');F('shake')(400)}
+  dmg(u,Math.max(1,Math.round(u.max*O.brise)),false,'âme brisée')}
+ if(!u.dead&&R.ph===1&&u.hp<u.max*O.p2){R.ph=2;ch=1;let n=0;
+  G.units.filter(x=>x.team===1&&x.dead&&!x.fled&&!x.boss).slice(0,O.releve).forEach(x=>{relever(x,REG.relevePV);n++});
+  log(`<b>Danse des os</b> — ${Nn(u)} relève ${n} gobelin${n>1?'s':''} et se relie plus vite.`);if(V)F('banner')('Danse des os',1,'Phase 2 · ses gobelins se relèvent');F('sfx')('debuff')}
+ if(ch)F('render')();
+}
+/* ---- étage 1 : le contremaître siffle ses mineurs ---- */
+function veilleContre(G){
+ const R=G.cav,u=G.units.find(x=>x.team===1&&!x.dead&&x.tpl.id==='cv_contre');if(!u||R.p2c||u.hp>=u.max*REG.contreP2)return;
+ R.p2c=1;log(`<b>${Nn(u)} siffle ses mineurs !</b> Des renforts sortent des galeries.`);if(J('V'))F('banner')('Les mineurs arrivent',1,'Le contremaître appelle à l’aide');F('sfx')('debuff');
+ renforts(['cv_gobelot','cv_archer']);F('render')();
+}
+/* surveille les mécaniques des boss (appelé après chaque affichage et au début de leurs tours) */
 function veille(){
- const G=J('G');if(!G||G.kind!=='cav'||G.over||!G.cav)return;const R=G.cav,u=roi(),Bb=REG.boss,V=J('V');if(!u)return;let ch=0;
+ const G=J('G');if(!G||G.kind!=='cav'||G.over||!G.cav)return;
+ if(G.cav.bt==='osse')return veilleOsse(G);if(G.cav.bt==='contre')return veilleContre(G);
+ const R=G.cav,u=roi(),Bb=REG.boss,V=J('V');if(!u)return;let ch=0;
  if(R.armure&&!vivant('cv_soufflet')){R.armure=0;R.tArm=u.cvT|0;ch=1;addEff(u,'defDown',Bb.sonne);pop(u,'ARMURE BRISÉE','debuff');log(`<b>L’armure de ${Nn(u)} se fend !</b> Il est à découvert (DÉF▼).`);F('sfx')('crit');if(V){F('banner')('Armure brisée',0,'Mâchefer est à découvert');F('shake')(400)}}
  if(u.cvC>0){const d=u.cvH0-(u.hp+u.sh);if(d>=u.max*Bb.rupture){u.cvC=0;u.en=0;R.brises++;ch=1;addEff(u,'defDown',Bb.sonne);tmv(u,-50,true);pop(u,'GARDE BRISÉE','debuff');log(`<b>Garde brisée !</b> Le marteau de ${Nn(u)} retombe à vide : il est sonné (DÉF▼, −50% de jauge).`);F('sfx')('crit');if(V){F('banner')('Garde brisée !',0,'Le marteau retombe à vide');F('flash')();F('shake')(500)}}}
  if(R.ph===1&&u.hp<u.max*Bb.p2){R.ph=2;ch=1;log('<b>Phase 2</b> — Mâchefer souffle dans son cor : la meute arrive.');if(V)F('banner')('Le roi appelle la meute',1,'Phase 2');F('sfx')('debuff');renforts(['cv_gobelot','cv_gobelot','cv_archer']);u.cvRf=u.cvT|0}
  if(R.ph===2&&u.hp<u.max*Bb.p3){R.ph=3;ch=1;u.atk*=Bb.fureur;pop(u,'FUREUR','debuff');log('<b>Phase 3</b> — Fureur du roi : il frappe plus fort et son marteau se lève plus vite.');if(V)F('banner')('Fureur du roi',1,'Phase 3');F('sfx')('debuff')}
  if(ch)F('render')();
 }
+/* la mine s'effondre / les âmes s'échappent : dégâts qui montent quand un boss fait traîner le combat ; vrai = plus personne en face */
+function usure(u,dep,base,ajout,titre,txt){
+ const p=base+ajout*(u.cvT-dep);G_().cav.rage=1;log(`<b>${titre} !</b> Tes dragons perdent ${pc(p)} % de leurs PV max.`);if(J('V')){F('banner')(titre,1,txt);F('shake')(600)}
+ foes(u).forEach(x=>dmg(x,Math.max(1,Math.round(x.max*p)),false,'effondrement'));
+ if(!foes(u).length){F('render')();F('later')(()=>F('endTurn')(u),600);return true}return false;
+}
+const G_=()=>J('G');
 /* décision des adversaires de l'aventure (avant aiTurn) ; vrai = le tour est pris en charge */
 function ia(u){
  const G=J('G');if(!G||G.kind!=='cav'||G.over)return false;{const K=KG(G);if(K)return K.ia(u)}if(!G.cav)return false;
@@ -262,24 +434,36 @@ function ia(u){
  const id=u.tpl.id,R=G.cav,use=(k,t)=>{F('use')(k,t);return true},vs=F('targets')(u,'basic');
  const faible=()=>vs.slice().sort((a,b)=>a.hp-b.hp)[0],ratio=()=>vs.slice().sort((a,b)=>a.hp/a.max-b.hp/b.max)[0];
  if(!vs.length)return false;
- if(R.r==='tresor'&&id==='gobelin'){u.cvF=(u.cvF||0)+1;if(u.cvF>=REG.fuite){fuir(u);return true}return false}
+ if(R.fuite&&id==='gobelin'){u.cvF=(u.cvF||0)+1;if(u.cvF>=REG.fuite){fuir(u);return true}return false}
  if(id==='cv_archer'){if(u.en>=100)return use('ult',faible());const mq=vs.find(x=>has(x,'defDown'));if(u.cd===0&&!mq)return use('special',faible());return use('basic',mq||faible())}
  if(id==='cv_brute'){if(!u.cvB&&u.cd===0)return use('special',u);return use(u.en>=100?'ult':'basic',ratio())}
  if(id==='cv_tambour'){if(u.en>=100&&(u.cvBt|0)>=REG.battements)return use('ult',u);return use('special',u)}
  if(id==='cv_chaman'){const c=candidatReleve(u);if(c){u.cvCible=c;return use('special',u)}if(u.en>=100)return use('ult',u);return use('basic',ratio())}
- if(id==='cv_soufflet'){if(roi()&&u.cd===0)return use('special',u);if(u.en>=100)return use('ult',ratio());return use('basic',ratio())}
+ if(id==='cv_soufflet'){if(u.cd===0&&(roi()||allies(u).some(a=>a.hp/a.max<.8)))return use('special',u);if(u.en>=100)return use('ult',ratio());return use('basic',ratio())}
+ if(id==='cv_sapeur'){
+  if(!u.cvM){u.cvM=REG.sapeur.meche-1;pop(u,'MÈCHE ALLUMÉE','debuff');log(`${Nn(u)} allume la mèche de son baril : <b>explosion dans ${u.cvM} de ses tours</b>.`)}
+  else if(--u.cvM<=0){u.cvM=0;boum(u);F('render')();F('later')(()=>F('endTurn')(u),900);return true}
+  if(u.en>=100)return use('ult',vs[0]);return use('basic',faible())}
+ if(id==='cv_garde'){if(u.en>=100)return use('ult',vs[0]);if(u.cd===0)return use('special',ratio());return use('basic',ratio())}
  if(id==='cv_contre'){u.cvT=(u.cvT|0)+1;
   if(u.cvE){u.en=100;return use('ult',vs[0])}
   if(u.cvT%REG.contre.cycle===2){use('special',u);if(J('V'))setTimeout(()=>F('banner')('La paroi craque',1,'Éboulement à son prochain tour'),300);log(`${Nn(u)} frappe la paroi : <b>éboulement à son prochain tour !</b>`);return true}
   return use('basic',ratio())}
+ if(id==='cv_ossegrise'){
+  u.cvT=(u.cvT|0)+1;const O=REG.osse;
+  if(u.cvT>=O.rage&&usure(u,O.rage,O.rageDeg,O.rageAjout,'Les âmes s’échappent','Le combat a trop duré'))return true;
+  if(!lie()&&u.cvT>=R.relien){const x=lier(u);if(x){tourAnnonce(u,'LIEN DES ÂMES','Âme liée : '+x.tpl.name,`Abats-le : sinon elle ne prend que ${pc(O.part)} % des coups`);return true}}
+  if(lie()&&u.cvT-R.tLien>=O.change&&lie().hp>lie().max*(O.tient||0)){const x=lier(u);if(x&&J('V'))F('banner')('Le lien change',1,'Âme liée : '+x.tpl.name)}
+  if(u.en>=100)return use('ult',vs[0]);
+  return use('basic',ratio())}
  if(id==='cv_roi'){
   u.cvT=(u.cvT|0)+1;const Bb=REG.boss;
-  if(u.cvT>=Bb.rage){const p=Bb.rageDeg+Bb.rageAjout*(u.cvT-Bb.rage);R.rage=1;log(`<b>La mine s’effondre !</b> Tes dragons perdent ${Math.round(p*100)} % de leurs PV max.`);if(J('V')){F('banner')('La mine s’effondre',1,'Le combat a trop duré');F('shake')(600)}foes(u).forEach(x=>dmg(x,Math.max(1,Math.round(x.max*p)),false,'effondrement'));if(!foes(u).length){F('render')();F('later')(()=>F('endTurn')(u),600);return true}}
+  if(u.cvT>=Bb.rage&&usure(u,Bb.rage,Bb.rageDeg,Bb.rageAjout,'La mine s’effondre','Le combat a trop duré'))return true;
   if(u.cvC>0){u.cvC--;if(u.cvC===0){u.en=100;const pv=foes(u).find(x=>has(x,'taunt'));return use('ult',pv||faible())}
    u.en=50;log(`${Nn(u)} lève toujours son marteau : <b>il frappe au prochain tour !</b>`);tourAnnonce(u,'MARTEAU : 1 TOUR','Le marteau va tomber','Au prochain tour · brise sa garde ou provoque-le');return true}
   if(u.cvT>=Bb.tour1&&(u.cvT-Bb.tour1)%Bb.cycle===0){u.cvC=R.ph>=3?1:Bb.charge;u.cvH0=u.hp+u.sh;u.en=R.ph>=3?50:0;
-   log(`${Nn(u)} lève le <b>Marteau de la Montagne</b> : il frappe dans ${u.cvC} tour${u.cvC>1?'s':''}. Inflige-lui ${Math.round(Bb.rupture*100)} % de ses PV pour briser sa garde, ou mets un dragon qui PROVOQUE.`);
-   tourAnnonce(u,'MARTEAU LEVÉ','Marteau de la Montagne',`Frappe dans ${u.cvC} tour${u.cvC>1?'s':''} · inflige-lui ${Math.round(Bb.rupture*100)} % de ses PV ou provoque-le`);return true}
+   log(`${Nn(u)} lève le <b>Marteau de la Montagne</b> : il frappe dans ${u.cvC} tour${u.cvC>1?'s':''}. Inflige-lui ${pc(Bb.rupture)} % de ses PV pour briser sa garde, ou mets un dragon qui PROVOQUE.`);
+   tourAnnonce(u,'MARTEAU LEVÉ','Marteau de la Montagne',`Frappe dans ${u.cvC} tour${u.cvC>1?'s':''} · inflige-lui ${pc(Bb.rupture)} % de ses PV ou provoque-le`);return true}
   if(R.ph>=2&&u.cvT-(u.cvRf|0)>=Bb.renfortTous&&nbVivants(['cv_gobelot','cv_archer'])<Bb.renfortMax){u.cvRf=u.cvT;return use('special',u)}
   return use('basic',ratio())}
  return false;
@@ -290,16 +474,24 @@ function marques(u){
  if(J('V')&&u.m&&!u.m.cvDeco)deco(u.m,u.tpl.look);
  if(!G.cav.vq&&!G.over){G.cav.vq=1;setTimeout(()=>{const g=J('G');if(g&&g.cav){g.cav.vq=0;veille()}},0)}
  const id=u.tpl.id,R=G.cav,sh=F('SHORT')(),ch=(t,c,ti)=>`<span class="ef ${c} cv-m" title="${ti||''}">${t}</span>`;
- if(id==='cv_archer')return couvert()?ch(sh?'COUVERT':'À COUVERT −60%','buff','Tant qu’un petit gobelin ou une brute est debout'):ch(sh?'DÉCOUVERT':'À DÉCOUVERT','debuff');
+ const li=R.lien&&R.lien===u.uid?ch(sh?'ÂME LIÉE':'ÂME LIÉE · ABATS-LE','debuff cv-urg','Tant qu’il vit, Ossegrise ne prend presque rien'):'';
+ return li+marque1(u,id,R,sh,ch);
+}
+function marque1(u,id,R,sh,ch){
+ if(id==='cv_archer')return couvert()?ch(sh?'COUVERT':`À COUVERT −${100-pc(REG.couvert)}%`,'buff','Tant qu’un petit gobelin ou une brute est debout'):ch(sh?'DÉCOUVERT':'À DÉCOUVERT','debuff');
  if(id==='cv_brute')return u.cvB?ch(sh?'BOUCLIER ▲':'BOUCLIER LEVÉ','buff','Frappe-la au tour suivant : elle se découvre'):ch(sh?'BOUCLIER ▼':'BOUCLIER BAISSÉ','debuff cv-ok');
  if(id==='cv_tambour')return ch(`BATTEMENT ${Math.min(u.cvBt|0,REG.battements)}/${REG.battements}`,(u.cvBt|0)>=REG.battements-1?'debuff cv-urg':'debuff');
  if(id==='cv_gobelot')return u.cvFr?ch('FRÉNÉSIE','debuff'):'';
  if(id==='cv_chaman')return candidatReleve(u)?ch(sh?'RELÈVE':'RELÈVE AU PROCHAIN TOUR','debuff cv-urg'):'';
- if(id==='cv_soufflet')return ch(sh?'FORGE':'NOURRIT L’ARMURE','debuff',`Tant qu’il vit, le Roi prend ${PA()} % de dégâts en moins`);
- if(id==='gobelin'&&R.r==='tresor')return ch(`FUITE ${u.cvF|0}/${REG.fuite}`,(u.cvF|0)>=REG.fuite-1?'debuff cv-urg':'debuff');
+ if(id==='cv_soufflet')return R.bt==='roi'?ch(sh?'FORGE':'NOURRIT L’ARMURE','debuff',`Tant qu’il vit, le Roi prend ${PA()} % de dégâts en moins`):ch(sh?'FORGE':'FORGE · SE SOIGNE','debuff',`Se soigne de ${pc(REG.soufRegen)} % à ses tours, de moins en moins (la forge refroidit en ${REG.soufTours} tours)`);
+ if(id==='cv_sapeur'){const m=u.cvM|0;return m?ch(sh?`BARIL ${m}`:m===1?'BARIL : BOUM AU PROCHAIN TOUR':`BARIL : BOUM DANS ${m} TOURS`,m===1?'debuff cv-urg':'debuff','Abats-le avant : le baril est désamorcé'):ch(sh?'BARIL':'MÈCHE ÉTEINTE','debuff')}
+ if(id==='cv_garde')return ch(sh?`VENG. ${u.cvV|0}/${REG.garde.max}`:`VENGEANCE ${u.cvV|0}/${REG.garde.max}`,(u.cvV|0)>=REG.garde.max?'debuff cv-urg':'debuff','Chaque gobelin qui tombe le rend plus fort');
+ if(id==='gobelin'&&R.fuite)return ch(`FUITE ${u.cvF|0}/${REG.fuite}`,(u.cvF|0)>=REG.fuite-1?'debuff cv-urg':'debuff');
  if(id==='cv_contre'){if(u.cvE)return ch(sh?'ÉBOULEMENT !':'ÉBOULEMENT AU PROCHAIN TOUR','debuff cv-urg');const n=u.cvT|0,c=REG.contre.cycle,k=(((2-n)%c)+c)%c||c;return ch(sh?`PAROI ${k}`:k===1?'FRAPPE LA PAROI AU PROCHAIN TOUR':`FRAPPE LA PAROI DANS ${k} TOURS`,k===1?'debuff cv-urg':'debuff')}
+ if(id==='cv_ossegrise'){const O=REG.osse,x=lie(),r=O.rage-(u.cvT|0);let h=x?ch(sh?`LIÉE −${100-pc(O.part)}%`:`ÂME LIÉE −${100-pc(O.part)}% · ${x.tpl.name.toUpperCase()}`,'buff','Abats le gobelin marqué ÂME LIÉE'):ch(sh?'À DÉCOUVERT':'ÂME BRISÉE · À DÉCOUVERT','debuff cv-ok','Frappe-la maintenant');
+  if(R.ph===2&&!sh)h+=ch('DANSE DES OS','debuff');if(R.rage)h+=ch(sh?'ÂMES':'LES ÂMES S’ÉCHAPPENT','debuff cv-urg');else if(r<=4)h+=ch(sh?`USURE ${r}`:`LES ÂMES S’ÉCHAPPENT DANS ${r}`,r<=2?'debuff cv-urg':'debuff');return h}
  if(id==='cv_roi'){const Bb=REG.boss,r=Bb.rage-(u.cvT|0),ns=nbVivants(['cv_soufflet']);let h='';
-  if(u.cvC>0){const d=Math.max(0,u.cvH0-(u.hp+u.sh)),p=Math.min(100,Math.round(d/u.max*100));h+=ch(sh?`MARTEAU ${u.cvC} · ${p}/${Math.round(Bb.rupture*100)}%`:`MARTEAU DANS ${u.cvC} · GARDE ${p}/${Math.round(Bb.rupture*100)}%`,'debuff cv-urg','Inflige-lui assez de dégâts avant qu’il frappe, ou provoque-le')}
+  if(u.cvC>0){const d=Math.max(0,u.cvH0-(u.hp+u.sh)),p=Math.min(100,Math.round(d/u.max*100));h+=ch(sh?`MARTEAU ${u.cvC} · ${p}/${pc(Bb.rupture)}%`:`MARTEAU DANS ${u.cvC} · GARDE ${p}/${pc(Bb.rupture)}%`,'debuff cv-urg','Inflige-lui assez de dégâts avant qu’il frappe, ou provoque-le')}
   else if(R.armure)h+=ch(sh?`ARMURE −${PA()}%`:`ARMURE −${PA()}% · ${ns} SOUFFLEUR${ns>1?'S':''}`,'buff','Elle renvoie aussi les coups. Abats les souffleurs de forge pour la briser');
   else if(!sh||R.ph===3)h+=ch(sh?'FUREUR':'PHASE '+R.ph+(R.ph===3?' · FUREUR':''),'debuff');
   if(R.rage)h+=ch(sh?'EFFONDREMENT':'LA MINE S’EFFONDRE','debuff cv-urg');else if(r<=4)h+=ch(sh?`EFFONDR. ${r}`:`EFFONDREMENT DANS ${r}`,r<=2?'debuff cv-urg':'debuff');
@@ -308,9 +500,14 @@ function marques(u){
 }
 /* conseil après une défaite */
 function conseil(G){
- const R=G.cav||{},e=RENC[R.i]||RENC[0];if(e.id!=='roi')return e.conseil;
+ const R=G.cav||{},e=RENC[R.i]||RENC[0];
+ if(e.boss==='osse'){
+  if(!R.brises)return`Regarde le gobelin marqué ÂME LIÉE et abats-le en priorité (attaques ciblées, pas l’Auto) : tant qu’il vit, Ossegrise ne prend que ${pc(REG.osse.part)} % des coups.`;
+  if(R.rage)return'Le combat a trop duré : garde tes ultimes pour les moments où son âme est brisée (DÉF▼), et frappe-la fort à ce moment-là.';
+  return`Quand son âme est brisée, elle ne se relie que ${REG.osse.relien} tours plus tard : c’est le moment de la frapper avec tes ultimes. Sous ${pc(REG.osse.p2)} %, garde une attaque de zone pour les gobelins relevés.`}
+ if(e.boss!=='roi')return e.conseil;
  if(R.armure)return`Abats les deux souffleurs de forge d’abord, un par un : tant qu’ils vivent, l’armure du Roi absorbe ${PA()} % des coups et te renvoie les dégâts.`;
- if(R.coups>0)return`Quand le Roi lève son marteau, frappe-le fort pendant qu’il charge (${Math.round(REG.boss.rupture*100)} % de ses PV brisent sa garde) ou mets devant un dragon qui PROVOQUE.`;
+ if(R.coups>0)return`Quand le Roi lève son marteau, frappe-le fort pendant qu’il charge (${pc(REG.boss.rupture)} % de ses PV brisent sa garde) ou mets devant un dragon qui PROVOQUE.`;
  if(R.rage)return'Le combat a trop duré et la mine s’est effondrée : garde tes ultimes pour quand sa garde est brisée (DÉF▼).';
  return'Garde tes ultimes pour quand sa garde est brisée (DÉF▼), et abats les renforts qui l’assistent.';
 }
@@ -319,13 +516,17 @@ function fin(win){
  {const K=KG(J('G'));if(K)return K.fin(win)}
  const G=J('G'),SV=J('SV'),c=prog(),R=G.cav||{i:G.cavI},i=R.i;
  if(!win){c.d=(c.d|0)+1;G.rew={lost:true};E.pend={win:false,i,conseil:conseil(G)};F('save')();return}
- const first=i>=(c.n|0),L=R.L||niv(i),r=REG.rec(i,Math.min(L,REG.nivRec),first),rw={cav:1,i,first,gold:r.gold,gems:r.gems,steel:r.steel,gear:F('rollGear')(r.tier),chest:r.chest&&J('CH')[r.chest]?r.chest:r.chest?'or':null};
- if(R.r==='tresor'){const pris=G.units.filter(x=>x.team===1&&x.tpl.id==='gobelin'&&x.dead&&!x.fled).length,b=pris*REG.voleurOr[first?0:1];rw.gold+=b;rw.vol={pris,fuis:R.fuis|0,b}}
+ const first=i>=(c.n|0),L=R.L||niv(i),r=REG.rec(i,L,first),rw={cav:1,i,first,gold:r.gold,gems:r.gems,steel:r.steel,gear:F('rollGear')(r.tier),chest:r.chest&&J('CH')[r.chest]?r.chest:r.chest?'or':null};
+ if(R.fuite){const pris=G.units.filter(x=>x.team===1&&x.tpl.id==='gobelin'&&x.dead&&!x.fled).length,b=pris*REG.voleurOr[first?0:1];rw.gold+=b;rw.vol={pris,fuis:R.fuis|0,b}}
+ if(RENC[i].boss&&first){const pr=REG.prime[ET(i)]||{};rw.gold+=pr.gold|0;rw.gems+=pr.gems|0;rw.prime=pr}
  SV.gold+=rw.gold;SV.gems+=rw.gems;SV.steel+=rw.steel;if(rw.chest)SV.chests[rw.chest]=(SV.chests[rw.chest]|0)+1;
- c.v=(c.v|0)+1;if(first)c.n=i+1;if(i===NR-1)F('qct')('boss');
+ c.v=(c.v|0)+1;if(first)c.n=i+1;if(RENC[i].boss)F('qct')('boss');
  G.rew=rw;F('save')();E.pend={win:true,i,first,rew:rw};
 }
 const lootTxt=r=>r?`+${r.gold} or · +${r.gems} gemme${r.gems>1?'s':''} · +${r.steel} acier${r.chest?' · '+J('CH')[r.chest].n.toLowerCase():''} · 1 pièce d’équipement`:'';
+const HIST={contre:'Pioche-Dure s’effondre entre ses rails. Par une galerie latérale arrive un courant d’air salé : la mer n’est pas loin. Plus bas, un puits noyé descend vers l’étage 2.',
+ osse:'Les fils verts se rompent et Ossegrise tombe en poussière d’os. Derrière son trône de crânes, un escalier de fer descend vers la cité de Mâchefer.',
+ roi:'Mâchefer s’effondre sur son trône de ferraille. La Caverne des gobelins est à toi, de la première galerie jusqu’au trône.'};
 /* boîte de fin (reprise ensuite par l'écran de gains animé) */
 function finBox(){
  {const K=KG(J('G'));if(K)return K.finBox()}
@@ -333,14 +534,16 @@ function finBox(){
  if(r.lost)return`<div class="endbox t1"><h2>Défaite</h2><p><b>Conseil :</b> ${E.pend&&E.pend.conseil||conseil(G)}</p><div class="rowb"><button class="btn big" data-x="cav:f:${i}">Réessayer</button><button class="btn ghost" data-go="cav">Caverne</button><button class="btn ghost" data-go="dragons">Mes dragons</button></div></div>`;
  const CH=J('CH'),st=[];
  if(r.vol)st.push(`<p class="story">${r.vol.pris} voleur${r.vol.pris>1?'s':''} abattu${r.vol.pris>1?'s':''}${r.vol.fuis?`, ${r.vol.fuis} enfui${r.vol.fuis>1?'s':''}`:''} : +${r.vol.b} or de trésor.</p>`);
- if(i===NR-1&&r.first)st.push('<p class="story">Mâchefer s’effondre sur son trône de ferraille. Derrière lui, un courant d’air frais : la sortie de la grotte.</p>');
- const nx=i<NR-1?`<button class="btn big" data-go="cav">${r.first?'Continuer l’aventure':'Retour à la caverne'}</button>${i+1<=lire().n?`<button class="btn ghost" data-x="cav:f:${i+1}">Rencontre ${i+2} tout de suite</button>`:''}`:`<button class="btn big" data-go="cav">${r.first?'Sortir de la grotte':'Retour à la caverne'}</button>`;
+ if(e.boss&&r.first)st.push(`<p class="story">${HIST[e.boss]}</p>`);
+ if(r.prime)st.push(`<p class="story"><b>Étage ${ET(i)+1} terminé</b> : prime de +${r.prime.gold} or et +${r.prime.gems} gemmes (comptées dans le butin).</p>`);
+ const lab=e.boss&&r.first?(ET(i)===0?'Vers la galerie de la mer':ET(i)===1?'Descendre à l’étage 3':'Retour à la caverne'):r.first?'Continuer l’aventure':'Retour à la caverne';
+ const nx=`<button class="btn big" data-go="cav">${lab}</button>${i+1<NR&&i+1<=lire().n?`<button class="btn ghost" data-x="cav:f:${i+1}">${RENC[i+1].boss?'Boss':'Rencontre '+(LO(i+1)+1)} tout de suite</button>`:''}`;
  return`<div class="endbox t0"><h2>${e.t}</h2>${st.join('')}<div class="loot">${curLt(r.gold,'','or')}${curLt(r.gems,'','gemmes',.12)}${r.chest?`<div class="lt new" style="animation-delay:.2s"><span class="chest sm" style="--c:${CH[r.chest].c}"><i></i></span><span><b>${CH[r.chest].n}</b></span></div>`:''}${curLt(r.steel,'st','acier',.25)}${F('gearLt')(r.gear,.3)}</div><div class="rowb">${nx}</div></div>`;
 }
 /* l'écran de gains écrit « Épreuve · mission 1 » pour les sortes qu'il ne connaît pas : on corrige le sous-titre */
 function butin(h,G){
  if(!G||G.kind!=='cav'||typeof h!=='string')return h;{const K=KG(G);if(K)return K.butin(h,G)}const i=G.cav?G.cav.i:G.cavI,r=G.rew||{};
- return h.replace(/Épreuve · mission \d+/,`La Caverne des gobelins · rencontre ${i+1} / ${NR}`).replace('<span class="bt-badge">Première réussite</span>',r.first?'<span class="bt-badge">Première victoire</span>':'');
+ return h.replace(/Épreuve · mission \d+/,`La Caverne des gobelins · étage ${ET(i)+1} · ${RENC[i].boss?'boss':'rencontre '+(LO(i)+1)+' / '+NE}`).replace('<span class="bt-badge">Première réussite</span>',r.first?'<span class="bt-badge">Première victoire</span>':'');
 }
 
 /* ====================== habillage des modèles : oreilles, arc, tambour, couronne, marteau, pioche ====================== */
@@ -358,6 +561,7 @@ function deco(m,L){
   if(L.cvMarteau&&m.armR){const fe=mat('#2a2628',{metalness:.7,roughness:.4}),fo=mat('#ff6a1a',{emissive:'#ff5a10',emissiveIntensity:1.4});add(m.armR.k,new T.CylinderGeometry(.035,.04,1.2,6),mat('#4a3020'),0,-.5,.42,Math.PI/2);add(m.armR.k,new T.BoxGeometry(.42,.3,.3),fe,0,-.5,1.0);add(m.armR.k,new T.BoxGeometry(.44,.06,.32),fo,0,-.5,1.0)}
   if(L.cvPioche&&m.armR){add(m.armR.k,new T.CylinderGeometry(.035,.04,1.3,6),mat('#5a3a22'),0,-.45,.45,Math.PI/2);const fe=mat('#8a8a90',{metalness:.7,roughness:.35});[-1,1].forEach(s=>add(m.armR.k,new T.ConeGeometry(.06,.55,5),fe,s*.25,-.45,1.08,0,0,-s*1.35))}
   if(L.cvSouf&&bi){add(bi,new T.BoxGeometry(.5,.55,.22),mat('#6a4428'),0,1.55,-.36);add(bi,new T.SphereGeometry(.1,8,6),mat('#ff7a1a',{emissive:'#ff5a10',emissiveIntensity:1.2}),0,1.15,.33)}
+  if(L.cvBaril&&bi){const bo=mat('#6a4428');add(bi,new T.CylinderGeometry(.22,.22,.42,10),bo,0,1.45,-.36,Math.PI/2);[-.12,.12].forEach(z=>add(bi,new T.CylinderGeometry(.23,.23,.04,10),mat('#3a3640',{metalness:.6}),0,1.45,-.36+z,Math.PI/2));add(bi,new T.SphereGeometry(.06,6,5),mat('#ffd08a',{emissive:'#ff8a10',emissiveIntensity:1.6}),0,1.72,-.36)}
   if(L.cvOs&&bi){const os=mat('#e8e0c8');[-.12,0,.12].forEach((x,k)=>add(bi,new T.SphereGeometry(.07,7,5),os,x,1.72-Math.abs(x)*.6,.3))}
  }catch(e){console.warn('Caverne (habillage) :',e)}
 }
@@ -414,11 +618,11 @@ function salle(){
  if(!B||!J('V'))return false;
  {const K=KG(J('G'));if(K)return K.salle()}
  try{
-  textures();const T3=J('T3'),Ev=T3.env,sc=T3.scene,G=J('G'),i=G&&G.cavI!=null?G.cavI:0,ID=RENC[i]?RENC[i].id:'entree',q=J('QL'),boss=ID==='roi';
+  textures();const T3=J('T3'),Ev=T3.env,sc=T3.scene,G=J('G'),i=G&&G.cavI!=null?G.cavI:0,e_=RENC[i]||RENC[0],ID=e_.id,q=J('QL'),boss=e_.boss==='roi',et=ET(i);
   F('clr')(Ev);Ev.rotation.y=0;T3.envAnim=[];T3.envName='caverne#'+ID;
-  const cc=boss?'#ff7a2a':CRIC[i%3];
+  const cc=boss?'#ff7a2a':ETAGES[et].cri[i%3];
   T3.theme={sky:['#03030a','#14101c','#08060c'],sun:[.4,.4,-1],sunC:'#ffd8b0',cloud:'#2a2430',fog:'#0c0a10',fd:.02,hemi:['#a8a0c8','#24180f',1.5],dl:['#ffcf9a',1.1],rim:cc,g:{g:['#6a5a48','#4a3e30','#2a2018'],ring:cc},amb:['#e8c9a0',.2,.25],liq:{a:'#0a0a10',b:'#2a2a3a',glow:.3,lvl:-.9,sc:.17,spec:.5},tc:['#2c2620','#363026','#221c16','#4c4236','#30282a'],pk:[10,22],hill:0,mtn:0,rock:'#3c3630'};
-  sc.fog=new THREE.FogExp2('#000000',boss?.017:.02);sc.fog.color.set(boss?'#1a0c08':'#0c0a12').convertLinearToSRGB();sc.background=sc.fog.color.clone();sc.environment=null;
+  sc.fog=new THREE.FogExp2('#000000',boss?.017:.02);sc.fog.color.set(boss?'#1a0c08':['#0c0a12','#08100e','#160a08'][et]).convertLinearToSRGB();sc.background=sc.fog.color.clone();sc.environment=null;
   T3.hemi.color.set('#a8a2c8');T3.hemi.groundColor.set('#2a1c12');T3.hemi.intensity=1.05;T3.dl.color.set('#ffd2a6');T3.dl.intensity=1.3;T3.dl.position.set(7,26,15);T3.lb={h:1.05,d:1.3};T3.rim.color.set(cc);
   const FX=J('FX');if(FX.comp)FX.comp.uniforms.uG.value.set(1.03,.98,1.0);
   const WIND=J('WIND');T3.envAnim.push((t,dt)=>{WIND.value=t;if(T3.fl)T3.fl.intensity*=Math.exp(-dt*.007);F('ptUpload')(dt)});
@@ -449,14 +653,14 @@ function salle(){
   if(boss){const z=-21;RO.push(TG(new THREE.BoxGeometry(5,1,3),0,.5,z),TG(new THREE.BoxGeometry(3.4,5,.8),0,3,z-1.2));for(let k=0;k<7;k++)FE.push(TG(new THREE.ConeGeometry(.18,1.4,5),-1.5+k*.5,6+Math.sin(k)*.3,z-1.2));
    FE.push(TG(new THREE.BoxGeometry(1.6,.8,.8),-6,1.2,z+2),TG(new THREE.CylinderGeometry(.35,.5,.8,8),-6,.4,z+2));fires.push(feu(Ev,7,1.2,z+2,2.6,'#ff6a1a',L));RO.push(TG(new THREE.CylinderGeometry(1.4,1.7,1.2,10),7,.6,z+2));
    glo(Ev,'#ff5a1a',16,0,6,z-2,.35,L)}
-  if(ID==='tresor')for(let k=0;k<9;k++){const a=-1.1+k*.28,r=17+hh(k,71)*3;OR.push(TG(bosse(new THREE.SphereGeometry(1,10,6,0,PI2,0,Math.PI/2),.15,2,k),Math.sin(a)*r,0,-Math.cos(a)*r,.9+hh(71,k),.5+hh(k,2)*.4,.9+hh(2,k)))}
-  if(ID==='mine'){for(let k=-3;k<=3;k++){WO.push(TG(new THREE.BoxGeometry(.35,7,.35),-6,3.5,-16+k*.02+k*0),TG(new THREE.BoxGeometry(.35,7,.35),6,3.5,-16));}WO.push(TG(new THREE.BoxGeometry(12.6,.45,.45),0,7,-16));
+  if(e_.fuite)for(let k=0;k<9;k++){const a=-1.1+k*.28,r=17+hh(k,71)*3;OR.push(TG(bosse(new THREE.SphereGeometry(1,10,6,0,PI2,0,Math.PI/2),.15,2,k),Math.sin(a)*r,0,-Math.cos(a)*r,.9+hh(71,k),.5+hh(k,2)*.4,.9+hh(2,k)))}
+  if(e_.boss==='contre'){for(let k=-3;k<=3;k++){WO.push(TG(new THREE.BoxGeometry(.35,7,.35),-6,3.5,-16+k*.02+k*0),TG(new THREE.BoxGeometry(.35,7,.35),6,3.5,-16));}WO.push(TG(new THREE.BoxGeometry(12.6,.45,.45),0,7,-16));
    [-1,1].forEach(s=>FE.push(TG(new THREE.BoxGeometry(.12,.08,26),s*.7,.05,-6,1,1,1,0,0,0)));for(let k=0;k<12;k++)WO.push(TG(new THREE.BoxGeometry(1.9,.08,.25),0,.03,-18+k*2.2))}
   mesh(fusion(RO),M.roc,1);mesh(fusion(ST),M.roc,1);mesh(fusion(WO),M.bois,1);mesh(fusion(TO),M.toile,1);mesh(fusion(T2),M.toile2,1);mesh(fusion(FE),M.fer,1);mesh(fusion(OS),M.os);mesh(fusion(OR),M.or);
   CR.forEach((l,k)=>mesh(fusion(l),M.cri[k],1));mesh(fusion(CA),M.champ);mesh(fusion(PD),M.pied);
   /* lueurs des cristaux et des champignons, deux vraies lumières */
   crs.forEach(([x,z,c])=>glo(Ev,boss?'#ff7a2a':CRIC[c],5,x,1.6,z,.35,L));
-  const L1=new THREE.PointLight(boss?'#ff7a2a':CRIC[i%3],1.2,34,1.3);L1.position.set(-10,4,-10);Ev.add(L1);
+  const L1=new THREE.PointLight(boss?'#ff7a2a':ETAGES[et].cri[i%3],1.2,34,1.3);L1.position.set(-10,4,-10);Ev.add(L1);
   const L2=new THREE.PointLight('#ff9a4a',1.4,30,1.2);L2.position.set(0,3,-16);Ev.add(L2);an(t=>{L2.intensity=1.3+Math.sin(t*11)*.12+Math.sin(t*6.3)*.1;L1.intensity=1.1+Math.sin(t*.9)*.2});
   an(t=>fires.forEach(f=>attise(f,t)));
   if(window.AAA&&AAA.grotte)try{AAA.grotte(Ev,{mode:'salle',ID,boss,q,T3})}catch(e){console.warn('AAA (salle) :',e)}
@@ -499,41 +703,44 @@ function tunnel(){
  for(let k=0;k<(q?60:30);k++){const t=-1.4+hh(k,13)*11.8,c=NP(t),s=cote(t),w=(k%2?1:-1)*rd(6.6,8.4);if(hh(k,14)<.5)ST.push(P_.stalagmite(c.x+s.x*w,c.z+s.z*w,1+hh(k,15)*3,.35+hh(15,k)*.6));else RO.push(P_.roche(c.x+s.x*w,c.z+s.z*w,.6+hh(k,16)*1.2,k))}
  const crs=[];for(let k=0;k<(q?34:16);k++){const t=-1+k*(11.3/(q?34:16)),c=NP(t),s=cote(t),w=(k%2?1:-1)*rd(6.8,8),x=c.x+s.x*w,z=c.z+s.z*w,cc=k%3;P_.cristaux(CR[cc],x,0,z,.9+hh(k,17)*1.2,k);crs.push([x,z,cc])}
  for(let k=0;k<(q?26:12);k++){const t=-1+hh(k,23)*11,c=NP(t),s=cote(t),w=(k%2?1:-1)*rd(5.4,7);P_.champignons(CA,PD,c.x+s.x*w,c.z+s.z*w,k+40)}
- E.fires=[];E.nodes=[];
- for(let i=0;i<NR;i++){const c=NP(i),s=cote(i),d=dirP(i),at=(w,f)=>new THREE.Vector3(c.x+s.x*w+d.x*f,0,c.z+s.z*w+d.z*f),nd={i,fires:[],camp:null};
+ E.fires=[];E.nodes=[];const b0=(E.et|0)*NE,Z=ETAGES[E.et|0];
+ for(let i=0;i<NE;i++){const gi=b0+i,c=NP(i),s=cote(i),d=dirP(i),at=(w,f)=>new THREE.Vector3(c.x+s.x*w+d.x*f,0,c.z+s.z*w+d.z*f),nd={i,gi,fires:[],camp:null};
   [-5.6,5.6].forEach(w=>{const p=at(w,-1.5);WO.push(P_.poteau(p.x,p.z,3.1));FE.push(TG(new THREE.CylinderGeometry(.2,.11,.28,8),p.x,3.2,p.z));nd.fires.push(feu(root,p.x,3.5,p.z,1,'#ff9a3c',E.mats))});
   const cp=at(-3.4,1.6);for(let k=0;k<5;k++)WO.push(TG(new THREE.CylinderGeometry(.1,.12,1.3,6),cp.x+Math.sin(k*1.26)*.35,.22,cp.z+Math.cos(k*1.26)*.35,1,1,1,Math.PI/2.4,k*1.26,0));
   nd.camp=feu(root,cp.x,.5,cp.z,1.6,'#ff8a2a',E.mats);nd.cp=cp;
   const tp=at(i%2?6.4:-6.6,4.5);(i%2?T2:TO).push(P_.tente(tp.x,tp.z,i*.7,1));WO.push(P_.poteau(tp.x,tp.z,2.6));
   const cx=at(i%2?-6.2:6.2,3);WO.push(P_.caisse(cx.x,cx.z,.9,i),P_.caisse(cx.x+.7,cx.z-.6,.6,i+1));const tn=at(i%2?-5.4:5.4,5.2);WO.push(P_.tonneau(tn.x,tn.z,.9));
   for(let k=0;k<4;k++){const o=at(rd(-6,6),rd(-4,4));OS.push(k%2?TG(new THREE.CylinderGeometry(.05,.05,.6,5),o.x,.06,o.z,1,1,1,Math.PI/2,k*2,0):TG(new THREE.SphereGeometry(.16,8,6),o.x,.13,o.z,1,.9,1.15))}
-  if(RENC[i].id==='tresor')for(let k=0;k<5;k++){const o=at(-4+k*2,-5.5);E.orG=E.orG||[];E.orG.push(TG(bosse(new THREE.SphereGeometry(1,10,6,0,PI2,0,Math.PI/2),.15,2,k),o.x,0,o.z,.8+hh(k,1)*.6,.5,.8))}
-  if(RENC[i].id==='roi'){const o=at(0,.6);RO.push(TG(new THREE.BoxGeometry(4,1,2.6),o.x,.5,o.z),TG(new THREE.BoxGeometry(3,4.4,.7),o.x,2.7,o.z-1.1));for(let k=0;k<6;k++)FE.push(TG(new THREE.ConeGeometry(.16,1.2,5),o.x-1.25+k*.5,5.3,o.z-1.1))}
-  if(RENC[i].id==='mine'){[-4.5,4.5].forEach(w=>{const o=at(w,-3);WO.push(TG(new THREE.BoxGeometry(.35,7.5,.35),o.x,3.75,o.z))});const o=at(0,-3);WO.push(TG(new THREE.BoxGeometry(9.6,.45,.45),o.x,7.5,o.z,1,1,1,0,Math.atan2(d.x,d.z),0))}
+  if(RENC[gi].fuite)for(let k=0;k<5;k++){const o=at(-4+k*2,-5.5);E.orG=E.orG||[];E.orG.push(TG(bosse(new THREE.SphereGeometry(1,10,6,0,PI2,0,Math.PI/2),.15,2,k),o.x,0,o.z,.8+hh(k,1)*.6,.5,.8))}
+  if(RENC[gi].boss==='roi'){const o=at(0,.6);RO.push(TG(new THREE.BoxGeometry(4,1,2.6),o.x,.5,o.z),TG(new THREE.BoxGeometry(3,4.4,.7),o.x,2.7,o.z-1.1));for(let k=0;k<6;k++)FE.push(TG(new THREE.ConeGeometry(.16,1.2,5),o.x-1.25+k*.5,5.3,o.z-1.1))}
+  if(RENC[gi].boss==='contre'){[-4.5,4.5].forEach(w=>{const o=at(w,-3);WO.push(TG(new THREE.BoxGeometry(.35,7.5,.35),o.x,3.75,o.z))});const o=at(0,-3);WO.push(TG(new THREE.BoxGeometry(9.6,.45,.45),o.x,7.5,o.z,1,1,1,0,Math.atan2(d.x,d.z),0))}
   E.nodes.push(nd)}
  const mesh=(g,m,o)=>{if(!g)return;const x=new THREE.Mesh(g,m);x.castShadow=!!o;x.receiveShadow=true;root.add(x)};
  mesh(fusion(ST),M.roc);mesh(fusion(RO),M.roc);mesh(fusion(WO),M.bois);mesh(fusion(TO),M.toile);mesh(fusion(T2),M.toile2);mesh(fusion(FE),M.fer);mesh(fusion(OS),M.os);if(E.orG){mesh(fusion(E.orG),M.or);E.orG=null}
  CR.forEach((l,k)=>mesh(fusion(l),M.cri[k]));mesh(fusion(CA),M.champ);mesh(fusion(PD),M.pied);
  crs.forEach(([x,z,c])=>glo(root,CRIC[c],4.5,x,1.5,z,.32,E.mats));
- if(window.AAA&&AAA.grotte)try{AAA.grotte(root,{mode:'tunnel',NP,cote,dirP,NR,roi:RENC.findIndex(r=>r.id==='roi'),q,T3:J('T3')})}catch(e){console.warn('AAA (tunnel) :',e)}
+ if(window.AAA&&AAA.grotte)try{AAA.grotte(root,{mode:'tunnel',NP,cote,dirP,NR:NE,roi:E.et===2?NE-1:null,q,T3:J('T3')})}catch(e){console.warn('AAA (tunnel) :',e)}
  /* la sortie : la lumière du jour au bout du tunnel ; l'entrée derrière */
- const ex=NP(9.75);glo(root,'#eaf6ff',30,ex.x,4,ex.z,.95,E.mats);glo(root,'#ffe8b0',16,ex.x,2,ex.z+2,.7,E.mats);
- const dm=new THREE.MeshBasicMaterial({color:'#f4fbff',toneMapped:false,fog:true});E.mats.push(dm);const dk=new THREE.Mesh(new THREE.CircleGeometry(9,32),dm);dk.position.set(ex.x,3.2,NP(10.4).z);root.add(dk);
+ /* au bout : étage 1 = la lumière du jour (galerie vers la mer), étage 2 = le puits qui descend (lueur verte), étage 3 = la forge du trône */
+ const ex=NP(9.75);
+ if(!E.et){glo(root,'#eaf6ff',30,ex.x,4,ex.z,.95,E.mats);glo(root,'#ffe8b0',16,ex.x,2,ex.z+2,.7,E.mats);
+  const dm=new THREE.MeshBasicMaterial({color:'#f4fbff',toneMapped:false,fog:true});E.mats.push(dm);const dk=new THREE.Mesh(new THREE.CircleGeometry(9,32),dm);dk.position.set(ex.x,3.2,NP(10.4).z);root.add(dk)}
+ else{glo(root,Z.lum,26,ex.x,3,ex.z,.6,E.mats);glo(root,E.et===2?'#ff5a1a':'#2aff9a',14,ex.x,.5,ex.z+1,.5,E.mats)}
  const en=NP(-1.5);glo(root,'#cfe0ff',12,en.x,4,en.z,.3,E.mats);
  /* poussière autour de la caméra */
  const n=Math.round(260*J('DET')),pa=new Float32Array(n*3),dy=new Float32Array(n);for(let k=0;k<n;k++){pa[k*3]=rd(-9,9);pa[k*3+1]=rd(-6,8);pa[k*3+2]=rd(-14,14);dy[k]=rd(.05,.25)}
  const pg=new THREE.BufferGeometry();pg.setAttribute('position',new THREE.BufferAttribute(pa,3));const pm=new THREE.PointsMaterial({color:'#e8c9a0',size:.08,map:F('glowT')(),transparent:true,opacity:.65,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false});E.mats.push(pm);
  const pp=new THREE.Points(pg,pm);pp.frustumCulled=false;root.add(pp);E.dust={pts:pp,pa,dy,n};
- E.lum=new THREE.PointLight('#ff9a4a',2.4,30,1.2);root.add(E.lum);E.lum2=new THREE.PointLight('#8ad8ff',1,26,1.4);root.add(E.lum2);
+ E.lum=new THREE.PointLight('#ff9a4a',2.4,30,1.2);root.add(E.lum);E.lum2=new THREE.PointLight(Z.lum,1,26,1.4);root.add(E.lum2);
 }
 /* les gobelins qui attendent à chaque rencontre (seulement près de la caméra) */
 function modeles(){
- const c=Math.round(clamp(E.s,0,NR)),want=[c-1,c,c+1].filter(i=>i>=0&&i<NR&&i>=lire().n);
+ const b0=(E.et|0)*NE,c=Math.round(clamp(E.s,0,NE)),n=lire().n,want=[c-1,c,c+1].filter(l=>l>=0&&l<NE&&b0+l>=n).map(l=>b0+l);
  for(const k in E.mods)if(!want.includes(+k)){E.mods[k].forEach(m=>{F('rm')(m.outer)});delete E.mods[k]}
  want.forEach(i=>{if(E.mods[i])return;const ids=[];RENC[i].v[RENC[i].v.length-1].forEach(s=>{if(!ids.includes(s.id))ids.push(s.id)});
-  const show=ids.slice(0,3),C0=NP(i),s=cote(i),d=dirP(i),ms=[];
-  show.forEach((id,k)=>{const tpl=F('byId')(id);if(!tpl)return;const big=id==='cv_roi'?1.4:id==='cv_contre'?1.25:1,m=F('buildModel')(tpl.look,1,big);deco(m,tpl.look);m.base.visible=false;
-   const w=show.length===1?0:(k-(show.length-1)/2)*3.2,f=id==='cv_roi'||id==='cv_contre'?-1.2:-2.2+Math.abs(w)*.2;m.outer.position.set(C0.x+s.x*w+d.x*f,0,C0.z+s.z*w+d.z*f);m.outer.rotation.y=Math.atan2(-d.x,-d.z);m.ph0=Math.random()*9;E.root.add(m.outer);ms.push(m)});
+  const show=ids.slice(0,3),C0=NP(LO(i)),s=cote(LO(i)),d=dirP(LO(i)),ms=[];
+  show.forEach((id,k)=>{const tpl=F('byId')(id);if(!tpl)return;const big=id==='cv_roi'?1.4:id==='cv_contre'||id==='cv_ossegrise'?1.25:1,m=F('buildModel')(tpl.look,1,big);deco(m,tpl.look);m.base.visible=false;
+   const w=show.length===1?0:(k-(show.length-1)/2)*3.2,f=id==='cv_roi'||id==='cv_contre'||id==='cv_ossegrise'?-1.2:-2.2+Math.abs(w)*.2;m.outer.position.set(C0.x+s.x*w+d.x*f,0,C0.z+s.z*w+d.z*f);m.outer.rotation.y=Math.atan2(-d.x,-d.z);m.ph0=Math.random()*9;E.root.add(m.outer);ms.push(m)});
   E.mods[i]=ms});
 }
 function camNav(s,pos,look){const a=NP(s-.7),b=NP(s+.42),sd=cote(s);pos.set(a.x+sd.x*1.2,4.6,a.z+sd.z*1.2);look.set(b.x,1.3,b.z)}
@@ -542,10 +749,17 @@ function camSize(){
  if(E.w!==w||E.h!==h||!c.view||!c.view.enabled||c.view.offsetX!==ox||c.view.offsetY!==oy||c.fov!==fov){T3.renderer.setSize(w,h,false);c.aspect=w/h;c.fov=fov;c.setViewOffset(w,h,ox,oy,w,h);c.updateProjectionMatrix();E.w=w;E.h=h}
 }
 const _p=new THREE.Vector3(),_l=new THREE.Vector3();
+/* brouillard de l'étage affiché */
+function brume(){const sc=J('T3').scene;sc.fog=new THREE.FogExp2(ETAGES[E.et|0].fog,.032);sc.fog.color.convertLinearToSRGB();sc.background=sc.fog.color.clone();sc.environment=null}
+/* refait le tunnel d'un autre étage (même écran) */
+function refaire(et){
+ for(const k in E.mods)E.mods[k].forEach(m=>F('rm')(m.outer));E.mods={};
+ if(E.root)jeter(E.root);E.root=new THREE.Group();J('T3').view.add(E.root);E.lum=E.lum2=null;E.dust=null;E.et=et;brume();tunnel();
+}
 async function arrivee(){
- const g=E.gen,c=lire(),f=Math.min(c.n,NR-1);E.f=f;cine(1);E.s=-1.2;E.sT=f;
- msg('La Caverne des gobelins',c.n>=NR?'Le roi est tombé. Les tunnels gardent encore de l’or.':`Chapitre 1 · rencontre ${f+1} sur ${NR}`,'titre');F('sfx')('cast','ombre');
- await anim(Math.min(3200,1400+f*260),p=>{E.s=lerp(-1.2,f,sm(p))});if(g!==E.gen)return;msg(null);cine(0);E.s=E.sT=f;F('render')();
+ const g=E.gen,c=lire(),f=Math.min(c.n,NR-1),et=ET(f),Z=ETAGES[et];E.f=f;cine(1);E.s=-1.2;E.sT=LO(f);
+ msg(c.n>=NR?'La Caverne des gobelins':Z.nom,c.n>=NR?'Le roi est tombé. Les tunnels gardent encore de l’or.':`Étage ${et+1} · ${RENC[f].boss?'boss':'rencontre '+(LO(f)+1)+' sur '+NE} · niveau conseillé ${Z.conseil}`,'titre');F('sfx')('cast','ombre');
+ await anim(Math.min(3200,1400+LO(f)*260),p=>{E.s=lerp(-1.2,LO(f),sm(p))});if(g!==E.gen)return;msg(null);cine(0);E.s=E.sT=LO(f);F('render')();
 }
 async function lancer(){
  const i=E.f,c=lire();if(E.cine||E.eq||i>c.n||i>=NR||!equipe().length||!E.live)return;
@@ -554,21 +768,29 @@ async function lancer(){
  await anim(900,p=>{E.s=s0+.42*sm(p)});if(g!==E.gen)return;fondu(1);await pause(420);if(g!==E.gen||!E.live)return;
  cine(0);combat(i);
 }
+/* boss d'un étage battu pour la 1re fois : on descend à l'étage suivant */
+async function descente(g,j){
+ const et=ET(j),Z=ETAGES[et];cine(1);fondu(1);await pause(700);if(g!==E.gen||!E.live)return;
+ refaire(et);E.f=j;E.s=-1.2;E.sT=LO(j);fondu(0);msg(Z.nom,Z.intro,'titre');F('sfx')('cast','ombre');
+ await anim(2600,p=>{E.s=lerp(-1.2,LO(j),sm(p))});if(g!==E.gen)return;await pause(1600);if(g!==E.gen)return;
+ msg(null);cine(0);E.s=E.sT=LO(j);F('render')();
+}
 async function retour(P){
- const g=E.gen,i=P.i;cine(1);E.s=E.sT=E.f=i;
+ const g=E.gen,i=P.i;cine(1);E.f=i;E.s=E.sT=LO(i);
  if(P.win){
-  await pause(500);if(g!==E.gen)return;const nd=E.nodes[i];
+  await pause(500);if(g!==E.gen)return;const nd=E.nodes[LO(i)];
   if(P.first){if(nd){nd.camp.k=.05;F('smoke')(nd.cp.clone().setY(.6),6,'#2c2830',1.6,.7)}(E.mods[i]||[]).forEach(m=>{F('burstAt')(m.outer.position.clone().setY(1),'#d9cdb8',12,1);m.outer.visible=false})}
-  msg(P.first?'Rencontre vaincue':'Victoire',lootTxt(P.rew),'vic');F('sfx')(P.first?'lvl':'coin');E.recap={i,t:lootTxt(P.rew)};
+  msg(P.first?(RENC[i].boss?'Boss vaincu':'Rencontre vaincue'):'Victoire',lootTxt(P.rew),'vic');F('sfx')(P.first?'lvl':'coin');E.recap={i,t:lootTxt(P.rew)};
   await pause(2200);if(g!==E.gen)return;
-  if(P.first&&i===NR-1)return sortie(g);
-  if(P.first){E.f=i+1;E.sT=i+1;msg(`Rencontre ${i+2}`,RENC[i+1].regle.n+' — '+RENC[i+1].t,'sub');await anim(2200,p=>{E.s=lerp(i,i+1,sm(p))});if(g!==E.gen)return}
+  if(P.first&&i===BOSSI[0])return sortie(g);
+  if(P.first&&RENC[i].boss&&i+1<NR)return descente(g,i+1);
+  if(P.first&&i+1<NR){E.f=i+1;E.sT=LO(i+1);msg(RENC[i+1].boss?'Le boss de l’étage':`Rencontre ${LO(i+1)+1}`,RENC[i+1].regle.n+' — '+RENC[i+1].t,'sub');await anim(2200,p=>{E.s=lerp(LO(i),LO(i+1),sm(p))});if(g!==E.gen)return}
  }else{await pause(400);F('shake')(400);F('sfx')('debuff');msg('Repoussé','Conseil : '+P.conseil,'def');E.recap={i,c:P.conseil};await pause(3600);if(g!==E.gen)return}
  msg(null);cine(0);F('render')();
 }
-/* sortie de la grotte : course vers la lumière, puis la plage */
+/* sortie de l'étage 1 : course vers la lumière, puis la plage (la Côte) */
 async function sortie(g0){
- const g=g0||++E.gen;cine(1);E.plage=0;msg('Un courant d’air frais…','Au bout du tunnel, la lumière du jour.','titre');F('sfx')('cast','lumiere');
+ const g=g0||++E.gen;cine(1);E.plage=0;msg('Un courant d’air salé…','Une galerie latérale mène à la lumière du jour.','titre');F('sfx')('cast','lumiere');
  const s0=E.s;await anim(3000,p=>{E.s=lerp(s0,9.6,sm(p))});if(g!==E.gen)return;
  fondu(1,1);await pause(700);if(g!==E.gen||!E.live)return;
  plage();fondu(0,1);msg('La Côte','Le sel, le vent, et des voiles noires à l’horizon.','titre');F('sfx')('win');
@@ -586,7 +808,10 @@ function entrer(){
  B("[T3.units,T3.fx,T3.view].forEach(clr);tweens.length=0;parts.forEach(p=>{p.life=0;p.m.visible=false;p.d=p.tb=p.bn=p.gr=0;p.c2=null});ts=1;T3.shake=0;T3.ring.visible=false;T3.tring.visible=false;T3.zk=1;T3.camera.fov=58");
  F('clr')(T3.env);T3.env.rotation.y=0;T3.envAnim=[];T3.envName='caverne-vue';
  {const K=KE();if(K){E.root=new THREE.Group();T3.view.add(E.root);K.entrer(E);ecoute();return}}
- sc.fog=new THREE.FogExp2('#08070c',.032);sc.fog.color.convertLinearToSRGB();sc.background=sc.fog.color.clone();sc.environment=null;
+ const c=lire(),P=E.pend;
+ /* étage à montrer : celui du combat qui vient de finir, de la sortie revue, ou de ta progression */
+ E.et=!ouvert()?0:P?ET(P.i):E.revoir?0:ET(Math.min(c.n,NR-1));
+ brume();
  T3.hemi.color.set('#8a86b0');T3.hemi.groundColor.set('#2a1a12');T3.hemi.intensity=.75;T3.dl.color.set('#a8b4ff');T3.dl.intensity=.35;T3.dl.position.set(4,30,6);T3.lb={h:.75,d:.35};T3.dl.castShadow=false;
  const FX=J('FX');if(FX.comp)FX.comp.uniforms.uG.value.set(1.03,.98,1.02);
  E.pl=sc.children.filter(o=>o.isPointLight&&o!==T3.fl).map(l=>[l,l.intensity]);E.pl.forEach(([l])=>l.intensity=0);T3.fl.intensity=0;
@@ -594,8 +819,8 @@ function entrer(){
  E.root=new THREE.Group();T3.view.add(E.root);
  if(!ouvert()){E.s=E.sT=0;E.M=matieres(E.mats);tunnel();ecoute();return}
  E.M=matieres(E.mats);tunnel();
- const P=E.pend;E.pend=null;E.recap=null;
- if(P)retour(P);else if(E.revoir){E.revoir=0;E.s=E.sT=E.f=NR-1;sortie()}else if(E.prev==='battle'){const c=lire();E.f=Math.min(c.n,NR-1);E.s=E.sT=E.f}else arrivee();
+ E.pend=null;E.recap=null;
+ if(P)retour(P);else if(E.revoir){E.revoir=0;E.f=BOSSI[0];E.s=E.sT=LO(BOSSI[0]);sortie()}else if(E.prev==='battle'){E.f=Math.min(c.n,NR-1);E.s=E.sT=LO(E.f)}else arrivee();
  ecoute();
 }
 function sortir(){
@@ -623,14 +848,18 @@ function frame(t,dt){
  if(!E.cine)E.s+=(E.sT-E.s)*(1-Math.exp(-dt*.004));
  modeles();camNav(E.s,_p,_l);if(T3.shake>0){T3.shake-=dt;_p.x+=(Math.random()-.5)*.3;_p.y+=(Math.random()-.5)*.3}
  c.position.copy(_p);c.lookAt(_l);
- (E.nodes||[]).forEach(nd=>{if(Math.abs(nd.i-E.s)>2.5)return;nd.fires.forEach(f=>attise(f,t));if(nd.i<lire().n&&!E.cine)nd.camp.k=.05;attise(nd.camp,t)});
+ (E.nodes||[]).forEach(nd=>{if(Math.abs(nd.i-E.s)>2.5)return;nd.fires.forEach(f=>attise(f,t));if(nd.gi<lire().n&&!E.cine)nd.camp.k=.05;attise(nd.camp,t)});
  for(const k in E.mods)E.mods[k].forEach(m=>F('idleAnim')(m,t+m.ph0,_p));
- if(E.lum){const a=NP(clamp(E.s,0,NR)),b=NP(clamp(E.s,0,NR)+.3);E.lum.position.set(a.x,4,a.z-2);E.lum.intensity=2.2+Math.sin(t*13)*.12+Math.sin(t*7.7)*.1;E.lum2.position.set(b.x+3,2,b.z);E.lum2.intensity=.9+Math.sin(t*.8)*.2}
+ if(E.lum){const a=NP(clamp(E.s,0,NE)),b=NP(clamp(E.s,0,NE)+.3);E.lum.position.set(a.x,4,a.z-2);E.lum.intensity=2.2+Math.sin(t*13)*.12+Math.sin(t*7.7)*.1;E.lum2.position.set(b.x+3,2,b.z);E.lum2.intensity=.9+Math.sin(t*.8)*.2}
  if(E.dust){const D=E.dust,pa=D.pa,dtt=dt/1000;D.pts.position.set(_p.x,0,_p.z);for(let k=0;k<D.n;k++){let y=pa[k*3+1]+D.dy[k]*dtt;if(y>9)y=-1;pa[k*3+1]=y;pa[k*3]+=Math.sin(t*.4+k)*.002}D.pts.geometry.attributes.position.needsUpdate=true}
  F('draw')(c);
 }
 let ecoutes=0;
-function aller(i){{const K=KE();if(K)return K.aller(i)}i=clamp(Math.round(i),0,NR-1);if(E.cine||E.plage)return;if(i!==E.f){E.f=i;E.sT=i;F('sfx')('swipe');F('render')()}}
+function aller(i){{const K=KE();if(K)return K.aller(i)}i=clamp(Math.round(i),0,NR-1);if(E.cine||E.plage)return;if(i===E.f)return;
+ if(ET(i)!==(E.et|0)){if(E.live&&E.root&&J('V'))refaire(ET(i));else E.et=ET(i);E.s=LO(i)-.8}
+ E.f=i;E.sT=LO(i);F('sfx')('swipe');F('render')()}
+/* onglet d'étage : la rencontre en cours de cet étage (ou sa première) */
+const versEtage=k=>{const n=lire().n;return k*NE+(n>=k*NE&&n<(k+1)*NE?n-k*NE:n>=(k+1)*NE?NE-1:0)};
 function ecoute(){
  if(ecoutes)return;ecoutes=1;const cv=J('canvas');if(!cv)return;
  cv.addEventListener('pointerdown',()=>{if(actif()&&E.cine)E.skip=1});
@@ -647,9 +876,9 @@ function x(a,b){
  if(a==='skip'){E.skip=1;return}
  {const K=KE();if(K)return K.x(a,b)}
  if(a==='f'){E.pend=null;return combat(+b)}
- if(a==='to')return aller(+b);if(a==='go')return J('V')&&E.live?lancer():combat(E.f);if(a==='skip'){E.skip=1;return}
+ if(a==='to')return aller(+b);if(a==='et')return aller(versEtage(clamp(+b|0,0,2)));if(a==='go')return J('V')&&E.live?lancer():combat(E.f);if(a==='skip'){E.skip=1;return}
  if(a==='eq'){if(E.cine)return;E.eq=b==='1'?1:0;return F('render')()}
- if(a==='sortie'){if(!lire().fin&&lire().n<NR)return;if(E.live){E.plage=0;if(!E.root){sortir();E.revoir=1;return F('render')()}E.s=E.sT=E.f=NR-1;return sortie()}return}
+ if(a==='sortie'){if(!lire().fin&&lire().n<NE)return;if(E.live){E.plage=0;if(!E.root){sortir();E.revoir=1;return F('render')()}if(E.et)refaire(0);E.f=BOSSI[0];E.s=E.sT=LO(BOSSI[0]);return sortie()}return}
  if(a==='retour'){if(E.live){sortir();F('render')()}return}
 }
 
@@ -664,18 +893,22 @@ function vue(){
  const SV=J('SV'),c=lire(),V=J('V'),nav=F('nav'),pic=F('pic'),byId=F('byId'),SHORT=F('SHORT');
  if(!V&&!E.live)E.f=Math.min(c.n,NR-1);
  if(!ouvert())return nav('Caverne des gobelins')+`<div class="cv"><aside class="cv-p lock"><div class="cv-h"><span class="cv-n">Caverne des gobelins</span><span class="cv-s lock">Fermée</span></div><p class="cv-t">Des rires aigus montent de la grotte, mais une barricade bloque l’entrée. 🔒 <b>${ferme()}</b>.</p><div class="cv-a"><button class="btn big" data-go="camp">Campagne</button></div></aside><div class="cv-msg"></div><div class="cv-fade"></div></div>`;
- if(E.plage)return nav('Aventure')+`<div class="cv"><aside class="cv-p"><div class="cv-h"><span class="cv-n">Chapitre 2 : la Côte</span><span class="cv-s ${CHX[2]?'cur':'lock'}">${CHX[2]?'Ouvert':'Bientôt'}</span></div><p class="cv-t">${CHX[2]&&CHX[2].annonce?CHX[2].annonce:CHAPITRES[1].txt}</p><p class="cv-r"><span class="cv-ok">Chapitre 1 terminé : la Caverne des gobelins.</span></p><div class="cv-a">${CHX[2]&&CHX[2].ouvert()?'<button class="btn big" data-x="cav:ch:2">Partir sur la Côte</button><button class="btn ghost" data-x="cav:retour">Revoir la caverne</button>':'<button class="btn big" data-x="cav:retour">Revoir la caverne</button>'}<button class="btn ghost" data-go="home">Accueil</button></div></aside><div class="cv-msg" aria-live="polite"></div><div class="cv-fade"></div><button class="btn ghost cv-skip" data-x="cav:skip">Passer ›</button></div>`;
- const i=clamp(E.f|0,0,NR-1),e=RENC[i],k=i<c.n?'done':i===c.n?'cur':'lock',L=niv(i),r=REG.rec(i,Math.min(L,REG.nivRec),k!=='done'),team=equipe(),tp=team.reduce((a,id)=>a+F('pOwn')(id),0);
+ if(E.plage)return nav('Aventure')+`<div class="cv"><aside class="cv-p"><div class="cv-h"><span class="cv-n">Chapitre 2 : la Côte</span><span class="cv-s ${CHX[2]?'cur':'lock'}">${CHX[2]?'Ouvert':'Bientôt'}</span></div><p class="cv-t">${CHX[2]&&CHX[2].annonce?CHX[2].annonce:CHAPITRES[1].txt}</p><p class="cv-r"><span class="cv-ok">Étage 1 de la Caverne terminé.</span> ${c.n>=NR?'Toute la Caverne est à toi.':'Sous la montagne, les Puits noyés et la Cité de fonte t’attendent encore.'}</p><div class="cv-a">${CHX[2]&&CHX[2].ouvert()?'<button class="btn big" data-x="cav:ch:2">Partir sur la Côte</button><button class="btn ghost" data-x="cav:retour">Retour dans la caverne</button>':'<button class="btn big" data-x="cav:retour">Retour dans la caverne</button>'}<button class="btn ghost" data-go="home">Accueil</button></div></aside><div class="cv-msg" aria-live="polite"></div><div class="cv-fade"></div><button class="btn ghost cv-skip" data-x="cav:skip">Passer ›</button></div>`;
+ const i=clamp(E.f|0,0,NR-1),et=ET(i),Z=ETAGES[et],e=RENC[i],k=i<c.n?'done':i===c.n?'cur':'lock',L=niv(i),r=REG.rec(i,L,k!=='done'),team=equipe(),tp=team.reduce((a,id)=>a+F('pOwn')(id),0),sh=SHORT();
  const ids=[];e.v.forEach(w=>w.forEach(s=>{if(!ids.includes(s.id))ids.push(s.id)}));
  const btn=k==='lock'?'<button class="btn big" disabled>Verrouillée</button>':!team.length?'<button class="btn big" disabled>Aucune équipe</button>':`<button class="btn big" data-x="cav:go">${k==='done'?'Rejouer':'Combattre'}</button>`;
- const rec=E.recap&&E.recap.i===i?(E.recap.c?`<span class="cv-ko">Conseil : ${E.recap.c}</span>`:`<span class="cv-ok">Reçu : ${E.recap.t}</span>`):`${k==='done'?'Rejouer':'1re victoire'} : <b>${r.gold} or</b> · <b>${r.gems} gemme${r.gems>1?'s':''}</b> · ${r.steel} acier${r.chest?' · '+J('CH')[r.chest].n.toLowerCase():''} · 1 pièce`;
- return nav('Caverne des gobelins')+`<div class="cv"><aside class="cv-p ${k}" aria-live="polite">${onglets()}<div class="cv-h"><span class="cv-n">${i===NR-1?'Boss':'Rencontre '+(i+1)}<small> / ${NR}</small></span><span class="cv-s ${k}">${{done:'Vaincue',cur:'À affronter',lock:'Plus loin'}[k]}</span></div>
- <h3 class="cv-ti">${e.t}</h3>${SHORT()?'':`<p class="cv-tx">${e.txt}</p>`}<p class="cv-rg"><b>${e.regle.n}</b> ${e.regle.d}</p>
- <div class="cv-en">${ids.map(id=>{const t=byId(id);return t?`<span title="${t.name}">${pic(t)}</span>`:''}).join('')}<small>${ids.map(id=>byId(id)&&byId(id).name).filter(Boolean).slice(0,3).join(', ')}${ids.length>3?'…':''} · niveau ${L}</small></div>
+ const pr=e.boss&&k!=='done'?REG.prime[et]:null;
+ const rec=E.recap&&E.recap.i===i?(E.recap.c?`<span class="cv-ko">Conseil : ${E.recap.c}</span>`:`<span class="cv-ok">Reçu : ${E.recap.t}</span>`):`${k==='done'?'Rejouer':'1re victoire'} : <b>${r.gold+(pr?pr.gold:0)} or</b> · <b>${r.gems+(pr?pr.gems:0)} gemme${r.gems>1?'s':''}</b> · ${r.steel} acier${r.chest?' · '+J('CH')[r.chest].n.toLowerCase():''} · 1 pièce${pr&&!sh?' (prime d’étage comprise)':''}`;
+ const ets=`<div class="cv-ets">${ETAGES.map((z,n)=>`<button class="${n===et?'on':''}${etOuvert(n)?'':' lk'}" data-x="cav:et:${n}" title="${z.nom} · niveau conseillé ${z.conseil}">${sh?'Ét. '+(n+1)+' · '+z.conseil.replace(' à ','-'):'Étage '+(n+1)+' · '+z.court}${etOuvert(n)?'':' 🔒'}</button>`).join('')}</div>`;
+ const zl=`<p class="cv-z">${Z.nom} · niveau conseillé <b>${Z.conseil}</b>${sh?'':` · tes dragons : ${nivBase()}`}${etOuvert(et)?'':` · <span class="cv-ko">bats le boss de l’étage ${et}</span>`}</p>`;
+ const intro=LO(i)===0&&!sh?`<p class="cv-tx">${Z.intro}</p><p class="cv-nw">Nouveau à cet étage : ${Z.neuf}.</p>`:'';
+ return nav('Caverne des gobelins')+`<div class="cv"><aside class="cv-p ${k}" aria-live="polite">${onglets()}${ets}${zl}<div class="cv-h"><span class="cv-n">${e.boss?'Boss':'Rencontre '+(LO(i)+1)}<small>${e.boss?' · étage '+(et+1):' / '+NE}</small></span><span class="cv-s ${k}">${{done:'Vaincue',cur:'À affronter',lock:'Plus loin'}[k]}</span></div>
+ <h3 class="cv-ti">${e.t}</h3>${intro}${sh||intro?'':`<p class="cv-tx">${e.txt}</p>`}<p class="cv-rg"><b>${e.regle.n}</b> ${sh&&e.regle.c?e.regle.c:e.regle.d}</p>
+ <div class="cv-en">${ids.map(id=>{const t=byId(id);return t?`<span title="${t.name}">${pic(t)}</span>`:''}).join('')}<small>${ids.map(id=>byId(id)&&byId(id).name.split(',')[0]).filter(Boolean).slice(0,3).join(', ')}${ids.length>3?'…':''} · niveau ${L}</small></div>
  <p class="cv-r">${rec}</p>
- <div class="cv-tm"><span class="cv-tmp">${team.map(id=>pic(byId(id))).join('')}</span><span class="cv-tmi">${team.length?`${team.length}/5 · ${SHORT()?'puiss.':'puissance'} ${tp}`:'Aucun dragon dans l’équipe'}</span><button class="btn ghost cv-tmb" data-x="cav:eq:1">${SHORT()?'Changer':'Changer l’équipe'}</button></div>
+ <div class="cv-tm"><span class="cv-tmp">${team.map(id=>pic(byId(id))).join('')}</span><span class="cv-tmi">${team.length?`${team.length}/5 · ${sh?'puiss.':'puissance'} ${tp}`:'Aucun dragon dans l’équipe'}</span><button class="btn ghost cv-tmb" data-x="cav:eq:1">${sh?'Changer':'Changer l’équipe'}</button></div>
  <div class="cv-a"><button class="btn ghost cv-ar" data-x="cav:to:${i-1}"${i>0?'':' disabled'} aria-label="Rencontre précédente" title="Précédente">◀</button>${btn}<button class="btn ghost cv-ar" data-x="cav:to:${i+1}"${i<NR-1?'':' disabled'} aria-label="Rencontre suivante" title="Suivante">▶</button></div></aside>
- <nav class="cv-g" aria-label="Rencontres">${RENC.map((r_,n)=>{const kk=n<c.n?'done':n===c.n?'cur':'lock';return`<button class="${kk}${n===i?' on':''}" data-x="cav:to:${n}" aria-label="${r_.t}">${n===NR-1?'★':n+1}</button>`}).join('')}<button class="${c.fin||c.n>=NR?'done':'lock'} cv-out" data-x="cav:sortie"${c.fin||c.n>=NR?'':' disabled'} aria-label="Sortie de la grotte" title="Sortie">☀</button></nav>
+ <nav class="cv-g cv-g3" aria-label="Rencontres">${RENC.map((r_,n)=>{const kk=n<c.n?'done':n===c.n?'cur':'lock';return`<button class="${kk}${n===i?' on':''}${r_.boss?' cv-bo':''}" data-x="cav:to:${n}" aria-label="Étage ${ET(n)+1} · ${r_.t}">${r_.boss?'★':LO(n)+1}</button>`}).join('')}<button class="${c.fin||c.n>=NE?'done':'lock'} cv-out" data-x="cav:sortie"${c.fin||c.n>=NE?'':' disabled'} aria-label="Galerie vers la Côte" title="Galerie vers la Côte">☀</button></nav>
  ${V?'<p class="cv-hint">← → pour avancer dans la grotte</p>':''}<div class="cv-msg" aria-live="polite"></div><div class="cv-fade"></div><button class="btn ghost cv-skip" data-x="cav:skip">Passer ›</button>${E.eq?editeur():''}</div>`;
 }
 /* rappel de la règle pendant un combat de l'aventure */
@@ -686,9 +919,9 @@ function regleBox(S){
  const r=G.xd.regle,h=`<b>${r.n}</b><span>${r.d}</span>`;if(el.dataset.k!==r.n){el.dataset.k=r.n;el.innerHTML=h}
 }
 /* étiquette du haut pendant un combat */
-const etiquette=G=>{{const K=KG(G);if(K)return K.etiquette(G)}const i=G.cav?G.cav.i:G.cavI|0;return F('SHORT')()?`Caverne ${i+1}/${NR}`:`Caverne · ${i===NR-1?'boss':'rencontre '+(i+1)+'/'+NR} · niv. ${G.xd?G.xd.L:''}`};
+const etiquette=G=>{{const K=KG(G);if(K)return K.etiquette(G)}const i=G.cav?G.cav.i:G.cavI|0;return F('SHORT')()?`Caverne ${ET(i)+1}-${RENC[i].boss?'★':LO(i)+1}`:`Caverne · étage ${ET(i)+1} · ${RENC[i].boss?'boss':'rencontre '+(LO(i)+1)+'/'+NE} · niv. ${G.xd?G.xd.L:''}`};
 /* lieu de la liste de l'accueil */
-function lieu(){{const n=dernier();if(n>1&&CHX[n].lieu)return CHX[n].lieu()}const c=lire();return['cav','Caverne des gobelins',!ouvert()?'🔒 '+ferme():c.fin||c.n>=NR?'Chapitre 1 terminé · rejoue pour le butin':`Aventure · rencontre ${c.n+1}/${NR}`,ouvert()&&c.n<NR?'hot':'']}
+function lieu(){{const n=dernier();if(n>1&&CHX[n].lieu)return CHX[n].lieu()}const c=lire();return['cav','Caverne des gobelins',!ouvert()?'🔒 '+ferme():c.n>=NR?'Caverne finie · rejoue pour le butin':`Étage ${ET(c.n)+1} · ${RENC[c.n].boss?'boss':'rencontre '+(LO(c.n)+1)+'/'+NE}`,ouvert()&&c.n<NR?'hot':'']}
 /* ====================== le lieu sur la carte d'accueil : la gueule de la grotte ====================== */
 function hub(h){
  try{
@@ -742,13 +975,17 @@ body.cv-cine .cv-p,body.cv-cine .cv-g,body.cv-cine .cv-hint{opacity:0;pointer-ev
 .cv-eqin{width:min(840px,100%);max-height:100%;overflow:auto;box-sizing:border-box;background:rgba(22,16,12,.97);border:1px solid rgba(138,255,154,.4);border-radius:16px;padding:12px 14px}
 .cv-eqh{display:flex;align-items:center;gap:10px;margin-bottom:4px}.cv-eqh h3{margin:0;flex:1}.cv-eqs{margin:0 0 8px;font-size:12.5px;color:var(--muted)}
 .cv-chs{display:flex;gap:4px;margin:0 0 6px}.cv-chs button{flex:1;padding:3px 6px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:#e8e0d0;font:700 11.5px Inter,system-ui,sans-serif;cursor:pointer}.cv-chs .on{background:#8aff9a;color:#10220e;border-color:#8aff9a}html.short .cv-chs button{font-size:10.5px;padding:2px 4px}
+.cv-ets{display:flex;gap:4px;margin:0 0 5px}.cv-ets button{flex:1;padding:3px 5px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:#e8e0d0;font:700 11.5px Inter,system-ui,sans-serif;cursor:pointer;white-space:nowrap}.cv-ets .on{background:#ffd166;color:#2a1a04;border-color:#ffd166}.cv-ets .lk{opacity:.6}
+.cv-z{margin:0 0 3px;font-size:11.5px;letter-spacing:.03em;color:#ffc89a}.cv-z b{color:#ffd166}.cv-nw{margin:0 0 4px;font-size:12px;color:#a8ffb0}
+.cv-g3{grid-auto-flow:column;grid-template-rows:repeat(10,auto);grid-template-columns:repeat(3,38px)}.cv-g3 .cv-out{grid-column:1/4;grid-row:11;width:100%}.cv-g3 .cv-bo{border-color:#ffb070}
+html.short .cv-g3{grid-template-columns:repeat(3,32px)}html.short .cv-g3 button{height:21px}html.short .cv-ets{margin-bottom:3px}html.short .cv-ets button{font-size:10.5px;padding:2px 4px}html.short .cv-z{display:none}
 .cv-m{font-weight:800}.cv-urg{animation:cvb .9s ease-in-out infinite}.ef.cv-ok{background:#2a5a1a;color:#d0ffb0}@keyframes cvb{50%{filter:brightness(1.7);transform:scale(1.06)}}
 #cv-regle{position:fixed;right:max(14px,var(--sr,0px));top:calc(var(--st,0px) + 80px);z-index:3;max-width:min(320px,34vw);text-align:left;padding:5px 12px;border-radius:12px;background:rgba(14,10,8,.72);border:1px solid rgba(138,255,154,.3);font-size:12px;line-height:1.3;color:#e8e0d0;pointer-events:none;text-align:center}
 #cv-regle b{color:#a8ffb0;display:block}body.cine #cv-regle{opacity:0}
 html.short #cv-regle{top:48px;font-size:10.5px;padding:3px 9px;max-width:40vw}html.short #cv-regle span{display:none}
 html.short .cv-p{width:min(360px,46vw);padding:8px 11px 9px;bottom:8px;left:max(8px,var(--sl,0px));max-height:calc(100vh - 60px)}html.short .cv-n{font-size:20px}html.short .cv-ti{font-size:15px;margin:3px 0 1px}
 html.short .cv-rg,html.short .cv-r,html.short .cv-t{font-size:11px;line-height:1.28}html.short .cv-rg{padding:4px 7px;margin:3px 0}html.short .cv-en{margin:3px 0 1px}html.short .cv-en .por{width:24px;height:24px}html.short .cv-en small{font-size:11px}
-html.short .cv-tmp .por{width:22px;height:22px}html.short .cv-tm{margin-top:4px}html.short .cv-a{margin-top:6px}html.short .cv-a .btn{min-height:38px}html.short .cv-a .btn.big{font-size:15px;padding:6px 10px}
+html.short .cv-tmp .por{width:22px;height:22px}html.short .cv-tm{margin-top:4px}html.short .cv-a{margin-top:6px;position:sticky;bottom:-9px;margin-bottom:-9px;padding:5px 0 9px;background:rgba(14,10,8,.94);z-index:2}html.short .cv-a .btn{min-height:38px}html.short .cv-a .btn.big{font-size:15px;padding:6px 10px}
 html.short .cv-g{gap:2px;top:calc(50% + 16px)}html.short .cv-g button{height:22px;width:32px;font-size:11.5px}html.short .cv-hint{display:none}html.short .cv-msg{top:16%}html.short .cv-msg p{font-size:13px}html.short .cv-eq{padding:50px 4px 4px}html.short .cv-eqs{display:none}
 html.w759:not(.short) .cv-p{width:auto;right:60px}
 @media(prefers-reduced-motion:reduce){.cv-msg,.cv-p{transition:none}.cv-urg{animation:none}}`;document.head.appendChild(s);
@@ -762,9 +999,11 @@ function init(ev){
   cv_archer:{k:'special',m:'hasard',p:.5,r:1,parmi:['cv_archer','cv_gobelot']},
   cv_brute:{k:'ult',m:'tous',p:.4,r:1,parmi:['cv_gobelot','cv_archer'],max:3},
   cv_roi:{k:'basic',m:'tous',p:.5,r:1,parmi:['cv_gobelot','cv_archer'],max:3},
-  cv_contre:{k:'basic',m:'hasard',p:.5,r:1,parmi:['cv_gobelot','cv_archer']}});
+  cv_contre:{k:'basic',m:'hasard',p:.5,r:1,parmi:['cv_gobelot','cv_archer']},
+  cv_garde:{k:'basic',m:'hasard',p:.35,r:1,parmi:['cv_gobelot','cv_archer']},
+  cv_ossegrise:{k:'basic',m:'tous',p:.4,r:1,parmi:['cv_gobelot','cv_archer'],max:2}});
 }
-const outils={get J(){return J},get F(){return F},E,deco,textures,TX,matieres,feu,attise,glo,P_,uvs,TG,fusion,bosse,hh,rd,clamp,lerp,sm,PI2,anim,pause,cine,msg,montreMsg,fondu,jeter,camSize,editeur,equipe,nivBase,regleBox,onglets,sansMarque,has,hit,addEff,pop,log,Nn,foes,allies,tmv,dmg,heal,shield,rnd,placeLibre,tourAnnonce,lire,prog};
-window.Caverne={chapitre,outils,CHX,init,hub,lieu,etiquette,vue,apres,actif,frame,salle,x,ia,depart,marques,fin,finBox,butin,REG,RENC,CHAPITRES,
- /* pour les essais seulement */ get __e(){return E},get __b(){return B},xdef,niv,combat,veille,conseil};
+const outils={get J(){return J},get F(){return F},E,ETAGES,ET,LO,NE,migre,deco,textures,TX,matieres,feu,attise,glo,P_,uvs,TG,fusion,bosse,hh,rd,clamp,lerp,sm,PI2,anim,pause,cine,msg,montreMsg,fondu,jeter,camSize,editeur,equipe,nivBase,regleBox,onglets,sansMarque,has,hit,addEff,pop,log,Nn,foes,allies,tmv,dmg,heal,shield,rnd,placeLibre,tourAnnonce,lire,prog};
+window.Caverne={chapitre,outils,CHX,init,hub,lieu,etiquette,vue,apres,actif,frame,salle,x,ia,depart,marques,fin,finBox,butin,REG,RENC,CHAPITRES,ETAGES,NR,
+ /* pour les essais seulement */ get __e(){return E},get __b(){return B},xdef,niv,combat,veille,conseil,migre,lire,lie};
 })();

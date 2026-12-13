@@ -1,5 +1,5 @@
 /* Arène des Dragons — Aventure, chapitre 2 : « La Côte des Brisants » (fichier à part, branché par essais/patch_cote.py).
-   S'ouvre quand le roi Mâchefer (fin du chapitre 1) est battu. Dix rencontres le long d'une plage, chacune avec sa règle,
+   S'ouvre quand le boss de l'étage 1 de la Caverne (le contremaître) est battu. Dix rencontres le long d'une plage, chacune avec sa règle,
    trois geôliers (Carapax, Vasemère, Abyssombre) qui gardent chacun un dragon prisonnier : la 1re victoire le libère.
    Trois nouveaux dragons jouables (Cendrelys, Mordesève, Nacrelune), déclarés ici par Cote.dragons(…) juste après les
    légendaires du jeu ; ils ne sortent d'aucun coffre (x:1).
@@ -10,7 +10,7 @@
 'use strict';
 /* ====================== RÉGLAGES ====================== */
 const REG={
- ouvre:9,                          // rencontres du chapitre 1 à avoir gagnées (9 = le roi Mâchefer battu)
+ ouvre:10,                         // rencontres de la Caverne à avoir gagnées (10 = boss de l'étage 1 battu) ; ancienne sauvegarde à 9 rencontres (sans SV.cav.e) : 8 = contremaître battu
  nivMin:1,nivMax:70,
  dec:[1,2,2,3,3,4,4,5,5,6],        // niveau des ennemis = moyenne de tes 5 meilleurs dragons + ce décalage
  pv:2.4,atq:1.85,                  // multiplicateurs communs (le chapitre 1 est à 1,6 / 1,4)
@@ -210,7 +210,7 @@ const RENC=[
 /* ====================== progression, niveaux ====================== */
 const prog=()=>{const SV=J('SV');if(!SV.cote||typeof SV.cote!=='object')SV.cote={n:0,v:0,d:0,fin:0};return SV.cote};
 const lire=()=>{const SV=J('SV'),c=(SV&&SV.cote)||{};return{n:Math.max(0,Math.min(NR,c.n|0)),fin:c.fin|0}};
-const ouvert=()=>{const SV=J('SV');return!!(SV&&SV.cav&&(SV.cav.n|0)>=REG.ouvre)};
+const ouvert=()=>{const SV=J('SV'),c=SV&&SV.cav;return!!(c&&(c.n|0)>=(c.e===2?REG.ouvre:8))};   // c.e===2 : Caverne à 30 rencontres (caverne.js convertit les anciennes sauvegardes)
 const niv=i=>Math.max(REG.nivMin,Math.min(REG.nivMax,O().nivBase()+REG.dec[i]));
 function xdef(i){
  const e=RENC[i],L=niv(i);let k=0;

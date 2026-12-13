@@ -91,6 +91,7 @@
   };
   /* repères des combats spéciaux (Caverne, Côte, Titans, acte III) : reconnus par leurs mots */
   const MOTS = [
+    [/ÂME LIÉE( · ABATS|$)/, 'viseur'], [/LIÉE −/, 'chaine'], [/BARIL|MÈCHE|BOUM/, 'bombe'], [/VENG/, 'colere'],   /* Caverne à 30 rencontres (Ossegrise, sapeur, garde royal) */
     [/GEÔLIER|GEOLIER/, 'cadenas'], [/ENGLOUTI/, 'vague'], [/LANTERNE/, 'lanterne'],
     [/SANS BRUME|BRUME LEV|DÉCOUVERT|SANS CARAPACE|CARAPACE BRISÉE|BOUCLIER ▼|BOUCLIER BAISS/, 'bouclier_f'],
     [/BRUME/, 'nuage'], [/SOUPAPE/, 'engrenage'], [/MARTEAU|FORGE|NOURRIT/, 'marteau'], [/BORDÉE/, 'bombe'],
