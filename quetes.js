@@ -48,7 +48,7 @@
     { k: 'forge', g: 'forge', p: 1, n: 1, t: 'Forger 1 pièce avec des fragments', v: () => ct('forge'), ok: sv => Object.values(sv.fr || {}).some(n => n >= 10) },
     { k: 'exp', g: 'mode', p: 2, n: 2, t: 'Gagner 2 combats d’expédition', v: () => ct('qj_exp'), ok: sv => sv.stage >= 4 },
     { k: 'dj', g: 'mode', p: 2, n: 1, t: 'Gagner 1 combat au Donjon', v: () => ct('qj_dj'), ok: sv => (sv.dj | 0) >= 1 },
-    { k: 'lvl', g: 'lvl', p: 2, n: 3, t: 'Faire gagner 3 niveaux à tes dragons', v: () => lvSum(), ok: sv => Object.values(sv.owned || {}).some(o => (o.l | 0) < B.MAXLVL) }
+    { k: 'lvl', g: 'lvl', p: 2, n: 3, t: 'Faire gagner 3 niveaux à tes dragons', v: () => lvSum(), ok: sv => Object.values(sv.owned || {}).some(o => (o.l | 0) < Math.min(B.MAXLVL, window.Debloc && Debloc.plaf ? Debloc.plaf() : 99)) }
   ];
 
   let B = null, msg = '';                         // pont vers le jeu (donné par index.html) ; message après une réclamation

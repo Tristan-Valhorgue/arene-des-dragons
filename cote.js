@@ -372,7 +372,7 @@ function fin(win){
  SV.gold+=rw.gold;SV.gems+=rw.gems;SV.steel+=rw.steel;if(rw.chest)SV.chests[rw.chest]=(SV.chests[rw.chest]|0)+1;
  const pr=BOSS[i];
  if(pr){F('qct')('boss');
-  if(first){if(!SV.owned[pr]){SV.owned[pr]={l:Math.max(1,Math.min(J('MAXLVL'),O().nivBase()-3)),s:0};rw.libre=pr}else{rw.eclats=10;rw.ecl=pr;F('addSh')(pr,10)}}
+  if(first){if(!SV.owned[pr]){SV.owned[pr]={l:Math.max(1,Math.min(J('MAXLVL'),window.Debloc&&Debloc.plaf?Debloc.plaf():99,O().nivBase()-3)),s:0};rw.libre=pr}else{rw.eclats=10;rw.ecl=pr;F('addSh')(pr,10)}}
   else if(SV.owned[pr]&&SV.owned[pr].s<5){rw.eclats=REG.eclats;rw.ecl=pr;F('addSh')(pr,REG.eclats)}}
  c.v=(c.v|0)+1;if(first)c.n=i+1;
  G.rew=rw;F('save')();ST.pend={win:true,i,first,rew:rw};
