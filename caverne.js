@@ -10,20 +10,21 @@
 'use strict';
 /* ====================== RÉGLAGES (tout ce qui se règle est ici) ====================== */
 const REG={
- ouvre:3,                         // étape de campagne à finir pour entrer
- nivMin:1,nivMax:62,              // bornes du niveau des gobelins
- dec:[-3,-2,-2,-1,-1,0,0,1,2],    // décalage de niveau par rencontre (par rapport à la moyenne de tes 5 meilleurs dragons)
- pv:1.6,atq:1.4,                  // multiplicateurs communs à tous les gobelins (PV, attaque)
- hx:{cv_soufflet:2.4,chauvesouris:.85},ax:{},                   // multiplicateurs par sorte de gobelin (ex. hx:{cv_soufflet:1.2})
- couvert:.4,                      // part des dégâts que prend un archer à couvert (0,4 = −60 %)
- battements:3,frenesie:1.3,       // tambour : battements avant la frénésie, bonus d'attaque des petits
+ ouvre:3,                         // (sans window.Debloc seulement) étape de campagne à finir pour entrer ; sinon niveau de compte 10 (index.html, DEBLOC)
+ nivMin:1,nivMax:90,nivRec:62,    // bornes du niveau des gobelins ; les récompenses restent calculées comme avant (niveau 62 au plus)
+ dec:[0,-4,-1,2,-7,3,4,5,4],       // décalage de niveau par rencontre (par rapport à la moyenne de tes 5 meilleurs dragons)
+ pv:3.4,atq:2.5,                 // multiplicateurs communs à tous les gobelins (PV, attaque)
+ suivi:.75,suiviVD:.75,                       // part de la force de tes étoiles et de ton équipement que les gobelins copient (0 = rien, 1 = tout)
+ hx:{cv_soufflet:2.4,chauvesouris:.4,cv_archer:.5},ax:{},                   // multiplicateurs par sorte de gobelin (ex. hx:{cv_soufflet:1.2})
+ couvert:.3,                      // part des dégâts que prend un archer à couvert (0,4 = −60 %)
+ battements:3,frenesie:1.4,       // tambour : battements avant la frénésie, bonus d'attaque des petits
  fuite:4,voleurOr:[60,12],        // salle au trésor : tours avant la fuite ; or par voleur abattu (1re victoire, rejouer)
  soufRegen:.2,                    // souffleur de forge : soins à chacun de ses tours (part de ses PV max)
- relevePV:.5,                     // chaman : PV d'un gobelin relevé
- bouclierAllies:.08,              // brute : protection donnée aux alliés quand elle lève son bouclier
- contre:{eh:2.6,cycle:3,chute:.25,chuteGob:.1},   // contremaître : PV de boss, tous les 3 tours il annonce, chute = part des PV max
- boss:{eh:8,armure:.25,renvoi:1,rupture:.2,charge:2,tour1:2,cycle:4,coupTous:3.2,coupProv:2.6,p2:.6,p3:.3,fureur:1.25,
-  sonne:2,renfortTous:3,renfortMax:3,rage:7,rageDeg:.15,rageAjout:.08},
+ relevePV:.6,                     // chaman : PV d'un gobelin relevé
+ bouclierAllies:.12,              // brute : protection donnée aux alliés quand elle lève son bouclier
+ contre:{eh:3,cycle:3,chute:.3,chuteGob:.1},   // contremaître : PV de boss, tous les 3 tours il annonce, chute = part des PV max
+ boss:{eh:3.5,ehNiv:0,axNiv:0,armure:.25,renvoi:1,rupture:.2,charge:2,tour1:2,cycle:4,coupTous:3.4,coupProv:2.6,p2:.6,p3:.3,fureur:1.3,
+  sonne:2,renfortTous:2,renfortMax:4,rage:7,rageDeg:.15,rageAjout:.08},
  /* récompenses : 1re victoire / rejouer (L = niveau des gobelins) — même ordre que la campagne (stageDef → first / again) */
  rec:(i,L,first)=>{const boss=i===8,demi=i===7;
   if(first)return{gold:Math.max(300,(boss?200:80)+40*L),gems:boss?60:demi?25:[8,8,10,12,12,14,14][i]||10,chest:boss?'magique':(i===3||i===6||demi)?'argent':'bois',steel:4+Math.floor(L/3)+(boss?10:0),tier:Math.min(3,Math.floor(L/20)+(boss||demi?1:0))};
@@ -94,10 +95,12 @@ const TPL=[
 ];
 const IDS=TPL.map(t=>t.id);
 /* défenses dynamiques : couvert des archers, armure du roi */
+/* DÉF dynamique ; une copie équipée du modèle (Object.create) qui reçoit sa propre DÉF garde la règle avec sa nouvelle base */
+function dyn(o,cond,k){const mk=(t,b)=>Object.defineProperty(t,'def',{configurable:true,enumerable:true,get:()=>cond()?(100+b)/k()-100:b,set:function(v){mk(this,v)}});mk(o,o.def)}
 function getters(){
  const ar=F('byId')('cv_archer'),ro=F('byId')('cv_roi');
- if(ar&&!ar.cvG){ar.cvG=1;const d0=ar.def;Object.defineProperty(ar,'def',{configurable:true,get:()=>couvert()?(100+d0)/REG.couvert-100:d0})}
- if(ro&&!ro.cvG){ro.cvG=1;const d0=ro.def;Object.defineProperty(ro,'def',{configurable:true,get:()=>armure()?(100+d0)/REG.boss.armure-100:d0});Object.defineProperty(ro,'thorns',{configurable:true,get:()=>armure()?REG.boss.renvoi:0})}
+ if(ar&&!ar.cvG){ar.cvG=1;dyn(ar,couvert,()=>REG.couvert)}
+ if(ro&&!ro.cvG){ro.cvG=1;dyn(ro,armure,()=>REG.boss.armure);Object.defineProperty(ro,'thorns',{configurable:true,get:()=>armure()?REG.boss.renvoi:0})}
 }
 
 /* ====================== LES RENCONTRES (chapitre 1) ====================== */
@@ -148,20 +151,26 @@ function onglets(){const l=[1,...Object.keys(CHX).map(Number).filter(k=>CHX[k].o
 /* ====================== progression, niveaux ====================== */
 const prog=()=>{const SV=J('SV');if(!SV.cav||typeof SV.cav!=='object')SV.cav={n:0,v:0,d:0,fin:0};return SV.cav};
 const lire=()=>{const SV=J('SV'),c=(SV&&SV.cav)||{};return{n:Math.max(0,Math.min(NR,c.n|0)),fin:c.fin|0}};
-const ouvert=()=>(J('SV').stage|0)>=REG.ouvre;
+const ouvert=()=>window.Debloc?Debloc.ok('cav'):(J('SV').stage|0)>=REG.ouvre;
+const ferme=()=>window.Debloc?Debloc.txt('cav'):`S’ouvre après l’étape ${REG.ouvre}`;
 function nivBase(){const SV=J('SV'),l=Object.keys(SV.owned).map(id=>SV.owned[id].l|0).sort((a,b)=>b-a).slice(0,5);return l.length?Math.round(l.reduce((a,b)=>a+b,0)/l.length):1}
 const niv=i=>Math.max(REG.nivMin,Math.min(REG.nivMax,nivBase()+REG.dec[i]));
-function xdef(i){
- const e=RENC[i],L=niv(i);let k=0;
- const mk=s=>{const x={id:s.id,l:L,k:++k,hx:REG.pv*(REG.hx[s.id]||1),ax:REG.atq*(REG.ax[s.id]||1)};if(s.r==='mn')x.mn=1;if(s.r==='ch')x.ch=1;if(s.r==='boss'){x.boss=true;x.eh=s.id==='cv_roi'?REG.boss.eh:s.id==='cv_contre'?REG.contre.eh:s.eh}return x};
- return{i,id:e.id,t:e.t,txt:e.txt,regle:e.regle,L,waves:e.v.map(w=>w.map(mk)),caps:e.caps||e.v.map(()=>e.t),amb:!!e.amb,quote:'',boss:!!e.boss};
+/* force de l'équipe hors niveau (étoiles, équipement) : les gobelins en copient une part (REG.suivi) */
+function force(team){const SV=J('SV'),T=team||equipe().map(id=>({s:SV.owned[id].s,g:F('gearB')(id)}));if(!T.length)return[1,1,0,0];let h=0,a=0,v=0,d=0;
+ T.forEach(x=>{const st=1+.05*(x.s|0),g=x.g||{};h+=st*(1+(g.hp||0)/100);a+=st*(1+(g.atk||0)/100);v+=g.spd||0;d+=g.def||0});const n=T.length;
+ /* la VIT et la DÉF de l'équipement s'ajoutent telles quelles aux stats : les gobelins en copient aussi une part, sinon une équipe très équipée joue deux fois plus souvent et ne prend presque plus de dégâts */
+ return[Math.pow(h/n,REG.suivi),Math.pow(a/n,REG.suivi),Math.round(v/n*REG.suiviVD),Math.round(d/n*REG.suiviVD)]}
+function xdef(i,team){
+ const e=RENC[i],L=niv(i),fo=force(team);let k=0;
+ const mk=s=>{const x={id:s.id,l:L,k:++k,hx:REG.pv*fo[0]*(REG.hx[s.id]||1),ax:REG.atq*fo[1]*(REG.ax[s.id]||1)};if(fo[2]||fo[3])x.g={atk:0,hp:0,spd:fo[2]|0,def:fo[3]|0};if(s.r==='mn')x.mn=1;if(s.r==='ch')x.ch=1;if(s.r==='boss'){x.boss=true;if(s.id==='cv_roi')x.ax*=1+(REG.boss.axNiv||0)*Math.max(0,L-30)/60;x.eh=s.id==='cv_roi'?REG.boss.eh*(1+(REG.boss.ehNiv||0)*Math.max(0,L-30)/60):s.id==='cv_contre'?REG.contre.eh:s.eh}return x};
+ return{i,id:e.id,t:e.t,txt:e.txt,regle:e.regle,L,fo,waves:e.v.map(w=>w.map(mk)),caps:e.caps||e.v.map(()=>e.t),amb:!!e.amb,quote:'',boss:!!e.boss};
 }
 const equipe=()=>{const SV=J('SV');return SV.team.filter(id=>SV.owned[id]).slice(0,5)};
 /* lancer un combat de l'aventure (comme startDj) */
 function combat(i){
  const SV=J('SV'),c=lire();if(!ouvert()||!(i>=0&&i<NR)||i>c.n)return;
  const team=equipe().map(id=>({id,l:SV.owned[id].l,s:SV.owned[id].s,g:F('gearB')(id)}));if(!team.length)return;
- const d=xdef(i);E.pend=null;
+ const d=xdef(i,team);E.pend=null;
  F('beginBattle')('solo',[team,d.waves[0]],'caverne',['Toi','Les gobelins'],{kind:'cav',cavI:i,waves:d.waves,wave:0,stage:0,xd:d,envv:0});
  const G=J('G');if(d.amb)G.units.forEach(u=>{if(u.team)u.tm=60});
  G.log=[`<b>${d.t}</b> — <b>${d.regle.n}</b> : ${d.regle.d}`];
@@ -217,7 +226,7 @@ function renforts(ids){
  for(const id of ids){
   if(nbVivants(['cv_gobelot','cv_archer'])>=REG.boss.renfortMax)break;
   const sl=placeLibre();if(sl==null)break;
-  const x={id,l:G.cav.L,k:900+(++G.cav.nk),hx:REG.pv,ax:REG.atq};if(id==='cv_gobelot')x.mn=1;
+  const fo=(G.xd&&G.xd.fo)||[1,1],x={id,l:G.cav.L,k:900+(++G.cav.nk),hx:REG.pv*fo[0],ax:REG.atq*fo[1]};if(id==='cv_gobelot')x.mn=1;
   const u=F('mkUnit')(x,1,sl);u.tm=30;G.units.push(u);n++;
   if(J('V')){u.m=F('buildChar')(u);deco(u.m,u.tpl.look);F('waveIntro')([u])}
   pop(u,'RENFORT','info');
@@ -310,7 +319,7 @@ function fin(win){
  {const K=KG(J('G'));if(K)return K.fin(win)}
  const G=J('G'),SV=J('SV'),c=prog(),R=G.cav||{i:G.cavI},i=R.i;
  if(!win){c.d=(c.d|0)+1;G.rew={lost:true};E.pend={win:false,i,conseil:conseil(G)};F('save')();return}
- const first=i>=(c.n|0),L=R.L||niv(i),r=REG.rec(i,L,first),rw={cav:1,i,first,gold:r.gold,gems:r.gems,steel:r.steel,gear:F('rollGear')(r.tier),chest:r.chest&&J('CH')[r.chest]?r.chest:r.chest?'or':null};
+ const first=i>=(c.n|0),L=R.L||niv(i),r=REG.rec(i,Math.min(L,REG.nivRec),first),rw={cav:1,i,first,gold:r.gold,gems:r.gems,steel:r.steel,gear:F('rollGear')(r.tier),chest:r.chest&&J('CH')[r.chest]?r.chest:r.chest?'or':null};
  if(R.r==='tresor'){const pris=G.units.filter(x=>x.team===1&&x.tpl.id==='gobelin'&&x.dead&&!x.fled).length,b=pris*REG.voleurOr[first?0:1];rw.gold+=b;rw.vol={pris,fuis:R.fuis|0,b}}
  SV.gold+=rw.gold;SV.gems+=rw.gems;SV.steel+=rw.steel;if(rw.chest)SV.chests[rw.chest]=(SV.chests[rw.chest]|0)+1;
  c.v=(c.v|0)+1;if(first)c.n=i+1;if(i===NR-1)F('qct')('boss');
@@ -654,9 +663,9 @@ function vue(){
  {const K=KE();if(K)return K.vue()}
  const SV=J('SV'),c=lire(),V=J('V'),nav=F('nav'),pic=F('pic'),byId=F('byId'),SHORT=F('SHORT');
  if(!V&&!E.live)E.f=Math.min(c.n,NR-1);
- if(!ouvert())return nav('Caverne des gobelins')+`<div class="cv"><aside class="cv-p lock"><div class="cv-h"><span class="cv-n">Caverne des gobelins</span><span class="cv-s lock">Fermée</span></div><p class="cv-t">Des rires aigus montent de la grotte, mais une barricade bloque l’entrée. Termine l’<b>étape ${REG.ouvre}</b> de la campagne pour l’ouvrir.</p><div class="cv-a"><button class="btn big" data-go="camp">Campagne</button></div></aside><div class="cv-msg"></div><div class="cv-fade"></div></div>`;
+ if(!ouvert())return nav('Caverne des gobelins')+`<div class="cv"><aside class="cv-p lock"><div class="cv-h"><span class="cv-n">Caverne des gobelins</span><span class="cv-s lock">Fermée</span></div><p class="cv-t">Des rires aigus montent de la grotte, mais une barricade bloque l’entrée. 🔒 <b>${ferme()}</b>.</p><div class="cv-a"><button class="btn big" data-go="camp">Campagne</button></div></aside><div class="cv-msg"></div><div class="cv-fade"></div></div>`;
  if(E.plage)return nav('Aventure')+`<div class="cv"><aside class="cv-p"><div class="cv-h"><span class="cv-n">Chapitre 2 : la Côte</span><span class="cv-s ${CHX[2]?'cur':'lock'}">${CHX[2]?'Ouvert':'Bientôt'}</span></div><p class="cv-t">${CHX[2]&&CHX[2].annonce?CHX[2].annonce:CHAPITRES[1].txt}</p><p class="cv-r"><span class="cv-ok">Chapitre 1 terminé : la Caverne des gobelins.</span></p><div class="cv-a">${CHX[2]&&CHX[2].ouvert()?'<button class="btn big" data-x="cav:ch:2">Partir sur la Côte</button><button class="btn ghost" data-x="cav:retour">Revoir la caverne</button>':'<button class="btn big" data-x="cav:retour">Revoir la caverne</button>'}<button class="btn ghost" data-go="home">Accueil</button></div></aside><div class="cv-msg" aria-live="polite"></div><div class="cv-fade"></div><button class="btn ghost cv-skip" data-x="cav:skip">Passer ›</button></div>`;
- const i=clamp(E.f|0,0,NR-1),e=RENC[i],k=i<c.n?'done':i===c.n?'cur':'lock',L=niv(i),r=REG.rec(i,L,k!=='done'),team=equipe(),tp=team.reduce((a,id)=>a+F('pOwn')(id),0);
+ const i=clamp(E.f|0,0,NR-1),e=RENC[i],k=i<c.n?'done':i===c.n?'cur':'lock',L=niv(i),r=REG.rec(i,Math.min(L,REG.nivRec),k!=='done'),team=equipe(),tp=team.reduce((a,id)=>a+F('pOwn')(id),0);
  const ids=[];e.v.forEach(w=>w.forEach(s=>{if(!ids.includes(s.id))ids.push(s.id)}));
  const btn=k==='lock'?'<button class="btn big" disabled>Verrouillée</button>':!team.length?'<button class="btn big" disabled>Aucune équipe</button>':`<button class="btn big" data-x="cav:go">${k==='done'?'Rejouer':'Combattre'}</button>`;
  const rec=E.recap&&E.recap.i===i?(E.recap.c?`<span class="cv-ko">Conseil : ${E.recap.c}</span>`:`<span class="cv-ok">Reçu : ${E.recap.t}</span>`):`${k==='done'?'Rejouer':'1re victoire'} : <b>${r.gold} or</b> · <b>${r.gems} gemme${r.gems>1?'s':''}</b> · ${r.steel} acier${r.chest?' · '+J('CH')[r.chest].n.toLowerCase():''} · 1 pièce`;
@@ -679,7 +688,7 @@ function regleBox(S){
 /* étiquette du haut pendant un combat */
 const etiquette=G=>{{const K=KG(G);if(K)return K.etiquette(G)}const i=G.cav?G.cav.i:G.cavI|0;return F('SHORT')()?`Caverne ${i+1}/${NR}`:`Caverne · ${i===NR-1?'boss':'rencontre '+(i+1)+'/'+NR} · niv. ${G.xd?G.xd.L:''}`};
 /* lieu de la liste de l'accueil */
-function lieu(){{const n=dernier();if(n>1&&CHX[n].lieu)return CHX[n].lieu()}const c=lire();return['cav','Caverne des gobelins',!ouvert()?`S’ouvre après l’étape ${REG.ouvre}`:c.fin||c.n>=NR?'Chapitre 1 terminé · rejoue pour le butin':`Aventure · rencontre ${c.n+1}/${NR}`,ouvert()&&c.n<NR?'hot':'']}
+function lieu(){{const n=dernier();if(n>1&&CHX[n].lieu)return CHX[n].lieu()}const c=lire();return['cav','Caverne des gobelins',!ouvert()?'🔒 '+ferme():c.fin||c.n>=NR?'Chapitre 1 terminé · rejoue pour le butin':`Aventure · rencontre ${c.n+1}/${NR}`,ouvert()&&c.n<NR?'hot':'']}
 /* ====================== le lieu sur la carte d'accueil : la gueule de la grotte ====================== */
 function hub(h){
  try{
@@ -749,8 +758,10 @@ function init(ev){
  B=ev;style();
  const R=J('R');TPL.forEach(t=>{if(!R.find(c=>c.id===t.id))R.push(Object.assign({x:1,npc:1},t))});getters();
  if(window.Jauge&&Jauge.assistPNJ)Jauge.assistPNJ({
-  cv_gobelot:{k:'basic',m:'hasard',p:.5,r:1,parmi:['cv_gobelot']},
-  cv_roi:{k:'basic',m:'tous',p:.45,r:1,parmi:['cv_gobelot','cv_archer'],max:2},
+  cv_gobelot:{k:'basic',m:'hasard',p:.6,r:1,parmi:['cv_gobelot']},
+  cv_archer:{k:'special',m:'hasard',p:.5,r:1,parmi:['cv_archer','cv_gobelot']},
+  cv_brute:{k:'ult',m:'tous',p:.4,r:1,parmi:['cv_gobelot','cv_archer'],max:3},
+  cv_roi:{k:'basic',m:'tous',p:.5,r:1,parmi:['cv_gobelot','cv_archer'],max:3},
   cv_contre:{k:'basic',m:'hasard',p:.5,r:1,parmi:['cv_gobelot','cv_archer']}});
 }
 const outils={get J(){return J},get F(){return F},E,deco,textures,TX,matieres,feu,attise,glo,P_,uvs,TG,fusion,bosse,hh,rd,clamp,lerp,sm,PI2,anim,pause,cine,msg,montreMsg,fondu,jeter,camSize,editeur,equipe,nivBase,regleBox,onglets,sansMarque,has,hit,addEff,pop,log,Nn,foes,allies,tmv,dmg,heal,shield,rnd,placeLibre,tourAnnonce,lire,prog};

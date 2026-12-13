@@ -491,7 +491,7 @@ function editeur(){
 function vue(){
  const SV=B.SV,cl=SV.dj||0;if(!E.live)E.eq=0;if(!E.live&&!E.pend)E.f=clamp(cl+1,1,NF);if(E.pend&&!E.live)E.f=E.pend.f;
  const f=E.f,d=B.djDef(f),b=B.byId(d.boss),k=kindOf(f),done=k==='done',ok=k!=='lock',r=done?d.again:d.first,team=equipe(),tp=team.reduce((a,id)=>a+B.pOwn(id),0),gs=d.waves[0].map(z=>B.byId(z.id).name),pi=prof(f),P0=pi*10;
- const btn=!ok?'<button class="btn big" disabled>Scellé</button>':!team.length?'<button class="btn big" disabled>Aucune équipe</button>':`<button class="btn big" data-x="djv:go">${done?'Rejouer':'Combattre'}</button>`;
+ const btn=window.Debloc&&!Debloc.ok('dj')?`<button class="btn big" disabled>🔒 ${Debloc.txt('dj')}</button>`:!ok?'<button class="btn big" disabled>Scellé</button>':!team.length?'<button class="btn big" disabled>Aucune équipe</button>':`<button class="btn big" data-x="djv:go">${done?'Rejouer':'Combattre'}</button>`;
  const rec=E.recap&&(E.recap.f===f||E.recap.f===f-1);
  return B.nav('Donjon')+`<div class="dq"><aside class="dq-p ${k}" aria-live="polite"><div class="dq-h"><span class="dq-n">Étage ${f}<small> / ${NF}</small></span><span class="dq-s ${k}">${{done:'Vaincu',cur:'À conquérir',lock:'Scellé'}[k]}</span></div>
  <p class="dq-pf" style="--pc:${PROF[pi].c}">${['Première','Deuxième','Troisième'][pi]} profondeur · ${PROF[pi].n}</p>
@@ -504,7 +504,7 @@ function vue(){
  <p class="dq-hint">Glisse pour descendre ou remonter · ↑ ↓ au clavier</p><div class="dq-msg" aria-live="polite"></div><div class="dq-fade"></div><button class="btn ghost dq-skip" data-x="djv:skip">Passer ›</button>${E.eq?editeur():''}</div>`;
 }
 /* bouton du lieu sur l'accueil (liste des lieux de vHome) */
-function lieu(){const cl=Math.min(B.SV.dj||0,NF);return['dj','Donjon',cl>=NF?'Vaincu · rejoue pour le butin':`Étage ${cl+1}/${NF} · niveau ${B.djDef(cl+1).L}`,cl===10||cl===20?'hot':'']}
+function lieu(){const cl=Math.min(B.SV.dj||0,NF);if(window.Debloc&&!Debloc.ok('dj'))return['dj','Donjon','🔒 '+Debloc.txt('dj'),''];return['dj','Donjon',cl>=NF?'Vaincu · rejoue pour le butin':`Étage ${cl+1}/${NF} · niveau ${B.djDef(cl+1).L}`,cl===10||cl===20?'hot':'']}
 /* boutons de fin de combat gagné (gardés par l'écran de gains) */
 function boutons(r){return `<button class="btn big" data-go="dj">${r.f<NF&&r.first?`Descendre à l’étage ${r.f+1}`:'Retour au Donjon'}</button>${r.f<NF?`<button class="btn ghost" data-x="dj:${r.f+1}">Étage ${r.f+1} tout de suite</button>`:''}`}
 /* résultat d'un combat du donjon (appelé par finishDj, après l'ajout du butin à la sauvegarde) */

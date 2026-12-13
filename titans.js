@@ -14,7 +14,7 @@
 'use strict';
 /* ====================== RÉGLAGES (tout ce qui se règle est ici) ====================== */
 const REG={
- ouvre:20,                       // étape de campagne à finir pour ouvrir l'Antre
+ ouvre:20,                       // (sans window.Debloc seulement) étape de campagne à finir ; sinon niveau de compte 20 (index.html, DEBLOC)
  equipes:3,parEquipe:5,          // équipes par tentative, dragons par équipe
  taille:1.3,                     // le titan est encore plus grand qu'un Ancien (× sur le modèle géant)…
  hauteur:8,                      // …mais sa hauteur en combat est plafonnée (sinon la tête sort de l'écran)
@@ -105,7 +105,8 @@ const prog=()=>{const SV=J('SV');let c=SV.tit;if(!c||typeof c!=='object'||Array.
  while(c.eq.length<REG.equipes)c.eq.push([]);c.eq=c.eq.slice(0,REG.equipes).map(t=>Array.isArray(t)?t:[]);
  if(!c.j||typeof c.j!=='object')c.j={d:'',n:0};if(!c.pal||typeof c.pal!=='object')c.pal={};if(!TI(c.sel))c.sel=TIT[0].k;return c};
 const vaincus=k=>{const SV=J('SV'),c=SV&&SV.tit;return c&&c.p?clamp(c.p[k]|0,0,REG.paliers.length):0};
-const ouvert=()=>(J('SV').stage|0)>=REG.ouvre;
+const ouvert=()=>window.Debloc?Debloc.ok('tit'):(J('SV').stage|0)>=REG.ouvre;
+const ferme=()=>window.Debloc?Debloc.txt('tit'):`S’ouvre après l’étape ${REG.ouvre}`;
 const jour=()=>new Date().toISOString().slice(0,10);
 const restantes=()=>{const c=prog();return c.j.d===jour()?Math.max(0,REG.tentatives-(c.j.n|0)):REG.tentatives};
 /* une équipe : dragons possédés, sans doublon avec les équipes d'avant */
@@ -451,7 +452,7 @@ function prepa(){
 }
 function vue(){
  const SV=J('SV'),V=J('V'),nav=F('nav'),pic=F('pic'),byId=F('byId'),SHORT=F('SHORT')();
- if(!ouvert())return nav('Antre des Titans')+`<div class="ti"><aside class="ti-p lock"><div class="ti-h"><span class="ti-n">Antre des Titans</span><span class="ti-s lock">Fermé</span></div><p class="ti-t">Le sol tremble sous l’Antre : cinq titans y dorment. Termine l’<b>étape ${REG.ouvre}</b> de la campagne pour en ouvrir l’entrée.</p><div class="ti-a"><button class="btn big" data-go="camp">Campagne</button></div></aside><div class="ti-msg"></div><div class="ti-fade"></div></div>`;
+ if(!ouvert())return nav('Antre des Titans')+`<div class="ti"><aside class="ti-p lock"><div class="ti-h"><span class="ti-n">Antre des Titans</span><span class="ti-s lock">Fermé</span></div><p class="ti-t">Le sol tremble sous l’Antre : cinq titans y dorment. 🔒 <b>${ferme()}</b>.</p><div class="ti-a"><button class="btn big" data-go="camp">Campagne</button></div></aside><div class="ti-msg"></div><div class="ti-fade"></div></div>`;
  const t=choisi(),v=vaincus(t.k),p=palChoisi(t.k),P=REG.paliers[p],c=prog(),eq=equipes(),nbq=eq.filter(x=>x.length).length,best=(c.best[t.k]||[])[p]||0,done=p<v;
  const A=REG.premiere[p],D=REG.degats[p],CH=J('CH'),rest=restantes();
  const pals=REG.paliers.map((x,i)=>{const kk=i<v?'done':i===v?'cur':'lock';return`<button class="ti-pal ${kk}${i===p?' on':''}" data-x="tit:pal:${i}"${kk==='lock'?' disabled':''} aria-label="Palier ${x.n}">${x.n}</button>`}).join('');
@@ -486,7 +487,7 @@ function x(a,b,r){
  if(a==='skip'){E.skip=1;return}
 }
 /* lieu de la liste de l'accueil */
-function lieu(){const SV=J('SV'),c=SV.tit&&SV.tit.p||{},n=TIT.reduce((a,t)=>a+clamp(c[t.k]|0,0,5),0);return['tit','Antre des Titans',!ouvert()?`S’ouvre après l’étape ${REG.ouvre}`:`5 titans · ${n}/${TIT.length*REG.paliers.length} paliers vaincus`,ouvert()&&n<TIT.length*REG.paliers.length?'hot':'']}
+function lieu(){const SV=J('SV'),c=SV.tit&&SV.tit.p||{},n=TIT.reduce((a,t)=>a+clamp(c[t.k]|0,0,5),0);return['tit','Antre des Titans',!ouvert()?'🔒 '+ferme():`5 titans · ${n}/${TIT.length*REG.paliers.length} paliers vaincus`,ouvert()&&n<TIT.length*REG.paliers.length?'hot':'']}
 
 /* ====================== le lieu sur la carte d'accueil : la cage d'os et le cœur des titans ====================== */
 function hub(h){
