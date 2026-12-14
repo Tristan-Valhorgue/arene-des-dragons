@@ -220,7 +220,7 @@
   if(mid)return buildTitanGLB(mid,L,team,mul,'models/mobs_campagne/');
   const cid=String((c&&c.id)||'').toLowerCase();
   if(cid==='prisme')return buildTitanGLB('prisme',L,team,mul,'models/prisme_aaa/');
-  if(/^(fulgur|orfeo|lueur|aurore|celeste|astrae|solarion|aurea|clairon|gnomon)$/.test(cid))return buildTitanGLB(cid,L,team,mul,'models/lumiere_aaa/');
+  if(/^(clairon)$/.test(cid))return buildTitanGLB(cid,L,team,mul,'models/lumiere_aaa/');
   if(/^ct_(carapax|vasemere|kraken)$/.test(cid))return buildTitanGLB(cid,L,team,mul,'models/cote_boss_aaa/');
   if(/^vc_(vulcanor|igniferra|cataclysme)$/.test(cid))return buildTitanGLB(cid,L,team,mul,'models/volcan_ch3/boss/');
   if(/^vc_(salamandre|golem_basalte|elem_soufre|forgeron_cendre|scarabee_magma|wyverne_scorie|molosse_obsidienne|gardien_creuset)$/.test(cid))return buildTitanGLB(cid,L,team,mul,'models/volcan_ch3/mobs/');
