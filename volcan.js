@@ -474,10 +474,44 @@ function glb(nom){
  return e.p;
 }
 /* une copie posée : ok immédiat si déjà chargé, sinon posée à l'arrivée (seulement si le parent est encore dans la scène) */
-function pose(par,nom,x,y,z,ry,s,garde){
+function pose(par,nom,x,y,z,ry,s,garde,sol,om){
  const T=THREE,g=new T.Group();g.position.set(x,y,z);g.rotation.y=ry||0;g.scale.setScalar(s||1);g.userData.vcGlb=nom;par.add(g);
- const mk=e=>{if(e.ok!==1||!g.parent||(garde&&!garde()))return;e.parts.forEach(([geo,m])=>{const o=new T.Mesh(geo,m);o.castShadow=o.receiveShadow=true;g.add(o)})};
+ const mk=e=>{if(e.ok!==1||!g.parent||(garde&&!garde()))return;e.parts.forEach(([geo,m])=>{const o=new T.Mesh(geo,m);o.castShadow=o.receiveShadow=true;g.add(o)});if(sol)try{assoit(par,g,sol,om)}catch(er){}};
  const e=GLB[nom];if(e&&e.ok===1)mk(e);else glb(nom).then(mk);return g;
+}
+
+/* ====================== le sol réel sous les objets (v115 : plus d'objets qui flottent) ======================
+   carte : le chemin monte (NP.y) ; le sol suit maintenant cette pente, HY(x) = NP(x/9).y.
+   combat : relief du monde « volcan » (terrain de index.html, dépend du format d'écran) lu dans sa grille, lave à -0,85. */
+const HY=x=>Math.max(0,x-36)*.02;
+function rampe(m,y0){const P=m.geometry.attributes.position,x0=m.position.x;for(let k=0;k<P.count;k++)P.setZ(k,HY(x0+P.getX(k)*m.scale.x)-(y0||0));P.needsUpdate=true;m.geometry.computeVertexNormals();m.geometry.computeBoundingSphere();m.geometry.computeBoundingBox()}
+function solCombat(Ev){
+ let tm=null,lv=-1e9;Ev.traverse(o=>{if(!o.isMesh||!o.geometry||!o.visible)return;const p=o.geometry.parameters||{};
+  if(!tm&&o.geometry.type==='PlaneGeometry'&&p.widthSegments>=60&&p.widthSegments===p.heightSegments&&o.rotation.x===0&&o.scale.x===1)tm=o;
+  else if(o.geometry.type==='CircleGeometry'&&p.radius>100&&o.position.y<0)lv=Math.max(lv,o.position.y)});
+ if(!tm)return (x,z)=>0;
+ const P=tm.geometry.attributes.position,n=tm.geometry.parameters.widthSegments+1,m=tm.geometry.parameters.heightSegments+1,x0=P.getX(0),dx=P.getX(1)-x0,z0=P.getZ(0),dz=P.getZ(n)-z0,ox=tm.position.x,oy=tm.position.y,oz=tm.position.z;
+ if(!dx||!dz)return (x,z)=>0;
+ return (x,z)=>{let fx=(x-ox-x0)/dx,fz=(z-oz-z0)/dz;fx=Math.min(n-1.0001,Math.max(0,fx));fz=Math.min(m-1.0001,Math.max(0,fz));const i=Math.floor(fx),j=Math.floor(fz),u=fx-i,v=fz-j,k=j*n+i;
+  /* même découpage en triangles que PlaneGeometry (a,b,d)/(b,c,d) */
+  const a=P.getY(k),b=P.getY(k+n),c=P.getY(k+n+1),d=P.getY(k+1);const h=(u+v<=1)?a+(d-a)*u+(b-a)*v:c+(b-c)*(1-u)+(d-c)*(1-v);return Math.max(h+oy,lv)};
+}
+/* ombre de contact : tache sombre et douce, posée sur le sol (épouse le relief) */
+const OMB={};
+function ombreMat(op){const T=THREE;if(!OMB.tex){const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),gr=x.createRadialGradient(32,32,0,32,32,32);
+  gr.addColorStop(0,'rgba(0,0,0,1)');gr.addColorStop(.5,'rgba(0,0,0,.7)');gr.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=gr;x.fillRect(0,0,64,64);OMB.tex=new T.CanvasTexture(c)}
+ const k='m'+op;return OMB[k]||(OMB[k]=new T.MeshBasicMaterial({map:OMB.tex,color:'#000000',transparent:true,opacity:op,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}))}
+const ROCHE=/cristal|orgues|falaise|epave|cratere|obelisque|arche|bassin|pont|trone|caldeira|pilier/;
+function assoit(par,g,sol,o){
+ o=o||{};const T=THREE;g.updateMatrixWorld(true);const b=new T.Box3().setFromObject(g);if(b.isEmpty())return;
+ const cx=(b.min.x+b.max.x)/2,cz=(b.min.z+b.max.z)/2,rx=(b.max.x-b.min.x)/2,rz=(b.max.z-b.min.z)/2;
+ let lo=1e9;[[0,0],[.5,0],[-.5,0],[0,.5],[0,-.5],[.35,.35],[-.35,.35],[.35,-.35],[-.35,-.35]].forEach(([a,c])=>{lo=Math.min(lo,sol(cx+a*rx,cz+c*rz))});
+ const k=o.k!=null?o.k:ROCHE.test(g.userData.vcGlb||'')?.07:.03;
+ if(!o.fixe)g.position.y+=lo-k-b.min.y;
+ if(o.ombre===0||Math.max(rx,rz)>16)return;
+ const W=rx*1.25+.25,D=rz*1.25+.25,N=6,geo=new T.PlaneGeometry(2*W,2*D,N,N);geo.rotateX(-Math.PI/2);const P=geo.attributes.position;
+ for(let i=0;i<P.count;i++)P.setY(i,sol(cx+P.getX(i),cz+P.getZ(i))+.035);geo.computeBoundingSphere();
+ const sh=new T.Mesh(geo,ombreMat(o.op||.5));sh.position.set(cx,0,cz);sh.renderOrder=1;sh.userData.vcOmbre=1;par.add(sh);
 }
 
 /* ====================== habillage des parties ciblables (piliers, creusets, geysers, ailes) ====================== */
@@ -528,7 +562,7 @@ function salle(){
   let fl=null;Ev.traverse(o=>{if(!fl&&o.isMesh&&o.geometry&&o.geometry.type==='CircleGeometry'&&o.geometry.parameters.radius>10)fl=o});
   const R0=fl?fl.geometry.parameters.radius:16.7,sm=new T.MeshStandardMaterial({color:'#d6cfca',roughness:.9,metalness:0,emissive:'#000000',envMapIntensity:.35}),so=new T.Mesh(new T.CircleGeometry(R0,72),sm);so.rotation.x=-Math.PI/2;so.position.y=.028;so.receiveShadow=true;sm.visible=false;Ev.add(so);
   /* bord : anneau du même basalte qui s'efface dans le terrain et la brume (plus de coupure nette) */
-  const RO=R0+13,rgG=new T.RingGeometry(R0-1.5,RO,72,4),uv=rgG.attributes.uv,ps=rgG.attributes.position;for(let k=0;k<uv.count;k++)uv.setXY(k,(ps.getX(k)/R0+1)/2,(ps.getY(k)/R0+1)/2);
+  const RO=R0+13,rgG=new T.RingGeometry(R0-1.5,RO,96,14),uv=rgG.attributes.uv,ps=rgG.attributes.position,solC=solCombat(Ev);for(let k=0;k<uv.count;k++){uv.setXY(k,(ps.getX(k)/R0+1)/2,(ps.getY(k)/R0+1)/2);ps.setZ(k,solC(ps.getX(k),-ps.getY(k))+.02-.03)}rgG.computeBoundingSphere();
   const rm=new T.MeshStandardMaterial({color:'#d6cfca',roughness:.92,metalness:0,emissive:'#000000',envMapIntensity:.3,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});rm.visible=false;
   rm.onBeforeCompile=sh=>{sh.uniforms.uR=sm.userData.uR={value:new T.Vector2(R0,RO)};sh.fragmentShader='uniform vec2 uR;\n'+sh.fragmentShader.replace('#include <dithering_fragment>','#include <dithering_fragment>\n float vcR=length(vUv*2.-1.)*uR.x;gl_FragColor.a*=smoothstep(uR.x-1.4,uR.x-.4,vcR)*(1.-smoothstep(uR.x+1.,uR.y,vcR));')};
   rm.customProgramCacheKey=()=>'vc2bord';const rg=new T.Mesh(rgG,rm);rg.rotation.x=-Math.PI/2;rg.position.y=.03;rg.renderOrder=-2;rg.receiveShadow=true;Ev.add(rg);
@@ -549,7 +583,7 @@ function salle(){
   an(()=>{for(const o of Ev.children)if(o.userData.decor===1&&!o.userData.vcFond&&o.visible)o.visible=false});
   /* objets de la zone et du boss */
   const L=(BPROPS[e.id]||[]).concat(e.boss?PROPS[z].slice(2):PROPS[z]);
-  L.forEach(([n,x,zz,ry,s])=>pose(Ev,n,x*1.05,0,zz*1.05,ry,s,garde));
+  L.forEach(([n,x,zz,ry,s])=>pose(Ev,n,x*1.05,0,zz*1.05,ry,s,garde,solC,n==='vc_caldeira_horizon'?{fixe:1,ombre:0}:{op:.42}));
   /* lumière : teinte de la zone mêlée de blanc (avant : rouge pur, qui saturait tout) */
   T3.hemi.color.set('#fff2e6').lerp(new T.Color(Z.lum),Z.id==='caldeira'?.15:.22);T3.dl.color.set('#ffe6d2');
   const FX=J('FX');if(FX.comp)FX.comp.uniforms.uG.value.set(1.02,.98,.95);
@@ -561,7 +595,7 @@ function salle(){
 /* ====================== l'écran du Volcan : l'ascension, trente camps ====================== */
 const ST={get f(){return O().E.f|0},set f(v){O().E.f=v},mods:{},pend:null,recap:null,fin:0,root:null,mats:[],vue:0};
 const NP=t=>new THREE.Vector3(t*9,Math.max(0,t-4)*.18,Math.sin(t*.7)*3);
-const camp=i=>NP(i).add(new THREE.Vector3(1.8,0,-1.6));
+const camp=i=>{const v=NP(i).add(new THREE.Vector3(1.8,0,-1.6));v.y=HY(v.x);return v};
 function scene(E){
  const T=THREE,T3=J('T3'),sc=T3.scene,root=E.root,Lm=ST.mats,Z=ZONES[0];
  sc.fog=new T.FogExp2(Z.fog,.014);sc.background=new T.Color(Z.sky);sc.environment=null;
@@ -569,23 +603,24 @@ function scene(E){
  const FX=J('FX');if(FX.comp)FX.comp.uniforms.uG.value.set(1.06,.98,.92);
  const mt=(c,o)=>{const m=new T.MeshStandardMaterial(Object.assign({color:c,roughness:.9},o||{}));Lm.push(m);return m},mesh=(g,m,x,y,z)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);o.receiveShadow=true;root.add(o);return o};
  /* le sol de basalte, puis le sol peint de chaque zone */
- const base=mesh(new T.PlaneGeometry(420,160),mt('#241c1c'),130,-.05,0);base.rotation.x=-Math.PI/2;
- ZONES.forEach((Zn,z)=>{const m=mt('#ffffff',{roughness:.92});m.visible=false;const x0=z*90-4,p=mesh(new T.PlaneGeometry(90,46),m,x0+41,0,-2);p.rotation.x=-Math.PI/2;
+ const base=mesh(new T.PlaneGeometry(420,160,105,1),mt('#241c1c'),130,-.05,0);base.rotation.x=-Math.PI/2;rampe(base);
+ ZONES.forEach((Zn,z)=>{const m=mt('#ffffff',{roughness:.92});m.visible=false;const x0=z*90-4,p=mesh(new T.PlaneGeometry(90,46,45,1),m,x0+41,0,-2);p.rotation.x=-Math.PI/2;rampe(p);
   img('2_'+Zn.id+'-sol',t=>{if(ST.root!==root)return;const c=t.clone();c.needsUpdate=true;c.encoding=T.sRGBEncoding;c.anisotropy=8;c.wrapS=c.wrapT=T.RepeatWrapping;c.repeat.set(5,2.5);m.map=c;m.visible=true;m.needsUpdate=true;Lm.push({dispose:()=>c.dispose()})});
   img('2_'+Zn.id+'-lave',t=>{if(ST.root!==root)return;const c=t.clone();c.needsUpdate=true;c.wrapS=c.wrapT=T.RepeatWrapping;c.repeat.set(5,2.5);m.emissiveMap=c;m.emissive.set('#ff5a1c');m.emissiveIntensity=.8;m.needsUpdate=true;Lm.push({dispose:()=>c.dispose()})});
   /* le fond peint de la zone, loin derrière */
   const fm=new T.MeshBasicMaterial({transparent:true,opacity:.95,depthWrite:false,fog:false});fm.visible=false;const f=mesh(new T.PlaneGeometry(190,107),fm,x0+41,34,-95);f.renderOrder=-5;
   img(Zn.id+'-fond',t=>{if(ST.root!==root)return;fm.map=t;fm.visible=true;fm.needsUpdate=true})});
  /* le chemin : une coulée de lave sur le côté, qui grossit vers le cratère */
- const lv=mesh(new T.PlaneGeometry(300,2.2),mt('#ff5a14',{emissive:'#ff4a0a',emissiveIntensity:1.4,roughness:.4}),130,.03,8);lv.rotation.x=-Math.PI/2;ST.lave=lv;
+ const lv=mesh(new T.PlaneGeometry(300,2.2,75,1),mt('#ff5a14',{emissive:'#ff4a0a',emissiveIntensity:1.4,roughness:.4}),130,.03,8);lv.rotation.x=-Math.PI/2;rampe(lv);ST.lave=lv;
  /* le cratère au bout de l'ascension */
- const cone=mesh(new T.CylinderGeometry(14,40,34,24,1,true),mt('#2a2020',{roughness:1}),NP(NR-1).x+30,15,-24);ST.cone=cone;
- const glo=O().glo(root,'#ff5a1a',30,NP(NR-1).x+30,34,-24,.8,Lm);ST.glo=glo;
- pose(root,'vc_caldeira_horizon',NP(NR-1).x+18,0,-10,0,4);
+ const cone=mesh(new T.CylinderGeometry(14,40,34,24,1,true),mt('#2a2020',{roughness:1}),NP(NR-1).x+30,15+HY(NP(NR-1).x+30),-24);ST.cone=cone;
+ const glo=O().glo(root,'#ff5a1a',30,NP(NR-1).x+30,34+HY(NP(NR-1).x+30),-24,.8,Lm);ST.glo=glo;
+ const sC=(x,z)=>HY(x);
+ pose(root,'vc_caldeira_horizon',NP(NR-1).x+18,HY(NP(NR-1).x+18),-10,0,4,null,sC,{ombre:0});
  /* objets de chaque zone le long du chemin, deux camps sur trois */
  for(let k=0;k<NR;k++){const z=zo(k),P=PROPS[z],c=NP(k);if(BOSSI.includes(k))continue;const a=P[(k*3)%P.length],b=P[(k*5+2)%P.length];
-  if(a[0]!=='vc_caldeira_horizon')pose(root,a[0],c.x+3,c.y,c.z-7-(k%3),a[3],a[4]*.7);if(k%3!==2&&b[0]!=='vc_caldeira_horizon')pose(root,b[0],c.x-2,c.y,c.z+8+(k%2)*2,b[3]+1,b[4]*.55)}
- [[9,'vc_pilier_soufre','vc_pilier_soufre'],[19,'vc_creuset_lave','vc_forge_fournaise'],[29,'vc_trone_cratere','vc_cratere_fume']].forEach(([k,a,b])=>{const c=camp(k);pose(root,a,c.x+2,c.y,c.z-4,0,1.5);pose(root,b,c.x+5.5,c.y,c.z,0,1.4)});
+  if(a[0]!=='vc_caldeira_horizon')pose(root,a[0],c.x+3,HY(c.x+3),c.z-7-(k%3),a[3],a[4]*.7,null,sC,{op:.55});if(k%3!==2&&b[0]!=='vc_caldeira_horizon')pose(root,b[0],c.x-2,HY(c.x-2),c.z+8+(k%2)*2,b[3]+1,b[4]*.55,null,sC,{op:.55})}
+ [[9,'vc_pilier_soufre','vc_pilier_soufre'],[19,'vc_creuset_lave','vc_forge_fournaise'],[29,'vc_trone_cratere','vc_cratere_fume']].forEach(([k,a,b])=>{const c=camp(k);pose(root,a,c.x+2,HY(c.x+2),c.z-4,0,1.5,null,sC,{op:.55});pose(root,b,c.x+5.5,HY(c.x+5.5),c.z,0,1.4,null,sC,{op:.55})});
  E.lum=new T.PointLight('#ffb070',.8,40,1.5);root.add(E.lum);
  ST.feux=[];for(let k=0;k<NR;k++){const c=NP(k),f=O().feu(root,c.x-.8,c.y+.25,c.z+1.8,.8,'#ff7a1a',Lm);ST.feux.push(f)}
 }
@@ -717,6 +752,6 @@ function init(){
   vc_cataclysme:{k:'basic',m:'tous',p:.35,r:1,parmi:['vc_aile_magma'],max:2}});
  Caverne.chapitre(K);pontCote();
 }
-window.Volcan={init,REG,RENC,TPL,ZONES,get __s(){return ST},xdef,niv,combat,conseil,veille,habille,glb,lire,ouvert};
+window.Volcan={init,REG,RENC,TPL,ZONES,solY:HY,get __s(){return ST},xdef,niv,combat,conseil,veille,habille,glb,lire,ouvert};
 if(window.Caverne){const i0=Caverne.init;Caverne.init=function(ev){const r=i0.apply(this,arguments);try{if(!B)B=ev;init()}catch(e){console.warn('Volcan :',e)}return r}}
 })();

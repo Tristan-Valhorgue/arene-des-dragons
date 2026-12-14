@@ -2137,6 +2137,331 @@
    Correction 3 (14/12) : lame de nageoire turquoise à bord d'écume (plus de segments du bleu du corps), Mur d'écume plus
    haut, avancé vers la caméra et tenu après les dégâts, Raz-de-marée refait : un MUR d'eau large comme tout le camp, vu de
    face, qui monte de l'arrière et avance vers la caméra (rien à voir avec le rouleau de profil de Maelström). */
+/*<vague3d>*/
+/* EauVague3D : vraie vague en volume pour le Raz-de-marée (Thalassa, Maelström). Source unique : essais/eau/raz/vague3d.js,
+   recopiée telle quelle dans eau_thalassa.js et eau_maelstrom.js par essais/eau/raz/paquet_raz.py (le premier chargé la définit).
+   Maillage three.js recalculé à chaque image (deux nappes : face + lèvre qui s'enroule, dos), nuanceur maison (bleu profond en
+   bas, turquoise translucide sous la crête, veines d'écume qui remontent la face, crête d'écume épaisse, reflet), et une nappe
+   d'eau au sol qui s'étale et reflue avec un bord d'écume. Tout est retiré de la scène et libéré (géométrie, matériau) à la fin,
+   et aussi si le combat est quitté (boucle d'images à soi qui surveille le combat ; 9 s au plus). Aucune texture. */
+(()=>{
+ if(window.EauVague3D)return;
+ const VIVES=new Set();
+ const ST={crees:0,liberes:0};
+ // horloge réelle (window.__razLent > 1 : ralenti d'inspection, pages de contrôle seulement)
+ const now=()=>performance.now()/(window.__razLent||1);
+ // ---- nuanceurs
+ const NOISE=`
+ float h21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+ float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+  return mix(mix(h21(i),h21(i+vec2(1.,0.)),f.x),mix(h21(i+vec2(0.,1.)),h21(i+vec2(1.,1.)),f.x),f.y);}
+ float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<3;i++){s+=a*vn(p);p=p*2.07+vec2(1.7,9.2);a*=.5;}return s*1.14;}
+ float fb2(vec2 p){return .62*vn(p)+.38*vn(p*2.07+vec2(1.7,9.2));}`;
+ const VS_V=`
+ attribute vec2 aP;
+ varying vec2 vP;varying vec3 vN;varying vec3 vW;varying float vU;
+ void main(){vP=aP;vU=uv.x;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vN=normalize(mat3(modelMatrix)*normal);
+  gl_Position=projectionMatrix*viewMatrix*w;}`;
+ const FS_V=`
+ uniform float uT,uA,uFoam,uCrest,uCk,uCk2,uH,uLen,uLow,uDis,uBand,uCor,uAf;
+ uniform vec3 uDeep,uMid,uTurq,uFoamC,uSky,uL,uCret;
+ varying vec2 vP;varying vec3 vN;varying vec3 vW;varying float vU;
+ ${NOISE}
+ void main(){
+  // effondrement : la nappe d'eau se déchire en lambeaux (bord d'écume autour des trous)
+  // (les bruits coûteux ne sont calculés que s'ils servent : la vague peut couvrir tout l'écran)
+  float nd=1.;
+  if(uDis>.001){nd=fbm(vec2(vU*uLen*.42,vP.x*4.5)+vW.xz*.12+vec2(uT*.3,-uT*.5));if(nd<uDis)discard;}
+  vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;
+  vec3 V=normalize(cameraPosition-vW);
+  float hf=clamp(vW.y/max(uH,.1),0.,1.3);
+  float cap=step(1.5,vP.y);
+  float face=step(vP.y,.5)*(1.-cap);
+  float s=vP.x;
+  // eau : bleu profond en bas, bleu-vert au milieu, turquoise translucide sous la crête et dans la lèvre
+  vec3 col=mix(uDeep,uMid,smoothstep(.0,.6,hf));
+  float fin=face*smoothstep(.16,.52,s)+(1.-face)*(1.-cap)*smoothstep(.3,0.,s)*.7+cap*smoothstep(.45,.95,hf);
+  col=mix(col,uTurq,fin*.9);
+  float dif=.8+.34*max(dot(N,uL),0.)-.08*max(dot(-N,uL),0.);
+  float dos=pow(max(dot(-V,uL),0.),2.)*fin*.35;      // lumière qui traverse l'eau fine (contre-jour)
+  col=col*dif+uTurq*dos;
+  float fr=pow(1.-abs(dot(N,V)),3.);
+  col=mix(col,uSky,fr*.3);
+  float sp=pow(max(dot(reflect(-uL,N),V),0.),40.);
+  col+=vec3(sp*.55);
+  // écume : veines qui REMONTENT la face (le motif glisse vers la crête), crête épaisse à bord déchiqueté, pied bouillonnant
+  float L=uLen;
+  // coordonnées en unités du monde (u le long de la crête, s le long du profil) : bruit sans étirement -> pas de stries
+  vec2 q=vec2(vU*L,s*uH*2.4);
+  // veines : réseau de fins filets d'écume (bruit « en crêtes »), pas des taches
+  float nv=fbm(q*vec2(.42,.34)-vec2(0.,uT*1.1)),rv=1.-abs(nv*2.-1.);
+  float veines=face*smoothstep(.9,.97,rv)*smoothstep(.06,.4,s)*(1.-smoothstep(.5,.6,s)*.6)*.75;
+  if(uLow>.5)veines*=.7;
+  float nc=fbm(q*vec2(.45,.4)+vec2(uT*.25,-uT*.6));
+  // crête : bande épaisse au sommet (pas toute la lèvre : la lèvre reste de l'eau translucide) + liseré au bout de la lèvre
+  float crete=face*(smoothstep(uCrest-.1-.08*nc,uCrest-.02,s)*(1.-smoothstep(uCrest+.06+.1*nc,uCrest+.16+.1*nc,s))
+   +smoothstep(.9-.08*nc,.98,s))+(1.-face)*smoothstep(.1+.12*nc,.0,s);
+  crete=(1.-cap)*max(crete*uCk,smoothstep(.87-.07*nc,.97,hf)*uCk*.9);
+  float np=fbm(vec2(q.x*.5,q.y*.45+uT*1.3));
+  float pied=(1.-cap)*(face*smoothstep(.12+.1*np,0.,s)+(1.-face)*smoothstep(.82-.1*np,1.,s));
+  // dentelle d'écume sur la lèvre (traînées qui filent vers l'avant) ; près du choc, le bout de la lèvre devient écume
+  float nl=fbm(q*vec2(.6,.55)-vec2(0.,uT*1.6));
+  float dent=face*smoothstep(uCrest+.04,uCrest+.16,s)*smoothstep(.56,.66,nl)*uCk;
+  if(uLow>.5)dent*=.6;
+  float nx=fb2(vec2(q.x*.35+uT*.4,q.y*.3));
+  // bout de la lèvre : frange d'écume déchiquetée dès que la lèvre sort, plus large près du choc
+  float bout=face*max(uCk*.85,uCk2)*smoothstep(.86-.1*nx-.1*uCk2,.95,s)*smoothstep(.25,.5,nx+.25);
+  // bande d'écume épaisse sur la lèvre, du sommet jusqu'à s = uBand (Maelström : blanche et corail, comme son icône)
+  float band=face*uCk*smoothstep(uCrest-.07-.05*nc,uCrest-.01,s)*(1.-smoothstep(uBand-.03+.09*(nc-.5),uBand+.03+.09*(nc-.5),s));
+  crete=max(crete,band);
+  float fm=clamp(max(max(max(veines*.8,crete),max(pied*.95,dent*.75)),bout),0.,1.);
+  // coupe : bord d'écume (crête, lèvre, pied), veines qui montent, coeur plein
+  float ncp=cap>.5?fb2(vW.xz*1.1+vec2(vW.y*.9-uT*.8,uT*.3)):0.;
+  float rim=smoothstep(.86-.1*ncp,.98,s)*smoothstep(.25,.6,hf)*uCk+smoothstep(.22,.0,hf-.04*ncp)*.9;
+  fm=mix(fm,clamp(rim,0.,1.),cap);
+  // coupe : coeur plus sombre, bord clair, remous turquoise doux (du volume, pas un aplat)
+  col=mix(col,col*mix(.78,1.08,smoothstep(.1,.9,s))+uTurq*smoothstep(.55,.78,ncp)*.22,cap);
+  if(uFoam>.001){float nf=fbm(vW.xz*.55+vec2(uT*.4,-uT*.3));fm=max(fm,smoothstep(1.02-uFoam,1.14-uFoam,nf+uFoam*.35));}
+  fm=max(fm,step(.001,uDis)*smoothstep(uDis+.06,uDis+.01,nd)*.9);
+  // écume texturée : grain, creux ombrés bleu-gris (jamais un blanc uni)
+  float ng=fb2(vW.xz*1.6+vec2(vW.y*1.3,uT*.8));
+  vec3 ec=mix(uFoamC,uCret,clamp(face*max(crete*smoothstep(.5,.72,nc)*.55,band*uCor*smoothstep(.3,.55,nl)),0.,1.))*(.72+.28*ng);
+  ec=mix(ec,ec*vec3(.72,.86,.94),(1.-dif)*.6)+vec3(sp*.2);
+  col=mix(col,ec,fm);
+  float a=uA*mix(mix(.96,uAf,fin),1.,fm);
+  gl_FragColor=vec4(col,a);
+ }`;
+ const VS_N=`
+ attribute float aR;
+ varying float vR;varying vec3 vW;
+ void main(){vR=aR;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`;
+ const FS_N=`
+ uniform float uT,uA,uLow;uniform vec3 uCol,uCol2,uFoamC;
+ varying float vR;varying vec3 vW;
+ ${NOISE}
+ void main(){
+  float n=fbm(vW.xz*.5+vec2(uT*.3,uT*.2));
+  float bord=smoothstep(.7+.12*n,.9,vR);
+  float dent=fbm(vW.xz*1.3-vec2(uT*.6,uT*.4));
+  float dentelle=smoothstep(.55,.68,dent)*(.35+.65*vR);
+  if(uLow>.5)dentelle*=.6;
+  vec3 col=mix(uCol2,uCol,smoothstep(.0,.8,vR));
+  float refl=smoothstep(.62,.8,fbm(vW.xz*.25+vec2(-uT*.15,uT*.1)));
+  col+=vec3(.16,.2,.22)*refl;
+  float fm=max(bord,dentelle*.7);
+  col=mix(col,uFoamC,fm);
+  float a=uA*mix(.5,.95,fm)*(1.-smoothstep(.95,1.,vR));
+  gl_FragColor=vec4(col,a);
+ }`;
+ // ---- teintes
+ const TEINTES={
+  thalassa:{deep:'#2283bd',mid:'#27b2d8',turq:'#6aeee6',foam:'#f4fbff',cret:'#f4fbff',sky:'#c4ecff',nCol:'#34bccc',nCol2:'#1f86ad',af:.72,band:.66,cor:0},
+  maelstrom:{deep:'#1f9aa8',mid:'#36cbc4',turq:'#9af7e2',foam:'#fff6f0',cret:'#ff9e8c',sky:'#cdf6ec',nCol:'#38c6b4',nCol2:'#1a948c',af:.88,band:.8,cor:.35}
+ };
+ const C3=h=>new THREE.Color(h);
+ // ---- profils (unités de hauteur ; z vers l'avant de la vague, y vers le haut) : face = pied -> face -> crête -> lèvre -> bout
+ // b : 0 houle, 1 la lèvre sort, 2 rouleau creux, 3 la lèvre touche le sol
+ const KF=[
+  [[1.1,0],[.72,.2],[.44,.5],[.24,.78],[.08,.96],[.1,.975],[.12,.965],[.13,.95]],
+  [[.55,0],[.26,.24],[.12,.54],[.1,.82],[.26,1.01],[.5,.99],[.66,.86],[.72,.72]],
+  [[.38,0],[.1,.24],[-.02,.52],[.05,.82],[.3,1.04],[.64,1],[.92,.8],[1.04,.5]],
+  [[.34,0],[.08,.24],[-.02,.5],[.1,.78],[.42,.93],[.8,.8],[1.06,.42],[1.12,.03]]];
+ const KB=[[[-.35,.78],[-.8,.42],[-1.3,0]],[[-.2,.8],[-.42,.45],[-.66,0]],[[-.14,.8],[-.36,.42],[-.56,0]],[[-.1,.72],[-.32,.36],[-.52,0]]];
+ function cles(b,out){b=Math.max(0,Math.min(3,b));const i=Math.min(2,Math.floor(b)),f=b-i,A=KF[i],B=KF[i+1],Ab=KB[i],Bb=KB[i+1];
+  for(let k=0;k<8;k++){out.f[k][0]=A[k][0]+(B[k][0]-A[k][0])*f;out.f[k][1]=A[k][1]+(B[k][1]-A[k][1])*f}
+  for(let k=0;k<3;k++){out.b[k][0]=Ab[k][0]+(Bb[k][0]-Ab[k][0])*f;out.b[k][1]=Ab[k][1]+(Bb[k][1]-Ab[k][1])*f}}
+ // Catmull-Rom sur une liste de points 2D, t de 0 à n-1
+ function cr(P,t,o){const n=P.length,k=Math.max(0,Math.min(n-2,Math.floor(t))),f=t-k;
+  const p0=P[Math.max(0,k-1)],p1=P[k],p2=P[k+1],p3=P[Math.min(n-1,k+2)],f2=f*f,f3=f2*f;
+  for(let j=0;j<2;j++)o[j]=.5*((2*p1[j])+(-p0[j]+p2[j])*f+(2*p0[j]-5*p1[j]+4*p2[j]-p3[j])*f2+(-p0[j]+3*p1[j]-3*p2[j]+p3[j])*f3)}
+ function scene(J){const T3=J.T3();return T3&&T3.scene}
+ // ---- boucle d'images à soi : met à jour chaque objet vivant ; libère tout si le combat change ou après 9 s
+ let boucle=0;
+ function tourne(){
+  boucle=0;const pn=performance.now();
+  for(const o of [...VIVES]){
+   let fini=false;
+   try{
+    if(o.J.G()!==o.g||!o.J.V()||pn-o.t0>9000*(window.__razLent||1))fini=true;
+    else if(o.tFin&&pn-o.tFin>=o.dFin)fini=true;
+    else o.maj(now());
+   }catch(e){fini=true;console.error('EauVague3D',e)}
+   if(fini)o.libere();
+  }
+  if(VIVES.size)boucle=requestAnimationFrame(tourne);
+ }
+ function lance(){if(!boucle&&VIVES.size)boucle=requestAnimationFrame(tourne)}
+ function base(c,mesh,mat,geo){
+  const J=c.jeu,sc=scene(J);
+  const o={J,g:J.G(),t0:performance.now(),t0s:now(),tFin:0,dFin:250,mesh,mat,geo,fade:1,libre:false,
+   fin(ms){if(!o.tFin){o.tFin=performance.now();o.dFin=ms===undefined?250:ms}if(document.hidden)o.libere()},
+   libere(){if(o.libre)return;o.libre=true;VIVES.delete(o);try{if(mesh.parent)mesh.parent.remove(mesh)}catch(e){}
+    try{geo.dispose()}catch(e){}try{mat.dispose()}catch(e){}ST.liberes++}};
+  if(sc)sc.add(mesh);
+  VIVES.add(o);ST.crees++;lance();
+  return o;
+ }
+ /* vague({X:[x,z] axe de la crête, F:[x,z] sens de marche, L longueur de crête, teinte, pilote(v,now)}) ;
+    pilote règle à chaque image : v.O {x,z} (pied de la crête, milieu), v.h (hauteur), v.b (0..3), v.col (0..1 effondrement),
+    v.ecume (0..1 écume générale), v.a (opacité), v.peel (décalage de déferlement d'un bout à l'autre), v.ondu (ondulation). */
+ function vague(c,o){
+  const low=c.low(),NX=low?22:40,NF=low?16:28,NB=low?6:10,JC=Math.round((NF-1)*4/7);
+  // o.cap : bout u=1 fermé par une coupe pleine (le profil enroulé vu de côté : masse d'eau + lèvre épaisse)
+  const NCm=(JC+1)+(NB-1)+1,NCl=2*(NF-JC),NC=o.cap?NCm+NCl:0,NV0=NX*(NF+NB),NV=NV0+NC;
+  const geo=new THREE.BufferGeometry();
+  const pos=new Float32Array(NV*3),uv=new Float32Array(NV*2),ap=new Float32Array(NV*2);
+  const idx=[];
+  const strip=(off,ns)=>{for(let i=0;i<NX-1;i++)for(let j=0;j<ns-1;j++){const a=off+i*ns+j,b=a+ns;idx.push(a,b,a+1,b,b+1,a+1)}};
+  for(let i=0;i<NX;i++){for(let j=0;j<NF;j++){const v=i*NF+j;uv[v*2]=i/(NX-1);ap[v*2]=j/(NF-1);ap[v*2+1]=0}}
+  const OB=NX*NF;
+  for(let i=0;i<NX;i++){for(let j=0;j<NB;j++){const v=OB+i*NB+j;uv[v*2]=i/(NX-1);ap[v*2]=j/(NB-1);ap[v*2+1]=1}}
+  strip(0,NF);strip(OB,NB);
+  if(o.cap){const c0=NV0;
+   for(let k=0;k<NCm-1;k++){uv[(c0+k)*2]=1;ap[(c0+k)*2]=1;ap[(c0+k)*2+1]=2;idx.push(c0+NCm-1,c0+k,c0+(k+1)%(NCm-1))}
+   uv[(c0+NCm-1)*2]=1;ap[(c0+NCm-1)*2]=0;ap[(c0+NCm-1)*2+1]=2;
+   const l0=c0+NCm,nl=NF-JC;
+   for(let k=0;k<nl;k++){for(const e of [0,1]){const vv=l0+k*2+e;uv[vv*2]=1;ap[vv*2]=e?.55+.45*k/(nl-1):1;ap[vv*2+1]=2}
+    if(k<nl-1){const a=l0+k*2,b=a+2;idx.push(a,b,a+1,b,b+1,a+1)}}
+  }
+  geo.setIndex(idx);
+  const aPos=new THREE.BufferAttribute(pos,3);aPos.setUsage(THREE.DynamicDrawUsage);
+  geo.setAttribute('position',aPos);geo.setAttribute('uv',new THREE.BufferAttribute(uv,2));geo.setAttribute('aP',new THREE.BufferAttribute(ap,2));
+  geo.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(NV*3),3));
+  const T=TEINTES[o.teinte]||TEINTES.thalassa;
+  const mat=new THREE.ShaderMaterial({vertexShader:VS_V,fragmentShader:FS_V,transparent:true,depthWrite:true,side:THREE.DoubleSide,
+   uniforms:{uT:{value:0},uA:{value:1},uFoam:{value:0},uDis:{value:0},uCrest:{value:4/7},uCk:{value:0},uCk2:{value:0},uH:{value:1},uLen:{value:o.L||10},uLow:{value:low?1:0},uBand:{value:T.band},uCor:{value:T.cor},uAf:{value:T.af},
+    uDeep:{value:C3(T.deep)},uMid:{value:C3(T.mid)},uTurq:{value:C3(T.turq)},uFoamC:{value:C3(T.foam)},uSky:{value:C3(T.sky)},uCret:{value:C3(T.cret)},
+    uL:{value:new THREE.Vector3(.35,.85,.4).normalize()}}});
+  const mesh=new THREE.Mesh(geo,mat);mesh.frustumCulled=false;mesh.renderOrder=-1;
+  const w=base(c,mesh,mat,geo);
+  const Xx=o.X[0],Xz=o.X[1],Fx=o.F[0],Fz=o.F[1],L=o.L||10,sd=Math.random()*10,bout=o.bout||.22,b0=o.bouts?o.bouts[0]:bout,b1=o.bouts?o.bouts[1]:bout;
+  Object.assign(w,{tm:0,O:{x:0,z:0},h:1,b:0,col:0,ecume:0,dis:0,a:1,peel:0,ondu:.08,Xx,Xz,Fx,Fz,L,crete:[],tps:0});
+  const K={f:[...Array(8)].map(()=>[0,0]),b:[...Array(3)].map(()=>[0,0])},tmp=[0,0];
+  const Pb=[...Array(4)].map(()=>[0,0]);
+  for(let i=0;i<NX;i++)w.crete.push({x:0,y:0,z:0});
+  w.maj=(tn)=>{const now=tn;
+   if(o.pilote)o.pilote(w,now);
+   const pn=performance.now(),fade=w.tFin?Math.max(0,1-(pn-w.tFin)/w.dFin):1;
+   const H=Math.max(.05,w.h);
+   for(let i=0;i<NX;i++){
+    const u=i/(NX-1),xl=(u-.5)*L;
+    const env=Math.pow(Math.sin(Math.PI/2*Math.min(1,b0>0?u/b0:1,b1>0?(1-u)/b1:1)),.6);
+    const hi=H*env*(o.hf?o.hf[0]+(o.hf[1]-o.hf[0])*u:1)*(1+w.ondu*Math.sin(u*11.3+sd)+.035*Math.sin(u*L*.9+sd*2)+.02*Math.sin(u*L*2.3+sd));
+    const bi=w.b+w.peel*(u-.5)+.18*Math.sin(u*7.1+sd*1.7);
+    cles(bi,K);
+    const cz=1+.12*w.col,cy=1-.85*w.col,tt=(now-w.t0s)/1000;
+    const ox=w.O.x+Xx*xl,oz=w.O.z+Xz*xl;
+    const adv=.06*H*Math.sin(u*5.3+sd);
+    for(let j=0;j<NF;j++){cr(K.f,j/(NF-1)*7,tmp);
+     const sj=j/(NF-1),rid=sj>.5?(sj-.5)*2*hi*(.008+.006*Math.max(0,sj-.8)*5)*(Math.sin(u*L*.9+sj*11+tt*7+sd)+.6*Math.sin(u*L*1.6-sj*7+tt*9)):0;
+     const z=tmp[0]*hi*cz+adv+rid,y=Math.max(0,tmp[1]*hi*cy+rid*.6),v=(i*NF+j)*3;
+     pos[v]=ox+Fx*z;pos[v+1]=y;pos[v+2]=oz+Fz*z;
+     if(j===Math.round((NF-1)*4/7)){const q=w.crete[i];q.x=pos[v];q.y=y;q.z=pos[v+2]}}
+    Pb[0][0]=K.f[4][0];Pb[0][1]=K.f[4][1];for(let k=0;k<3;k++){Pb[k+1][0]=K.b[k][0];Pb[k+1][1]=K.b[k][1]}
+    for(let j=0;j<NB;j++){cr(Pb,j/(NB-1)*3,tmp);
+     const z=tmp[0]*hi*cz+adv,y=Math.max(0,tmp[1]*hi*cy),v=(OB+i*NB+j)*3;
+     pos[v]=ox+Fx*z;pos[v+1]=y;pos[v+2]=oz+Fz*z}
+   }
+   if(o.cap){const i=NX-1,c0=NV0;let k=0,sx=0,sy=0,sz=0;
+    const cp=(src)=>{const d=(c0+k)*3;pos[d]=pos[src];pos[d+1]=pos[src+1];pos[d+2]=pos[src+2];sx+=pos[d];sy+=pos[d+1];sz+=pos[d+2];k++};
+    for(let j=0;j<=JC;j++)cp((i*NF+j)*3);
+    for(let j=1;j<NB;j++)cp((OB+i*NB+j)*3);
+    const d=(c0+NCm-1)*3;pos[d]=sx/k;pos[d+1]=sy/k*.7;pos[d+2]=sz/k;
+    // lèvre épaisse : bord extérieur = la lèvre, bord intérieur décalé vers l'intérieur du rouleau
+    const l0=c0+NCm,nl=NF-JC,Hc=H;
+    for(let q=0;q<nl;q++){const j=JC+q,s=(i*NF+j)*3,sA=(i*NF+Math.max(0,j-1))*3,sB=(i*NF+Math.min(NF-1,j+1))*3;
+     const tz=(pos[sB]-pos[sA])*Fx+(pos[sB+2]-pos[sA+2])*Fz,ty=pos[sB+1]-pos[sA+1],tl=Math.hypot(tz,ty)||1;
+     const nz=ty/tl,ny=-tz/tl,th=Hc*(.13*(1-q/(nl-1))+.025);
+     const o1=(l0+q*2)*3,o2=o1+3;pos[o1]=pos[s];pos[o1+1]=pos[s+1];pos[o1+2]=pos[s+2];
+     pos[o2]=pos[s]+Fx*nz*th;pos[o2+1]=Math.max(0,pos[s+1]+ny*th);pos[o2+2]=pos[s+2]+Fz*nz*th}
+   }
+   aPos.needsUpdate=true;geo.computeVertexNormals();
+   // crête d'écume EN VOLUME : paquets d'écume (particules du moteur) semés sur la lèvre, du sommet au bout ; ils
+   // vivent 0,3 à 0,5 s et filent un peu vers l'avant : la crête bouillonne et prend de l'épaisseur
+   if(o.mousse&&w.b>.7&&!w.col&&w.a>.5&&H>1.5&&now-w.tm>=(low?70:35)){w.tm=now;const M=o.mousse;
+    for(let e=0;e<(low?M.n[0]:M.n[1]);e++){const i=Math.floor(Math.random()*NX),u=i/(NX-1);if(u<b0*.5||u>1-b1*.5)continue;
+     const j=JC+Math.floor((NF-JC)*((M.j0||0)+Math.random()*(1-(M.j0||0))*.98)),v=(i*NF+j)*3,s=H*M.t*(.7+Math.random()*.6);
+     prt(c,{k:10,pal:M.pals[Math.floor(Math.random()*M.pals.length)],x:pos[v]+Fx*s*.2,y:pos[v+1]+s*.15,z:pos[v+2]+Fz*s*.2,vx:Fx*(.6+Math.random()*1.4),vy:.3+Math.random()*.9,vz:Fz*(.6+Math.random()*1.4),
+      g:-2,drag:1.5,w:s,h:s*.72,gw:.5,vie:300+Math.random()*220,a:M.a||.92,opt:e>1?1:0})}}
+   const U=mat.uniforms;U.uT.value=(now-w.t0s)/1000;U.uA.value=w.a*fade;U.uFoam.value=w.ecume;U.uDis.value=w.dis||0;U.uH.value=H;
+   U.uCk.value=Math.max(0,Math.min(1,(w.b-.3)*1.2));U.uCk2.value=Math.max(0,Math.min(1,(w.b-2.2)/.8));
+   mesh.visible=U.uA.value>.004;
+  };
+  // point de la lèvre / de la crête (monde) à la position u (0..1) le long de la crête
+  w.pt=(u)=>w.crete[Math.max(0,Math.min(NX-1,Math.round(u*(NX-1))))];
+  w.maj(now());
+  return w;
+ }
+ /* nappe({teinte, pilote(n,now)}) : nappe d'eau au sol ; pilote règle n.C {x,z} (centre), n.R (rayon), n.etire (allongement
+    selon n.F), n.F [x,z], n.a (opacité). */
+ function nappe(c,o){
+  const low=c.low(),NA=low?28:52,NR=low?4:7,NV=NA*NR+1;
+  const geo=new THREE.BufferGeometry();
+  const pos=new Float32Array(NV*3),ar=new Float32Array(NV),idx=[];
+  ar[0]=0;for(let r=0;r<NR;r++)for(let a=0;a<NA;a++)ar[1+r*NA+a]=(r+1)/NR;
+  for(let a=0;a<NA;a++){const a1=(a+1)%NA;idx.push(0,1+a1,1+a);
+   for(let r=0;r<NR-1;r++){const p=1+r*NA+a,q=1+r*NA+a1,p2=p+NA,q2=q+NA;idx.push(p,q,p2,q,q2,p2)}}
+  geo.setIndex(idx);
+  const aPos=new THREE.BufferAttribute(pos,3);aPos.setUsage(THREE.DynamicDrawUsage);
+  geo.setAttribute('position',aPos);geo.setAttribute('aR',new THREE.BufferAttribute(ar,1));
+  const T=TEINTES[o.teinte]||TEINTES.thalassa;
+  const mat=new THREE.ShaderMaterial({vertexShader:VS_N,fragmentShader:FS_N,transparent:true,depthWrite:false,side:THREE.DoubleSide,
+   uniforms:{uT:{value:0},uA:{value:0},uLow:{value:low?1:0},uCol:{value:C3(T.nCol)},uCol2:{value:C3(T.nCol2)},uFoamC:{value:C3(T.foam)}}});
+  const mesh=new THREE.Mesh(geo,mat);mesh.frustumCulled=false;mesh.renderOrder=-2;
+  const n=base(c,mesh,mat,geo),sd=Math.random()*10;
+  Object.assign(n,{C:{x:0,z:0},R:.1,etire:1,F:[0,1],a:0});
+  n.maj=(tn)=>{const now=tn;
+   if(o.pilote)o.pilote(n,now);
+   const pn=performance.now(),fade=n.tFin?Math.max(0,1-(pn-n.tFin)/n.dFin):1,t=(now-n.t0s)/1000;
+   const Fx=n.F[0],Fz=n.F[1],Px=-Fz,Pz=Fx;
+   pos[0]=n.C.x;pos[1]=.045;pos[2]=n.C.z;
+   for(let a=0;a<NA;a++){const th=a/NA*6.2832,ca=Math.cos(th),sa=Math.sin(th);
+    const rr=n.R*(1+.13*Math.sin(th*3+sd+t*1.7)+.08*Math.sin(th*7-sd+t*2.3));
+    for(let r=0;r<NR;r++){const f=(r+1)/NR,v=(1+r*NA+a)*3,lf=ca*rr*f*n.etire,lp=sa*rr*f;
+     pos[v]=n.C.x+Fx*lf+Px*lp;pos[v+1]=.045;pos[v+2]=n.C.z+Fz*lf+Pz*lp}}
+   aPos.needsUpdate=true;
+   const U=mat.uniforms;U.uT.value=t;U.uA.value=n.a*fade;mesh.visible=U.uA.value>.004&&n.R>.05;
+  };
+  n.maj(now());
+  return n;
+ }
+ // particule du moteur pilotée en TEMPS RÉEL (le ralenti des dégâts ne la fige pas) : chute balistique, traînée,
+ // grossissement gw (par seconde), vie en ms réelles ; s'éteint seule
+ function prt(c,o){const t0=now(),x0=o.x,y0=o.y,z0=o.z,vx=o.vx||0,vy=o.vy||0,vz=o.vz||0,g=o.g||0,L=o.vie||600,a0=o.a===undefined?1:o.a;
+  return c.add({k:o.k,pal:o.pal,x:x0,y:y0,z:z0,w:o.w,h:o.h,life:1e7,fin:0,fout:0,a:0,opt:o.opt||0,
+   f:(q)=>{const e=(now()-t0)/1000,ph=e*1000/L;if(ph>=1){q.life=q.age+1;return}
+    const d=o.drag?(1-Math.exp(-o.drag*e))/o.drag:e;
+    q.x=x0+vx*d;q.z=z0+vz*d;q.y=Math.max(o.sol?.05:-5,y0+vy*d+.5*g*e*e);
+    q.w=o.w*(1+(o.gw||0)*e);q.h=o.h*(1+(o.gw||0)*e);q.a=a0*Math.min(1,ph/.08)*Math.min(1,(1-ph)/.4)}})}
+ // préchauffage des deux nuanceurs (vague + nappe) dès qu'un combat contient Thalassa ou Maelström : sans lui, la
+ // première vague du combat compile ses nuanceurs en pleine attaque (≈ 0,3 s d'arrêt d'image qui décale les dégâts)
+ let chaud=null,lastG=null;
+ function prechauffe(){
+  try{const H=window.EauMoteur&&EauMoteur.jeu;if(!H||!H.V||!H.V())return;const G=H.G();if(!G||G===lastG)return;lastG=G;
+   if(!(G.units||[]).some(u=>u&&u.tpl&&(u.tpl.id==='thalassa'||u.tpl.id==='maelstrom')))return;
+   const T3=H.T3();if(!T3||!T3.renderer||!T3.camera||chaud===T3.renderer)return;
+   const g=new THREE.BufferGeometry();
+   g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(9),3));g.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(9),3));
+   g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(6),2));g.setAttribute('aP',new THREE.BufferAttribute(new Float32Array(6),2));
+   g.setAttribute('aR',new THREE.BufferAttribute(new Float32Array(3),1));
+   const T=TEINTES.thalassa,m1=new THREE.ShaderMaterial({vertexShader:VS_V,fragmentShader:FS_V,transparent:true,depthWrite:true,side:THREE.DoubleSide,
+    uniforms:{uT:{value:0},uA:{value:1},uFoam:{value:0},uDis:{value:0},uCrest:{value:4/7},uCk:{value:0},uCk2:{value:0},uH:{value:1},uLen:{value:10},uLow:{value:0},uBand:{value:.7},uCor:{value:0},uAf:{value:.8},
+     uDeep:{value:C3(T.deep)},uMid:{value:C3(T.mid)},uTurq:{value:C3(T.turq)},uFoamC:{value:C3(T.foam)},uSky:{value:C3(T.sky)},uCret:{value:C3(T.cret)},uL:{value:new THREE.Vector3(0,1,0)}}}),
+    m2=new THREE.ShaderMaterial({vertexShader:VS_N,fragmentShader:FS_N,transparent:true,depthWrite:false,side:THREE.DoubleSide,
+    uniforms:{uT:{value:0},uA:{value:0},uLow:{value:0},uCol:{value:C3(T.nCol)},uCol2:{value:C3(T.nCol2)},uFoamC:{value:C3(T.foam)}}});
+   // un triangle plat (invisible, opacité 0) posé 3 images dans la vraie scène : les nuanceurs sont compilés par le vrai
+   // rendu du jeu (même cible de rendu et mêmes réglages que pendant l'attaque) ; m1 et m2 restent ensuite en vie pour
+   // garder les deux programmes compilés
+   m1.uniforms.uA.value=0;const a1=new THREE.Mesh(g,m1),a2=new THREE.Mesh(g,m2);
+   for(const x of [a1,a2]){x.frustumCulled=false;x.renderOrder=-3;T3.scene.add(x)}chaud=T3.renderer;
+   let n=0;const f=()=>{if(++n<4&&a1.parent){requestAnimationFrame(f);return}
+    for(const x of [a1,a2])if(x.parent)x.parent.remove(x);g.dispose()};requestAnimationFrame(f);
+  }catch(e){}
+ }
+ setInterval(prechauffe,1000);
+ window.EauVague3D={vague,nappe,prt,now,_vives:VIVES,_st:ST,toutLiberer(){for(const o of [...VIVES])o.libere()}};
+})();
+/*</vague3d>*/
 (()=>{
  if(!window.EauMoteur)return;
  const R=(a,b)=>a+Math.random()*(b-a),rs=()=>Math.random()-.5;
@@ -2155,6 +2480,8 @@
   for(let i=0;i<c.n2(2,4);i++){const g=T?1.4:1;c.add({k:1,x:W.x+rs()*.6,y:W.y+.5,z:W.z+rs()*.6,vx:(o.vx||0)*.6+rs()*3,vy:R(2.5,4.5),vz:(o.vz||0)*.6+rs()*3,up:-12,w:R(.28,.4)*g,h:R(.28,.4)*g,life:R(500,680),fin:.03,fout:.35,a:1,sol:1})}
   K3.ecume({x:S.x,y:.9,z:S.z},c.n2(1,2)*(T?2:1),{w:(T?1.6:1.2)*sc,h:(T?1.1:.85)*sc,sp:.9,a:1});
  }
+
+ const prt=(c,o)=>EauVague3D.prt(c,o);   // particule du moteur en temps réel (voir EauVague3D)
 
  // point au sol avancé vers la caméra du plus grand pas possible (≤ dmax) sans tomber sur une plaque de vie à l'écran :
  // ce qui y est posé passe devant les corps sans glisser derrière les plaques
@@ -2277,138 +2604,122 @@
    }finally{doHit();J.pose(u,{r:0,l:0,b:0},100)}
   },
 
-  /* Raz-de-marée : la mer se retire sous le camp adverse (traînées vers le large), puis un MUR d'eau aussi large que tout
-     le camp adverse monte derrière le premier rang et avance VERS LA CAMÉRA (vu de face, ce n'est pas un rouleau de
-     profil) : face bleu nuit (rubans qui se chevauchent, l'eau ruisselle), crête d'écume blanche continue, lèvre bleu vif
-     qui se penche vers l'avant et s'élargit, pied adouci par de l'écume blanche. Aux dégâts il s'effondre sur eux (en
-     temps réel, le ralenti ne le fige pas) : paquets d'écume et d'eau, gerbes plus hautes que les chiffres, puis une
-     nappe d'eau sombre qui reste et reflue vers le large. Correction 3 (14/12). */
+  /* Raz-de-marée (refait le 14/12, demande de Tristan « c'est pas beau » ; dernière correction du relecteur) : une VRAIE
+     vague en volume (EauVague3D), vue de TROIS QUARTS (46° avec l'axe de la caméra) : elle arrive du large, du fond et du
+     côté opposé à Thalassa ; son corps se dresse derrière le camp adverse ; son bout proche (côté extérieur) est coupé
+     net : on y lit le profil en C de l'icône (pied, face qui se creuse, lèvre qui s'enroule loin devant le pied, rouleau
+     creux turquoise translucide) ; crête d'écume en volume (paquets d'écume semés sur la lèvre). Hauteur : la plus grande
+     qui tient dans le cadre (≈ 13,5 près, ≈ 17,5 au fond), l'écran bleuit pendant la montée. Au choc (temps réel :
+     le ralenti ne la fige pas) : la masse d'eau se déchire en 0,12 s et disparaît avant 0,25 s, remplacée par une gerbe
+     d'écume en particules qui file vers l'avant, gerbes rondes sur chaque cible, nappe d'eau claire à bord d'écume qui
+     s'étale puis reflue vers le large. Même minutage qu'avant : faceTo, pose 260, tw 360 easeOut, tw 920 lin (dégâts à
+     p>.46), tw 320 easeIn. */
   ult:async(u,t,ap,c)=>{
-   const J=c.jeu,m=u.m,big=c.big,T=tel();
+   const J=c.jeu,m=u.m,big=c.big,T=tel(),low=c.low();
    const fs=vivants(J,J.foes(u)),tgt=c.ab.t==='enemy'&&t&&!t.dead?J.wp(t,0):J.center(u);
-   const restore=c.mood('#0b4f8c',.5,.45);
+   const restore=c.mood('#0b5f9c',.7,.55);
    let hit=false;const doHit=()=>{if(!hit){hit=true;ap()}};
-   const vg=[];
+   let VG=null,NP=null;
    try{
     await J.faceTo(u,tgt);
-    await J.pose(u,{b:-.38,r:-1.1,l:-1.1},260);
-    J.jaw(u,1);
     const P0=J.upos(u).clone(),Z=c.zone(fs)||{cx:tgt.x,cz:tgt.z,rx:3,rz:3};
     const cam=J.T3().camera;
-    // X : axe horizontal de l'écran (droite) ; F : vers la caméra (au sol)
-    let Xx=1,Xz=0;try{const e=cam.matrixWorld.elements,l=Math.hypot(e[0],e[2])||1;Xx=e[0]/l;Xz=e[2]/l}catch(e){}
-    let Fx=cam.position.x-Z.cx,Fz=cam.position.z-Z.cz;{const l=Math.hypot(Fx,Fz)||1;Fx/=l;Fz/=l}
-    let l0=1e9,l1=-1e9,av=-1e9,ar=1e9;
-    fs.forEach(x=>{const p=J.upos(x),dx=p.x-Z.cx,dz=p.z-Z.cz,a=dx*Xx+dz*Xz,b=dx*Fx+dz*Fz;l0=Math.min(l0,a);l1=Math.max(l1,a);av=Math.max(av,b);ar=Math.min(ar,b)});
-    if(!fs.length){l0=-2;l1=2;av=1;ar=-1}
-    // largeur : tout le camp + 1,3 fois, sans déborder sur le camp de Thalassa
-    const tP=(P0.x-Z.cx)*Xx+(P0.z-Z.cz)*Xz;
-    let mid=(l0+l1)/2,half=((l1-l0)/2+1.6)*1.3;let g0=mid-half,g1=mid+half;
-    if(tP<mid)g0=Math.max(g0,tP+3);else g1=Math.min(g1,tP-3);
-    if(g1-g0<4){const mm=(g0+g1)/2;g0=mm-2;g1=mm+2}
-    const Wl=g1-g0;
-    // profondeur : il naît juste devant le rang du fond et finit juste devant le premier rang
-    const dA=Math.min(ar+.6,av-.8),dB=av+.35;
+    // ux : axe droite de l'écran (au sol), orienté de Thalassa vers ses adversaires ; cv : vers la caméra (au sol)
+    let ux=1,uz=0;try{const e=cam.matrixWorld.elements,l=Math.hypot(e[0],e[2])||1;ux=e[0]/l;uz=e[2]/l}catch(e){}
+    if((Z.cx-P0.x)*ux+(Z.cz-P0.z)*uz<0){ux=-ux;uz=-uz}
+    let cvx=cam.position.x-Z.cx,cvz=cam.position.z-Z.cz;{const l=Math.hypot(cvx,cvz)||1;cvx/=l;cvz/=l}
+    // F : sens de marche, de trois quarts (47° avec l'axe de la caméra) : la vague arrive du large, au fond et du côté
+    // opposé à Thalassa, et marche vers l'avant et vers Thalassa. Son corps se dresse derrière le camp adverse (rien
+    // au-dessus du camp de Thalassa), sa lèvre s'enroule vers la caméra et s'abat sur le camp adverse ; on voit dans le
+    // rouleau ; le bout proche (côté extérieur, coupé net) montre le profil en C de l'icône ; la crête monte au fond (×1,3)
+    const sa=Math.sin(.8),ca=Math.cos(.8);
+    let Fx=-ux*sa+cvx*ca,Fz=-uz*sa+cvz*ca;{const l=Math.hypot(Fx,Fz)||1;Fx/=l;Fz/=l}
+    // X : axe de la crête, u = 1 = bout proche de la caméra (coupé net : le profil en C)
+    let Xx=-Fz,Xz=Fx;if(Xx*cvx+Xz*cvz<0){Xx=-Xx;Xz=-Xz}
+    let a0=1e9,a1=-1e9,b0=1e9,b1=-1e9;
+    fs.forEach(x=>{const p=J.upos(x),dx=p.x-Z.cx,dz=p.z-Z.cz,a=dx*Xx+dz*Xz,b=dx*Fx+dz*Fz;a0=Math.min(a0,a);a1=Math.max(a1,a);b0=Math.min(b0,b);b1=Math.max(b1,b)});
+    if(!fs.length){a0=-2;a1=2;b0=-1;b1=1}
+    // longueur : tout le camp + 2 dragons de marge de chaque côté (le bout proche reste dans le cadre)
+    // lm : milieu de la crête le long de X ; recalé pendant la montée pour que le bout proche (le profil) reste à l'écran
+    const Lc=(a1-a0)+(big?15:14),HF=[1.3,1];let lm=a1+.5-Lc/2;
+    const G0=()=>lm-Lc/2,G1=()=>lm+Lc/2;
     const pt=(la,de)=>({x:Z.cx+Xx*la+Fx*de,y:0,z:Z.cz+Xz*la+Fz*de});
-    const dcam=(p)=>Math.hypot(cam.position.x-p.x,cam.position.y-(p.y||0),cam.position.z-p.z);
-    const Ht=(big?8:7)*(T?1.1:1);
-    const S={lev:0,dep:dA,pen:0,tc:0};
-    const ecr=()=>S.tc?Math.min(1,(maint()-S.tc)/420):0;
-    const nc=c.n2(5,8),sp=Wl/(nc-1),wc=Math.min(sp*2.1,4.2);
-    const cols=[];
-    for(let i=0;i<nc;i++)cols.push({la:g0+i*sp+rs()*sp*.15,hv:R(.88,1.06),h:.3});
-    const hauteur=(cl,de)=>{const p=pt(cl.la,de);let h=Ht*cl.hv*S.lev;
-     h=Math.min(h,c.hautMax(p,wc),dcam(p)*.4);return Math.max(.4,h)};
-    // hauteur de chaque colonne (pilote, à chaque image) ; hAt(la) = hauteur interpolée le long du mur
-    vg.push(c.emettre(6000,()=>{const e=ecr();cols.forEach(cl=>{if(!S.tc){cl.h=hauteur(cl,S.dep);cl.h0=cl.h}else cl.h=(cl.h0||cl.h)*(1-.85*e*e)})}));
-    const hAt=la=>{if(la<=cols[0].la)return cols[0].h;for(let i=1;i<nc;i++)if(la<=cols[i].la){const a=cols[i-1],b=cols[i],f=(la-a.la)/((b.la-a.la)||1);return a.h+(b.h-a.h)*f}return cols[nc-1].h};
-    // face du mur, vue de face : bandes d'eau HORIZONTALES qui coulent de côté et se chevauchent (en briques), bleu nuit
-    // en bas (cœur sombre), bleu-vert au milieu, turquoise sous la crête ; l'écume est posée à part (crête, pied)
-    const TIERS=[{pal:10,y:.22,ep:.6,d:-.05},{pal:10,y:.5,ep:.5,d:0},{pal:0,y:.75,ep:.4,d:.12}];
-    const segL=Math.max(2,Wl/c.n2(4,5)),nS=Math.ceil(Wl/segL)+1;
-    TIERS.forEach((ti,j)=>{for(let i=0;i<nS;i++){const la0=g0+(i+(j%2?.25:-.25))*segL,sens=(i+j)%2?1:-1;
-     const q=c.add({k:0,pal:ti.pal,x:0,y:0,z:0,dx:Xx*sens,dy:0,dz:Xz*sens,w:1,h:segL*1.8,life:6000,fin:0,fout:0,a:0,
-      f:(q)=>{const e=ecr(),la=Math.max(g0+segL*.85,Math.min(g1-segL*.85,la0)),H=hAt(la);
-       const p=pt(la,S.dep+ti.d*(1+S.pen)+e*.35);q.x=p.x;q.z=p.z;q.y=H*ti.y*(1-.4*e);q.w=Math.max(.35,H*ti.ep*1.25);
-       q.h=Math.min(segL*1.8,dcam(p)*.4);q.a=.97*Math.min(1,S.lev*3)*(1-e)*(1-e*.5);if(e>=1)q.life=q.age+1}});vg.push(q)}});
-    // lèvre : bourrelet d'eau turquoise à bord d'écume qui se penche vers l'avant sous la crête et s'élargit en
-    // avançant (paquets ronds : pas de pointes) ; des gouttes en tombent
-    cols.forEach(cl=>{const q=c.add({k:10,pal:0,x:0,y:0,z:0,w:1,h:1,life:6000,fin:0,fout:0,a:0,
-     f:(q)=>{const e=ecr();const p=pt(cl.la,S.dep+.4+S.pen*.6+e*.3),h=cl.h;
-      q.x=p.x;q.z=p.z;q.w=sp*(1.3+.7*S.pen)*(T?1.15:1);q.h=Math.min(q.w*.55,.5+.6*S.pen+h*.06);q.y=Math.min(h*(.86-.1*S.pen),h-q.h*.45)-e*h*.5;
-      q.a=.95*Math.min(1,S.lev*2)*(1-e);if(e>=1)q.life=q.age+1}});vg.push(q)});
-    // crête d'écume blanche continue (un paquet par colonne + un entre deux)
-    for(let i=0;i<nc*2-1;i++){const a0=i/2|0,b0=Math.min(nc-1,a0+(i&1));const q=c.add({k:10,pal:3,x:0,y:0,z:0,w:1,h:1,life:6000,fin:0,fout:0,a:0,
-     f:(q)=>{const e=ecr();const ca=cols[a0],cb=cols[b0],la=(ca.la+cb.la)/2,h=(ca.h+cb.h)/2;const p=pt(la,S.dep+.25+S.pen*.4+e*.3);
-      q.x=p.x;q.z=p.z;q.w=sp*(1.5+.6*S.pen)*(T?1.15:1);q.h=Math.min(q.w*.5,.6+.5*S.pen+h*.08);q.y=(h-q.h*.45)*(1-e*.6);
-      q.a=Math.min(1,S.lev*1.6)*(1-e);if(e>=1)q.life=q.age+1}});vg.push(q)}
-    // bouts du mur arrondis : grosses bouffées d'écume aux deux extrémités (pas de bord droit « en vitre »)
-    // (relecture 3 : le bord restait coupé droit ; 5 bouffées le long de toute la hauteur, posées SUR le bord, qui l'arrondissent)
-    const BY=[.86,.66,.47,.29,.12];
-    [[g0,1],[g1,-1]].forEach(([gx,sg])=>{for(let j=0;j<BY.length;j++){const q=c.add({k:10,pal:j%2?0:3,x:0,y:0,z:0,w:1,h:1,life:6000,fin:0,fout:0,a:0,
-     f:(q)=>{const e=ecr();const H=sg>0?cols[0].h:cols[nc-1].h,p=pt(gx+sg*(.25+.1*(j%2)),S.dep+.3+e*.3);q.x=p.x;q.z=p.z;
-      q.w=Math.max(.9,H*(j?.3:.42))*(T?1.15:1);q.h=q.w*.85;q.y=Math.min(H*BY[j],H-q.h*.45)*(1-.5*e);
-      q.a=.9*Math.min(1,S.lev*2)*(1-e);if(e>=1)q.life=q.age+1}});vg.push(q)}});
-    // pied adouci : eau blanche qui bouillonne sur toute la base
-    for(let i=0;i<nc;i++){const cl=cols[i];const q=c.add({k:10,pal:3,x:0,y:0,z:0,w:1,h:1,life:6000,fin:0,fout:0,a:0,
-     f:(q)=>{const e=ecr();const p=pt(cl.la+sp*.25,S.dep+.45+e*.4);q.x=p.x;q.z=p.z;q.y=.3;q.w=sp*1.6*(T?1.15:1);q.h=Math.min(1.1,q.w*.45);
-      q.a=.95*Math.min(1,S.lev*2.5)*(1-e*e);if(e>=1)q.life=q.age+1}});vg.push(q)}
-    // embruns de la crête (le vent les arrache vers l'arrière) et gouttes qui tombent devant la face
-    vg.push(c.emettre(6000,()=>{
-     if(S.tc||S.lev<.2)return;
-     if(Math.random()<(c.low()?.2:.4)){const cl=cols[Math.floor(Math.random()*nc)],p=pt(cl.la+rs()*sp,S.dep);
-      c.add({k:10,pal:3,x:p.x,y:cl.h*R(.95,1.05),z:p.z,vx:-Fx*R(1,2),vy:R(.8,1.6),vz:-Fz*R(1,2),up:-4,drag:.8,w:R(.7,1.1),h:R(.45,.7),gw:.4,life:R(260,380),fin:.08,fout:.5,a:.9,opt:1})}
-     if(S.pen>.2&&Math.random()<(c.low()?.2:.45)){const cl=cols[Math.floor(Math.random()*nc)],p=pt(cl.la+rs()*sp,S.dep+.8);
-      c.add({k:1,pal:8,x:p.x,y:cl.h*R(.6,.85),z:p.z,vx:Fx*R(1,2.5),vy:R(-1,.5),vz:Fz*R(1,2.5),up:-13,w:R(.22,.34),h:R(.22,.34),life:R(320,480),fin:.05,fout:.4,a:.95,opt:1,sol:1})}
-    }));
-    // phase 1 (360) : la mer se retire vers le large sous le camp (traînées d'écume), le mur se lève
-    { const A2=pt((g0+g1)/2,dA-1.4);c.flaque(A2,2.4,{pal:1,life:1400,a:.6}); }
-    fs.forEach(x=>{const Sx=c.sol(x);c.onde(Sx,1.6,.4,{life:500,a:.7})});
-    await J.tw(360,p=>{
-     S.lev=.12+.63*p;
-     if(Math.random()<(c.low()?.35:.7)){const p2=pt(R(g0,g1),R(dA,dB+1));
-      c.add({k:5,x:p2.x,y:.12,z:p2.z,vx:-Fx*R(5,8),vy:R(.3,1),vz:-Fz*R(5,8),up:-4,w:.13,h:.55,life:R(300,420),fin:.05,fout:.5,a:.9,opt:1,sol:1})}
-    },J.easeOut);
+    // la lèvre (≈ 1,1 H devant le pied quand elle s'abat) tombe au milieu du camp, un peu vers l'avant
+    const bL=(b0+b1)/2+1.8;
+    // hauteur : 18 à 22 (deux dragons) ; réduite seulement si la crête sortait du cadre. Recalculée pendant la montée
+    // (la caméra de l'ultime recule après le lancer) et lissée.
+    const Hmax=big?22:20,v3=new THREE.Vector3();
+    const fitH=()=>{let H=Hmax;try{for(let k=0;k<16;k++){const dH=bL-1.1*H;let ok=true;
+      for(const f of [.15,.4,.6,.8,1]){const hm=HF[0]+(HF[1]-HF[0])*f,p=pt(G0()+Lc*f,dH-2+.3*H*hm);v3.set(p.x,H*hm*1.08,p.z).project(cam);if(v3.y>(f<.5?1:.9)||v3.z>1){ok=false;break}}
+      if(ok||H<=13)break;H*=.97}}catch(e){}return H};
+    // bout proche : pied et crête à moins de 0,8 du bord de l'écran, sinon la vague recule le long de sa crête
+    const fitX=(H,dH)=>{let m=a1+.5-Lc/2;try{for(let k=0;k<40;k++){let ok=true;
+      for(const [z,y] of [[.35,0],[.42,1]]){const p=pt(m+Lc/2,dH+z*H);v3.set(p.x,y*H,p.z).project(cam);if(Math.abs(v3.x)>.8){ok=false;break}}
+      if(ok||m+Lc/2<a0-1)break;m-=.5}}catch(e){}return m};
+    let Hh=fitH(),dHit=bL-1.1*Hh,tFit=maint();lm=fitX(Hh,dHit);
+    const refit=()=>{if(maint()-tFit<90)return;tFit=maint();const H=fitH();Hh+=(H-Hh)*.35;dHit=bL-1.1*Hh;lm+=(fitX(Hh,dHit)-lm)*.35};
+    const dO0=-4;    // départ : 4 unités derrière la position du choc (relatif à dHit) : elle se lève presque sur place
+    const S={rise:.06,b:0,dO:dO0,tc:0,lt:0};   // S.dO : position du pied relative à dHit
+    const rt=()=>EauVague3D.now();
+    // embruns de la crête (arrachés vers l'arrière et vers le haut) et gouttes qui tombent de la lèvre, en temps réel
+    const embruns=(w,now)=>{
+     if(now-S.lt<(low?80:35)||w.h<2||S.tc)return;S.lt=now;
+     for(let e=0;e<(low?1:2);e++){const q=w.pt(R(.1,.95));
+     prt(c,{k:10,pal:3,x:q.x,y:q.y+.3,z:q.z,vx:-Fx*R(1.5,3),vy:R(1.2,2.6),vz:-Fz*R(1.5,3),g:-3,drag:1.2,w:R(1.1,1.8),h:R(.7,1.05),gw:.9,vie:R(420,620),a:.8,opt:1})}
+     if(w.b>1.1&&Math.random()<.7){const q2=w.pt(R(.15,.95));prt(c,{k:1,pal:8,x:q2.x+Fx*w.h*.6,y:q2.y*.75,z:q2.z+Fz*w.h*.6,vx:Fx*R(1,3),vy:R(-1,1),vz:Fz*R(1,3),g:-13,w:R(.3,.45),h:R(.3,.45),vie:R(380,560),a:.95,sol:1,opt:1})}
+    };
+    VG=EauVague3D.vague(c,{X:[Xx,Xz],F:[Fx,Fz],L:Lc,bouts:[Math.min(.3,8/Lc),0],cap:1,hf:HF,mousse:{pals:[3,3,3,0],n:[3,9],t:.075,j0:.4},teinte:'thalassa',pilote:(w,now)=>{
+     if(!S.tc)refit();
+     let dO=dHit+S.dO,h=Hh*S.rise,b=S.b,col=0,dis=0,a=Math.min(1,S.rise*4);
+     // choc (temps réel) : la masse d'eau s'affaisse vers l'avant et se déchire en 0,12 s ; plus rien avant 0,25 s
+     if(S.tc){const e=(now-S.tc)/1000;b=3;const k=Math.min(1,e/.25);col=k;dO=dHit+e*2;
+      dis=Math.min(.95,e/.12*.95);a=1-Math.max(0,Math.min(1,(e-.02)/.12))}
+     const P=pt(lm,dO);w.O.x=P.x;w.O.z=P.z;w.h=h;w.b=b;w.col=col;w.ecume=0;w.dis=dis;w.a=a;w.ondu=.03;w.peel=.3;
+     embruns(w,now)}});
+    // la mer se retire sous le camp adverse, vers le large (traînées d'écume au sol)
+    const retrait=()=>{if(Math.random()<(low?.3:.6)){const p2=pt(R(G0(),G1()),R(b0-1,b1+1.5));
+     prt(c,{k:10,pal:3,x:p2.x,y:.1,z:p2.z,vx:-Fx*R(4,7),vy:0,vz:-Fz*R(4,7),drag:.8,w:R(.9,1.4),h:R(.3,.45),vie:R(380,520),a:.7,opt:1})}};
+    await Promise.all([J.pose(u,{b:-.38,r:-1.1,l:-1.1},260),J.tw(260,p=>{S.rise=.06+.2*p;retrait()})]);
+    J.jaw(u,1);
+    await J.tw(360,p=>{S.rise=.26+.4*p;S.b=.5*p;S.dO=dO0+3*p;retrait()},J.easeOut);
+    let tg=0;
     await J.tw(920,p=>{
-     if(!hit){const q=Math.min(1,p/.46);S.lev=.75+.25*q;S.dep=dA+(dB-dA)*Math.pow(q,1.3);S.pen=q}
+     if(!hit){const q=Math.min(1,p/.46);S.rise=.66+.34*Math.min(1,q*1.6);S.dO=(dO0+3)*(1-Math.pow(q,1.05));S.b=.5+2.3*Math.pow(q,1.2)}
      if(p>.46&&!hit){
-      doHit();J.shake(big?700:480);S.tc=maint();
-      const C=pt((g0+g1)/2,dB);
-      // la lèvre retombe : lourds paquets d'écume blanche et d'eau bleue sur toute la largeur
-      cols.forEach((cl,i)=>{const p2=pt(cl.la,dB+.4),h=cl.h;
-       c.add({k:10,pal:3,x:p2.x,y:h*R(.6,.8),z:p2.z,vx:Fx*R(1,2),vy:-R(1,3),vz:Fz*R(1,2),up:-20,drag:.4,w:R(1.8,2.4),h:R(1.2,1.6),gw:.8,gh:.3,life:R(340,420),fin:.02,fout:.35,a:.95,sol:1,opt:i>5?1:0});
-       c.add({k:5,pal:8,x:p2.x+rs(),y:h*R(.6,.85),z:p2.z+rs(),vx:Fx,vy:-R(5,8),vz:Fz,up:-16,w:.34,h:1.1,life:R(280,340),fin:.02,fout:.3,a:.95,sol:1,opt:1})});
-      // sur chaque adversaire : couronne, gerbe haute (au-dessus des chiffres de dégâts), écume ; le tout en temps réel
-      const tg=maint();
+      S.rise=1;S.b=3;S.dO=0;S.tc=rt();tg=S.tc;
+      doHit();J.shake(big?700:480);
+      // la lèvre s'écrase : gerbe d'écume en particules (pas de masse opaque) sur toute la longueur, qui file vers l'avant
+      const n=c.n2(9,16);
+      for(let i=0;i<n;i++){const f=(i+.5)/n,q=VG.pt(f),la=G0()+f*Lc,p2=pt(la,dHit+R(.8,1.2)*Hh);
+       prt(c,{k:10,pal:3,x:p2.x,y:R(.6,2.2),z:p2.z,vx:Fx*R(4,7),vy:R(3,6),vz:Fz*R(4,7),g:-7,drag:1.4,w:R(1.6,2.5),h:R(1.1,1.6),gw:1.1,vie:R(700,1000),a:.55,opt:i>9?1:0});
+       prt(c,{k:10,pal:3,x:q.x,y:q.y*R(.75,.95),z:q.z,vx:Fx*R(3,5.5),vy:R(-1,1.5),vz:Fz*R(3,5.5),g:-12,drag:.9,w:R(1.3,2),h:R(.9,1.3),gw:.8,vie:R(600,850),a:.5,opt:1})}
+      // sur chaque adversaire : gerbe ronde (paquets d'écume qui jaillissent et grosses gouttes rondes), couronne lobée
       fs.forEach(x=>{J.hopU(x,big?1.1:.8,440);
-       const Sx=c.versCam(c.sol(x),-.7),sc=big?1.3:1.15,Gp=c.versCam(c.sol(x),-.9);
-       c.add({k:2,pal:1,x:Sx.x,y:.02,z:Sx.z,w:3*sc,h:2*sc,life:600,fin:.01,fout:.5,a:.97});
-       const Hg=Math.max(1.5,Math.min(5,c.hautMax(Gp,2.1)*.95)),gW=2.1*(T?1.15:1);
-       c.add({k:9,gr:1,pal:8,x:Gp.x,y:0,z:Gp.z,w:gW,h:.3,life:3000,fin:0,fout:0,a:0,
-        f:(q)=>{const e=maint()-tg;q.h=Hg*Math.min(1,e/140)*(1-.5*Math.max(0,(e-700)/400));
-         q.a=.95*(1-Math.max(0,Math.min(1,(e-700)/400)));if(e>1100)q.life=q.age+1}});
-       c.add({k:10,pal:3,x:Gp.x,y:Hg,z:Gp.z,w:gW*1.25,h:gW*.75,life:3000,fin:0,fout:0,a:0,
-        f:(q)=>{const e=maint()-tg;q.y=Hg*Math.min(1,e/140)*(1-.5*Math.max(0,(e-700)/400))*.97;q.a=Math.min(1,e/120)*(1-Math.max(0,Math.min(1,(e-650)/400)));if(e>1050)q.life=q.age+1}});
-       c.gouttes({x:Sx.x,y:1.4,z:Sx.z},c.n2(3,6),{sp:3.4,up:5,grav:13,taille:T?1.5:1.25,life:640});
-       K3.ecume({x:Sx.x,y:1.3,z:Sx.z},c.n2(1,2),{w:T?2:1.7,h:T?1.35:1.15,sp:1.3});
+       const S0=c.versCam(c.sol(x),.4),sc=(big?1.25:1.1)*(T?1.2:1);
+       for(let i=0;i<c.n2(2,3);i++){const a=i/3*6.283+R(-.4,.4),v=R(1.2,2.4);
+        prt(c,{k:10,pal:3,x:S0.x+Math.cos(a)*.5,y:1.2,z:S0.z+Math.sin(a)*.4,vx:Math.cos(a)*v+Fx*2,vy:R(6,9),vz:Math.sin(a)*v*.6+Fz*2,g:-15,drag:.4,w:R(1,1.4)*sc,h:R(.8,1.05)*sc,gw:.5,vie:R(800,1000),a:.6})}
+       for(let i=0;i<c.n2(4,8);i++){const a=R(0,6.283),v=R(2,4);
+        prt(c,{k:1,pal:8,x:S0.x,y:2,z:S0.z,vx:Math.cos(a)*v+Fx*2,vy:R(5,9),vz:Math.sin(a)*v*.6+Fz*2,g:-16,w:R(.35,.55)*sc,h:R(.35,.55)*sc,vie:R(800,1050),a:1,sol:1,opt:i>4?1:0})}
+       c.add({k:2,pal:3,x:S0.x,y:.02,z:S0.z,w:3*sc,h:1.6*sc,life:900,fin:.01,fout:.5,a:.85});
       });
-      // la nappe d'eau sombre qui reste au sol (au moins 800 ms en temps réel) + liseré clair + onde
-      const prof=(dB-dA)+2.6,Cn=pt((g0+g1)/2,(dA+dB)/2+.4);
-      c.add({k:4,pal:10,x:Cn.x,y:.035,z:Cn.z,dx:Fx,dz:Fz,w:Wl*1.02,h:prof*1.6,life:5000,fin:0,fout:0,a:0,
-       f:(q)=>{const e=maint()-tg;q.a=.85*Math.min(1,e/120)*(1-Math.max(0,Math.min(1,(e-1300)/500)));if(e>1800)q.life=q.age+1}});
-      c.add({k:4,pal:8,x:Cn.x,y:.04,z:Cn.z,dx:Fx,dz:Fz,w:Wl*.75,h:prof*1.1,life:5000,fin:0,fout:0,a:0,
-       f:(q)=>{const e=maint()-tg;q.a=.55*Math.min(1,e/160)*(1-Math.max(0,Math.min(1,(e-1100)/500)));if(e>1600)q.life=q.age+1}});
-      c.onde(C,1,big?6.5:5.4,{life:760,pal:3});
-      // le flot balaie le camp vers la caméra : traînées d'écume
-      for(let i=0;i<c.n2(4,7);i++){const p2=pt(R(g0,g1),dB-R(0,1.5));
-       c.add({k:10,pal:3,x:p2.x,y:.2,z:p2.z,vx:Fx*R(2.5,4),vz:Fz*R(2.5,4),vy:0,drag:1.2,w:R(1.2,1.8),h:R(.45,.65),gw:.6,life:R(600,800),fin:.05,fout:.5,a:.9,opt:1})}
+      // nappe d'eau claire à bord d'écume : elle s'étale sur tout le camp dans le sens de la vague puis reflue vers le large
+      const prof=Math.max(3.5,(b1-b0)/2+3.5);
+      NP=EauVague3D.nappe(c,{teinte:'thalassa',pilote:(n,now)=>{const e=(now-tg)/1000;
+       const s1=Math.min(1,e/.6),s2=Math.max(0,Math.min(1,(e-.85)/.8));
+       const k1=1-Math.pow(1-s1,2),k2=s2*s2*(3-2*s2);
+       n.R=prof*(.35+.75*k1)*(1-.55*k2);n.etire=(Lc*.45)/Math.max(1,n.R)*(.8+.2*k1);n.F=[Xx,Xz];
+       const de=(b0+b1)/2+3.2*k1-4.5*k2,P=pt(lm+1.5,de);n.C.x=P.x;n.C.z=P.z;
+       n.a=.92*Math.min(1,e/.12)*(1-k2)}});
      }
     },J.lin);
-    // phase 3 (320) : l'eau reflue vers le large en filets d'écume
+    // l'eau reflue vers le large en filets d'écume
     await J.tw(320,p=>{
-     if(Math.random()<(c.low()?.25:.5)){const p2=pt(R(g0,g1),R(dA,dB+.5));K3.ecume({x:p2.x,y:.12,z:p2.z},1,{w:1.1,h:.5,sp:.2,vx:-Fx*3,vz:-Fz*3,life:550})}
+     if(Math.random()<(low?.25:.5)){const p2=pt(R(G0(),G1()),R(b0,b1+.5));prt(c,{k:10,pal:3,x:p2.x,y:.12,z:p2.z,vx:-Fx*R(2,3.5),vy:0,vz:-Fz*R(2,3.5),drag:.6,w:R(1,1.5),h:R(.35,.5),vie:R(450,650),a:.6,opt:1})}
     },J.easeIn);
-   }finally{doHit();J.jaw(u,0);m.fly=0;m.inner.position.y=0;vg.forEach(q=>{if(q)q.life=Math.min(q.life,q.age+1)});restore()}
+   }finally{doHit();J.jaw(u,0);m.fly=0;m.inner.position.y=0;
+    // fin : la vague (déjà fondue) et la nappe s'effacent en douceur puis sont retirées et libérées
+    if(VG)VG.fin(250);if(NP)NP.fin(450);
+    restore()}
   },
 
   /* Raz-de-marée (cinématique longue, montée) : la marée monte autour de Thalassa (flaque qui s'étend, ondes) et une

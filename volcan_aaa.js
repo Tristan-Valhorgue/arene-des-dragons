@@ -243,6 +243,8 @@ function hookVolcan(){
      if(keepBase&&y<-.49)continue;const n=Math.sin(x*5.1+y*3.3)*Math.cos(zz*4.7-y*2.1)+Math.sin(x*11.3-zz*9.1)*.5;const f=1+n*a;p.setXYZ(k,x*f,y+(keepBase?n*a*.25:0),zz*f)}g.computeVertexNormals();return g};
    const coneGeo=bosse(new T.ConeGeometry(1,1,11,4),.16,1);
    const rockGeo=bosse(new T.DodecahedronGeometry(1,1),.14,0);
+   /* hauteur du sol de la carte (pente du chemin, volcan.js v115) : les crêtes et les raccords suivent la pente */
+   const HY=(window.Volcan&&Volcan.solY)||(()=>0);
    let seed=1337;
    const rnd=()=>{seed=(seed*16807)%2147483647;return(seed-1)/2147483646};
    for(let x=-25;x<=315;x+=8.5){
@@ -252,7 +254,7 @@ function hookVolcan(){
     const m1=new T.Mesh(rockGeo,rm);
     const sx1=5.5+rnd()*5.5,sy1=3.2+rnd()*4.8,sz1=4.5+rnd()*3.5;
     m1.scale.set(sx1,sy1,sz1);
-    m1.position.set(x+(rnd()-.5)*4,sy1*.32,-24.5-rnd()*7.5);
+    {const px=x+(rnd()-.5)*4;m1.position.set(px,sy1*.32+HY(px),-24.5-rnd()*7.5)}
     m1.rotation.set((rnd()-.5)*.25,rnd()*6.28,(rnd()-.5)*.2);
     ridgeGroup.add(m1);
 
@@ -261,7 +263,7 @@ function hookVolcan(){
      const m2=new T.Mesh(coneGeo,rm);
      const r2=8+rnd()*9,h2=12+rnd()*18;
      m2.scale.set(r2,h2,r2*(.8+rnd()*.4));
-     m2.position.set(x+(rnd()-.5)*6,h2*.42,-44-rnd()*22);
+     {const px=x+(rnd()-.5)*6;m2.position.set(px,h2*.42+HY(px),-44-rnd()*22)}
      m2.rotation.y=rnd()*6.28;
      ridgeGroup.add(m2);
     }
@@ -273,7 +275,7 @@ function hookVolcan(){
      const br=new T.Mesh(rockGeo,rockMats[bi+1]);
      const sc=1.3+rnd()*1.6;
      br.scale.set(sc*1.1,sc*.55,sc*1.2);
-     br.position.set(bx+(rnd()-.5)*2.4,sc*.18,zz+(rnd()-.5)*1.8);
+     {const px=bx+(rnd()-.5)*2.4;br.position.set(px,sc*.18+HY(px),zz+(rnd()-.5)*1.8)}
      br.rotation.set(rnd()*.4,rnd()*6.28,rnd()*.4);
      ridgeGroup.add(br);
     }
