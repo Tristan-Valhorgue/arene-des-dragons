@@ -106,6 +106,76 @@
     return list;
   }
 
+  /* ---------- chargeur GLB UHQ (models/qg_uhq/*.glb) ---------- */
+  const UHQ_IDS = { camp: 1, cav: 1, dj: 1, shop: 1, guilde: 1, pvp: 1, tit: 1, exp: 1, tri: 1 };
+  const UHQ_CACHE = {}, UHQ_PROM = {};
+  function parseGLB(ab) {
+    const dv = new DataView(ab);
+    if (dv.getUint32(0, true) !== 0x46546C67) return null;
+    let off = 12, json = null, binOff = 0;
+    while (off + 8 <= ab.byteLength) {
+      const len = dv.getUint32(off, true), typ = dv.getUint32(off + 4, true);
+      if (typ === 0x4E4F534A) json = JSON.parse(new TextDecoder().decode(new Uint8Array(ab, off + 8, len)));
+      else if (typ === 0x004E4942) binOff = off + 8;
+      off += 8 + len;
+    }
+    if (!json || !binOff) return null;
+    const TY = { 5126: Float32Array, 5123: Uint16Array, 5125: Uint32Array, 5121: Uint8Array }, NB = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 };
+    const acc = i => {
+      const a = json.accessors[i], bv = json.bufferViews[a.bufferView], T = TY[a.componentType], n = NB[a.type] || 1;
+      const start = binOff + (bv.byteOffset || 0) + (a.byteOffset || 0);
+      return { arr: new T(ab.slice(start, start + a.count * n * T.BYTES_PER_ELEMENT)), n };
+    };
+    const mats = (json.materials || []).map(m => {
+      const p = m.pbrMetallicRoughness || {}, c = p.baseColorFactor || [0.8, 0.8, 0.8, 1];
+      const ef = m.emissiveFactor || [0, 0, 0], es = (m.extensions && m.extensions.KHR_materials_emissive_strength && m.extensions.KHR_materials_emissive_strength.emissiveStrength) || 1;
+      return new THREE.MeshStandardMaterial({
+        color: new THREE.Color(c[0], c[1], c[2]),
+        roughness: p.roughnessFactor != null ? p.roughnessFactor : 0.72,
+        metalness: p.metallicFactor != null ? p.metallicFactor : 0.05,
+        emissive: new THREE.Color(ef[0], ef[1], ef[2]),
+        emissiveIntensity: (ef[0] + ef[1] + ef[2]) > 0 ? es * 0.75 : 0,
+        envMapIntensity: 0.75, side: THREE.DoubleSide
+      });
+    });
+    const root = new THREE.Group();
+    (json.meshes || []).forEach(ms => {
+      (ms.primitives || []).forEach(pr => {
+        const g = new THREE.BufferGeometry();
+        const pos = acc(pr.attributes.POSITION); g.setAttribute('position', new THREE.BufferAttribute(pos.arr, 3));
+        if (pr.attributes.NORMAL != null) { const nor = acc(pr.attributes.NORMAL); g.setAttribute('normal', new THREE.BufferAttribute(nor.arr, 3)); }
+        else g.computeVertexNormals();
+        if (pr.indices != null) { const idx = acc(pr.indices); g.setIndex(new THREE.BufferAttribute(idx.arr, 1)); }
+        const mesh = new THREE.Mesh(g, pr.material != null ? mats[pr.material] : new THREE.MeshStandardMaterial({ color: 0xcccccc }));
+        mesh.castShadow = mesh.receiveShadow = true;
+        root.add(mesh);
+      });
+    });
+    return root;
+  }
+  function loadUHQ(id, cb) {
+    if (UHQ_CACHE[id]) { cb(UHQ_CACHE[id]); return; }
+    if (!UHQ_PROM[id]) {
+      UHQ_PROM[id] = fetch('models/qg_uhq/' + id + '.glb?v=117')
+        .then(r => r.ok ? r.arrayBuffer() : null)
+        .then(ab => { const sc = ab ? parseGLB(ab) : null; if (sc) UHQ_CACHE[id] = sc; return sc; })
+        .catch(e => { console.error('UHQ_ERR', id, e); return null; });
+    }
+    UHQ_PROM[id].then(sc => { if (sc) cb(sc); });
+  }
+  function mountUHQ(g, id) {
+    if (!UHQ_IDS[id]) return;
+    loadUHQ(id, sc => {
+      if (!g.parent) return;
+      g.children.slice().forEach(ch => { if (!ch.isSprite && !(ch.userData && ch.userData.keep)) g.remove(ch); });
+      const cl = sc.clone(true);
+      cl.name = 'uhq_' + id;
+      cl.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.userData.go = id; } });
+      cl.userData.go = id;
+      g.add(cl);
+    });
+  }
+
   /* ---------- caméra dézoomée sur tout le QG ---------- */
   function cam() {
     const T3 = _('T3'), HUB = _('HUB'), w = _('ZW'), h = _('ZH'), c = T3.camera;
@@ -137,7 +207,7 @@
     const SM = (c, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.82, envMapIntensity: 0.65 }, o));
     const ST = c => SM(c, { map: rk.col, normalMap: rk.nrm });
     const WD = SM('#5b412e', { map: rk.col, normalMap: rk.nrm, roughness: 0.9 });
-    const grp = (x, z, go, ry = 0) => { const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; if (go) g.userData.go = go; T3.view.add(g); return g };
+    const grp = (x, z, go, ry = 0) => { const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; if (go) { g.userData.go = go; if (UHQ_IDS[go]) setTimeout(() => mountUHQ(g, go), 0); } T3.view.add(g); return g };
     const box = (p, m, w, h, d, x, y, z, rx = 0, ry = 0, rz = 0) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.rotation.set(rx, ry, rz); b.castShadow = b.receiveShadow = true; p.add(b); return b };
     const cyl = (p, m, r1, r2, h, x, y, z, n = 14) => { const b = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, n), m); b.position.set(x, y, z); b.castShadow = b.receiveShadow = true; p.add(b); return b };
     const cone = (p, m, r, h, x, y, z, n = 8) => { const b = new THREE.Mesh(new THREE.ConeGeometry(r, h, n), m); b.position.set(x, y, z); b.castShadow = b.receiveShadow = true; p.add(b); return b };
@@ -363,7 +433,7 @@
       box(g, gd, 0.85, 1.15, 0.98, 0, 9.3, 1.68);
       // Passage lumineux tourbillonnant + anneau runique doré
       const portal = new THREE.Mesh(new THREE.CircleGeometry(2.55, 36), new THREE.MeshBasicMaterial({ toneMapped: false, map: glowT(), color: '#ffb050', transparent: true, opacity: 0.78, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false }));
-      portal.position.set(0, 3.6, 0.85); portal.scale.set(1.05, 1.35, 1); g.add(portal);
+      portal.position.set(0, 3.6, 0.85); portal.scale.set(1.05, 1.35, 1); portal.userData.keep = 1; g.add(portal);
       const pRing = new THREE.Mesh(new THREE.TorusGeometry(2.2, 0.08, 8, 36), gd);
       pRing.position.set(0, 3.6, 1.05); g.add(pRing);
       glo(g, '#ff9a3a', 7.0, 0, 3.6, 1.1, 0.32);
@@ -504,9 +574,9 @@
       // Crique / bassin d'eau turquoise lumineux + berge rocheuse
       const waterM = SM('#1c8fb8', { emissive: '#0c4e70', emissiveIntensity: 0.45, roughness: 0.14, metalness: 0.25, transparent: true, opacity: 0.9 });
       const water = new THREE.Mesh(new THREE.CircleGeometry(5.6, 28), waterM);
-      water.rotation.x = -Math.PI / 2; water.position.set(0.8, 0.06, 0.2); g.add(water);
+      water.rotation.x = -Math.PI / 2; water.position.set(0.8, 0.06, 0.2); water.userData.keep = 1; g.add(water);
       const ringW = new THREE.Mesh(new THREE.RingGeometry(5.3, 6.2, 28), ST('#8d826e'));
-      ringW.rotation.x = -Math.PI / 2; ringW.position.set(0.8, 0.08, 0.2); g.add(ringW);
+      ringW.rotation.x = -Math.PI / 2; ringW.position.set(0.8, 0.08, 0.2); ringW.userData.keep = 1; g.add(ringW);
       // Ponton en bois
       box(g, WD, 4.2, 0.22, 1.6, -3.2, 0.48, 0.3);
       [[-4.8, -0.4], [-4.8, 1.0], [-1.6, -0.4], [-1.6, 1.0]].forEach(([x, z]) => cyl(g, WD, 0.12, 0.14, 0.9, x, 0.25, z, 7));
@@ -522,7 +592,7 @@
       glo(boat, '#ffd166', 1.8, 0, 1.9, -2.6, 0.9);
       const rip = [0, 1, 2].map(() => {
         const r = new THREE.Mesh(new THREE.RingGeometry(0.92, 1.0, 40), new THREE.MeshBasicMaterial({ color: '#dff7ff', transparent: true, opacity: 0, depthWrite: false }));
-        r.rotation.x = -Math.PI / 2; r.raycast = () => {}; g.add(r); return r;
+        r.rotation.x = -Math.PI / 2; r.raycast = () => {}; r.userData.keep = 1; g.add(r); return r;
       });
       HUB.an.push(t => rip.forEach((r, i) => {
         const p = (t * 0.32 + i / 3) % 1;
@@ -556,7 +626,7 @@
       cry.position.y = 3.6; g.add(cry);
       glo(g, '#c084fc', 5.2, 0, 3.6, 0, 0.55);
       const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.95, 12, 16, 1, true), faisceau('#d8b4fe', 0.14));
-      beam.position.y = 9.5; g.add(beam);
+      beam.position.y = 9.5; beam.userData.keep = 1; g.add(beam);
       HUB.an.push(t => { cry.rotation.y = t * 0.9; cry.position.y = 3.6 + Math.sin(t * 1.5) * 0.22; beam.material.opacity = 0.11 + Math.sin(t * 2.2) * 0.05 });
     }
 
