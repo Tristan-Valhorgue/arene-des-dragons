@@ -19,15 +19,24 @@
 .qg-res .gold{color:#ffd166}.qg-res .gem{color:#7fd8ff}.qg-res .st{color:#cbd5e1}.qg-res .pe{color:#f5e6c8}.qg-res .md{color:#d8b4fe}
 .qg-acct{pointer-events:auto}
 .qg-pins{position:fixed;inset:0;pointer-events:none;z-index:5}
-.qg-pin{position:absolute;left:0;top:0;display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:5px 15px 5px 6px;border-radius:99px;background:linear-gradient(180deg,rgba(30,20,48,.9),rgba(12,8,24,.9));border:2px solid rgba(255,209,102,.7);color:#fff7e6;font:800 15px/1.1 Inter,system-ui,sans-serif;letter-spacing:.2px;text-shadow:0 1px 2px rgba(0,0,0,.8);cursor:pointer;pointer-events:auto;box-shadow:0 6px 16px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.2);transition:border-color .15s,background .15s,filter .15s;white-space:nowrap;will-change:transform;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
-.qg-pin:hover,.qg-pin:active{background:linear-gradient(180deg,rgba(52,36,82,.96),rgba(24,16,44,.96));border-color:#ffe08a;filter:brightness(1.12)}
-.qg-pin.main{border-color:#ffb347;background:linear-gradient(135deg,rgba(70,34,14,.94),rgba(24,12,36,.92))}
-.qg-pin.hot{border-color:#7cf2a3}
-.qg-pin .qgi{width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff1b8,#ffc94d 55%,#d98a1c);color:#3a1d05;flex:none;box-shadow:0 2px 5px rgba(0,0,0,.45),inset 0 -2px 0 rgba(120,60,0,.35)}
-.qg-pin.hot .qgi{background:radial-gradient(circle at 35% 30%,#e6fff0,#7cf2a3 55%,#2fae63);color:#06311a}
-.qg-pin.main .qgi{background:radial-gradient(circle at 35% 30%,#fff0d0,#ffa94d 55%,#d0561a);color:#3a1204}
-.qg-pin .qgi svg{width:20px;height:20px;display:block}
-.qg-pin .qgb{position:absolute;top:-8px;right:-8px;min-width:22px;height:22px;padding:0 6px;border-radius:99px;background:#ff4d5a;color:#fff;font:800 12px/22px Inter,sans-serif;text-align:center;border:2px solid #fff3;box-shadow:0 2px 6px rgba(0,0,0,.55)}
+.qg-pin{position:absolute;left:0;top:0;display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:4px 13px 4px 5px;border-radius:14px;background:linear-gradient(180deg,rgba(36,24,58,.94),rgba(14,10,28,.96));border:1.5px solid var(--pc,rgba(255,209,102,.78));color:#fff8ea;font:800 13px/1.05 Inter,system-ui,sans-serif;letter-spacing:.25px;text-shadow:0 1px 3px rgba(0,0,0,.85);cursor:pointer;pointer-events:auto;box-shadow:0 7px 18px rgba(0,0,0,.55),0 0 12px var(--pg,rgba(255,209,102,.22)),inset 0 1px 0 rgba(255,255,255,.26),inset 0 -2px 0 rgba(0,0,0,.35);transition:border-color .15s,background .15s,filter .15s,box-shadow .15s;white-space:nowrap;will-change:transform;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.qg-pin::after{content:'';position:absolute;left:50%;bottom:-5px;width:9px;height:9px;margin-left:-4.5px;background:rgba(16,11,30,.96);border-right:1.5px solid var(--pc,rgba(255,209,102,.78));border-bottom:1.5px solid var(--pc,rgba(255,209,102,.78));transform:rotate(45deg);pointer-events:none}
+.qg-pin:hover,.qg-pin:active{background:linear-gradient(180deg,rgba(56,38,88,.98),rgba(24,16,44,.98));filter:brightness(1.14);box-shadow:0 9px 22px rgba(0,0,0,.62),0 0 18px var(--pg,rgba(255,209,102,.45)),inset 0 1px 0 rgba(255,255,255,.35)}
+.qg-pin.t-camp{--pc:#ffad42;--pg:rgba(255,155,48,.35);background:linear-gradient(135deg,rgba(82,36,14,.95),rgba(26,13,34,.95))}
+.qg-pin.t-cav{--pc:#4bf59b;--pg:rgba(75,245,155,.3)}
+.qg-pin.t-dj{--pc:#c084fc;--pg:rgba(192,132,252,.35)}
+.qg-pin.t-shop{--pc:#ffd166;--pg:rgba(255,209,102,.32)}
+.qg-pin.t-exp{--pc:#4fd8ff;--pg:rgba(79,216,255,.3)}
+.qg-pin.t-tri{--pc:#e0b0ff;--pg:rgba(224,176,255,.32)}
+.qg-pin.t-sanctuaire{--pc:#ffe074;--pg:rgba(255,224,116,.38);background:linear-gradient(135deg,rgba(52,38,16,.95),rgba(20,14,36,.95))}
+.qg-pin.t-guilde{--pc:#5ca8ff;--pg:rgba(92,168,255,.34)}
+.qg-pin.t-pvp{--pc:#ff6b6b;--pg:rgba(255,107,107,.34)}
+.qg-pin.t-tit{--pc:#ff6a28;--pg:rgba(255,106,40,.4)}
+.qg-pin.hot{--pc:#7cf2a3;--pg:rgba(124,242,163,.38)}
+.qg-pin .qgi{width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;border-radius:10px;background:radial-gradient(circle at 30% 25%,#fff7d6,var(--pc,#ffc94d) 62%,rgba(0,0,0,.35));color:#1c1006;flex:none;box-shadow:0 2px 6px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 0 rgba(0,0,0,.28)}
+.qg-pin.t-dj .qgi,.qg-pin.t-guilde .qgi,.qg-pin.t-pvp .qgi,.qg-pin.t-tit .qgi{color:#fff}
+.qg-pin .qgi svg{width:17px;height:17px;display:block;filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}
+.qg-pin .qgb{position:absolute;top:-7px;right:-7px;min-width:20px;height:20px;padding:0 5px;border-radius:99px;background:linear-gradient(180deg,#ff5e6c,#d92638);color:#fff;font:800 11px/20px Inter,sans-serif;text-align:center;border:1.5px solid rgba(255,255,255,.65);box-shadow:0 2px 8px rgba(0,0,0,.6)}
 .qg-corner{position:fixed;right:calc(10px + var(--sr,0px));bottom:calc(10px + var(--sb,0px));display:flex;align-items:center;gap:8px;z-index:7;pointer-events:auto}
 .qg-ico{position:relative;width:46px;height:46px;border-radius:14px;border:1.5px solid rgba(255,209,102,.45);background:rgba(14,10,28,.8);color:#fff3d6;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.45);backdrop-filter:blur(6px);transition:transform .12s,border-color .15s;-webkit-tap-highlight-color:transparent}
 .qg-ico:hover,.qg-ico:active{border-color:#ffd166;transform:scale(1.06)}
@@ -50,9 +59,9 @@
 .qg-rules{margin:0;padding-left:18px;display:grid;gap:6px;font-size:12.5px;line-height:1.4;color:#e9e2ff}
 .short .qg-brand b{font-size:12px}
 .short .qg-res span{font-size:10.5px;padding:1px 5px}
-.short .qg-pin{min-height:44px;padding:4px 12px 4px 5px;gap:7px;font-size:13.5px}
-.short .qg-pin .qgi{width:32px;height:32px}
-.short .qg-pin .qgi svg{width:19px;height:19px}
+.short .qg-pin{min-height:34px;padding:3px 10px 3px 4px;gap:6px;font-size:12px;border-radius:12px}
+.short .qg-pin .qgi{width:24px;height:24px;border-radius:8px}
+.short .qg-pin .qgi svg{width:15px;height:15px}
 .short .qg-ico{width:44px;height:44px;border-radius:12px}
 .short .qg-corner{gap:6px}
 .short .qg-hint{display:none}
@@ -297,101 +306,196 @@
         const tri = new THREE.BufferGeometry(); tri.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, 0.5, 0, 0.5, 0.5, 0, 0, -0.5, 0], 3)); tri.computeVertexNormals();
         IM(tri, SM('#ffffff', { side: THREE.DoubleSide, roughness: 0.85 }), fl2, false);
       }
+
+      // Finitions QG : bordure de pierre taillée + rosace de laiton sur la place + papillons / poussières d'or
+      {
+        const curb = [];
+        for (let i = 0; i < 28; i++) {
+          const a = (i / 28) * Math.PI * 2;
+          curb.push([Math.cos(a) * 5.45, 0.12, 0.5 + Math.sin(a) * 5.45, 1.05, 0.22, 0.42, 0, -a + Math.PI / 2, 0, pick(['#9d9484', '#8e8678', '#aca392'])]);
+        }
+        IM(new THREE.BoxGeometry(1, 1, 1), SM('#ffffff', { map: rk.col, roughness: 0.86 }), curb, true);
+        const ring = nod(new THREE.Mesh(new THREE.RingGeometry(4.75, 4.95, 48), SM('#d8b25a', { roughness: 0.32, metalness: 0.72 })));
+        ring.rotation.x = -Math.PI / 2; ring.position.set(0, 0.105, 0.5); base.add(ring);
+        const bf = [];
+        for (let i = 0; i < 8; i++) {
+          const s = nod(glo(base, i % 2 ? '#ffe680' : '#ffb8d8', 0.55, 0, 1.5, 0, 0.82));
+          bf.push({ s, r: RR(6.5, 14.5), h: RR(1.2, 3.6), spd: (i % 2 ? 1 : -1) * RR(0.18, 0.34), ph: RR(0, 6.28) });
+        }
+        HUB.an.push(t => {
+          bf.forEach(b => {
+            const a = t * b.spd + b.ph;
+            b.s.position.set(Math.cos(a) * b.r, b.h + Math.sin(t * 2.8 + b.ph) * 0.45, 0.5 + Math.sin(a) * b.r);
+          });
+        });
+      }
     }
 
     /* --- 1. OUVERTURE DANS LA FALAISE -> Campagne (Nord) --- */
     {
-      const g = grp(0, -17.0, 'camp'), rkM = ST('#6c645a'), dkM = ST('#4b453e');
-      // Massif de falaise gauche & droite + corniche haute
-      box(g, rkM, 7.5, 9.2, 4.4, -5.4, 4.6, 0, 0, 0.08, 0.05);
-      box(g, rkM, 7.5, 9.2, 4.4, 5.4, 4.6, 0, 0, -0.08, -0.05);
-      box(g, dkM, 13.8, 2.4, 4.8, 0, 8.6, 0);
-      cone(g, dkM, 3.8, 5.2, -6.2, 11.2, -0.4, 6);
-      cone(g, dkM, 3.4, 4.6, 6.0, 10.8, -0.5, 6);
-      // Arche sculptée dans l'ouverture
-      const archM = ST('#9a9280');
-      [-2.7, 2.7].forEach(x => { cyl(g, archM, 0.52, 0.65, 6.4, x, 3.2, 1.6, 10); fire(g, x, 6.8, 1.8, 1.0) });
-      box(g, archM, 6.8, 0.9, 1.4, 0, 6.6, 1.6);
-      // Passage lumineux vers le monde extérieur
-      const portal = new THREE.Mesh(new THREE.CircleGeometry(2.4, 36), new THREE.MeshBasicMaterial({ toneMapped: false, map: glowT(), color: '#ffb060', transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false }));
-      portal.position.set(0, 3.2, 0.8); portal.scale.set(1.05, 1.35, 1); g.add(portal);
-      glo(g, '#ff9a3a', 6.5, 0, 3.2, 1.1, 0.28);
-      HUB.an.push(t => { portal.rotation.z = t * 0.25; portal.scale.set(1.05 + Math.sin(t * 1.8) * 0.05, 1.35 + Math.cos(t * 1.5) * 0.06, 1) });
+      const g = grp(0, -17.0, 'camp'), rkM = ST('#6c645a'), dkM = ST('#4b453e'), archM = ST('#a49b88'), gd = SM('#eab84a', { metalness: 0.65, roughness: 0.28 });
+      // Massifs rocheux sculptés en strates (gauche & droite) + crêtes
+      [[-5.6, 2.4, 0, 3.8, 3.2, 2.8], [-5.2, 5.8, -0.3, 3.2, 3.0, 2.4], [-4.5, 8.6, -0.5, 2.4, 2.5, 2.0],
+       [5.6, 2.4, 0, 3.8, 3.2, 2.8], [5.2, 5.8, -0.3, 3.2, 3.0, 2.4], [4.5, 8.6, -0.5, 2.4, 2.5, 2.0],
+       [0, 9.2, -0.4, 5.6, 2.0, 2.6]].forEach(([x, y, z, sx, sy, sz], i) => {
+        const b = new THREE.Mesh(new THREE.DodecahedronGeometry(1, 0), i % 2 ? dkM : rkM);
+        b.position.set(x, y, z); b.scale.set(sx, sy, sz); b.rotation.set(0.1 * i, 0.4 * i, 0); b.castShadow = b.receiveShadow = true; g.add(b);
+      });
+      // Marches de pierre menant au portail
+      box(g, archM, 6.2, 0.28, 3.2, 0, 0.14, 2.1);
+      box(g, archM, 5.2, 0.28, 2.2, 0, 0.42, 1.6);
+      // Arche monumentale avec pilastres cannelés, chapiteaux & clé de voûte dorée
+      [-2.8, 2.8].forEach(x => {
+        box(g, archM, 1.35, 0.55, 1.45, x, 0.55, 1.65);
+        cyl(g, archM, 0.48, 0.56, 6.0, x, 3.6, 1.65, 12);
+        box(g, archM, 1.3, 0.48, 1.4, x, 6.7, 1.65);
+        // Brasero sculpté sur chaque colonne
+        cyl(g, SM('#342e30', { metalness: 0.65, roughness: 0.38 }), 0.52, 0.28, 0.42, x, 7.1, 1.65, 10);
+        fire(g, x, 7.5, 1.65, 1.05);
+        // Bannière de campagne écarlate & or
+        const bn = new THREE.Mesh(new THREE.PlaneGeometry(0.85, 2.4), SM('#c63428', { side: THREE.DoubleSide, roughness: 0.82 }));
+        bn.position.set(x * 1.36, 4.3, 2.15); g.add(bn);
+        HUB.an.push(t => { bn.rotation.x = Math.sin(t * 2.0 + x) * 0.12 });
+      });
+      // Linteau cintré + clé de voûte dorée
+      const archRing = new THREE.Mesh(new THREE.TorusGeometry(2.8, 0.44, 10, 24, Math.PI), archM);
+      archRing.position.set(0, 6.5, 1.65); archRing.castShadow = true; g.add(archRing);
+      box(g, gd, 0.85, 1.15, 0.98, 0, 9.3, 1.68);
+      // Passage lumineux tourbillonnant + anneau runique doré
+      const portal = new THREE.Mesh(new THREE.CircleGeometry(2.55, 36), new THREE.MeshBasicMaterial({ toneMapped: false, map: glowT(), color: '#ffb050', transparent: true, opacity: 0.78, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false }));
+      portal.position.set(0, 3.6, 0.85); portal.scale.set(1.05, 1.35, 1); g.add(portal);
+      const pRing = new THREE.Mesh(new THREE.TorusGeometry(2.2, 0.08, 8, 36), gd);
+      pRing.position.set(0, 3.6, 1.05); g.add(pRing);
+      glo(g, '#ff9a3a', 7.0, 0, 3.6, 1.1, 0.32);
+      HUB.an.push(t => { portal.rotation.z = t * 0.3; pRing.rotation.z = -t * 0.45; portal.scale.set(1.05 + Math.sin(t * 1.8) * 0.05, 1.35 + Math.cos(t * 1.5) * 0.06, 1) });
     }
 
     /* --- 2. TROU DANS LA MONTAGNE -> Caverne des Gobelins (Nord-Ouest) --- */
     {
-      const g = grp(-17.5, -12.5, 'cav', 0.65), mtM = ST('#5e5854'), dkM = SM('#120e16', { roughness: 1 });
-      // Montagne conique + contreforts
-      cone(g, mtM, 6.2, 9.2, 0, 4.6, -1.6, 8);
-      cone(g, ST('#4f4a48'), 4.0, 6.4, -3.2, 3.2, -0.8, 7);
-      cone(g, ST('#6d6660'), 3.6, 5.6, 3.1, 2.8, -0.9, 7);
-      // Trou sombre creusé dans la paroi
-      const hole = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.2, 2.4, 16, 1, false, 0, Math.PI), dkM);
-      hole.rotation.z = Math.PI / 2; hole.rotation.y = Math.PI / 2; hole.position.set(0, 1.5, 1.5); g.add(hole);
-      box(g, dkM, 3.6, 3.2, 1.8, 0, 1.6, 1.2);
-      // Poutres de mine + lanterne + cristaux gobelins
-      [-1.95, 1.95].forEach(x => box(g, WD, 0.35, 3.6, 0.35, x, 1.8, 2.35));
-      box(g, WD, 4.5, 0.4, 0.45, 0, 3.65, 2.35);
-      // Rails
-      [-0.65, 0.65].forEach(x => box(g, SM('#4a4e57', { metalness: 0.7, roughness: 0.4 }), 0.1, 0.08, 4.4, x, 0.06, 3.5));
-      // Cristaux verts lumineux à l'entrée
-      const cryM = SM('#4bf59b', { emissive: '#1bd674', emissiveIntensity: 1.1, roughness: 0.15, flatShading: true });
-      [[-2.5, 0.7, 2.8, 0.65], [2.4, 0.55, 2.6, 0.55], [2.8, 0.9, 2.2, 0.45]].forEach(([x, y, z, s]) => {
-        const cr = new THREE.Mesh(new THREE.OctahedronGeometry(s), cryM); cr.position.set(x, y, z); cr.scale.set(0.6, 1.7, 0.6); g.add(cr);
+      const g = grp(-17.5, -12.5, 'cav', 0.65), mtM = ST('#5e5854'), dkM = SM('#100c14', { roughness: 1 }), irM = SM('#3a3e48', { metalness: 0.75, roughness: 0.35 });
+      // Montagne rocheuse sculptée en étages + pic central + rochers moussus
+      [[0, 4.6, -1.8, 5.2, 5.4, 4.8, mtM], [-3.4, 2.8, -0.6, 3.2, 3.4, 3.0, ST('#4c4745')],
+       [3.3, 2.6, -0.8, 3.0, 3.0, 2.8, ST('#6d6660')], [0.4, 7.6, -2.0, 2.6, 3.2, 2.4, ST('#524c48')]].forEach(([x, y, z, sx, sy, sz, m], i) => {
+        const r = new THREE.Mesh(new THREE.DodecahedronGeometry(1, 0), m);
+        r.position.set(x, y, z); r.scale.set(sx, sy, sz); r.rotation.set(0.2 * i, 0.7 * i, 0); r.castShadow = r.receiveShadow = true; g.add(r);
       });
-      const gl = glo(g, '#4bf59b', 3.6, 0, 1.9, 2.2, 0.45);
-      fire(g, 0, 3.15, 2.55, 0.75);
-      HUB.an.push(t => { gl.material.opacity = 0.38 + Math.sin(t * 2.4) * 0.12 });
+      // Gueule sombre de la mine + voûte de bois renforcée
+      const hole = new THREE.Mesh(new THREE.CylinderGeometry(2.15, 2.25, 2.6, 18, 1, false, 0, Math.PI), dkM);
+      hole.rotation.z = Math.PI / 2; hole.rotation.y = Math.PI / 2; hole.position.set(0, 1.6, 1.5); g.add(hole);
+      box(g, dkM, 3.7, 3.2, 1.8, 0, 1.6, 1.1);
+      // Charpente minière lourde avec jambes de force
+      [-2.0, 2.0].forEach(x => {
+        box(g, WD, 0.38, 3.7, 0.38, x, 1.85, 2.38);
+        box(g, WD, 0.28, 1.15, 0.28, x * 0.76, 3.25, 2.38, 0, 0, x < 0 ? -0.78 : 0.78);
+      });
+      box(g, WD, 4.8, 0.44, 0.48, 0, 3.72, 2.38);
+      // Rails + traverses en bois + wagonnet chargé de cristaux gobelins !
+      [-0.65, 0.65].forEach(x => box(g, irM, 0.1, 0.08, 4.8, x, 0.08, 3.6));
+      for (let k = 0; k < 7; k++) box(g, WD, 1.7, 0.06, 0.18, 0, 0.03, 1.8 + k * 0.65);
+      const cart = new THREE.Group(); cart.position.set(0, 0.55, 3.9); g.add(cart);
+      box(cart, irM, 1.45, 0.72, 1.85, 0, 0.12, 0);
+      [[-0.68, -0.55], [0.68, -0.55], [-0.68, 0.55], [0.68, 0.55]].forEach(([x, z]) => {
+        const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.12, 10), irM);
+        wh.rotation.z = Math.PI / 2; wh.position.set(x, -0.28, z); cart.add(wh);
+      });
+      // Cristaux verts lumineux dans le wagonnet & à l'entrée
+      const cryM = SM('#4bf59b', { emissive: '#1bd674', emissiveIntensity: 1.25, roughness: 0.14, flatShading: true });
+      [[-0.25, 0.62, 0.1, 0.34], [0.22, 0.68, -0.15, 0.38], [0, 0.58, 0.32, 0.28]].forEach(([x, y, z, s]) => {
+        const cr = new THREE.Mesh(new THREE.OctahedronGeometry(s), cryM); cr.position.set(x, y, z); cr.scale.set(0.65, 1.5, 0.65); cart.add(cr);
+      });
+      [[-2.6, 0.75, 2.8, 0.68], [2.45, 0.6, 2.6, 0.58], [2.95, 0.95, 2.1, 0.48], [-2.1, 0.45, 3.4, 0.42]].forEach(([x, y, z, s], i) => {
+        const cr = new THREE.Mesh(new THREE.OctahedronGeometry(s), cryM); cr.position.set(x, y, z); cr.scale.set(0.58, 1.8, 0.58); cr.rotation.set(0.15 * i, i, -0.1 * i); g.add(cr);
+      });
+      // Lanterne suspendue oscillante
+      const lant = new THREE.Group(); lant.position.set(0, 3.55, 2.6); g.add(lant);
+      box(lant, irM, 0.06, 0.45, 0.06, 0, -0.22, 0);
+      box(lant, SM('#ffe078', { emissive: '#ffaa28', emissiveIntensity: 1.5 }), 0.28, 0.34, 0.28, 0, -0.52, 0);
+      const gl = glo(g, '#4bf59b', 4.0, 0, 1.9, 2.3, 0.48);
+      fire(g, 0, 3.05, 2.6, 0.72);
+      HUB.an.push(t => { gl.material.opacity = 0.38 + Math.sin(t * 2.4) * 0.14; lant.rotation.z = Math.sin(t * 1.9) * 0.12 });
     }
 
     /* --- 3. GRAND DONJON -> Donjon (Nord-Est) --- */
     {
-      const g = grp(17.0, -12.5, 'dj', -0.62), stD = ST('#3c374c'), stL = ST('#554e6b'), roofM = SM('#231b36', { roughness: 0.7 });
-      // Socle massif + donjon principal crénelé
-      box(g, stD, 6.2, 1.2, 6.2, 0, 0.6, 0);
-      box(g, stD, 4.8, 7.2, 4.8, 0, 4.8, 0);
-      // 4 tours d'angle
-      [[-2.4, -2.4], [2.4, -2.4], [-2.4, 2.4], [2.4, 2.4]].forEach(([x, z]) => {
-        cyl(g, stL, 0.95, 1.1, 8.6, x, 4.3, z, 10);
-        cone(g, roofM, 1.25, 2.6, x, 9.8, z, 10);
+      const g = grp(17.0, -12.5, 'dj', -0.62), stD = ST('#3a354b'), stL = ST('#585070'), roofM = SM('#201734', { roughness: 0.62 }), gd = SM('#eab84a', { metalness: 0.72, roughness: 0.26 });
+      // Socle fortifié à degrés + corps principal crénelé
+      box(g, stD, 6.8, 1.1, 6.8, 0, 0.55, 0);
+      box(g, stD, 5.0, 7.2, 5.0, 0, 4.7, 0);
+      // Créneaux tout autour du rempart supérieur
+      for (let k = -2; k <= 2; k++) {
+        box(g, stL, 0.65, 0.65, 0.55, k * 1.1, 8.6, 2.35);
+        box(g, stL, 0.65, 0.65, 0.55, k * 1.1, 8.6, -2.35);
+        box(g, stL, 0.55, 0.65, 0.65, 2.35, 8.6, k * 1.1);
+        box(g, stL, 0.55, 0.65, 0.65, -2.35, 8.6, k * 1.1);
+      }
+      // 4 tours d'angle avec mâchicoulis, toits pointus & épis dorés
+      [[-2.5, -2.5], [2.5, -2.5], [-2.5, 2.5], [2.5, 2.5]].forEach(([x, z]) => {
+        cyl(g, stL, 0.98, 1.15, 8.6, x, 4.3, z, 12);
+        cyl(g, stD, 1.18, 1.05, 0.65, x, 8.5, z, 12);
+        cone(g, roofM, 1.32, 2.8, x, 10.1, z, 12);
+        cyl(g, gd, 0.06, 0.12, 0.75, x, 11.75, z, 6);
       });
-      // Donjon central encore plus haut
-      cyl(g, stL, 1.4, 1.65, 3.8, 0, 9.4, 0, 12);
-      cone(g, roofM, 1.9, 3.4, 0, 12.8, 0, 12);
-      // Porte herse + fenêtres incandescentes violettes
-      box(g, SM('#140d20', { roughness: 1 }), 1.8, 2.8, 0.35, 0, 2.0, 2.42);
-      const winM = new THREE.MeshBasicMaterial({ toneMapped: false, color: '#c77dff' });
-      [[-1.2, 5.2], [1.2, 5.2], [0, 6.8]].forEach(([x, y]) => {
-        const w = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.85, 0.12), winM); w.position.set(x, y, 2.42); g.add(w);
+      // Donjon central majestueux + flèche + anneau arcanique
+      cyl(g, stL, 1.48, 1.72, 4.2, 0, 9.6, 0, 14);
+      cone(g, roofM, 2.0, 3.8, 0, 13.4, 0, 14);
+      cyl(g, gd, 0.08, 0.16, 1.0, 0, 15.6, 0, 8);
+      // Porte ogivale avec barreaux de herse + escalier d'entrée
+      box(g, stL, 2.8, 0.35, 1.6, 0, 0.18, 3.5);
+      box(g, SM('#120b1e', { roughness: 1 }), 1.9, 3.0, 0.38, 0, 2.1, 2.52);
+      for (let i = -2; i <= 2; i++) box(g, SM('#302c38', { metalness: 0.8, roughness: 0.3 }), 0.08, 2.8, 0.08, i * 0.36, 2.1, 2.72);
+      // Fenêtres gothiques incandescentes violettes + bannières violettes
+      const winM = new THREE.MeshBasicMaterial({ toneMapped: false, color: '#d088ff' });
+      [[-1.3, 5.2], [1.3, 5.2], [0, 6.9], [0, 10.2]].forEach(([x, y], i) => {
+        const w = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.92, 0.14), winM);
+        w.position.set(x, y, i === 3 ? 1.62 : 2.54); g.add(w);
       });
-      const aura = glo(g, '#b56bff', 5.2, 0, 11.2, 0, 0.55);
-      fire(g, -1.6, 2.2, 2.8, 0.9); fire(g, 1.6, 2.2, 2.8, 0.9);
-      HUB.an.push(t => { aura.scale.setScalar(5.0 + Math.sin(t * 2.1) * 0.6) });
+      const arcR = new THREE.Mesh(new THREE.TorusGeometry(2.35, 0.08, 8, 32), new THREE.MeshBasicMaterial({ color: '#c77dff', toneMapped: false }));
+      arcR.rotation.x = Math.PI / 2; arcR.position.y = 11.6; g.add(arcR);
+      const aura = glo(g, '#b56bff', 5.8, 0, 11.8, 0, 0.58);
+      fire(g, -1.75, 2.3, 2.95, 0.95); fire(g, 1.75, 2.3, 2.95, 0.95);
+      HUB.an.push(t => { aura.scale.setScalar(5.4 + Math.sin(t * 2.1) * 0.6); arcR.rotation.z = t * 0.6; arcR.position.y = 11.6 + Math.sin(t * 1.5) * 0.25 });
     }
 
     /* --- 4. MARCHAND AU MILIEU DU VILLAGE -> Boutique (Centre) --- */
     {
-      const g = grp(0.5, -1.5, 'shop', -0.15), iron = SM('#2c2c34', { metalness: 0.8, roughness: 0.35 });
-      // Poteaux de l'étal + auvent rayé rouge/crème
-      [[-2.0, -1.3], [2.0, -1.3], [-2.0, 1.3], [2.0, 1.3]].forEach(([x, z]) => cyl(g, WD, 0.1, 0.12, 3.2, x, 1.6, z, 8));
-      box(g, SM('#b8323e', { roughness: 0.85 }), 4.6, 0.12, 3.3, 0, 3.25, 0, 0.16);
-      [-1.5, 0, 1.5].forEach(x => box(g, SM('#f3e6c8', { roughness: 0.9 }), 0.65, 0.14, 3.34, x, 3.28, 0, 0.16));
-      // Comptoir, tonneaux, coffre, enclume & brasero
-      box(g, WD, 3.8, 0.95, 1.0, 0, 0.48, 1.05);
-      cyl(g, WD, 0.42, 0.45, 0.9, -2.5, 0.45, 0.6, 10);
-      box(g, SM('#c8933b', { metalness: 0.45, roughness: 0.4 }), 0.95, 0.65, 0.65, -1.2, 0.35, -0.7, 0, 0.3);
-      box(g, iron, 0.95, 0.3, 0.45, 2.9, 0.95, 0.3);
-      cyl(g, iron, 0.52, 0.34, 0.55, 2.7, 0.72, -1.1, 12);
-      fire(g, 2.7, 1.15, -1.1, 1.15);
-      // Gemmes flottantes sur le comptoir
-      ['#5b95ff', '#c77dff', '#ffd166'].forEach((col, i) => {
-        const s = new THREE.Mesh(new THREE.OctahedronGeometry(0.22), SM(col, { emissive: col, emissiveIntensity: 0.85, roughness: 0.1 }));
-        s.position.set((i - 1) * 0.95, 1.3, 1.05); g.add(s);
-        HUB.an.push(t => { s.rotation.y = t * 1.4 + i; s.position.y = 1.3 + Math.sin(t * 2.5 + i) * 0.08 });
+      const g = grp(0.5, -1.5, 'shop', -0.15), iron = SM('#2c2c34', { metalness: 0.78, roughness: 0.34 }), gd = SM('#eab84a', { metalness: 0.7, roughness: 0.28 });
+      // Socle en bois planchéié + 4 poteaux sculptés avec équerres
+      box(g, WD, 4.9, 0.16, 3.6, 0, 0.08, 0);
+      [[-2.1, -1.4], [2.1, -1.4], [-2.1, 1.4], [2.1, 1.4]].forEach(([x, z]) => {
+        cyl(g, WD, 0.11, 0.14, 3.4, x, 1.7, z, 8);
+        box(g, gd, 0.24, 0.14, 0.24, x, 3.25, z);
+      });
+      // Toit-auvent à double pente rayé rouge/crème + fronton doré
+      const redM = SM('#be2f3c', { roughness: 0.82 }), crmM = SM('#f6ebd2', { roughness: 0.88 });
+      box(g, redM, 5.0, 0.14, 2.1, 0, 3.65, 0.95, 0.34);
+      box(g, redM, 5.0, 0.14, 2.1, 0, 3.65, -0.95, -0.34);
+      [-1.7, -0.55, 0.55, 1.7].forEach(x => {
+        box(g, crmM, 0.56, 0.16, 2.14, x, 3.67, 0.95, 0.34);
+        box(g, crmM, 0.56, 0.16, 2.14, x, 3.67, -0.95, -0.34);
+      });
+      box(g, gd, 5.1, 0.14, 0.16, 0, 4.02, 0);
+      // Comptoir + étal de marchandises + tonneaux cerclés + coffre au trésor doré + forge & enclume
+      box(g, WD, 3.9, 1.0, 1.05, 0, 0.58, 1.05);
+      box(g, SM('#78563a', { roughness: 0.85 }), 4.05, 0.12, 1.2, 0, 1.1, 1.05);
+      cyl(g, WD, 0.44, 0.48, 0.95, -2.65, 0.48, 0.65, 12);
+      cyl(g, iron, 0.48, 0.48, 0.08, -2.65, 0.72, 0.65, 12);
+      cyl(g, iron, 0.48, 0.48, 0.08, -2.65, 0.28, 0.65, 12);
+      // Coffre au trésor avec cerclages d'or
+      box(g, SM('#8a5220', { roughness: 0.6 }), 1.05, 0.68, 0.72, -1.25, 0.46, -0.75, 0, 0.28);
+      box(g, gd, 1.1, 0.14, 0.76, -1.25, 0.66, -0.75, 0, 0.28);
+      // Enclume + forge ardente sur la droite
+      box(g, iron, 0.55, 0.55, 0.45, 2.95, 0.36, 0.3);
+      box(g, iron, 1.05, 0.32, 0.48, 2.95, 0.82, 0.3);
+      cyl(g, iron, 0.56, 0.38, 0.62, 2.75, 0.68, -1.1, 12);
+      fire(g, 2.75, 1.15, -1.1, 1.15);
+      // Gemmes & fioles lumineuses flottant au-dessus du comptoir
+      ['#5b95ff', '#d480ff', '#ffd166'].forEach((col, i) => {
+        const s = new THREE.Mesh(new THREE.OctahedronGeometry(0.24), SM(col, { emissive: col, emissiveIntensity: 0.95, roughness: 0.08 }));
+        s.position.set((i - 1) * 1.05, 1.48, 1.05); g.add(s);
+        HUB.an.push(t => { s.rotation.y = t * 1.5 + i; s.position.y = 1.48 + Math.sin(t * 2.5 + i) * 0.09 });
       });
       g.updateMatrixWorld(true);
-      HUB.fire = g.localToWorld(V3(2.7, 1.8, -1.1));
+      HUB.fire = g.localToWorld(V3(2.75, 1.8, -1.1));
     }
 
     /* --- 5. BATEAU À UN POINT D'EAU -> Expédition (Est) --- */
@@ -490,25 +594,40 @@
 
     /* --- 8. HALLE DE GUILDE -> Guilde & Raid Coop (Sud-Ouest) --- */
     {
-      const g = grp(-14.2, 11.2, 'guilde', 0.65), st = ST('#746c64'), roofM = SM('#234c88', { roughness: 0.72 }), gd = SM('#ffd166', { metalness: 0.6, roughness: 0.3 });
-      box(g, st, 5.2, 3.4, 4.0, 0, 1.7, 0);
-      // Toit à deux pentes stylisé
-      const roof = new THREE.Mesh(new THREE.ConeGeometry(4.2, 2.9, 4), roofM);
-      roof.rotation.y = Math.PI / 4; roof.position.set(0, 4.8, 0); roof.castShadow = true; g.add(roof);
-      // Blason doré géant sur la façade + 2 bannières bleues/or
-      const shield = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.45, 0.25, 6), gd);
-      shield.rotation.x = Math.PI / 2; shield.position.set(0, 2.5, 2.08); g.add(shield);
-      [-2.1, 2.1].forEach(x => {
-        cyl(g, WD, 0.08, 0.1, 4.6, x, 2.3, 2.4, 8);
-        const bn = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 2.2), SM('#2d6cdf', { side: THREE.DoubleSide, roughness: 0.8 }));
-        bn.position.set(x, 3.2, 2.42); g.add(bn);
-        HUB.an.push(t => { bn.rotation.y = Math.sin(t * 1.4 + x) * 0.14 });
+      const g = grp(-14.2, 11.2, 'guilde', 0.65), st = ST('#8a8278'), wallM = SM('#e4dac4', { roughness: 0.88 }), roofM = SM('#1d4482', { roughness: 0.66 }), gd = SM('#f2c44d', { metalness: 0.68, roughness: 0.28 });
+      // Soubassement en pierre + corps à colombages médiévaux
+      box(g, st, 5.8, 0.85, 4.5, 0, 0.42, 0);
+      box(g, wallM, 5.3, 3.0, 4.0, 0, 2.25, 0);
+      // Poutres de colombages sur la façade & les côtés
+      [-2.5, -1.2, 1.2, 2.5].forEach(x => box(g, WD, 0.2, 3.1, 4.14, x, 2.25, 0));
+      box(g, WD, 5.5, 0.22, 4.16, 0, 3.68, 0);
+      box(g, WD, 5.5, 0.18, 4.16, 0, 1.1, 0);
+      // Double porte en chêne + porche + fenêtres chaudes lumineuses
+      box(g, WD, 1.5, 2.1, 0.35, 0, 1.65, 2.02);
+      box(g, gd, 1.75, 0.22, 0.55, 0, 2.75, 2.08);
+      const warmM = new THREE.MeshBasicMaterial({ toneMapped: false, color: '#ffdf88' });
+      [[-1.85, 2.35], [1.85, 2.35]].forEach(([x, y]) => {
+        const w = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.78, 0.12), warmM); w.position.set(x, y, 2.04); g.add(w);
       });
-      fire(g, 0, 1.2, 3.1, 0.95);
-      // cheminée qui fume
-      box(g, ST('#5e564f'), 0.7, 1.9, 0.7, 1.3, 5.2, -0.6);
+      // Toit à deux pentes pentu avec faîtage doré
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(4.45, 3.2, 4), roofM);
+      roof.rotation.y = Math.PI / 4; roof.position.set(0, 5.3, 0); roof.castShadow = true; g.add(roof);
+      box(g, gd, 0.32, 0.55, 0.32, 0, 7.0, 0);
+      // Blason doré géant + 2 bannières bleues/or flottantes
+      const shield = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.48, 0.28, 6), gd);
+      shield.rotation.x = Math.PI / 2; shield.position.set(0, 3.25, 2.12); g.add(shield);
+      [-2.35, 2.35].forEach(x => {
+        cyl(g, WD, 0.08, 0.1, 4.9, x, 2.45, 2.45, 8);
+        cyl(g, gd, 0.14, 0.04, 0.35, x, 5.0, 2.45, 8);
+        const bn = new THREE.Mesh(new THREE.PlaneGeometry(1.05, 2.3), SM('#2868db', { side: THREE.DoubleSide, roughness: 0.78 }));
+        bn.position.set(x, 3.45, 2.48); g.add(bn);
+        HUB.an.push(t => { bn.rotation.y = Math.sin(t * 1.4 + x) * 0.16 });
+      });
+      fire(g, 0, 1.15, 3.2, 0.95);
+      // Cheminée de pierre qui fume
+      box(g, ST('#5e564f'), 0.78, 2.1, 0.78, 1.45, 5.5, -0.6);
       g.updateMatrixWorld(true);
-      const ch = g.localToWorld(V3(1.3, 6.2, -0.6)), puffs = [];
+      const ch = g.localToWorld(V3(1.45, 6.6, -0.6)), puffs = [];
       for (let i = 0; i < 7; i++) {
         const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowT(), color: '#ece6dc', transparent: true, opacity: 0, depthWrite: false }));
         s.raycast = () => {}; T3.view.add(s); puffs.push(s);
@@ -523,27 +642,63 @@
 
     /* --- 9. COLISÉE -> Arène en ligne (Sud-Est) --- */
     {
-      const g = grp(13.8, 11.5, 'pvp', -0.7), st = ST('#8c8376');
-      const wall = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.6, 2.1, 18, 1, true), st);
-      wall.position.y = 1.05; wall.castShadow = true; g.add(wall);
-      [[-1.6, '#3f7fe0'], [1.6, '#e0483f']].forEach(([x, col]) => {
-        cyl(g, WD, 0.08, 0.1, 4.8, x, 2.4, 0, 8);
-        const b = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 2.3), SM(col, { side: THREE.DoubleSide, roughness: 0.85 }));
-        b.position.set(x, 3.3, 0.02); g.add(b);
-        HUB.an.push(t => { b.rotation.y = Math.sin(t * 1.1 + x) * 0.14 });
+      const g = grp(13.8, 11.5, 'pvp', -0.7), st = ST('#9e9484'), stD = ST('#756d62'), gd = SM('#eab84a', { metalness: 0.68, roughness: 0.28 });
+      // Socle sablonneux + gradins + colonnade extérieure façon Colisée
+      cyl(g, SM('#c8a878', { roughness: 0.92 }), 3.7, 3.9, 0.35, 0, 0.18, 0, 24);
+      const wall = new THREE.Mesh(new THREE.CylinderGeometry(3.6, 3.85, 2.25, 24, 1, true), st);
+      wall.position.y = 1.25; wall.castShadow = true; wall.receiveShadow = true; g.add(wall);
+      const topRim = new THREE.Mesh(new THREE.TorusGeometry(3.62, 0.26, 8, 24), stD);
+      topRim.rotation.x = Math.PI / 2; topRim.position.y = 2.4; g.add(topRim);
+      // 12 piliers de colonnade autour du Colisée
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2;
+        cyl(g, st, 0.22, 0.25, 2.45, Math.cos(a) * 3.78, 1.35, Math.sin(a) * 3.78, 8);
+      }
+      // Cercle runique doré au centre de la piste + 2 épées géantes croisées à l'entrée
+      const rune = new THREE.Mesh(new THREE.RingGeometry(1.4, 1.65, 32), new THREE.MeshBasicMaterial({ color: '#ffd166', transparent: true, opacity: 0.75, side: THREE.DoubleSide, toneMapped: false }));
+      rune.rotation.x = -Math.PI / 2; rune.position.y = 0.38; g.add(rune);
+      [-1, 1].forEach(s => {
+        box(g, SM('#dce4f0', { metalness: 0.85, roughness: 0.2 }), 0.22, 2.4, 0.08, s * 0.35, 3.4, 3.85, 0, 0, s * 0.55);
       });
-      fire(g, 0, 1.1, 0, 1.1);
+      // 4 bannières d'arène (bleu vs rouge)
+      [[-2.1, -1.4, '#3f7fe0'], [-2.1, 1.4, '#3f7fe0'], [2.1, -1.4, '#e0483f'], [2.1, 1.4, '#e0483f']].forEach(([x, z, col]) => {
+        cyl(g, WD, 0.07, 0.09, 4.9, x, 2.45, z, 8);
+        cyl(g, gd, 0.12, 0.04, 0.32, x, 5.0, z, 8);
+        const b = new THREE.Mesh(new THREE.PlaneGeometry(1.05, 2.15), SM(col, { side: THREE.DoubleSide, roughness: 0.82 }));
+        b.position.set(x, 3.5, z + 0.03); g.add(b);
+        HUB.an.push(t => { b.rotation.y = Math.sin(t * 1.3 + x + z) * 0.16 });
+      });
+      fire(g, 0, 1.15, 0, 1.15);
     }
 
     /* --- 10. CRATÈRE DES TITANS (si module Titans présent) --- */
     if (window.Titans) {
-      const g = grp(-8.8, -16.8, 'tit', 0.25), rkM = ST('#3a2c2b');
-      const rim = new THREE.Mesh(new THREE.TorusGeometry(2.6, 0.85, 8, 16), rkM);
-      rim.rotation.x = Math.PI / 2; rim.position.y = 0.55; g.add(rim);
-      const lava = new THREE.Mesh(new THREE.CircleGeometry(2.3, 18), new THREE.MeshBasicMaterial({ toneMapped: false, color: '#ff521b' }));
+      const g = grp(-8.8, -16.8, 'tit', 0.25), rkM = ST('#34282b'), dkM = ST('#22181c'), irM = SM('#3a3236', { metalness: 0.72, roughness: 0.36 });
+      // Couronne volcanique escarpée + 6 pics d'obsidienne inclinés vers le centre
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(2.85, 0.92, 9, 18), rkM);
+      rim.rotation.x = Math.PI / 2; rim.position.y = 0.58; g.add(rim);
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2 + 0.2, h = 2.6 + (i % 2) * 1.4;
+        const sp = new THREE.Mesh(new THREE.ConeGeometry(0.68, h, 6), i % 2 ? rkM : dkM);
+        sp.position.set(Math.cos(a) * 3.1, h * 0.45, Math.sin(a) * 3.1);
+        sp.rotation.set(Math.sin(a) * 0.28, a, -Math.cos(a) * 0.28);
+        sp.castShadow = true; g.add(sp);
+      }
+      // Fosse de magma en fusion à double couche + cœur incandescent flottant
+      const lava = new THREE.Mesh(new THREE.CircleGeometry(2.55, 24), new THREE.MeshBasicMaterial({ toneMapped: false, color: '#ff521b' }));
       lava.rotation.x = -Math.PI / 2; lava.position.y = 0.42; g.add(lava);
-      const gl = glo(g, '#ff5a1f', 4.8, 0, 2.2, 0, 0.55);
-      HUB.an.push(t => { gl.scale.setScalar(4.4 + Math.sin(t * 2.5) * 0.5) });
+      const lavaC = new THREE.Mesh(new THREE.CircleGeometry(1.45, 20), new THREE.MeshBasicMaterial({ toneMapped: false, color: '#ffaa28' }));
+      lavaC.rotation.x = -Math.PI / 2; lavaC.position.y = 0.46; g.add(lavaC);
+      const titanCore = new THREE.Mesh(new THREE.IcosahedronGeometry(0.72, 0), SM('#ff7a18', { emissive: '#ff4800', emissiveIntensity: 1.6, roughness: 0.2, flatShading: true }));
+      titanCore.position.y = 2.4; g.add(titanCore);
+      const ringT = new THREE.Mesh(new THREE.TorusGeometry(1.45, 0.09, 6, 24), irM);
+      ringT.position.y = 2.4; g.add(ringT);
+      const gl = glo(g, '#ff5a1f', 5.6, 0, 2.4, 0, 0.62);
+      HUB.an.push(t => {
+        gl.scale.setScalar(5.0 + Math.sin(t * 2.5) * 0.6);
+        titanCore.rotation.y = t * 0.9; titanCore.position.y = 2.4 + Math.sin(t * 1.8) * 0.25;
+        ringT.rotation.x = t * 0.7; ringT.rotation.y = t * 0.5;
+      });
     }
 
     /* Enregistre les positions 3D pour les étiquettes flottantes */
@@ -827,7 +982,7 @@
     const fsl = _('fsEl')() ? 'Quitter le plein écran' : 'Plein écran';
     const pins = lieux().map((L, i) => {
       const act = L.id === 'sanctuaire' ? 'data-x="qg:sanctuaire"' : `data-go="${L.id}"`;
-      return `<button class="qg-pin ${L.cls || ''}" ${act} data-h="${i}"><span class="qgi">${I[L.ico] || ''}</span><span>${L.label}</span>${L.badge ? `<span class="qgb">${L.badge}</span>` : ''}</button>`;
+      return `<button class="qg-pin t-${L.id} ${L.cls || ''}" ${act} data-h="${i}"><span class="qgi">${I[L.ico] || ''}</span><span>${L.label}</span>${L.badge ? `<span class="qgb">${L.badge}</span>` : ''}</button>`;
     }).join('');
 
     let modalHtml = '';
