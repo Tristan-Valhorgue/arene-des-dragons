@@ -944,7 +944,7 @@
 
  // gros fracas d'eau sur une cible (fin du Raz-de-marée)
  function fracas(c,x,big){
-  const J=c.jeu,P=c.versCam(c.sol(x),-.75),sc=big?1.3:1.1;   // reculé : ne mord pas sur la plaque de vie (14/12)
+  const J=c.jeu,P=c.versCam(c.sol(x),.35),sc=big?1.35:1.15;
   c.impact({x:P.x,y:1,z:P.z},sc,{ecumePal:5});
   c.add({k:2,x:P.x,y:.02,z:P.z,w:2.6*sc,h:.4,life:700,fin:.01,fout:.45,a:.95,f:(p,ph)=>{const q=1-Math.pow(1-Math.min(1,ph*1.8),2);p.h=(1.5+2.3*q)*sc*(1-ph*.3);p.w=(2.2+1.2*q)*sc}});
   c.ecume({x:P.x,y:.35,z:P.z},2,{pal:5,w:1.3,h:.9,sp:1.6});
@@ -982,11 +982,8 @@
    }finally{m.inner.rotation.y=0}
   },
 
-  /* Raz-de-marée : une vague déferlante turquoise à crête d'écume corail (comme sur l'icône) se lève devant lui,
-     bien plus haute que les dragons, cœur bleu-vert sombre et opaque, et avance D'UN BLOC jusque sur le camp adverse ;
-     sa lèvre s'y effondre en paquets d'écume corail et blanche, gros fracas sur chaque cible.
-     Correction 2 des oubliés (14/12) : une seule grande vague (forme 17) au lieu d'une suite de rouleaux translucides ;
-     sommet plafonné sous les plaques de nom qu'elle chevauche ; fracas reculés loin des plaques de vie. */
+  /* Raz-de-marée : une vague déferlante turquoise à crête d'écume corail se lève devant lui, plus haute que les dragons,
+     et déferle SUR tout le camp adverse : elle reste 150 ms sur les cibles après les dégâts, les gerbes partent dès l'impact */
   special:async(u,t,ap,c)=>{
    const J=c.jeu,m=u.m,ab=c.ab,big=c.big,fs=c.fs;
    const cPos=ab.t==='enemy'&&t&&!t.dead?J.wp(t,0):J.center(u);
@@ -995,45 +992,25 @@
    let vg=[];
    try{
     await J.faceTo(u,cPos);
-    const st=J.wp(u,0),Z=c.zone(fs);
+    const st=J.wp(u,0),Z=c.zone(fs),dx=Z.cx-st.x,dz=Z.cz-st.z,L=Math.hypot(dx,dz)||1,ux=dx/L,uz=dz/L;
     J.pose(u,{b:-.35,r:-1.2,l:-1.2},220);J.jaw(u,1);
-    // axe horizontal de l'écran (sol), orienté de Maelström vers les cibles
-    let ux=1,uz=0;try{const e=J.T3().camera.matrixWorld.elements,l=Math.hypot(e[0],e[2])||1;ux=e[0]/l;uz=e[2]/l}catch(e){}
-    if((Z.cx-st.x)*ux+(Z.cz-st.z)*uz<0){ux=-ux;uz=-uz}
-    const C={x:Z.cx,z:Z.cz};
-    let av=-1e9;fs.forEach(x=>{const S=c.sol(x),F=c.versCam(S,1);av=Math.max(av,(S.x-C.x)*(F.x-S.x)+(S.z-C.z)*(F.z-S.z))});
-    const Fc=c.versCam({x:C.x,y:0,z:C.z},Math.max(0,av)+.4);
-    const ds=(st.x-Fc.x)*ux+(st.z-Fc.z)*uz;   // < 0 : Maelström est avant le camp sur l'axe
-    const a={x:Fc.x+ux*(ds+2.2),z:Fc.z+uz*(ds+2.2)},b={x:Fc.x-ux*1.2,z:Fc.z-uz*1.2};
-    const Hh=big?11:10;
+    const a={x:st.x+ux*1.6,z:st.z+uz*1.6},b={x:Z.cx+ux*.6,z:Z.cz+uz*.6};   // aux dégâts le front est sur les cibles
+    const W=Math.max(6,Math.abs(uz)>.5?Z.rx*2:Z.rz*2)+1,Hh=big?5.8:5;
     const E=q=>1-(1-q)*(1-q);   // même courbe que le tw d'origine (easeOut)
-    const VIE=780*.62;   // vit jusqu'aux dégâts (e=.58 du easeOut ≈ p .35 ; marge), puis s'effondre en temps réel
-    const ease=ph=>{const e=E(Math.min(1,ph*VIE/780));return e<.58?e/.58:1};
-    const leve=ph=>{const e=E(Math.min(1,ph*VIE/780));return .2+.8*Math.min(1,e/.3)};
-    vg=EauMoteur.kit(11).grandeVague(a,b,VIE,{larg:2,haut:Hh,nb:1,ease,leve,ecumePal:5,fin:.05,fout:.02,
-     pendant:(ph,x,z,h)=>{
-      if(hit||h<1.5)return;
-      if(Math.random()<(c.low()?.2:.4)){const f=rs()*1.5;
-       const o2=h*R(.05,.4);   // sur la crête et la lèvre (devant le centre du quad), pas collé sur la pente
-       c.add({k:10,pal:Math.random()<.6?5:3,x:x+ux*o2-uz*f,y:h*R(.7,.82),z:z+uz*o2+ux*f,vy:R(-.3,.6),vx:ux*2.2,vz:uz*2.2,drag:1,w:R(.8,1.2),h:R(.55,.8),life:R(240,360),fin:.1,fout:.5,a:.95,opt:1})}
-     }});
+    const K11=EauMoteur.kit(11);
+    vg=K11.vague(a,b,780,{larg:W,haut:Hh,ecumePal:5,pas:1.4,lisse:true,ease:q=>{const e=E(q);return e<.58?e/.58:1+(e-.58)*.35}});
     await J.tw(780,p=>{
+     if(!hit&&Math.random()<(c.low()?.3:.6)){const e=Math.min(1,p/.58),x=a.x+(b.x-a.x)*e,z=a.z+(b.z-a.z)*e,f=rs()*W;
+      c.add({k:10,pal:5,x:x-uz*f+ux*.5,y:Hh*R(.75,.98),z:z+ux*f+uz*.5,vy:R(-.5,.5),vx:ux*2,vz:uz*2,drag:1,w:R(.9,1.3),h:R(.55,.85),life:R(300,450),fin:.1,fout:.5,a:.95,opt:1})}
      if(p>=.58&&!hit){
-      const H0=Math.max(3,(vg.etat&&vg.etat.h)||6)*.8;
       J.shake(big?980:720);doHit();
-      const tE=performance.now();
-      vg.forEach(q=>{if(!q)return;if(q.k===-1){q.life=q.age+1;return}
-       if(q.k===17){const h0=q.h,x0=q.x,z0=q.z;q.life=1e7;q.fin=0;q.fout=0;
-        q.f=(pp)=>{const e=Math.min(1,(performance.now()-tE)/320);pp.h=h0*(1-.8*e*e);pp.w=pp.h*1.3*(1+.5*e);pp.x=x0+ux*e*1.4;pp.z=z0+uz*e*1.4;pp.a=1-e*e;if(e>=1)pp.life=pp.age+1}}});
-      // la crête corail s'effondre : paquets d'écume corail et blanche qui tombent sur tout le camp
-      const Wl=Math.max(4,Z.rz*2),n=c.n2(3,6);
-      for(let i=0;i<n;i++){const f=((i+.5)/n-.5)*Wl;
-       c.add({k:10,pal:i%2?3:5,x:C.x-uz*f+ux*R(-1.5,1.5),y:H0*R(.55,.8),z:C.z+ux*f+uz*R(-1.5,1.5),vx:ux*2.5,vz:uz*2.5,vy:-3,up:-14,drag:.6,w:1.9,h:1.3,gw:.8,gh:.4,life:460,fin:.02,fout:.45,a:.95,opt:1,sol:1})}
+      // la vague reste encore 150 ms sur les cibles puis s'efface ; l'émetteur d'écume s'arrête net
+      vg.forEach(q=>{if(!q)return;if(q.k===8)q.life=q.age+150;else if(q.k===-1)q.life=q.age+1});
       fs.forEach(x=>fracas(c,x,big));
       c.onde({x:Z.cx,z:Z.cz},1,big?6.5:5,{life:700});
      }
     },J.easeOut);
-   }finally{doHit();J.jaw(u,0);m.fly=0;m.inner.position.set(0,0,0);vg.forEach(q=>{if(q&&(q.k===17||q.k===-1))q.life=Math.min(q.life,q.age+1)});restore()}
+   }finally{doHit();J.jaw(u,0);m.fly=0;m.inner.position.set(0,0,0);restore()}
   },
 
   /* Déluge (cinématique courte) : un gouffre tourbillonnant clair et écumeux (bord d'écume corail) s'ouvre sous le camp
@@ -2145,8 +2122,8 @@
 
 /* ===== eau_thalassa.js ===== */
 /* Thalassa (légendaire, « Rempart des marées », gardienne ; écailles bleu marine, nageoires cyan #5be0ff, écume blanche) :
-   vraie eau pour ses attaques, par EauMoteur. Bleu vif (pal 8) pour la mer, turquoise (pal 0) pour l'écume de protection,
-   bleu profond (pal 1) pour le cœur sombre de la vague et les flaques, blanc-bleu (pal 3) pour l'écume.
+   vraie eau pour ses attaques, par EauMoteur. Bleu vif (pal 8) pour la mer, turquoise (pal 0) pour la lame et l'écume de
+   protection, bleu profond (pal 1) pour le cœur sombre de la vague et les flaques, blanc-bleu (pal 3) pour l'écume.
    Minutages recopiés des animations d'origine (affichage seulement) :
      - Coup de nageoire (basic) : A.claw = melee (runTo 380, pose 190, pose 90, secousse, dégâts) puis slash
      - Mur d'écume (special)    : cinematiques.js rempartDeCristal (soutien : pose 180, tw 580 easeOut, dégâts à p>.42, pose 160)
@@ -2154,83 +2131,135 @@
                                    tableau « eau » pour « thalassa:ult ») : faceTo, pose 260, tw 360 easeOut,
                                    tw 920 lin dégâts à p>.46, tw 320 easeIn
      - Raz-de-marée (ult longue) : pas de SIG.thalassa : défaut du jeu defCharge = 1300 ms (remplacé par « charge », même durée)
-   L'ultime touche TOUT le camp adverse (son f frappe foes(u)) même si ab.t vaut 'enemy' : l'eau vise donc J.foes(u). */
+   L'ultime touche TOUT le camp adverse (son f frappe foes(u)) même si ab.t vaut 'enemy' : l'eau vise donc J.foes(u).
+   Correction 3 (14/12) : lame de nageoire turquoise à bord d'écume (plus de segments du bleu du corps), Mur d'écume plus
+   haut, avancé vers la caméra et tenu après les dégâts, Raz-de-marée refait : un MUR d'eau large comme tout le camp, vu de
+   face, qui monte de l'arrière et avance vers la caméra (rien à voir avec le rouleau de profil de Maelström). */
 (()=>{
  if(!window.EauMoteur)return;
  const R=(a,b)=>a+Math.random()*(b-a),rs=()=>Math.random()-.5;
- const K1=EauMoteur.kit(1),K3=EauMoteur.kit(3);
+ const K3=EauMoteur.kit(3);
  const vivants=(J,l)=>(l||[]).filter(x=>x&&!x.dead&&x.m);
+ const tel=()=>{try{return innerWidth<900}catch(e){return false}};
+ const maint=()=>performance.now();
 
  // éclaboussure d'impact de Thalassa (bleu vif, écume blanche), reculée d'un pas loin de la caméra pour ne pas mordre
- // sur la plaque de vie qui est sous les pieds de la cible (correction 2 des oubliés, 14/12)
+ // sur la plaque de vie qui est sous les pieds de la cible ; au téléphone : gouttes plus grosses, écume plus large
  function choc(c,x,sc,o={}){
-  const J=c.jeu,S=c.versCam(c.sol(x),-.75),W=J.wp(x,1.1);
+  const J=c.jeu,S=c.versCam(c.sol(x),-.75),W=J.wp(x,1.1),T=tel();
   c.add({k:2,x:S.x,y:.02,z:S.z,w:2.6*sc,h:1.7*sc,life:520,fin:.01,fout:.5,a:.95});
   c.add({k:4,pal:1,x:S.x,y:.035,z:S.z,w:1.9*sc,h:1.6*sc,dx:rs(),dz:rs(),life:900,fin:.03,fout:.5,a:.75});
-  c.gouttes({x:W.x,y:W.y+.3,z:W.z},c.n2(4,8),{sp:3,up:4.5,grav:12,taille:1.15*sc,life:600,vx:o.vx||0,vz:o.vz||0});
-  for(let i=0;i<c.n2(2,4);i++)c.add({k:1,x:W.x+rs()*.6,y:W.y+.5,z:W.z+rs()*.6,vx:(o.vx||0)*.6+rs()*3,vy:R(2.5,4.5),vz:(o.vz||0)*.6+rs()*3,up:-12,w:R(.28,.4),h:R(.28,.4),life:R(500,680),fin:.03,fout:.35,a:1,sol:1});
-  K3.ecume({x:S.x,y:.9,z:S.z},c.n2(1,2),{w:1.2*sc,h:.85*sc,sp:.9});
+  c.gouttes({x:W.x,y:W.y+.3,z:W.z},c.n2(4,8)*(T?2:1),{sp:3,up:4.5,grav:12,taille:(T?1.4:1.15)*sc,life:600,vx:o.vx||0,vz:o.vz||0});
+  for(let i=0;i<c.n2(2,4);i++){const g=T?1.4:1;c.add({k:1,x:W.x+rs()*.6,y:W.y+.5,z:W.z+rs()*.6,vx:(o.vx||0)*.6+rs()*3,vy:R(2.5,4.5),vz:(o.vz||0)*.6+rs()*3,up:-12,w:R(.28,.4)*g,h:R(.28,.4)*g,life:R(500,680),fin:.03,fout:.35,a:1,sol:1})}
+  K3.ecume({x:S.x,y:.9,z:S.z},c.n2(1,2)*(T?2:1),{w:(T?1.6:1.2)*sc,h:(T?1.1:.85)*sc,sp:.9,a:1});
  }
+
+ // point au sol avancé vers la caméra du plus grand pas possible (≤ dmax) sans tomber sur une plaque de vie à l'écran :
+ // ce qui y est posé passe devant les corps sans glisser derrière les plaques
+ function devant(c,P,dmax){
+  try{const T3=c.jeu.T3(),cam=T3.camera,cv=T3.renderer.domElement.getBoundingClientRect();
+   const pl=[...document.querySelectorAll('.lb')].map(e=>e.getBoundingClientRect()).filter(b=>b.width>0);
+   for(let d=dmax;d>-.01;d-=.2){const B=c.versCam(P,d),v=new THREE.Vector3(B.x,0,B.z).project(cam);
+    const sx=cv.left+(v.x+1)/2*cv.width,sy=cv.top+(1-v.y)/2*cv.height;
+    if(!pl.some(b=>sx>b.left-10&&sx<b.right+10&&sy>b.top-10&&sy<b.bottom+30))return B}
+  }catch(e){}
+  return c.versCam(P,0)}
 
  EauMoteur.dragon('thalassa',{
   pal:8,
 
-  /* Coup de nageoire : elle charge dans un sillage d'eau ; sa nageoire se dresse en une grande lame d'eau courbe
-     bleu vif (rubans d'eau à bord sombre, gouttes rondes, comme sur l'icône) qui balaie d'arrière en avant et s'abat
-     sur la cible ; gerbe d'eau et écume à ses pieds ; une petite onde turquoise douce à ses pieds à elle (protection
-     de 8 %). Correction 2 (14/12) : plus d'écume blanche hérissée sur son dos, la lame balaie vraiment vers la cible. */
+  /* Coup de nageoire : elle charge dans un sillage d'eau ; au-dessus de la cible se dresse une grande lame d'eau courbe
+     TURQUOISE (plus claire que son corps bleu marine), faite de 4 à 5 larges rubans qui se chevauchent, bordée d'écume
+     blanche sur son côté extérieur ; elle s'abat sur la cible (jamais plus bas que 1,2, au-dessus de la plaque) ; gerbe
+     d'eau et écume à ses pieds (doublées au téléphone) ; une petite onde turquoise douce à ses pieds à elle (protection
+     de 8 %). Correction 3 (14/12). */
   basic:async(u,t,ap,c)=>{
    const J=c.jeu;
    c.emettre(380,()=>{if(Math.random()<(c.low()?.35:.7)){const P=J.upos(u);c.gouttes({x:P.x,y:.15,z:P.z},1,{sp:1.6,up:2,grav:9,taille:.9,life:340})}});
    await J.runTo(u,J.near(u,t,2.4),380);
    const P0=J.upos(u).clone(),W=J.wp(t,1.1),dx=W.x-P0.x,dz=W.z-P0.z,l=Math.hypot(dx,dz)||1,ux=dx/l,uz=dz/l;
-   // la lame : rubans d'eau le long d'un arc vertical, avancés vers la caméra (pas cachés par son corps)
-   const lame=[];const na=c.n2(6,9);
-   const F=c.versCam(P0,1.4),ox=F.x-P0.x,oz=F.z-P0.z;
+   const T=tel(),gw=(T?1.2:1)*1.55;
+   // la lame : rubans d'eau le long d'un arc vertical, un peu avancés vers la caméra (pas cachés par les corps)
+   const lame=[],bord=[];const na=c.n2(4,5);
+   const F=c.versCam(P0,1.3),ox=F.x-P0.x,oz=F.z-P0.z,r=4;
    for(let i=0;i<na;i++){const f=i/(na-1);
-    lame.push(c.add({k:0,pal:i%3===1?1:8,x:P0.x,y:1,z:P0.z,dx:0,dy:1,dz:0,w:1.35-.55*f,h:1.6,life:1e7,fin:0,fout:0,a:0,f0:f}))}
-   // s : 0 = dressée au-dessus d'elle, 1 = abattue sur la cible ; la lame est un arc de 75° qui tourne autour d'un
-   // pivot devant elle (rubans tangents à l'arc)
-   const place=(q,s)=>{const f=q.f0,r=2.6,ang=(1-s)*(1.95-f*1.3)+s*(.15-f*1.3);
-    const cx=P0.x+ux*.9+ox,cz=P0.z+uz*.9+oz;
-    q.x=cx+ux*Math.cos(ang)*r;q.z=cz+uz*Math.cos(ang)*r;q.y=Math.max(.25,1.3+Math.sin(ang)*r);
+    lame.push(c.add({k:0,pal:0,x:P0.x,y:1,z:P0.z,dx:0,dy:1,dz:0,w:(1.95-.55*f)*1.4*gw*.75,h:3.6,life:1e7,fin:0,fout:0,a:0,f0:f,L:i===1?.3:0}))}
+   // bord d'écume blanche sur le côté extérieur de l'arc (paquets ronds, pas de pointes)
+   const nb=na*2-1;
+   for(let i=0;i<nb;i++)bord.push(c.add({k:10,pal:3,x:P0.x,y:1,z:P0.z,w:.95*gw,h:.7*gw,life:1e7,fin:0,fout:0,a:0,f0:i/(nb-1),ext:.55}));
+   // s : 0 = dressée au-dessus de la cible, 1 = abattue sur elle ; arc de 70° qui tourne autour d'un pivot devant elle
+   const place=(q,s)=>{const f=q.f0,rr=r+(q.ext||0)*gw,ang=(1-s)*(1.55-f*1.2)+s*(.25-f*1.0);
+    const cx=P0.x+ux*.3+ox,cz=P0.z+uz*.3+oz;
+    q.x=cx+ux*Math.cos(ang)*rr;q.z=cz+uz*Math.cos(ang)*rr;q.y=Math.max(1.4,2+Math.sin(ang)*rr);
     q.dx=-ux*Math.sin(ang);q.dz=-uz*Math.sin(ang);q.dy=Math.cos(ang)};
    const seme=(q,v)=>{if(!q||Math.random()>(c.low()?.25:.5))return;
-    c.add({k:1,pal:8,x:q.x,y:q.y,z:q.z,vx:ux*v+rs()*1.5,vy:R(-.5,1.5),vz:uz*v+rs()*1.5,up:-11,w:R(.18,.28),h:R(.18,.28),life:R(380,520),fin:.03,fout:.4,a:.95,opt:1,sol:1})};
+    c.add({k:1,pal:0,x:q.x,y:q.y,z:q.z,vx:ux*v+rs()*1.5,vy:R(-.5,1.5),vz:uz*v+rs()*1.5,up:-11,w:R(.2,.3)*gw,h:R(.2,.3)*gw,life:R(380,520),fin:.03,fout:.4,a:.95,opt:1,sol:1})};
+   const tout=()=>lame.concat(bord);
    try{
     // mêmes poses que melee : élan 190 puis frappe 90
-    await Promise.all([J.pose(u,{r:-2.1,b:-.4},190),J.tw(190,p=>{lame.forEach(q=>{if(q){place(q,0);q.a=.97*Math.min(1,p*2.2);q.h=.6+1.1*p}});seme(lame[na-1],.5)})]);
-    await Promise.all([J.pose(u,{r:-.9,b:.3},90),J.tw(90,p=>{lame.forEach(q=>{if(q)place(q,p)});seme(lame[Math.floor(Math.random()*na)],4)},J.easeIn)]);
-   }finally{lame.forEach(q=>{if(q)q.life=Math.min(q.life,q.age+1)})}
+    await Promise.all([J.pose(u,{r:-2.1,b:-.4},190),J.tw(190,p=>{
+     lame.forEach(q=>{if(q){place(q,0);q.a=.95*Math.min(1,p*2.2);q.h=1.2+2.4*p}});
+     bord.forEach(q=>{if(q){place(q,0);q.a=Math.min(1,Math.max(0,p*2.5-.6))}});
+     seme(lame[na-1],.5)})]);
+    await Promise.all([J.pose(u,{r:-.9,b:.3},90),J.tw(90,p=>{tout().forEach(q=>{if(q)place(q,p)});seme(lame[Math.floor(Math.random()*na)],4)},J.easeIn)]);
+   }finally{tout().forEach(q=>{if(q)q.life=Math.min(q.life,q.age+1)})}
    J.shake(170);ap();
    if(J.V()&&t&&t.m){
-    choc(c,t,1,{vx:ux*3,vz:uz*3});
-    // la lame se brise sur la cible : arc de gouttes rondes qui continue vers l'avant
-    for(let i=0;i<c.n2(4,7);i++){const a=R(-.6,.6);c.add({k:1,pal:8,x:W.x,y:W.y+.6,z:W.z,vx:ux*R(3,5)-uz*a*4,vy:R(1,3),vz:uz*R(3,5)+ux*a*4,up:-12,w:R(.26,.36),h:R(.26,.36),life:R(480,640),fin:.03,fout:.35,a:1,sol:1})}
+    choc(c,t,T?1.3:1,{vx:ux*3,vz:uz*3});
+    // gerbe DEVANT la cible (au-dessus de sa plaque) : couronne, écume et grosses gouttes, visibles au téléphone
+    { const D=devant(c,c.sol(t),1.6),sc=(T?1.5:1.25);
+      c.add({k:2,pal:8,x:D.x,y:.02,z:D.z,w:3.4*sc,h:2.2*sc,life:520,fin:.01,fout:.5,a:.95});
+      K3.ecume({x:D.x,y:W.y*.8,z:D.z},c.n2(2,3),{w:1.7*sc,h:1.15*sc,sp:1.4,vx:ux*2,vz:uz*2,life:620,a:1});
+      c.gouttes({x:D.x,y:W.y,z:D.z},c.n2(4,7),{sp:3.5,up:5,grav:13,taille:1.4*sc,life:600,vx:ux*2,vz:uz*2}); }
+    // la lame se brise sur la cible : gouttes rondes turquoise et écume qui continuent vers l'avant
+    for(let i=0;i<c.n2(4,7);i++){const a=R(-.6,.6),g=T?1.4:1;c.add({k:1,pal:0,x:W.x,y:W.y+.6,z:W.z,vx:ux*R(3,5)-uz*a*4,vy:R(1,3),vz:uz*R(3,5)+ux*a*4,up:-12,w:R(.26,.36)*g,h:R(.26,.36)*g,life:R(480,640),fin:.03,fout:.35,a:1,sol:1})}
+    const Fw=c.versCam(W,.6);K3.ecume({x:Fw.x,y:Math.max(1.2,W.y),z:Fw.z},c.n2(2,3),{w:1.1*gw,h:.8*gw,sp:1.6,vx:ux*2,vz:uz*2,life:600,a:1});
     // protection de 8 % : petite onde turquoise douce à ses pieds
     const M=c.sol(u);c.onde(M,.4,1.5,{life:700,pal:0,a:.7});
    }
   },
 
-  /* Mur d'écume : devant chaque allié (côté adverse) une petite vague d'eau turquoise se lève LENTEMENT et reste
-     dressée, sa lèvre enroulée vers l'ennemi et couronnée d'écume blanche (comme sur l'icône) ; une plus grande devant
-     Thalassa ; bulles claires qui montent doucement. Rien ne part vers l'ennemi : c'est une protection (12 %).
-     Correction 2 (14/12) : plus de panneaux rectangulaires (forme 9), une vraie vague arrondie (forme 17) par allié. */
+  /* Mur d'écume : devant chaque allié (côté adverse, avancée vers la caméra) une vague d'eau turquoise se lève LENTEMENT
+     et reste dressée, sa lèvre enroulée vers l'ennemi et couronnée d'une large écume blanche ; une plus grande devant
+     Thalassa ; bulles claires qui montent doucement. Les vagues tiennent ~900 ms après les dégâts puis retombent
+     doucement. Rien ne part vers l'ennemi : c'est une protection (12 %). Correction 3 (14/12) : 1,5 fois plus hautes,
+     avancées vers la caméra, écume deux fois plus large, sommet toujours sous les plaques (hautMax). */
   special:async(u,t,ap,c)=>{
    const J=c.jeu,al=vivants(J,J.allies(u));if(!al.length)al.push(u);
    const ad=vivants(J,J.foes(u)),Zf=c.zone(ad);
-   let done=false;const doHit=()=>{if(!done){done=true;ap()}};
+   const st={tHit:0};
+   let done=false;const doHit=()=>{if(!done){done=true;st.tHit=maint();ap()}};
+   const T=tel();
+   // facteur de retombée (temps réel) : 1 tant que la vague tient, puis 0 en 450 ms, ~900 ms après les dégâts
+   const chute=()=>st.tHit?Math.max(0,Math.min(1,(maint()-st.tHit-900)/450)):0;
    const mur=(x,grand)=>{
     const S=c.sol(x);let ux=Zf?Zf.cx-S.x:-J.side(u),uz=Zf?Zf.cz-S.z:0;const l=Math.hypot(ux,uz)||1;ux/=l;uz/=l;
-    const d=grand?1.9:1.55,Hm=grand?3.3:2.2,pousse=grand?520:460,vie=grand?1500:1350,fl=c.gauche(ux,uz);
-    const B={x:S.x+ux*d,z:S.z+uz*d};
-    // la vague : forme 17 (profil enroulé vers l'ennemi), teinte turquoise douce, montée lente
-    c.add({k:17,gr:fl,pal:0,x:B.x,y:0,z:B.z,w:.4,h:.3,life:vie,fin:.1,fout:.3,a:.88,L:grand?.2:0,
-     f:(q)=>{const e=Math.min(1,q.age/pousse),h=Hm*(.2+.8*(1-Math.pow(1-e,2)));q.h=h;q.w=h*1.3}});
-    // couronne d'écume blanche sur la crête, posée quand la vague est presque levée (lente, ne vole pas)
-    K3.ecume({x:B.x+ux*.3,y:Hm*.85,z:B.z+uz*.3},c.n2(1,2),{w:Hm*.55,h:Hm*.32,sp:.15,vy:.05,life:vie*.7,age:-pousse*.75,a:.95,gw:.2,gh:.1});
-    c.add({k:7,pal:0,x:B.x,y:.05,z:B.z,w:1,h:1,life:vie*.8,fin:.2,fout:.4,a:.6,f:(q,ph)=>{q.w=q.h=(.6+Hm*.5*Math.min(1,ph*2))*2.5}});
-    c.flaque({x:S.x+ux*d*.6,z:S.z+uz*d*.6},grand?1.7:1.3,{pal:0,life:vie,a:.5});
+    const d=grand?.8:.6,Hm=grand?9:7.2,pousse=grand?560:500,fl=c.gauche(ux,uz);
+    const P={x:S.x+ux*d,y:0,z:S.z+uz*d};
+    // pied de la vague : recalculé toutes les 150 ms (la caméra de la cinématique bouge) ; tout le reste le suit
+    const B=devant(c,P,2.4);let tB=maint();
+    const suit=()=>{if(maint()-tB>150){tB=maint();const N=devant(c,P,2.4);B.x+=(N.x-B.x)*.6;B.z+=(N.z-B.z)*.6}};
+    const vague={h:.3};
+    // la vague : forme 17 (profil enroulé vers l'ennemi), turquoise, montée lente, sommet sous les plaques
+    c.add({k:17,gr:fl,pal:8,x:B.x,y:0,z:B.z,w:.4,h:.3,life:4000,fin:0,fout:0,a:0,L:grand?.3:.15,
+     f:(q)=>{suit();q.x=B.x;q.z=B.z;const e=Math.min(1,q.age/pousse),ch=chute();
+      let h=Hm*(.2+.8*(1-Math.pow(1-e,2)));h=Math.min(h,c.hautMax(q,h*.85));h=Math.max(.6,h)*(1-.6*ch*ch);
+      q.h=h;q.w=h*.85;vague.h=h;q.a=.8*Math.min(1,q.age/120)*(1-ch);if(ch>=1)q.life=q.age+1}});
+    // large écume blanche posée sur la crête (suit la hauteur de la vague, reste jusqu'à la fin)
+    const nE=c.n2(1,2);
+    for(let i=0;i<nE;i++){const dec=i?.14:-.04;
+     c.add({k:10,pal:3,x:B.x,y:1,z:B.z,w:Hm*.9*(i?.7:1),h:Hm*.42*(i?.7:1),life:4000,fin:0,fout:0,a:0,
+      f:(q)=>{const ch=chute();q.x=B.x+ux*vague.h*dec;q.z=B.z+uz*vague.h*dec;
+       q.w=Math.max(.8,vague.h*.95*(i?.7:1))*(T?1.15:1);q.h=q.w*.46;q.y=Math.min(vague.h*(i?.95:.84),vague.h-q.h*.45);
+       q.a=Math.min(1,Math.max(0,(q.age/pousse-.45)*3))*(1-ch);if(ch>=1)q.life=q.age+1}})}
+    // pied adouci : paquets d'écume ronds sur la base (cachent l'eau blanche dentelée du dessin)
+    for(let i=0;i<c.n2(2,3);i++){const o=(i-.8)*.34;
+     c.add({k:10,pal:3,x:B.x,y:.4,z:B.z,w:1,h:1,life:4000,fin:0,fout:0,a:0,
+      f:(q)=>{const ch=chute();q.x=B.x+ux*vague.h*o;q.z=B.z+uz*vague.h*o;q.y=vague.h*.05;q.w=Math.max(.8,vague.h*.42)*(T?1.15:1);q.h=q.w*.42;
+       q.a=.95*Math.min(1,q.age/200)*(1-ch);if(ch>=1)q.life=q.age+1}})}
+    // pied : anneau et flaque turquoise douce
+    c.add({k:7,pal:0,x:B.x,y:.05,z:B.z,w:1,h:1,life:1600,fin:.2,fout:.4,a:.6,f:(q,ph)=>{q.x=B.x;q.z=B.z;q.w=q.h=(.6+Hm*.25*Math.min(1,ph*2))*2.5}});
+    c.add({k:4,pal:0,x:B.x,y:.035,z:B.z,w:Hm*.6,h:Hm*.45,life:2000,fin:.15,fout:.4,a:.5,f:(q)=>{q.x=B.x;q.z=B.z}});
    };
    try{
     al.forEach(x=>mur(x,x===u));
@@ -2246,88 +2275,138 @@
    }finally{doHit();J.pose(u,{r:0,l:0,b:0},100)}
   },
 
-  /* Raz-de-marée : la mer se retire sous le camp adverse, puis une immense vague à rouleau bleu nuit (cœur sombre et
-     opaque, face bleu vif sous la lèvre, crête d'écume blanche qui s'enroule vers l'avant, comme sur l'icône) se DRESSE
-     au-delà des adversaires, avance, se penche et s'abat sur eux ; sa lèvre retombe en lourds paquets d'eau sombre et
-     d'écume sur tout le camp, puis une nappe d'eau sombre reste au sol et reflue.
-     Correction 2 (14/12) : une seule grande nappe (forme 17, 2 quads en profondeur) au lieu de 24 tranches étroites ;
-     sommet plafonné sous les plaques de nom qu'elle chevauche à l'écran. */
+  /* Raz-de-marée : la mer se retire sous le camp adverse (traînées vers le large), puis un MUR d'eau aussi large que tout
+     le camp adverse monte derrière le premier rang et avance VERS LA CAMÉRA (vu de face, ce n'est pas un rouleau de
+     profil) : face bleu nuit (rubans qui se chevauchent, l'eau ruisselle), crête d'écume blanche continue, lèvre bleu vif
+     qui se penche vers l'avant et s'élargit, pied adouci par de l'écume blanche. Aux dégâts il s'effondre sur eux (en
+     temps réel, le ralenti ne le fige pas) : paquets d'écume et d'eau, gerbes plus hautes que les chiffres, puis une
+     nappe d'eau sombre qui reste et reflue vers le large. Correction 3 (14/12). */
   ult:async(u,t,ap,c)=>{
-   const J=c.jeu,m=u.m,big=c.big;
+   const J=c.jeu,m=u.m,big=c.big,T=tel();
    const fs=vivants(J,J.foes(u)),tgt=c.ab.t==='enemy'&&t&&!t.dead?J.wp(t,0):J.center(u);
    const restore=c.mood('#0b4f8c',.5,.45);
    let hit=false;const doHit=()=>{if(!hit){hit=true;ap()}};
-   let vg=[];
+   const vg=[];
    try{
     await J.faceTo(u,tgt);
     await J.pose(u,{b:-.38,r:-1.1,l:-1.1},260);
     J.jaw(u,1);
     const P0=J.upos(u).clone(),Z=c.zone(fs)||{cx:tgt.x,cz:tgt.z,rx:3,rz:3};
-    // u : axe horizontal de l'écran (sol), orienté des adversaires vers Thalassa ; la vague roule de travers à l'écran
-    let ux=1,uz=0;try{const e=J.T3().camera.matrixWorld.elements,l=Math.hypot(e[0],e[2])||1;ux=e[0]/l;uz=e[2]/l}catch(e){}
-    if((P0.x-Z.cx)*ux+(P0.z-Z.cz)*uz<0){ux=-ux;uz=-uz}
-    const px=-uz,pz=ux;
-    let pr=0,lat=0;fs.forEach(x=>{const p=J.upos(x),dx=p.x-Z.cx,dz=p.z-Z.cz;pr=Math.max(pr,Math.abs(dx*ux+dz*uz));lat=Math.max(lat,Math.abs(dx*px+dz*pz))});
-    const Hh=big?12.5:11,C={x:Z.cx,z:Z.cz},Wl=Math.max(4,lat*2+1.5);
-    // profondeur : juste devant le rang de devant (elle déferle par-dessus eux ; son pied reste au-dessus de leurs plaques)
-    let av=-1e9;fs.forEach(x=>{const S=c.sol(x),F=c.versCam(S,1);av=Math.max(av,(S.x-C.x)*(F.x-S.x)+(S.z-C.z)*(F.z-S.z))});
-    const Fc=c.versCam({x:C.x,y:0,z:C.z},Math.max(0,av)+.4),cx=Fc.x,cz=Fc.z;
-    // elle se lève sur la droite du camp (côté loin de Thalassa) et roule jusqu'au-delà de son milieu
-    const a={x:cx-ux*(pr*.75+.5),z:cz-uz*(pr*.75+.5)},b={x:cx+ux*(pr*.35+.4),z:cz+uz*(pr*.35+.4)};
-    const VIE=360+920*.46+60,phHit=(360+920*.46)/VIE;
-    // elle monte du sol pendant la phase 1, se tient, puis avance d'un bloc (dégâts quand sa lèvre est sur eux)
-    const ease=ph=>ph<.42?.06*ph/.42:.06+.94*Math.pow(Math.min(1,(ph-.42)/(phHit-.42)),1.6);
-    const leve=ph=>.15+.85*(1-Math.pow(1-Math.min(1,ph/.4),2.2));
-    // phase 1 (360) : la mer se retire vers l'arrière, une flaque sombre s'étend sous le pied de la vague
-    { const A2=c.versCam({x:a.x,y:0,z:a.z},-1.2);c.flaque(A2,2.2,{pal:1,life:1400,a:.6}); }
-    fs.forEach(x=>{const S=c.sol(x);c.onde(S,1.6,.4,{life:500,a:.7})});
-    vg=EauMoteur.kit(8).grandeVague(a,b,VIE,{larg:Wl,haut:Hh,nb:1,ease,leve,ecumePal:3,fin:.04,fout:.02,
-     pendant:(ph,x,z,h)=>{
-      if(hit||h<1.5)return;
-      // embruns blancs arrachés à la crête par le vent, gouttes rondes qui tombent devant la face
-      if(Math.random()<(c.low()?.12:.25)){const f=rs()*Wl;
-       const o2=h*R(.05,.4);
-       c.add({k:10,pal:3,x:x+px*f+ux*o2,y:h*R(.7,.82),z:z+pz*f+uz*o2,vx:ux*R(2,4),vy:R(.5,1.5),vz:uz*R(2,4),up:-6,drag:.8,w:R(.7,1),h:R(.45,.65),gw:.3,life:R(220,320),fin:.08,fout:.5,a:.9,opt:1})}
-      if(ph>.3&&Math.random()<(c.low()?.2:.4)){const f=rs()*Wl;
-       c.add({k:1,pal:8,x:x+px*f+ux*h*R(.3,.42),y:h*R(.45,.7),z:z+pz*f+uz*1.2,vx:ux*R(2,4),vy:R(-1,1),vz:uz*R(2,4),up:-13,w:R(.22,.34),h:R(.22,.34),life:R(320,480),fin:.05,fout:.4,a:.95,opt:1,sol:1})}
-     }});
+    const cam=J.T3().camera;
+    // X : axe horizontal de l'écran (droite) ; F : vers la caméra (au sol)
+    let Xx=1,Xz=0;try{const e=cam.matrixWorld.elements,l=Math.hypot(e[0],e[2])||1;Xx=e[0]/l;Xz=e[2]/l}catch(e){}
+    let Fx=cam.position.x-Z.cx,Fz=cam.position.z-Z.cz;{const l=Math.hypot(Fx,Fz)||1;Fx/=l;Fz/=l}
+    let l0=1e9,l1=-1e9,av=-1e9,ar=1e9;
+    fs.forEach(x=>{const p=J.upos(x),dx=p.x-Z.cx,dz=p.z-Z.cz,a=dx*Xx+dz*Xz,b=dx*Fx+dz*Fz;l0=Math.min(l0,a);l1=Math.max(l1,a);av=Math.max(av,b);ar=Math.min(ar,b)});
+    if(!fs.length){l0=-2;l1=2;av=1;ar=-1}
+    // largeur : tout le camp + 1,3 fois, sans déborder sur le camp de Thalassa
+    const tP=(P0.x-Z.cx)*Xx+(P0.z-Z.cz)*Xz;
+    let mid=(l0+l1)/2,half=((l1-l0)/2+1.6)*1.3;let g0=mid-half,g1=mid+half;
+    if(tP<mid)g0=Math.max(g0,tP+3);else g1=Math.min(g1,tP-3);
+    if(g1-g0<4){const mm=(g0+g1)/2;g0=mm-2;g1=mm+2}
+    const Wl=g1-g0;
+    // profondeur : il naît juste devant le rang du fond et finit juste devant le premier rang
+    const dA=Math.min(ar+.6,av-.8),dB=av+.35;
+    const pt=(la,de)=>({x:Z.cx+Xx*la+Fx*de,y:0,z:Z.cz+Xz*la+Fz*de});
+    const dcam=(p)=>Math.hypot(cam.position.x-p.x,cam.position.y-(p.y||0),cam.position.z-p.z);
+    const Ht=(big?8:7)*(T?1.1:1);
+    const S={lev:0,dep:dA,pen:0,tc:0};
+    const ecr=()=>S.tc?Math.min(1,(maint()-S.tc)/420):0;
+    const nc=c.n2(5,8),sp=Wl/(nc-1),wc=Math.min(sp*2.1,4.2);
+    const cols=[];
+    for(let i=0;i<nc;i++)cols.push({la:g0+i*sp+rs()*sp*.15,hv:R(.88,1.06),h:.3});
+    const hauteur=(cl,de)=>{const p=pt(cl.la,de);let h=Ht*cl.hv*S.lev;
+     h=Math.min(h,c.hautMax(p,wc),dcam(p)*.4);return Math.max(.4,h)};
+    // hauteur de chaque colonne (pilote, à chaque image) ; hAt(la) = hauteur interpolée le long du mur
+    vg.push(c.emettre(6000,()=>{const e=ecr();cols.forEach(cl=>{if(!S.tc){cl.h=hauteur(cl,S.dep);cl.h0=cl.h}else cl.h=(cl.h0||cl.h)*(1-.85*e*e)})}));
+    const hAt=la=>{if(la<=cols[0].la)return cols[0].h;for(let i=1;i<nc;i++)if(la<=cols[i].la){const a=cols[i-1],b=cols[i],f=(la-a.la)/((b.la-a.la)||1);return a.h+(b.h-a.h)*f}return cols[nc-1].h};
+    // face du mur, vue de face : bandes d'eau HORIZONTALES qui coulent de côté et se chevauchent (en briques), bleu nuit
+    // en bas (cœur sombre), bleu-vert au milieu, turquoise sous la crête ; l'écume est posée à part (crête, pied)
+    const TIERS=[{pal:10,y:.22,ep:.6,d:-.05},{pal:10,y:.5,ep:.5,d:0},{pal:0,y:.75,ep:.4,d:.12}];
+    const segL=Math.max(2,Wl/c.n2(4,5)),nS=Math.ceil(Wl/segL)+1;
+    TIERS.forEach((ti,j)=>{for(let i=0;i<nS;i++){const la0=g0+(i+(j%2?.25:-.25))*segL,sens=(i+j)%2?1:-1;
+     const q=c.add({k:0,pal:ti.pal,x:0,y:0,z:0,dx:Xx*sens,dy:0,dz:Xz*sens,w:1,h:segL*1.8,life:6000,fin:0,fout:0,a:0,
+      f:(q)=>{const e=ecr(),la=Math.max(g0+segL*.85,Math.min(g1-segL*.85,la0)),H=hAt(la);
+       const p=pt(la,S.dep+ti.d*(1+S.pen)+e*.35);q.x=p.x;q.z=p.z;q.y=H*ti.y*(1-.4*e);q.w=Math.max(.35,H*ti.ep*1.25);
+       q.h=Math.min(segL*1.8,dcam(p)*.4);q.a=.97*Math.min(1,S.lev*3)*(1-e)*(1-e*.5);if(e>=1)q.life=q.age+1}});vg.push(q)}});
+    // lèvre : bourrelet d'eau turquoise à bord d'écume qui se penche vers l'avant sous la crête et s'élargit en
+    // avançant (paquets ronds : pas de pointes) ; des gouttes en tombent
+    cols.forEach(cl=>{const q=c.add({k:10,pal:0,x:0,y:0,z:0,w:1,h:1,life:6000,fin:0,fout:0,a:0,
+     f:(q)=>{const e=ecr();const p=pt(cl.la,S.dep+.4+S.pen*.6+e*.3),h=cl.h;
+      q.x=p.x;q.z=p.z;q.w=sp*(1.3+.7*S.pen)*(T?1.15:1);q.h=Math.min(q.w*.55,.5+.6*S.pen+h*.06);q.y=Math.min(h*(.86-.1*S.pen),h-q.h*.45)-e*h*.5;
+      q.a=.95*Math.min(1,S.lev*2)*(1-e);if(e>=1)q.life=q.age+1}});vg.push(q)});
+    // crête d'écume blanche continue (un paquet par colonne + un entre deux)
+    for(let i=0;i<nc*2-1;i++){const a0=i/2|0,b0=Math.min(nc-1,a0+(i&1));const q=c.add({k:10,pal:3,x:0,y:0,z:0,w:1,h:1,life:6000,fin:0,fout:0,a:0,
+     f:(q)=>{const e=ecr();const ca=cols[a0],cb=cols[b0],la=(ca.la+cb.la)/2,h=(ca.h+cb.h)/2;const p=pt(la,S.dep+.25+S.pen*.4+e*.3);
+      q.x=p.x;q.z=p.z;q.w=sp*(1.5+.6*S.pen)*(T?1.15:1);q.h=Math.min(q.w*.5,.6+.5*S.pen+h*.08);q.y=(h-q.h*.45)*(1-e*.6);
+      q.a=Math.min(1,S.lev*1.6)*(1-e);if(e>=1)q.life=q.age+1}});vg.push(q)}
+    // bouts du mur arrondis : grosses bouffées d'écume aux deux extrémités (pas de bord droit « en vitre »)
+    // (relecture 3 : le bord restait coupé droit ; 5 bouffées le long de toute la hauteur, posées SUR le bord, qui l'arrondissent)
+    const BY=[.86,.66,.47,.29,.12];
+    [[g0,1],[g1,-1]].forEach(([gx,sg])=>{for(let j=0;j<BY.length;j++){const q=c.add({k:10,pal:j%2?0:3,x:0,y:0,z:0,w:1,h:1,life:6000,fin:0,fout:0,a:0,
+     f:(q)=>{const e=ecr();const H=sg>0?cols[0].h:cols[nc-1].h,p=pt(gx+sg*(.25+.1*(j%2)),S.dep+.3+e*.3);q.x=p.x;q.z=p.z;
+      q.w=Math.max(.9,H*(j?.3:.42))*(T?1.15:1);q.h=q.w*.85;q.y=Math.min(H*BY[j],H-q.h*.45)*(1-.5*e);
+      q.a=.9*Math.min(1,S.lev*2)*(1-e);if(e>=1)q.life=q.age+1}});vg.push(q)}});
+    // pied adouci : eau blanche qui bouillonne sur toute la base
+    for(let i=0;i<nc;i++){const cl=cols[i];const q=c.add({k:10,pal:3,x:0,y:0,z:0,w:1,h:1,life:6000,fin:0,fout:0,a:0,
+     f:(q)=>{const e=ecr();const p=pt(cl.la+sp*.25,S.dep+.45+e*.4);q.x=p.x;q.z=p.z;q.y=.3;q.w=sp*1.6*(T?1.15:1);q.h=Math.min(1.1,q.w*.45);
+      q.a=.95*Math.min(1,S.lev*2.5)*(1-e*e);if(e>=1)q.life=q.age+1}});vg.push(q)}
+    // embruns de la crête (le vent les arrache vers l'arrière) et gouttes qui tombent devant la face
+    vg.push(c.emettre(6000,()=>{
+     if(S.tc||S.lev<.2)return;
+     if(Math.random()<(c.low()?.2:.4)){const cl=cols[Math.floor(Math.random()*nc)],p=pt(cl.la+rs()*sp,S.dep);
+      c.add({k:10,pal:3,x:p.x,y:cl.h*R(.95,1.05),z:p.z,vx:-Fx*R(1,2),vy:R(.8,1.6),vz:-Fz*R(1,2),up:-4,drag:.8,w:R(.7,1.1),h:R(.45,.7),gw:.4,life:R(260,380),fin:.08,fout:.5,a:.9,opt:1})}
+     if(S.pen>.2&&Math.random()<(c.low()?.2:.45)){const cl=cols[Math.floor(Math.random()*nc)],p=pt(cl.la+rs()*sp,S.dep+.8);
+      c.add({k:1,pal:8,x:p.x,y:cl.h*R(.6,.85),z:p.z,vx:Fx*R(1,2.5),vy:R(-1,.5),vz:Fz*R(1,2.5),up:-13,w:R(.22,.34),h:R(.22,.34),life:R(320,480),fin:.05,fout:.4,a:.95,opt:1,sol:1})}
+    }));
+    // phase 1 (360) : la mer se retire vers le large sous le camp (traînées d'écume), le mur se lève
+    { const A2=pt((g0+g1)/2,dA-1.4);c.flaque(A2,2.4,{pal:1,life:1400,a:.6}); }
+    fs.forEach(x=>{const Sx=c.sol(x);c.onde(Sx,1.6,.4,{life:500,a:.7})});
     await J.tw(360,p=>{
-     if(Math.random()<(c.low()?.35:.7)){const f=rs()*Wl,x=C.x+px*f+ux*R(-pr,pr+1),z=C.z+pz*f+uz*R(-pr,pr+1);
-      c.add({k:5,x,y:.12,z,vx:-ux*R(5,8),vy:R(.3,1),vz:-uz*R(5,8),up:-4,w:.13,h:.55,life:R(300,420),fin:.05,fout:.5,a:.9,opt:1,sol:1})}
+     S.lev=.12+.63*p;
+     if(Math.random()<(c.low()?.35:.7)){const p2=pt(R(g0,g1),R(dA,dB+1));
+      c.add({k:5,x:p2.x,y:.12,z:p2.z,vx:-Fx*R(5,8),vy:R(.3,1),vz:-Fz*R(5,8),up:-4,w:.13,h:.55,life:R(300,420),fin:.05,fout:.5,a:.9,opt:1,sol:1})}
     },J.easeOut);
     await J.tw(920,p=>{
+     if(!hit){const q=Math.min(1,p/.46);S.lev=.75+.25*q;S.dep=dA+(dB-dA)*Math.pow(q,1.3);S.pen=q}
      if(p>.46&&!hit){
-      const H0=Math.max(3,(vg.etat&&vg.etat.h)||6)*.8,F0={x:vg.etat.x,z:vg.etat.z};
-      doHit();J.shake(big?700:480);
-      // la vague s'effondre sur eux en temps réel (le ralenti de l'ultime ne la fige pas) : elle s'aplatit et s'élargit
-      // en 300 ms puis disparaît ; l'émetteur s'arrête net
-      const tE=performance.now();
-      vg.forEach(q=>{if(!q)return;if(q.k===-1){q.life=q.age+1;return}
-       if(q.k===17){const h0=q.h,x0=q.x,z0=q.z;q.life=1e7;q.fin=0;q.fout=0;
-        q.f=(p)=>{const e=Math.min(1,(performance.now()-tE)/300);p.h=h0*(1-.8*e*e);p.w=p.h*1.3*(1+.5*e);p.x=x0+ux*e*1.2;p.z=z0+uz*e*1.2;p.a=1-e*e;if(e>=1)p.life=p.age+1}}});
-      // la lèvre retombe : lourds paquets d'écume blanche et d'eau bleue sur toute la largeur du camp
-      const nP=c.n2(4,8);
-      for(let i=0;i<nP;i++){const f=((i+.5)/nP-.5)*Wl*1.1,x=C.x+px*f+ux*R(-pr,pr*.6),z=C.z+pz*f+uz*R(-pr,pr*.6);
-       c.add({k:10,pal:3,x:x,y:H0*R(.55,.8),z:z,vx:ux*R(1,2),vy:-R(1,3),vz:uz*R(1,2),up:-20,drag:.4,w:R(1.8,2.4),h:R(1.2,1.6),gw:.8,gh:.3,life:R(340,420),fin:.02,fout:.35,a:.95,sol:1,opt:i>5?1:0});
-       c.add({k:5,pal:8,x:x+rs(),y:H0*R(.6,.85),z:z+rs(),vx:ux,vy:-R(5,8),vz:uz,up:-16,w:.34,h:1.1,life:R(280,340),fin:.02,fout:.3,a:.95,sol:1,opt:1});
-      }
+      doHit();J.shake(big?700:480);S.tc=maint();
+      const C=pt((g0+g1)/2,dB);
+      // la lèvre retombe : lourds paquets d'écume blanche et d'eau bleue sur toute la largeur
+      cols.forEach((cl,i)=>{const p2=pt(cl.la,dB+.4),h=cl.h;
+       c.add({k:10,pal:3,x:p2.x,y:h*R(.6,.8),z:p2.z,vx:Fx*R(1,2),vy:-R(1,3),vz:Fz*R(1,2),up:-20,drag:.4,w:R(1.8,2.4),h:R(1.2,1.6),gw:.8,gh:.3,life:R(340,420),fin:.02,fout:.35,a:.95,sol:1,opt:i>5?1:0});
+       c.add({k:5,pal:8,x:p2.x+rs(),y:h*R(.6,.85),z:p2.z+rs(),vx:Fx,vy:-R(5,8),vz:Fz,up:-16,w:.34,h:1.1,life:R(280,340),fin:.02,fout:.3,a:.95,sol:1,opt:1})});
+      // sur chaque adversaire : couronne, gerbe haute (au-dessus des chiffres de dégâts), écume ; le tout en temps réel
+      const tg=maint();
       fs.forEach(x=>{J.hopU(x,big?1.1:.8,440);
-       const S=c.versCam(c.sol(x),-.7),sc=big?1.3:1.15;
-       // couronne déjà formée (le ralenti ne la fait pas pousser) + gerbe et écume blanche sur chacun
-       c.add({k:2,pal:1,x:S.x,y:.02,z:S.z,w:3*sc,h:2*sc,life:600,fin:.01,fout:.5,a:.97});
-       c.gouttes({x:S.x,y:1.4,z:S.z},c.n2(3,6),{sp:3.4,up:5,grav:13,taille:1.25,life:640});
-       K3.ecume({x:S.x,y:1.3,z:S.z},c.n2(1,2),{w:1.7,h:1.15,sp:1.3});
+       const Sx=c.versCam(c.sol(x),-.7),sc=big?1.3:1.15,Gp=c.versCam(c.sol(x),-.9);
+       c.add({k:2,pal:1,x:Sx.x,y:.02,z:Sx.z,w:3*sc,h:2*sc,life:600,fin:.01,fout:.5,a:.97});
+       const Hg=Math.max(1.5,Math.min(5,c.hautMax(Gp,2.1)*.95)),gW=2.1*(T?1.15:1);
+       c.add({k:9,gr:1,pal:8,x:Gp.x,y:0,z:Gp.z,w:gW,h:.3,life:3000,fin:0,fout:0,a:0,
+        f:(q)=>{const e=maint()-tg;q.h=Hg*Math.min(1,e/140)*(1-.5*Math.max(0,(e-700)/400));
+         q.a=.95*(1-Math.max(0,Math.min(1,(e-700)/400)));if(e>1100)q.life=q.age+1}});
+       c.add({k:10,pal:3,x:Gp.x,y:Hg,z:Gp.z,w:gW*1.25,h:gW*.75,life:3000,fin:0,fout:0,a:0,
+        f:(q)=>{const e=maint()-tg;q.y=Hg*Math.min(1,e/140)*(1-.5*Math.max(0,(e-700)/400))*.97;q.a=Math.min(1,e/120)*(1-Math.max(0,Math.min(1,(e-650)/400)));if(e>1050)q.life=q.age+1}});
+       c.gouttes({x:Sx.x,y:1.4,z:Sx.z},c.n2(3,6),{sp:3.4,up:5,grav:13,taille:T?1.5:1.25,life:640});
+       K3.ecume({x:Sx.x,y:1.3,z:Sx.z},c.n2(1,2),{w:T?2:1.7,h:T?1.35:1.15,sp:1.3});
       });
-      // la nappe d'eau sombre qui reste au sol (600 ms et plus) + onde
-      c.add({k:4,pal:8,x:C.x,y:.035,z:C.z,dx:ux,dz:uz,w:Wl*1.1,h:(pr+1.6)*2.2,life:1500,fin:.02,fout:.45,a:.8});
+      // la nappe d'eau sombre qui reste au sol (au moins 800 ms en temps réel) + liseré clair + onde
+      const prof=(dB-dA)+2.6,Cn=pt((g0+g1)/2,(dA+dB)/2+.4);
+      c.add({k:4,pal:10,x:Cn.x,y:.035,z:Cn.z,dx:Fx,dz:Fz,w:Wl*1.02,h:prof*1.6,life:5000,fin:0,fout:0,a:0,
+       f:(q)=>{const e=maint()-tg;q.a=.85*Math.min(1,e/120)*(1-Math.max(0,Math.min(1,(e-1300)/500)));if(e>1800)q.life=q.age+1}});
+      c.add({k:4,pal:8,x:Cn.x,y:.04,z:Cn.z,dx:Fx,dz:Fz,w:Wl*.75,h:prof*1.1,life:5000,fin:0,fout:0,a:0,
+       f:(q)=>{const e=maint()-tg;q.a=.55*Math.min(1,e/160)*(1-Math.max(0,Math.min(1,(e-1100)/500)));if(e>1600)q.life=q.age+1}});
       c.onde(C,1,big?6.5:5.4,{life:760,pal:3});
+      // le flot balaie le camp vers la caméra : traînées d'écume
+      for(let i=0;i<c.n2(4,7);i++){const p2=pt(R(g0,g1),dB-R(0,1.5));
+       c.add({k:10,pal:3,x:p2.x,y:.2,z:p2.z,vx:Fx*R(2.5,4),vz:Fz*R(2.5,4),vy:0,drag:1.2,w:R(1.2,1.8),h:R(.45,.65),gw:.6,life:R(600,800),fin:.05,fout:.5,a:.9,opt:1})}
      }
     },J.lin);
-    // phase 3 (320) : l'eau reflue vers la mer en filets d'écume
+    // phase 3 (320) : l'eau reflue vers le large en filets d'écume
     await J.tw(320,p=>{
-     if(Math.random()<(c.low()?.25:.5)){const f=rs()*Wl;K3.ecume({x:C.x+px*f+ux*R(0,pr+1),y:.12,z:C.z+pz*f+uz*R(0,pr+1)},1,{w:1,h:.45,sp:.2,vx:-ux*3,vz:-uz*3,life:500})}
+     if(Math.random()<(c.low()?.25:.5)){const p2=pt(R(g0,g1),R(dA,dB+.5));K3.ecume({x:p2.x,y:.12,z:p2.z},1,{w:1.1,h:.5,sp:.2,vx:-Fx*3,vz:-Fz*3,life:550})}
     },J.easeIn);
-   }finally{doHit();J.jaw(u,0);m.fly=0;m.inner.position.y=0;vg.forEach(q=>{if(q&&(q.k===17||q.k===-1))q.life=Math.min(q.life,q.age+1)});restore()}
+   }finally{doHit();J.jaw(u,0);m.fly=0;m.inner.position.y=0;vg.forEach(q=>{if(q)q.life=Math.min(q.life,q.age+1)});restore()}
   },
 
   /* Raz-de-marée (cinématique longue, montée) : la marée monte autour de Thalassa (flaque qui s'étend, ondes) et une
@@ -2388,26 +2467,35 @@
    let px=-uz,pz=ux,py=0;{const l=Math.hypot(px,pz)||1;px/=l;pz/=l}
    const qx=uy*pz-uz*py,qy=uz*px-ux*pz,qz=ux*py-uy*px;
    let lt=0;
-   await c.tir(a,to,340,{sc:.85,arc:0,pal:1,brume:2,pendant:(p,b)=>{
+   // correction 3 (14/12) : plus de losanges pâles (ils se lisaient comme des éclats de glace) : deux longs rubans
+   // d'eau bleu nuit qui se chevauchent en torsade, chacun avec une crête pervenche, sans buée givrée
+   await c.tir(a,to,340,{sc:.85,arc:0,pal:1,pendant:(p,b)=>{
     const now=performance.now();if(now-lt<(c.low()?50:25))return;lt=now;
     for(let k=0;k<2;k++){const ph0=k*Math.PI;   // deux rubans en hélice qui restent derrière la tête
-     for(let j=1;j<=c.n2(2,3);j++){const s=Math.max(0,p-j*.05),ang=s*L*2.2+ph0,r=.42;
-      const cx=a.x+dx*s,cy=a.y+dy*s,cz=a.z+dz*s,cs=Math.cos(ang)*r,sn=Math.sin(ang)*r;
-      c.add({k:0,pal:k?3:1,x:cx+px*cs+qx*sn,y:cy+py*cs+qy*sn,z:cz+pz*cs+qz*sn,dx:ux,dy:uy,dz:uz,w:k?.34:.5,h:1,life:260,fin:.05,fout:.6,a:.95,opt:1})}}
+     const s=Math.max(0,p-.06),ang=s*L*1.6+ph0,r=.3;
+     const cx=a.x+dx*s,cy=a.y+dy*s,cz=a.z+dz*s,cs=Math.cos(ang)*r,sn=Math.sin(ang)*r,X=cx+px*cs+qx*sn,Y=cy+py*cs+qy*sn,Z=cz+pz*cs+qz*sn;
+     // tangente de l'hélice : le ruban suit la torsade
+     const tx=ux+(-px*Math.sin(ang)+qx*Math.cos(ang))*.45,ty=uy+(-py*Math.sin(ang)+qy*Math.cos(ang))*.45,tz=uz+(-pz*Math.sin(ang)+qz*Math.cos(ang))*.45;
+     c.add({k:0,pal:1,x:X,y:Y,z:Z,dx:tx,dy:ty,dz:tz,w:.62,h:2.2,life:280,fin:.04,fout:.6,a:.97,opt:1});
+     if(!c.low())c.add({k:0,pal:14,x:X+(px*cs+qx*sn)*.35,y:Y+(py*cs+qy*sn)*.35,z:Z+(pz*cs+qz*sn)*.35,dx:tx,dy:ty,dz:tz,w:.26,h:1.9,life:240,fin:.04,fout:.6,a:.95,opt:1})}
+    if(Math.random()<.35)c.add({k:5,pal:1,x:b.x,y:b.y,z:b.z,vx:rs()*2,vy:R(.5,2),vz:rs()*2,up:-10,w:.12,h:.4,life:360,fin:.05,fout:.5,a:.95,opt:1,sol:1});
    }});
    J.jaw(u,0);J.shake(180);ap();
    if(J.V()&&t&&t.m){
     // correction 2 (14/12) : éclaboussure d'eau sombre violacée (pervenche), reculée loin de la plaque de vie
-    const S=c.versCam(c.sol(t),-.6),Wt=J.wp(t,1.1);
-    c.add({k:2,pal:14,x:S.x,y:.02,z:S.z,w:2.5,h:1.6,life:520,fin:.01,fout:.5,a:.95});
-    c.add({k:4,pal:14,x:S.x,y:.035,z:S.z,w:1.8,h:1.5,dx:rs(),dz:rs(),life:900,fin:.03,fout:.5,a:.75});
+    const S=c.versCam(c.sol(t),-.7),Wt=J.wp(t,1.1);
+    c.add({k:2,pal:14,x:S.x,y:.02,z:S.z,w:2.8,h:1.8,life:560,fin:.01,fout:.5,a:.95});
+    c.add({k:4,pal:1,x:S.x,y:.033,z:S.z,w:2.4,h:2,dx:rs(),dz:rs(),life:1000,fin:.03,fout:.5,a:.7});
+    c.add({k:4,pal:14,x:S.x,y:.035,z:S.z,w:1.8,h:1.5,dx:rs(),dz:rs(),life:900,fin:.03,fout:.5,a:.9});
+    K3.ecume({x:S.x,y:.9,z:S.z},c.n2(1,2),{w:1.2,h:.8,sp:1.2});
     c.gouttes({x:Wt.x,y:Wt.y,z:Wt.z},c.n2(4,7),{pal:14,sp:3,up:4,grav:12,taille:1.1,life:600});
     for(let i=0;i<c.n2(2,4);i++)c.add({k:1,pal:1,x:Wt.x,y:Wt.y+.3,z:Wt.z,vx:rs()*3.5,vy:R(2,4),vz:rs()*3.5,up:-12,w:.32,h:.32,life:R(480,640),fin:.03,fout:.35,a:1,sol:1});
     // le courant s'enroule autour de la cible (spirale qui descend)
     for(let k=0;k<c.n2(2,3);k++){const a0=k/3*6.283;
-     c.add({k:0,pal:k%2?3:1,w:.4,h:1.1,life:520,fin:.05,fout:.5,a:.95,f:(q,ph)=>{const an=a0+ph*8,r=1.15-ph*.35;q.x=S.x+Math.cos(an)*r;q.z=S.z+Math.sin(an)*r*.8;q.y=2.1-ph*1.7;q.dx=-Math.sin(an);q.dz=Math.cos(an);q.dy=-.35}})}
-    c.givre(S,1.3,{pal:3,life:900,a:.7});
-    c.brume({x:S.x,y:.8,z:S.z},1,{gr:1,pal:3,a:.4,w:1.4,h:1});
+     c.add({k:0,pal:k%2?14:1,w:.45,h:1.3,life:520,fin:.05,fout:.5,a:.95,f:(q,ph)=>{const an=a0+ph*8,r=1.15-ph*.35;q.x=S.x+Math.cos(an)*r;q.z=S.z+Math.sin(an)*r*.8;q.y=2.1-ph*1.7;q.dx=-Math.sin(an);q.dz=Math.cos(an);q.dy=-.35}})}
+    // le courant freine la cible (−20 % de jauge) : un anneau d'eau sombre à bord pervenche qui se resserre
+    c.add({k:7,pal:14,x:S.x,y:.05,z:S.z,w:3,h:3,life:800,fin:.03,fout:.4,a:.95,f:(q,ph)=>{q.w=q.h=3-1.4*ph}});
+    c.add({k:7,pal:1,x:S.x,y:.048,z:S.z,w:3.3,h:3.3,life:800,fin:.03,fout:.4,a:.85,f:(q,ph)=>{q.w=q.h=3.3-1.4*ph}});
    }
   },
 
@@ -2504,11 +2592,21 @@
     for(let i=0;i<c.n2(5,8);i++){const a0=i/8*6.283;
      T.push(c.add({k:1,pal:9,w:.22,h:.22,life:1e7,fin:0,fout:0,a:.95,opt:1,f:(q)=>{const W=J.wp(u,1.6),an=a0+q.age/1000*3;q.x=W.x+Math.cos(an)*1.3;q.z=W.z+Math.sin(an)*1.3;q.y=W.y+Math.sin(an*2)*.2}}))}
     // le gouffre : flaque sombre, tourbillon bleu nuit, cœur noir
-    const fl=c.add({k:4,pal:9,x:P.x,y:.034,z:P.z,w:.5,h:.5,life:1e7,fin:0,fout:0,a:.85});T.push(fl);
+    // correction 3 (14/12) : halo pervenche large sous la spirale (le violet de l'icône se voit au plan large)
+    const fl=c.add({k:4,pal:14,x:P.x,y:.034,z:P.z,w:.5,h:.5,life:1e7,fin:0,fout:0,a:.9});T.push(fl);
     const tb=c.add({k:6,pal:1,x:P.x,y:.045,z:P.z,w:.5,h:.5,life:1e7,fin:0,fout:0,a:1,L:.4});T.push(tb);
     const tb2=c.add({k:6,pal:9,x:P.x,y:.047,z:P.z,w:.3,h:.3,life:1e7,fin:0,fout:0,a:.9});T.push(tb2);
-    const bord=c.add({k:7,pal:3,x:P.x,y:.05,z:P.z,w:.5,h:.5,life:1e7,fin:0,fout:0,a:.9});T.push(bord);
-    const bordV=c.add({k:7,pal:14,x:P.x,y:.049,z:P.z,w:.5,h:.5,life:1e7,fin:0,fout:0,a:.95});T.push(bordV);   // liseré pervenche (icône)
+    const bord=c.add({k:7,pal:3,x:P.x,y:.05,z:P.z,w:.5,h:.5,life:1e7,fin:0,fout:0,a:.7});T.push(bord);
+    // anneau pervenche LARGE (trois anneaux serrés) entre le halo et la spirale
+    const bordV=c.add({k:7,pal:14,x:P.x,y:.049,z:P.z,w:.5,h:.5,life:1e7,fin:0,fout:0,a:.95});T.push(bordV);
+    const bordV2=c.add({k:7,pal:14,x:P.x,y:.0485,z:P.z,w:.5,h:.5,life:1e7,fin:0,fout:0,a:.95});T.push(bordV2);
+    const bordV3=c.add({k:7,pal:14,x:P.x,y:.048,z:P.z,w:.5,h:.5,life:1e7,fin:0,fout:0,a:.9});T.push(bordV3);
+    // points lumineux abyssaux qui tournent lentement dans le creux
+    const pts=[];
+    for(let i=0,n=c.n2(6,12);i<n;i++){const a0=R(0,6.283),rr=R(.15,.8),sp=R(.6,1.4)*(i%2?1:.7),sz=R(.28,.44);
+     const q=c.add({k:1,pal:9,w:sz,h:sz,life:1e7,fin:0,fout:0,a:0,L:.6,opt:i>8?1:0,f:(q)=>{const an=a0+q.age/1000*sp*2.2,r=rad*rr*(q.ouv||0);
+      q.x=P.x+Math.cos(an)*r;q.z=P.z+Math.sin(an)*r;q.y=.22+Math.sin(q.age/300+a0)*.08;q.a=.95*Math.min(1,(q.ouv||0)*1.5)}});
+     if(q){pts.push(q);T.push(q)}}
     // bras d'eau en spirale (rubans qui glissent vers le centre)
     const nb=c.n2(4,6),bras=[];
     for(let i=0;i<nb;i++)for(let j=0;j<c.n2(3,4);j++){const a0=i/nb*6.283,f=j/4;
@@ -2516,7 +2614,8 @@
       const tt=q.age/1000,ph=((f+tt*.9)%1),r=rad*q.ouv*(1-ph*.82),an=a0+ph*3.4+tt*2.2;
       q.x=P.x+Math.cos(an)*r;q.z=P.z+Math.sin(an)*r;q.y=.18+ph*.05;q.dx=-Math.sin(an)+Math.cos(an)*-.5;q.dz=Math.cos(an)+Math.sin(an)*-.5;q.dy=-.05;q.a=.92*Math.sin(ph*Math.PI)}});
      if(q){q.ouv=0;bras.push(q);T.push(q)}}
-    const ouvre=e=>{if(fl){fl.w=fl.h=rad*2.4*e}if(tb){tb.w=tb.h=rad*2*e}if(tb2){tb2.w=tb2.h=rad*.9*e}if(bord){bord.w=bord.h=rad*2.5*e}if(bordV){bordV.w=bordV.h=rad*2.3*e}bras.forEach(q=>q.ouv=e)};
+    const ouvre=e=>{if(fl){fl.w=fl.h=rad*2.75*e}if(tb){tb.w=tb.h=rad*2*e}if(tb2){tb2.w=tb2.h=rad*.9*e}if(bord){bord.w=bord.h=rad*2.6*e}
+     if(bordV){bordV.w=bordV.h=rad*2.4*e}if(bordV2){bordV2.w=bordV2.h=rad*2.28*e}if(bordV3){bordV3.w=bordV3.h=rad*2.16*e}bras.forEach(q=>q.ouv=e);pts.forEach(q=>q.ouv=e)};
     await J.tw(320,p=>{m.inner.position.y=p*3.2;ouvre(.2+.5*p)},J.easeOut);
     // lueurs aspirées vers le cœur pendant la descente
     const lueur=()=>{const an=R(0,6.283),r0=rad*R(.6,1.05);
@@ -2528,7 +2627,7 @@
       fs.forEach(x=>J.hopU(x,big?.9:.6,420));
       // le gouffre se referme d'un coup : bras éteints net, l'anneau d'écume se resserre
       bras.forEach(q=>{q.life=q.age+1});
-      if(bord)bord.life=bord.age+1;if(bordV)bordV.life=bordV.age+1;
+      if(bord)bord.life=bord.age+1;[bordV,bordV2,bordV3].forEach(q=>{if(q)q.life=Math.min(q.life,q.age+500)});
       c.add({k:7,pal:3,x:P.x,y:.05,z:P.z,w:rad*2.5,h:rad*2.5,life:420,fin:.01,fout:.4,a:1,f:(q,ph)=>{q.w=q.h=rad*2.5*(1-.8*ph)}});
       fs.forEach(x=>{const S=c.versCam(c.sol(x),.45),sc=big?1.3:1.15;
        // couronne d'eau sombre déjà formée + gerbe, écume blanche
@@ -2540,7 +2639,7 @@
         c.add({k:1,pal:9,x:W.x,y:W.y,z:W.z,w:.2,h:.2,life:900,fin:.03,fout:.4,a:1,opt:1,f:(q,ph)=>{q.x+=(P.x-q.x)*.04+Math.cos(an+ph*6)*.03;q.z+=(P.z-q.z)*.04+Math.sin(an+ph*6)*.03;q.y=Math.max(.1,W.y+1.2*Math.sin(ph*Math.PI)-ph*W.y)}})}
       });
      }
-     if(hit){const k=Math.max(0,1-(p-.45)/.55);if(tb)tb.a=k;if(tb2)tb2.a=k*.9;if(fl)fl.a=.85*k}
+     if(hit){const k=Math.max(0,1-(p-.45)/.55);if(tb)tb.a=k;if(tb2)tb2.a=k*.9;if(fl)fl.a=.9*k;pts.forEach(q=>{q.ouv=Math.max(0,1-(p-.45)*3)})}
     },J.lin);
     J.jaw(u,0);
     for(const q of T)if(q)q.life=q.age+1;
@@ -2718,19 +2817,34 @@
       if(Math.random()<(c.low()?.08:.18)){const f=rs()*larg*.8;
        c.add({k:1,gr:1,pal:9,x:x+dz*f+dx*.2,y:Hh*R(.3,.6),z:z-dx*f+dz*.2,vx:dx*1.5,vy:R(.2,.6),vz:dz*1.5,w:.28,h:.28,life:R(260,380),fin:.15,fout:.4,a:.9,opt:1})}
      }});
+    // correction 3 (14/12) : le sommet de chaque tranche reste sous les plaques de nom qu'elle chevauche (rangée du
+    // fond), la largeur suit la hauteur
+    if(vg)vg.forEach(q=>{if(!q||q.k!==8||!q.f)return;const f0=q.f;
+     q.f=(p,ph,s2)=>{f0(p,ph,s2);let hm=1e9;try{hm=EauMoteur.hautMax(p,p.h*1.6)*.84}catch(e){}if(p.h>hm){p.h=Math.max(1.2,hm)}p.w=p.h*1.6}});
     await J.tw(340,p=>{m.inner.position.y=3.2*p},J.easeOut);
     await J.tw(280,p=>{m.inner.position.y=3.2},J.easeIn);
-    // dégâts : la vague s'éteint net, le fracas prend le relais
-    if(vg)vg.forEach(q=>{if(q&&(q.k===8||q.k===-1))q.life=q.age+1;else if(q&&q.k===4)q.life=Math.min(q.life,q.age+300)});
+    // dégâts : la vague ne s'éteint plus net : elle s'effondre en temps réel (300 ms, le ralenti de l'ultime ne la
+    // fige pas) en s'aplatissant vers l'avant, et sa lèvre retombe en paquets d'écume blanche et d'eau turquoise
+    const tE=performance.now(),chute=[];
+    if(vg)vg.forEach(q=>{if(!q)return;
+     if(q.k===8){const h0=q.h,x0=q.x,z0=q.z;chute.push({x:x0,z:z0,h:h0});q.life=1e7;q.fin=0;q.fout=0;
+      q.f=(p)=>{const e=Math.min(1,(performance.now()-tE)/300);p.h=Math.max(.2,h0*(1-.85*e*e));p.w=p.h*1.6*(1+.6*e);p.x=x0+dx*e*1.3;p.z=z0+dz*e*1.3;p.a=.97*(1-e*e);if(e>=1)p.life=p.age+1}}
+     else if(q.k===-1)q.life=q.age+1;else if(q.k===4)q.life=Math.min(q.life,q.age+300)});
+    const nP=Math.min(chute.length,c.n2(3,5));
+    for(let i=0;i<nP;i++){const W=chute[Math.floor(i*chute.length/nP)],H0=Math.max(1.5,W.h);
+     c.add({k:10,pal:3,x:W.x+dx*.6,y:H0*R(.55,.75),z:W.z+dz*.6,vx:dx*R(1.5,2.5),vy:-R(1,2.5),vz:dz*R(1.5,2.5),up:-20,drag:.4,w:R(1.7,2.3),h:R(1.1,1.5),gw:.8,gh:.3,life:R(360,440),fin:.02,fout:.35,a:.95,sol:1,opt:i>4?1:0});
+     c.add({k:5,pal:0,x:W.x+dx*.4+rs(),y:H0*R(.6,.85),z:W.z+dz*.4+rs(),vx:dx*1.5,vy:-R(5,8),vz:dz*1.5,up:-16,w:.32,h:1,life:R(280,340),fin:.02,fout:.3,a:.95,sol:1,opt:1});
+     if(i<2)c.add({k:10,pal:0,x:W.x+dx*1.2,y:.4,z:W.z+dz*1.2,vx:dx*2,vy:.4,vz:dz*2,drag:.8,w:R(1.4,1.9),h:R(.7,1),gw:.5,life:R(500,650),fin:.03,fout:.45,a:.85,sol:1,opt:1});
+    }
     filets.forEach(q=>{if(q)q.life=q.age+1});lueurs.forEach(q=>{if(q)q.life=q.age+1});
     J.shake(big?960:700);doHit();
     fs.forEach(x=>{const S=c.sol(x),P=c.versCam(S,.35),sc=big?1.3:1.15;
      J.hopU&&J.hopU(x,big?1.2:.9,460);
-     c.impact({x:P.x,y:1,z:P.z},sc,{ecumePal:3,brume:false,n:c.n2(2,4)});
+     c.impact({x:P.x,y:1,z:P.z},sc,{ecumePal:3,brume:false,n:c.n2(1,3)});   // correction 3 : n réduit (budget de l'effondrement)
      // grande couronne d'écume qui retombe vers Remous (la vague venait de derrière)
      c.add({k:2,x:P.x+dx*.3,y:.02,z:P.z+dz*.3,w:2.6*sc,h:.4,life:700,fin:.01,fout:.45,a:.95,f:(p,ph)=>{const q=1-Math.pow(1-Math.min(1,ph*1.8),2);p.h=(1.6+2.4*q)*sc*(1-ph*.3);p.w=(2.2+1.3*q)*sc}});
      c.gouttes({x:S.x,y:2.2,z:S.z},c.n2(2,3),{sp:3,up:5,grav:13,taille:1.2,life:700,vx:dx*3,vz:dz*3});
-     contreTourbillon(c,S,big?2:1.7,1000,{n:fs.length>3?4:6,tours:1.5,haut:1.2});
+     contreTourbillon(c,S,big?2:1.7,1000,{n:fs.length>3?3:6,tours:1.5,haut:1.2});
     });
     c.onde(C,1,big?7:5.5,{life:700});
     c.ecume({x:C.x,y:.3,z:C.z},c.n2(2,4),{pal:3,w:1.4,h:.9,sp:2});
@@ -2817,107 +2931,161 @@
    }
   },
 
-  /* Grand fond : la mer des profondeurs monte autour d'elle et se referme en une grande bulle d'eau sombre et claire
-     (icône : la dragonne dans sa sphère), parcourue de courants de lumière cyan qui tournent lentement ; des bulles
-     montent doucement (soin) et une onde lente part vers les ennemis (PROVOC). Rien d'agressif. */
+  /* Grand fond (correction 3, 14/12) : les grands fonds montent autour d'elle. Un voile bleu profond s'étend au sol
+     (lisible sur le sable clair) sous un anneau d'écume blanche opaque ; une colonne d'eau bleu nuit (parois à bord
+     sombre, plus transparentes devant elle pour qu'on la voie) monte lentement du sol tout autour d'elle, crête
+     d'écume en haut, bulles qui montent doucement dedans et lueurs cyan qui tournent (soin, DÉF+). Puis une onde
+     sombre part d'elle vers les ennemis (PROVOC) et chaque allié reçoit un anneau d'écume clair et des bulles lentes
+     (protection). Montée lente, rien ne part en éclaboussure vers l'ennemi. Sommet borné sous les plaques de nom. */
   special:async(u,t,ap,c)=>{
    const J=c.jeu;
    let done=false;const doHit=()=>{if(!done){done=true;ap()}};
-   const vie=1250,suivi=[];
+   const vie=1350,suivi=[],restore=c.mood('#0d2a3a',.75,.7);
    try{
-    const S=c.sol(u),R0=3.1;
-    c.flaque(c.versCam(S,.2),R0*.9,{life:vie,pal:1,a:.55});
-    // la bulle : un dôme bleu profond et un dôme intérieur plus clair, qui suivent la dragonne
-    const dome=(pl,k,a,ret)=>suivi.push(c.add({k:16,pal:pl,x:0,y:0,z:0,w:.1,h:.05,life:vie,age:-ret,fin:.15,fout:.3,a,
-     f:(p)=>{if(!u.m||p.age<0)return;const F=c.versCam(c.sol(u),.9);p.x=F.x;p.z=F.z;const q=Math.min(1,p.age/420),e=.3+.7*(1-Math.pow(1-q,2));p.w=R0*2*k*e;p.h=R0*k*1.1*e}}));
-    dome(10,1,.92,0);dome(0,.88,.6,60);
-    // courants de lumière qui tournent autour d'elle (comme les filaments de l'icône)
-    const nc=c.n2(3,5),a0=R(0,6.283);
-    for(let i=0;i<nc;i++){const ai=a0+i/nc*6.283,hy=R(.9,2.8),sp=R(.9,1.3)*(i%2?1:-1);
-     suivi.push(c.add({k:0,pal:9,x:S.x,y:hy,z:S.z,w:.2,h:2.2,life:vie*.9,age:-R(0,120),fin:.2,fout:.35,a:.85,opt:1,
-      f:(p,ph)=>{if(!u.m)return;const P=c.sol(u),an=ai+ph*sp*4.5,r=R0*.88;p.x=P.x+Math.cos(an)*r;p.z=P.z+Math.sin(an)*r;p.y=hy+Math.sin(ph*6+i)*.25;
+    const S=c.sol(u),R0=1.9,F=c.versCam(S,1),ax=F.x-S.x,az=F.z-S.z;
+    let Hc=3.6;try{Hc=Math.max(1.8,Math.min(Hc,EauMoteur.hautMax(S,R0*2.4)*.9))}catch(e){}
+    const ici=()=>u.m?c.sol(u):S,mont=(p,ms)=>1-Math.pow(1-Math.min(1,Math.max(0,p.age)/ms),2);
+    // voile bleu profond + liseré sombre + anneau d'écume blanche opaque (suivent la dragonne)
+    suivi.push(c.add({k:4,pal:1,x:S.x,y:.034,z:S.z,dx:1,dz:0,w:.5,h:.5,life:vie,fin:.06,fout:.3,a:.7,f:(p)=>{const P=ici();p.x=P.x;p.z=P.z;p.w=p.h=.5+R0*2.6*mont(p,420)}}));
+    suivi.push(c.add({k:7,pal:1,x:S.x,y:.048,z:S.z,w:.5,h:.5,life:vie,fin:.05,fout:.3,a:.9,f:(p)=>{const P=ici();p.x=P.x;p.z=P.z;p.w=p.h=.5+R0*2.45*mont(p,420)}}));
+    suivi.push(c.add({k:7,pal:3,x:S.x,y:.05,z:S.z,w:.5,h:.5,life:vie,fin:.05,fout:.3,a:1,f:(p)=>{const P=ici();p.x=P.x;p.z=P.z;p.w=p.h=.5+R0*2.1*mont(p,420)}}));
+    // la colonne : parois d'eau bleu nuit sur un cercle autour d'elle, qui montent lentement et tournent un peu
+    const nC=c.n2(6,10),a0=R(0,6.283),Lw=6.283*R0/nC*1.45;
+    for(let i=0;i<nC;i++){const ai=a0+i/nC*6.283,dev=Math.cos(ai)*ax+Math.sin(ai)*az>.15,hv=R(.85,1.05);
+     const q=c.add({k:0,pal:dev?10:1,x:S.x,y:0,z:S.z,dx:0,dy:1,dz:0,w:Lw,h:.1,life:vie,fin:.04,fout:.3,a:dev?.38:.92,
+      f:(p)=>{const P=ici(),an=ai+p.age/1000*.5,hh=Math.max(.1,Hc*hv*mont(p,560));p.x=P.x+Math.cos(an)*R0;p.z=P.z+Math.sin(an)*R0;p.h=hh;p.y=hh*.5}});
+     suivi.push(q);
+     if(!dev||i%2===0)suivi.push(c.add({k:10,pal:3,w:Lw*.75,h:.5,life:vie,fin:.1,fout:.3,a:dev?.6:.95,opt:1,
+      f:(p)=>{if(!q)return;p.x=q.x;p.z=q.z;p.y=Math.max(.2,q.h)}}))}
+    // cœur sombre de la colonne : un geyser rond et opaque bleu nuit DERRIÈRE elle (elle reste devant, bien visible)
+    suivi.push(c.add({k:9,gr:1,pal:1,x:S.x,y:0,z:S.z,w:R0*1.9,h:.1,life:vie,fin:.04,fout:.3,a:.9,
+     f:(p)=>{const P=c.versCam(ici(),-1.1);p.x=P.x;p.z=P.z;p.h=Math.max(.1,Hc*1.02*mont(p,620))}}));
+    // lueurs cyan des profondeurs qui tournent dans la colonne
+    const nc=c.n2(2,4);
+    for(let i=0;i<nc;i++){const ai=a0+i/nc*6.283,hy=R(.8,Hc*.8),sp=R(.9,1.3)*(i%2?1:-1);
+     suivi.push(c.add({k:0,pal:9,x:S.x,y:hy,z:S.z,w:.18,h:1.6,life:vie*.9,age:-R(80,200),fin:.2,fout:.35,a:.85,opt:1,
+      f:(p,ph)=>{const P=ici(),an=ai+ph*sp*4.5,r=R0*.8;p.x=P.x+Math.cos(an)*r;p.z=P.z+Math.sin(an)*r;p.y=hy+Math.sin(ph*6+i)*.25;
        p.dx=-Math.sin(an)*sp;p.dz=Math.cos(an)*sp;p.dy=.25}}))}
-    // l'eau monte du sol autour d'elle
-    c.onde(S,R0*.4,R0*1.1,{life:800,pal:10,a:.8});
+    c.onde(S,R0*.4,R0*1.3,{life:800,pal:1,a:.85});
     await J.pose(u,{r:-.4,l:-.4,b:-.18},180);
+    let lt=0;
     await J.tw(580,p=>{
-     if(!done&&Math.random()<(c.low()?.2:.4)){const P=c.sol(u);c.bulles({x:P.x+rs()*1.4,y:.3,z:P.z+rs()*1.4},1,{etale:.6,vy:.5,vie:1.2,extra:{pal:0,a:.75}})}
+     const now=performance.now();
+     if(now-lt>(c.low()?110:55)){lt=now;const P=ici(),an=R(0,6.283),r=R(.3,R0*.9);
+      c.add({k:1,gr:1,pal:Math.random()<.5?9:0,x:P.x+Math.cos(an)*r,y:.3,z:P.z+Math.sin(an)*r,vy:R(1,1.6),vx:rs()*.2,vz:rs()*.2,w:R(.2,.34),h:.3,life:R(900,1200),fin:.1,fout:.35,a:.9,opt:1})}
      if(p>.42&&!done){doHit();
-      const P=c.sol(u);
-      c.bulles({x:P.x,y:.5,z:P.z},c.n2(3,6),{etale:1.6,vy:.45,vie:1.4,extra:{pal:4,a:.8}});
-      // PROVOC : une onde lente et sombre part d'elle vers les ennemis
-      c.onde(P,R0,R0*2.6,{life:1000,pal:10,a:.55});
-      c.add({k:12,gr:1,pal:9,x:P.x,y:J.wp(u,1.6).y+.4,z:P.z,vy:.3,w:.1,h:.1,gw:1.2,gh:1.2,life:700,fin:.15,fout:.6,a:.5,opt:1});
+      const P=ici();
+      c.bulles({x:P.x,y:.5,z:P.z},c.n2(3,6),{etale:1.6,vy:.45,vie:1.4,extra:{pal:4,a:.85}});
+      // PROVOC : une onde sombre et lente part d'elle vers les ennemis
+      c.onde(P,R0*1.2,R0*3.2,{life:1000,pal:1,a:.8});
+      c.onde(P,R0,R0*2.8,{life:900,pal:3,a:.7});
+      // protection des alliés : anneau d'écume clair + bulles qui montent lentement (rien d'agressif)
+      (J.allies?J.allies(u):[]).filter(x=>x&&!x.dead&&x!==u&&x.m).forEach(x=>{const Sx=c.sol(x);
+       c.add({k:4,pal:0,x:Sx.x,y:.034,z:Sx.z,w:2.6,h:2.4,dx:rs(),dz:rs(),life:1000,fin:.15,fout:.45,a:.5});
+       c.onde(Sx,.5,1.5,{life:900,pal:3,a:.95});
+       c.bulles({x:Sx.x,y:.4,z:Sx.z},c.n2(2,3),{etale:1.1,vy:.5,vie:1.2,extra:{pal:0,a:.85}})});
      }
     },J.easeOut);
     J.pose(u,{r:0,l:0,b:0},160);
-   }finally{doHit();J.pose(u,{r:0,l:0,b:0},100)}
+   }finally{doHit();J.pose(u,{r:0,l:0,b:0},100);restore()}
   },
 
-  /* Fosse : la lumière baisse ; sous les ennemis une fosse des grands fonds s'ouvre sous tout leur camp (eau noire,
-     bord cyan lumineux, bulles qui remontent), puis ses parois d'eau noire jaillissent tout autour et se referment sur
-     eux ; enfin des courants de lumière douce la relient à ses alliés (COURANT : elle prendra leurs coups) */
+  /* Fosse (correction 3, 14/12 : ce n'est plus un disque en spirale, pour ne pas ressembler à l'Abysse de Nérys) :
+     la lumière baisse ; une FAILLE allongée s'ouvre en travers du camp ennemi (eau noire, lèvres sombres et lueurs
+     cyan le long des bords) ; de chaque côté des parois d'eau bleu nuit à bord sombre se dressent comme les falaises
+     sous-marines de l'icône, se penchent et retombent DANS la faille en rideaux (dégâts) : écume blanche le long de
+     la faille, couronne d'eau noire sur chaque cible ; enfin des filets de courant bleu-vert filent d'elle vers chaque
+     allié (COURANT : elle prendra leurs coups) */
   ult:async(u,t,ap,c)=>{
    const J=c.jeu,m=u.m,fs=c.fs,big=c.big;
    const tgt=c.ab.t==='enemy'&&t&&!t.dead?J.wp(t,0):J.center(u);
    const restore=c.mood('#0d2a3a',.36,.32);
    let hit=false;const doHit=()=>{if(!hit){hit=true;ap()}};
-   const bords=[],rideau=[];
+   const bords=[],rideau=[],fond=[];
    try{
     await J.faceTo(u,tgt);
     await J.pose(u,{b:-.5,r:-1.25,l:-1.25},280);
     J.jaw(u,1);
-    const Z=c.zone(fs)||{cx:tgt.x,cz:tgt.z,rx:3,rz:3},C={x:Z.cx,z:Z.cz},S0=c.sol(u);
-    let dx=S0.x-C.x,dz=S0.z-C.z;const D=Math.hypot(dx,dz)||1;dx/=D;dz/=D;
-    const RX=Z.rx*1.05,RZ=Z.rz*1.05,Rm=Math.max(RX,RZ);
-    // phase 1 (440) : la fosse s'ouvre sous tout le camp ennemi (eau noire, tourbillon lent), bord cyan lumineux
-    c.add({k:4,pal:1,x:C.x,y:.036,z:C.z,dx:1,dz:0,w:.4,h:.4,life:2000,fin:.1,fout:.25,a:1,f:(p)=>{if(p.age<0)return;const q=1-Math.pow(1-Math.min(1,p.age/440),2);p.w=.4+RX*2*q;p.h=.4+RZ*2*q}});
-    c.add({k:6,pal:1,x:C.x,y:.045,z:C.z,w:.5,h:.5,life:1900,fin:.15,fout:.3,a:.85,f:(p)=>{const q=Math.min(1,p.age/440);p.w=.5+RX*1.6*q;p.h=.5+RZ*1.6*q}});
-    // bord lumineux : lueurs cyan posées sur le pourtour
-    const nb=c.n2(8,14);
-    for(let i=0;i<nb;i++){const a=i/nb*6.283;
-     bords.push(c.add({k:0,pal:9,x:C.x,y:.12,z:C.z,dx:-Math.sin(a),dy:0,dz:Math.cos(a),w:.16,h:.1,life:1900,fin:.12,fout:.3,a:.9,
-      f:(p)=>{const q=1-Math.pow(1-Math.min(1,p.age/440),2);p.x=C.x+Math.cos(a)*RX*q;p.z=C.z+Math.sin(a)*RZ*q;p.h=Math.max(.1,6.283*Rm*q/nb*1.1)}}))}
-    fs.forEach(x=>{const S=c.sol(x);c.bulles({x:S.x,y:.2,z:S.z},c.n2(2,3),{etale:1.2,vy:1.3,etal:400,extra:{pal:9,a:.85}})});
+    const Z=c.zone(fs)||{cx:tgt.x,cz:tgt.z,rx:3,rz:3},C={x:Z.cx,z:Z.cz};
+    // axe de la faille : la droite de l'écran (elle se lit en long dans tous les plans) ; n = sa normale au sol
+    const d=droite(c),nx=-d.z,nz=d.x;
+    let mn=1e9,mx=-1e9;fs.forEach(x=>{const P=c.sol(x),s=(P.x-C.x)*d.x+(P.z-C.z)*d.z;mn=Math.min(mn,s);mx=Math.max(mx,s)});
+    if(mn>mx){mn=-2;mx=2}
+    const Lf=(mx-mn)+(big?4.2:3.6),Cc={x:C.x+d.x*(mn+mx)/2,z:C.z+d.z*(mn+mx)/2},Wf=big?3.4:3;
+    const ouv=p=>1-Math.pow(1-Math.min(1,Math.max(0,p.age)/440),2);
+    // phase 1 (440) : la faille s'ouvre (eau noire au centre, lèvres de sable mouillé sombre)
+    fond.push(c.add({k:4,pal:10,x:Cc.x,y:.033,z:Cc.z,dx:d.x,dz:d.z,w:.4,h:.4,life:2000,fin:.06,fout:.25,a:.85,f:(p)=>{const q=ouv(p);p.w=.4+Wf*1.9*q;p.h=.6+Lf*1.04*q}}));
+    fond.push(c.add({k:4,pal:1,x:Cc.x,y:.036,z:Cc.z,dx:d.x,dz:d.z,w:.3,h:.3,life:2000,fin:.06,fout:.25,a:1,f:(p)=>{const q=ouv(p);p.w=.3+Wf*q;p.h=.5+Lf*.96*q}}));
+    fond.push(c.add({k:4,pal:9,x:Cc.x,y:.039,z:Cc.z,dx:d.x,dz:d.z,w:.2,h:.2,life:2000,fin:.06,fout:.25,a:.9,f:(p)=>{const q=ouv(p);p.w=.2+Wf*.42*q;p.h=.4+Lf*.86*q}}));
+    // lèvres de la faille : traits sombres et lueurs cyan des profondeurs le long des deux bords
+    const nb=c.n2(3,5);
+    for(const sg of [-1,1])for(let i=0;i<nb;i++){const f=((i+.5)/nb-.5)*Lf*.92,dec=R(-.12,.12);
+     bords.push(c.add({k:0,pal:1,x:Cc.x,y:.1,z:Cc.z,dx:d.x,dy:0,dz:d.z,w:.55,h:.1,life:1900,fin:.08,fout:.3,a:.95,
+      f:(p)=>{const q=ouv(p),o=sg*(Wf*.5+dec)*q;p.x=Cc.x+d.x*f*q+nx*o;p.z=Cc.z+d.z*f*q+nz*o;p.h=Math.max(.1,Lf/nb*1.25*q)}}));
+     bords.push(c.add({k:0,pal:9,x:Cc.x,y:.13,z:Cc.z,dx:d.x,dy:0,dz:d.z,w:.2,h:.1,life:1900,fin:.1,fout:.3,a:.9,opt:1,
+      f:(p)=>{const q=ouv(p),o=sg*(Wf*.42+dec)*q;p.x=Cc.x+d.x*f*q+nx*o;p.z=Cc.z+d.z*f*q+nz*o;p.h=Math.max(.1,Lf/nb*1.1*q)}}))}
+    // dès la phase 1 : sur la lèvre du fond (et aux deux bouts) l'eau bleu nuit se déverse DANS la faille
+    // en rideaux de cascades (colonnes étroites à bord sombre qui coulent vers le bas, crête d'écume en haut, écume
+    // blanche en bas), formés AVANT les dégâts ; aux dégâts tout s'écroule dans la faille
+    const Fc=c.versCam(Cc,1),sgF=((Fc.x-Cc.x)*nx+(Fc.z-Cc.z)*nz)>0?-1:1;   // côté de la lèvre du fond
+    const nr=c.n2(5,9),Hh=big?4.4:3.8,Hr=big?2.9:2.5;
+    let ix0=0;const rid=(B,ix,iz,hv,del)=>{ix0++;
+     const q=c.add({k:0,pal:ix0%2?10:1,x:B.x,y:0,z:B.z,dx:-ix*.12,dy:1,dz:-iz*.12,w:1.7,h:.1,life:1300,age:-del,fin:.05,fout:.3,a:.9,
+      f:(p)=>{if(p.age<0){p.h=.01;return}const e=1-Math.pow(1-Math.min(1,p.age/260),2),hh=Math.max(.05,hv*e);p.h=hh;p.y=hv-hh*.5;p.x=B.x+ix*.09*hh;p.z=B.z+iz*.09*hh}});
+     rideau.push(q);
+     rideau.push(c.add({k:10,pal:3,x:B.x,y:hv,z:B.z,w:1.1,h:.5,life:1300,age:-del,fin:.08,fout:.3,a:.95,opt:1}));
+     rideau.push(c.add({k:10,pal:3,x:B.x+ix*.5,y:.25,z:B.z+iz*.5,w:1.3,h:.7,gw:.3,life:1300,age:-del-200,fin:.1,fout:.3,a:.9,opt:1}));
+    };
+    for(let i=0;i<nr;i++){const f=((i+.5)/nr-.5)*Lf*.9,B={x:Cc.x+d.x*f+nx*sgF*Wf*.5,z:Cc.z+d.z*f+nz*sgF*Wf*.5};
+     let hm=Hr;try{hm=Math.min(Hr,EauMoteur.hautMax(B,1.2)*.9)}catch(e){}
+     rid(B,-nx*sgF,-nz*sgF,Math.max(1.4,hm*R(.8,1)),Math.round(R(140,320)))}
+    // aux deux bouts de la faille
+    for(const e of [-1,1]){const B={x:Cc.x+d.x*e*Lf*.5,z:Cc.z+d.z*e*Lf*.5};let hm=Hr*.85;try{hm=Math.min(hm,EauMoteur.hautMax(B,1.2)*.9)}catch(er){}
+     rid(B,-d.x*e,-d.z*e,Math.max(1.2,hm*R(.75,.9)),Math.round(R(200,380)))}
+    fs.forEach(x=>{const S=c.sol(x);c.bulles({x:S.x,y:.2,z:S.z},c.n2(1,2),{etale:1,vy:1.3,etal:400,extra:{pal:9,a:.85}})});
     await J.tw(440,p=>{
-     if(Math.random()<(c.low()?.15:.35)){const a=R(0,6.283),r=Math.sqrt(Math.random());c.add({k:1,gr:1,pal:9,x:C.x+Math.cos(a)*RX*r,y:.2,z:C.z+Math.sin(a)*RZ*r,vy:R(1.6,2.6),vx:rs()*.3,vz:rs()*.3,w:.24,h:.24,life:600,fin:.1,fout:.3,a:.9,opt:1})}
+     if(Math.random()<(c.low()?.15:.35)){const f=rs()*Lf*.9,o=rs()*Wf*.6;c.add({k:1,gr:1,pal:9,x:Cc.x+d.x*f+nx*o,y:.2,z:Cc.z+d.z*f+nz*o,vy:R(1.6,2.6),vx:rs()*.3,vz:rs()*.3,w:.24,h:.24,life:600,fin:.1,fout:.3,a:.9,opt:1})}
     },J.easeOut);
-    // phase 2 (720, dégâts à p>.45) : les parois d'eau noire de la fosse jaillissent tout autour (formées AVANT les
-    // dégâts, penchées vers l'intérieur) et se referment sur eux
-    const nr=c.n2(7,12),Hh=big?5:4.3,t0r=Math.round(720*.24),Lseg=6.283*Rm/nr*1.25;
-    for(let i=0;i<nr;i++){const a=i/nr*6.283+R(-.1,.1),cx=Math.cos(a),cz=Math.sin(a),hv=Hh*R(.85,1.08);
-     rideau.push(c.add({k:0,pal:i%3===1?1:10,x:C.x+cx*RX,y:0,z:C.z+cz*RZ,dx:-cx*.35,dy:1,dz:-cz*.35,w:Lseg,h:.1,life:820,age:-t0r,fin:.04,fout:.35,a:.93,
-      f:(p)=>{if(p.age<0){p.h=.01;return}const q=Math.min(1,p.age/90),e=1-Math.pow(1-q,2),hh=hv*e,k=Math.min(1,p.age/200);
-       p.h=hh;p.y=hh*.5;p.x=C.x+cx*RX*(1-.25*k)-cx*.35*hh*.5;p.z=C.z+cz*RZ*(1-.25*k)-cz*.35*hh*.5}}))}
     await J.tw(720,p=>{
-     if(p>.26&&p<.45&&Math.random()<(c.low()?.3:.6)){const a=R(0,6.283),cx=Math.cos(a),cz=Math.sin(a);
-      c.add({k:10,pal:3,x:C.x+cx*RX*.8,y:Hh*R(.85,1),z:C.z+cz*RZ*.8,vx:-cx*R(1.5,3),vy:R(.5,1.5),vz:-cz*R(1.5,3),up:-6,drag:.8,w:R(.9,1.3),h:R(.6,.9),gw:.5,gh:.3,life:R(260,360),fin:.08,fout:.5,a:.95,opt:1})}
+     if(p>.3&&p<.45&&Math.random()<(c.low()?.3:.6)){const f=rs()*Lf*.85,sg=Math.random()<.5?-1:1;
+      c.add({k:5,pal:10,x:Cc.x+d.x*f+nx*sg*Wf*.4,y:Hr*R(.5,.8),z:Cc.z+d.z*f+nz*sg*Wf*.4,vx:-nx*sg*R(1,2),vy:-R(1,3),vz:-nz*sg*R(1,2),up:-12,w:.16,h:.6,life:R(260,360),fin:.05,fout:.4,a:.95,opt:1,sol:1})}
      if(p>.45&&!hit){
       doHit();J.shake(big?620:420);
       rideau.forEach(q=>{if(q)q.life=q.age+1});
+      // les parois retombent dans la faille : grosse écume blanche et eau noire tout le long (déjà formées)
+      const nP=c.n2(4,8);
+      for(let i=0;i<nP;i++){const f=((i+.5)/nP-.5)*Lf*.9,o=rs()*Wf*.5;
+       c.add({k:10,pal:3,x:Cc.x+d.x*f+nx*o,y:R(.6,1.3),z:Cc.z+d.z*f+nz*o,vx:rs()*.8,vy:R(.5,1.5),vz:rs()*.8,up:-8,drag:.6,w:R(1.6,2.2),h:R(1,1.4),gw:.6,gh:.3,life:R(420,560),fin:.02,fout:.4,a:.97,sol:1,opt:i>5?1:0});
+       c.add({k:2,pal:1,x:Cc.x+d.x*f,y:.02,z:Cc.z+d.z*f,w:2.2,h:1.3,life:560,fin:.01,fout:.45,a:.9,opt:1})}
       fs.forEach(x=>{J.hopU(x,big?.95:.7,380);
-       const S=c.sol(x),P=c.versCam(S,.35),sc=big?1.3:1.15;
-       K10.impact({x:P.x,y:1,z:P.z},sc,{ecumePal:3,brume:false,n:c.n2(2,4)});
-       // l'eau noire retombe sur la cible en couronne lourde
-       c.add({k:2,pal:1,x:P.x,y:.02,z:P.z,w:2.4*sc,h:.4,life:640,fin:.01,fout:.45,a:.95,f:(p2,ph)=>{const q=1-Math.pow(1-Math.min(1,ph*1.8),2);p2.h=(1.5+2.1*q)*sc*(1-ph*.3);p2.w=(2+1.2*q)*sc}});
-       c.gouttes({x:S.x,y:2.6,z:S.z},c.n2(3,6),{sp:3,up:2,grav:14,taille:1.2,life:620,pal:10});
+       const S=c.sol(x),P=c.versCam(S,-.4),sc=big?1.3:1.15;
+       K10.impact({x:P.x,y:1,z:P.z},sc,{ecumePal:3,brume:false,n:c.n2(2,3)});
+       c.add({k:2,pal:1,x:P.x,y:.02,z:P.z,w:2.8*sc,h:1.8*sc,life:620,fin:.01,fout:.45,a:.95});
+       c.gouttes({x:S.x,y:2.4,z:S.z},c.n2(3,5),{sp:3,up:2,grav:14,taille:1.2,life:620,pal:10});
       });
-      c.onde(C,1,big?6.5:5,{life:700,pal:10});
      }
     },J.lin);
-    // phase 3 (320) : la crevasse se referme ; courants de lumière douce qui la relient à ses alliés (COURANT)
+    // phase 3 (320) : la faille se referme ; filets de courant bleu-vert qui filent d'elle vers chaque allié (COURANT)
     J.jaw(u,0);
     bords.forEach(q=>{if(q)q.life=Math.min(q.life,q.age+420)});
-    const al=(J.allies?J.allies(u):[]).filter(x=>x&&!x.dead&&x!==u),Su=c.sol(u);
-    al.forEach(x=>{const Sx=c.sol(x),n=c.n2(2,4);
-     for(let i=0;i<n;i++)c.add({k:1,gr:1,pal:9,x:Su.x,y:1.2,z:Su.z,w:.34,h:.34,life:620,age:-i*70,fin:.2,fout:.35,a:.75,opt:1,
-      f:(p,ph)=>{if(p.age<0)return;const A=c.sol(u),B2=c.sol(x),e=ph;p.x=A.x+(B2.x-A.x)*e;p.z=A.z+(B2.z-A.z)*e;p.y=1.1+Math.sin(e*Math.PI)*.9}});
-     c.onde(Sx,.4,1.3,{life:800,pal:0,a:.55});
+    fond.forEach(q=>{if(q)q.life=Math.min(q.life,q.age+700)});
+    const al=(J.allies?J.allies(u):[]).filter(x=>x&&!x.dead&&x!==u&&x.m),t3=performance.now();
+    al.forEach((x,ix)=>{const n=c.n2(2,3);
+     for(let j=0;j<n;j++){const dec=(j-(n-1)/2)*.45,hh=R(.5,.9);
+      // ruban de courant qui avance le long d'un arc au ras du sol de Thalweg à l'allié (tête + corps qui suit)
+      c.add({k:-1,life:700,age:-j*60,f:(p)=>{if(p.age<0||!u.m||!x.m)return;const now=performance.now();if(now-(p.lt||0)<(c.low()?70:35))return;p.lt=now;
+       const A=c.sol(u),B=c.sol(x),dx=B.x-A.x,dz=B.z-A.z,L=Math.hypot(dx,dz)||1,ox=-dz/L*dec,oz=dx/L*dec,e=Math.min(1,p.age/600),e0=Math.max(0,e-.2);
+       const P=s=>({x:A.x+dx*s+ox*Math.sin(s*Math.PI),y:.35+Math.sin(s*Math.PI)*hh,z:A.z+dz*s+oz*Math.sin(s*Math.PI)});
+       const P1=P(e0),P2=P(e);
+       c.add({k:0,pal:j%2?10:0,x:(P1.x+P2.x)/2,y:(P1.y+P2.y)/2,z:(P1.z+P2.z)/2,dx:P2.x-P1.x,dy:P2.y-P1.y,dz:P2.z-P1.z,w:.55,h:Math.max(.5,Math.hypot(P2.x-P1.x,P2.z-P1.z)*1.5),life:420,fin:.05,fout:.55,a:.92,opt:1})}});
+     }
+     const Sx=c.sol(x);
+     c.add({k:4,pal:0,x:Sx.x,y:.034,z:Sx.z,w:2.2,h:2,dx:rs(),dz:rs(),life:1100,age:-300,fin:.15,fout:.45,a:.55});
+     c.add({k:7,pal:0,x:Sx.x,y:.05,z:Sx.z,w:1,h:1,life:900,age:-320,fin:.1,fout:.5,a:.85,f:(q,ph)=>{if(q.age<0)return;q.w=q.h=1+2*ph}});
     });
     await J.tw(320,p=>{},J.easeIn);
-   }finally{doHit();J.jaw(u,0);m.fly=0;m.inner.position.y=0;restore()}
+   }finally{doHit();J.jaw(u,0);m.fly=0;m.inner.position.y=0;rideau.forEach(q=>{if(q)q.life=Math.min(q.life,q.age+1)});restore()}
   },
-
   /* Fosse, cinématique longue (montée, 1300 ms comme defCharge) : les grands fonds s'ouvrent sous elle (eau noire qui
      tourne lentement, lueurs cyan et bulles qui remontent des profondeurs) */
   charge:async(u,t,ap,c)=>{
@@ -3042,24 +3210,26 @@
    const restore=c.mood('#0e5a78',.62,.56);
    let hit=false;const doHit=()=>{if(!hit){hit=true;ap()}};
    const viv=[];let choc1=false,choc3=false,lent=null;
-   const Rv=big?2:1.75;
+   const Rv=big?2.5:2.3;   // correction 3 (14/12) : tourbillon plus large que le dragon (était 1,75 / 2)
    try{
     await J.faceTo(u,tgt);
     J.pose(u,{b:-.45,r:-1.3,l:-1.3},300);J.jaw(u,1);
     const P0=J.upos(u).clone();
     const G=fs.map(x=>{
      // centre du tourbillon un peu reculé (loin de la caméra) : il ne passe pas sur la plaque de vie
-     const S=c.versCam(c.sol(x),-.55),o={x,S,rib:[],ec:[]};
+     const S=c.versCam(c.sol(x),-.9),o={x,S,rib:[],ec:[],cur:[]};
      o.fd=c.add({k:4,pal:1,x:S.x,y:.033,z:S.z,w:.5,h:.5,life:1e7,fin:0,fout:0,a:.9});
      o.tb=c.add({k:6,pal:1,x:S.x,y:.045,z:S.z,w:.5,h:.5,dx:1,dz:0,life:1e7,fin:0,fout:0,a:1,L:.25});
      o.cr=c.add({k:6,pal:9,x:S.x,y:.046,z:S.z,w:.3,h:.3,dx:0,dz:1,life:1e7,fin:0,fout:0,a:.9});
      o.bd=c.add({k:7,pal:3,x:S.x,y:.05,z:S.z,w:.5,h:.5,life:1e7,fin:0,fout:0,a:1});
      o.bd2=c.add({k:7,pal:1,x:S.x,y:.049,z:S.z,w:.5,h:.5,life:1e7,fin:0,fout:0,a:.8});
-     // hélice de courants bleu foncé, chacun avec une crête d'écume blanche, qui tournent à l'envers en se resserrant
-     const n=c.n2(5,9);
-     for(let i=0;i<n;i++){
-      o.rib.push(c.add({k:0,pal:i%2?1:0,w:.6,h:2,life:1e7,fin:0,fout:0,a:.9,opt:i>5?1:0,a0:i/n*6.283*2.2,hf:i/(n-1)}));
-      if(i%2===0)o.ec.push(c.add({k:10,pal:3,w:.75,h:.5,life:1e7,fin:0,fout:0,a:.95,opt:1,ri:o.rib.length-1}))}
+     // correction 3 (14/12) : courants COURBES (plus de lames droites) : chaque courant est une chaîne de courts
+     // rubans bleu nuit qui suit la spirale et tourne à l'envers en se resserrant, tête turquoise et crête d'écume
+     const nCur=c.n2(3,4),nSeg=c.n2(4,6);
+     for(let i=0;i<nCur;i++){const ch=[];
+      for(let j=0;j<nSeg;j++){const q=c.add({k:0,pal:j===0?0:1,w:.62*(1-j/nSeg*.45),h:.8,life:1e7,fin:0,fout:0,a:.9,opt:j>3?1:0});if(q){ch.push(q);o.rib.push(q)}}
+      const ec=c.add({k:10,pal:3,w:.8,h:.5,life:1e7,fin:0,fout:0,a:.95,opt:1});if(ec)o.ec.push(ec);
+      o.cur.push({a0:i/nCur*6.283,hf:nCur>1?i/(nCur-1):0,ch,ec})}
      viv.push(o.fd,o.tb,o.cr,o.bd,o.bd2,...o.rib,...o.ec);return o});
     let lt=0;
     await J.tw(720,p=>{
@@ -3071,9 +3241,11 @@
       if(o.cr){o.cr.w=o.cr.h=.3+Rv*1.1*ou;o.cr.dx=Math.cos(ang*1.5);o.cr.dz=Math.sin(ang*1.5)}
       if(o.bd)o.bd.w=o.bd.h=.5+Rv*2.5*ou;
       if(o.bd2)o.bd2.w=o.bd2.h=.4+Rv*2.15*ou;
-      if(!hit){o.rib.forEach(q=>{if(!q)return;const a=q.a0-p*13,rr=r*(1-.25*q.hf);
-        q.x=o.S.x+Math.cos(a)*rr;q.z=o.S.z+Math.sin(a)*rr*.85;q.y=.4+q.hf*4.2*(.35+.65*e);q.dx=Math.sin(a);q.dz=-Math.cos(a)*.85;q.dy=.45});
-       o.ec.forEach(q=>{if(!q)return;const b=o.rib[q.ri];if(!b)return;q.x=b.x+b.dx*.7;q.z=b.z+b.dz*.7;q.y=b.y+.35})}
+      if(!hit)o.cur.forEach(cu=>{const A=cu.a0-p*13,rr=Rv*(1.15-.45*e)*(1-.2*cu.hf),hy=.35+cu.hf*1.9*(.4+.6*e);
+        const Pt=a=>({x:o.S.x+Math.cos(a)*rr,z:o.S.z+Math.sin(a)*rr*.85,y:hy-(a-A)*.25});
+        cu.ch.forEach((q,j)=>{const P1=Pt(A+j*.34),P2=Pt(A+(j+1)*.34),vx=P1.x-P2.x,vy=P1.y-P2.y,vz=P1.z-P2.z;
+         q.x=(P1.x+P2.x)/2;q.y=(P1.y+P2.y)/2;q.z=(P1.z+P2.z)/2;q.dx=vx;q.dy=vy;q.dz=vz;q.h=Math.max(.3,Math.hypot(vx,vy,vz)*1.6)});
+        if(cu.ec){const H=Pt(A-.08);cu.ec.x=H.x;cu.ec.y=H.y+.3;cu.ec.z=H.z}});
       if(!hit&&now-lt>(c.low()?90:45)){const a=R(0,6.283),rr=Rv*.9;
        c.add({k:1,pal:8,x:o.S.x+Math.cos(a)*rr,y:.2,z:o.S.z+Math.sin(a)*rr*.85,w:.26,h:.26,life:520,fin:.1,fout:.4,a:.95,opt:1,
         f:(q,ph)=>{const an=a-ph*4,r2=rr*(1-ph*.85);q.x=o.S.x+Math.cos(an)*r2;q.z=o.S.z+Math.sin(an)*r2*.85;q.y=.2}})}
@@ -3090,7 +3262,7 @@
       G.forEach(o=>{
        // l'hélice se défait d'un coup : rubans et crêtes éteints net, grosses gouttes sombres qui retombent
        o.ec.forEach(q=>{if(q)q.life=q.age+1});
-       o.rib.forEach((q,i)=>{if(!q)return;q.life=q.age+1;if(c.low()&&i%2)return;
+       o.rib.forEach((q,i)=>{if(!q)return;q.life=q.age+1;if(i%(c.low()?4:2))return;
         c.add({k:1,pal:1,x:q.x,y:q.y,z:q.z,vx:q.dx*2+rs(),vy:R(0,2),vz:q.dz*2+rs(),up:-12,w:.36,h:.36,life:R(450,600),fin:.02,fout:.3,a:1,sol:1,opt:1})});
        const S=o.S,ax=P0.x-S.x,az=P0.z-S.z,l=Math.hypot(ax,az)||1,bx=ax/l,bz=az/l;
        // le courant éclate : couronne sombre déjà formée, gerbe tangente (sens inverse), écume blanche
@@ -3148,22 +3320,26 @@
     const M=()=>{const now=performance.now();if(mv&&now-mt<60)return mv;mt=now;
      let fy=.21;
      try{const cv=J.T3().renderer.domElement.getBoundingClientRect(),q=new THREE.Vector3(Mb.x,5,Mb.z).project(J.T3().camera),mx=cv.left+(q.x+1)/2*cv.width,rx=fd*cv.height*.6;
-      document.querySelectorAll('.lb').forEach(e=>{const b=e.getBoundingClientRect();if(b.width>0&&b.right>mx-rx&&b.left<mx+rx&&b.top>cv.top)fy=Math.min(fy,(b.top-cv.top)/cv.height-fd*.55)})}catch(e){}
+      document.querySelectorAll('.lb').forEach(e=>{const b=e.getBoundingClientRect();if(b.width>0&&b.right>mx-rx&&b.left<mx+rx&&b.top>cv.top)fy=Math.min(fy,(b.top-cv.top)/cv.height-fd*.75-.02)})}catch(e){}   // correction 3 : marge (la lune touchait la plaque)
      fy=Math.max(fd*.55,fy);const ec=ecran(c,Mb,fy,fd);mv={x:Mb.x,y:ec.y,z:Mb.z,sc:ec.sc};return mv};
     const lv=luneVive(c);
     if(lv)lv.L.forEach(q=>{if(q)q.life=Math.min(q.life,q.age+250)});   // celle de la montée s'efface (plan serré)
     lune(c,M,1700,{monte:420,y0:()=>M().y*.8});
     // chemin de lune : large reflet d'argent étiré au sol, de sous la lune jusqu'aux alliés, scintillements
     const Lc=dz0+6,PC={x:C.x-Q.ax*(Lc*.5-.5),z:C.z-Q.az*(Lc*.5-.5)};
+    // correction 3 : liseré sombre sous le chemin (il ne se voyait pas sur le sable clair)
+    T.push(c.add({k:4,pal:1,x:PC.x,y:.031,z:PC.z,dx:Q.ax,dz:Q.az,w:4.6,h:Lc*1.03,life:1600,fin:.2,fout:.4,a:.5}));
     T.push(c.add({k:4,pal:8,x:PC.x,y:.033,z:PC.z,dx:Q.ax,dz:Q.az,w:3.6,h:Lc,life:1600,fin:.2,fout:.4,a:.8}));
     T.push(c.add({k:4,pal:3,x:PC.x,y:.035,z:PC.z,dx:Q.ax,dz:Q.az,w:2,h:Lc*.95,life:1500,fin:.2,fout:.4,a:.95}));
     c.emettre(1200,()=>{if(Math.random()<(c.low()?.3:.6)){const f=R(-.5,.45)*Lc;
      c.add({k:10,pal:3,x:PC.x+Q.ax*f+Q.dx*rs()*1.6,y:.08,z:PC.z+Q.az*f+Q.dz*rs()*1.6,w:R(.5,.8),h:R(.25,.4),life:R(300,500),fin:.2,fout:.5,a:.95,opt:1})}});
     // anneaux d'eau autour de chaque allié : 2 anneaux qui montent lentement en tournant (comme l'origine, cycles
     // de p*2,6 sur 2,4 m) ; chaque anneau = gouttes d'eau à bord sombre + paquets d'écume blanche opaque
-    const nA=c.n2(6,9),anneaux=[];
+    // correction 3 : au téléphone (image de moins de 900 px de large) gouttes et paquets d'écume deux fois plus gros
+    let tel=false;try{tel=J.T3().renderer.domElement.getBoundingClientRect().width<900}catch(e){}
+    const kt=tel?2:1,nA=c.n2(6,9),anneaux=[];
     al.forEach(x=>{for(let k=0;k<2;k++)for(let i=0;i<nA;i++){const a0=i/nA*6.283,ec2=i%2===0;
-     const q=c.add({k:ec2?10:1,pal:ec2?3:8,w:ec2?.62:.34,h:ec2?.42:.34,life:1e7,fin:0,fout:0,a:0,opt:i>6?1:0,
+     const q=c.add({k:ec2?10:1,pal:ec2?3:8,w:(ec2?.62:.34)*kt,h:(ec2?.42:.34)*kt,life:1e7,fin:0,fout:0,a:0,opt:i>6?1:0,
       f:(q)=>{const W=J.upos(x),p=q.pp||0,y=.45+((p*2.6+k*.5)%1)*2.3,r=1.05+Math.sin(p*Math.PI)*.45,an=a0+p*6*(k?-1:1);
        q.x=W.x+Math.cos(an)*r;q.z=W.z+Math.sin(an)*r*.8;q.y=y;q.a=(ec2?.95:1)*Math.sin(Math.min(1,p)*Math.PI)}});
      if(q){anneaux.push(q);T.push(q)}}});
