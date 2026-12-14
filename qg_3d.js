@@ -156,7 +156,7 @@
   function loadUHQ(id, cb) {
     if (UHQ_CACHE[id]) { cb(UHQ_CACHE[id]); return; }
     if (!UHQ_PROM[id]) {
-      UHQ_PROM[id] = fetch('models/qg_uhq/' + id + '.glb?v=117')
+      UHQ_PROM[id] = fetch('models/qg_uhq/' + id + '.glb?v=118')
         .then(r => r.ok ? r.arrayBuffer() : null)
         .then(ab => { const sc = ab ? parseGLB(ab) : null; if (sc) UHQ_CACHE[id] = sc; return sc; })
         .catch(e => { console.error('UHQ_ERR', id, e); return null; });
@@ -568,43 +568,55 @@
       HUB.fire = g.localToWorld(V3(2.75, 1.8, -1.1));
     }
 
-    /* --- 5. BATEAU À UN POINT D'EAU -> Expédition (Est) --- */
+    /* --- 5. PORT D'EXPÉDITION SUR UN VRAI OCÉAN ANIMÉ -> Expédition (Est) --- */
     {
       const g = grp(19.2, 1.5, 'exp', -0.45);
-      // Crique / bassin d'eau turquoise lumineux + berge rocheuse
-      const waterM = SM('#1c8fb8', { emissive: '#0c4e70', emissiveIntensity: 0.45, roughness: 0.14, metalness: 0.25, transparent: true, opacity: 0.9 });
-      const water = new THREE.Mesh(new THREE.CircleGeometry(5.6, 28), waterM);
-      water.rotation.x = -Math.PI / 2; water.position.set(0.8, 0.06, 0.2); water.userData.keep = 1; g.add(water);
-      const ringW = new THREE.Mesh(new THREE.RingGeometry(5.3, 6.2, 28), ST('#8d826e'));
-      ringW.rotation.x = -Math.PI / 2; ringW.position.set(0.8, 0.08, 0.2); ringW.userData.keep = 1; g.add(ringW);
-      // Ponton en bois
-      box(g, WD, 4.2, 0.22, 1.6, -3.2, 0.48, 0.3);
-      [[-4.8, -0.4], [-4.8, 1.0], [-1.6, -0.4], [-1.6, 1.0]].forEach(([x, z]) => cyl(g, WD, 0.12, 0.14, 0.9, x, 0.25, z, 7));
-      // Bateau amarré qui tangue doucement sur l'eau
-      const boat = new THREE.Group(); boat.position.set(1.2, 0.2, 0.2); g.add(boat);
-      const hg = new THREE.CylinderGeometry(1.15, 0.65, 5.4, 12, 1, false, 0, Math.PI);
-      hg.rotateX(Math.PI / 2); hg.rotateZ(-Math.PI / 2);
-      const hull = new THREE.Mesh(hg, SM('#6e482b', { map: rk.col, normalMap: rk.nrm, side: THREE.DoubleSide, roughness: 0.85 }));
-      hull.position.set(0, 0.95, 0); hull.castShadow = true; boat.add(hull);
-      cyl(boat, WD, 0.09, 0.12, 5.4, 0, 3.2, 0.2, 8);
-      const sail = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 3.2, 4, 4), SM('#f2e6cf', { side: THREE.DoubleSide, roughness: 0.88 }));
-      sail.position.set(0.25, 3.8, 0.35); sail.rotation.y = 1.15; sail.castShadow = true; boat.add(sail);
-      glo(boat, '#ffd166', 1.8, 0, 1.9, -2.6, 0.9);
+      // VRAI OCÉAN s'étendant jusqu'à l'horizon Est (shader vagues animées + écume + reflets solaires)
+      const ocMat = new THREE.ShaderMaterial({
+        uniforms: { uT: { value: 0 } },
+        vertexShader: 'varying vec2 vUv; varying vec3 vW; void main(){ vUv=uv; vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }',
+        fragmentShader: `
+          uniform float uT; varying vec2 vUv; varying vec3 vW;
+          void main(){
+            float d = length(vUv - vec2(0.18, 0.5));
+            float w1 = sin(vW.x * 0.55 + uT * 1.9 + sin(vW.z * 0.35)) * 0.5 + 0.5;
+            float w2 = sin(vW.z * 0.72 - uT * 1.4 + vW.x * 0.25) * 0.5 + 0.5;
+            float crest = pow(w1 * 0.55 + w2 * 0.45, 2.4);
+            vec3 shallow = vec3(0.10, 0.68, 0.78);
+            vec3 deep    = vec3(0.04, 0.24, 0.48);
+            vec3 col = mix(shallow, deep, smoothstep(0.06, 0.48, d));
+            col += vec3(0.55, 0.85, 0.95) * crest * 0.32;
+            // Écume blanche le long du rivage
+            float shore = smoothstep(0.02, 0.09, vUv.x) * (1.0 - smoothstep(0.09, 0.17, vUv.x));
+            float foam = shore * smoothstep(0.35, 0.85, sin(vW.z * 1.1 + uT * 2.4) * 0.5 + 0.5);
+            col = mix(col, vec3(0.92, 0.98, 1.0), foam * 0.75);
+            float alpha = smoothstep(0.0, 0.08, vUv.x) * (1.0 - smoothstep(0.72, 1.0, d * 1.4));
+            gl_FragColor = vec4(col, alpha * 0.96);
+          }`,
+        transparent: true, depthWrite: false
+      });
+      const ocean = new THREE.Mesh(new THREE.PlaneGeometry(115, 130, 1, 1), ocMat);
+      ocean.rotation.x = -Math.PI / 2; ocean.position.set(52, 0.14, -4); ocean.userData.keep = 1; ocean.raycast = () => {}; g.add(ocean);
+      // Plage de sable doré le long de la côte Est
+      const sand = new THREE.Mesh(new THREE.PlaneGeometry(12, 46), SM('#d8c08e', { roughness: 0.95 }));
+      sand.rotation.x = -Math.PI / 2; sand.position.set(-4.5, 0.07, -2); sand.userData.keep = 1; sand.raycast = () => {}; g.add(sand);
+      // Faisceau lumineux tournant du phare du port
+      const lBeam = new THREE.Mesh(new THREE.ConeGeometry(2.0, 16, 12, 1, true), faisceau('#ffe89c', 0.22));
+      lBeam.rotation.z = Math.PI / 2; lBeam.position.set(8, 0, 0);
+      const lPiv = new THREE.Group(); lPiv.position.set(-4.7, 5.8, 3.2); lPiv.userData.keep = 1; lPiv.add(lBeam); g.add(lPiv);
+      // Ondes d'écume autour du galion
       const rip = [0, 1, 2].map(() => {
-        const r = new THREE.Mesh(new THREE.RingGeometry(0.92, 1.0, 40), new THREE.MeshBasicMaterial({ color: '#dff7ff', transparent: true, opacity: 0, depthWrite: false }));
+        const r = new THREE.Mesh(new THREE.RingGeometry(1.1, 1.28, 40), new THREE.MeshBasicMaterial({ color: '#e6f9ff', transparent: true, opacity: 0, depthWrite: false }));
         r.rotation.x = -Math.PI / 2; r.raycast = () => {}; r.userData.keep = 1; g.add(r); return r;
       });
-      HUB.an.push(t => rip.forEach((r, i) => {
-        const p = (t * 0.32 + i / 3) % 1;
-        r.position.set(1.2 + (i - 1) * 1.4, 0.1, 0.2 + (i === 1 ? 2.2 : -1.6));
-        r.scale.setScalar(0.6 + p * 3.4); r.material.opacity = 0.42 * (1 - p);
-      }));
       HUB.an.push(t => {
-        boat.position.y = 0.2 + Math.sin(t * 1.7) * 0.12;
-        boat.rotation.z = Math.sin(t * 1.3) * 0.06;
-        sail.rotation.y = 1.15 + Math.sin(t * 0.9) * 0.12;
-        water.position.y = 0.06 + Math.sin(t * 2.2) * 0.02;
-        waterM.emissiveIntensity = 0.42 + Math.sin(t * 1.6) * 0.08;
+        ocMat.uniforms.uT.value = t;
+        lPiv.rotation.y = t * 0.7;
+        rip.forEach((r, i) => {
+          const p = (t * 0.34 + i / 3) % 1;
+          r.position.set(2.6 + (i - 1) * 1.4, 0.18, -0.4 + (i === 1 ? 2.5 : -2.0));
+          r.scale.setScalar(0.8 + p * 4.2); r.material.opacity = 0.45 * (1 - p);
+        });
       });
     }
 
