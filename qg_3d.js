@@ -92,17 +92,17 @@
   function lieux() {
     const SV = _('SV'), qr = _('qready')(), nc = _('nChests')();
     const list = [
-      { id: 'camp', label: 'Campagne', ico: 'camp', cls: 'main', pos: [0, 9.2, -17.0] },
-      { id: 'cav', label: 'Caverne', ico: 'cav', pos: [-17.5, 6.8, -12.5] },
-      { id: 'dj', label: 'Donjon', ico: 'dj', pos: [17.0, 10.6, -12.5] },
-      { id: 'shop', label: 'Boutique', ico: 'shop', pos: [0.5, 4.9, -1.5] },
-      { id: 'exp', label: 'Expédition', ico: 'exp', pos: [19.2, 5.8, 1.5] },
-      { id: 'tri', label: 'Épreuves', ico: 'tri', pos: [-18.5, 7.2, 0.8] },
+      { id: 'camp', label: 'Campagne', ico: 'camp', cls: 'main', pos: [0, 9.6, -22.0] },
+      { id: 'cav', label: 'Caverne', ico: 'cav', pos: [-23.5, 6.8, -10.5] },
+      { id: 'dj', label: 'Donjon', ico: 'dj', pos: [19.0, 11.2, -15.0] },
+      { id: 'shop', label: 'Boutique', ico: 'shop', pos: [0.5, 5.2, -1.5] },
+      { id: 'exp', label: 'Expédition', ico: 'exp', pos: [19.2, 6.0, 1.5] },
+      { id: 'tri', label: 'Épreuves', ico: 'tri', pos: [-19.5, 7.6, 2.5] },
       { id: 'sanctuaire', label: 'Sanctuaire', ico: 'sanctuaire', cls: (qr || nc) ? 'hot' : '', badge: (qr + nc) || 0, pos: [-0.5, 5.4, 11.2] },
-      { id: 'guilde', label: 'Guilde', ico: 'guilde', cls: 'hot', pos: [-14.2, 6.4, 11.2] },
-      { id: 'pvp', label: 'Arène', ico: 'pvp', pos: [13.8, 5.6, 11.5] }
+      { id: 'guilde', label: 'Guilde', ico: 'guilde', cls: 'hot', pos: [-14.2, 6.8, 11.2] },
+      { id: 'pvp', label: 'Arène', ico: 'pvp', pos: [13.8, 5.8, 11.5] }
     ];
-    if (window.Titans) list.push({ id: 'tit', label: 'Titans', ico: 'tit', pos: [-8.8, 5.8, -16.8] });
+    if (window.Titans) list.push({ id: 'tit', label: 'Titans', ico: 'tit', pos: [-13.0, 6.0, -21.5] });
     return list;
   }
 
@@ -403,7 +403,7 @@
 
     /* --- 1. OUVERTURE DANS LA FALAISE -> Campagne (Nord) --- */
     {
-      const g = grp(0, -17.0, 'camp'), rkM = ST('#6c645a'), dkM = ST('#4b453e'), archM = ST('#a49b88'), gd = SM('#eab84a', { metalness: 0.65, roughness: 0.28 });
+      const g = grp(0, -22.0, 'camp'), rkM = ST('#6c645a'), dkM = ST('#4b453e'), archM = ST('#a49b88'), gd = SM('#eab84a', { metalness: 0.65, roughness: 0.28 });
       // Massifs rocheux sculptés en strates (gauche & droite) + crêtes
       [[-5.6, 2.4, 0, 3.8, 3.2, 2.8], [-5.2, 5.8, -0.3, 3.2, 3.0, 2.4], [-4.5, 8.6, -0.5, 2.4, 2.5, 2.0],
        [5.6, 2.4, 0, 3.8, 3.2, 2.8], [5.2, 5.8, -0.3, 3.2, 3.0, 2.4], [4.5, 8.6, -0.5, 2.4, 2.5, 2.0],
@@ -442,7 +442,7 @@
 
     /* --- 2. TROU DANS LA MONTAGNE -> Caverne des Gobelins (Nord-Ouest) --- */
     {
-      const g = grp(-17.5, -12.5, 'cav', 0.65), mtM = ST('#5e5854'), dkM = SM('#100c14', { roughness: 1 }), irM = SM('#3a3e48', { metalness: 0.75, roughness: 0.35 });
+      const g = grp(-23.5, -10.5, 'cav', 0.82), mtM = ST('#5e5854'), dkM = SM('#100c14', { roughness: 1 }), irM = SM('#3a3e48', { metalness: 0.75, roughness: 0.35 });
       // Montagne rocheuse sculptée en étages + pic central + rochers moussus
       [[0, 4.6, -1.8, 5.2, 5.4, 4.8, mtM], [-3.4, 2.8, -0.6, 3.2, 3.4, 3.0, ST('#4c4745')],
        [3.3, 2.6, -0.8, 3.0, 3.0, 2.8, ST('#6d6660')], [0.4, 7.6, -2.0, 2.6, 3.2, 2.4, ST('#524c48')]].forEach(([x, y, z, sx, sy, sz, m], i) => {
@@ -487,7 +487,7 @@
 
     /* --- 3. GRAND DONJON -> Donjon (Nord-Est) --- */
     {
-      const g = grp(17.0, -12.5, 'dj', -0.62), stD = ST('#3a354b'), stL = ST('#585070'), roofM = SM('#201734', { roughness: 0.62 }), gd = SM('#eab84a', { metalness: 0.72, roughness: 0.26 });
+      const g = grp(19.0, -15.0, 'dj', -0.62), stD = ST('#3a354b'), stL = ST('#585070'), roofM = SM('#201734', { roughness: 0.62 }), gd = SM('#eab84a', { metalness: 0.72, roughness: 0.26 });
       // Socle fortifié à degrés + corps principal crénelé
       box(g, stD, 6.8, 1.1, 6.8, 0, 0.55, 0);
       box(g, stD, 5.0, 7.2, 5.0, 0, 4.7, 0);
@@ -622,7 +622,7 @@
 
     /* --- 6. TEMPLE DANS LE VILLAGE -> Épreuves légendaires (Ouest) --- */
     {
-      const g = grp(-18.5, 0.8, 'tri', 0.55), mb = ST('#cfc6d8'), gd = SM('#eab84a', { metalness: 0.65, roughness: 0.28 });
+      const g = grp(-19.5, 2.5, 'tri', 0.55), mb = ST('#cfc6d8'), gd = SM('#eab84a', { metalness: 0.65, roughness: 0.28 });
       // Escalier + plateforme sacrée
       cyl(g, mb, 3.8, 4.2, 0.5, 0, 0.25, 0, 20);
       cyl(g, mb, 3.1, 3.4, 0.5, 0, 0.75, 0, 20);
@@ -755,7 +755,7 @@
 
     /* --- 10. CRATÈRE DES TITANS (si module Titans présent) --- */
     if (window.Titans) {
-      const g = grp(-8.8, -16.8, 'tit', 0.25), rkM = ST('#34282b'), dkM = ST('#22181c'), irM = SM('#3a3236', { metalness: 0.72, roughness: 0.36 });
+      const g = grp(-13.0, -21.5, 'tit', 0.35), rkM = ST('#34282b'), dkM = ST('#22181c'), irM = SM('#3a3236', { metalness: 0.72, roughness: 0.36 });
       // Couronne volcanique escarpée + 6 pics d'obsidienne inclinés vers le centre
       const rim = new THREE.Mesh(new THREE.TorusGeometry(2.85, 0.92, 9, 18), rkM);
       rim.rotation.x = Math.PI / 2; rim.position.y = 0.58; g.add(rim);
