@@ -138,7 +138,9 @@
   function surs(s) {
     const a = Math.max(0, Math.min(2, Math.floor((s - 1) / 30))), p = a + 1, k = (s - 1) % 6 + 1, wa = Math.floor((s - 1) / 6) % 5, x = a === 2 ? 1 : 0;
     const e = 'e' + p + ELS_[(s - 1) % 5], r2 = k <= 4 ? 'r' + p + FAMS[k - 1] : 'c' + (3 * a + COM[wa][k - 5]);
-    return [[e, 2 + (k === 6 ? 1 : 0) + x], [r2, 2 + x]];
+    const l = [[e, 2 + (k === 6 ? 1 : 0) + x], [r2, 2 + x]];
+    if (wa === 1 && k <= 4) l.push(['c' + (3 * a + 2), 1 + x]);   /* pièce commune des rangs 2, 5, 8 dès les étapes 7-10, 37-40, 67-70 : ces rangs n'attendent plus les étapes 12, 42, 72 (choix de Tristan, 14/12) */
+    return l;
   }
   /* étapes où la pièce p tombe à coup sûr (calculé depuis la règle, pas recopié) */
   const OU = {};
