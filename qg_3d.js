@@ -88,6 +88,9 @@
     rules: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.8 2.1c-.9.5-1.3 1-1.3 1.9"/><circle cx="12" cy="17.2" r=".8" fill="currentColor"/></svg>'
   };
 
+  /* ---------- ligne de côte Est (océan pour x > coastX(z)) ---------- */
+  const coastX = z => 20.5 + Math.sin(z * 0.13) * 2.8 + Math.cos(z * 0.06) * 1.4;
+
   /* ---------- liste des lieux 3D du QG ---------- */
   function lieux() {
     const SV = _('SV'), qr = _('qready')(), nc = _('nChests')();
@@ -96,7 +99,7 @@
       { id: 'cav', label: 'Caverne', ico: 'cav', pos: [-23.5, 6.8, -10.5] },
       { id: 'dj', label: 'Donjon', ico: 'dj', pos: [19.0, 11.2, -15.0] },
       { id: 'shop', label: 'Boutique', ico: 'shop', pos: [0.5, 5.2, -1.5] },
-      { id: 'exp', label: 'Expédition', ico: 'exp', pos: [19.2, 6.0, 1.5] },
+      { id: 'exp', label: 'Expédition', ico: 'exp', pos: [22.2, 6.2, 1.5] },
       { id: 'tri', label: 'Épreuves', ico: 'tri', pos: [-19.5, 7.6, 2.5] },
       { id: 'sanctuaire', label: 'Sanctuaire', ico: 'sanctuaire', cls: (qr || nc) ? 'hot' : '', badge: (qr + nc) || 0, pos: [-0.5, 5.4, 11.2] },
       { id: 'guilde', label: 'Guilde', ico: 'guilde', cls: 'hot', pos: [-14.2, 6.8, 11.2] },
@@ -256,7 +259,9 @@
         const P = [], C = [], c = new THREE.Color();
         const greens = ['#6f9c43', '#5a8a38', '#7fa84c', '#66923d', '#86a84e'];
         for (let n = 0; n < 34; n++) {
-          const a = RR(0, 6.283), r = RR(14.5, 27), cx = Math.cos(a) * r, cz = Math.sin(a) * r + 1, y = gy(cx, cz) + 0.05, rad = RR(1.6, 3.6);
+          const a = RR(0, 6.283), r = RR(14.5, 27), cx = Math.cos(a) * r, cz = Math.sin(a) * r + 1;
+          if (cx > coastX(cz) - 3.5) continue;
+          const y = gy(cx, cz) + 0.05, rad = RR(1.6, 3.6);
           c.set(pick(greens));
           const seg = 18, rr = []; for (let i = 0; i < seg; i++) rr.push(rad * (0.85 + Math.sin(i * 0.9 + n) * 0.12 + RR(-0.05, 0.05)));
           for (let i = 0; i < seg; i++) {
@@ -305,6 +310,7 @@
       const trk = [], can = [], pin = [], bac = [];
       const leafs = [['#4f8f3e', '#62a347', '#78b553'], ['#5a9a42', '#6fae4c', '#8cc25c'], ['#c98a2e', '#dca23f', '#e9bc56'], ['#3f7f3a', '#56953f', '#6aa94a']];
       TR.forEach(([x, z, s, k, b], i) => {
+        if (!b && x > coastX(z) - 2.5) return;
         const y = gy(x, z) + (b ? 0.36 : 0);
         if (b) bac.push([x, 0.18, z, 1.05, 0.36, 1.05, 0, 0, 0, '#a59d8e']);
         if (k === 'f') {
@@ -329,6 +335,7 @@
         [13.5, -8.5, 2], [-5.5, -13.5, 2], [6, -13.8, 2], [-15, 4.5, 2], [14.5, 7.5, 2], [0, 19.5, 3], [-16, 19, 3], [16, 20, 3], [-27, 13, 2], [28, 14, 2], [-9, 22, 2], [9.5, 22.5, 2]];
       const FLC = ['#ffd166', '#ff8fa3', '#fff4e0', '#c9a7ff', '#ff9f43', '#ffe08a'];
       SPOT.forEach(([cx, cz, n]) => {
+        if (cx > coastX(cz) - 3.2) return;
         for (let i = 0; i < n; i++) {
           const x = cx + RR(-1.3, 1.3), z = cz + RR(-1, 1), y = gy(x, z), s = RR(0.42, 0.78);
           bu.push([x, y + 0.32 * s, z, s * 1.15, s * 0.8, s, 0, RR(0, 3), 0, pick(['#4e8a3a', '#5f9c43', '#3f7a34', '#6aa84c'])]);
@@ -570,36 +577,39 @@
 
     /* --- 5. PORT D'EXPÉDITION SUR UN VRAI OCÉAN ANIMÉ -> Expédition (Est) --- */
     {
-      const g = grp(19.2, 1.5, 'exp', -0.45);
-      // VRAI OCÉAN s'étendant jusqu'à l'horizon Est (shader vagues animées + écume + reflets solaires)
+      const g = grp(22.2, 1.5, 'exp', -0.18);
+      // VRAI OCÉAN en coordonnées monde (aucun bord droit, épouse la côte courbée creusée dans le terrain !)
       const ocMat = new THREE.ShaderMaterial({
         uniforms: { uT: { value: 0 } },
-        vertexShader: 'varying vec2 vUv; varying vec3 vW; void main(){ vUv=uv; vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }',
+        vertexShader: 'varying vec3 vW; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }',
         fragmentShader: `
-          uniform float uT; varying vec2 vUv; varying vec3 vW;
+          uniform float uT; varying vec3 vW;
           void main(){
-            float d = length(vUv - vec2(0.18, 0.5));
-            float w1 = sin(vW.x * 0.55 + uT * 1.9 + sin(vW.z * 0.35)) * 0.5 + 0.5;
-            float w2 = sin(vW.z * 0.72 - uT * 1.4 + vW.x * 0.25) * 0.5 + 0.5;
-            float crest = pow(w1 * 0.55 + w2 * 0.45, 2.4);
-            vec3 shallow = vec3(0.10, 0.68, 0.78);
-            vec3 deep    = vec3(0.04, 0.24, 0.48);
-            vec3 col = mix(shallow, deep, smoothstep(0.06, 0.48, d));
-            col += vec3(0.55, 0.85, 0.95) * crest * 0.32;
-            // Écume blanche le long du rivage
-            float shore = smoothstep(0.02, 0.09, vUv.x) * (1.0 - smoothstep(0.09, 0.17, vUv.x));
-            float foam = shore * smoothstep(0.35, 0.85, sin(vW.z * 1.1 + uT * 2.4) * 0.5 + 0.5);
-            col = mix(col, vec3(0.92, 0.98, 1.0), foam * 0.75);
-            float alpha = smoothstep(0.0, 0.08, vUv.x) * (1.0 - smoothstep(0.72, 1.0, d * 1.4));
-            gl_FragColor = vec4(col, alpha * 0.96);
+            float cx = 20.5 + sin(vW.z * 0.13) * 2.8 + cos(vW.z * 0.06) * 1.4;
+            float shore = vW.x - cx;
+            if (shore < -1.5) discard;
+            float w1 = sin(vW.x * 0.52 + uT * 1.85 + sin(vW.z * 0.32)) * 0.5 + 0.5;
+            float w2 = sin(vW.z * 0.68 - uT * 1.35 + vW.x * 0.22) * 0.5 + 0.5;
+            float crest = pow(w1 * 0.55 + w2 * 0.45, 2.5);
+            vec3 shallow = vec3(0.09, 0.66, 0.78);
+            vec3 mid     = vec3(0.05, 0.42, 0.68);
+            vec3 deep    = vec3(0.03, 0.22, 0.46);
+            vec3 col = mix(shallow, mid, smoothstep(0.0, 12.0, shore));
+            col = mix(col, deep, smoothstep(10.0, 32.0, shore));
+            col += vec3(0.62, 0.90, 1.0) * crest * 0.30;
+            // Écume blanche animée qui lèche la côte sableuse
+            float waveLine = sin(shore * 1.35 - uT * 2.4 + sin(vW.z * 0.45) * 1.6) * 0.5 + 0.5;
+            float foamMask = smoothstep(-0.6, 0.8, shore) * (1.0 - smoothstep(1.2, 5.2, shore));
+            float foam = foamMask * smoothstep(0.32, 0.82, waveLine);
+            col = mix(col, vec3(0.94, 0.99, 1.0), foam * 0.82);
+            float distFade = 1.0 - smoothstep(62.0, 118.0, length(vW.xz));
+            float edgeA = smoothstep(-1.0, 1.2, shore);
+            gl_FragColor = vec4(col, edgeA * distFade * 0.96);
           }`,
         transparent: true, depthWrite: false
       });
-      const ocean = new THREE.Mesh(new THREE.PlaneGeometry(115, 130, 1, 1), ocMat);
-      ocean.rotation.x = -Math.PI / 2; ocean.position.set(52, 0.14, -4); ocean.userData.keep = 1; ocean.raycast = () => {}; g.add(ocean);
-      // Plage de sable doré le long de la côte Est
-      const sand = new THREE.Mesh(new THREE.PlaneGeometry(12, 46), SM('#d8c08e', { roughness: 0.95 }));
-      sand.rotation.x = -Math.PI / 2; sand.position.set(-4.5, 0.07, -2); sand.userData.keep = 1; sand.raycast = () => {}; g.add(sand);
+      const ocean = new THREE.Mesh(new THREE.PlaneGeometry(125, 210, 1, 1), ocMat);
+      ocean.rotation.x = -Math.PI / 2; ocean.position.set(78, 0.08, 0); ocean.raycast = () => {}; T3.view.add(ocean);
       // Faisceau lumineux tournant du phare du port
       const lBeam = new THREE.Mesh(new THREE.ConeGeometry(2.0, 16, 12, 1, true), faisceau('#ffe89c', 0.22));
       lBeam.rotation.z = Math.PI / 2; lBeam.position.set(8, 0, 0);
@@ -614,7 +624,7 @@
         lPiv.rotation.y = t * 0.7;
         rip.forEach((r, i) => {
           const p = (t * 0.34 + i / 3) % 1;
-          r.position.set(2.6 + (i - 1) * 1.4, 0.18, -0.4 + (i === 1 ? 2.5 : -2.0));
+          r.position.set(2.6 + (i - 1) * 1.4, 0.14, -0.4 + (i === 1 ? 2.5 : -2.0));
           r.scale.setScalar(0.8 + p * 4.2); r.material.opacity = 0.45 * (1 - p);
         });
       });
@@ -888,7 +898,7 @@
         for (let q = 0; q < 3; q++) { v.fromBufferAttribute(P, A[i + q]).applyMatrix4(mw); x += v.x; z += v.z }
         x /= 3; z /= 3;
         const r = Math.hypot(x, z);
-        if (r < 26 || (z > 2 && r < 54)) { A[i] = A[i + 1] = A[i + 2] = 0; n++ }
+        if (r < 26 || (z > 2 && r < 54) || x > coastX(z) - 3.0) { A[i] = A[i + 1] = A[i + 2] = 0; n++ }
       }
       if (n) g.index.needsUpdate = true;
     });
@@ -964,16 +974,28 @@
         return b;
       };
       const hb = flou(flou(h0, 3), 3), dl = new Float32Array(n);
-      const cT = new THREE.Color('#8f8a4c'), cF = new THREE.Color('#a8965a'), c = new THREE.Color();
+      const cT = new THREE.Color('#8f8a4c'), cF = new THREE.Color('#a8965a'), cS = new THREE.Color('#dbc38c'), c = new THREE.Color();
+      const csE = Math.cos(E.rotation.y), snE = Math.sin(E.rotation.y);
       for (let i = 0; i < n; i++) {
         const x = P.getX(i), z = P.getZ(i), r = Math.hypot(x, z), w = smst(44, 64, r);
-        if (w <= 0) continue;
-        let t = hb[i] * (1 - 0.55 * smst(56, 118, r));              // collines plus basses en s'éloignant
-        t = t + (Math.min(t, 1.2) - t) * smst(112, 150, r);          // tout au bout : presque plat, sous l'horizon du tableau
-        const h = h0[i] + (t - h0[i]) * w;
+        // Coordonnées monde pour creuser le bassin océanique à l'Est + plage sableuse naturelle
+        const wx = x * csE + z * snE, wz = -x * snE + z * csE;
+        const sh = wx - coastX(wz);
+        let h = h0[i];
+        if (w > 0) {
+          let t = hb[i] * (1 - 0.55 * smst(56, 118, r));
+          t = t + (Math.min(t, 1.2) - t) * smst(112, 150, r);
+          h = h0[i] + (t - h0[i]) * w;
+        }
+        c.setRGB(Co.getX(i), Co.getY(i), Co.getZ(i));
+        if (w > 0) c.lerp(cT, 0.6 * w * smst(48, 90, r)).lerp(cF, 0.5 * smst(95, 140, r));
+        if (sh > -5.5) {
+          const sandK = smst(-5.5, -0.2, sh);
+          c.lerp(cS, sandK * 0.92);
+          const seaK = smst(-0.8, 7.0, sh);
+          h = h * (1 - seaK) + (-2.8) * seaK;
+        }
         dl[i] = h0[i] - h; P.setY(i, h);
-        // teinte : du vert du village vers l'olive doré des collines peintes, puis vers le champ doré du premier plan peint
-        c.setRGB(Co.getX(i), Co.getY(i), Co.getZ(i)).lerp(cT, 0.6 * w * smst(48, 90, r)).lerp(cF, 0.5 * smst(95, 140, r));
         Co.setXYZ(i, c.r, c.g, c.b);
       }
       P.needsUpdate = true; Co.needsUpdate = true; g.computeVertexNormals(); g.computeBoundingSphere();
