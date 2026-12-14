@@ -1624,7 +1624,7 @@ function b3Att(s,suite){if(B3GO||!(s>60)||!V||!window.Boss3D)return false;if(B3W
 function buildModel(L,team,mul=1){const c=R.find(x=>x.look===L),_k=b3K(c);if(_k&&!B3NO)b3Pre(_k);let _b=null;if(_k&&window.Boss3D&&B3OK[c.id]===1){try{_b=Boss3D.build(L,team,mul,c)}catch(e){_b=null}if(_b&&!(_b.mats&&_b.mats.length))_b=null}const m=_b||(L.k==='human'?buildHuman(L,team,mul):buildDragon(L,team,mul));m.el=c&&L.k!=='human'?c.el:null;if(window.Creat&&!_b)Creat.pose(m,c&&c.id);if(!m.g)m.g=m.outer;if(!m.handR)m.handR=m.sn||m.armR||m.outer;return m}
 function buildChar(u){
  const mul=u.giant?2:u.sc||(u.boss?1.4:1),m=buildModel(u.tpl.look,u.team,mul),sgn=u.team?1:-1,s=SLOT[u.slot];m.base.scale.setScalar(mul);
- m.front=u.slot<3;m.home=new V3(sgn*s[0],0,s[1]);m.ry=sgn*-.85;m.outer.userData.uid=u.uid;m.outer.position.copy(m.home);m.outer.rotation.y=m.ry;T3.units.add(m.outer);
+ m.front=u.slot<3;m.home=new V3(sgn*s[0],0,s[1]);m.ry=sgn*-.85;m.outer.userData.uid=u.uid;m.outer.position.copy(m.home);m.outer.rotation.y=m.ry;T3.units.add(m.outer);m.sc0=m.outer.scale.x;
  {const d=new THREE.Mesh(new THREE.ConeGeometry(.24,.5,4),new THREE.MeshBasicMaterial({toneMapped:false,color:'#ff3355'}));d.rotation.x=PI;d.position.y=3.05*m.size;d.visible=false;m.outer.add(d);m.deb=d}
  return m;
 }
@@ -1731,7 +1731,7 @@ const hand=u=>{const v=new V3();u.m.handR.getWorldPosition(v);return v};
 const shake=ms=>{T3.shake=ms};
 function pose(u,o,dur=200){const m=u.m,a=[m.armR.rotation.x,m.armL.rotation.x,m.body.rotation.x],b=[o.r??a[0],o.l??a[1],o.b??a[2]];
  return tw(dur,p=>{m.armR.rotation.x=a[0]+(b[0]-a[0])*p;m.armL.rotation.x=a[1]+(b[1]-a[1])*p;m.body.rotation.x=a[2]+(b[2]-a[2])*p})}
-function faceTo(u,pos,dur=140){const m=u.m,r0=m.outer.rotation.y,d=nang(Math.atan2(pos.x-upos(u).x,pos.z-upos(u).z)-r0);return tw(dur,p=>m.outer.rotation.y=r0+d*p)}
+function faceTo(u,pos,dur=140){if(pos&&pos.m&&pos.m.outer)pos=pos.m.outer.position;const m=u.m;if(!Number.isFinite(m.outer.rotation.y))m.outer.rotation.y=Number.isFinite(m.ry)?m.ry:0;const r0=m.outer.rotation.y,d=pos?nang(Math.atan2(pos.x-upos(u).x,pos.z-upos(u).z)-r0):NaN;if(!Number.isFinite(d))return Promise.resolve();return tw(dur,p=>m.outer.rotation.y=r0+d*p)}
 async function runTo(u,dest,dur=380,face=true){
  const m=u.m,from=upos(u).clone(),r0=m.outer.rotation.y,dx=dest.x-from.x,dz=dest.z-from.z;
  if(Math.hypot(dx,dz)<.05)return;
@@ -1742,7 +1742,7 @@ async function runTo(u,dest,dur=380,face=true){
 const bigR=x=>x.m.size>1.6?x.m.size*1.05:0;
 const near=(u,t,d=2.3)=>{const b=upos(t).clone(),dir=upos(u).clone().sub(b).setY(0).normalize();return b.addScaledVector(dir,d+bigR(t)+bigR(u))};
 async function home(u){
- const m=u.m;m.fly=0;m.jaw.rotation.x=0;
+ const m=u.m;m.fly=0;m.jaw.rotation.x=0;if(!Number.isFinite(m.outer.rotation.y))m.outer.rotation.y=Number.isFinite(m.ry)?m.ry:0;
  if(u.dead)return;
  m.inner.scale.set(1,1,1);m.inner.rotation.y=0;m.inner.position.y=0;
  await runTo(u,m.home,300,false);
@@ -2379,7 +2379,7 @@ function frame(now){
  if(S.screen!=='battle'||!G)return;
  const dtt=dt*ts;
  twRun(dt,dtt);
- for(const u of G.units){const m=u.m;if(!m||u.dead)continue;
+ for(const u of G.units){const m=u.m;if(!m||u.dead){if(m&&m.deb)m.deb.visible=false;continue}
   idleAnim(m,t,G.active&&G.active!==u&&G.active.m?upos(G.active):null);
   if(u.en>=100&&Math.random()<.22)burstAt(upos(u),ELS[u.tpl.el].c,1,1);
   {let db=false;for(const e of u.eff){if(!EFF[e.k].buff&&e.k!=='stun')db=true;const pc={scandal:'#7dff3a',burn:'#ff7a1a',regen:'#9dffb5'}[e.k];if(pc&&Math.random()<.16)burstAt(upos(u),pc,1,1)}m.deb.visible=db;m.deb.position.y=(m.dky||3.05*m.size*(m.hk||1))+Math.sin(t*5)*.12;m.deb.rotation.y=t*3}
@@ -2847,8 +2847,25 @@ function aiTurn(u){if(window.Campagne2&&Campagne2.ia(u))return;if(window.Titans&
  else if(ty==='ally')t=al.slice().sort((a,b)=>b.atk-a.atk)[0];
  if(window.Pouvoirs){const z=Pouvoirs.ia(u,k,t);k=z[0];t=z[1]}use(k,t);
 }
+/* filet de sécurité (volcan2, 14/12) : à la fin de chaque action, toute unité vivante qu'une animation a cassée redevient visible,
+   à sa place et à sa taille. Ne touche pas une unité saine ; window.__filet compte les réparations (0 attendu). */
+function filet(){
+ if(!V||!G||!G.units)return;const okS=x=>Number.isFinite(x.scale.x+x.scale.y+x.scale.z)&&Math.min(x.scale.x,x.scale.y,x.scale.z)>.05;
+ for(const u of G.units){const m=u.m;if(u.dead||!m||!m.outer)continue;const o=m.outer,i=m.inner,pb=[];
+  try{
+  if(!Number.isFinite(o.rotation.x)||!Number.isFinite(o.rotation.z)){o.rotation.x=0;o.rotation.z=0;pb.push('rot')}
+  if(!Number.isFinite(o.rotation.y)){o.rotation.y=Number.isFinite(m.ry)?m.ry:0;pb.push('rotY')}
+  if(m.home&&(![o.position.x,o.position.y,o.position.z].every(Number.isFinite)||o.position.y<-1||o.position.y>12||Math.hypot(o.position.x-m.home.x,o.position.z-m.home.z)>9)){o.position.copy(m.home);pb.push('pos')}
+  if(!okS(o)){o.scale.setScalar(m.sc0||1);pb.push('ech')}
+  if(!o.visible){o.visible=true;pb.push('vis')}
+  if(!o.parent&&T3.units){T3.units.add(o);pb.push('scene')}
+  if(i){if(!okS(i)){i.scale.set(1,1,1);pb.push('echI')}if(![i.rotation.x,i.rotation.y,i.rotation.z].every(Number.isFinite)){i.rotation.set(0,0,0);pb.push('rotI')}
+   if(![i.position.x,i.position.y,i.position.z].every(Number.isFinite)||i.position.y<-1.2){i.position.set(0,0,0);pb.push('posI')}if(!i.visible){i.visible=true;pb.push('visI')}}
+  }catch(e){}
+  if(pb.length){window.__filet=(window.__filet|0)+1;console.warn('filet : '+u.tpl.id+' réparé ('+pb.join(',')+') après '+ANIMQ)}}
+}
 function endTurn(u){
- if(window.Pouvoirs)Pouvoirs.fin(u);
+ filet();if(window.Pouvoirs)Pouvoirs.fin(u);
  if(!u.dead){u.eff.forEach(e=>{if(e.fresh)e.fresh=false;else e.n--});u.eff=u.eff.filter(e=>e.n>0)}
  G.busy=true;G.sel=null;render();later(next,450);
 }
@@ -3461,7 +3478,7 @@ function vHome(){
  if(window.QG3D)return QG3D.vue();
  const st=Math.min(NSTAGE,SV.stage+1),own=Object.keys(SV.owned).length,nc=nChests(),
   L=[['camp','Campagne',SV.stage>=NSTAGE?'Terminée · rejoue pour farmer':`${WORLDS[Math.floor((st-1)/6)][1]} · étape ${st}/${NSTAGE}`,'main'],['exp','Expédition',`${Math.min(10,SV.ex.node)}/10 · perles`],['tri','Épreuves légendaires',(window.Camps?'Champions des 5 camps · médailles':'Astraé, Nihil · médailles')],['dragons','Mes dragons',`${own} sur ${R.filter(c=>!c.npc).length}`],['chests','Coffres',nc?nc+' à ouvrir':'aucun pour l’instant',nc?'hot':''],['shop','Boutique','Coffres, forge, éclats, reliques'],['pvp','Arène en ligne',(window.Classement?'Duel en direct · arène classée':'3 contre 3, chacun son appareil')]];if(window.Donjon)L.push(Donjon.lieu());if(window.Caverne)L.push(Caverne.lieu());if(window.Titans)L.push(Titans.lieu());
- return `<div class="hub"><header class="hubtop"><h1 class="logo">Arène des Dragons<small class="ver">v113</small></h1><div class="hubres"><span class="gold">${SV.gold} or</span><span class="gem">${SV.gems} gemmes</span><span class="st">${SV.steel} acier</span><span class="pe">${SV.pearl} perles</span><span class="md">${SV.medal} médailles</span></div>${window.Compte?Compte.puce():''}</header>
+ return `<div class="hub"><header class="hubtop"><h1 class="logo">Arène des Dragons<small class="ver">v114</small></h1><div class="hubres"><span class="gold">${SV.gold} or</span><span class="gem">${SV.gems} gemmes</span><span class="st">${SV.steel} acier</span><span class="pe">${SV.pearl} perles</span><span class="md">${SV.medal} médailles</span></div>${window.Compte?Compte.puce():''}</header>
  ${S.toast?`<p class="toast hubtoast">${S.toast}</p>`:''}
  <nav class="hubl" aria-label="Menu principal">${L.map((x,i)=>`<button class="hl ${x[3]||''}" data-go="${x[0]}" data-h="${i}"><b>${x[1]}</b><span>${x[2]}</span></button>`).join('')}</nav>
  <footer class="hubbar">${window.Donjon?'':'<button class="btn ghost hot" data-go="dj">Donjon</button>'}${window.Histoire?Histoire.bouton():''}${window.Atelier?Atelier.bouton():''}<button class="btn ghost hot" data-go="quests">Quêtes${qready()?`<span class="badge">${qready()}</span>`:''}</button>${window.Camps?'<button class="btn ghost hot" data-go="camps">Camps</button>':''}<button class="btn ghost" data-go="duel">Duel local</button>${window.Compte?'':'<button class="btn ghost" data-go="acct">Compte</button>'}<button class="btn ghost fsb" data-x="fs" aria-label="Plein écran" title="Plein écran">${FSI}<span>${fsEl()?'Quitter le plein écran':'Plein écran'}</span></button><button class="btn ghost sndb" data-x="snd">Son : ${['coupé','sans musique','tout'][SV.snd||0]}</button><button class="btn ghost" data-act="gfx">Graphismes : ${['bas','moyens','élevés'][SV.q==null?2:SV.q]}</button><details class="hrules"><summary class="btn ghost">Règles</summary>${(vHome0().match(/<ul class="rules">[\s\S]*?<\/ul>/)||[''])[0]}</details><span class="hubhint">Fais glisser pour tourner · clique un lieu ou son étiquette</span></footer></div>`;

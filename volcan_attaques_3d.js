@@ -1,6 +1,7 @@
 /* Arène des Dragons — 14 Cinématiques d'Attaques 3D Uniques du Chapitre 3 (Les Terres Volcaniques).
    Fichier 100 % autonome (branché juste après cinematiques.js). Sans lui, le jeu garde ses animations d'origine.
    S'accroche proprement à window.Cine (wrap de Cine.init et Cine.pick pour tous les ennemis/boss vc_*)
+   (14/12 : B.faceTo reçoit une POSITION, plus une unité — l'unité donnait une rotation NaN et le monstre disparaissait.)
    et expose window.VolcanFX = { ANIMS, ROUTE, play(name, a, b, ap) } pour Claude et les tests. */
 (()=>{
 'use strict';
@@ -130,7 +131,7 @@ function addImpactFX(g,pos,colHex,opts){
 async function dardDeBraise(a,b,ap){
  const t=targetList(a,b)[0];if(!t||!B)return ap&&ap();
  const p0=posOf(a),p1=posOf(t),g=makeGroup();
- B.faceTo(a,t);
+ B.faceTo(a,posOf(t));
  const ringM=mkMat('#ff6a18',{blending:T.AdditiveBlending});
  const rings=[];
  for(let i=0;i<6;i++){
@@ -160,7 +161,7 @@ async function dardDeBraise(a,b,ap){
 async function orguesSismiques(a,b,ap){
  const t=targetList(a,b)[0];if(!t||!B)return ap&&ap();
  const p0=posOf(a),p1=posOf(t),g=makeGroup();
- B.faceTo(a,t);
+ B.faceTo(a,posOf(t));
  const colMat=mkStd('#222026','#ff4810',.45,.82,.12);
  const lavaMat=mkMat('#ff5412',{blending:T.AdditiveBlending});
  const cols=[];
@@ -220,7 +221,7 @@ async function geyserDeSoufre(a,b,ap){
 async function coupDEnclume(a,b,ap){
  const t=targetList(a,b)[0];if(!t||!B)return ap&&ap();
  const p1=posOf(t),g=makeGroup();
- B.faceTo(a,t);
+ B.faceTo(a,posOf(t));
  const piv=new T.Group();piv.position.set(p1.x,3.2,p1.z);g.add(piv);
  const handle=new T.Mesh(geo(new T.CylinderGeometry(.12,.14,3.4,8)),mkStd('#4a3220','#ff6a18',.3));
  handle.position.y=-1.4;piv.add(handle);
@@ -295,7 +296,7 @@ async function crocsDObsidienne(a,b,ap){
  g.add(s1,s2);
  // 3 apparitions-ombres rapides autour de la cible
  for(let k=0;k<3;k++){
-  const ang=k*2.1;a.m.outer.position.set(p1.x+Math.cos(ang)*2.6,0,p1.z+Math.sin(ang)*2.6);B.faceTo(a,t);
+  const ang=k*2.1;a.m.outer.position.set(p1.x+Math.cos(ang)*2.6,0,p1.z+Math.sin(ang)*2.6);B.faceTo(a,posOf(t));
   await B.wait(90);
  }
  B.shake(380);B.flash('#ff223844');addImpactFX(g,p1,'#ff2238',{crater:2.6,wave:3.8,embers:26,speed:1.15});if(ap)ap();
@@ -310,7 +311,7 @@ async function crocsDObsidienne(a,b,ap){
 async function vagueDeFournaise(a,b,ap){
  const ts=targetList(a,b);if(!ts.length||!B)return ap&&ap();
  const p0=posOf(a).add(V3(0,1.3,0)),p1=posOf(ts[0]).add(V3(0,1.1,0)),g=makeGroup();
- B.faceTo(a,ts[0]);
+ B.faceTo(a,posOf(ts[0]));
  const dir=p1.clone().sub(p0),len=dir.length();
  const cone=new T.Mesh(geo(new T.ConeGeometry(2.2,len,16,1,true)),mkMat('#ff9828',{opacity:.72,blending:T.AdditiveBlending}));
  cone.position.copy(p0).lerp(p1,.5);cone.quaternion.setFromUnitVectors(V3(0,-1,0),dir.clone().normalize());

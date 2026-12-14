@@ -33,12 +33,12 @@ function makeLavaMat(cDark,cMid,cHot,scaleU=6,scaleV=6){
     vec2 p=vU*uS;
     float f1=fbm(p+vec2(uT*.18,-uT*.11));
     float f2=fbm(p*1.7+vec2(-uT*.14,uT*.22)+f1*1.4);
-    float crust=smoothstep(.34,.68,f2);
-    float hot=smoothstep(.66,.88,f2);
+    float crust=smoothstep(.46,.74,f2);
+    float hot=smoothstep(.62,.88,f2);
     vec3 col=mix(uC0,uC1,crust);
     col=mix(col,uC2,hot);
     float edge=smoothstep(0.,.14,vU.y)*smoothstep(1.,.86,vU.y);
-    gl_FragColor=vec4(col*(1.15+hot*.65),edge*.96);
+    gl_FragColor=vec4(col*(.7+hot*.55),edge*.92);
    }`,
   transparent:true,depthWrite:false,side:T.DoubleSide
  });
@@ -46,10 +46,10 @@ function makeLavaMat(cDark,cMid,cHot,scaleU=6,scaleV=6){
 
 function makeArenaLavaRing(zoneIdx){
  const cols=[
-  ['#1c1610','#c8e030','#fff288'], // Zone 1 : soufre ardent & lave acide
-  ['#1b0a06','#ff5a14','#ffd066'], // Zone 2 : forges de basalte & magma
-  ['#140406','#ff3a0e','#ffea78']  // Zone 3 : caldeira incandescente
- ][zoneIdx]||['#1b0a06','#ff5a14','#ffd066'];
+  ['#2a1608','#a8400e','#e0782a'], // Zone 1 : veines de braise discrètes
+  ['#2a1006','#b8400e','#e87a2a'], // Zone 2 : forges de basalte
+  ['#2a0c06','#c03a0c','#f0802c']  // Zone 3 : caldeira
+ ][zoneIdx]||['#2a1006','#b8400e','#e87a2a'];
 
  const m=new T.ShaderMaterial({
   uniforms:{
@@ -67,13 +67,12 @@ function makeArenaLavaRing(zoneIdx){
     if(r<.66||r>1.)discard;
     float ang=atan(q.y,q.x);
     float f=fbm(vec2(ang*3.5+uT*.14,r*7.-uT*.22));
-    float vein=smoothstep(.36,.74,f);
-    float hot=smoothstep(.68,.90,f);
-    vec3 col=mix(uC0,uC1,vein);
-    col=mix(col,uC2,hot);
-    float fadeIn=smoothstep(.66,.74,r);
-    float fadeOut=smoothstep(1.,.82,r);
-    gl_FragColor=vec4(col*1.35,fadeIn*fadeOut*.92);
+    float vein=smoothstep(.62,.70,f)*smoothstep(.80,.70,f);
+    float hot=smoothstep(.66,.70,f)*smoothstep(.74,.70,f);
+    vec3 col=mix(uC1,uC2,hot);
+    float fadeIn=smoothstep(.68,.76,r);
+    float fadeOut=smoothstep(1.,.84,r);
+    gl_FragColor=vec4(col*.85,vein*fadeIn*fadeOut*.7);
    }`,
   transparent:true,depthWrite:false,side:T.DoubleSide
  });
@@ -95,7 +94,7 @@ function makeEmbers(count,spreadX,spreadZ,maxH,colHex,baseX=0){
  const g=new T.BufferGeometry();
  g.setAttribute('position',new T.BufferAttribute(pos,3));
  const mat=new T.PointsMaterial({
-  color:colHex||'#ffaa44',size:.28,transparent:true,opacity:.88,
+  color:colHex||'#ffaa44',size:.22,transparent:true,opacity:.6,
   blending:T.AdditiveBlending,depthWrite:false
  });
  const pts=new T.Points(g,mat);
@@ -113,6 +112,7 @@ function makeEmbers(count,spreadX,spreadZ,maxH,colHex,baseX=0){
  return {pts,step,dispose:()=>{g.dispose();mat.dispose()}};
 }
 
+const RTX={}; // textures de roche de la carte, chargées une seule fois
 function injectCSS(){
  if(document.getElementById('vcaaa-css'))return;
  const s=document.createElement('style');s.id='vcaaa-css';
@@ -159,25 +159,24 @@ function hookVolcan(){
    });
 
    // Ceinture de magma GLSL animée autour de l'arène
-   const lavaRing=makeArenaLavaRing(z);
-   Ev.add(lavaRing.mesh);
+   // (ceinture de lave retirée : le bord de basalte de volcan.js, avec ses fissures de lave, la remplace ; même nombre d'objets dessinés)
+   const lavaRing=null;
 
    // 120 braises 3D ascendantes
-   const emberCol=z===0?'#e6f055':z===1?'#ff9838':'#ff6622';
+   const emberCol=z===0?'#e0a050':z===1?'#ff9838':'#ff7a33';
    const emb=makeEmbers(120,38,34,11,emberCol,0);
    Ev.add(emb.pts);
 
    // Éclairage volcanique dramatique (met en relief Vulcanor, Igniferra, Cataclysme et les mobs)
-   const keyL=new T.PointLight(z===0?'#ffd878':'#ff9242',1.8,42,1.4);
+   const keyL=new T.PointLight(z===0?'#ffe0b0':'#ffc08a',.9,42,1.4);
    keyL.position.set(0,8.5,5);Ev.add(keyL);
-   const rimL=new T.PointLight('#ff4c18',1.5,38,1.5);
+   const rimL=new T.PointLight('#ff7a3a',.8,38,1.5);
    rimL.position.set(0,1.8,-11);Ev.add(rimL);
 
    T3.envAnim.push((t,dt)=>{
-    lavaRing.mat.uniforms.uT.value=t;
     emb.step(t,dt);
-    keyL.intensity=1.65+Math.sin(t*2.1)*.25;
-    rimL.intensity=1.35+Math.sin(t*3.2+1.2)*.30;
+    keyL.intensity=.85+Math.sin(t*2.1)*.1;
+    rimL.intensity=.75+Math.sin(t*3.2+1.2)*.15;
    });
   }catch(e){console.warn('VolcanAAA salle:',e)}
   return ok;
@@ -209,11 +208,11 @@ function hookVolcan(){
       vec3 rock=mix(vec3(.19,.16,.15),mix(vec3(.15,.09,.08),vec3(.11,.05,.06),z2),z1);
       rock*=(.68+.58*r1);
       vec3 lava=mix(vec3(.88,.76,.22),mix(vec3(1.,.36,.08),vec3(1.,.24,.06),z2),z1);
-      vec3 col=mix(rock,lava*1.35,crack*.65);
+      vec3 col=mix(rock,lava*.62,crack*.38);
       // Fondu progressif dans la brume volcanique de l'horizon vers le fond (z = -24 -> -92)
       float fogK=smoothstep(-18.,-92.,vW.z);
-      vec3 fogC=mix(vec3(.42,.32,.28),mix(vec3(.40,.19,.12),vec3(.44,.12,.08),z2),z1);
-      col=mix(col,fogC,fogK*.88);
+      vec3 fogC=mix(vec3(.35,.31,.29),mix(vec3(.33,.22,.18),vec3(.34,.19,.16),z2),z1);
+      col=mix(col,fogC,fogK*.9);
       gl_FragColor=vec4(col,1.);
      }`
    });
@@ -234,13 +233,16 @@ function hookVolcan(){
    // B) Chaîne de crêtes rocheuses basaltiques 3D + cônes fumants en plan intermédiaire (z = -26 à -62)
    //    pour raccorder naturellement le sol du chemin aux montagnes peintes du fond !
    const ridgeGroup=new T.Group();
-   const rockMats=[
-    new T.MeshStandardMaterial({color:'#2c2422',roughness:.95,metalness:.05}),
-    new T.MeshStandardMaterial({color:'#261816',roughness:.92,metalness:.08,emissive:'#381006',emissiveIntensity:.35}),
-    new T.MeshStandardMaterial({color:'#1f1112',roughness:.90,metalness:.10,emissive:'#4a1208',emissiveIntensity:.45})
-   ];
-   const coneGeo=new T.ConeGeometry(1,1,7);
-   const rockGeo=new T.DodecahedronGeometry(1,0);
+   // roche texturée (dalles de basalte de la zone) à facettes, au lieu d'aplats rouges lumineux
+   const rockMats=[['cendres','#b4aca6'],['forges','#a89890'],['caldeira','#a08c86']].map(([zn,c])=>{
+    const m=new T.MeshStandardMaterial({color:c,roughness:.95,metalness:0,flatShading:true});
+    const t=RTX[zn]||(RTX[zn]=new T.TextureLoader().load('img/decors/volcan2_'+zn+'-sol.webp',()=>{m.needsUpdate=true}));t.encoding=T.sRGBEncoding;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(2,2);m.map=t;
+    return m});
+   // cônes et blocs cabossés (même nombre d'objets, relief irrégulier)
+   const bosse=(g,a,keepBase)=>{const p=g.attributes.position;for(let k=0;k<p.count;k++){const x=p.getX(k),y=p.getY(k),zz=p.getZ(k);
+     if(keepBase&&y<-.49)continue;const n=Math.sin(x*5.1+y*3.3)*Math.cos(zz*4.7-y*2.1)+Math.sin(x*11.3-zz*9.1)*.5;const f=1+n*a;p.setXYZ(k,x*f,y+(keepBase?n*a*.25:0),zz*f)}g.computeVertexNormals();return g};
+   const coneGeo=bosse(new T.ConeGeometry(1,1,11,4),.16,1);
+   const rockGeo=bosse(new T.DodecahedronGeometry(1,1),.14,0);
    let seed=1337;
    const rnd=()=>{seed=(seed*16807)%2147483647;return(seed-1)/2147483646};
    for(let x=-25;x<=315;x+=8.5){
@@ -288,9 +290,9 @@ function hookVolcan(){
       float n=fbm(vec2(vW.x*.045+uT*.06,vU.y*2.4-uT*.04));
       float z1=smoothstep(65.,115.,vW.x);
       float z2=smoothstep(155.,205.,vW.x);
-      vec3 c=mix(vec3(.68,.54,.44),mix(vec3(.78,.36,.16),vec3(.82,.24,.12),z2),z1);
+      vec3 c=mix(vec3(.52,.47,.44),mix(vec3(.50,.36,.30),vec3(.50,.32,.26),z2),z1);
       float v=smoothstep(0.,.28,vU.y)*smoothstep(1.,.12,vU.y);
-      gl_FragColor=vec4(c,v*(.32+.36*n));
+      gl_FragColor=vec4(c,v*(.26+.34*n));
      }`,
     transparent:true,depthWrite:false,side:T.DoubleSide
    });
@@ -300,7 +302,7 @@ function hookVolcan(){
    mist2.position.set(140,15,-76);mist2.renderOrder=1;root.add(mist2);
 
    // D) Rivière de lave GLSL FBM animée + 160 braises flottantes le long de l'ascension
-   const lavaMat=makeLavaMat('#220906','#ff5212','#ffe270',42,2.4);
+   const lavaMat=makeLavaMat('#1e0a07','#b23a0e','#f08838',42,2.4);
    if(ST&&ST.lave){
     ST.lave.material=lavaMat;
     ST.lave.scale.set(1,1.8,1);

@@ -34,9 +34,9 @@ const REG={
 const NR=30,BOSSI=[9,19,29];
 const zo=i=>i<10?0:i<20?1:2;
 const ZONES=[
- {id:'cendres',nom:'Les Plages de Cendre',court:'Plages de Cendre',fog:'#5a4c48',sky:'#7a645a',sol:'#3a3434',lum:'#ffb070'},
- {id:'forges',nom:'Les Forges de Basalte',court:'Forges de Basalte',fog:'#5a3020',sky:'#7a3a22',sol:'#2a2020',lum:'#ff8a3a'},
- {id:'caldeira',nom:'Le Cœur de la Caldeira',court:'Cœur de la Caldeira',fog:'#6a1a12',sky:'#8a2a16',sol:'#1a1010',lum:'#ff5a2a'}
+ {id:'cendres',nom:'Les Plages de Cendre',court:'Plages de Cendre',fog:'#5a504b',sky:'#6a5c56',sol:'#3a3434',lum:'#ffb070'},
+ {id:'forges',nom:'Les Forges de Basalte',court:'Forges de Basalte',fog:'#55382f',sky:'#5e3c33',sol:'#2a2020',lum:'#ff8a3a'},
+ {id:'caldeira',nom:'Le Cœur de la Caldeira',court:'Cœur de la Caldeira',fog:'#563128',sky:'#5c3229',sol:'#1a1010',lum:'#ff5a2a'}
 ];
 let B=null;const C={};
 const J=n=>B?B(n):window.Caverne.outils.J(n),F=n=>C[n]||(C[n]=J(n));
@@ -448,6 +448,8 @@ const etiquette=G=>{const i=G.vc?G.vc.i:G.cavI|0;return F('SHORT')()?`Volcan ${i
 
 /* ====================== modèles 3D d'Antigravity (models/volcan_ch3/*.glb) : petit lecteur, chargés seulement dans ce chapitre ====================== */
 const DIR='models/volcan_ch3/',GLB={};
+/* intensité de lueur par matériau (avant : 1.3 partout, d'où les cristaux et la lave « cramés » en blanc) */
+const EMI={LaveVive:.5,CristalMagma:.38,RuneMagma:.55,FerBlanc:.15,SoufreCristal:.2},ECOL={LaveVive:.5,RuneMagma:.6,FerBlanc:.4,SoufreCristal:.5};
 function glb(nom){
  if(GLB[nom])return GLB[nom].p;
  const e=GLB[nom]={ok:0,parts:null};
@@ -461,7 +463,8 @@ function glb(nom){
    const t=new T.Texture();t.flipY=false;if(srgb)t.encoding=T.sRGBEncoding;t.wrapS=t.wrapT=T.RepeatWrapping;const img=new Image();img.onload=()=>{t.image=img;t.needsUpdate=true};img.src=URL.createObjectURL(new Blob([ab.slice(bo+(v.byteOffset||0),bo+(v.byteOffset||0)+v.byteLength)],{type:im.mimeType||'image/png'}));return tex[k]=t};
   const mats=(Js.materials||[]).map(m=>{const p=m.pbrMetallicRoughness||{},c=p.baseColorFactor||[1,1,1,1],q=new T.MeshStandardMaterial({color:new T.Color(c[0],c[1],c[2]),metalness:p.metallicFactor??.1,roughness:p.roughnessFactor??.8});
    if(p.baseColorTexture)q.map=tx(p.baseColorTexture.index,1);if(m.normalTexture)q.normalMap=tx(m.normalTexture.index,0);
-   const ef=m.emissiveFactor;if(ef&&(ef[0]||ef[1]||ef[2])){q.emissive=new T.Color(ef[0],ef[1],ef[2]);q.emissiveIntensity=m.emissiveTexture?1.6:1.3;if(m.emissiveTexture)q.emissiveMap=tx(m.emissiveTexture.index,1)}
+   const ef=m.emissiveFactor;if(ef&&(ef[0]||ef[1]||ef[2])){q.emissive=new T.Color(ef[0],ef[1],ef[2]);q.emissiveIntensity=m.emissiveTexture?1.1:(EMI[m.name]??.6);if(m.emissiveTexture)q.emissiveMap=tx(m.emissiveTexture.index,1)}
+   if(ECOL[m.name])q.color.multiplyScalar(ECOL[m.name]);if(m.name==='CristalMagma'){q.color.set('#6a2810');q.emissive.set('#ff6a20');q.roughness=.55;q.metalness=0;q.envMapIntensity=.25}if(m.name==='SoufreCristal'||m.name==='FerBlanc'){q.roughness=Math.max(q.roughness,.55);q.envMapIntensity=.3}
    q.userData.e=q.emissive.clone();return q});
   const parts=[];(Js.meshes||[]).forEach(me=>me.primitives.forEach(pr=>{const g=new T.BufferGeometry(),A=pr.attributes;g.setAttribute('position',new T.BufferAttribute(acc(A.POSITION),3));
    if(A.NORMAL!=null)g.setAttribute('normal',new T.BufferAttribute(acc(A.NORMAL),3));if(A.TEXCOORD_0!=null)g.setAttribute('uv',new T.BufferAttribute(acc(A.TEXCOORD_0),2));
@@ -510,8 +513,8 @@ function habille(m,L){
 
 /* ====================== la salle de combat : le volcan du jeu + le fond, le sol et les objets de la zone ====================== */
 const TEX={};
-function img(n,cb){const T=THREE;if(TEX[n]){if(TEX[n].image&&TEX[n].image.width)cb(TEX[n]);else(TEX[n].q=TEX[n].q||[]).push(cb);return}
- const t=TEX[n]=new T.Texture();t.q=[cb];const im=new Image();im.onload=()=>{t.image=im;t.needsUpdate=true;const q=t.q;t.q=null;q.forEach(f=>f(t))};im.onerror=()=>{t.q=null};im.src='img/decors/volcan_'+n+'.webp'}
+function img(n,cb){const T=THREE,pre=/^2_/.test(n)?'img/decors/volcan':'img/decors/volcan_';if(TEX[n]){if(TEX[n].image&&TEX[n].image.width)cb(TEX[n]);else(TEX[n].q=TEX[n].q||[]).push(cb);return}
+ const t=TEX[n]=new T.Texture();t.q=[cb];const im=new Image();im.onload=()=>{t.image=im;t.needsUpdate=true;const q=t.q;t.q=null;q.forEach(f=>f(t))};im.onerror=()=>{t.q=null};im.src=pre+n+'.webp'}
 const PROPS=[
  [['vc_orgues_basalte',-21,-14,.4,2.2],['vc_geyser_soufre',22,-12,0,2],['vc_epave_calcinee',-26,3,1.2,2.4],['vc_bassin_soufre',25,4,0,1.8],['vc_falaise_basalte',0,-27,0,3],['vc_orgues_basalte',13,-23,2,2],['vc_cage_braise',-12,-24,.5,1.8]],
  [['vc_forge_fournaise',-21,-14,.5,2],['vc_enclume_forge',21,-12,0,2],['vc_chaine_geante',-26,3,.8,2],['vc_creuset_lave',25,4,0,1.9],['vc_pont_lave',0,-28,0,3],['vc_statue_dragon_obsidienne',13,-23,-.6,2],['vc_brasero_runique',-12,-24,0,1.8],['vc_falaise_basalte',-30,-10,.9,2.6]],
@@ -521,22 +524,35 @@ function salle(){
  try{
   const G=J('G'),i=G&&G.cavI!=null?G.cavI:0,e=RENC[i]||RENC[0],z=zo(i),Z=ZONES[z],T3=J('T3');
   F('buildEnv')('volcan');T3.envName='volcan#'+e.id;const Ev=T3.env,T=THREE,an=fn=>T3.envAnim.push(fn),cle=T3.envName,garde=()=>T3.envName===cle;
-  /* le sol de la zone par-dessus celui du volcan, même taille */
+  /* le sol de la zone par-dessus celui du volcan : dalles de basalte (volcan2_<zone>-sol), lave seulement dans quelques fissures (masque volcan2_<zone>-lave) */
   let fl=null;Ev.traverse(o=>{if(!fl&&o.isMesh&&o.geometry&&o.geometry.type==='CircleGeometry'&&o.geometry.parameters.radius>10)fl=o});
-  const R0=fl?fl.geometry.parameters.radius:16.7,sm=new T.MeshStandardMaterial({color:'#ffffff',roughness:.86,metalness:.02}),so=new T.Mesh(new T.CircleGeometry(R0,72),sm);so.rotation.x=-Math.PI/2;so.position.y=.028;so.receiveShadow=true;sm.visible=false;Ev.add(so);
-  img(Z.id+'-sol',t=>{if(!garde())return;t.encoding=T.sRGBEncoding;t.anisotropy=8;sm.map=t;sm.visible=true;sm.needsUpdate=true});
-  /* le fond de la zone devant le panorama du volcan (qui est masqué) */
+  const R0=fl?fl.geometry.parameters.radius:16.7,sm=new T.MeshStandardMaterial({color:'#d6cfca',roughness:.9,metalness:0,emissive:'#000000',envMapIntensity:.35}),so=new T.Mesh(new T.CircleGeometry(R0,72),sm);so.rotation.x=-Math.PI/2;so.position.y=.028;so.receiveShadow=true;sm.visible=false;Ev.add(so);
+  /* bord : anneau du même basalte qui s'efface dans le terrain et la brume (plus de coupure nette) */
+  const RO=R0+13,rgG=new T.RingGeometry(R0-1.5,RO,72,4),uv=rgG.attributes.uv,ps=rgG.attributes.position;for(let k=0;k<uv.count;k++)uv.setXY(k,(ps.getX(k)/R0+1)/2,(ps.getY(k)/R0+1)/2);
+  const rm=new T.MeshStandardMaterial({color:'#d6cfca',roughness:.92,metalness:0,emissive:'#000000',envMapIntensity:.3,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});rm.visible=false;
+  rm.onBeforeCompile=sh=>{sh.uniforms.uR=sm.userData.uR={value:new T.Vector2(R0,RO)};sh.fragmentShader='uniform vec2 uR;\n'+sh.fragmentShader.replace('#include <dithering_fragment>','#include <dithering_fragment>\n float vcR=length(vUv*2.-1.)*uR.x;gl_FragColor.a*=smoothstep(uR.x-1.4,uR.x-.4,vcR)*(1.-smoothstep(uR.x+1.,uR.y,vcR));')};
+  rm.customProgramCacheKey=()=>'vc2bord';const rg=new T.Mesh(rgG,rm);rg.rotation.x=-Math.PI/2;rg.position.y=.03;rg.renderOrder=-2;rg.receiveShadow=true;Ev.add(rg);
+  img('2_'+Z.id+'-sol',t=>{if(!garde())return;t.encoding=T.sRGBEncoding;t.anisotropy=8;t.wrapS=t.wrapT=T.RepeatWrapping;t.needsUpdate=true;sm.map=rm.map=t;sm.visible=rm.visible=true;sm.needsUpdate=rm.needsUpdate=true});
+  img('2_'+Z.id+'-lave',t=>{if(!garde())return;t.wrapS=t.wrapT=T.RepeatWrapping;t.needsUpdate=true;[sm,rm].forEach(m=>{m.emissiveMap=t;m.emissive.set('#ff5a1c');m.emissiveIntensity=.9;m.needsUpdate=true})});
+  an(t=>{if(sm.emissiveMap){const k=.78+Math.sin(t*1.1)*.12;sm.emissiveIntensity=rm.emissiveIntensity=k}});
+  /* la lave et la lumière du monde « volcan » du jeu, adoucies pour ce chapitre (l'image était brûlée) */
+  Ev.traverse(o=>{const u=o.material&&o.material.uniforms;if(u&&u.uGlow&&u.uB){u.uGlow.value=Math.min(u.uGlow.value,.75);u.uB.value.set('#b8400e')}if(o.isPointLight&&o.color.getHex()===0xff6a1a)o.userData.vcK=.55});
+  an(()=>{for(const o of Ev.children)if(o.isPointLight&&o.userData.vcK)o.intensity*=o.userData.vcK});
+  /* brume et ciel du combat = teinte du bas du fond peint de la zone */
+  const sc=T3.scene,fc=new T.Color(Z.fog);if(sc.fog){sc.fog.color.copy(fc);if(sc.fog.density!=null)sc.fog.density=.0125}sc.background=fc.clone();
+  /* le fond de la zone devant le panorama du volcan (qui est masqué), fondu dans la brume vers le bas */
   img(Z.id+'-fond',t=>{if(!garde())return;t.minFilter=T.LinearFilter;t.generateMipmaps=false;
    const R=150,n=2,H=2*Math.PI*R/n*t.image.height/t.image.width,y0=4-.12*H;
-   const m=new T.ShaderMaterial({uniforms:{map:{value:t}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader:'uniform sampler2D map;varying vec2 vUv;void main(){float u=abs(fract(vUv.x*1.+.25)*2.-1.);vec3 c=texture2D(map,vec2(u,vUv.y)).rgb;float a=smoothstep(1.,.8,vUv.y)*smoothstep(0.,.06,vUv.y);gl_FragColor=vec4(c,a);}',side:T.BackSide,transparent:true,depthWrite:false,fog:false});
+   const m=new T.ShaderMaterial({uniforms:{map:{value:t},uF:{value:fc.clone()}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader:'uniform sampler2D map;uniform vec3 uF;varying vec2 vUv;void main(){float u=abs(fract(vUv.x*1.+.25)*2.-1.);vec3 c=texture2D(map,vec2(u,vUv.y)).rgb*.9;c=mix(c,uF,.62*(1.-smoothstep(.04,.3,vUv.y)));float a=smoothstep(1.,.8,vUv.y)*smoothstep(0.,.06,vUv.y);gl_FragColor=vec4(c,a);}',side:T.BackSide,transparent:true,depthWrite:false,fog:false});
    const o=new T.Mesh(new T.CylinderGeometry(R,R,H,72,1,true),m);o.position.y=y0+H/2;o.renderOrder=-19;o.frustumCulled=false;o.userData.vcFond=1;Ev.add(o)});
   an(()=>{for(const o of Ev.children)if(o.userData.decor===1&&!o.userData.vcFond&&o.visible)o.visible=false});
   /* objets de la zone et du boss */
   const L=(BPROPS[e.id]||[]).concat(e.boss?PROPS[z].slice(2):PROPS[z]);
   L.forEach(([n,x,zz,ry,s])=>pose(Ev,n,x*1.05,0,zz*1.05,ry,s,garde));
-  T3.hemi.color.set(Z.lum);
-  const FX=J('FX');if(FX.comp)FX.comp.uniforms.uG.value.set(1.06,.98,.92);
+  /* lumière : teinte de la zone mêlée de blanc (avant : rouge pur, qui saturait tout) */
+  T3.hemi.color.set('#fff2e6').lerp(new T.Color(Z.lum),Z.id==='caldeira'?.15:.22);T3.dl.color.set('#ffe6d2');
+  const FX=J('FX');if(FX.comp)FX.comp.uniforms.uG.value.set(1.02,.98,.95);
   an(t=>{for(const f of ANIMS)f(t)});
   return true;
  }catch(e){console.warn('Volcan (salle) :',e);return false}
@@ -549,13 +565,14 @@ const camp=i=>NP(i).add(new THREE.Vector3(1.8,0,-1.6));
 function scene(E){
  const T=THREE,T3=J('T3'),sc=T3.scene,root=E.root,Lm=ST.mats,Z=ZONES[0];
  sc.fog=new T.FogExp2(Z.fog,.014);sc.background=new T.Color(Z.sky);sc.environment=null;
- T3.hemi.color.set('#ffd8b0');T3.hemi.groundColor.set('#3a2a2a');T3.hemi.intensity=.95;T3.dl.color.set('#ffb070');T3.dl.intensity=1.1;T3.dl.position.set(30,50,30);T3.dl.castShadow=false;T3.lb={h:1,d:1.3};
+ T3.hemi.color.set('#f2e2d4');T3.hemi.groundColor.set('#33292a');T3.hemi.intensity=.95;T3.dl.color.set('#ffc89c');T3.dl.intensity=1.1;T3.dl.position.set(30,50,30);T3.dl.castShadow=false;T3.lb={h:1,d:1.3};
  const FX=J('FX');if(FX.comp)FX.comp.uniforms.uG.value.set(1.06,.98,.92);
  const mt=(c,o)=>{const m=new T.MeshStandardMaterial(Object.assign({color:c,roughness:.9},o||{}));Lm.push(m);return m},mesh=(g,m,x,y,z)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);o.receiveShadow=true;root.add(o);return o};
  /* le sol de basalte, puis le sol peint de chaque zone */
  const base=mesh(new T.PlaneGeometry(420,160),mt('#241c1c'),130,-.05,0);base.rotation.x=-Math.PI/2;
  ZONES.forEach((Zn,z)=>{const m=mt('#ffffff',{roughness:.92});m.visible=false;const x0=z*90-4,p=mesh(new T.PlaneGeometry(90,46),m,x0+41,0,-2);p.rotation.x=-Math.PI/2;
-  img(Zn.id+'-sol',t=>{if(ST.root!==root)return;const c=t.clone();c.needsUpdate=true;c.encoding=T.sRGBEncoding;c.wrapS=c.wrapT=T.RepeatWrapping;c.repeat.set(5,2.5);m.map=c;m.visible=true;m.needsUpdate=true;Lm.push({dispose:()=>c.dispose()})});
+  img('2_'+Zn.id+'-sol',t=>{if(ST.root!==root)return;const c=t.clone();c.needsUpdate=true;c.encoding=T.sRGBEncoding;c.anisotropy=8;c.wrapS=c.wrapT=T.RepeatWrapping;c.repeat.set(5,2.5);m.map=c;m.visible=true;m.needsUpdate=true;Lm.push({dispose:()=>c.dispose()})});
+  img('2_'+Zn.id+'-lave',t=>{if(ST.root!==root)return;const c=t.clone();c.needsUpdate=true;c.wrapS=c.wrapT=T.RepeatWrapping;c.repeat.set(5,2.5);m.emissiveMap=c;m.emissive.set('#ff5a1c');m.emissiveIntensity=.8;m.needsUpdate=true;Lm.push({dispose:()=>c.dispose()})});
   /* le fond peint de la zone, loin derrière */
   const fm=new T.MeshBasicMaterial({transparent:true,opacity:.95,depthWrite:false,fog:false});fm.visible=false;const f=mesh(new T.PlaneGeometry(190,107),fm,x0+41,34,-95);f.renderOrder=-5;
   img(Zn.id+'-fond',t=>{if(ST.root!==root)return;fm.map=t;fm.visible=true;fm.needsUpdate=true})});
