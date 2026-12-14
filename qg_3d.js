@@ -144,6 +144,7 @@
 
     HUB.ms = []; HUB.us = []; HUB.an = []; HUB.lm = []; HUB.nr = 6; HUB.fire = null; HUB.cutN = 0; HUB.lay = null;
     coupeForet();
+    raccord();
     lumiere();
 
     /* --- 0. Socle du village : chemins, herbe, arbres, buissons, fleurs, lanternes, fanions --- */
@@ -450,7 +451,7 @@
       const cry = new THREE.Mesh(new THREE.OctahedronGeometry(0.92), SM('#d8b4fe', { emissive: '#8b46ff', emissiveIntensity: 1.3, roughness: 0.08, metalness: 0.2, flatShading: true }));
       cry.position.y = 3.6; g.add(cry);
       glo(g, '#c084fc', 5.2, 0, 3.6, 0, 0.55);
-      const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.95, 12, 16, 1, true), new THREE.MeshBasicMaterial({ toneMapped: false, color: '#d8b4fe', transparent: true, opacity: 0.14, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false }));
+      const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.95, 12, 16, 1, true), faisceau('#d8b4fe', 0.14));
       beam.position.y = 9.5; g.add(beam);
       HUB.an.push(t => { cry.rotation.y = t * 0.9; cry.position.y = 3.6 + Math.sin(t * 1.5) * 0.22; beam.material.opacity = 0.11 + Math.sin(t * 2.2) * 0.05 });
     }
@@ -656,6 +657,122 @@
     });
   }
 
+  /* faisceau de lumière aux bords et aux extrémités fondus (au lieu d'une bande pâle à bords nets) ; .opacity reste réglable */
+  function faisceau(hex, o) {
+    const c = new THREE.Color(hex), u = { uC: { value: new THREE.Vector3(c.r, c.g, c.b) }, uO: { value: o } };
+    if (c.convertLinearToSRGB) { c.convertLinearToSRGB(); u.uC.value.set(c.r, c.g, c.b) }
+    const m = new THREE.ShaderMaterial({
+      uniforms: u,
+      vertexShader: 'varying vec3 vN,vV;varying float vY;void main(){vY=uv.y;vec4 mv=modelViewMatrix*vec4(position,1.);vN=normalize(normalMatrix*normal);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}',
+      fragmentShader: 'uniform vec3 uC;uniform float uO;varying vec3 vN,vV;varying float vY;void main(){float e=abs(dot(normalize(vN),normalize(vV)));e=e*e;gl_FragColor=vec4(uC,uO*1.5*e*smoothstep(0.,.25,vY)*smoothstep(1.,.35,vY));}',
+      transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false, toneMapped: false
+    });
+    Object.defineProperty(m, 'opacity', { get: () => u.uO.value, set: v => { u.uO.value = v } });
+    return m;
+  }
+
+  /* ---------- raccord du village avec le fond peint ----------
+     1) collines lointaines : relief lissé (plus de dents de scie) et abaissé au-delà de ~45 m, teinte accordée au tableau ;
+        les rochers / arbres posés dessus descendent avec lui.
+     2) fondu : au loin, le sol, les rochers et les arbres prennent peu à peu la couleur EXACTE du tableau situé derrière eux
+        (on suit le regard jusqu'au cylindre du fond peint), comme une transparence, sans tri ni passe en plus.
+     3) rayons de lumière du décor retirés (bandes pâles) ; feuillages un peu adoucis à distance (texture lue plus floue).
+     Tout se fait sur le décor du QG (T3.env), une seule fois par décor construit. */
+  let RAC = null;
+  const RAC_F = '\nuniform sampler2D uPm;uniform vec3 uPT;uniform vec2 uPN;uniform vec4 uPF;uniform float uPR,uPY,uPH,uRot,uOn;varying vec3 vQgW;\n' +
+    'vec3 qgFond(vec3 w,out float f){float cs=cos(uRot),sn=sin(uRot);' +
+    'vec3 p=vec3(w.x*cs-w.z*sn,w.y,w.x*sn+w.z*cs),c=vec3(cameraPosition.x*cs-cameraPosition.z*sn,cameraPosition.y,cameraPosition.x*sn+cameraPosition.z*cs);' +
+    'float r=length(p.xz);f=smoothstep(uPF.x,uPF.y,r)+smoothstep(uPF.z,uPF.w,p.y)*smoothstep(uPF.x-18.,uPF.x+6.,r)*.55;f=clamp(f,0.,1.);' +
+    'if(f<=0.)return vec3(0.);vec3 d=p-c;float a=max(dot(d.xz,d.xz),1e-4),b=dot(c.xz,d.xz),k=dot(c.xz,c.xz)-uPR*uPR;float t=(-b+sqrt(max(0.,b*b-a*k)))/a;' +
+    'vec3 q=c+d*t;float u=fract(atan(q.x,q.z)/6.2831853),v=clamp((q.y-uPY)/uPH,.002,.6);' +
+    'return texture2D(uPm,vec2(abs(fract(u*uPN.x+uPN.y)*2.-1.),v)).rgb*uPT;}\n';
+  function racMat(m, leaf) {
+    if (!m || m.userData.qgRac || !m.isMeshStandardMaterial) return;
+    m.userData.qgRac = 1;
+    const prev = m.onBeforeCompile, pk = m.customProgramCacheKey, dflt = prev === THREE.Material.prototype.onBeforeCompile;
+    const key = (dflt ? '' : (pk ? pk.call(m) : 'p')) + '|qgrac' + (leaf ? 'L' : '');
+    m.onBeforeCompile = function (s, r) {
+      if (!dflt) prev.call(this, s, r);
+      Object.assign(s.uniforms, RAC);
+      s.vertexShader = 'varying vec3 vQgW;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvQgW=(modelMatrix*vec4(transformed,1.0)).xyz;');
+      s.fragmentShader = s.fragmentShader.replace('void main() {', RAC_F + 'void main() {')
+        .replace('#include <map_fragment>', leaf ? THREE.ShaderChunk.map_fragment.replace('texture2D( map, vUv )', 'texture2D( map, vUv, clamp((length(vQgW-cameraPosition)-28.)/30.,0.,1.)*1.3*uOn )') : '#include <map_fragment>')
+        .replace('#include <fog_fragment>', '#include <fog_fragment>\nif(uOn>0.){float qf;vec3 qc=qgFond(vQgW,qf);gl_FragColor.rgb=mix(gl_FragColor.rgb,qc,qf*uOn);}');
+    };
+    m.customProgramCacheKey = () => key;
+    m.needsUpdate = true;
+  }
+  function raccord() {
+    const T3 = _('T3'), E = T3.env, HUB = _('HUB'); if (!E || !window.THREE) return;
+    if (!RAC) RAC = {
+      uPm: { value: null }, uPT: { value: new THREE.Vector3(1, 1, 1) }, uPN: { value: new THREE.Vector2(1, 0) },
+      // fondu : début, fin (rayon en m), puis hauteur où le haut des collines commence / finit de se fondre
+      uPF: { value: new THREE.Vector4(60, 114, 3, 13) },
+      uPR: { value: 178 }, uPY: { value: 0 }, uPH: { value: 1 }, uRot: { value: 0 }, uOn: { value: 0 }
+    };
+    RAC.uOn.value = 0; RAC.uRot.value = E.rotation.y; RAC.fond = null;
+    const smst = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t) };
+    let ter = null;
+    E.children.forEach(o => { const p = o.geometry && o.geometry.parameters; if (o.isMesh && p && p.width === 320 && p.widthSegments && o.geometry.attributes.color) ter = o });
+    if (ter && !ter.geometry.userData.qgRel) {
+      const g = ter.geometry, P = g.attributes.position, Co = g.attributes.color, N = g.parameters.widthSegments + 1, n = N * N;
+      g.userData.qgRel = 1;
+      const h0 = new Float32Array(n), x0 = P.getX(0), z0 = P.getZ(0), dx = P.getX(1) - x0, dz = P.getZ(N) - z0;
+      for (let i = 0; i < n; i++) h0[i] = P.getY(i);
+      // flou séparable (2 passes de boîte, rayon 3 cases ≈ 6 m) : arêtes vives -> croupes arrondies
+      const flou = (src, R) => {
+        const a = new Float32Array(n), b = new Float32Array(n);
+        for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { let s = 0, c = 0; for (let k = -R; k <= R; k++) { const xx = x + k; if (xx >= 0 && xx < N) { s += src[y * N + xx]; c++ } } a[y * N + x] = s / c }
+        for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { let s = 0, c = 0; for (let k = -R; k <= R; k++) { const yy = y + k; if (yy >= 0 && yy < N) { s += a[yy * N + x]; c++ } } b[y * N + x] = s / c }
+        return b;
+      };
+      const hb = flou(flou(h0, 3), 3), dl = new Float32Array(n);
+      const cT = new THREE.Color('#8f8a4c'), cF = new THREE.Color('#a8965a'), c = new THREE.Color();
+      for (let i = 0; i < n; i++) {
+        const x = P.getX(i), z = P.getZ(i), r = Math.hypot(x, z), w = smst(44, 64, r);
+        if (w <= 0) continue;
+        let t = hb[i] * (1 - 0.55 * smst(56, 118, r));              // collines plus basses en s'éloignant
+        t = t + (Math.min(t, 1.2) - t) * smst(112, 150, r);          // tout au bout : presque plat, sous l'horizon du tableau
+        const h = h0[i] + (t - h0[i]) * w;
+        dl[i] = h0[i] - h; P.setY(i, h);
+        // teinte : du vert du village vers l'olive doré des collines peintes, puis vers le champ doré du premier plan peint
+        c.setRGB(Co.getX(i), Co.getY(i), Co.getZ(i)).lerp(cT, 0.6 * w * smst(48, 90, r)).lerp(cF, 0.5 * smst(95, 140, r));
+        Co.setXYZ(i, c.r, c.g, c.b);
+      }
+      P.needsUpdate = true; Co.needsUpdate = true; g.computeVertexNormals(); g.computeBoundingSphere();
+      // rochers et arbres posés sur ces collines : ils descendent avec le sol
+      const bil = (x, z) => {
+        const fx = Math.max(0, Math.min(N - 1.001, (x - x0) / dx)), fz = Math.max(0, Math.min(N - 1.001, (z - z0) / dz)), ix = fx | 0, iz = fz | 0, u = fx - ix, v = fz - iz, i = iz * N + ix;
+        return (dl[i] * (1 - u) + dl[i + 1] * u) * (1 - v) + (dl[i + N] * (1 - u) + dl[i + N + 1] * u) * v;
+      };
+      E.children.forEach(o => {
+        if (!o.isMesh || o === ter || o.isInstancedMesh || !o.material || !o.material.isMeshStandardMaterial || !o.geometry || o.geometry.parameters) return;
+        if (o.position.lengthSq() > 1e-6 || o.geometry.userData.qgRel) return;
+        const G = o.geometry, Q = G.attributes.position; let k = 0;
+        G.userData.qgRel = 1;
+        for (let i = 0; i < Q.count; i++) { const x = Q.getX(i), z = Q.getZ(i); if (x * x + z * z < 1849) continue; const d = bil(x, z); if (d) { Q.setY(i, Q.getY(i) - d); k++ } }
+        if (k) { Q.needsUpdate = true; G.computeBoundingSphere(); G.computeBoundingBox() }
+      });
+    }
+    // fondu vers le tableau : sol, rochers, troncs, feuillages (pas le sol peint de l'arène ni le village)
+    E.children.forEach(o => { if (o === ter || (o.isMesh && !o.isInstancedMesh && o.material && o.geometry && !o.geometry.parameters && o.position.lengthSq() < 1e-6)) racMat(o.material, !!o.customDepthMaterial) });
+    // rayons de lumière du décor (cônes additifs) : retirés au QG, ils faisaient des bandes pâles devant le tableau,
+    // qui a déjà ses propres rayons de soleil peints
+    E.children.forEach(o => {
+      const p = o.geometry && o.geometry.parameters;
+      if (o.isMesh && p && o.geometry.type === 'ConeGeometry' && p.height === 40 && p.openEnded) o.visible = false;
+    });
+    HUB.an.push(() => {
+      if (RAC.fond && RAC.fond.parent === E) return;
+      RAC.uOn.value = 0; RAC.fond = null;
+      const f = E.children.find(o => o.userData.decor === 1 && o.material && o.material.uniforms && o.material.uniforms.map);
+      if (!f) return;
+      const U = f.material.uniforms, Pg = f.geometry.parameters;
+      RAC.fond = f; RAC.uPm.value = U.map.value; RAC.uPT.value.copy(U.uT.value); RAC.uPN.value.copy(U.uN.value);
+      RAC.uPR.value = Pg.radiusTop; RAC.uPH.value = Pg.height; RAC.uPY.value = f.position.y - Pg.height / 2; RAC.uOn.value = 1;
+    });
+  }
+
   /* ---------- hauteur du terrain (rayon vers le bas sur le sol du décor, mémorisée) ---------- */
   function solY() {
     const E = _('T3').env, cache = E.userData.qgH || (E.userData.qgH = new Map());
@@ -692,6 +809,7 @@
     veille = setInterval(() => {
       if (_('HUB').live) return;
       clearInterval(veille); veille = 0;
+      if (RAC) { RAC.uOn.value = 0; RAC.fond = null }   // hors du QG : plus de fondu vers le tableau du QG
       const u = dl.userData.qg; if (!u) return; dl.userData.qg = null;
       if (dl.position.x === SOL[0] && dl.position.y === SOL[1] && dl.position.z === SOL[2]) dl.position.copy(u.p);
       if (sc.left === -31 && sc.top === 27) { [sc.left, sc.right, sc.top, sc.bottom, sc.far] = u.c; sc.updateProjectionMatrix() }
