@@ -46,8 +46,8 @@
     { k: 'boss', g: 'boss', p: 2, n: 1, t: 'Vaincre 1 Ancien, géant ou boss de donjon', v: () => ct('boss'), ok: sv => sv.stage >= 6 },
     { k: 'sim', g: 'sim', p: 2, n: 5, t: 'Utiliser 5 cartes de simulation', v: () => ct('sim'), ok: sv => sv.stage >= 1 && (sv.sim | 0) >= 5 },
     { k: 'coffre', g: 'coffre', p: 2, n: 1, t: 'Ouvrir 1 coffre', v: () => ct('qj_coffre'), ok: sv => nCh() > 0 || (sv.gems | 0) >= 15 },
-    { k: 'up', g: 'forge', p: 2, n: 2, t: 'Améliorer 2 fois une pièce à la forge', v: () => ct('up'), ok: sv => (sv.gear || []).some(g => (g.l | 0) < 5) && (sv.steel | 0) >= 20 },
-    { k: 'forge', g: 'forge', p: 1, n: 1, t: 'Forger 1 pièce avec des fragments', v: () => ct('forge'), ok: sv => Object.values(sv.fr || {}).some(n => n >= 10) },
+    { k: 'up', g: 'forge', p: 2, n: 2, t: 'Améliorer 2 fois un module à la forge', v: () => ct('up'), ok: sv => (sv.gear || []).some(g => (g.l | 0) < 5) && (sv.steel | 0) >= 20 },
+    { k: 'forge', g: 'forge', p: 1, n: 1, t: 'Forger 1 module avec des fragments', v: () => ct('forge'), ok: sv => Object.values(sv.fr || {}).some(n => n >= 10) },
     { k: 'exp', g: 'mode', p: 2, n: 2, t: 'Gagner 2 combats d’expédition', v: () => ct('qj_exp'), ok: sv => sv.stage >= 4 && ouvert('exp') },
     { k: 'dj', g: 'mode', p: 2, n: 1, t: 'Gagner 1 combat au Donjon', v: () => ct('qj_dj'), ok: sv => (sv.dj | 0) >= 1 && ouvert('dj') },
     { k: 'lvl', g: 'lvl', p: 2, n: 3, t: 'Faire gagner 3 niveaux à tes dragons', v: () => lvSum(), ok: sv => Object.values(sv.owned || {}).some(o => (o.l | 0) < Math.min(B.MAXLVL, window.Debloc && Debloc.plaf ? Debloc.plaf() : 99)) }

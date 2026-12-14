@@ -427,13 +427,14 @@ function conseil(G){
 function fin(win){
  const G=J('G'),SV=J('SV'),c=prog(),R=G.vc||{i:G.cavI},i=R.i;
  if(!win){c.d=(c.d|0)+1;G.rew={lost:true};ST.pend={win:false,i,conseil:conseil(G)};F('save')();return}
- const first=i>=(c.n|0),L=R.L||niv(i),r=REG.rec(i,L,first),CH=J('CH'),rw={cav:1,volcan:1,i,first,gold:r.gold,gems:r.gems,steel:r.steel,gear:F('rollGear')(r.tier),chest:r.chest&&CH[r.chest]?r.chest:r.chest?'or':null};
+ const first=i>=(c.n|0),L=R.L||niv(i),r=REG.rec(i,L,first),CH=J('CH'),rw={cav:1,volcan:1,i,first,gold:r.gold,gems:r.gems,steel:r.steel,gear:window.Rangs?F('modTire')(RENC[i].boss?'volcB':'volc',first,r.tier):F('rollGear')(r.tier),chest:r.chest&&CH[r.chest]?r.chest:r.chest?'or':null};
  SV.gold+=rw.gold;SV.gems+=rw.gems;SV.steel+=rw.steel;if(rw.chest)SV.chests[rw.chest]=(SV.chests[rw.chest]|0)+1;
  if(BOSSI.includes(i))F('qct')('boss');
  c.v=(c.v|0)+1;if(first)c.n=i+1;
  G.rew=rw;F('save')();ST.pend={win:true,i,first,rew:rw};
 }
-const lootTxt=r=>r?`+${r.gold} or · +${r.gems} gemmes · +${r.steel} acier${r.chest?' · '+J('CH')[r.chest].n.toLowerCase():''}`:'';
+const modTx=(k,f)=>{let T=null;try{T=window.Rangs&&Rangs.modtx?Rangs.modtx():null}catch(e){}const t=T&&T[k],p=t?t[f?0:1]:0;return p>=100?' · 1 module':p?` · module (${p} %)`:''};
+const lootTxt=r=>r?`+${r.gold} or · +${r.gems} gemmes · +${r.steel} acier${r.chest?' · '+J('CH')[r.chest].n.toLowerCase():''}${r.gear?' · 1 module':''}`:'';
 function finBox(){
  const G=J('G'),r=G.rew||{},i=G.vc?G.vc.i:G.cavI,e=RENC[i],curLt=F('curLt');
  if(r.lost)return`<div class="endbox t1"><h2>Défaite</h2><p><b>Conseil :</b> ${ST.pend&&ST.pend.conseil||conseil(G)}</p><div class="rowb"><button class="btn big" data-x="cav:f:${i}">Réessayer</button><button class="btn ghost" data-go="cav">Le Volcan</button><button class="btn ghost" data-go="dragons">Mes dragons</button></div></div>`;
@@ -714,7 +715,7 @@ function vue(){
  const i=O().clamp(ST.f|0,0,NR-1),e=RENC[i],z=zo(i),k=i<c.n?'done':i===c.n?'cur':'lock',L=niv(i),r=REG.rec(i,L,k!=='done'),team=O().equipe(),tp=team.reduce((a,id)=>a+F('pOwn')(id),0);
  const ids=[];e.v.forEach(w=>w.forEach(s=>{if(!ids.includes(s.id))ids.push(s.id)}));
  const btn=k==='lock'?'<button class="btn big" disabled>Verrouillée</button>':!team.length?'<button class="btn big" disabled>Aucune équipe</button>':`<button class="btn big" data-x="cav:go">${k==='done'?'Rejouer':'Combattre'}</button>`;
- const rec=ST.recap&&ST.recap.i===i?(ST.recap.c?`<span class="cv-ko">Conseil : ${ST.recap.c}</span>`:`<span class="cv-ok">Reçu : ${ST.recap.t}</span>`):`${k==='done'?'Rejouer':'1re victoire'} : <b>${r.gold} or</b> · <b>${r.gems} gemmes</b> · ${r.steel} acier${r.chest?' · '+J('CH')[r.chest].n.toLowerCase():''} · 1 pièce`;
+ const rec=ST.recap&&ST.recap.i===i?(ST.recap.c?`<span class="cv-ko">Conseil : ${ST.recap.c}</span>`:`<span class="cv-ok">Reçu : ${ST.recap.t}</span>`):`${k==='done'?'Rejouer':'1re victoire'} : <b>${r.gold} or</b> · <b>${r.gems} gemmes</b> · ${r.steel} acier${r.chest?' · '+J('CH')[r.chest].n.toLowerCase():''}${modTx(e.boss?'volcB':'volc',k!=='done')}`;
  const zl=`<p class="vc-z">${ZONES[z].nom}${e.waves||e.v.length>1?` · ${e.v.length} vagues`:''}</p>`;
  return nav('Les Terres Volcaniques')+`<div class="cv vc"><aside class="cv-p ${k}" aria-live="polite">${O().onglets()}${zl}<div class="cv-h"><span class="cv-n">${e.boss?'Boss':'Rencontre '+(i+1)}<small> / ${NR}</small></span><span class="cv-s ${k}">${{done:'Vaincue',cur:'À affronter',lock:'Plus loin'}[k]}</span></div>
  <h3 class="cv-ti">${e.t}</h3>${SHORT()?'':`<p class="cv-tx">${e.txt}</p>`}<p class="cv-rg"><b>${e.regle.n}</b> ${e.regle.d}</p>

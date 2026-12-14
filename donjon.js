@@ -322,7 +322,8 @@ function cine(on){E.cine=on;document.body.classList.toggle('dq-cine',!!on);if(!o
 function msg(t,s,cls){E.msg=t?{t,s,cls}:null;montreMsg()}
 function montreMsg(){const el=document.querySelector('.dq-msg');if(!el)return;const m=E.msg;el.className='dq-msg'+(m?' on '+(m.cls||''):'');if(m)el.innerHTML=`<h2>${m.t}</h2>${m.s?`<p>${m.s}</p>`:''}`}
 function fondu(on){const el=document.querySelector('.dq-fade');if(el)el.classList.toggle('on',!!on)}
-const lootTxt=r=>r?`+${r.gold} or · +${r.pearl} perles${r.gems?` · +${r.gems} gemmes`:''}${r.medal?` · +${r.medal} médailles`:''} · +${r.steel} acier · +${r.fr?r.fr[1]:0} fragments · +${r.sim} carte${r.sim>1?'s':''} · 1 pièce d’équipement`:'';
+const modTx=(k,f)=>{let T=null;try{T=window.Rangs&&Rangs.modtx?Rangs.modtx():null}catch(e){}const t=T&&T[k],p=t?t[f?0:1]:0;return p>=100?' · 1 module':p?` · module (${p} %)`:''};
+const lootTxt=r=>r?`+${r.gold} or · +${r.pearl} perles${r.gems?` · +${r.gems} gemmes`:''}${r.medal?` · +${r.medal} médailles`:''} · +${r.steel} acier · +${r.fr?r.fr[1]:0} fragments · +${r.sim} carte${r.sim>1?'s':''}${r.gear?' · 1 module':''}`:'';
 function eclats(fl){
  const D=fl.door,c=new V3(0,fl.hs*.6,fl.ZG-.1);fl.g.localToWorld(c);const col=TEINTE(fl.f).sc;
  const sm=new T.MeshBasicMaterial({color:col,transparent:true,opacity:1,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide,toneMapped:false}),geo=new T.CircleGeometry(.32,3),bits=[];
@@ -496,7 +497,7 @@ function vue(){
  return B.nav('Donjon')+`<div class="dq"><aside class="dq-p ${k}" aria-live="polite"><div class="dq-h"><span class="dq-n">Étage ${f}<small> / ${NF}</small></span><span class="dq-s ${k}">${{done:'Vaincu',cur:'À conquérir',lock:'Scellé'}[k]}</span></div>
  <p class="dq-pf" style="--pc:${PROF[pi].c}">${['Première','Deuxième','Troisième'][pi]} profondeur · ${PROF[pi].n}</p>
  <div class="dq-b">${B.pic(b)}<span><b>${b.name}</b><small>${d.giant?'Géant':'Boss'} · niveau ${d.L} · gardiens : ${gs.join(', ')}</small></span></div>
- <p class="dq-r">${rec?`<span class="dq-ok">Reçu${E.recap.f!==f?` à l’étage ${E.recap.f}`:''} : ${E.recap.t}</span>`:`${done?'Rejouer':'Première victoire'} : <b>${r.pearl} perles</b> · <b>${r.gold} or</b>${r.gems?` · <b>${r.gems} gemmes</b>`:''}${r.medal?` · <b>${r.medal} médailles</b>`:''} · ${8+2*f} acier · ${r.fr} fragments · ${r.sim} carte${r.sim>1?'s':''} · 1 pièce`}</p>
+ <p class="dq-r">${rec?`<span class="dq-ok">Reçu${E.recap.f!==f?` à l’étage ${E.recap.f}`:''} : ${E.recap.t}</span>`:`${done?'Rejouer':'Première victoire'} : <b>${r.pearl} perles</b> · <b>${r.gold} or</b>${r.gems?` · <b>${r.gems} gemmes</b>`:''}${r.medal?` · <b>${r.medal} médailles</b>`:''} · ${8+2*f} acier · ${r.fr} fragments · ${r.sim} carte${r.sim>1?'s':''}${modTx('dj',!done)}`}</p>
  ${ok?'':`<p class="dq-t">Brise d’abord le sceau de l’étage ${cl+1}.</p>`}
  <div class="dq-tm"><span class="dq-tmp">${team.map(id=>B.pic(B.byId(id))).join('')}</span><span class="dq-tmi">${team.length?`${team.length}/5 · ${B.SHORT()?'puiss.':'puissance'} ${tp}`:'Aucun dragon dans l’équipe'}</span>${B.teamPick?`<button class="btn ghost dq-tmb" data-x="djv:eq:1">${B.SHORT()?'Changer':'Changer l’équipe'}</button>`:''}</div>
  <div class="dq-a"><button class="btn ghost dq-ar" data-x="djv:to:${f-1}"${f>1?'':' disabled'} aria-label="Remonter à l’étage ${f-1}" title="Remonter">▲</button>${btn}<button class="btn ghost dq-ar" data-x="djv:to:${f+1}"${f<NF?'':' disabled'} aria-label="Descendre à l’étage ${f+1}" title="Descendre">▼</button></div></aside>

@@ -118,6 +118,7 @@
       const E = g.S.eq; if (E && p) { E.k = p.s; E.sel = p.i; g.render() }
       return true;
     }
+    if (c === 'atlforge') { g.S.tab = 1; g.S.note = null; g.leave('shop'); return true }   // Boutique, onglet Forge
     if (c === 'atlret') { const to = A.from || 'home'; A.go = null; g.leave(to === 'atelier' ? 'home' : to); return true }
     if (c === 'atlgo') {
       const s = +a; if (!(s >= 1 && s <= g.SV.stage)) return true;
@@ -137,7 +138,7 @@
         if (l.length) {
           g.SV.gear = g.SV.gear.filter(q => !l.includes(q));            // même règle que addFr du jeu pour les fragments
           g.SV.fr[p.t] = (g.SV.fr[p.t] || 0) + n;
-          A.msg = `${l.length} pièce${l.length > 1 ? 's' : ''} fondue${l.length > 1 ? 's' : ''} : +${n} fragments ${g.setN(p.t)}.`;
+          A.msg = `${l.length} module${l.length > 1 ? 's' : ''} fondu${l.length > 1 ? 's' : ''} : +${n} fragments ${g.setN(p.t)}.`;
           g.sfx('coin'); g.save();
         }
       }
@@ -153,7 +154,7 @@
     else if (c === 'atlrf') {
       const p = piece(a); if (p) {
         const l0 = p.l; g.X('gup:' + p.i);
-        const q = piece(a); if (q && q.l > l0) A.msg = `${g.GS[q.s][0]} ${g.setN(q.t)} renforcée : +${q.l}.`;
+        const q = piece(a); if (q && q.l > l0) A.msg = `${g.GS[q.s][0]} ${g.setN(q.t)} renforcé : +${q.l}.`;
         A.sel = +a;
       }
     }
@@ -173,6 +174,36 @@
   }
   function lieu(e) { const g = J(); return `Étape <b>${e.s}</b> · ${esc(g.WORLDS[e.w][1])} · niv. ${e.lvl}${e.giant ? ' · géante' : ''}` }
 
+  /* « Où trouver les modules » (rangs d'équipement, SPEC § 6.5) : les modules ne tombent plus en campagne.
+     Chances lues dans MODTX de index.html (Rangs.modtx), niveau de compte qui ouvre chaque lieu lu dans Debloc. */
+  const LIEUX = [
+    { n: 'Expédition', d: 'Côte des naufrageurs, 10 combats par jour · séries Chasseur et Corail', k: 'exp', a: 'exp', b: 'expB', go: 'exp', ex: ['combats', 'dernier combat'] },
+    { n: 'Épreuves légendaires', d: 'missions des dragons exclusifs · séries Ancien et Chasseur', k: 'tri', a: 'tri', go: 'tri' },
+    { n: 'Donjon', d: '30 étages · séries Ancien et Chasseur', k: 'dj', a: 'dj', go: 'dj' },
+    { n: 'Caverne des gobelins', d: 'Aventure, chapitre 1 · séries au hasard', k: 'cav', a: 'cav', b: 'cavB', go: 'cav', ex: ['rencontres', 'boss'] },
+    { n: 'La Côte', d: 'Aventure, chapitre 2 · séries au hasard', k: 'cav', a: 'cote', b: 'coteB', go: 'cav', ex: ['rencontres', 'boss'] },
+    { n: 'Le Volcan', d: 'Aventure, chapitre 3 · séries au hasard', k: 'cav', a: 'volc', b: 'volcB', go: 'cav', ex: ['rencontres', 'boss'] },
+    { n: 'Antre des Titans', d: 'selon ta part des dégâts · séries Ancien et Chasseur', k: 'tit', go: 'tit', t: 'selon ta part des dégâts' },
+    { n: 'Raid de Guilde', d: 'récompense du raid · séries Ancien et Chasseur', k: 'guilde', go: 'guilde', t: 'récompense du raid' },
+    { n: 'Forge (Boutique)', d: 'avec l’acier gagné partout, campagne comprise', forge: 1 } ];
+  function ongletModules() {
+    const g = J(); let T = null; try { T = window.Rangs && Rangs.modtx ? Rangs.modtx() : null } catch (e) { }
+    const D = window.Debloc, ouvre = k => !k || !D || !D.ok || D.ok(k), seuil = k => D && D.seuils && D.seuils[k];
+    const pc = (k, f) => { const t = T && T[k]; return t ? t[f ? 0 : 1] + ' %' : '?' };
+    const rows = LIEUX.map(L => {
+      let ch;
+      if (L.forge) ch = `Caisse de forge <b>${T ? 60 : 45} acier</b> · caisse de maître <b>${T ? 180 : 140} acier</b>`;
+      else if (L.t) ch = L.t;
+      else if (L.a === 'exp') ch = `${L.ex[0]} : <b>${pc(L.a, 1)}</b> · ${L.ex[1]} : <b>${pc(L.b, 1)}</b>`;
+      else ch = `1re victoire : <b>${pc(L.a, 1)}</b> · rejouer : <b>${pc(L.a, 0)}</b>` + (L.b ? ` · ${L.ex[1]} : <b>${pc(L.b, 1)}</b> puis <b>${pc(L.b, 0)}</b>` : '');
+      const ok = ouvre(L.k), bt = L.forge ? '<button class="btn atl-go" data-x="atlforge">Y aller</button>'
+        : ok ? `<button class="btn atl-go" data-go="${L.go}">Y aller</button>` : `<button class="btn ghost atl-go" disabled>Niveau ${seuil(L.k) || '?'}</button>`;
+      return `<div class="atl-row${ok ? '' : ' atl-ferme'}"><div class="atl-tx"><b>${esc(L.n)}</b> <small>${esc(L.d)}</small><span class="atl-lieu">${ch}</span>${ok ? '' : `<small class="atl-note">S’ouvre au niveau de compte ${seuil(L.k) || '?'}.</small>`}</div>${bt}</div>`;
+    }).join('');
+    const rg = window.Rangs ? `<div class="atl-cb"><button class="btn" data-x="rgsee:">Pièces d’équipement (rang) → Recherche</button></div>` : '';
+    return `<div class="atl-cons"><p>Les <b>modules</b> (griffes, écailles, ailes, cœur, cornes, collier) ne tombent plus en campagne : la campagne donne des morceaux de <b>pièces d’équipement</b> pour le rang des dragons. Les modules se gagnent ici :</p>${rg}</div>`
+      + `<div class="atl-list">${rows}</div><p class="atl-pied">Chances par victoire. Les modules et leurs séries comptent toujours, en plus du rang d’équipement.</p>`;
+  }
   function ongletOu() {
     const g = J(), team = equipe(), tg = team.reduce((a, id) => a.concat(g.gearOf(id)), []);
     const vides = team.length * g.GS.length - tg.length, gris = tg.filter(q => q.r === 0).length;
@@ -229,19 +260,20 @@ ${m ? `<button class="btn atl-go" data-x="atlgo:${m.s}:${t}">J'y vais</button>` 
       return `<button class="atl-it r${p.r}${A.sel === p.i ? ' on' : ''}${A.flash === p.i ? ' flash' : ''}" data-x="atls:${p.i}">${ico(p)}
 <span class="atl-tx"><b>${esc(g.GS[p.s][0])} · ${esc(g.setN(p.t))}</b><small>${COULEURS[p.r]}${p.l ? ' +' + p.l : ''} · ${esc(g.gtxt(p))}</small></span>
 <span class="atl-nx">${max ? coul(3) + '<small>au maximum</small>' : `<em class="c${p.r + 1}">→ ${COULEURS[p.r + 1]}</em><small class="${ok ? 'ok' : fo ? 'fo' : ''}">${fr}/${need}${ok ? ' prêt' : fo ? ' avec la fonte' : ''}</small>`}</span>
-${w ? `<span class="atl-who" title="Portée par ${esc(w.name)}">${g.pic(w)}</span>` : '<span class="atl-who libre">libre</span>'}</button>`;
+${w ? `<span class="atl-who" title="Porté par ${esc(w.name)}">${g.pic(w)}</span>` : '<span class="atl-who libre">libre</span>'}</button>`;
     };
     const bloc = (t, l) => l.length ? `<h4 class="atl-h">${t} <small>${l.length}</small></h4>` + l.map(row).join('') : '';
-    const h = bloc('Portées par ton équipe', pt) + bloc('Portées par tes autres dragons', autres) + bloc('Libres', libres);
-    return h ? `<p class="atl-tip">Les fragments sont communs à toute une série : « prêt » n’apparaît que sur les pièces que ta réserve peut vraiment payer.</p>` + h :'<p class="sub">Aucune pièce pour l’instant. Chaque victoire en campagne en rapporte une.</p>';
+    const h = bloc('Portés par ton équipe', pt) + bloc('Portés par tes autres dragons', autres) + bloc('Libres', libres);
+    return h ? `<p class="atl-tip">Les fragments sont communs à toute une série : « prêt » n’apparaît que sur les modules que ta réserve peut vraiment payer.</p>` + h :'<p class="sub">Aucun module pour l’instant. Les modules se gagnent au Donjon, à la Caverne, en Expédition, aux épreuves ou à la forge.</p>';
   }
 
   function carte() {
     const g = J(), A = st(), p = A.sel != null ? piece(A.sel) : null;
-    if (!p) return `<section class="atl-card atl-none"><p class="sub">Touche une pièce pour voir comment la faire monter de couleur.</p></section>`;
+    if (!p) return `<section class="atl-card atl-none"><p class="sub">Touche un module pour voir comment le faire monter de couleur.</p></section>`;
     const max = p.r >= 3 || !g.SETS[p.t], fr = g.SV.fr[p.t] || 0, need = max ? 0 : g.FRC[p.r], w = p.on || null;
-    const m = meilleure(p.t), up = g.upCost(p), sN = esc(g.setN(p.t));
-    let h = `<div class="atl-ch">${ico(p, 'xl')}<div><b>${esc(g.GS[p.s][0])} ${esc(g.SETS[p.t] ? g.SETS[p.t][0] : '')}</b><small>${COULEURS[p.r]}${p.l ? ' +' + p.l : ''} · ${w ? 'portée par ' + esc(nomD(w)) : 'libre'}</small></div><button class="atl-xx" data-x="atlx" aria-label="Fermer">×</button></div>`;
+    const m = null, up = g.upCost(p), sN = esc(g.setN(p.t)),
+      srcF = t => t === 10 || t === 8 ? 'de l’Expédition' : t === 11 ? 'du Donjon et des épreuves' : 'de la fonte des modules libres';
+    let h = `<div class="atl-ch">${ico(p, 'xl')}<div><b>${esc(g.GS[p.s][0])} ${esc(g.SETS[p.t] ? g.SETS[p.t][0] : '')}</b><small>${COULEURS[p.r]}${p.l ? ' +' + p.l : ''} · ${w ? 'porté par ' + esc(nomD(w)) : 'libre'}</small></div><button class="atl-xx" data-x="atlx" aria-label="Fermer">×</button></div>`;
     let lien = true;                                    // bouton « Fragments … : étape N » en bas (sauf s'il est déjà l'action principale)
     if (max) {
       h += `<p class="atl-big">${coul(p.r)} <span>couleur maximale</span></p>`;
@@ -261,11 +293,11 @@ ${w ? `<span class="atl-who" title="Portée par ${esc(w.name)}">${g.pic(w)}</spa
       if (fr >= need) pas += monte('big atl-main');
       else if (l.length) {
         const n = valFonte(l), ass = fr + n >= need, pl = l.length > 1;
-        pas += `<div class="atl-fo"><p><b>Il te manque ${need - fr} fragment${need - fr > 1 ? 's' : ''}.</b> Tu peux fondre ${pl ? 'ces ' + l.length + ' pièces libres' : 'cette pièce libre'} de la série ${sN} (couleur égale ou plus basse, jamais renforcée${pl ? 's' : 'e'}). Une pièce fondue disparaît.</p>
-<ul>${l.map(q => `<li class="${q.r ? 'coul' : ''}">${ico(q)}<span>${esc(g.GS[q.s][0])} · ${COULEURS[q.r]} <small>+${FONTE[q.r]}</small>${q.r ? ' <em>pièce ' + COULEURS[q.r] + ' : tu pourrais la porter</em>' : ''}</span></li>`).join('')}</ul>
-<button class="btn big atl-main" data-x="atlfo:${p.i}">Fondre ${pl ? 'ces ' + l.length + ' pièces' : 'cette pièce'} (+${n} fragments)</button>${ass ? '' : `<small class="atl-fo-n">Ça ne suffira pas encore : il en manquera ${need - fr - n}.</small>`}</div>` + monte('ghost atl-sec');
+        pas += `<div class="atl-fo"><p><b>Il te manque ${need - fr} fragment${need - fr > 1 ? 's' : ''}.</b> Tu peux fondre ${pl ? 'ces ' + l.length + ' modules libres' : 'ce module libre'} de la série ${sN} (couleur égale ou plus basse, jamais renforcé${pl ? 's' : ''}). Un module fondu disparaît.</p>
+<ul>${l.map(q => `<li class="${q.r ? 'coul' : ''}">${ico(q)}<span>${esc(g.GS[q.s][0])} · ${COULEURS[q.r]} <small>+${FONTE[q.r]}</small>${q.r ? ' <em>module ' + COULEURS[q.r] + ' : tu pourrais le porter</em>' : ''}</span></li>`).join('')}</ul>
+<button class="btn big atl-main" data-x="atlfo:${p.i}">Fondre ${pl ? 'ces ' + l.length + ' modules' : 'ce module'} (+${n} fragments)</button>${ass ? '' : `<small class="atl-fo-n">Ça ne suffira pas encore : il en manquera ${need - fr - n}.</small>`}</div>` + monte('ghost atl-sec');
       } else {
-        pas += `<p class="atl-manque">Il te manque <b>${need - fr} fragment${need - fr > 1 ? 's' : ''} ${sN}</b>.${m ? ` Simule l’étape ${m.s} pour en gagner.` : ''}</p>`
+        pas += `<p class="atl-manque">Il te manque <b>${need - fr} fragment${need - fr > 1 ? 's' : ''} ${sN}</b>. Ils viennent ${srcF(p.t)}.</p>`
           + (m ? `<button class="btn big atl-main" data-x="atlgo:${m.s}:${p.t}">Chercher des fragments ${sN} : étape ${m.s}</button>` : '') + monte('ghost atl-sec');
         lien = !m;
       }
@@ -274,7 +306,7 @@ ${w ? `<span class="atl-who" title="Portée par ${esc(w.name)}">${g.pic(w)}</spa
     const eq = !w && window.Equip ? `<button class="btn ghost" data-x="atleq:${p.i}">Équiper sur un dragon</button>` : '';
     h += `<div class="atl-more"><button class="btn ghost" data-x="atlrf:${p.i}"${p.l >= 5 || g.SV.steel < up ? ' disabled' : ''}>${p.l >= 5 ? 'Renforcement max (+5)' : `Renforcer +${p.l + 1} · ${up} acier`}</button>`
       + (m && lien ? `<button class="btn ghost" data-x="atlgo:${m.s}:${p.t}">Fragments ${sN} : étape ${m.s}</button>` : '') + eq + `</div>
-<p class="atl-aide">${g.SV.steel} acier · Renforcer : +20 % des statistiques de la pièce, sans changer sa couleur. Chaque victoire ou simulation donne des fragments de la série de l’étape.</p>`;
+<p class="atl-aide">${g.SV.steel} acier · Renforcer : +20 % des statistiques du module, sans changer sa couleur. Les fragments de série viennent de l’Expédition, du Donjon, des épreuves, ou de la fonte des modules.</p>`;
     return `<section class="atl-card">${h}</section>`;
   }
 
@@ -284,11 +316,11 @@ ${w ? `<span class="atl-who" title="Portée par ${esc(w.name)}">${g.pic(w)}</spa
     A.go = null;
     const back = A.from === 'equip' ? ['equip', 'Équipement'] : A.from === 'camp' ? ['camp', 'Campagne'] : ['home', 'Menu'];
     const inv = g.SV.gear.length;
-    const tabs = `<div class="atl-tabs" role="tablist"><button class="atl-tab${A.tab === 'ou' ? ' on' : ''}" data-x="atlt:ou" role="tab">Où trouver</button><button class="atl-tab${A.tab === 'up' ? ' on' : ''}" data-x="atlt:up" role="tab">Améliorer</button></div>
+    const tabs = `<div class="atl-tabs" role="tablist"><button class="atl-tab${A.tab === 'ou' ? ' on' : ''}" data-x="atlt:ou" role="tab">Où trouver les modules</button><button class="atl-tab${A.tab === 'up' ? ' on' : ''}" data-x="atlt:up" role="tab">Améliorer</button></div>
 <p class="atl-res"><span>${g.SV.sim} carte${g.SV.sim > 1 ? 's' : ''} de simulation</span><span>${g.SV.steel} acier</span><span class="${inv >= INV_MAX - 6 ? 'plein' : ''}">Inventaire ${inv}/${INV_MAX}</span></p>${A.msg ? `<p class="toast atl-msg">${A.msg}</p>` : ''}`;
-    const corps = A.tab === 'up' ? `<div class="atl-up${A.sel != null ? ' sel' : ''}"><div class="atl-list">${lignesUp()}</div>${carte()}</div>` : ongletOu();
+    const corps = A.tab === 'up' ? `<div class="atl-up${A.sel != null ? ' sel' : ''}"><div class="atl-list">${lignesUp()}</div>${carte()}</div>` : ongletModules();
     plan();
-    return g.nav('Atelier d’équipement', back[0], back[1]) + `<div class="atl atl-on-${A.tab}"><div class="atl-in">${tabs}${corps}</div></div>`;
+    return g.nav('Atelier des modules', back[0], back[1]) + `<div class="atl atl-on-${A.tab}"><div class="atl-in">${tabs}${corps}</div></div>`;
   }
 
   /* ---------- fiche d'étape (campagne), quand on vient de l'Atelier ----------
@@ -303,7 +335,7 @@ ${w ? `<span class="atl-who" title="Portée par ${esc(w.name)}">${g.pic(w)}</spa
     const m = h.match(/<div class="simb">[\s\S]*?<\/div>/), simb = m ? m[0] : '';
     if (m) h = h.replace(simb, '');
     const e = etapes().find(x => x.s === A.go), pt = e && A.t != null ? part(e, A.t) : '';
-    const quoi = A.t != null && g.SETS[A.t] ? `on cherche : <b>${esc(g.setN(A.t))}</b>${pt && pt !== 'toutes les pièces' ? ` (ici ${pt})` : ''}` : 'on cherche des pièces';
+    const quoi = A.t != null && g.SETS[A.t] ? `on cherche : <b>${esc(g.setN(A.t))}</b>${pt && pt !== 'toutes les pièces' ? ` (ici ${pt})` : ''}` : 'on cherche des modules';
     const inv = g.SV.gear.length, plein = inv >= INV_MAX - ALERTE;
     const alerte = plein ? `<p class="atl-plein">Inventaire ${inv >= INV_MAX ? 'plein' : 'presque plein'} : au-delà de ${INV_MAX}, chaque nouvelle pièce recycle en acier ta pièce libre la plus faible. Fonds d’abord tes pièces en trop à l’Atelier.</p>` : '';
     const rec = A.rec && A.rec.n ? `<p class="atl-plein">${A.rec.n} pièce${A.rec.n > 1 ? 's' : ''} libre${A.rec.n > 1 ? 's' : ''} recyclée${A.rec.n > 1 ? 's' : ''} : +${A.rec.a} acier (compté dans les gains).</p>` : '';
@@ -316,7 +348,7 @@ ${w ? `<span class="atl-who" title="Portée par ${esc(w.name)}">${g.pic(w)}</spa
   /* appelé par stageLoot (patch) quand l'inventaire plein a fait recycler une pièce libre : n acier */
   function recy(n) { if (!J || !(n > 0)) return; try { const A = st(); A.rec = A.rec || { n: 0, a: 0 }; A.rec.n++; A.rec.a += n } catch (e) { } }
   const bouton = () => { if (J) st().go = null; return '<button class="btn ghost hot" data-x="atlo">Atelier</button>' };
-  const carteAccueil = () => '<button class="mbtn" data-x="atlo"><b>Atelier d’équipement</b><span>Trouver et améliorer tes pièces</span></button>';
+  const carteAccueil = () => '<button class="mbtn" data-x="atlo"><b>Atelier des modules</b><span>Trouver et améliorer tes modules</span></button>';
   /* Dans l'écran Équipement (equip.js, pas modifié) : un bouton « Atelier » sous « Équiper le meilleur »,
      et « Améliorer à l'Atelier » dans la fiche d'une pièce. On ajoute ces boutons au texte rendu par Equip.vue. */
   function habilleEquip() {
@@ -326,7 +358,7 @@ ${w ? `<span class="atl-who" title="Portée par ${esc(w.name)}">${g.pic(w)}</spa
       let h = v0.apply(this, arguments);
       try {
         h = h.replace('aria-label="Rareté">', 'aria-label="Couleur">').replace('>Raretés</option>', '>Couleurs</option>');
-        h = h.replace('<p class="eq-regle">', '<button class="btn atl-eqb" data-x="atlo">Atelier : où trouver et améliorer les pièces</button><p class="eq-regle">');
+        h = h.replace('<p class="eq-regle">', '<button class="btn atl-eqb" data-x="atlo">Atelier : où trouver et améliorer les modules</button><p class="eq-regle">');
         const S = J().S, sel = S.eq && S.eq.sel;
         if (sel != null && piece(sel)) h = h.replace('<div class="eq-more">', `<button class="btn atl-eqb" data-x="atlo:up:${sel}">Améliorer à l’Atelier</button><div class="eq-more">`);
       } catch (e) { }

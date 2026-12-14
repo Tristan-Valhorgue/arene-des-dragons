@@ -516,14 +516,15 @@ function fin(win){
  {const K=KG(J('G'));if(K)return K.fin(win)}
  const G=J('G'),SV=J('SV'),c=prog(),R=G.cav||{i:G.cavI},i=R.i;
  if(!win){c.d=(c.d|0)+1;G.rew={lost:true};E.pend={win:false,i,conseil:conseil(G)};F('save')();return}
- const first=i>=(c.n|0),L=R.L||niv(i),r=REG.rec(i,L,first),rw={cav:1,i,first,gold:r.gold,gems:r.gems,steel:r.steel,gear:F('rollGear')(r.tier),chest:r.chest&&J('CH')[r.chest]?r.chest:r.chest?'or':null};
+ const first=i>=(c.n|0),L=R.L||niv(i),r=REG.rec(i,L,first),rw={cav:1,i,first,gold:r.gold,gems:r.gems,steel:r.steel,gear:window.Rangs?F('modTire')(RENC[i].boss?'cavB':'cav',first,r.tier):F('rollGear')(r.tier),chest:r.chest&&J('CH')[r.chest]?r.chest:r.chest?'or':null};
  if(R.fuite){const pris=G.units.filter(x=>x.team===1&&x.tpl.id==='gobelin'&&x.dead&&!x.fled).length,b=pris*REG.voleurOr[first?0:1];rw.gold+=b;rw.vol={pris,fuis:R.fuis|0,b}}
  if(RENC[i].boss&&first){const pr=REG.prime[ET(i)]||{};rw.gold+=pr.gold|0;rw.gems+=pr.gems|0;rw.prime=pr}
  SV.gold+=rw.gold;SV.gems+=rw.gems;SV.steel+=rw.steel;if(rw.chest)SV.chests[rw.chest]=(SV.chests[rw.chest]|0)+1;
  c.v=(c.v|0)+1;if(first)c.n=i+1;if(RENC[i].boss)F('qct')('boss');
  G.rew=rw;F('save')();E.pend={win:true,i,first,rew:rw};
 }
-const lootTxt=r=>r?`+${r.gold} or · +${r.gems} gemme${r.gems>1?'s':''} · +${r.steel} acier${r.chest?' · '+J('CH')[r.chest].n.toLowerCase():''} · 1 pièce d’équipement`:'';
+const modTx=(k,f)=>{let T=null;try{T=window.Rangs&&Rangs.modtx?Rangs.modtx():null}catch(e){}const t=T&&T[k],p=t?t[f?0:1]:0;return p>=100?' · 1 module':p?` · module (${p} %)`:''};
+const lootTxt=r=>r?`+${r.gold} or · +${r.gems} gemme${r.gems>1?'s':''} · +${r.steel} acier${r.chest?' · '+J('CH')[r.chest].n.toLowerCase():''}${r.gear?' · 1 module':''}`:'';
 const HIST={contre:'Pioche-Dure s’effondre entre ses rails. Par une galerie latérale arrive un courant d’air salé : la mer n’est pas loin. Plus bas, un puits noyé descend vers l’étage 2.',
  osse:'Les fils verts se rompent et Ossegrise tombe en poussière d’os. Derrière son trône de crânes, un escalier de fer descend vers la cité de Mâchefer.',
  roi:'Mâchefer s’effondre sur son trône de ferraille. La Caverne des gobelins est à toi, de la première galerie jusqu’au trône.'};
@@ -898,7 +899,7 @@ function vue(){
  const ids=[];e.v.forEach(w=>w.forEach(s=>{if(!ids.includes(s.id))ids.push(s.id)}));
  const btn=k==='lock'?'<button class="btn big" disabled>Verrouillée</button>':!team.length?'<button class="btn big" disabled>Aucune équipe</button>':`<button class="btn big" data-x="cav:go">${k==='done'?'Rejouer':'Combattre'}</button>`;
  const pr=e.boss&&k!=='done'?REG.prime[et]:null;
- const rec=E.recap&&E.recap.i===i?(E.recap.c?`<span class="cv-ko">Conseil : ${E.recap.c}</span>`:`<span class="cv-ok">Reçu : ${E.recap.t}</span>`):`${k==='done'?'Rejouer':'1re victoire'} : <b>${r.gold+(pr?pr.gold:0)} or</b> · <b>${r.gems+(pr?pr.gems:0)} gemme${r.gems>1?'s':''}</b> · ${r.steel} acier${r.chest?' · '+J('CH')[r.chest].n.toLowerCase():''} · 1 pièce${pr&&!sh?' (prime d’étage comprise)':''}`;
+ const rec=E.recap&&E.recap.i===i?(E.recap.c?`<span class="cv-ko">Conseil : ${E.recap.c}</span>`:`<span class="cv-ok">Reçu : ${E.recap.t}</span>`):`${k==='done'?'Rejouer':'1re victoire'} : <b>${r.gold+(pr?pr.gold:0)} or</b> · <b>${r.gems+(pr?pr.gems:0)} gemme${r.gems>1?'s':''}</b> · ${r.steel} acier${r.chest?' · '+J('CH')[r.chest].n.toLowerCase():''}${pr&&!sh?' (prime d’étage comprise)':''}${modTx(e.boss?'cavB':'cav',k!=='done')}`;
  const ets=`<div class="cv-ets">${ETAGES.map((z,n)=>`<button class="${n===et?'on':''}${etOuvert(n)?'':' lk'}" data-x="cav:et:${n}" title="${z.nom} · niveau conseillé ${z.conseil}">${sh?'Ét. '+(n+1)+' · '+z.conseil.replace(' à ','-'):'Étage '+(n+1)+' · '+z.court}${etOuvert(n)?'':' 🔒'}</button>`).join('')}</div>`;
  const zl=`<p class="cv-z">${Z.nom} · niveau conseillé <b>${Z.conseil}</b>${sh?'':` · tes dragons : ${nivBase()}`}${etOuvert(et)?'':` · <span class="cv-ko">bats le boss de l’étage ${et}</span>`}</p>`;
  const intro=LO(i)===0&&!sh?`<p class="cv-tx">${Z.intro}</p><p class="cv-nw">Nouveau à cet étage : ${Z.neuf}.</p>`:'';

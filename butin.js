@@ -11,7 +11,7 @@
   const now = () => performance.now(),
     esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])),
     nb = n => Math.round(n).toLocaleString('fr-FR'),
-    pl = (n, s, p) => n > 1 ? (p || s + 's') : s,
+    pl = (n, s, p) => n > 1 ? (p || s + (/au$/.test(s) ? 'x' : 's')) : s,
     ease = p => 1 - Math.pow(1 - p, 3),
     clamp = p => p < 0 ? 0 : p > 1 ? 1 : p;
 
@@ -23,6 +23,7 @@
     if (r.chest) L.push({ t: 'chest', k: typeof r.chest === 'string' ? r.chest : 'or', n: 1 });
     [].concat(r.gear || []).forEach(g => g && L.push({ t: 'gear', g }));
     if (r.fr) L.push({ t: 'fr', s: r.fr[0], n: r.fr[1] });
+    if (window.Rangs && Rangs.butinItems) Rangs.butinItems(r).forEach(it => L.push(it));   // morceaux de pièces (rangs d'équipement)
     if (r.sim) L.push({ t: 'sim', n: r.sim });
     if (r.unlock) L.push({ t: 'unlock', id: r.unlock });
     return L;
@@ -34,6 +35,7 @@
     if (T.chest) L.push({ t: 'chest', k: 'bois', n: T.chest });
     Object.keys(T.fr || {}).forEach(s => L.push({ t: 'fr', s: +s, n: T.fr[s] }));
     (T.gear || []).forEach(g => g && L.push({ t: 'gear', g }));
+    if (window.Rangs && Rangs.butinItems) Rangs.butinItems(T).forEach(it => L.push(it));
     return L;
   }
 
@@ -41,6 +43,7 @@
   function tuile(it, d, e, fin, seul) {
     const st = `style="--d:${d}ms"`, val = n => fin ? n : Math.round(n * ease(clamp((e - d) / 650))),
       num = n => `<b class="bt-n" data-bn="${n}" data-bd="${d}">+${nb(val(n))}</b>`;
+    if (it.t === 'rg' || it.t === 'rgpret') return window.Rangs && Rangs.lt ? Rangs.lt(it, st, !!ov) : '';
     if (it.t === 'cur') return `<div class="bt-g" ${st}><span class="coin ${it.cls}"></span><span class="bt-tx">${num(it.n)}<small>${it.l}</small></span></div>`;
     if (it.t === 'chest') { const c = B.CH[it.k] || { n: 'Coffre', c: '#a8744a' };
       return `<div class="bt-g bt-new" ${st}><span class="chest sm" style="--c:${c.c}"><i></i></span><span class="bt-tx"><b>+${it.n}</b><small>${esc(it.n > 1 ? c.n.replace(/^Coffre/, 'Coffres') : c.n)}</small></span></div>` }
@@ -184,8 +187,8 @@
   /* ce qui reste dans la fiche de l'étape à la place de l'ancienne boîte */
   function rappel(T) {
     if (!T) return '';
-    const g = (T.gear || []).length;
-    return `<div class="simb bt-rap"><span>Dernière simulation ×${T.n} : +${nb(T.gold)} or, +${nb(T.steel)} acier, ${g} ${pl(g, 'pièce')}</span><button class="btn ghost" data-btx="revoir">Revoir le butin</button></div>`;
+    const g = (T.gear || []).filter(Boolean).length, mo = T.rg ? Object.keys(T.rg).reduce((a, p) => a + (T.rg[p] | 0), 0) : 0;
+    return `<div class="simb bt-rap"><span>Dernière simulation ×${T.n} : +${nb(T.gold)} or, +${nb(T.steel)} acier${mo ? `, +${mo} ${pl(mo, 'morceau')}` : ''}${g ? `, ${g} ${pl(g, 'module')}` : ''}</span><button class="btn ghost" data-btx="revoir">Revoir le butin</button></div>`;
   }
 
   /* ---------- touchers ---------- */
@@ -198,6 +201,7 @@
       if (v === 'fermer') return fermer();
       if (v === 'revoir') { const S = B.S; if (S && S.simr) montrer(S.simr, S.simS, false); return }
       if (v.indexOf('sim:') === 0) { fermer(true); B.X(v); return }
+      if (v.indexOf('rg') === 0) { fermer(true); B.X(v); return }      // « Voir » un dragon prêt à monter de rang
       return;
     }
     if (ov && ov.contains(t) && ov.phase === 'i') { e.stopPropagation(); return ov.gains() }

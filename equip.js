@@ -84,8 +84,8 @@
     else if (c === 'eqlib') { E.libre = !E.libre; E.sc = 0 }
     else if (c === 'eqp') { const p = piece(a); if (p && g.SV.owned[b]) { equiper(p, b); E.sel = null; g.sfx('swipe'); g.save() } }
     else if (c === 'eqoff') { const p = piece(a); if (p && p.on) { E.msg = `${g.gname(p)} retourne dans l’inventaire.`; p.on = null; E.sel = null; g.save() } }
-    else if (c === 'eqbest') { const n = meilleur(a); E.msg = n ? `${n} changement${n > 1 ? 's' : ''} : puissance de ${nomD(a)} ${g.pOwn(a)}.` : 'Rien de mieux dans les pièces libres.'; if (n) { g.sfx('buff'); g.save() } }
-    else if (c === 'eqnone') { const l = g.gearOf(a); l.forEach(q => { q.on = null }); E.msg = l.length ? `${l.length} pièce${l.length > 1 ? 's' : ''} retournée${l.length > 1 ? 's' : ''} dans l’inventaire.` : null; E.sel = null; if (l.length) g.save() }
+    else if (c === 'eqbest') { const n = meilleur(a); E.msg = n ? `${n} changement${n > 1 ? 's' : ''} : puissance de ${nomD(a)} ${g.pOwn(a)}.` : 'Rien de mieux dans les modules libres.'; if (n) { g.sfx('buff'); g.save() } }
+    else if (c === 'eqnone') { const l = g.gearOf(a); l.forEach(q => { q.on = null }); E.msg = l.length ? `${l.length} module${l.length > 1 ? 's' : ''} retourné${l.length > 1 ? 's' : ''} dans l’inventaire.` : null; E.sel = null; if (l.length) g.save() }
     else return false;
     g.render();
     return true;
@@ -107,13 +107,20 @@
   const serie = p => { const g = J(); return g.SETS[p.t] ? g.setN(p.t) : '' };
   function setsH(id) {
     const g = J(), n = g.gsets(id), ks = Object.keys(n).sort((a, b) => n[b] - n[a]);
-    if (!ks.length) return '<span class="gset">Trois pièces d’une même série donnent un bonus.</span>';
+    if (!ks.length) return '<span class="gset">Trois modules d’une même série donnent un bonus.</span>';
     return ks.map(t => `<span class="gset${n[t] >= 3 ? ' on' : ''}">${g.setN(t)} ${Math.min(3, n[t])}/3${n[t] >= 3 ? ' · ' + Object.entries(g.SETS[t][2]).map(([k, v]) => g.fmt(k, v)).join(', ') : ''}</span>`).join('');
   }
 
+  /* bonus du rang d'équipement (rangs.js), déjà compris dans les totaux : une ligne pour le dire */
+  function rangL(id) {
+    if (!window.Rangs) return '';
+    const g = J(), d = g.SV.rg && g.SV.rg.d && g.SV.rg.d[id], r = d ? d.r | 0 : 0; if (!r) return '';
+    const b = Rangs.bonus(id), t = [['atk', '% ATQ'], ['hp', '% PV'], ['def', ' DÉF'], ['spd', ' VIT']].filter(([k]) => b[k]).map(([k, u]) => '+' + String(b[k]).replace('.', ',') + u).join(' · ');
+    return `<p class="eq-rg">Rang d’équipement ${r}/9 (compris dans les totaux) : ${t}</p>`;
+  }
   function panneauDragon(id) {
     const g = J(), E = st(), c = g.byId(id), o = g.SV.owned[id], s = stats(id), lst = mesDragons();
-    const strip = lst.map(d => `<button class="eq-pp${d === id ? ' on' : ''}" data-x="eqd:${d}" aria-label="${nomD(d)}, ${plein(d)} pièces sur ${NB}">${g.pic(g.byId(d))}<i>${plein(d)}/${NB}</i></button>`).join('');
+    const strip = lst.map(d => `<button class="eq-pp${d === id ? ' on' : ''}" data-x="eqd:${d}" aria-label="${nomD(d)}, ${plein(d)} modules sur ${NB}">${g.pic(g.byId(d))}<i>${plein(d)}/${NB}</i></button>`).join('');
     const slots = g.GS.map((sl, k) => {
       const p = surD(id, k), on = E.k === k ? ' on' : '';
       return p ? `<button class="eq-sl r${p.r}${on}" data-x="eqk:${k}" aria-label="${sl[0]} : ${g.gname(p)}">${ico(p)}<span><em>${sl[0]}</em><b>${princ(p)}</b><small>${serie(p) || g.GN[p.r]}</small></span></button>`
@@ -125,9 +132,9 @@
  <div class="eq-nm"><span><b>${c.name}</b><small>Niv. ${o.l}${o.s ? ' · ' + '★'.repeat(o.s) : ''} · Puissance <b>${ent(s.pu)}</b></small></span><button class="btn ghost" data-view="${id}">Fiche</button></div>
  <div class="eq-slots">${slots}</div>
  <div class="eq-tot"><span><em>PV</em>${ent(s.pv)}${bon('hp', 1)}</span><span><em>ATQ</em>${ent(s.atq)}${bon('atk', 1)}</span><span><em>DÉF</em>${ent(s.def)}${bon('def')}</span><span><em>VIT</em>${ent(s.vit)}${bon('spd')}</span></div>
- <p class="gsets">${setsH(id)}</p>
+ ${rangL(id)}<p class="gsets">${setsH(id)}</p>
  <div class="eq-acts"><button class="btn" data-x="eqbest:${id}">Équiper le meilleur</button><button class="btn ghost" data-x="eqnone:${id}"${plein(id) ? '' : ' disabled'}>Tout retirer</button></div>
- <p class="eq-regle"><b>Équiper le meilleur</b> : pour chaque emplacement, la pièce <b>libre</b> qui fait le plus monter la Puissance (séries comprises). Il ne prend jamais une pièce à un autre dragon.</p>
+ <p class="eq-regle"><b>Équiper le meilleur</b> : pour chaque emplacement, le module <b>libre</b> qui fait le plus monter la Puissance (séries comprises). Il ne prend jamais un module à un autre dragon.</p>
 </section>`;
   }
 
@@ -150,20 +157,20 @@
 <span class="eq-g">${mine ? '<small>porté</small>' : ecart(gv)}</span>
 ${mine ? `<span class="eq-who moi">${g.pic(g.byId(id))}</span>` : w ? `<span class="eq-who" title="Porté par ${w.name}">${g.pic(w)}</span>` : '<span class="eq-who libre">libre</span>'}</button>`;
     }).join('');
-    const vide = g.SV.gear.length ? 'Aucune pièce avec ces filtres.' : 'Aucune pièce pour l’instant. Chaque victoire en rapporte une.';
+    const vide = g.SV.gear.length ? 'Aucun module avec ces filtres.' : 'Aucun module pour l’instant. Les modules se gagnent au Donjon, à la Caverne, en Expédition, aux épreuves ou à la forge.';
     return `<section class="eq-inv">
  ${E.msg ? `<p class="toast eq-msg">${E.msg}</p>` : ''}
  <div class="eq-f1">${chips}</div><div class="eq-f2">${sels}</div>
- <p class="eq-cnt">${l.length} pièce${l.length > 1 ? 's' : ''} · <span>${E.tri === 'gain' ? 'écart de Puissance pour ' + nomD(id) : 'portrait = dragon qui la porte'}</span></p>
+ <p class="eq-cnt">${l.length} module${l.length > 1 ? 's' : ''} · <span>${E.tri === 'gain' ? 'écart de Puissance pour ' + nomD(id) : 'portrait = dragon qui la porte'}</span></p>
  <div class="eq-list">${rows || `<p class="sub">${vide}</p>`}</div>
 </section>`;
   }
 
   function detailH(id) {
     const g = J(), E = st(), p = E.sel != null ? piece(E.sel) : null;
-    if (!p) return `<section class="eq-det eq-none"><p class="sub">Touche une pièce pour la comparer avec celle que ${nomD(id)} porte déjà.</p></section>`;
+    if (!p) return `<section class="eq-det eq-none"><p class="sub">Touche un module pour le comparer avec celui que ${nomD(id)} porte déjà.</p></section>`;
     const mine = p.on === id, cur = surD(id, p.s), w = p.on && !mine ? p.on : null, slot = g.GS[p.s][0];
-    let h = `<div class="eq-dh">${ico(p, 'xl')}<div><b>${g.gname(p)}</b><small>${g.gtxt(p)}</small><small>${mine ? `Portée par ${nomD(id)}` : w ? `Portée par ${nomD(w)}` : 'Libre'}</small></div><button class="eq-xx" data-x="eqx" aria-label="Fermer">×</button></div>`;
+    let h = `<div class="eq-dh">${ico(p, 'xl')}<div><b>${g.gname(p)}</b><small>${g.gtxt(p)}</small><small>${mine ? `Porté par ${nomD(id)}` : w ? `Porté par ${nomD(w)}` : 'Libre'}</small></div><button class="eq-xx" data-x="eqx" aria-label="Fermer">×</button></div>`;
     if (!mine) {
       const a = stats(id), b = essai(chgPour(p, id), () => stats(id));
       const rows = [['PV', a.pv, b.pv], ['ATQ', a.atq, b.atq], ['DÉF', a.def, b.def, 1], ['VIT', a.vit, b.vit, 1], ['Puissance', a.pu, b.pu]];
@@ -189,7 +196,7 @@ ${mine ? `<span class="eq-who moi">${g.pic(g.byId(id))}</span>` : w ? `<span cla
     h += `<div class="eq-more"><button class="btn" data-x="gup:${p.i}"${p.l >= 5 || g.SV.steel < up ? ' disabled' : ''}>${p.l >= 5 ? 'Niveau max' : `Améliorer · ${up} acier`}</button>`
       + (fu ? `<button class="btn" data-x="gfu:${p.i}"${fr < g.FRC[p.r] ? ' disabled' : ''}>Assimiler · ${fr}/${g.FRC[p.r]}</button>` : '')
       + (p.on ? '' : `<button class="btn ghost" data-x="grec:${p.i}">Recycler · +${g.recVal(p)} acier</button>`) + `</div>
-<p class="eq-acier">${g.SV.steel} acier${p.l < 5 ? ' · améliorer : +20 % des statistiques de la pièce' : ''}${fu ? ` · assimiler : ${g.FRC[p.r]} fragments ${g.setN(p.t)} font monter la pièce d’un rang` : ''}${p.on ? ' · une pièce portée ne se recycle pas : retire-la d’abord' : ''}</p>`;
+<p class="eq-acier">${g.SV.steel} acier${p.l < 5 ? ' · améliorer : +20 % des statistiques du module' : ''}${fu ? ` · assimiler : ${g.FRC[p.r]} fragments ${g.setN(p.t)} font monter le module d’une couleur` : ''}${p.on ? ' · un module porté ne se recycle pas : retire-le d’abord' : ''}</p>`;
     return `<section class="eq-det">${h}</section>`;
   }
 
@@ -199,8 +206,8 @@ ${mine ? `<span class="eq-who moi">${g.pic(g.byId(id))}</span>` : w ? `<span cla
     if (E.sel != null && !piece(E.sel)) E.sel = null;
     const old = document.querySelector('.eq-list');               // garder la position de la liste
     E.sc = old && old.dataset.k === kList() ? old.scrollTop : 0;
-    if (!E.id) return g.nav('Équipement', 'dragons', 'Mes dragons') + '<p class="lead">Aucun dragon pour l’instant.</p>';
-    const id = E.id, h = g.nav('Équipement', 'dragons', 'Mes dragons') + `<div class="eq-wrap${E.sel != null ? ' sel' : ''}">${panneauDragon(id)}${listeH(id)}${detailH(id)}</div>`;
+    if (!E.id) return g.nav('Modules', 'dragons', 'Mes dragons') + '<p class="lead">Aucun dragon pour l’instant.</p>';
+    const id = E.id, h = g.nav('Modules', 'dragons', 'Mes dragons') + `<div class="eq-wrap${E.sel != null ? ' sel' : ''}">${panneauDragon(id)}${listeH(id)}${detailH(id)}</div>`;
     plan();
     return h;
   }
@@ -234,19 +241,20 @@ ${mine ? `<span class="eq-who moi">${g.pic(g.byId(id))}</span>` : w ? `<span cla
   /* Sur la fiche d'un dragon : résumé + bouton vers l'écran (remplace l'ancien bloc équipement). */
   function resume(id) {
     const g = J(), n = plein(id);
-    return `<div class="gear eq-res"><h3>Équipement <small>${n}/${NB} · ${g.SV.steel} acier</small></h3>
+    return `<div class="gear eq-res"><h3>Modules <small>${n}/${NB} · ${g.SV.steel} acier</small></h3>
 <div class="eq-mini">${g.GS.map((sl, k) => { const p = surD(id, k); return p ? ico(p) : icoVide(k) }).join('')}</div>
-<p class="gsets">${setsH(id)}</p><button class="btn" data-x="eqo:${id}">Gérer l’équipement</button></div>` + (plan(), '');
+<p class="gsets">${setsH(id)}</p><button class="btn" data-x="eqo:${id}">Gérer les modules</button></div>` + (plan(), '');
   }
   /* Sur les cartes de « Mes dragons » : 6 petites cases + n/6, qui ouvrent l'écran. */
   function repere(id) {
     const g = J(), n = plein(id);
-    return `<button class="eq-rep" data-x="eqo:${id}" aria-label="Équipement : ${n} emplacements remplis sur ${NB}">${g.GS.map((sl, k) => { const p = surD(id, k); return `<i class="${p ? 'r' + p.r : ''}"></i>` }).join('')}<b>${n}/${NB}</b></button>` + (plan(), '');
+    return `<button class="eq-rep" data-x="eqo:${id}" aria-label="Modules : ${n} emplacements remplis sur ${NB}">${g.GS.map((sl, k) => { const p = surD(id, k); return `<i class="${p ? 'r' + p.r : ''}"></i>` }).join('')}<b>${n}/${NB}</b></button>` + (plan(), '');
   }
 
   const CSS = `
 .eq-wrap{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr) minmax(0,360px);gap:10px;padding:6px 10px 8px;height:calc(var(--zh,100vh) - 70px);box-sizing:border-box;max-width:1500px;margin:0 auto}
 .eq-wrap>section{min-height:0;overflow:auto;border-radius:14px;background:rgba(16,10,32,.72);border:1px solid var(--line);padding:8px 10px;box-sizing:border-box}
+.eq-rg{margin:2px 0 4px;font-size:12px;color:#ffd166}
 .eq-dr{grid-area:1/1}.eq-inv{grid-area:1/2;display:flex;flex-direction:column}.eq-det{grid-area:1/3}
 .eq-wrap>.eq-det{background:rgba(22,14,44,.9)}
 .eq-strip{display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;padding:3px 2px 5px;scrollbar-width:thin}
