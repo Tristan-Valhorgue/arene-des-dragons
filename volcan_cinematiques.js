@@ -583,7 +583,6 @@ function jouer(id){
   <div class="vcine-prog">${sc.plans.map(()=>'<i></i>').join('')}</div>
   <div class="vcine-lieu"></div>
   <div class="vcine-ctrls">
-   <button class="vcine-btn${narrOn?'':' off'}" type="button" data-vc-narr>${narrOn?'🎙️ Narrateur':'🔇 Voix off'}</button>
    <button class="vcine-btn" type="button" data-vc-skip>Passer ›</button>
   </div>
   <div class="vcine-title"><h2></h2><h3></h3><p></p></div>
@@ -598,13 +597,6 @@ function jouer(id){
  initEmbers(cv.width,cv.height);
 
  el.querySelector('[data-vc-skip]').addEventListener('click',e=>{e.stopPropagation();stop(false)});
- el.querySelector('[data-vc-narr]').addEventListener('click',e=>{
-  e.stopPropagation();
-  if(!window.Narrateur)return;
-  const on=Narrateur.toggle();
-  e.currentTarget.textContent=on?'🎙️ Narrateur':'🔇 Voix off';
-  e.currentTarget.classList.toggle('off',!on);
- });
  el.addEventListener('pointerup',e=>{
   if(e.target.closest('.vcine-ctrls'))return;
   const p=ST.sc&&ST.sc.plans[ST.idx];
@@ -635,7 +627,7 @@ function injectChroniquesButtons(){
  injectCSS();
  const box=document.createElement('div');
  box.className='vcine-chron-box';
- box.innerHTML=`<h4>🌋 Cinématiques — Chapitre III : Les Terres Volcaniques (Musique + Narrateur)</h4>
+ box.innerHTML=`<h4>🌋 Cinématiques — Chapitre III : Les Terres Volcaniques</h4>
   <div class="vcine-chron-row">${Object.values(SCENES).map(s=>`<button class="vcine-chron-btn" type="button" data-vc-play="${s.id}">${s.badge} · ${s.titre.split('—').pop().trim()}</button>`).join('')}</div>`;
  box.addEventListener('click',e=>{
   const b=e.target.closest('[data-vc-play]');

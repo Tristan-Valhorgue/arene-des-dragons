@@ -224,6 +224,7 @@
   if(/^ct_(carapax|vasemere|kraken)$/.test(cid))return buildTitanGLB(cid,L,team,mul,'models/cote_boss_aaa/');
   if(/^vc_(vulcanor|igniferra|cataclysme)$/.test(cid))return buildTitanGLB(cid,L,team,mul,'models/volcan_ch3/boss/');
   if(/^vc_(salamandre|golem_basalte|elem_soufre|forgeron_cendre|scarabee_magma|wyverne_scorie|molosse_obsidienne|gardien_creuset)$/.test(cid))return buildTitanGLB(cid,L,team,mul,'models/volcan_ch3/mobs/');
+  if(/^(orque|orquechef|gobelin|troll|yeti|ogre|paladin|necro|chevalier|squelette|golem|forban|sarn|manticore|griffon|mammouth)$/.test(cid))return buildTitanGLB(cid,L,team,mul,'models/ennemis_aaa/');
   const kind=detectKind(L,c);
   if(!kind)return null;
 
