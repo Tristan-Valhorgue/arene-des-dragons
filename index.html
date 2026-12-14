@@ -2417,14 +2417,49 @@ const DMG=4.7,CH_HP=1.6,MN_HP=.5,SKEY='arene-dragons-v1',MAXLVL=90,GIANT_HP=6.5,
 /* équilibrage des combats dragon contre dragon (duel, en ligne, classé) — à valider par Tristan */
 const EQ={pvx:2.5,pcx:.55,fat:14,fatp:.05};
 const eqOn=()=>!!(G&&G.mode!=='solo'),eqPv=()=>eqOn()?EQ.pvx:1,eqPc=()=>eqOn()?EQ.pcx:1;
-/* déblocages par niveau de compte (un mode déjà commencé reste ouvert) — à valider par Tristan */
-const DEBLOC={cav:10,dj:15,tit:20};
+/* ===== DÉBLOCAGES PAR NIVEAU DE COMPTE : LE SEUL TABLEAU À MODIFIER (demande de Tristan, 14/12 : « au début il ne voit que Boutique et Campagne ») =====
+   Toujours ouverts (absents du tableau) : Campagne (et ses Chroniques), Boutique, Mes dragons (fiche, équipement), Coffres, Compte, son, plein écran, règles.
+   Un lieu fermé n'apparaît pas sur l'accueil (debloc.js) et aucun chemin n'y mène (debGarde) ; un mode déjà commencé dans la partie reste ouvert (debDeja).
+   La Côte et le Volcan sont dans la Caverne (Aventure) et gardent leurs propres conditions. Lieux d'un même niveau : une seule annonce.
+   exp Expédition · quests Quêtes · cav Caverne des gobelins · atelier Atelier d'équipement · guilde Guilde · dj Donjon · pvp Arène en ligne (duel en direct, classée)
+   duel Duel local à deux sur un écran · tri Épreuves légendaires (et Camps) · tit Antre des Titans. Seuils hors demande de Tristan (quests, atelier, guilde, duel) : choix de Claude, à valider. */
+const DEBLOC={exp:5,quests:5,cav:10,atelier:10,guilde:12,dj:15,pvp:20,duel:20,tri:25,tit:30};
+/* écran du jeu -> lieu du tableau qui l'ouvre (un écran absent d'ici est toujours ouvert) */
+const DEBECR={exp:'exp',quests:'quests',cav:'cav',atelier:'atelier',guilde:'guilde',dj:'dj',pvp:'pvp',duel:'duel',draft:'duel',tri:'tri',camps:'tri',tit:'tit'};
 function nivCpt(){try{return window.Compte&&Compte.niveau?Compte.niveau(SV.cx).n:99}catch(e){return 99}}
-function debloque(k){if(!SV)return true;if(nivCpt()>=(DEBLOC[k]||0))return true;if(k==='cav'){const c=SV.cav;return!!(c&&((c.n|0)>0||(c.v|0)>0||(c.d|0)>0))}if(k==='dj')return(SV.dj|0)>0;if(k==='tit'){const t=SV.tit;return!!(t&&((t.p&&Object.keys(t.p).some(x=>t.p[x]>0))||(t.best&&Object.keys(t.best).length)||(t.j&&t.j.n>0)))}return false}
+function debDeja(k){const ct=SV.ct||{},o=x=>!!x&&typeof x==='object',som=x=>o(x)&&Object.keys(x).some(i=>(x[i]|0)>0);
+ if(k==='cav'){const c=SV.cav;return!!(c&&((c.n|0)>0||(c.v|0)>0||(c.d|0)>0))}if(k==='dj')return(SV.dj|0)>0;if(k==='tit'){const t=SV.tit;return!!(t&&((t.p&&Object.keys(t.p).some(x=>t.p[x]>0))||(t.best&&Object.keys(t.best).length)||(t.j&&t.j.n>0)))}
+ if(k==='exp')return!!(o(SV.ex)&&((SV.ex.node|0)>0||!!SV.ex.day||(o(SV.ex.hp)&&Object.keys(SV.ex.hp).length>0)))||(ct.qj_exp|0)>0;
+ if(k==='quests')return som(SV.qd)||!!(o(SV.qj)&&((SV.qj.tot|0)>0||(SV.qj.sr|0)>0));
+ if(k==='atelier')return(ct.fuse|0)>0;
+ if(k==='guilde'){const g=SV.guildM;return!!SV.guild||!!(o(g)&&(((g.m1|0)+(g.m2|0)+(g.m3|0))>0||(Array.isArray(g.t)&&g.t.length>0)||(o(g.cl)&&Object.keys(g.cl).length>0)))}
+ if(k==='pvp'||k==='duel')return(ct.pvp|0)>0||!!(o(SV.cl)&&o(SV.cl.ids)&&Object.keys(SV.cl.ids).length);
+ if(k==='tri')return som(SV.tr);
+ return false}
+/* un lieu déjà ouvert une fois (annoncé, visité, ou acquis par une ancienne partie : SV.debl[k]>=1) ne se referme jamais */
+function debloque(k){if(!SV||!(k in DEBLOC))return true;const d=SV.debl;return nivCpt()>=DEBLOC[k]||!!(d&&typeof d==='object'&&((d[k]|0)>=1||(d.acq&&d.acq[k])))||debDeja(k)}
+/* partie d'avant cette version (SV.debl sans v:2, avec de la progression) : elle garde TOUT ce que la v109 lui ouvrait
+   (tout sauf Caverne < 10, Donjon < 15, Titans < 20 jamais commencés), noté SV.debl.acq et marqué « déjà vu » (2), sans annonce.
+   Partie neuve (aucune progression) : SV.debl={v:2}, tout se débloque par niveau. Appelé au début de chaque rendu. */
+const DEBV109={cav:10,dj:15,tit:20};
+function debMig(){if(!SV)return;let d=SV.debl;if(d&&typeof d==='object'&&d.v===2)return;const ct=SV.ct||{},
+ vieux=!!d||(SV.stage|0)>0||(SV.cx|0)>0||!!SV.name||!!SV.pvp||!!SV.guild||Object.keys(ct).some(i=>(ct[i]|0)>0)||Object.keys(DEBLOC).some(debDeja);
+ if(!d||typeof d!=='object')d=SV.debl={};
+ if(vieux){const n=nivCpt(),a={};Object.keys(DEBLOC).forEach(k=>{if(!(k in DEBV109)||n>=DEBV109[k]||debDeja(k))a[k]=1});d.acq=a}
+ d.v=2;Object.keys(DEBLOC).forEach(k=>{if(!d[k]&&debloque(k))d[k]=2})}
+/* garde de tous les chemins : un écran fermé renvoie à l'accueil (appelé au début de render).
+   Lien d'invitation ?c=CODE refusé : le code est mis de côté 60 s (si la partie du compte arrive du serveur juste après
+   et que l'Arène y est ouverte, on y va) ; il ne reste jamais dans S.pcode. */
+let DEBPC=null;
+function debGarde(){if(!S||S.screen==='battle')return;debMig();
+ if(DEBPC){if(Date.now()-DEBPC.t>60000)DEBPC=null;else if(S.screen==='home'&&debloque('pvp')){S.pcode=DEBPC.c;S.screen='pvp';S.toast=null;DEBPC=null}}
+ const k=DEBECR[S.screen];if(k&&!debloque(k)){if(k==='pvp'&&S.pcode){DEBPC={c:S.pcode,t:Date.now()};S.pcode=''}S.screen='home';S.toast=`Ce lieu s’ouvrira au niveau de compte ${DEBLOC[k]}.`}}
+/* paliers de quête qui renvoient à un lieu */
+function qOuv(q){return q[0]==='dj'?debloque('dj'):q[0]==='pvp'?debloque('pvp'):true}
 /* plafond du niveau des dragons = niveau de compte (a × niveau + b, borné à MAXLVL) — demande de Tristan, v95 */
 const DPLAF={a:3,b:5};/* plafond des dragons = 3 x niveau de compte + 5 (choix de Tristan, 13/12) */
 function dPlaf(){return Math.max(1,Math.min(MAXLVL,Math.floor(DPLAF.a*nivCpt()+DPLAF.b)))}
-window.Debloc={seuils:DEBLOC,niv:nivCpt,ok:debloque,plaf:dPlaf,txt:k=>`Niveau de compte ${DEBLOC[k]} (tu es niveau ${nivCpt()})`};
+window.Debloc={seuils:DEBLOC,ecr:DEBECR,niv:nivCpt,ok:debloque,plaf:dPlaf,txt:k=>`Niveau de compte ${DEBLOC[k]} (tu es niveau ${nivCpt()})`};
 const WORLDS=[['volcan','Terres de braise','kaldera'],['glacier','Banquise éternelle','leviathan'],['foret','Forêt ancienne','gaia'],['cieux','Îles célestes','celeste'],['nuit','Ruines nocturnes','erebe']];
 let RND=Math.random;
 const fresh=()=>({rev:0,gift1k:1,gift3k:1,fr:{},sim:5,snd:2,ct:{},qd:{},dj:0,seen:{},steel:0,pearl:0,medal:0,gear:[],gid:1,sh:{},ex:{node:0,hp:{},en:{}},tr:{},name:'',pvp:null,cine:true,gold:100,gems:20,chests:{bois:1,argent:0,or:0,legende:0,magique:0},stage:0,owned:{brasero:{l:1,s:0},maelstrom:{l:1,s:0},sylve:{l:1,s:0}},team:['brasero','maelstrom','sylve']});
@@ -3426,7 +3461,7 @@ function vHome(){
  if(window.QG3D)return QG3D.vue();
  const st=Math.min(NSTAGE,SV.stage+1),own=Object.keys(SV.owned).length,nc=nChests(),
   L=[['camp','Campagne',SV.stage>=NSTAGE?'Terminée · rejoue pour farmer':`${WORLDS[Math.floor((st-1)/6)][1]} · étape ${st}/${NSTAGE}`,'main'],['exp','Expédition',`${Math.min(10,SV.ex.node)}/10 · perles`],['tri','Épreuves légendaires',(window.Camps?'Champions des 5 camps · médailles':'Astraé, Nihil · médailles')],['dragons','Mes dragons',`${own} sur ${R.filter(c=>!c.npc).length}`],['chests','Coffres',nc?nc+' à ouvrir':'aucun pour l’instant',nc?'hot':''],['shop','Boutique','Coffres, forge, éclats, reliques'],['pvp','Arène en ligne',(window.Classement?'Duel en direct · arène classée':'3 contre 3, chacun son appareil')]];if(window.Donjon)L.push(Donjon.lieu());if(window.Caverne)L.push(Caverne.lieu());if(window.Titans)L.push(Titans.lieu());
- return `<div class="hub"><header class="hubtop"><h1 class="logo">Arène des Dragons<small class="ver">v109</small></h1><div class="hubres"><span class="gold">${SV.gold} or</span><span class="gem">${SV.gems} gemmes</span><span class="st">${SV.steel} acier</span><span class="pe">${SV.pearl} perles</span><span class="md">${SV.medal} médailles</span></div>${window.Compte?Compte.puce():''}</header>
+ return `<div class="hub"><header class="hubtop"><h1 class="logo">Arène des Dragons<small class="ver">v110</small></h1><div class="hubres"><span class="gold">${SV.gold} or</span><span class="gem">${SV.gems} gemmes</span><span class="st">${SV.steel} acier</span><span class="pe">${SV.pearl} perles</span><span class="md">${SV.medal} médailles</span></div>${window.Compte?Compte.puce():''}</header>
  ${S.toast?`<p class="toast hubtoast">${S.toast}</p>`:''}
  <nav class="hubl" aria-label="Menu principal">${L.map((x,i)=>`<button class="hl ${x[3]||''}" data-go="${x[0]}" data-h="${i}"><b>${x[1]}</b><span>${x[2]}</span></button>`).join('')}</nav>
  <footer class="hubbar">${window.Donjon?'':'<button class="btn ghost hot" data-go="dj">Donjon</button>'}${window.Histoire?Histoire.bouton():''}${window.Atelier?Atelier.bouton():''}<button class="btn ghost hot" data-go="quests">Quêtes${qready()?`<span class="badge">${qready()}</span>`:''}</button>${window.Camps?'<button class="btn ghost hot" data-go="camps">Camps</button>':''}<button class="btn ghost" data-go="duel">Duel local</button>${window.Compte?'':'<button class="btn ghost" data-go="acct">Compte</button>'}<button class="btn ghost fsb" data-x="fs" aria-label="Plein écran" title="Plein écran">${FSI}<span>${fsEl()?'Quitter le plein écran':'Plein écran'}</span></button><button class="btn ghost sndb" data-x="snd">Son : ${['coupé','sans musique','tout'][SV.snd||0]}</button><button class="btn ghost" data-act="gfx">Graphismes : ${['bas','moyens','élevés'][SV.q==null?2:SV.q]}</button><details class="hrules"><summary class="btn ghost">Règles</summary>${(vHome0().match(/<ul class="rules">[\s\S]*?<\/ul>/)||[''])[0]}</details><span class="hubhint">Fais glisser pour tourner · clique un lieu ou son étiquette</span></footer></div>`;
@@ -3436,7 +3471,7 @@ function scKey(){return S.screen+'|'+(S.screen==='camp'?S.stage:'')+'|'+(S.scree
 function scKeep(){const k=[],n={};if(app.scrollTop>0)k.push(['',0,app.scrollTop]);app.querySelectorAll('[class]').forEach(e=>{const c=e.tagName+'.'+(e.classList[0]||''),i=n[c]=(n[c]||0)+1;if(e.scrollTop>0)k.push([c,i,e.scrollTop])});return{k,y:window.scrollY||0}}
 function scBack(p){const w={},n={};p.k.forEach(([c,i,t])=>{if(c)w[c+'#'+i]=t;else app.scrollTop=t});if(p.k.length)app.querySelectorAll('[class]').forEach(e=>{const c=e.tagName+'.'+(e.classList[0]||''),i=n[c]=(n[c]||0)+1,t=w[c+'#'+i];if(t)e.scrollTop=t});if(p.y&&Math.abs((window.scrollY||0)-p.y)>1)window.scrollTo(0,p.y)}
 function render(){
- auScene();document.body.classList.toggle('battle',S.screen==='battle');bhMaj();
+ debGarde();auScene();document.body.classList.toggle('battle',S.screen==='battle');bhMaj();
  document.body.classList.toggle('viewer',V&&(viewing()||S.screen==='camp'||S.screen==='home'||(S.screen==='cav'&&!!window.Caverne)||(S.screen==='tit'&&!!window.Titans)||(S.screen==='dj'&&!!window.Donjon)||(S.screen==='guilde'&&!!window.Guilde&&Guilde.actif())||(S.screen==='pvp'&&!!window.Arene3D&&Arene3D.actif())));
  document.body.classList.toggle('gfight',S.screen==='battle'&&!!G&&G.units.some(u=>u.giant));
  const v={equip:()=>window.Equip?Equip.vue():vDragons(),atelier:()=>window.Atelier?Atelier.vue():vHome(),pvp:vPvp,home:vHome,camp:()=>window.Atelier?Atelier.decore(vCamp()):vCamp(),dragons:vDragons,chests:vChests,duel:vDuel,draft:vDraft,battle:vBattle,dragon:vDragon,open:vOpen,shop:vShop,exp:vExp,tri:vTri,dj:vDj,guilde:()=>window.Guilde?Guilde.vue():vHome(),hist:()=>window.Histoire?Histoire.vue():vHome(),cav:()=>window.Caverne?Caverne.vue():vHome(),tit:()=>window.Titans?Titans.vue():vHome(),quests:vQuests,acct:vAcct,camps:()=>window.Camps?Camps.vue():vHome(),compte:()=>window.Compte?Compte.vue():vAcct()}[S.screen];
@@ -3680,7 +3715,7 @@ if(window.Cote)Cote.dragons(__c=>eval(__c));
 const QS=[['win','Gagner %n combats',[5,20,50,120,300],[10,20,40,80,150]],['stage','Atteindre l’étape %n de la campagne',[6,12,18,24,30,36,42,48,54,60],[15,20,25,30,40,50,60,70,80,120]],['dj','Vaincre l’étage %n du Donjon',[1,2,3,4,5,6,7,8,9,10],[15,20,25,30,40,50,60,70,80,120]],['boss','Vaincre %n Anciens, géants ou boss de donjon',[3,10,25,60],[15,30,50,90]],['sim','Utiliser %n cartes de simulation',[5,25,80,200],[8,15,30,60]],['forge','Forger %n pièces avec des fragments',[1,5,15,40],[10,20,40,80]],['fuse','Assimiler %n fois des fragments dans une pièce',[1,5,15,40],[10,20,40,80]],['up','Améliorer %n fois une pièce à la forge',[3,15,40,100],[8,15,30,60]],['lvl','Monter un dragon au niveau %n',[10,20,30,40,50,60],[10,15,25,35,50,80]],['pvp','Jouer %n combats en ligne',[1,5,20],[15,30,60]]],
  qct=(k,n=1)=>{SV.ct=SV.ct||{};SV.ct[k]=(SV.ct[k]||0)+n},
  qv=k=>k==='stage'?SV.stage:k==='dj'?(SV.dj||0):k==='lvl'?Math.max(0,...Object.values(SV.owned).map(o=>o.l)):((SV.ct||{})[k]||0),
- qready=()=>(window.Quetes?Quetes.pret():0)+QS.filter(q=>{const i=(SV.qd||{})[q[0]]||0;return i<q[2].length&&qv(q[0])>=q[2][i]}).length;
+ qready=()=>!debloque('quests')?0:(window.Quetes?Quetes.pret():0)+QS.filter(q=>{if(!qOuv(q))return false;const i=(SV.qd||{})[q[0]]||0;return i<q[2].length&&qv(q[0])>=q[2][i]}).length;
 if(window.Campagne2)Campagne2.init(__c=>eval(__c));
 function qClaim(k){const q=QS.find(x=>x[0]===k);if(!q)return;SV.qd=SV.qd||{};const i=SV.qd[k]||0;if(i>=q[2].length||qv(k)<q[2][i])return;SV.pearl+=q[3][i];SV.qd[k]=i+1;if(window.Compte)Compte.quete(k);S.note=`+${q[3][i]} perles.`;sfx('lvl');save();render()}
 if(window.Quetes)Quetes.init({get SV(){return SV},byId:id=>byId(id),MAXLVL,save:()=>save(),render:()=>render(),sfx:(a,b)=>sfx(a,b),note:t=>{S.note=t},toast:t=>{S.toast=t},ecran:()=>S.screen});
@@ -3688,7 +3723,7 @@ function qBuy(id){const o=SV.owned[id];if(!LEG.includes(id)||SV.pearl<LEGP||(o&&
 function vQuests(){
  const d=SV.qd||{},note=S.note;S.note='';
  return nav('Quêtes')+`<main class="pg"><div class="wallet"><span class="pe">${SV.pearl} perles</span></div>${window.Quetes?Quetes.vue():''}<p class="lead">Chaque palier de quête rapporte des perles. Les perles achètent les éclats de ${window.Camps?(['aucun','un','deux','trois','quatre','cinq','six','sept','huit','neuf','dix'][LEG.length]||LEG.length):'dix'} dragons légendaires : dix éclats pour en recruter un, puis ${STCT} éclats pour les étoiles.</p>${note?`<p class="note">${note}</p>`:''}
- <h3>Quêtes</h3><div class="ql">${QS.filter(q=>q[0]!=='dj'||debloque('dj')).map(q=>{const i=d[q[0]]||0,end=i>=q[2].length,t=q[2][Math.min(i,q[2].length-1)],v=Math.min(t,qv(q[0])),ok=!end&&v>=t;return `<div class="qi${end?' done':''}"><span class="qt"><b>${q[1].replace('%n',t).replace(/\b1 (pièce|combat|carte)s\b/,'1 $1')}</b><small>${end?'Tous les paliers sont faits':`${v} / ${t} · ${q[3][i]} perles`}</small><i class="qb"><i style="width:${Math.round(v/t*100)}%"></i></i></span><button class="btn${ok?' big':' ghost'}" data-x="qc:${q[0]}"${ok?'':' disabled'}>${end?'Terminée':ok?'Récupérer':'En cours'}</button></div>`}).join('')}</div>
+ <h3>Quêtes</h3><div class="ql">${QS.filter(qOuv).map(q=>{const i=d[q[0]]||0,end=i>=q[2].length,t=q[2][Math.min(i,q[2].length-1)],v=Math.min(t,qv(q[0])),ok=!end&&v>=t;return `<div class="qi${end?' done':''}"><span class="qt"><b>${q[1].replace('%n',t).replace(/\b1 (pièce|combat|carte)s\b/,'1 $1')}</b><small>${end?'Tous les paliers sont faits':`${v} / ${t} · ${q[3][i]} perles`}</small><i class="qb"><i style="width:${Math.round(v/t*100)}%"></i></i></span><button class="btn${ok?' big':' ghost'}" data-x="qc:${q[0]}"${ok?'':' disabled'}>${end?'Terminée':ok?'Récupérer':'En cours'}</button></div>`}).join('')}</div>
  <h3>Légendaires des perles</h3><div class="djl">${LEG.map(id=>{const c=byId(id),o=SV.owned[id],max=o&&o.s>=5,can=SV.pearl>=LEGP&&!max;return `<div class="djf">${pic(c)}<span class="dji"><b>${c.name}</b><small>${c.role} · ${c.cls} · ${o?`recruté, ${o.s}★`:'à recruter'} · éclats ${SV.sh[id]||0}/10</small></span><button class="btn ghost" data-view="${id}">Voir</button><button class="btn${can?' big':' ghost'}" data-x="qbuy:${id}"${can?'':' disabled'}>${max?'Max':`Éclat · ${LEGP} perles`}</button></div>`}).join('')}</div></main>`;
 }
 /* ---------- donjon : dix étages, les ennemis prennent dix niveaux par étage ---------- */

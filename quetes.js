@@ -33,6 +33,8 @@
   /* k : identifiant, g : groupe (deux quêtes d'un même groupe ne sortent pas le même jour), p : poids du tirage,
      n : objectif, t : texte, v : valeur mesurée (on compte l'écart depuis le relevé du matin), ok : faisable pour ce joueur */
   const ct = k => ((B.SV.ct || {})[k]) | 0;
+  /* jamais une quête du jour vers un lieu encore fermé (niveau de compte : DEBLOC d'index.html, debloc.js) */
+  const ouvert = k => { try { return !window.Debloc || !!Debloc.ok(k) } catch (e) { return true } };
   const lvSum = () => Object.values(B.SV.owned || {}).reduce((a, o) => a + (o.l | 0), 0);
   const nCh = () => Object.values(B.SV.chests || {}).reduce((a, b) => a + (b | 0), 0);
   const elsOwned = () => [...new Set(Object.keys(B.SV.owned || {}).map(id => { const c = B.byId(id); return c && c.el }).filter(Boolean))];
@@ -46,8 +48,8 @@
     { k: 'coffre', g: 'coffre', p: 2, n: 1, t: 'Ouvrir 1 coffre', v: () => ct('qj_coffre'), ok: sv => nCh() > 0 || (sv.gems | 0) >= 15 },
     { k: 'up', g: 'forge', p: 2, n: 2, t: 'Améliorer 2 fois une pièce à la forge', v: () => ct('up'), ok: sv => (sv.gear || []).some(g => (g.l | 0) < 5) && (sv.steel | 0) >= 20 },
     { k: 'forge', g: 'forge', p: 1, n: 1, t: 'Forger 1 pièce avec des fragments', v: () => ct('forge'), ok: sv => Object.values(sv.fr || {}).some(n => n >= 10) },
-    { k: 'exp', g: 'mode', p: 2, n: 2, t: 'Gagner 2 combats d’expédition', v: () => ct('qj_exp'), ok: sv => sv.stage >= 4 },
-    { k: 'dj', g: 'mode', p: 2, n: 1, t: 'Gagner 1 combat au Donjon', v: () => ct('qj_dj'), ok: sv => (sv.dj | 0) >= 1 },
+    { k: 'exp', g: 'mode', p: 2, n: 2, t: 'Gagner 2 combats d’expédition', v: () => ct('qj_exp'), ok: sv => sv.stage >= 4 && ouvert('exp') },
+    { k: 'dj', g: 'mode', p: 2, n: 1, t: 'Gagner 1 combat au Donjon', v: () => ct('qj_dj'), ok: sv => (sv.dj | 0) >= 1 && ouvert('dj') },
     { k: 'lvl', g: 'lvl', p: 2, n: 3, t: 'Faire gagner 3 niveaux à tes dragons', v: () => lvSum(), ok: sv => Object.values(sv.owned || {}).some(o => (o.l | 0) < Math.min(B.MAXLVL, window.Debloc && Debloc.plaf ? Debloc.plaf() : 99)) }
   ];
 

@@ -590,7 +590,7 @@
       ob.push([Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1)]);
     }
     els.forEach((el, i) => {
-      const L = HUB.lm[i]; if (!L) return;
+      const L = HUB.lm[i]; if (!L || el.style.display === 'none') return;   // lieu fermé (debloc.js) : ni place ni collision
       v.copy(L).project(c);
       const on = v.z < 1 && v.z > -1 && Math.abs(v.x) < 1.06 && Math.abs(v.y) < 1.06;
       el.style.opacity = on ? '1' : '0';
