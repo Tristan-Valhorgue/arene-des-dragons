@@ -91,9 +91,34 @@
   c.getContext('2d').drawImage(im,0,0,c.width,c.height);return c;
  }
  /* on ne garde en mémoire que les images des 2 derniers mondes affichés */
+ const nrmCache={};
+ function imgToNormal(im,maxSz,strength){
+  const g=Math.max(im.width,im.height),sc=g>maxSz?maxSz/g:1;
+  const w=Math.max(4,Math.round(im.width*sc)),h=Math.max(4,Math.round(im.height*sc));
+  const c=document.createElement('canvas');c.width=w;c.height=h;
+  const ctx=c.getContext('2d');ctx.drawImage(im,0,0,w,h);
+  const src=ctx.getImageData(0,0,w,h).data;
+  const lum=new Float32Array(w*h);
+  for(let i=0,j=0;i<lum.length;i++,j+=4)lum[i]=(src[j]*.299+src[j+1]*.587+src[j+2]*.114)/255;
+  const out=ctx.createImageData(w,h),d=out.data;
+  const at=(x,y)=>lum[(y<0?0:y>=h?h-1:y)*w+(x<0?0:x>=w?w-1:x)];
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+   const tl=at(x-1,y-1),t=at(x,y-1),tr=at(x+1,y-1),l=at(x-1,y),r=at(x+1,y),bl=at(x-1,y+1),b=at(x,y+1),br=at(x+1,y+1);
+   const dx=((tr+2*r+br)-(tl+2*l+bl))*strength,dy=((bl+2*b+br)-(tl+2*t+tr))*strength;
+   const inv=1/Math.hypot(dx,dy,1),k=(y*w+x)*4;
+   d[k]=((-dx*inv)*.5+.5)*255;d[k+1]=((-dy*inv)*.5+.5)*255;d[k+2]=(inv*.5+.5)*255;d[k+3]=255;
+  }
+  ctx.putImageData(out,0,0);
+  const tex=new THREE.CanvasTexture(c);
+  tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.anisotropy=PETIT?2:8;tex.needsUpdate=true;
+  return tex;
+ }
  function garde(nom){
   recents=[nom].concat(recents.filter(x=>x!==nom));
-  recents.splice(2).forEach(v=>Object.keys(cache).forEach(k=>{if(k.indexOf(v+'-')===0){if(cache[k].t)cache[k].t.dispose();delete cache[k]}}));
+  recents.splice(2).forEach(v=>{
+   Object.keys(cache).forEach(k=>{if(k.indexOf(v+'-')===0){if(cache[k].t)cache[k].t.dispose();delete cache[k]}});
+   if(nrmCache[v]){nrmCache[v].dispose();delete nrmCache[v]}
+  });
  }
  const rgb=h=>{const n=parseInt(String(h).replace('#',''),16);return[(n>>16&255)/255,(n>>8&255)/255,(n&255)/255]};
  /* charge une image une seule fois ; cb(texture) ou rien si le fichier manque */
@@ -122,12 +147,13 @@
    o.position.y=y0+H/2;o.renderOrder=-20;o.frustumCulled=false;o.userData.decor=1;E.add(o);
   });
  }
- /* sol de l'arène : remplace la pierre dessinée par le sol peint (le disque garde ses ombres et son éclairage) */
+ /* sol de l'arène : remplace la pierre dessinée par le sol peint + normal map HD dérivée (relief tactile sous les lumières) */
  function sol(fl,nom){
   if(!SOL[nom])return;
-  image(nom+'-sol',1024,t=>{t.encoding=THREE.sRGBEncoding;t.anisotropy=8},t=>{
+  image(nom+'-sol',PETIT?1024:2048,t=>{t.encoding=THREE.sRGBEncoding;t.anisotropy=PETIT?4:8},t=>{
    if(!fl.parent)return;const m=fl.material;
-   m.map=t;m.normalMap=null;m.roughness=.86;m.color.setRGB(1,1,1);m.needsUpdate=true;
+   if(!nrmCache[nom])nrmCache[nom]=imgToNormal(t.image,PETIT?512:1024,1.65);
+   m.map=t;m.normalMap=nrmCache[nom];m.normalScale=new THREE.Vector2(.75,.75);m.roughness=.78;m.color.setRGB(1,1,1);m.needsUpdate=true;
    if(LUEUR[nom])image(nom+'-sol-lueur',512,g=>{g.encoding=THREE.sRGBEncoding},g=>{
     if(!fl.parent)return;m.emissiveMap=g;m.emissive.setRGB(1,1,1);m.emissiveIntensity=LUEUR[nom];m.needsUpdate=true});
   });
@@ -180,12 +206,14 @@
   else try{const j=JSON.parse(localStorage.getItem('arene-dragons-v1')||'null'),s=j&&+j.stage||0,w=CAMPAGNE[Math.floor(Math.min(59,s)/6)];if(w&&l.indexOf(w)<0)l.push(w)}catch(x){}
   suite(l)},2000));
  function textures(e){
-  const mk=im=>{const t=new THREE.Texture(im);t.flipY=false;t.encoding=THREE.sRGBEncoding;t.anisotropy=4;t.needsUpdate=true;return t};
-  if(!e.col)e.col=mk(e.imC);if(e.imL&&!e.lum)e.lum=mk(e.imL);
+  const mk=im=>{const t=new THREE.Texture(im);t.flipY=false;t.encoding=THREE.sRGBEncoding;t.anisotropy=PETIT?2:8;t.needsUpdate=true;return t};
+  if(!e.col)e.col=mk(e.imC);
+  if(!e.nrm){e.nrm=imgToNormal(e.imC,PETIT?512:1024,1.35);e.nrm.flipY=false}
+  if(e.imL&&!e.lum)e.lum=mk(e.imL);
  }
  function retient(nom){
   kr=[nom].concat(kr.filter(x=>x!==nom));
-  kr.splice(2).forEach(v=>{const e=kits[v];if(e)['col','lum'].forEach(k=>{if(e[k]){e[k].dispose();e[k]=null}})});
+  kr.splice(2).forEach(v=>{const e=kits[v];if(e)['col','nrm','lum'].forEach(k=>{if(e[k]){e[k].dispose();e[k]=null}})});
  }
  /* fusion des copies posées : un seul maillage (1 appel de dessin). Chaque copie = [objet, x, y, z, échelle, orientation,
     inclinaison x, inclinaison z, balancement, phase] ; le balancement est fait dans le shader (attribut aBob) */
@@ -234,8 +262,8 @@
   if(!L.length&&!F.length)return 0;
   /* matière neuve à chaque décor (buildEnv la jette avec le décor) ; textures partagées, gardées pour les 2 derniers mondes */
   textures(e);retient(nom);
-  const mat=()=>new THREE.MeshStandardMaterial({color:K.ton||'#ffffff',map:e.col,emissiveMap:e.lum||null,emissive:e.lum?0xffffff:0,emissiveIntensity:e.lum?K.lueur||1:0,roughness:.85,metalness:0,envMapIntensity:.5});
-  if(L.length){const o=new THREE.Mesh(fusion(L),mat());o.castShadow=true;o.userData.kit=L.length;E.add(o)}
+  const mat=()=>new THREE.MeshStandardMaterial({color:K.ton||'#ffffff',map:e.col,normalMap:e.nrm||null,normalScale:new THREE.Vector2(.65,.65),emissiveMap:e.lum||null,emissive:e.lum?0xffffff:0,emissiveIntensity:e.lum?K.lueur||1:0,roughness:.80,metalness:0,envMapIntensity:.62});
+  if(L.length){const o=new THREE.Mesh(fusion(L),mat());o.castShadow=o.receiveShadow=true;o.userData.kit=L.length;E.add(o)}
   if(F.length){const m=mat(),u={value:0};
    m.customProgramCacheKey=()=>'kitbob';
    m.onBeforeCompile=s=>{s.uniforms.uBob=u;s.vertexShader='attribute vec2 aBob;uniform float uBob;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed.y+=aBob.y*sin(uBob*.4+aBob.x);')};

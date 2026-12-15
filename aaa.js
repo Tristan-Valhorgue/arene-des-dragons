@@ -106,9 +106,14 @@
     if(!v||!T||a.type!==type||v.byteStride||a.sparse)throw 0;const d=B+(v.byteOffset||0)+(a.byteOffset||0),len=a.count*NB[type]*T.BYTES_PER_ELEMENT;
     if(d+len>ab.byteLength)throw 0;return new T(ab.slice(d,d+len))};
    const nd=J.nodes[0],prs=J.meshes[nd.mesh].primitives;
-   if(OBJ[nom].s){   /* objet sans texture : une surface par matière */
+   if(OBJ[nom].s){   /* objet sans texture : une surface par matière + UVs tri-planaires PBR 1024x1024 */
     if(!prs.length||prs.length>6)throw 0;let r=0;
-    E.s=prs.map(pr=>{if(pr.indices==null)throw 0;const A=pr.attributes,P=acc(A.POSITION,'VEC3'),g={p:P,n:acc(A.NORMAL,'VEC3'),u:A.TEXCOORD_0!=null?acc(A.TEXCOORD_0,'VEC2'):new Float32Array(P.length/3*2),i:acc(pr.indices,'SCALAR')};
+    const mkTriUV=(P,N)=>{const n=P.length/3,U=new Float32Array(n*2),sc=.45;
+     for(let i=0;i<n;i++){const a=i*3,ax=Math.abs(N[a]),ay=Math.abs(N[a+1]),az=Math.abs(N[a+2]);
+      if(ay>=ax&&ay>=az){U[i*2]=P[a]*sc;U[i*2+1]=P[a+2]*sc}
+      else if(ax>=az){U[i*2]=P[a+2]*sc;U[i*2+1]=P[a+1]*sc}
+      else{U[i*2]=P[a]*sc;U[i*2+1]=P[a+1]*sc}}return U};
+    E.s=prs.map(pr=>{if(pr.indices==null)throw 0;const A=pr.attributes,P=acc(A.POSITION,'VEC3'),N=acc(A.NORMAL,'VEC3'),g={p:P,n:N,u:A.TEXCOORD_0!=null?acc(A.TEXCOORD_0,'VEC2'):mkTriUV(P,N),i:acc(pr.indices,'SCALAR')};
      if(g.n.length!==P.length||g.u.length*3!==P.length*2)throw 0;for(let i=0;i<g.i.length;i++)if(g.i[i]*3>=P.length)throw 0;
      for(let i=0;i<P.length;i+=3)r=Math.max(r,Math.hypot(P[i],P[i+2]));
      const mt=J.materials[pr.material]||{},pb=mt.pbrMetallicRoughness||{},x=mt.extensions&&mt.extensions.KHR_materials_emissive_strength,ef=mt.emissiveFactor,
@@ -260,14 +265,29 @@
   const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.BufferAttribute(P,3));bg.setAttribute('normal',new THREE.BufferAttribute(Nn,3));
   bg.setAttribute('uv',new THREE.BufferAttribute(U,2));if(VC)bg.setAttribute('color',new THREE.BufferAttribute(VC,3));bg.setIndex(new THREE.BufferAttribute(I,1));bg.computeBoundingSphere();return bg;
  }
- /* matière d'une surface d'un objet sans texture (gardée, partagée entre les scènes) */
- const matS=(e,k)=>{const g=e.s[k],m=g.m;return e.mt[k]||(e.mt[k]=new THREE.MeshStandardMaterial({color:m.c,metalness:m.m,roughness:m.r,
-   emissive:m.e?m.ec:0,emissiveIntensity:m.e?m.ei:0,vertexColors:!m.e,envMapIntensity:.55,side:THREE.DoubleSide}))};
+ /* atlas PBR 1024x1024 partagé (stone, wood, metal, cloth) pour les 34 décors Caverne & Plage */
+ let SH_PBR=null;
+ const getShPBR=()=>{if(SH_PBR)return SH_PBR;const tl=new THREE.TextureLoader();
+  const ld=p=>{const t=tl.load('models/qg_uhq/tex/'+p+'?v=135');t.wrapS=t.wrapT=THREE.RepeatWrapping;t.flipY=false;t.anisotropy=PETIT?2:4;return t};
+  return SH_PBR={stone:{n:ld('stone_nrm.jpg'),r:ld('stone_rgh.jpg'),s:.72},wood:{n:ld('wood_nrm.jpg'),r:ld('wood_rgh.jpg'),s:.68},
+   metal:{n:ld('metal_nrm.jpg'),r:ld('metal_rgh.jpg'),s:.42},cloth:{n:ld('cloth_nrm.jpg'),r:ld('cloth_rgh.jpg'),s:.48}}};
+ const pbrKind=m=>{if(m.e)return null;const n=(m.nm||'').toLowerCase();
+  if(/mer|eau|vague|ecume|nuage|soleil|flamme|braise|lave|lueur|cristal|gemme|rubis|perle|fanal|magma/.test(n))return null;
+  if(m.m>=.35||/fer|acier|or_|orbrillant|orproue|piecesor|laiton|bronze|ancre|ferraille|couronne|bouclier|minerai|pointefer/.test(n))return'metal';
+  if(/bois|planche|tiki|coque|chene|poutre|tronc|billot|traverse|echafaudage|barque/.test(n))return'wood';
+  if(/voile|corde/.test(n))return'cloth';
+  return'stone'};
+ /* matière d'une surface d'un objet sans texture (gardée, partagée entre les scènes, enrichie en PBR 1024x1024) */
+ const matS=(e,k)=>{const g=e.s[k],m=g.m;if(e.mt[k])return e.mt[k];
+  const opt={color:m.c,metalness:m.m,roughness:m.r,emissive:m.e?m.ec:0,emissiveIntensity:m.e?m.ei:0,vertexColors:!m.e,envMapIntensity:.7,side:THREE.DoubleSide};
+  const pk=pbrKind(m),sh=pk&&getShPBR()[pk];
+  if(sh){opt.normalMap=sh.n;opt.normalScale=new THREE.Vector2(sh.s,sh.s);opt.roughnessMap=sh.r}
+  return e.mt[k]=new THREE.MeshStandardMaterial(opt)};
  /* ajoute les copies L = [[x,y,z,s,ry,tx,tz]…] de l'objet e (avec ou sans texture) au groupe E ; une surface = un maillage */
  function ajoute(E,nom,e,L){
   const cp=boites(e,L);
-  if(e.s)e.s.forEach((g,k)=>{const o=new THREE.Mesh(fusion(L.map(a=>[g,...a])),matS(e,k));o.castShadow=!g.m.e;o.userData.aaa=L.length;o.userData.nom=nom;o.userData.copies=cp;if(k)o.userData.surf=1;E.add(o)});
-  else{const o=new THREE.Mesh(fusion(L.map(a=>[e.g,...a])),matiere(e,nom));o.castShadow=true;o.userData.aaa=L.length;o.userData.nom=nom;o.userData.copies=cp;E.add(o)}
+  if(e.s)e.s.forEach((g,k)=>{const o=new THREE.Mesh(fusion(L.map(a=>[g,...a])),matS(e,k));o.castShadow=!g.m.e;o.receiveShadow=true;o.userData.aaa=L.length;o.userData.nom=nom;o.userData.copies=cp;if(k)o.userData.surf=1;E.add(o)});
+  else{const o=new THREE.Mesh(fusion(L.map(a=>[e.g,...a])),matiere(e,nom));o.castShadow=o.receiveShadow=true;o.userData.aaa=L.length;o.userData.nom=nom;o.userData.copies=cp;E.add(o)}
  }
  /* boîte englobante du modèle (toutes surfaces), puis de chaque copie posée (pour les contrôles : nom et place de chaque objet) */
  function bb(e){if(e.bb)return e.bb;const b=[1e9,1e9,1e9,-1e9,-1e9,-1e9];(e.s||[e.g]).forEach(g=>{const p=g.p;for(let i=0;i<p.length;i+=3)for(let j=0;j<3;j++){b[j]=Math.min(b[j],p[i+j]);b[j+3]=Math.max(b[j+3],p[i+j])}});return e.bb=b}
