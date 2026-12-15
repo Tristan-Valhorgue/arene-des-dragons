@@ -1095,61 +1095,8 @@
           spk.step(dt, p);
         }, H.easeOut);
       } finally { doHit(); H.pose(u, { b: 0, r: 0, l: 0 }, 150); grp._clean(); }
-    },
-
-    /* Spectre total (ult) : prisme géant céleste + cascade de 7 colonnes spectrales + pluie de diamants */
-    ult: async (u, t, ap) => {
-      const grp = makeGroup();
-      const fs = H.foes(u), ctr = zone(fs);
-      let hit = false; const doHit = () => { if (!hit) { hit = true; ap(); } };
-      try {
-        await H.faceTo(u, ctr);
-        u.m.fly = 1;
-        H.pose(u, { b: -0.45, r: -1.2, l: -1.2 }, 360);
-        const giantPrism = makeCrystal(grp, new THREE.Vector3(ctr.x, 4.8, ctr.z), 1.25, 2.2, 0xffffff, 0);
-        const orbiters = RAINBOW.map((col, i) => ({
-          c: makeCrystal(grp, ctr.clone().setY(4.2), 0.35, 0.85, col, 0.9),
-          a0: (i / RAINBOW.length) * Math.PI * 2,
-          col
-        }));
-        const disc = makeGroundDisc(grp, ctr, 5.4, 0xc9a8f0, texMandala(), 0);
-        await H.tw(520, p => {
-          u.m.inner.position.y = p * 3.4;
-          giantPrism.mat.opacity = p * 0.92; giantPrism.cMat.opacity = p;
-          giantPrism.mesh.rotation.y = p * 6;
-          orbiters.forEach(o => {
-            const a = o.a0 + p * 5.2;
-            o.c.mesh.position.set(ctr.x + Math.cos(a) * 3.2, 4.2 + Math.sin(a * 2) * 0.55, ctr.z + Math.sin(a) * 2.8);
-            o.c.mesh.rotation.y = -a * 2;
-          });
-          disc.mat.opacity = p * 0.88; disc.mesh.rotation.z = p * 3.2;
-        }, H.easeOut);
-
-        H.jaw(u, 1);
-        const pils = fs.map((f, i) => makePillar(grp, sol(f), 0.82, 11.5, RAINBOW[i % RAINBOW.length], 0.85));
-        const specBeams = orbiters.map((o, i) => makeBeam(grp, giantPrism.mesh.position, new THREE.Vector3(ctr.x + Math.cos(o.a0) * 3.8, 0.1, ctr.z + Math.sin(o.a0) * 3.2), 0.24, o.col, 0.9));
-        const bigWave = makeRing(grp, ctr, 0.8, 0.18, 0x8ff0ff, 1);
-        doHit();
-        H.flash('#ffffff99');
-        H.shake(820);
-        fs.forEach(f => H.hopU(f, 1.3, 500));
-        flashLight(ctr, '#8ff0ff', 6.0, 640);
-        const spk = spawnSparkles(grp, ctr.clone().setY(1.8), n2(24, 40), RAINBOW, { star: 1, spread: 5.0, up: 5.5 });
-        let last = 0;
-        await H.tw(780, p => {
-          const dt = (p - last) * 0.78; last = p;
-          u.m.inner.position.y = (1 - Math.min(1, p * 1.4)) * 4.4;
-          giantPrism.mesh.rotation.y += dt * 8;
-          giantPrism.mat.opacity = 0.92 * (1 - p); giantPrism.cMat.opacity = 1 - p;
-          orbiters.forEach(o => { o.c.mat.opacity = 0.9 * (1 - p); o.c.cMat.opacity = 1 - p; });
-          pils.forEach(pl => { pl.m1.opacity = 0.85 * (1 - p); pl.m2.opacity = 0.95 * (1 - p); pl.holder.scale.set(1 + p * 0.9, 1, 1 + p * 0.9); });
-          specBeams.forEach(bm => { bm.outerMat.opacity = 0.65 * (1 - p); bm.coreMat.opacity = 0.9 * (1 - p); });
-          bigWave.mesh.scale.setScalar(1 + p * 12); bigWave.mat.opacity = 1 - p;
-          disc.mat.opacity = 0.88 * (1 - p); disc.mesh.rotation.z += dt * 3;
-          spk.step(dt, p);
-        }, H.easeOut);
-      } finally { doHit(); H.jaw(u, 0); u.m.fly = 0; u.m.inner.position.set(0, 0, 0); H.pose(u, { b: 0, r: 0, l: 0 }, 150); grp._clean(); }
     }
+    /* ult (Spectre total) : conservé sur kamehamehaSolaire de cinematiques.js (demandé par l'utilisateur) */
   };
 
   /* ==================== 6. AURORE (Dragon de l'aube — Soutien) ==================== */
