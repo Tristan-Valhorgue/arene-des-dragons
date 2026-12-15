@@ -690,6 +690,7 @@
     else if (G.mode !== 'solo') return;
     else if (G.kind === 'dj') n = r.first ? XP.dj(r.f || 1) : XP.djBis;
     else if (G.kind === 'exp') n = r.last ? XP.expBoss : XP.exp;
+    else if (G.kind === 'h2') n = r.cxp | 0;   // Histoire à deux : XP calculée par histoire2.js (combat 25, boss 50 au ch. 1 ; 25 % en rejouant)
     else if (G.kind) n = r.unlock || r.gold >= 300 ? XP.tri : XP.triBis;   // épreuves : 300 or = première réussite de la mission
     else if (G.winner === 0) n = r.first ? XP.camp(G.stage | 0) : XP.campBis;
     if (!n) return;

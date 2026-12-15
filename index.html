@@ -694,7 +694,7 @@ html.short .chapin p{font-size:14px;line-height:1.5;margin-bottom:10px}
 <script src="pouvoirs.js"></script>
 <script src="maitrise.js"></script>
 <script src="dragons2.js"></script>
-<script src="compte.js"></script>
+<script src="compte.js?v=h2a"></script>
 <script src="creatures.js?v=130"></script>
 <script src="classement.js?v=3"></script>
 <script src="etoiles.js"></script>
@@ -717,9 +717,12 @@ html.short .chapin p{font-size:14px;line-height:1.5;margin-bottom:10px}
 <script src="volcan_cinematiques.js"></script>
 <script src="effets.js"></script>
 <script src="duel.js?v=3"></script>
+<script src="coop.js?v=h2a"></script>
+<script src="histoire2.js?v=h2a"></script>
+<script src="histoire2_scenes.js?v=h2a"></script>
 <script src="boutons.js"></script>
 <script src="qg_3d.js?v=121"></script>
-<script src="debloc.js"></script>
+<script src="debloc.js?v=h2a"></script>
 <script src="guilde.js"></script>
 <script src="capacites3.js"></script>
 <script src="brasero_feu.js"></script>
@@ -2418,7 +2421,7 @@ function placeLabels0(){
 
 /* ---------- sauvegarde ---------- */
 let NSTAGE=60+(window.Campagne2?Campagne2.NB:0);
-const DMG=4.7,CH_HP=1.6,MN_HP=.5,SKEY='arene-dragons-v1',MAXLVL=90,GIANT_HP=6.5,PVPLV=15,PVPV=7,GMAX={atk:220,hp:270,spd:136,def:179};
+const DMG=4.7,CH_HP=1.6,MN_HP=.5,SKEY='arene-dragons-v1',MAXLVL=90,GIANT_HP=6.5,PVPLV=15,PVPV=8,GMAX={atk:220,hp:270,spd:136,def:179};
 /* équilibrage des combats dragon contre dragon (duel, en ligne, classé) — à valider par Tristan */
 const EQ={pvx:2.5,pcx:.55,fat:14,fatp:.05};
 const eqOn=()=>!!(G&&G.mode!=='solo'),eqPv=()=>eqOn()?EQ.pvx:1,eqPc=()=>eqOn()?EQ.pcx:1;
@@ -2428,7 +2431,7 @@ const eqOn=()=>!!(G&&G.mode!=='solo'),eqPv=()=>eqOn()?EQ.pvx:1,eqPc=()=>eqOn()?E
    La Côte et le Volcan sont dans la Caverne (Aventure) et gardent leurs propres conditions. Lieux d'un même niveau : une seule annonce.
    exp Expédition · quests Quêtes · cav Caverne des gobelins · atelier Atelier d'équipement · guilde Guilde · dj Donjon · pvp Arène en ligne (duel en direct, classée)
    duel Duel local à deux sur un écran · tri Épreuves légendaires (et Camps) · tit Antre des Titans. Seuils hors demande de Tristan (quests, atelier, guilde, duel) : choix de Claude, à valider. */
-const DEBLOC={exp:5,quests:5,cav:10,atelier:10,guilde:12,dj:15,pvp:20,duel:20,tri:25,tit:30};
+const DEBLOC={h2:5,exp:5,quests:5,cav:10,atelier:10,guilde:12,dj:15,pvp:20,duel:20,tri:25,tit:30};
 /* écran du jeu -> lieu du tableau qui l'ouvre (un écran absent d'ici est toujours ouvert) */
 const DEBECR={exp:'exp',quests:'quests',cav:'cav',atelier:'atelier',guilde:'guilde',dj:'dj',pvp:'pvp',duel:'duel',draft:'duel',tri:'tri',camps:'tri',tit:'tit'};
 function nivCpt(){try{return window.Compte&&Compte.niveau?Compte.niveau(SV.cx).n:99}catch(e){return 99}}
@@ -2439,7 +2442,7 @@ function debDeja(k){const ct=SV.ct||{},o=x=>!!x&&typeof x==='object',som=x=>o(x)
  if(k==='atelier')return(ct.fuse|0)>0;
  if(k==='guilde'){const g=SV.guildM;return!!SV.guild||!!(o(g)&&(((g.m1|0)+(g.m2|0)+(g.m3|0))>0||(Array.isArray(g.t)&&g.t.length>0)||(o(g.cl)&&Object.keys(g.cl).length>0)))}
  if(k==='pvp'||k==='duel')return(ct.pvp|0)>0||!!(o(SV.cl)&&o(SV.cl.ids)&&Object.keys(SV.cl.ids).length);
- if(k==='tri')return som(SV.tr);
+ if(k==='tri')return som(SV.tr);if(k==='h2')return!!(o(SV.h2)&&o(SV.h2.w)&&Object.keys(SV.h2.w).length);
  return false}
 /* un lieu déjà ouvert une fois (annoncé, visité, ou acquis par une ancienne partie : SV.debl[k]>=1) ne se referme jamais */
 function debloque(k){if(!SV||!(k in DEBLOC))return true;const d=SV.debl;return nivCpt()>=DEBLOC[k]||!!(d&&typeof d==='object'&&((d[k]|0)>=1||(d.acq&&d.acq[k])))||debDeja(k)}
@@ -2924,7 +2927,7 @@ async function use(k,t){
  if(G===g)G.asq=null;
  endTurn(u);
 }
-const isAI=u=>(G.mode==='rank'&&u.team===1)||(G.mode==='solo'&&(u.team===1||!!SV.auto))||(G.mode==='pvp'&&u.team!==G.me)||!!G.auto;
+const isAI=u=>G&&G.kind==='h2'&&window.Histoire2?Histoire2.isAI(u):(G.mode==='rank'&&u.team===1)||(G.mode==='solo'&&(u.team===1||!!SV.auto))||(G.mode==='pvp'&&u.team!==G.me)||!!G.auto;
 function autoTarget(u){
  const v=targets(u,'basic');G.tg=G.tg||{};const cur=G.units.find(x=>x.uid===G.tg[u.team]);
  if(!cur||!v.includes(cur))G.tg[u.team]=(v.slice().sort((a,b)=>a.hp/a.max-b.hp/b.max)[0]||{}).uid;
@@ -2980,7 +2983,7 @@ const p2pTxt=()=>{const P=S.pvp,s=P2P.st;return !P?'Connexion directe entre vos 
 function netSet(patch){Object.assign(NET.me,patch);for(const k in NET.me)if(NET.me[k]==null)delete NET.me[k];if(NET.room)NET.room.presence(patch).catch(()=>{});else if(NET.kind==='srv'){if(window.Duel)Duel.envoyer(patch)}else if(NET.kind==='p2p')p2pSend();else if(NET.bc)NET.bc.postMessage({id:NET.id,p:NET.me})}
 const pvpF=()=>{const P=S.pvp;if(P&&P.f)return P.f;if(P)return 3;const fi=window.Duel?Duel.formatInvite():0;if(fi)return fi;return SV.pvpf===5&&Object.keys(SV.owned).length>=5?5:3};
 const pvpTeam=f=>{f=f||pvpF();const L=f===5?SV.pvp5:SV.pvp,t=(L||SV.team).filter(id=>SV.owned[id]).slice(0,f);if(!L&&f===5)Object.keys(SV.owned).sort((a,b)=>pOwn(b)-pOwn(a)).forEach(id=>{if(t.length<f&&!t.includes(id))t.push(id)});return t.length?t:Object.keys(SV.owned).slice(0,f)};
-const pvpR=()=>{if(pvpR.v)return pvpR.v;const ab=a=>a?[a.n,a.t,a.cd]:0,J=window.Jauge||{},K=window.Camps||{},txt=JSON.stringify([PVPV,PVPLV,DMG,EQ,MAXLVL,GMAX,R.filter(c=>!c.npc).map(c=>[c.id,c.rar,c.el,c.hp,c.atk,c.def,c.spd,c.crit,c.evade,c.startTm,c.ls,c.thorns,c.teamCrit,ab(c.basic),ab(c.special),ab(c.ult)]),J.JAUGE,J.ASSIST,J.LIENS,J.BASE,J.ASSISTANT,J.LIEN_P,K.CHEFS]);let h=2166136261;for(let i=0;i<txt.length;i++){h^=txt.charCodeAt(i);h=Math.imul(h,16777619)}return pvpR.v=(h>>>0).toString(36)};
+const pvpR=()=>{if(pvpR.v)return pvpR.v;const ab=a=>a?[a.n,a.t,a.cd]:0,J=window.Jauge||{},K=window.Camps||{},txt=JSON.stringify([PVPV,PVPLV,DMG,EQ,MAXLVL,GMAX,R.filter(c=>!c.npc).map(c=>[c.id,c.rar,c.el,c.hp,c.atk,c.def,c.spd,c.crit,c.evade,c.startTm,c.ls,c.thorns,c.teamCrit,ab(c.basic),ab(c.special),ab(c.special2),ab(c.ult)]),J.JAUGE,J.ASSIST,J.LIENS,J.BASE,J.ASSISTANT,J.LIEN_P,K.CHEFS]);let h=2166136261;for(let i=0;i<txt.length;i++){h^=txt.charCodeAt(i);h=Math.imul(h,16777619)}return pvpR.v=(h>>>0).toString(36)};
 const pvpFi=ids=>ids.filter(id=>SV.owned[id]&&byId(id)).map(id=>{const o=SV.owned[id];let g=null;try{g=gearB(id)}catch(e){}g=g||{};const r=v=>Math.round((+v||0)*10)/10;return [id,o.l|0||1,o.s|0,r(g.atk),r(g.hp),r(g.spd),r(g.def)].join('~')}).join(',');
 const pvpLit=(str,f)=>{const out=[],vu={},n=(v,lo,hi)=>{v=+v;return v===v&&isFinite(v)?Math.min(hi,Math.max(lo,v)):lo},d=v=>Math.round(v*10)/10;String(str||'').slice(0,4000).split(',').forEach(e=>{const a=e.split('~'),id=a[0],c=byId(id);if(!c||c.npc||c.mob||vu[id]||out.length>=f)return;vu[id]=1;const g={atk:d(n(a[3],0,GMAX.atk)),hp:d(n(a[4],0,GMAX.hp)),spd:d(n(a[5],0,GMAX.spd)),def:d(n(a[6],0,GMAX.def))};out.push({id,l:Math.round(n(a[1],1,MAXLVL)),s:Math.round(n(a[2],0,5)),g:g.atk||g.hp||g.spd||g.def?g:0})});return out};
 const pvpOpp=()=>{const P=S.pvp;if(!P||!P.code)return null;return NET.peers.filter(x=>x.p.c===P.code&&(x.p.h?1:0)!==(P.host?1:0)&&x.p.t&&x.p.v===PVPV&&(x.p.r||'')===pvpR()).sort((a,b)=>a.id<b.id?-1:1)[0]||null};
@@ -3001,17 +3004,17 @@ function pvpStart(o){
  const seed=P.host?NET.me.s:+o.p.s,ek=P.host?NET.me.e:o.p.e,env=ENVS[ek]?ek:'volcan',on=String(o.p.n||'Adversaire').slice(0,16),my=(SV.name||'Toi').slice(0,16);
  beginBattle('pvp',[P.host?mine:theirs,P.host?theirs:mine].map(l=>l.map(x=>Object.assign({},x))),env,P.host?[my,on]:[on,my],{me:P.host?0:1,acts:[],rc:0,rnd:rng(seed)});
 }
-const chk=()=>(G.units.reduce((a,u)=>a+Math.round(u.hp)*3+Math.round(u.en)+u.cd*11+u.eff.length*17,0)%46656).toString(36).padStart(3,'0');
+const chk=()=>(G.units.reduce((a,u)=>a+Math.round(u.hp)*3+Math.round(u.en)+u.cd*11+(u.cd2|0)*7+Math.round(u.sh||0)*5+u.eff.length*17,0)%46656).toString(36).padStart(3,'0');
 function doAct(k,t){
 if(window.Jauge&&Jauge.choix(k,t))return;
- if(G.mode==='pvp'){if(G.active.team!==G.me)return;G.acts.push(k[0]+G.units.indexOf(t)+chk()+(window.Jauge?Jauge.code():""));netSet({a:G.acts.join('.')})}
+ if(G.mode==='pvp'){if(G.active.team!==G.me)return;G.acts.push((k==='special2'?'d':k[0])+G.units.indexOf(t)+chk()+(window.Jauge?Jauge.code():""));netSet({a:G.acts.join('.')})}
  use(k,t);
 }
 function pump(){
  if(!G||G.mode!=='pvp'||!G.waitNet||!S.pvp)return;const o=NET.peers.find(x=>x.id===S.pvp.oid);if(!o)return;
  let a=String(o.p.a||'').split('.').filter(Boolean)[G.rc];if(!a)return;if(window.Jauge)a=Jauge.lire(a);
- const k={b:'basic',s:'special',u:'ult'}[a[0]],t=G.units[+a[1]],u=G.active;
- if(!k||!t||t.dead||(k==='special'&&u.cd>0)||(k==='ult'&&u.en<100)||((u.tpl[k].t==='enemy'||u.tpl[k].t==='ally')&&!targets(u,k).includes(t))){G.desync=true;return render()}
+ const k={b:'basic',s:'special',d:'special2',u:'ult'}[a[0]],t=G.units[+a[1]],u=G.active;
+ if(!k||!t||t.dead||(k==='special'&&u.cd>0)||(k==='special2'&&(!u.tpl.special2||(u.cd2|0)>0))||(k==='ult'&&u.en<100)||((u.tpl[k].t==='enemy'||u.tpl[k].t==='ally')&&!targets(u,k).includes(t))){G.desync=true;return render()}
  if(a.slice(2)!==chk())G.desync=true;
  G.rc++;G.waitNet=false;use(k,t);
 }
@@ -3485,7 +3488,7 @@ function vHome(){
  if(window.QG3D)return QG3D.vue();
  const st=Math.min(NSTAGE,SV.stage+1),own=Object.keys(SV.owned).length,nc=nChests(),
   L=[['camp','Campagne',SV.stage>=NSTAGE?'Terminée · rejoue pour farmer':`${WORLDS[Math.floor((st-1)/6)][1]} · étape ${st}/${NSTAGE}`,'main'],['exp','Expédition',`${Math.min(10,SV.ex.node)}/10 · perles`],['tri','Épreuves légendaires',(window.Camps?'Champions des 5 camps · médailles':'Astraé, Nihil · médailles')],['dragons','Mes dragons',`${own} sur ${R.filter(c=>!c.npc).length}`],['chests','Coffres',nc?nc+' à ouvrir':'aucun pour l’instant',nc?'hot':''],['shop','Boutique','Coffres, forge, éclats, reliques'],['pvp','Arène en ligne',(window.Classement?'Duel en direct · arène classée':'3 contre 3, chacun son appareil')]];if(window.Donjon)L.push(Donjon.lieu());if(window.Caverne)L.push(Caverne.lieu());if(window.Titans)L.push(Titans.lieu());
- return `<div class="hub"><header class="hubtop"><h1 class="logo">Arène des Dragons<small class="ver">v130</small></h1><div class="hubres"><span class="gold">${SV.gold} or</span><span class="gem">${SV.gems} gemmes</span><span class="st">${SV.steel} acier</span><span class="pe">${SV.pearl} perles</span><span class="md">${SV.medal} médailles</span></div>${window.Compte?Compte.puce():''}</header>
+ return `<div class="hub"><header class="hubtop"><h1 class="logo">Arène des Dragons<small class="ver">v131</small></h1><div class="hubres"><span class="gold">${SV.gold} or</span><span class="gem">${SV.gems} gemmes</span><span class="st">${SV.steel} acier</span><span class="pe">${SV.pearl} perles</span><span class="md">${SV.medal} médailles</span></div>${window.Compte?Compte.puce():''}</header>
  ${S.toast?`<p class="toast hubtoast">${S.toast}</p>`:''}
  <nav class="hubl" aria-label="Menu principal">${L.map((x,i)=>`<button class="hl ${x[3]||''}" data-go="${x[0]}" data-h="${i}"><b>${x[1]}</b><span>${x[2]}</span></button>`).join('')}</nav>
  <footer class="hubbar">${window.Donjon?'':'<button class="btn ghost hot" data-go="dj">Donjon</button>'}${window.Histoire?Histoire.bouton():''}${window.Atelier?Atelier.bouton():''}<button class="btn ghost hot" data-go="quests">Quêtes${qready()?`<span class="badge">${qready()}</span>`:''}</button>${window.Camps?'<button class="btn ghost hot" data-go="camps">Camps</button>':''}<button class="btn ghost" data-go="duel">Duel local</button>${window.Compte?'':'<button class="btn ghost" data-go="acct">Compte</button>'}<button class="btn ghost fsb" data-x="fs" aria-label="Plein écran" title="Plein écran">${FSI}<span>${fsEl()?'Quitter le plein écran':'Plein écran'}</span></button><button class="btn ghost sndb" data-x="snd">Son : ${['coupé','sans musique','tout'][SV.snd||0]}</button><button class="btn ghost" data-act="gfx">Graphismes : ${['bas','moyens','élevés'][SV.q==null?2:SV.q]}</button><details class="hrules"><summary class="btn ghost">Règles</summary>${(vHome0().match(/<ul class="rules">[\s\S]*?<\/ul>/)||[''])[0]}</details><span class="hubhint">Fais glisser pour tourner · clique un lieu ou son étiquette</span></footer></div>`;
@@ -3498,11 +3501,11 @@ function render(){
  debGarde();auScene();document.body.classList.toggle('battle',S.screen==='battle');bhMaj();
  document.body.classList.toggle('viewer',V&&(viewing()||S.screen==='camp'||S.screen==='home'||(S.screen==='cav'&&!!window.Caverne)||(S.screen==='tit'&&!!window.Titans)||(S.screen==='dj'&&!!window.Donjon)||(S.screen==='guilde'&&!!window.Guilde&&Guilde.actif())||(S.screen==='pvp'&&!!window.Arene3D&&Arene3D.actif())));
  document.body.classList.toggle('gfight',S.screen==='battle'&&!!G&&G.units.some(u=>u.giant));
- const v={equip:()=>window.Equip?Equip.vue():vDragons(),atelier:()=>window.Atelier?Atelier.vue():vHome(),pvp:vPvp,home:vHome,camp:()=>window.Atelier?Atelier.decore(vCamp()):vCamp(),dragons:vDragons,chests:vChests,duel:vDuel,draft:vDraft,battle:vBattle,dragon:vDragon,open:vOpen,shop:vShop,exp:vExp,tri:vTri,dj:vDj,guilde:()=>window.Guilde?Guilde.vue():vHome(),hist:()=>window.Histoire?Histoire.vue():vHome(),cav:()=>window.Caverne?Caverne.vue():vHome(),tit:()=>window.Titans?Titans.vue():vHome(),quests:vQuests,acct:vAcct,camps:()=>window.Camps?Camps.vue():vHome(),compte:()=>window.Compte?Compte.vue():vAcct(),recherche:()=>window.Rangs?Rangs.vue():vHome()}[S.screen];
+ const v={equip:()=>window.Equip?Equip.vue():vDragons(),atelier:()=>window.Atelier?Atelier.vue():vHome(),pvp:vPvp,home:vHome,camp:()=>window.Atelier?Atelier.decore(vCamp()):vCamp(),dragons:vDragons,chests:vChests,duel:vDuel,draft:vDraft,battle:vBattle,dragon:vDragon,open:vOpen,shop:vShop,exp:vExp,tri:vTri,dj:vDj,guilde:()=>window.Guilde?Guilde.vue():vHome(),h2:()=>window.Histoire2?Histoire2.vue():vHome(),hist:()=>window.Histoire?Histoire.vue():vHome(),cav:()=>window.Caverne?Caverne.vue():vHome(),tit:()=>window.Titans?Titans.vue():vHome(),quests:vQuests,acct:vAcct,camps:()=>window.Camps?Camps.vue():vHome(),compte:()=>window.Compte?Compte.vue():vAcct(),recherche:()=>window.Rangs?Rangs.vue():vHome()}[S.screen];
  const kp=S.screen!=='battle'&&render.scr===scKey()?scKeep():null;
  app.innerHTML=v()+mobOvl();document.body.classList.toggle('pvpsc',S.screen==='pvp'&&!app.querySelector('.clch'));S.bump=false;render.scr=scKey();if(kp)scBack(kp);
  if(homing()){HUB.els=[...app.querySelectorAll('[data-h]')];if(!HUB.live)hubEnter()}else if(HUB.live){HUB.live=false;if(V){T3.camera.fov=58;T3.camera.updateProjectionMatrix()}}
- if(S.screen==='camp')MAP.els=[...app.querySelectorAll('[data-node]')];if(window.Campagne2)Campagne2.apres();if(window.Caverne)Caverne.apres();if(window.Titans)Titans.apres();if(window.Histoire)Histoire.apres();if(window.Donjon)Donjon.apres();if(window.Arene3D)Arene3D.apres();if(window.Guilde)Guilde.apres();if(window.DeblocUI)DeblocUI.apres();if(window.Rangs)Rangs.apres();
+ if(S.screen==='camp')MAP.els=[...app.querySelectorAll('[data-node]')];if(window.Campagne2)Campagne2.apres();if(window.Caverne)Caverne.apres();if(window.Titans)Titans.apres();if(window.Histoire)Histoire.apres();if(window.Donjon)Donjon.apres();if(window.Arene3D)Arene3D.apres();if(window.Guilde)Guilde.apres();if(window.Histoire2)Histoire2.apres();if(window.DeblocUI)DeblocUI.apres();if(window.Rangs)Rangs.apres();
  if(S.screen==='battle'&&G){G.units.forEach(u=>u.el=app.querySelector(`[data-uid="${u.uid}"]`));placeLabels();sync()}
  else pops=[];if(window.Effets)Effets.apres();
 }
@@ -3582,7 +3585,7 @@ app.addEventListener('click',e=>{
  if(act==='rand'){const free=R.filter(c=>!c.npc).map(c=>c.id).filter(id=>!S.picks[0].includes(id)&&!S.picks[1].includes(id)).sort(()=>Math.random()-.5);while(S.pi<(S.dsize||5)*2)S.picks[ORDER[S.pi++]].push(free.pop());return startDuel()}
  if(act==='speed'){speed=speed===1?2:speed===2?3:1;return render()}
  if(act==='cine'){SV.cine=SV.cine===false;save();return render()}
- if(act==='auto'){SV.auto=!SV.auto;save();if(SV.auto&&G&&G.mode==='solo'&&!G.busy&&!G.over&&G.active&&G.active.team===0){G.busy=true;G.sel=null;render();const u=G.active;return later(()=>aiTurn(u),300)}return render()}
+ if(act==='auto'){if(G&&G.kind==='h2'&&window.Histoire2)return Histoire2.auto();SV.auto=!SV.auto;save();if(SV.auto&&G&&G.mode==='solo'&&!G.busy&&!G.over&&G.active&&G.active.team===0){G.busy=true;G.sel=null;render();const u=G.active;return later(()=>aiTurn(u),300)}return render()}
  if(act==='quit'){if(!G.quit){G.quit=true;render();const g=G;setTimeout(()=>{if(G===g&&g.quit){g.quit=false;render()}},3000);return}return leave(G.kind==='raid'?'guilde':G.kind==='exp'?'exp':G.kind==='tri'?'tri':G.kind==='cav'?'cav':G.kind==='tit'?'tit':G.kind==='dj'?'dj':G.mode==='solo'?'camp':G.mode==='pvp'?'pvp':'home')}
  if(act==='rematch')return startDuel();
  if(act==='redraft'){G=null;S.picks=[[],[]];S.pi=0;return leave('draft')}
@@ -3823,7 +3826,7 @@ app.addEventListener('change',e=>{const f=e.target&&e.target.id==='af'&&e.target
 if(window.Maitrise)Maitrise.init(__m=>eval(__m));if(window.Pouvoirs)Pouvoirs.init({get G(){return G},get V(){return V},get SV(){return SV},EFF,byId,hit,dmg,addEff,heal,shield,tm,en,has,allies,foes,pop,log,N,rnd:()=>RND(),dispel,targets:(u,k)=>targets(u,k),sfx:(n,o)=>sfx(n,o),refait:u=>{u.fell=0;if(V&&u.m){rm(u.m.outer);u.m=buildChar(u)}}});if(window.Camps)Camps.init({pvpF:()=>typeof pvpF==='function'?pvpF():3,get G(){return G},get S(){return S},get SV(){return SV},R,TRI,LEG,ELS,EFF,RARS,CRE,ELI,byId,hit,addEff,heal,shield,tm,en,has,allies,foes,pop,log,N,rnd:()=>RND(),pic,nav,render,save,leave,addSh,mkPick,rng,shuf,apresEquipe:()=>{if(S.screen==='camp'&&typeof mapParty==='function')mapParty()}});if(window.Jauge)Jauge.init({get G(){return G},get pops(){return pops},get V(){return V},asJoue:q=>asJoue(q),get SV(){return SV},byId,en,tm,heal,shield,addEff,pop,log,N,pic,rnd:()=>RND(),allies:u=>allies(u),targets:(u,k)=>targets(u,k),isAI:u=>isAI(u),render:()=>render(),doAct:(k,t)=>doAct(k,t)});loadLocal();if(window.Etoiles)Etoiles.init({get SV(){return SV},get S(){return S},get V(){return V},get T3(){return T3},byId:i=>byId(i),get ART(){return ART},get ARTD(){return ARTD},get ELS(){return ELS},get RARS(){return RARS},get TRI(){return TRI},get SHP(){return SHP},get LEG(){return LEG},get LEGP(){return LEGP},shardOffer:()=>shardOffer(),shNeed:i=>shNeed(i),get STC(){return STC},get DOUB(){return DOUB},pOwn:i=>pOwn(i),statMul:(c,l,s)=>statMul(c,l,s),gearB:i=>gearB(i),buildModel:(L,t,m)=>buildModel(L,t,m),clr:g=>clr(g),sfx:(n,o)=>sfx(n,o),render:()=>render(),pic:c=>pic(c)});if(window.Compte)Compte.init({get SV(){return SV},get S(){return S},charger:j=>norm(j),fresh,save,render,portrait:id=>pic(byId(id)),sfx,nav,toast:t=>{S.toast=t},nDragons:()=>R.filter(c=>!c.npc).length,NSTAGE});zfit();
 if(SV.q!=null&&!SV.qlock&&!SV.qfix)SV.q=null;SV.qfix=1;
 try{const qc=(new URLSearchParams(location.search).get('c')||'').toUpperCase().replace(/[^A-Z]/g,'').slice(0,5);if(qc.length===4||qc.length===5){S.pcode=qc;S.screen='pvp'}}catch(e){}
-if(window.Effets)Effets.init({get G(){return G},get S(){return S},get V(){return V},get T3(){return T3},get ZW(){return ZW},get ZH(){return ZH},upos:u=>upos(u),EFF});if(window.Tirage)Tirage.init({get S(){return S},get V(){return V},get T3(){return T3},get VW(){return VW},get ART(){return ART},ARTD,RARS,ELS,byId,pic:c=>pic(c),sfx:(n,o)=>sfx(n,o),burstAt,ringFx,pillar,shake,flash});if(window.Butin)Butin.init({get G(){return G},get S(){return S},get SV(){return SV},pic:c=>pic(c),byId,IC,GI,GS,GN,SETS,CH,TRI,setN,gtxt,stageDef,sfx,render,X});if(window.Classement)Classement.init({get SV(){return SV},get G(){return G},get S(){return S},save,render,beginBattle,byId,pic,teamPick,nav,esc,elChip,pOwn,gearB,power,sfx,leave,scTop,qct,envs:()=>Object.keys(ENVS),MAXLVL,R,PVPLV});if(window.Donjon)Donjon.init({get T3(){return T3},get SV(){return SV},get S(){return S},get G(){return G},get V(){return V},get QL(){return QL},get DET(){return DET},get ZW(){return ZW},get ZH(){return ZH},clr,tex,glowT,rockMaps,heightMaps,mergeGeo,TG,ptUpload,WIND,FX,stepFx,draw,buildModel,idleAnim,roar,byId,djDef,startDj,save,render,sfx,leave,pic,pOwn,nav,burstAt,smoke,emit,flash,shake,PX,ndc,SHORT,teamPick,teamTools,vide:()=>{[T3.units,T3.fx,T3.view].forEach(clr);tweens.length=0;parts.forEach(p=>{p.life=0;p.m.visible=false;p.d=p.tb=p.bn=p.gr=0;p.c2=null});ts=1;T3.shake=0;T3.ring.visible=false;T3.tring.visible=false;T3.zk=1;T3.camera.fov=58},canvas:()=>canvas});if(window.Caverne)Caverne.init(__c=>eval(__c));if(window.Titans)Titans.init(__c=>eval(__c));if(window.Histoire)Histoire.init(__c=>eval(__c));if(window.QG3D)QG3D.init(__c=>eval(__c));if(window.Rangs)Rangs.init(__c=>eval(__c));if(window.DeblocUI)DeblocUI.init(__c=>eval(__c));if(window.Guilde)Guilde.init(__c=>eval(__c));if(window.Capacites3)Capacites3.init(__c=>eval(__c));if(window.BraseroFeu)BraseroFeu.init(__c=>eval(__c));if(window.FeuMoteur)FeuMoteur.init(__c=>eval(__c));if(window.EauMoteur)EauMoteur.init(__c=>eval(__c));if(window.NatureMoteur)NatureMoteur.init(__c=>eval(__c));if(window.LumiereMoteur)LumiereMoteur.init(__c=>eval(__c));init3D();applyQ();if(window.Vfx)Vfx.init({get T3(){return T3},get G(){return G},get V(){return V},get FXU(){return FXU},get PT(){return PT},EFX,tw,rm,mk,grp,wp,upos,mouthP,pfx,smoke,lin,easeOut,easeIn});if(window.Arene3D)Arene3D.init({get T3(){return T3},get S(){return S},get SV(){return SV},get V(){return V},clr,buildModel,idleAnim,byId,R,glowT});if(window.Cine)Cine.init({get T3(){return T3},get V(){return V},get G(){return G},side,center,foes,allies,faceTo,pose,jaw,hopU,squash,shake,flash,tw,wait,rm,grp,wp,upos,mouthP,pfx,smoke,lin,easeOut,easeIn});if(window.Ennemis3D)Ennemis3D.init({get T3(){return T3},rockMaps,TG,mergeGeo,sph,lumpy,BM,TEAMC});if(window.Boss3D)Boss3D.init({get T3(){return T3},TG,mergeGeo,sph,lumpy,BM,TEAMC});if(window.EnvHD)EnvHD.init({TG,mergeGeo});if(window.HistoireCoopFX)HistoireCoopFX.init({get T3(){return T3}});if(window.MobsCampagne)MobsCampagne.register(R,{hit,heal,shield,addEff:(t,k,n)=>EFF[k]?addEff(t,k,n):window.Campagne2&&Campagne2.effMob(t,k,n),allies,foes});R.forEach(c=>{if(c.mob)c.npc=1});if(window.Campagne2&&Campagne2.mobs)Campagne2.mobs(R);cineFixe();
+if(window.Effets)Effets.init({get G(){return G},get S(){return S},get V(){return V},get T3(){return T3},get ZW(){return ZW},get ZH(){return ZH},upos:u=>upos(u),EFF});if(window.Tirage)Tirage.init({get S(){return S},get V(){return V},get T3(){return T3},get VW(){return VW},get ART(){return ART},ARTD,RARS,ELS,byId,pic:c=>pic(c),sfx:(n,o)=>sfx(n,o),burstAt,ringFx,pillar,shake,flash});if(window.Butin)Butin.init({get G(){return G},get S(){return S},get SV(){return SV},pic:c=>pic(c),byId,IC,GI,GS,GN,SETS,CH,TRI,setN,gtxt,stageDef,sfx,render,X});if(window.Classement)Classement.init({get SV(){return SV},get G(){return G},get S(){return S},save,render,beginBattle,byId,pic,teamPick,nav,esc,elChip,pOwn,gearB,power,sfx,leave,scTop,qct,envs:()=>Object.keys(ENVS),MAXLVL,R,PVPLV});if(window.Donjon)Donjon.init({get T3(){return T3},get SV(){return SV},get S(){return S},get G(){return G},get V(){return V},get QL(){return QL},get DET(){return DET},get ZW(){return ZW},get ZH(){return ZH},clr,tex,glowT,rockMaps,heightMaps,mergeGeo,TG,ptUpload,WIND,FX,stepFx,draw,buildModel,idleAnim,roar,byId,djDef,startDj,save,render,sfx,leave,pic,pOwn,nav,burstAt,smoke,emit,flash,shake,PX,ndc,SHORT,teamPick,teamTools,vide:()=>{[T3.units,T3.fx,T3.view].forEach(clr);tweens.length=0;parts.forEach(p=>{p.life=0;p.m.visible=false;p.d=p.tb=p.bn=p.gr=0;p.c2=null});ts=1;T3.shake=0;T3.ring.visible=false;T3.tring.visible=false;T3.zk=1;T3.camera.fov=58},canvas:()=>canvas});if(window.Caverne)Caverne.init(__c=>eval(__c));if(window.Titans)Titans.init(__c=>eval(__c));if(window.Histoire)Histoire.init(__c=>eval(__c));if(window.QG3D)QG3D.init(__c=>eval(__c));if(window.Rangs)Rangs.init(__c=>eval(__c));if(window.DeblocUI)DeblocUI.init(__c=>eval(__c));if(window.Guilde)Guilde.init(__c=>eval(__c));if(window.Histoire2)Histoire2.init(__c=>eval(__c));if(window.Capacites3)Capacites3.init(__c=>eval(__c));if(window.BraseroFeu)BraseroFeu.init(__c=>eval(__c));if(window.FeuMoteur)FeuMoteur.init(__c=>eval(__c));if(window.EauMoteur)EauMoteur.init(__c=>eval(__c));if(window.NatureMoteur)NatureMoteur.init(__c=>eval(__c));if(window.LumiereMoteur)LumiereMoteur.init(__c=>eval(__c));init3D();applyQ();if(window.Vfx)Vfx.init({get T3(){return T3},get G(){return G},get V(){return V},get FXU(){return FXU},get PT(){return PT},EFX,tw,rm,mk,grp,wp,upos,mouthP,pfx,smoke,lin,easeOut,easeIn});if(window.Arene3D)Arene3D.init({get T3(){return T3},get S(){return S},get SV(){return SV},get V(){return V},clr,buildModel,idleAnim,byId,R,glowT});if(window.Cine)Cine.init({get T3(){return T3},get V(){return V},get G(){return G},side,center,foes,allies,faceTo,pose,jaw,hopU,squash,shake,flash,tw,wait,rm,grp,wp,upos,mouthP,pfx,smoke,lin,easeOut,easeIn});if(window.Ennemis3D)Ennemis3D.init({get T3(){return T3},rockMaps,TG,mergeGeo,sph,lumpy,BM,TEAMC});if(window.Boss3D)Boss3D.init({get T3(){return T3},TG,mergeGeo,sph,lumpy,BM,TEAMC});if(window.EnvHD)EnvHD.init({TG,mergeGeo});if(window.HistoireCoopFX)HistoireCoopFX.init({get T3(){return T3}});if(window.MobsCampagne)MobsCampagne.register(R,{hit,heal,shield,addEff:(t,k,n)=>EFF[k]?addEff(t,k,n):window.Campagne2&&Campagne2.effMob(t,k,n),allies,foes});R.forEach(c=>{if(c.mob)c.npc=1});if(window.Campagne2&&Campagne2.mobs)Campagne2.mobs(R);cineFixe();
 render();
 loadArt();setTimeout(makePics,7000);setTimeout(()=>{b3Pre('enn');if(R.some(c=>b3K(c)==='lum'&&SV.owned[c.id]))b3Pre('lum');if(SV.stage>=18)b3Pre('ti');if(SV.stage>=54)b3Pre('mob')},2500);
 initCloud();

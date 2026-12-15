@@ -17,9 +17,9 @@
   let EV = null;
   const _ = n => EV(n);
   /* ordre = priorité : dans une annonce qui ouvre plusieurs lieux d'un coup, le premier est le titre */
-  const K = ['exp', 'quests', 'cav', 'atelier', 'guilde', 'dj', 'pvp', 'duel', 'tri', 'tit'];
+  const K = ['exp', 'h2', 'quests', 'cav', 'atelier', 'guilde', 'dj', 'pvp', 'duel', 'tri', 'tit'];
   const NOM = {   // [avec article, titre court]
-    exp: ['l’Expédition', 'Expédition'], quests: ['les Quêtes', 'Quêtes'], cav: ['la Caverne des gobelins', 'Caverne des gobelins'],
+    exp: ['l’Expédition', 'Expédition'], h2: ['l’Histoire à deux', 'Histoire à deux'], quests: ['les Quêtes', 'Quêtes'], cav: ['la Caverne des gobelins', 'Caverne des gobelins'],
     atelier: ['l’Atelier d’équipement', 'Atelier'], guilde: ['la Guilde', 'Guilde'], dj: ['le Donjon', 'Donjon'],
     pvp: ['l’Arène en ligne', 'Arène'], duel: ['le Duel entre amis', 'Duel entre amis'], tri: ['les Épreuves légendaires', 'Épreuves légendaires'],
     tit: ['l’Antre des Titans', 'Antre des Titans']
@@ -31,6 +31,7 @@
   const SVG = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
   const ICO = {   // mêmes pictogrammes que les étiquettes du QG
     exp: SVG('<path d="M3 17l2 3h14l2-3H3z"/><path d="M12 4v13M12 4l6 9h-6"/>'),
+    h2: SVG('<path d="M4 6h8v6H7l-3 3zM20 10h-6v6h4l2 2z"/>'),
     quests: SVG('<path d="M6 4h11a2 2 0 0 1 2 2v13a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><path d="M8 9h8M8 13h8M8 17h5"/>'),
     cav: SVG('<path d="M4 20a8 8 0 0 1 16 0"/><path d="M8 20a4 4 0 0 1 8 0"/>'),
     atelier: SVG('<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.2 2.2-3-3z"/>'),
