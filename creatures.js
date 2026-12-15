@@ -17,7 +17,7 @@
    Essais : ?creat=liste:brasero lit models/creatures2/brasero.glb même s'il n'est pas dans DISPO ;
             ?creat=essai:brasero lit essais/creatures2_test/brasero.glb. */
 (()=>{
- const DISPO='prisme brasero bruine scorie pyroclaste corail suie rocaille sylve mycelia fulgur givrelame ronce lueur maelstrom pyrrhos miasme nocturne ignis erebe abysse fumerolle gaia hantise ignivar kaldera leviathan lierre mordeseve nacrelune nerys nihil noxar remous sequoia thalassa thalweg umbrielle orfeo aurea astrae solarion gnomon aurore celeste clairon ossuaire';
+ const DISPO='prisme brasero bruine scorie pyroclaste corail suie rocaille sylve mycelia fulgur givrelame ronce lueur maelstrom pyrrhos miasme nocturne ignis erebe abysse fumerolle gaia hantise ignivar kaldera leviathan lierre mordeseve nacrelune nerys nihil noxar remous sequoia thalassa thalweg umbrielle orfeo aurea astrae solarion gnomon aurore celeste clairon ossuaire simulacre';
  const Q=(location.search.match(/[?&]creat=([^&]*)/)||[])[1];
  let DIR='models/creatures2/',LISTE=DISPO.split(' ').filter(Boolean);
  if(Q&&Q.indexOf('essai:')===0){DIR='essais/creatures2_test/';LISTE=decodeURIComponent(Q.slice(6)).split(',').filter(Boolean)}
@@ -113,7 +113,7 @@
   const e=cache[id]={q:[]},t0=performance.now();
   const rate=x=>{e.rate=1;const q=e.q;e.q=null;C.stats.rates++;if(!averti[id]){averti[id]=1;console.warn('creatures.js : '+id+' : modèle illisible, dessin d\'origine gardé',x||'')}fini&&fini()};
   if(!window.fetch||!window.TextDecoder)return rate('navigateur');
-  fetch(DIR+id+'.glb?v=125').then(r=>{if(!r.ok)throw 'absent';return r.arrayBuffer()}).then(ab=>{
+  fetch(DIR+id+'.glb?v=127').then(r=>{if(!r.ok)throw 'absent';return r.arrayBuffer()}).then(ab=>{
    const dv=new DataView(ab);if(dv.getUint32(0,true)!==0x46546C67||dv.getUint32(4,true)!==2)throw 'pas un GLB';
    let o=12,J=null,B=-1;
    while(o+8<=ab.byteLength){const n=dv.getUint32(o,true),t=dv.getUint32(o+4,true);if(t===0x4E4F534A)J=JSON.parse(new TextDecoder().decode(new Uint8Array(ab,o+8,n)));else if(t===0x004E4942)B=o+8;o+=8+n}
