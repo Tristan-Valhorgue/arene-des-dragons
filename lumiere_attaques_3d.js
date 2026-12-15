@@ -1,8 +1,8 @@
-/* Arène des Dragons — Moteur d'attaques 3D des dragons de Lumière (window.LumiereMoteur).
-   Couvre les 9 dragons de Lumière jouables : Fulgur, Orféo, Céleste, Lueur, Prisme,
-   Aurore, Astraé, Clairon et Gnomon (toutes leurs capacités : basic, special, special2, ult + SIG).
-   Affichage seulement : aucune règle de combat, aucun dégât, aucun tirage ne change.
-   Mobile-friendly (812×375), zéro fuite GPU (nettoyage automatique de chaque groupe). */
+/* Arène des Dragons — Moteur d'attaques 3D haute précision des dragons de Lumière (window.LumiereMoteur).
+   Conçu pour une lisibilité maximale : zéro surexposition blanche, shaders fresnel/rubans énergétiques,
+   géométries facettées avec arêtes lumineuses, palettes riches et distinctes par dragon.
+   Conserve : Prisme ult (kamehamehaSolaire) et Astraé special (halosSeraphins).
+   Affichage seulement : aucune règle de combat, aucun dégât, aucun tirage ne change. */
 (() => {
   'use strict';
 
@@ -20,132 +20,171 @@
   const n2 = (lo, hi) => (LOW() ? lo : hi);
   const actif = id => !TOUS_OFF && !OFF.has(id) && !!H && !!H.V();
 
-  /* ==================== TEXTURES PROCÉDURALES EN CACHE ==================== */
+  /* ==================== TEXTURES HAUTE PRÉCISION (512×512) ==================== */
   const TEX = {};
-  function getTex(key, builder) {
+  function getTex(key, builder, size = 256) {
     if (TEX[key]) return TEX[key];
     const cv = document.createElement('canvas');
-    cv.width = cv.height = 256;
+    cv.width = cv.height = size;
     const ctx = cv.getContext('2d');
-    builder(ctx, 256);
+    builder(ctx, size);
     const t = new THREE.CanvasTexture(cv);
     t.needsUpdate = true;
     TEX[key] = t;
     return t;
   }
 
+  /* Étoile fine à 4 branches très nettes (pas de gros halo blanc flou) */
   function texStar() {
-    return getTex('star', (ctx, S) => {
+    return getTex('star_fine', (ctx, S) => {
       const c = S / 2;
-      const g = ctx.createRadialGradient(c, c, 0, c, c, c);
+      const g = ctx.createRadialGradient(c, c, 0, c, c, c * 0.48);
       g.addColorStop(0, 'rgba(255,255,255,1)');
-      g.addColorStop(0.18, 'rgba(255,250,220,0.9)');
-      g.addColorStop(0.5, 'rgba(255,220,140,0.22)');
-      g.addColorStop(1, 'rgba(255,220,140,0)');
+      g.addColorStop(0.25, 'rgba(255,255,255,0.65)');
+      g.addColorStop(1, 'rgba(255,255,255,0)');
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, S, S);
-      // 4-point diffraction spikes
       ctx.save();
       ctx.translate(c, c);
       for (let i = 0; i < 4; i++) {
         ctx.rotate(Math.PI / 2);
-        const lg = ctx.createLinearGradient(0, 0, c * 0.95, 0);
-        lg.addColorStop(0, 'rgba(255,255,255,0.95)');
-        lg.addColorStop(0.35, 'rgba(255,245,200,0.55)');
-        lg.addColorStop(1, 'rgba(255,245,200,0)');
+        const lg = ctx.createLinearGradient(0, 0, c * 0.92, 0);
+        lg.addColorStop(0, 'rgba(255,255,255,0.98)');
+        lg.addColorStop(0.4, 'rgba(255,255,255,0.45)');
+        lg.addColorStop(1, 'rgba(255,255,255,0)');
         ctx.fillStyle = lg;
         ctx.beginPath();
-        ctx.moveTo(0, -5);
-        ctx.lineTo(c * 0.95, 0);
-        ctx.lineTo(0, 5);
+        ctx.moveTo(0, -3.2);
+        ctx.lineTo(c * 0.92, 0);
+        ctx.lineTo(0, 3.2);
         ctx.closePath();
         ctx.fill();
       }
       ctx.restore();
-    });
+    }, 256);
   }
 
-  function texMandala() {
-    return getTex('mandala', (ctx, S) => {
+  /* Particule fine losange / étincelle cristalline */
+  function texSpark() {
+    return getTex('spark_fine', (ctx, S) => {
       const c = S / 2;
+      const g = ctx.createRadialGradient(c, c, 0, c, c, c * 0.72);
+      g.addColorStop(0, 'rgba(255,255,255,1)');
+      g.addColorStop(0.35, 'rgba(255,255,255,0.6)');
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(c, c * 0.15);
+      ctx.lineTo(c * 1.65, c);
+      ctx.lineTo(c, c * 1.85);
+      ctx.lineTo(c * 0.35, c);
+      ctx.closePath();
+      ctx.fill();
+    }, 128);
+  }
+
+  /* Mandala sacré gravé (fond légèrement ombré + traits fins ultra nets) */
+  function texMandala() {
+    return getTex('mandala_hd', (ctx, S) => {
+      const c = S / 2;
+      // Anneau d'ombre subtil pour le contraste sur sol clair/lave
+      const bg = ctx.createRadialGradient(c, c, c * 0.15, c, c, c * 0.96);
+      bg.addColorStop(0, 'rgba(10,12,24,0.0)');
+      bg.addColorStop(0.75, 'rgba(10,12,24,0.28)');
+      bg.addColorStop(1, 'rgba(10,12,24,0.0)');
+      ctx.fillStyle = bg;
+      ctx.beginPath(); ctx.arc(c, c, c * 0.96, 0, Math.PI * 2); ctx.fill();
+
       ctx.strokeStyle = 'rgba(255,255,255,0.95)';
       ctx.lineWidth = 4;
       ctx.beginPath(); ctx.arc(c, c, c * 0.92, 0, Math.PI * 2); ctx.stroke();
       ctx.lineWidth = 2.5;
-      ctx.beginPath(); ctx.arc(c, c, c * 0.78, 0, Math.PI * 2); ctx.stroke();
-      ctx.beginPath(); ctx.arc(c, c, c * 0.45, 0, Math.PI * 2); ctx.stroke();
-      // 8-point sacred star
-      ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.arc(c, c, c * 0.80, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(c, c, c * 0.44, 0, Math.PI * 2); ctx.stroke();
+      // Étoile octogonale sacrée
+      ctx.lineWidth = 2.4;
       for (let k = 0; k < 2; k++) {
         ctx.beginPath();
         for (let i = 0; i <= 4; i++) {
           const a = (i * Math.PI) / 2 + (k * Math.PI) / 4;
-          const x = c + Math.cos(a) * c * 0.78;
-          const y = c + Math.sin(a) * c * 0.78;
+          const x = c + Math.cos(a) * c * 0.80;
+          const y = c + Math.sin(a) * c * 0.80;
           i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
         }
         ctx.stroke();
       }
-      // 16 radiant ticks
-      for (let i = 0; i < 16; i++) {
-        const a = (i * Math.PI) / 8;
+      // 24 graduations fines
+      ctx.lineWidth = 2;
+      for (let i = 0; i < 24; i++) {
+        const a = (i * Math.PI) / 12;
+        const rIn = i % 3 === 0 ? 0.74 : 0.82;
         ctx.beginPath();
-        ctx.moveTo(c + Math.cos(a) * c * 0.78, c + Math.sin(a) * c * 0.78);
+        ctx.moveTo(c + Math.cos(a) * c * rIn, c + Math.sin(a) * c * rIn);
         ctx.lineTo(c + Math.cos(a) * c * 0.92, c + Math.sin(a) * c * 0.92);
         ctx.stroke();
       }
-      const g = ctx.createRadialGradient(c, c, 0, c, c, c * 0.5);
-      g.addColorStop(0, 'rgba(255,255,255,0.45)');
-      g.addColorStop(1, 'rgba(255,255,255,0)');
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, S, S);
-    });
+    }, 512);
   }
 
+  /* Cadran solaire de précision avec chiffres romains (Gnomon) */
   function texSundial() {
-    return getTex('sundial', (ctx, S) => {
+    return getTex('sundial_hd', (ctx, S) => {
       const c = S / 2;
-      ctx.strokeStyle = 'rgba(255,255,255,0.95)';
+      const bg = ctx.createRadialGradient(c, c, c * 0.1, c, c, c * 0.95);
+      bg.addColorStop(0, 'rgba(12,16,28,0.22)');
+      bg.addColorStop(0.85, 'rgba(12,16,28,0.34)');
+      bg.addColorStop(1, 'rgba(12,16,28,0)');
+      ctx.fillStyle = bg;
+      ctx.beginPath(); ctx.arc(c, c, c * 0.95, 0, Math.PI * 2); ctx.fill();
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.96)';
       ctx.lineWidth = 5;
       ctx.beginPath(); ctx.arc(c, c, c * 0.92, 0, Math.PI * 2); ctx.stroke();
       ctx.lineWidth = 2.5;
-      ctx.beginPath(); ctx.arc(c, c, c * 0.72, 0, Math.PI * 2); ctx.stroke();
-      ctx.beginPath(); ctx.arc(c, c, c * 0.22, 0, Math.PI * 2); ctx.stroke();
-      // 12 hour markers
+      ctx.beginPath(); ctx.arc(c, c, c * 0.70, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(c, c, c * 0.18, 0, Math.PI * 2); ctx.stroke();
+
+      const romans = ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
+      ctx.fillStyle = 'rgba(255,255,255,0.96)';
+      ctx.font = 'bold 26px Georgia, serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
       for (let i = 0; i < 12; i++) {
         const a = (i * Math.PI) / 6 - Math.PI / 2;
         const major = i % 3 === 0;
-        ctx.lineWidth = major ? 5 : 2.5;
+        ctx.lineWidth = major ? 4.5 : 2.2;
         ctx.beginPath();
-        ctx.moveTo(c + Math.cos(a) * c * (major ? 0.66 : 0.74), c + Math.sin(a) * c * (major ? 0.66 : 0.74));
-        ctx.lineTo(c + Math.cos(a) * c * 0.92, c + Math.sin(a) * c * 0.92);
+        ctx.moveTo(c + Math.cos(a) * c * (major ? 0.64 : 0.70), c + Math.sin(a) * c * (major ? 0.64 : 0.70));
+        ctx.lineTo(c + Math.cos(a) * c * 0.74, c + Math.sin(a) * c * 0.74);
         ctx.stroke();
+        // Chiffre romain
+        const rx = c + Math.cos(a) * c * 0.82;
+        const ry = c + Math.sin(a) * c * 0.82;
+        ctx.save();
+        ctx.translate(rx, ry);
+        ctx.rotate(a + Math.PI / 2);
+        ctx.fillText(romans[i], 0, 0);
+        ctx.restore();
       }
-      // 12 subtle radial spokes
-      ctx.lineWidth = 1.2;
-      ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+      // Rayons solaires fins au centre
+      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = 'rgba(255,255,255,0.45)';
       for (let i = 0; i < 12; i++) {
         const a = (i * Math.PI) / 6;
         ctx.beginPath();
-        ctx.moveTo(c + Math.cos(a) * c * 0.22, c + Math.sin(a) * c * 0.22);
-        ctx.lineTo(c + Math.cos(a) * c * 0.72, c + Math.sin(a) * c * 0.72);
+        ctx.moveTo(c + Math.cos(a) * c * 0.18, c + Math.sin(a) * c * 0.18);
+        ctx.lineTo(c + Math.cos(a) * c * 0.64, c + Math.sin(a) * c * 0.64);
         ctx.stroke();
       }
-    });
+    }, 512);
   }
 
+  /* Grille hexagonale nette (bouclier d'Orféo) */
   function texHexShield() {
-    return getTex('hex', (ctx, S) => {
-      const c = S / 2;
-      const g = ctx.createRadialGradient(c, c, c * 0.2, c, c, c);
-      g.addColorStop(0, 'rgba(255,255,255,0.08)');
-      g.addColorStop(0.75, 'rgba(255,255,255,0.32)');
-      g.addColorStop(1, 'rgba(255,255,255,0.85)');
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, S, S);
-      ctx.strokeStyle = 'rgba(255,255,255,0.75)';
-      ctx.lineWidth = 2;
-      const r = 24, dx = r * 1.5, dy = r * Math.sqrt(3);
+    return getTex('hex_hd', (ctx, S) => {
+      ctx.strokeStyle = 'rgba(255,255,255,0.92)';
+      ctx.lineWidth = 2.6;
+      const r = 22, dx = r * 1.5, dy = r * Math.sqrt(3);
       for (let x = -r; x < S + r; x += dx) {
         const col = Math.round(x / dx);
         for (let y = -r; y < S + r; y += dy) {
@@ -161,23 +200,10 @@
           ctx.stroke();
         }
       }
-    });
+    }, 256);
   }
 
-  function texGlow() {
-    return getTex('glow', (ctx, S) => {
-      const c = S / 2;
-      const g = ctx.createRadialGradient(c, c, 0, c, c, c);
-      g.addColorStop(0, 'rgba(255,255,255,1)');
-      g.addColorStop(0.3, 'rgba(255,255,255,0.65)');
-      g.addColorStop(0.65, 'rgba(255,255,255,0.16)');
-      g.addColorStop(1, 'rgba(255,255,255,0)');
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, S, S);
-    });
-  }
-
-  /* ==================== HELPERS SCÈNE & PRIMITIVES 3D ==================== */
+  /* ==================== HELPERS SCÈNE & PRIMITIVES PRÉCISES ==================== */
   function fxRoot() {
     const T3 = H.T3();
     return (T3 && T3.fx) || (T3 && T3.scene);
@@ -188,11 +214,7 @@
     const root = fxRoot();
     if (root) root.add(g);
     const disposables = [];
-    g._track = o => {
-      if (!o) return o;
-      disposables.push(o);
-      return o;
-    };
+    g._track = o => { if (o) disposables.push(o); return o; };
     g._clean = () => {
       if (g.parent) g.parent.remove(g);
       for (const o of disposables) {
@@ -209,7 +231,13 @@
     return g;
   }
 
-  function addMat(color, opacity = 0.9, map = null, side = THREE.DoubleSide) {
+  function normMat(color, opacity = 0.85, map = null, side = THREE.DoubleSide) {
+    const opt = { color, transparent: true, opacity, depthWrite: false, side };
+    if (map) opt.map = map;
+    return new THREE.MeshBasicMaterial(opt);
+  }
+
+  function addMat(color, opacity = 0.55, map = null, side = THREE.DoubleSide) {
     const opt = {
       color,
       transparent: true,
@@ -222,16 +250,14 @@
     return new THREE.MeshBasicMaterial(opt);
   }
 
-  function flashLight(pos, color, intensity = 3.2, dur = 360) {
+  function flashLight(pos, color, intensity = 2.0, dur = 320) {
     const T3 = H.T3();
     if (!T3 || !T3.fl) return;
     const fl = T3.fl;
     fl.color.set(color);
     fl.position.set(pos.x, Math.max(1.5, pos.y + 1.5), pos.z);
     fl.intensity = intensity;
-    H.tw(dur, p => {
-      fl.intensity = intensity * (1 - p);
-    }, H.easeOut);
+    H.tw(dur, p => { fl.intensity = intensity * (1 - p); }, H.easeOut);
   }
 
   function sol(u) {
@@ -246,57 +272,140 @@
     return new THREE.Vector3(x / units.length, 0.06, z / units.length);
   }
 
-  function cibles(u, t, ab) {
-    if (ab && (ab.t === 'allEnemies')) return H.foes(u);
-    if (ab && (ab.t === 'allAllies')) return H.allies(u);
-    if (ab && ab.t === 'self') return [u];
-    if (ab && ab.t === 'ally') return t && !t.dead ? [t] : [u];
-    return t && !t.dead ? [t] : H.foes(u).slice(0, 1);
-  }
-
-  /* Crée un faisceau volumétrique double couche (cœur blanc + halo coloré) orienté de A vers B */
-  function makeBeam(grp, a, b, r, col, op = 0.92) {
+  /* Faisceau de précision à shader défilant (fin, coloré, jamais un bloc blanc) + spirale d'énergie */
+  function makeBeam(grp, a, b, r, col, op = 0.85, accentCol = null) {
     const dir = new THREE.Vector3().subVectors(b, a);
     const len = Math.max(0.05, dir.length());
     const holder = new THREE.Group();
     holder.position.copy(a);
-    const outerGeo = new THREE.CylinderGeometry(r * 0.7, r * 1.15, len, 12, 1, true);
+
+    // Gaine colorée translucide à bandes énergétiques défilantes
+    const outerGeo = new THREE.CylinderGeometry(r * 0.72, r * 1.05, len, 12, 1, true);
     outerGeo.translate(0, len / 2, 0);
-    const outerMat = addMat(col, op * 0.65);
+    const outerMat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      uniforms: {
+        uC1: { value: new THREE.Color(col) },
+        uC2: { value: new THREE.Color(accentCol || col).lerp(new THREE.Color(0xffffff), 0.35) },
+        uA: { value: op * 0.78 },
+        uT: { value: 0 }
+      },
+      vertexShader: `
+        varying vec2 vUv; varying vec3 vN; varying vec3 vV;
+        void main() {
+          vUv = uv;
+          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          vN = normalize(normalMatrix * normal);
+          vV = normalize(-mv.xyz);
+          gl_Position = projectionMatrix * mv;
+        }`,
+      fragmentShader: `
+        uniform vec3 uC1, uC2; uniform float uA, uT;
+        varying vec2 vUv; varying vec3 vN; varying vec3 vV;
+        void main() {
+          float fres = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 1.25);
+          float streak = 0.55 + 0.45 * sin(vUv.y * 22.0 - uT * 14.0 + vUv.x * 12.56);
+          float ends = smoothstep(0.0, 0.08, vUv.y) * smoothstep(1.0, 0.92, vUv.y);
+          vec3 c = mix(uC1, uC2, streak * 0.55 + fres * 0.3);
+          float a = (0.35 + 0.65 * fres) * streak * ends * uA;
+          if (a < 0.02) discard;
+          gl_FragColor = vec4(c, a);
+        }`
+    });
     const outer = grp._track(new THREE.Mesh(outerGeo, outerMat));
 
-    const coreGeo = new THREE.CylinderGeometry(r * 0.28, r * 0.42, len, 10, 1, true);
+    // Filament interne fin et net (18% du rayon seulement → jamais surexposé)
+    const coreGeo = new THREE.CylinderGeometry(r * 0.16, r * 0.22, len, 8, 1, true);
     coreGeo.translate(0, len / 2, 0);
-    const coreMat = addMat(0xffffff, op);
+    const coreMat = normMat(0xfffdf5, op * 0.92);
     const core = grp._track(new THREE.Mesh(coreGeo, coreMat));
 
     holder.add(outer, core);
     holder.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
     grp.add(holder);
-    return { holder, outer, core, outerMat, coreMat };
+    return {
+      holder, outer, core, outerMat, coreMat,
+      setOpacity(v, t = 0) {
+        outerMat.uniforms.uA.value = v * 0.78;
+        outerMat.uniforms.uT.value = t;
+        coreMat.opacity = v * 0.9;
+      }
+    };
   }
 
-  /* Pilier vertical céleste (sol -> ciel) */
-  function makePillar(grp, pos, r, h, col, op = 0.85) {
+  /* Pilier vertical translucide à filets lumineux ascendants (on voit TOUJOURS le dragon à travers !) */
+  function makePillar(grp, pos, r, h, col, op = 0.72, accentCol = null) {
     const holder = new THREE.Group();
-    holder.position.set(pos.x, 0.05, pos.z);
-    const g1 = new THREE.CylinderGeometry(r * 0.85, r * 1.25, h, 14, 1, true);
+    holder.position.set(pos.x, 0.06, pos.z);
+
+    const g1 = new THREE.CylinderGeometry(r * 0.88, r * 1.12, h, 18, 1, true);
     g1.translate(0, h / 2, 0);
-    const m1 = addMat(col, op * 0.6);
+    const m1 = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      uniforms: {
+        uC1: { value: new THREE.Color(col) },
+        uC2: { value: new THREE.Color(accentCol || 0xffffff) },
+        uA: { value: op },
+        uT: { value: 0 }
+      },
+      vertexShader: `
+        varying vec2 vUv; varying vec3 vN; varying vec3 vV;
+        void main() {
+          vUv = uv;
+          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          vN = normalize(normalMatrix * normal);
+          vV = normalize(-mv.xyz);
+          gl_Position = projectionMatrix * mv;
+        }`,
+      fragmentShader: `
+        uniform vec3 uC1, uC2; uniform float uA, uT;
+        varying vec2 vUv; varying vec3 vN; varying vec3 vV;
+        void main() {
+          // Bord fresnel net, centre transparent pour voir le dragon !
+          float rim = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 1.6);
+          float rays = pow(0.5 + 0.5 * sin(vUv.x * 37.7 + uT * 2.5), 3.0);
+          float band = smoothstep(0.0, 0.14, vUv.y) * smoothstep(1.0, 0.2, vUv.y);
+          vec3 c = mix(uC1, uC2, rays * 0.45);
+          float a = (rim * 0.75 + rays * 0.35) * band * uA;
+          if (a < 0.02) discard;
+          gl_FragColor = vec4(c, a);
+        }`
+    });
     const outer = grp._track(new THREE.Mesh(g1, m1));
 
-    const g2 = new THREE.CylinderGeometry(r * 0.32, r * 0.5, h, 10, 1, true);
-    g2.translate(0, h / 2, 0);
-    const m2 = addMat(0xffffff, op * 0.95);
-    const core = grp._track(new THREE.Mesh(g2, m2));
+    // 2 fins anneaux ascendants autour du pilier
+    const ringGeo = new THREE.TorusGeometry(r * 1.04, 0.032, 6, 28);
+    const ringMat = normMat(col, op * 0.9);
+    const ring1 = grp._track(new THREE.Mesh(ringGeo, ringMat));
+    ring1.rotation.x = Math.PI / 2;
+    ring1.position.y = h * 0.15;
+    const ring2 = grp._track(new THREE.Mesh(ringGeo, ringMat));
+    ring2.rotation.x = Math.PI / 2;
+    ring2.position.y = h * 0.55;
 
-    holder.add(outer, core);
+    holder.add(outer, ring1, ring2);
     grp.add(holder);
-    return { holder, m1, m2 };
+    return {
+      holder, m1, ringMat, ring1, ring2,
+      update(p, opScale = 1) {
+        const v = (1 - p) * op * opScale;
+        m1.uniforms.uA.value = v;
+        m1.uniforms.uT.value = p * 5.0;
+        ringMat.opacity = v * 1.1;
+        ring1.position.y = h * (0.12 + p * 0.65);
+        ring2.position.y = h * (0.42 + p * 0.5);
+        ring1.scale.setScalar(1 + p * 0.25);
+        ring2.scale.setScalar(1 + p * 0.3);
+      }
+    };
   }
 
-  /* Éclair 3D en zigzag entre A et B (+ branches secondaires) */
-  function makeLightning(grp, a, b, col, segs = 9, jitter = 0.65, width = 0.12) {
+  /* Éclair 3D fin et tranchant (avec 2 ramifications secondaires, zéro nuage blanc) */
+  function makeLightning(grp, a, b, col, segs = 11, jitter = 0.6, width = 0.048, fork = true) {
     const holder = new THREE.Group();
     const pts = [];
     const dir = new THREE.Vector3().subVectors(b, a);
@@ -309,24 +418,38 @@
       if (i > 0 && i < segs) {
         const amp = Math.sin(f * Math.PI) * jitter;
         p.addScaledVector(side, rs() * 2 * amp);
-        p.addScaledVector(up, rs() * 1.4 * amp);
+        p.addScaledVector(up, rs() * 1.2 * amp);
       }
       pts.push(p);
     }
     const curve = new THREE.CatmullRomCurve3(pts);
-    const gCore = new THREE.TubeGeometry(curve, segs * 2, width * 0.55, 5, false);
-    const mCore = addMat(0xffffff, 0.98);
-    const gHalo = new THREE.TubeGeometry(curve, segs * 2, width * 1.55, 5, false);
-    const mHalo = addMat(col, 0.55);
-    holder.add(grp._track(new THREE.Mesh(gCore, mCore)), grp._track(new THREE.Mesh(gHalo, mHalo)));
+    const mCore = normMat(0xffffff, 0.96);
+    const mHalo = addMat(col, 0.65);
+    holder.add(
+      grp._track(new THREE.Mesh(new THREE.TubeGeometry(curve, segs * 2, width, 5, false), mCore)),
+      grp._track(new THREE.Mesh(new THREE.TubeGeometry(curve, segs * 2, width * 2.5, 5, false), mHalo))
+    );
+    // Branches secondaires fines
+    if (fork && pts.length > 5) {
+      for (const idx of [Math.floor(segs * 0.35), Math.floor(segs * 0.62)]) {
+        const o = pts[idx];
+        const end = o.clone().add(new THREE.Vector3(rs() * 2.0, -R(0.8, 1.8), rs() * 2.0));
+        const mid = o.clone().lerp(end, 0.5).add(new THREE.Vector3(rs() * 0.5, rs() * 0.4, rs() * 0.5));
+        const fc = new THREE.CatmullRomCurve3([o, mid, end]);
+        holder.add(grp._track(new THREE.Mesh(new THREE.TubeGeometry(fc, 6, width * 0.65, 4, false), mHalo)));
+      }
+    }
     grp.add(holder);
-    return { holder, mCore, mHalo };
+    return {
+      holder, mCore, mHalo,
+      setOpacity(v) { mCore.opacity = v; mHalo.opacity = v * 0.65; }
+    };
   }
 
-  /* Mandala / Cadran au sol animé */
-  function makeGroundDisc(grp, pos, r, col, tex, op = 0.85) {
+  /* Mandala / Cadran au sol haute netteté (NormalBlending pour zéro surexposition) */
+  function makeGroundDisc(grp, pos, r, col, tex, op = 0.88) {
     const geo = new THREE.PlaneGeometry(r * 2, r * 2);
-    const mat = addMat(col, op, tex);
+    const mat = normMat(col, op, tex);
     const mesh = grp._track(new THREE.Mesh(geo, mat));
     mesh.rotation.x = -Math.PI / 2;
     mesh.position.set(pos.x, 0.09, pos.z);
@@ -334,10 +457,10 @@
     return { mesh, mat };
   }
 
-  /* Anneau 3D (onde de choc ou onde sonore) */
+  /* Anneau 3D fin et ciselé */
   function makeRing(grp, pos, r, tube, col, op = 0.9, horizontal = true) {
-    const geo = new THREE.TorusGeometry(r, tube, 8, 28);
-    const mat = addMat(col, op);
+    const geo = new THREE.TorusGeometry(r, tube, 8, 32);
+    const mat = normMat(col, op);
     const mesh = grp._track(new THREE.Mesh(geo, mat));
     mesh.position.copy(pos);
     if (horizontal) mesh.rotation.x = Math.PI / 2;
@@ -345,36 +468,33 @@
     return { mesh, mat };
   }
 
-  /* Cristal 3D facetté (Prisme) */
-  function makeCrystal(grp, pos, sx, sy, col, op = 0.92) {
+  /* Cristal 3D facetté avec arêtes lumineuses nettes (EdgesGeometry — effet gemme taillée) */
+  function makeCrystal(grp, pos, sx, sy, col, op = 0.82) {
     const geo = new THREE.OctahedronGeometry(1, 0);
-    const mat = new THREE.MeshBasicMaterial({
-      color: col,
-      transparent: true,
-      opacity: op,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false
-    });
+    const mat = normMat(col, op * 0.72);
     const mesh = grp._track(new THREE.Mesh(geo, mat));
     mesh.scale.set(sx, sy, sx);
     mesh.position.copy(pos);
-    // noyau brillant
-    const cGeo = new THREE.OctahedronGeometry(0.55, 0);
-    const cMat = addMat(0xffffff, op);
-    const core = grp._track(new THREE.Mesh(cGeo, cMat));
-    mesh.add(core);
+
+    const edgesGeo = new THREE.EdgesGeometry(geo);
+    const edgesMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: op });
+    const wire = grp._track(new THREE.LineSegments(edgesGeo, edgesMat));
+    mesh.add(wire);
+
     grp.add(mesh);
-    return { mesh, mat, cMat };
+    return {
+      mesh, mat, edgesMat,
+      setOpacity(v) { mat.opacity = v * 0.72; edgesMat.opacity = v; }
+    };
   }
 
-  /* Sprite étoile 4 branches (flare) */
-  function makeStarSprite(grp, pos, size, col, op = 0.95) {
+  /* Sprite étoile fine (taille maîtrisée, teintée par la couleur du dragon) */
+  function makeStarSprite(grp, pos, size, col, op = 0.9) {
     const mat = new THREE.SpriteMaterial({
       map: texStar(),
       color: col,
       transparent: true,
       opacity: op,
-      blending: THREE.AdditiveBlending,
       depthWrite: false
     });
     const sp = grp._track(new THREE.Sprite(mat));
@@ -384,46 +504,77 @@
     return { sp, mat };
   }
 
-  /* Dôme protecteur hexagonal (Orféo / soutiens) */
-  function makeDome(grp, pos, r, col, op = 0.72) {
-    const geo = new THREE.SphereGeometry(r, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.62);
-    const mat = addMat(col, op, texHexShield());
+  /* Dôme protecteur hexagonal à effet fresnel (centre clair pour voir le dragon, bords dorés nets) */
+  function makeDome(grp, pos, r, col, op = 0.85) {
+    const geo = new THREE.SphereGeometry(r, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.58);
+    const mat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      uniforms: {
+        uC: { value: new THREE.Color(col) },
+        uTex: { value: texHexShield() },
+        uA: { value: op }
+      },
+      vertexShader: `
+        varying vec2 vUv; varying vec3 vN; varying vec3 vV;
+        void main() {
+          vUv = uv * 2.5;
+          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          vN = normalize(normalMatrix * normal);
+          vV = normalize(-mv.xyz);
+          gl_Position = projectionMatrix * mv;
+        }`,
+      fragmentShader: `
+        uniform vec3 uC; uniform sampler2D uTex; uniform float uA;
+        varying vec2 vUv; varying vec3 vN; varying vec3 vV;
+        void main() {
+          float rim = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 1.5);
+          float hex = texture2D(uTex, fract(vUv)).a;
+          float a = (rim * 0.62 + hex * (0.28 + rim * 0.55)) * uA;
+          if (a < 0.02) discard;
+          vec3 c = mix(uC, vec3(1.0, 0.97, 0.85), hex * 0.45);
+          gl_FragColor = vec4(c, a);
+        }`
+    });
     const mesh = grp._track(new THREE.Mesh(geo, mat));
     mesh.position.set(pos.x, 0.05, pos.z);
     grp.add(mesh);
-    return { mesh, mat };
+    return {
+      mesh, mat,
+      setOpacity(v) { mat.uniforms.uA.value = v; }
+    };
   }
 
-  /* Pluie / Gerbe de particules lumineuses (étoiles, plumes ou lucioles) */
+  /* Particules fines et nettes (étincelles colorées, plumes, diamants) */
   function spawnSparkles(grp, center, count, col, opts = {}) {
     const list = [];
-    const tex = opts.star ? texStar() : texGlow();
-    const spread = opts.spread || 1.6;
+    const tex = opts.star ? texStar() : texSpark();
+    const spread = opts.spread || 1.8;
     const up = opts.up !== undefined ? opts.up : 2.8;
-    const grav = opts.grav !== undefined ? opts.grav : 2.2;
-    const sz = opts.size || 0.55;
+    const grav = opts.grav !== undefined ? opts.grav : 2.6;
+    const sz = opts.size || 0.34;
     for (let i = 0; i < count; i++) {
       const c = Array.isArray(col) ? col[i % col.length] : col;
       const mat = new THREE.SpriteMaterial({
         map: tex,
         color: c,
         transparent: true,
-        opacity: 0.95,
-        blending: THREE.AdditiveBlending,
+        opacity: 0.92,
         depthWrite: false
       });
       const sp = grp._track(new THREE.Sprite(mat));
       const ang = R(0, Math.PI * 2);
-      const rad = R(0.1, spread * 0.5);
-      sp.position.set(center.x + Math.cos(ang) * rad, center.y + R(-0.2, 0.6), center.z + Math.sin(ang) * rad);
-      const s0 = sz * R(0.65, 1.35);
+      const rad = R(0.15, spread * 0.45);
+      sp.position.set(center.x + Math.cos(ang) * rad, center.y + R(-0.1, 0.6), center.z + Math.sin(ang) * rad);
+      const s0 = sz * R(0.7, 1.3);
       sp.scale.set(s0, s0, 1);
       grp.add(sp);
       list.push({
         sp, mat, s0,
-        vx: Math.cos(ang) * R(0.4, spread * 1.4),
-        vy: R(up * 0.4, up * 1.2),
-        vz: Math.sin(ang) * R(0.4, spread * 1.4),
+        vx: Math.cos(ang) * R(0.5, spread * 1.3),
+        vy: R(up * 0.4, up * 1.15),
+        vz: Math.sin(ang) * R(0.5, spread * 1.3),
         grav,
         sway: R(0, 6.28),
         swayAmp: opts.sway || 0
@@ -431,23 +582,22 @@
     }
     return {
       step(dt, p) {
-        const fade = p < 0.2 ? p / 0.2 : Math.max(0, 1 - (p - 0.2) / 0.8);
+        const fade = p < 0.15 ? p / 0.15 : Math.max(0, 1 - (p - 0.15) / 0.85);
         for (const it of list) {
           it.vy -= it.grav * dt;
           it.sp.position.x += (it.vx + Math.sin(p * 10 + it.sway) * it.swayAmp) * dt;
           it.sp.position.y = Math.max(0.08, it.sp.position.y + it.vy * dt);
           it.sp.position.z += it.vz * dt;
-          it.mat.opacity = fade * 0.95;
-          const sc = it.s0 * (0.4 + 0.6 * fade);
+          it.mat.opacity = fade * 0.92;
+          const sc = it.s0 * (0.45 + 0.55 * fade);
           it.sp.scale.set(sc, sc, 1);
         }
       }
     };
   }
 
-  /* ==================== 1. FULGUR (Dragon de foudre — Vitesse) ==================== */
+  /* ==================== 1. FULGUR (Dragon de foudre — Cyan électrique & Or vif) ==================== */
   REG.fulgur = {
-    /* Étincelle : boule de plasma électrique + arc en zigzag */
     basic: async (u, t, ap) => {
       const grp = makeGroup();
       let hit = false; const doHit = () => { if (!hit) { hit = true; ap(); } };
@@ -456,221 +606,197 @@
         await H.pose(u, { b: -0.25 }, 130);
         H.jaw(u, 1);
         const a = H.mouthP(u), b = H.wp(t, 1.15);
-        const orb = makeStarSprite(grp, a, 1.4, 0x3ad6ff, 1);
+        const orb = makeStarSprite(grp, a, 0.9, 0x00c8ff, 0.95);
         const bolts = [];
-        await H.tw(280, p => {
+        await H.tw(270, p => {
           orb.sp.position.lerpVectors(a, b, p);
-          orb.sp.position.y += Math.sin(p * Math.PI) * 0.45;
-          orb.sp.scale.setScalar(1.3 + Math.sin(p * 24) * 0.25);
-          if (p > 0.25 && bolts.length === 0) {
-            bolts.push(makeLightning(grp, a, b, 0x3ad6ff, 8, 0.55, 0.08));
+          orb.sp.position.y += Math.sin(p * Math.PI) * 0.4;
+          if (p > 0.22 && bolts.length === 0) {
+            bolts.push(makeLightning(grp, a, b, 0x00b4ff, 9, 0.48, 0.042, false));
           }
         }, H.lin);
         doHit();
-        H.shake(180);
-        flashLight(b, '#3ad6ff', 3.0, 260);
-        const ring = makeRing(grp, sol(t), 0.3, 0.09, 0xffd84d, 0.95);
-        const spk = spawnSparkles(grp, b, n2(10, 18), [0x3ad6ff, 0xfff27a, 0xffffff], { star: 1, spread: 2.2, up: 3.2 });
+        H.shake(170);
+        flashLight(b, '#00c8ff', 2.0, 240);
+        const ring = makeRing(grp, sol(t), 0.35, 0.055, 0xffc300, 0.92);
+        const spk = spawnSparkles(grp, b, n2(10, 16), [0x00c8ff, 0xffc300, 0x7ae7ff], { star: 1, spread: 2.0, up: 3.0, size: 0.34 });
         let last = 0;
-        await H.tw(340, p => {
-          const dt = (p - last) * 0.34; last = p;
-          ring.mesh.scale.setScalar(1 + p * 4.5);
-          ring.mat.opacity = 1 - p;
+        await H.tw(320, p => {
+          const dt = (p - last) * 0.32; last = p;
+          ring.mesh.scale.setScalar(1 + p * 4.2); ring.mat.opacity = 1 - p;
           orb.mat.opacity = Math.max(0, 1 - p * 3);
-          bolts.forEach(bl => { bl.mCore.opacity = 1 - p; bl.mHalo.opacity = 0.55 * (1 - p); });
+          bolts.forEach(bl => bl.setOpacity(1 - p));
           spk.step(dt, p);
         }, H.easeOut);
       } finally { doHit(); H.jaw(u, 0); H.pose(u, { b: 0 }, 120); grp._clean(); }
     },
 
-    /* Éclair fulgurant : lance de foudre tombant du ciel + chaîne électrique accélérant les alliés */
     special: async (u, t, ap) => {
       const grp = makeGroup();
       let hit = false; const doHit = () => { if (!hit) { hit = true; ap(); } };
       try {
         const tgt = H.wp(t, 1.1), groundT = sol(t);
         await H.faceTo(u, H.upos(t));
-        await H.pose(u, { b: -0.4, r: -0.9, l: -0.9 }, 220);
+        await H.pose(u, { b: -0.4, r: -0.85, l: -0.85 }, 210);
         H.jaw(u, 1);
-        const sky = new THREE.Vector3(tgt.x, 11.5, tgt.z);
-        const charge = makeStarSprite(grp, H.wp(u, 1.5), 0.5, 0xfff27a, 1);
-        const disc = makeGroundDisc(grp, groundT, 2.2, 0x3ad6ff, texMandala(), 0);
-        await H.tw(280, p => {
-          charge.sp.scale.setScalar(0.5 + p * 2.2);
-          disc.mat.opacity = p * 0.85;
-          disc.mesh.rotation.z = p * 3.5;
+        const sky = new THREE.Vector3(tgt.x, 9.5, tgt.z);
+        const disc = makeGroundDisc(grp, groundT, 2.2, 0x00b8ff, texMandala(), 0);
+        await H.tw(260, p => {
+          disc.mat.opacity = p * 0.88; disc.mesh.rotation.z = p * 3.2;
         }, H.easeOut);
-        // Frappe de foudre céleste (triple éclair en zigzag)
-        const b1 = makeLightning(grp, sky, groundT, 0x3ad6ff, 12, 0.9, 0.16);
-        const b2 = makeLightning(grp, sky.clone().add(new THREE.Vector3(0.8, 0, -0.5)), groundT, 0xffd84d, 10, 0.75, 0.11);
-        const pil = makePillar(grp, groundT, 0.65, 11.5, 0x3ad6ff, 0.75);
-        const ring = makeRing(grp, groundT, 0.4, 0.12, 0xfff27a, 1);
-        // Chaîne électrique vers les autres alliés (boost jauge de tour)
+        // Double éclair ramifié ultra net (aucun pilier blanc opaque !)
+        const b1 = makeLightning(grp, sky, groundT, 0x00b4ff, 12, 0.85, 0.065, true);
+        const b2 = makeLightning(grp, sky.clone().add(new THREE.Vector3(0.9, 0, -0.4)), groundT, 0xffb703, 10, 0.65, 0.045, true);
+        const ring = makeRing(grp, groundT, 0.4, 0.065, 0xffc300, 0.95);
         const allies = H.allies(u).filter(a => a !== u && !a.dead);
-        const allyBolts = allies.map(al => makeLightning(grp, H.wp(u, 1.2), H.wp(al, 1.2), 0xffd84d, 7, 0.4, 0.07));
-        const allyRings = allies.map(al => makeRing(grp, sol(al), 0.35, 0.08, 0x3ad6ff, 0.9));
+        const allyBolts = allies.map(al => makeLightning(grp, H.wp(u, 1.2), H.wp(al, 1.2), 0xffb703, 7, 0.35, 0.035, false));
+        const allyRings = allies.map(al => makeRing(grp, sol(al), 0.75, 0.05, 0x00c8ff, 0.9));
         doHit();
-        H.flash('#b8f4ff88');
-        H.shake(420);
-        H.hopU(t, 1.1, 400);
-        flashLight(tgt, '#3ad6ff', 4.5, 420);
-        const spk = spawnSparkles(grp, tgt, n2(14, 24), [0x3ad6ff, 0xfff27a, 0xffffff], { star: 1, spread: 2.8, up: 4.5 });
+        H.flash('#00c8ff33');
+        H.shake(380);
+        H.hopU(t, 1.05, 380);
+        flashLight(tgt, '#00c8ff', 2.8, 360);
+        const spk = spawnSparkles(grp, tgt, n2(14, 22), [0x00c8ff, 0xffc300, 0x90e0ef], { star: 1, spread: 2.6, up: 4.0, size: 0.36 });
         let last = 0;
-        await H.tw(560, p => {
-          const dt = (p - last) * 0.56; last = p;
-          const flick = 0.65 + 0.35 * Math.sin(p * 45);
-          b1.mCore.opacity = (1 - p) * flick; b1.mHalo.opacity = 0.6 * (1 - p);
-          b2.mCore.opacity = (1 - p) * flick; b2.mHalo.opacity = 0.5 * (1 - p);
-          pil.m1.opacity = 0.6 * (1 - p); pil.m2.opacity = 0.9 * (1 - p);
-          pil.holder.scale.set(1 + p * 0.8, 1, 1 + p * 0.8);
-          ring.mesh.scale.setScalar(1 + p * 7.5); ring.mat.opacity = 1 - p;
-          disc.mat.opacity = (1 - p) * 0.85; disc.mesh.rotation.z += dt * 4;
-          charge.mat.opacity = Math.max(0, 1 - p * 3);
-          allyBolts.forEach(bl => { bl.mCore.opacity = 1 - p; bl.mHalo.opacity = 0.5 * (1 - p); });
-          allyRings.forEach(ar => { ar.mesh.scale.setScalar(1 + p * 3.8); ar.mat.opacity = 1 - p; ar.mesh.position.y = 0.1 + p * 1.4; });
+        await H.tw(540, p => {
+          const dt = (p - last) * 0.54; last = p;
+          const flick = 0.65 + 0.35 * Math.sin(p * 42);
+          b1.setOpacity((1 - p) * flick);
+          b2.setOpacity((1 - p) * flick);
+          ring.mesh.scale.setScalar(1 + p * 6.5); ring.mat.opacity = 1 - p;
+          disc.mat.opacity = 0.88 * (1 - p); disc.mesh.rotation.z += dt * 3.5;
+          allyBolts.forEach(bl => bl.setOpacity(1 - p));
+          allyRings.forEach(ar => { ar.mesh.position.y = 0.1 + p * 1.6; ar.mat.opacity = 0.9 * (1 - p); });
           spk.step(dt, p);
         }, H.easeOut);
       } finally { doHit(); H.jaw(u, 0); H.pose(u, { b: 0, r: 0, l: 0 }, 150); grp._clean(); }
     },
 
-    /* Tempête : orage céleste doré-cyan sur tout le camp ennemi + accélération des alliés */
     ult: async (u, t, ap) => {
       const grp = makeGroup();
-      const fs = H.foes(u), als = H.allies(u);
-      const ctr = zone(fs);
+      const fs = H.foes(u), als = H.allies(u), ctr = zone(fs);
       let hit = false; const doHit = () => { if (!hit) { hit = true; ap(); } };
       try {
         await H.faceTo(u, ctr);
         u.m.fly = 1;
-        H.pose(u, { b: -0.45, r: -1.15, l: -1.15 }, 320);
-        const halo = makeRing(grp, H.wp(u, 1.4), 1.4, 0.08, 0x3ad6ff, 0.9, false);
-        const disc = makeGroundDisc(grp, ctr, 5.2, 0xffd84d, texMandala(), 0);
-        await H.tw(440, p => {
-          u.m.inner.position.y = p * 3.8;
+        H.pose(u, { b: -0.45, r: -1.1, l: -1.1 }, 300);
+        const halo = makeRing(grp, H.wp(u, 1.4), 1.25, 0.055, 0x00c8ff, 0.92, false);
+        const disc = makeGroundDisc(grp, ctr, 4.6, 0xffb703, texMandala(), 0);
+        await H.tw(420, p => {
+          u.m.inner.position.y = p * 3.2;
           halo.mesh.position.copy(H.wp(u, 1.4));
-          halo.mesh.rotation.z = p * 6;
-          halo.mesh.scale.setScalar(0.6 + p * 1.1);
-          disc.mat.opacity = p * 0.8;
-          disc.mesh.rotation.z = -p * 3;
+          halo.mesh.rotation.z = p * 5;
+          disc.mat.opacity = p * 0.85; disc.mesh.rotation.z = -p * 2.6;
         }, H.easeOut);
 
         H.jaw(u, 1);
-        const bolts = [], pillars = [], rings = [];
+        const bolts = [], rings = [];
         fs.forEach((f, i) => {
           const P = sol(f);
-          const sky = new THREE.Vector3(P.x + rs() * 1.5, 13, P.z + rs() * 1.5);
-          bolts.push(makeLightning(grp, sky, P, i % 2 ? 0xffd84d : 0x3ad6ff, 12, 1.0, 0.16));
-          bolts.push(makeLightning(grp, sky.clone().add(new THREE.Vector3(rs() * 2, 0, rs() * 2)), P, 0xffffff, 9, 0.7, 0.09));
-          pillars.push(makePillar(grp, P, 0.65, 12.5, 0x3ad6ff, 0.7));
-          rings.push(makeRing(grp, P, 0.4, 0.12, 0xffd84d, 0.95));
+          const sky = new THREE.Vector3(P.x + rs() * 1.4, 10.5, P.z + rs() * 1.4);
+          bolts.push(makeLightning(grp, sky, P, i % 2 ? 0xffb703 : 0x00b4ff, 12, 0.95, 0.072, true));
+          bolts.push(makeLightning(grp, sky.clone().add(new THREE.Vector3(rs() * 2, 0, rs() * 2)), P, 0x48cae4, 10, 0.7, 0.045, true));
+          rings.push(makeRing(grp, P, 0.45, 0.065, 0x00c8ff, 0.95));
         });
-        const bigWave = makeRing(grp, ctr, 0.6, 0.16, 0x3ad6ff, 1);
-        const allyAuras = als.map(a => makePillar(grp, sol(a), 0.75, 4.2, 0xffd84d, 0.5));
+        const bigWave = makeRing(grp, ctr, 0.7, 0.08, 0xffb703, 0.95);
+        const allyAuras = als.map(a => makePillar(grp, sol(a), 0.85, 3.6, 0xffb703, 0.58, 0x00c8ff));
         doHit();
-        H.flash('#d6fbff99');
-        H.shake(760);
-        fs.forEach(f => H.hopU(f, 1.25, 480));
-        flashLight(ctr, '#3ad6ff', 5.5, 580);
-        const spk = spawnSparkles(grp, ctr.clone().setY(1.4), n2(22, 36), [0x3ad6ff, 0xfff27a, 0xffffff], { star: 1, spread: 4.5, up: 5.5 });
+        H.flash('#00c8ff33');
+        H.shake(680);
+        fs.forEach(f => H.hopU(f, 1.2, 460));
+        flashLight(ctr, '#00c8ff', 3.2, 500);
+        const spk = spawnSparkles(grp, ctr.clone().setY(1.3), n2(20, 32), [0x00c8ff, 0xffb703, 0x90e0ef], { star: 1, spread: 4.0, up: 4.8, size: 0.38 });
         let last = 0;
-        await H.tw(720, p => {
-          const dt = (p - last) * 0.72; last = p;
-          u.m.inner.position.y = (1 - Math.min(1, p * 1.5)) * 3.8;
-          const flick = 0.6 + 0.4 * Math.sin(p * 55);
-          bolts.forEach(bl => { bl.mCore.opacity = (1 - p) * flick; bl.mHalo.opacity = 0.55 * (1 - p); });
-          pillars.forEach(pl => { pl.m1.opacity = 0.65 * (1 - p); pl.m2.opacity = 0.9 * (1 - p); pl.holder.scale.set(1 + p, 1, 1 + p); });
-          rings.forEach(rg => { rg.mesh.scale.setScalar(1 + p * 6); rg.mat.opacity = 1 - p; });
-          bigWave.mesh.scale.setScalar(1 + p * 12); bigWave.mat.opacity = 1 - p;
-          disc.mat.opacity = 0.8 * (1 - p); disc.mesh.rotation.z -= dt * 3;
+        await H.tw(700, p => {
+          const dt = (p - last) * 0.7; last = p;
+          u.m.inner.position.y = (1 - Math.min(1, p * 1.5)) * 3.2;
+          const flick = 0.6 + 0.4 * Math.sin(p * 52);
+          bolts.forEach(bl => bl.setOpacity((1 - p) * flick));
+          rings.forEach(rg => { rg.mesh.scale.setScalar(1 + p * 5.2); rg.mat.opacity = 1 - p; });
+          bigWave.mesh.scale.setScalar(1 + p * 9.5); bigWave.mat.opacity = 1 - p;
+          disc.mat.opacity = 0.85 * (1 - p); disc.mesh.rotation.z -= dt * 2.5;
           halo.mat.opacity = Math.max(0, 1 - p * 2.5);
-          allyAuras.forEach(al => { al.m1.opacity = 0.45 * (1 - p); al.m2.opacity = 0.5 * (1 - p); al.holder.scale.set(1 + p * 0.5, 1 + p * 0.4, 1 + p * 0.5); });
+          allyAuras.forEach(al => al.update(p, 1));
           spk.step(dt, p);
         }, H.easeOut);
       } finally { doHit(); H.jaw(u, 0); u.m.fly = 0; u.m.inner.position.set(0, 0, 0); H.pose(u, { b: 0, r: 0, l: 0 }, 150); grp._clean(); }
     }
   };
 
-  /* ==================== 2. ORFÉO (Rempart d'or — Tank, 4 capacités) ==================== */
+  /* ==================== 2. ORFÉO (Rempart d'or — Or royal & Émeraude, dômes translucides) ==================== */
   REG.orfeo = {
-    /* Écu d'or : frappe de bouclier doré + dôme de protection sur l'allié blessé */
     basic: async (u, t, ap) => {
       const grp = makeGroup();
       let hit = false; const doHit = () => { if (!hit) { hit = true; ap(); } };
       try {
-        const tgt = H.wp(t, 1.1);
+        const tgt = H.wp(t, 1.1), a = H.wp(u, 1.2);
         await H.faceTo(u, H.upos(t));
         await H.pose(u, { b: -0.3 }, 140);
-        // Bouclier doré projeté vers la cible
-        const shieldGeo = new THREE.CylinderGeometry(0.95, 0.95, 0.14, 6);
-        const shieldMat = addMat(0xffd166, 0.92, texHexShield());
+        // Disque bouclier hexagonal or ciselé
+        const shieldGeo = new THREE.CylinderGeometry(0.85, 0.85, 0.1, 6);
+        const shieldMat = normMat(0xe6a817, 0.86, texHexShield());
         const shield = grp._track(new THREE.Mesh(shieldGeo, shieldMat));
+        const rim = grp._track(new THREE.LineSegments(new THREE.EdgesGeometry(shieldGeo), new THREE.LineBasicMaterial({ color: 0xfff0a0, transparent: true, opacity: 0.95 })));
+        shield.add(rim);
         shield.rotation.x = Math.PI / 2;
-        const a = H.wp(u, 1.2);
         shield.position.copy(a);
         grp.add(shield);
         await H.tw(280, p => {
           shield.position.lerpVectors(a, tgt, p);
-          shield.rotation.z = p * 8;
+          shield.rotation.z = p * 7;
         }, H.easeIn);
         doHit();
-        H.shake(220);
-        flashLight(tgt, '#ffd166', 3.0, 280);
-        const ring = makeRing(grp, sol(t), 0.35, 0.1, 0xffd166, 0.95);
-        const selfDome = makeDome(grp, sol(u), 1.35, 0xffd166, 0.65);
-        const spk = spawnSparkles(grp, tgt, n2(8, 14), [0xffd166, 0xffffff, 0x39d98a], { star: 1, spread: 2.0, up: 2.6 });
+        H.shake(200);
+        flashLight(tgt, '#e6a817', 2.2, 260);
+        const ring = makeRing(grp, sol(t), 0.35, 0.06, 0xe6a817, 0.92);
+        const selfDome = makeDome(grp, sol(u), 1.4, 0xe6a817, 0.85);
+        const spk = spawnSparkles(grp, tgt, n2(8, 14), [0xffc300, 0x2ec4b6, 0xffe599], { star: 1, spread: 1.8, up: 2.5, size: 0.32 });
         let last = 0;
         await H.tw(380, p => {
           const dt = (p - last) * 0.38; last = p;
-          shield.scale.setScalar(1 + p * 0.8); shieldMat.opacity = 1 - p;
-          ring.mesh.scale.setScalar(1 + p * 4.5); ring.mat.opacity = 1 - p;
-          selfDome.mat.opacity = 0.65 * (1 - p); selfDome.mesh.scale.setScalar(0.85 + p * 0.35);
+          shield.scale.setScalar(1 + p * 0.6); shieldMat.opacity = 0.86 * (1 - p); rim.material.opacity = 1 - p;
+          ring.mesh.scale.setScalar(1 + p * 4.2); ring.mat.opacity = 1 - p;
+          selfDome.setOpacity(0.85 * (1 - p)); selfDome.mesh.rotation.y += dt * 2;
           spk.step(dt, p);
         }, H.easeOut);
       } finally { doHit(); H.pose(u, { b: 0 }, 120); grp._clean(); }
     },
 
-    /* Égide royale (SOUTIEN PUR) : rempart sacré + dômes hexagonaux d'or sur tous les alliés */
     special: async (u, t, ap) => {
       const grp = makeGroup();
-      const als = H.allies(u);
-      const U = sol(u);
+      const als = H.allies(u), U = sol(u);
       let hit = false; const doHit = () => { if (!hit) { hit = true; ap(); } };
       try {
-        await H.pose(u, { b: -0.35, r: -0.9, l: -0.9 }, 240);
-        const mandala = makeGroundDisc(grp, U, 3.4, 0xffd166, texMandala(), 0);
-        const bigDome = makeDome(grp, U, 2.2, 0xffd166, 0);
-        const wave = makeRing(grp, U, 0.5, 0.12, 0xffffff, 0.95);
-        await H.tw(320, p => {
-          mandala.mat.opacity = p * 0.9; mandala.mesh.rotation.z = p * 2.2;
-          bigDome.mat.opacity = p * 0.72; bigDome.mesh.scale.setScalar(0.5 + p * 0.65);
-          wave.mesh.scale.setScalar(1 + p * 8); wave.mat.opacity = 1 - p;
+        await H.pose(u, { b: -0.35, r: -0.85, l: -0.85 }, 220);
+        const mandala = makeGroundDisc(grp, U, 3.0, 0xe6a817, texMandala(), 0);
+        const wave = makeRing(grp, U, 0.5, 0.065, 0xffc300, 0.95);
+        await H.tw(300, p => {
+          mandala.mat.opacity = p * 0.9; mandala.mesh.rotation.z = p * 2.0;
+          wave.mesh.scale.setScalar(1 + p * 7.5); wave.mat.opacity = 1 - p;
         }, H.easeOut);
         doHit();
-        flashLight(U, '#ffd166', 4.0, 480);
-        const domes = als.map(a => makeDome(grp, sol(a), 1.45, 0xffd166, 0.72));
-        const rings = als.map(a => makeRing(grp, sol(a), 1.2, 0.08, 0x39d98a, 0.85));
-        const spk = spawnSparkles(grp, U.clone().setY(1.2), n2(14, 24), [0xffd166, 0xffffff, 0x39d98a], { star: 1, spread: 3.6, up: 3.4, grav: -0.6 });
+        flashLight(U, '#e6a817', 2.5, 420);
+        const domes = als.map(a => makeDome(grp, sol(a), 1.5, 0xe6a817, 0.9));
+        const rings = als.map(a => makeRing(grp, sol(a), 1.25, 0.05, 0x2ec4b6, 0.9));
+        const spk = spawnSparkles(grp, U.clone().setY(1.2), n2(14, 22), [0xffc300, 0x2ec4b6, 0xffe599], { star: 1, spread: 3.4, up: 3.0, grav: -0.6, size: 0.34 });
         let last = 0;
         await H.tw(640, p => {
           const dt = (p - last) * 0.64; last = p;
-          mandala.mat.opacity = 0.9 * (1 - p); mandala.mesh.rotation.z += dt * 1.8;
-          bigDome.mat.opacity = 0.72 * (1 - p);
-          domes.forEach(d => { d.mat.opacity = 0.72 * (1 - p); d.mesh.rotation.y += dt * 1.5; });
-          rings.forEach(r => { r.mesh.position.y = 0.1 + p * 2.0; r.mat.opacity = 0.85 * (1 - p); });
+          mandala.mat.opacity = 0.9 * (1 - p); mandala.mesh.rotation.z += dt * 1.5;
+          domes.forEach(d => { d.setOpacity(0.9 * (1 - p)); d.mesh.rotation.y += dt * 1.8; });
+          rings.forEach(r => { r.mesh.position.y = 0.1 + p * 1.8; r.mat.opacity = 0.9 * (1 - p); });
           spk.step(dt, p);
         }, H.easeOut);
       } finally { doHit(); H.pose(u, { b: 0, r: 0, l: 0 }, 150); grp._clean(); }
     },
 
-    /* Rempart Solaire (special2) : charge héroïque avec bouclier solaire géant + onde d'étourdissement */
     special2: async (u, t, ap) => {
       const grp = makeGroup();
       let hit = false; const doHit = () => { if (!hit) { hit = true; ap(); } };
       try {
-        const start = H.upos(u).clone();
-        const tgt = H.upos(t).clone();
+        const start = H.upos(u).clone(), tgt = H.upos(t).clone();
         await H.faceTo(u, tgt);
-        const shield = makeGroundDisc(grp, H.wp(u, 1.2), 1.5, 0xffd166, texMandala(), 0.92);
+        const shield = makeGroundDisc(grp, H.wp(u, 1.2), 1.35, 0xffb703, texMandala(), 0.92);
         shield.mesh.rotation.set(0, 0, 0);
         shield.mesh.lookAt(tgt.x, 1.2, tgt.z);
         const dir = new THREE.Vector3().subVectors(tgt, start);
@@ -678,78 +804,72 @@
         await H.tw(320, p => {
           const q = p * p;
           u.m.outer.position.lerpVectors(start, stop, q);
-          const sp = H.wp(u, 1.2).addScaledVector(dir.clone().normalize(), 1.1);
-          shield.mesh.position.copy(sp);
-          shield.mesh.rotation.z = p * 9;
+          shield.mesh.position.copy(H.wp(u, 1.2).addScaledVector(dir.clone().normalize(), 1.05));
+          shield.mesh.rotation.z = p * 8;
         }, H.lin);
         doHit();
-        H.flash('#fff0b088');
-        H.shake(460);
-        H.hopU(t, 1.25, 420);
-        flashLight(H.wp(t, 1.2), '#ffd166', 4.5, 420);
-        const wave = makeRing(grp, sol(t), 0.5, 0.14, 0xffd166, 1);
-        const pil = makePillar(grp, sol(t), 0.9, 6.5, 0xffd166, 0.7);
-        const healAura = makePillar(grp, sol(u), 0.8, 3.8, 0x39d98a, 0.55);
-        const spk = spawnSparkles(grp, H.wp(t, 1.3), n2(14, 24), [0xffd166, 0xffffff], { star: 1, spread: 2.8, up: 4.0 });
+        H.flash('#ffb70333');
+        H.shake(420);
+        H.hopU(t, 1.2, 400);
+        flashLight(H.wp(t, 1.2), '#ffb703', 2.8, 380);
+        const wave = makeRing(grp, sol(t), 0.5, 0.08, 0xffb703, 0.95);
+        const pil = makePillar(grp, sol(t), 0.95, 5.2, 0xffb703, 0.68, 0xfff0a0);
+        const healDome = makeDome(grp, sol(u), 1.35, 0x2ec4b6, 0.85);
+        const spk = spawnSparkles(grp, H.wp(t, 1.3), n2(14, 22), [0xffb703, 0xffe599, 0x2ec4b6], { star: 1, spread: 2.5, up: 3.6, size: 0.36 });
         let last = 0;
         await H.tw(500, p => {
           const dt = (p - last) * 0.5; last = p;
-          shield.mat.opacity = 1 - p; shield.mesh.scale.setScalar(1 + p * 0.9);
-          wave.mesh.scale.setScalar(1 + p * 7.5); wave.mat.opacity = 1 - p;
-          pil.m1.opacity = 0.6 * (1 - p); pil.m2.opacity = 0.85 * (1 - p);
-          healAura.m1.opacity = 0.55 * (1 - p); healAura.m2.opacity = 0.5 * (1 - p);
+          shield.mat.opacity = 0.92 * (1 - p); shield.mesh.scale.setScalar(1 + p * 0.7);
+          wave.mesh.scale.setScalar(1 + p * 6.5); wave.mat.opacity = 1 - p;
+          pil.update(p, 1);
+          healDome.setOpacity(0.85 * (1 - p));
           spk.step(dt, p);
         }, H.easeOut);
       } finally { doHit(); grp._clean(); }
     },
 
-    /* Forteresse dorée (SOUTIEN PUR ultime) : cathédrale de piliers d'or + mandalas + dômes sur toute l'équipe */
+    /* Forteresse dorée : cathédrale de colonnes dorées translucides + dômes hexagonaux nets sur chaque allié */
     ult: async (u, t, ap) => {
       const grp = makeGroup();
-      const als = H.allies(u);
-      const ctr = zone(als);
+      const als = H.allies(u), ctr = zone(als);
       let hit = false; const doHit = () => { if (!hit) { hit = true; ap(); } };
       try {
-        await H.pose(u, { b: -0.4, r: -1.1, l: -1.1 }, 320);
-        const mandala = makeGroundDisc(grp, ctr, 5.2, 0xffd166, texMandala(), 0);
-        // 6 piliers de cathédrale en cercle autour du camp allié
-        const cathPillars = [];
+        await H.pose(u, { b: -0.4, r: -1.05, l: -1.05 }, 300);
+        const mandala = makeGroundDisc(grp, ctr, 4.8, 0xe6a817, texMandala(), 0);
+        // 6 colonnes fines d'architecture dorée autour du camp allié
+        const archPils = [];
         for (let i = 0; i < 6; i++) {
           const a = (i / 6) * Math.PI * 2;
-          const P = new THREE.Vector3(ctr.x + Math.cos(a) * 4.2, 0.05, ctr.z + Math.sin(a) * 3.6);
-          cathPillars.push(makePillar(grp, P, 0.42, 9.5, i % 2 ? 0xffd166 : 0xffffff, 0));
+          const P = new THREE.Vector3(ctr.x + Math.cos(a) * 4.0, 0.06, ctr.z + Math.sin(a) * 3.2);
+          archPils.push(makePillar(grp, P, 0.32, 6.2, i % 2 ? 0xe6a817 : 0x2ec4b6, 0.65, 0xffe599));
         }
-        await H.tw(440, p => {
-          mandala.mat.opacity = p * 0.92; mandala.mesh.rotation.z = p * 2.0;
-          cathPillars.forEach((pl, i) => {
-            pl.m1.opacity = p * 0.65; pl.m2.opacity = p * 0.85;
-            pl.holder.scale.y = 0.1 + p * 0.9;
-          });
+        await H.tw(420, p => {
+          mandala.mat.opacity = p * 0.92; mandala.mesh.rotation.z = p * 1.8;
+          archPils.forEach(pl => { pl.holder.scale.y = 0.1 + p * 0.9; pl.update(0, p); });
         }, H.easeOut);
         doHit();
-        H.flash('#fff4cc77');
-        flashLight(ctr, '#ffd166', 5.0, 620);
-        const domes = als.map(a => makeDome(grp, sol(a), 1.65, 0xffd166, 0.8));
-        const allyPil = als.map(a => makePillar(grp, sol(a), 0.7, 7.5, 0xffd166, 0.65));
-        const bigRing = makeRing(grp, ctr, 0.8, 0.16, 0xffd166, 1);
-        const spk = spawnSparkles(grp, ctr.clone().setY(1.2), n2(20, 34), [0xffd166, 0xffffff, 0xff9ad5], { star: 1, spread: 4.8, up: 4.5, grav: -0.8 });
+        H.flash('#ffb70328');
+        flashLight(ctr, '#e6a817', 3.0, 520);
+        const domes = als.map(a => makeDome(grp, sol(a), 1.55, 0xffb703, 0.92));
+        const allyRings = als.map(a => makeRing(grp, sol(a), 1.35, 0.055, 0x2ec4b6, 0.92));
+        const bigRing = makeRing(grp, ctr, 0.8, 0.08, 0xffb703, 0.95);
+        const spk = spawnSparkles(grp, ctr.clone().setY(1.2), n2(18, 30), [0xffc300, 0x2ec4b6, 0xff70a6], { star: 1, spread: 4.5, up: 4.0, grav: -0.7, size: 0.36 });
         let last = 0;
-        await H.tw(780, p => {
-          const dt = (p - last) * 0.78; last = p;
-          mandala.mat.opacity = 0.92 * (1 - p); mandala.mesh.rotation.z += dt * 1.6;
-          bigRing.mesh.scale.setScalar(1 + p * 9); bigRing.mat.opacity = 1 - p;
-          cathPillars.forEach(pl => { pl.m1.opacity = 0.65 * (1 - p); pl.m2.opacity = 0.85 * (1 - p); });
-          domes.forEach(d => { d.mat.opacity = 0.8 * (1 - p); d.mesh.rotation.y += dt * 2; });
-          allyPil.forEach(pl => { pl.m1.opacity = 0.65 * (1 - p); pl.m2.opacity = 0.85 * (1 - p); });
+        await H.tw(760, p => {
+          const dt = (p - last) * 0.76; last = p;
+          mandala.mat.opacity = 0.92 * (1 - p); mandala.mesh.rotation.z += dt * 1.4;
+          bigRing.mesh.scale.setScalar(1 + p * 7.5); bigRing.mat.opacity = 1 - p;
+          archPils.forEach(pl => pl.update(p, 1));
+          domes.forEach(d => { d.setOpacity(0.92 * (1 - p)); d.mesh.rotation.y += dt * 2.2; });
+          allyRings.forEach(r => { r.mesh.position.y = 0.1 + p * 2.2; r.mat.opacity = 0.92 * (1 - p); });
           spk.step(dt, p);
         }, H.easeOut);
       } finally { doHit(); H.pose(u, { b: 0, r: 0, l: 0 }, 150); grp._clean(); }
     }
   };
 
-  /* ==================== 3. CÉLESTE (Dragon astral — Soutien Légendaire) ==================== */
+  /* ==================== 3. CÉLESTE (Dragon astral — Rose stellaire, Indigo & Or) ==================== */
   REG.celeste = {
-    /* Rayon purificateur : étoile filante lavande-or + spirale purificatrice sur l'allié */
     basic: async (u, t, ap) => {
       const grp = makeGroup();
       let hit = false; const doHit = () => { if (!hit) { hit = true; ap(); } };
@@ -757,65 +877,61 @@
         await H.faceTo(u, H.upos(t));
         await H.pose(u, { b: -0.25 }, 130);
         const a = H.mouthP(u), b = H.wp(t, 1.15);
-        const star = makeStarSprite(grp, a, 1.6, 0xf5c9e2, 1);
-        const beam = makeBeam(grp, a, b, 0.24, 0xbfd8ff, 0);
+        const star = makeStarSprite(grp, a, 1.0, 0xff70a6, 0.95);
+        const beam = makeBeam(grp, a, b, 0.13, 0x6c63ff, 0, 0xff9ec4);
         await H.tw(280, p => {
           star.sp.position.lerpVectors(a, b, p);
-          star.sp.position.y += Math.sin(p * Math.PI) * 0.7;
-          beam.outerMat.opacity = Math.sin(p * Math.PI) * 0.55;
-          beam.coreMat.opacity = Math.sin(p * Math.PI) * 0.9;
+          star.sp.position.y += Math.sin(p * Math.PI) * 0.55;
+          beam.setOpacity(Math.sin(p * Math.PI) * 0.85, p * 3);
         }, H.lin);
         doHit();
-        flashLight(b, '#ece6f7', 2.8, 280);
-        const spk = spawnSparkles(grp, b, n2(10, 16), [0xffffff, 0xf5c9e2, 0x7aa8ff], { star: 1, spread: 2.0, up: 2.8 });
+        flashLight(b, '#ff9ec4', 2.0, 250);
+        const spk = spawnSparkles(grp, b, n2(10, 16), [0xff70a6, 0x6c63ff, 0xffd166], { star: 1, spread: 1.9, up: 2.6, size: 0.34 });
         let last = 0;
         await H.tw(320, p => {
           const dt = (p - last) * 0.32; last = p;
-          star.mat.opacity = 1 - p; star.sp.scale.setScalar(1.6 + p * 1.4);
+          star.mat.opacity = 1 - p;
           spk.step(dt, p);
         }, H.easeOut);
       } finally { doHit(); H.pose(u, { b: 0 }, 120); grp._clean(); }
     },
 
-    /* Bénédiction astrale (SOUTIEN PUR) : astrolabe céleste géant en rotation + colonnes de soin blanc-rose */
     special: async (u, t, ap) => {
       const grp = makeGroup();
       const als = H.allies(u), ctr = zone(als);
       let hit = false; const doHit = () => { if (!hit) { hit = true; ap(); } };
       try {
-        await H.pose(u, { b: -0.35, r: -0.9, l: -0.9 }, 240);
-        // Astrolabe 3D (3 anneaux inclinés en rotation au-dessus du camp allié)
+        await H.pose(u, { b: -0.35, r: -0.85, l: -0.85 }, 220);
         const astro = new THREE.Group();
         astro.position.set(ctr.x, 3.6, ctr.z);
         grp.add(astro);
-        const r1 = makeRing(grp, new THREE.Vector3(), 2.8, 0.07, 0xffd98a, 0.9, false);
-        const r2 = makeRing(grp, new THREE.Vector3(), 2.2, 0.06, 0xf5c9e2, 0.85, false);
-        const r3 = makeRing(grp, new THREE.Vector3(), 1.6, 0.05, 0x7aa8ff, 0.85, false);
+        const r1 = makeRing(grp, new THREE.Vector3(), 2.5, 0.05, 0xffc300, 0.92, false);
+        const r2 = makeRing(grp, new THREE.Vector3(), 1.95, 0.045, 0xff70a6, 0.9, false);
+        const r3 = makeRing(grp, new THREE.Vector3(), 1.4, 0.04, 0x6c63ff, 0.9, false);
         r2.mesh.rotation.x = Math.PI / 3; r3.mesh.rotation.y = Math.PI / 3;
         astro.add(r1.mesh, r2.mesh, r3.mesh);
-        const disc = makeGroundDisc(grp, ctr, 4.4, 0xf5c9e2, texMandala(), 0);
+        const disc = makeGroundDisc(grp, ctr, 4.2, 0xff70a6, texMandala(), 0);
         await H.tw(360, p => {
-          astro.scale.setScalar(0.2 + p * 0.8);
+          astro.scale.setScalar(0.25 + p * 0.75);
           r1.mesh.rotation.z = p * 3; r2.mesh.rotation.y = p * 4; r3.mesh.rotation.x = p * 5;
-          disc.mat.opacity = p * 0.82; disc.mesh.rotation.z = -p * 1.8;
+          disc.mat.opacity = p * 0.85; disc.mesh.rotation.z = -p * 1.8;
         }, H.easeOut);
         doHit();
-        flashLight(ctr, '#f5c9e2', 4.0, 520);
-        const pils = als.map(a => makePillar(grp, sol(a), 0.72, 6.2, 0xf5c9e2, 0.65));
-        const spk = spawnSparkles(grp, ctr.clone().setY(1.2), n2(16, 28), [0xffffff, 0xf5c9e2, 0xffd98a, 0x7aa8ff], { star: 1, spread: 4.2, up: 3.8, grav: -0.9 });
+        flashLight(ctr, '#ff70a6', 2.4, 460);
+        const pils = als.map(a => makePillar(grp, sol(a), 0.8, 4.8, 0xff70a6, 0.62, 0xffd166));
+        const spk = spawnSparkles(grp, ctr.clone().setY(1.2), n2(16, 26), [0xff70a6, 0xffd166, 0x6c63ff], { star: 1, spread: 4.0, up: 3.4, grav: -0.8, size: 0.36 });
         let last = 0;
         await H.tw(680, p => {
           const dt = (p - last) * 0.68; last = p;
           r1.mesh.rotation.z += dt * 2.5; r2.mesh.rotation.y += dt * 3.5; r3.mesh.rotation.x += dt * 4.0;
-          r1.mat.opacity = 0.9 * (1 - p); r2.mat.opacity = 0.85 * (1 - p); r3.mat.opacity = 0.85 * (1 - p);
-          disc.mat.opacity = 0.82 * (1 - p); disc.mesh.rotation.z -= dt * 1.5;
-          pils.forEach(pl => { pl.m1.opacity = 0.65 * (1 - p); pl.m2.opacity = 0.85 * (1 - p); });
+          r1.mat.opacity = 0.92 * (1 - p); r2.mat.opacity = 0.9 * (1 - p); r3.mat.opacity = 0.9 * (1 - p);
+          disc.mat.opacity = 0.85 * (1 - p); disc.mesh.rotation.z -= dt * 1.4;
+          pils.forEach(pl => pl.update(p, 1));
           spk.step(dt, p);
         }, H.easeOut);
       } finally { doHit(); H.pose(u, { b: 0, r: 0, l: 0 }, 150); grp._clean(); }
     },
 
-    /* Jugement céleste : double séquence — bénédiction astrale sur alliés + pluie d'étoiles sur ennemis */
     ult: async (u, t, ap) => {
       const grp = makeGroup();
       const als = H.allies(u), fs = H.foes(u);
@@ -823,51 +939,48 @@
       let hit = false; const doHit = () => { if (!hit) { hit = true; ap(); } };
       try {
         u.m.fly = 1;
-        H.pose(u, { b: -0.45, r: -1.2, l: -1.2 }, 340);
-        const discA = makeGroundDisc(grp, ctrA, 4.6, 0xf5c9e2, texMandala(), 0);
-        const discF = makeGroundDisc(grp, ctrF, 4.8, 0x7aa8ff, texMandala(), 0);
-        await H.tw(440, p => {
-          u.m.inner.position.y = p * 4.2;
-          discA.mat.opacity = p * 0.85; discA.mesh.rotation.z = p * 2.2;
-          discF.mat.opacity = p * 0.85; discF.mesh.rotation.z = -p * 2.5;
+        H.pose(u, { b: -0.45, r: -1.15, l: -1.15 }, 320);
+        const discA = makeGroundDisc(grp, ctrA, 4.4, 0xff70a6, texMandala(), 0);
+        const discF = makeGroundDisc(grp, ctrF, 4.4, 0x6c63ff, texMandala(), 0);
+        await H.tw(420, p => {
+          u.m.inner.position.y = p * 3.2;
+          discA.mat.opacity = p * 0.88; discA.mesh.rotation.z = p * 2.2;
+          discF.mat.opacity = p * 0.88; discF.mesh.rotation.z = -p * 2.5;
         }, H.easeOut);
-        // Étoiles filantes qui plongent du ciel sur chaque ennemi
         const meteors = fs.map(f => {
           const P = sol(f);
-          const start = new THREE.Vector3(P.x + rs() * 2.5, 13.5, P.z - 2.0);
-          const sp = makeStarSprite(grp, start, 2.4, 0xfff4b0, 1);
-          return { sp, start, end: P };
+          const start = new THREE.Vector3(P.x + rs() * 2.2, 9.5, P.z - 1.5);
+          return { c: makeCrystal(grp, start, 0.25, 0.75, 0xffc300, 0.95), start, end: P };
         });
         await H.tw(320, p => {
-          meteors.forEach(m => m.sp.sp.position.lerpVectors(m.start, m.end, p * p));
+          meteors.forEach(m => { m.c.mesh.position.lerpVectors(m.start, m.end, p * p); m.c.mesh.rotation.y = p * 8; });
         }, H.lin);
         doHit();
-        H.flash('#fff4e888');
-        H.shake(680);
-        fs.forEach(f => H.hopU(f, 1.15, 440));
-        flashLight(ctrF, '#fff4b0', 5.0, 560);
-        const fPils = fs.map(f => makePillar(grp, sol(f), 0.75, 11.5, 0x7aa8ff, 0.8));
-        const aPils = als.map(a => makePillar(grp, sol(a), 0.72, 6.8, 0xf5c9e2, 0.7));
-        const wave = makeRing(grp, ctrF, 0.7, 0.16, 0xfff4b0, 1);
-        const spk = spawnSparkles(grp, ctrF.clone().setY(1.2), n2(18, 32), [0xfff4b0, 0xf5c9e2, 0x7aa8ff, 0xffffff], { star: 1, spread: 4.5, up: 4.8 });
+        H.flash('#ff9ec428');
+        H.shake(620);
+        fs.forEach(f => H.hopU(f, 1.15, 420));
+        flashLight(ctrF, '#6c63ff', 3.0, 520);
+        const fPils = fs.map(f => makePillar(grp, sol(f), 0.85, 7.5, 0x6c63ff, 0.72, 0xffc300));
+        const aPils = als.map(a => makePillar(grp, sol(a), 0.78, 5.2, 0xff70a6, 0.65, 0xffd166));
+        const wave = makeRing(grp, ctrF, 0.7, 0.08, 0xffc300, 0.95);
+        const spk = spawnSparkles(grp, ctrF.clone().setY(1.2), n2(18, 30), [0xffc300, 0xff70a6, 0x6c63ff], { star: 1, spread: 4.2, up: 4.5, size: 0.38 });
         let last = 0;
-        await H.tw(720, p => {
-          const dt = (p - last) * 0.72; last = p;
-          u.m.inner.position.y = (1 - Math.min(1, p * 1.4)) * 4.2;
-          meteors.forEach(m => { m.sp.mat.opacity = Math.max(0, 1 - p * 3); });
-          fPils.forEach(pl => { pl.m1.opacity = 0.8 * (1 - p); pl.m2.opacity = 0.9 * (1 - p); pl.holder.scale.set(1 + p * 0.8, 1, 1 + p * 0.8); });
-          aPils.forEach(pl => { pl.m1.opacity = 0.7 * (1 - p); pl.m2.opacity = 0.8 * (1 - p); });
-          wave.mesh.scale.setScalar(1 + p * 10); wave.mat.opacity = 1 - p;
-          discA.mat.opacity = 0.85 * (1 - p); discF.mat.opacity = 0.85 * (1 - p);
+        await H.tw(700, p => {
+          const dt = (p - last) * 0.7; last = p;
+          u.m.inner.position.y = (1 - Math.min(1, p * 1.4)) * 3.2;
+          meteors.forEach(m => m.c.setOpacity(Math.max(0, 1 - p * 3)));
+          fPils.forEach(pl => pl.update(p, 1));
+          aPils.forEach(pl => pl.update(p, 1));
+          wave.mesh.scale.setScalar(1 + p * 8.5); wave.mat.opacity = 1 - p;
+          discA.mat.opacity = 0.88 * (1 - p); discF.mat.opacity = 0.88 * (1 - p);
           spk.step(dt, p);
         }, H.easeOut);
       } finally { doHit(); u.m.fly = 0; u.m.inner.position.set(0, 0, 0); H.pose(u, { b: 0, r: 0, l: 0 }, 150); grp._clean(); }
     }
   };
 
-  /* ==================== 4. LUEUR (Dragonnet luciole — Soutien) ==================== */
+  /* ==================== 4. LUEUR (Dragonnet luciole — Lime lumineux & Émeraude) ==================== */
   REG.lueur = {
-    /* Étincelle vive : essaim de lucioles vives qui tourbillonnent vers la cible */
     basic: async (u, t, ap) => {
       const grp = makeGroup();
       let hit = false; const doHit = () => { if (!hit) { hit = true; ap(); } };
@@ -876,19 +989,19 @@
         const a = H.mouthP(u), b = H.wp(t, 1.1);
         const flies = [];
         for (let i = 0; i < 6; i++) {
-          flies.push({ sp: makeStarSprite(grp, a, 0.85, i % 2 ? 0xe8ffb0 : 0x39d98a, 1), ph: i * 1.1, rad: R(0.35, 0.8) });
+          flies.push({ sp: makeStarSprite(grp, a, 0.55, i % 2 ? 0xc2f970 : 0x10b981, 0.95), ph: i * 1.1, rad: R(0.32, 0.72) });
         }
-        await H.tw(320, p => {
+        await H.tw(310, p => {
           flies.forEach(fl => {
             fl.sp.sp.position.lerpVectors(a, b, p);
             const env = Math.sin(p * Math.PI);
             fl.sp.sp.position.x += Math.cos(p * 12 + fl.ph) * fl.rad * env;
-            fl.sp.sp.position.y += Math.sin(p * 12 + fl.ph) * fl.rad * env + env * 0.5;
+            fl.sp.sp.position.y += Math.sin(p * 12 + fl.ph) * fl.rad * env + env * 0.45;
           });
         }, H.lin);
         doHit();
-        flashLight(b, '#e8ffb0', 2.6, 260);
-        const spk = spawnSparkles(grp, b, n2(10, 16), [0xe8ffb0, 0x39d98a, 0xffffff], { star: 1, spread: 2.0, up: 2.5 });
+        flashLight(b, '#a3e635', 2.0, 240);
+        const spk = spawnSparkles(grp, b, n2(10, 16), [0xc2f970, 0x10b981, 0xfef08a], { star: 1, spread: 1.9, up: 2.5, size: 0.34 });
         let last = 0;
         await H.tw(300, p => {
           const dt = (p - last) * 0.3; last = p;
@@ -898,75 +1011,71 @@
       } finally { doHit(); grp._clean(); }
     },
 
-    /* Éblouissement : flash stellaire 8 branches aveuglant + anneaux concentriques */
     special: async (u, t, ap) => {
       const grp = makeGroup();
       let hit = false; const doHit = () => { if (!hit) { hit = true; ap(); } };
       try {
         const b = H.wp(t, 1.3);
         await H.faceTo(u, H.upos(t));
-        await H.pose(u, { b: -0.3 }, 180);
-        const orb = makeStarSprite(grp, H.wp(u, 1.4), 0.5, 0xe8ffb0, 1);
-        await H.tw(280, p => {
+        await H.pose(u, { b: -0.3 }, 170);
+        const orb = makeStarSprite(grp, H.wp(u, 1.4), 0.45, 0xc2f970, 0.95);
+        await H.tw(270, p => {
           orb.sp.position.lerpVectors(H.wp(u, 1.4), b, p);
-          orb.sp.scale.setScalar(0.5 + p * 2.2);
+          orb.sp.scale.setScalar(0.45 + p * 1.2);
         }, H.easeIn);
         doHit();
-        H.flash('#f4ffce99');
-        H.shake(320);
-        H.hopU(t, 1.0, 360);
-        flashLight(b, '#ffffff', 5.0, 420);
-        const flare = makeStarSprite(grp, b, 5.5, 0xffffff, 1);
-        const r1 = makeRing(grp, b, 0.4, 0.08, 0xe8ffb0, 0.95, false);
-        const r2 = makeRing(grp, b, 0.4, 0.06, 0x39d98a, 0.9, true);
-        const spk = spawnSparkles(grp, b, n2(14, 24), [0xffffff, 0xe8ffb0, 0x39d98a], { star: 1, spread: 3.0, up: 3.4 });
+        H.flash('#c2f97033');
+        H.shake(280);
+        H.hopU(t, 1.0, 350);
+        flashLight(b, '#a3e635', 2.8, 360);
+        const flare = makeStarSprite(grp, b, 2.8, 0xc2f970, 0.95);
+        const r1 = makeRing(grp, b, 0.35, 0.055, 0xc2f970, 0.95, false);
+        const r2 = makeRing(grp, b, 0.35, 0.048, 0x10b981, 0.92, true);
+        const spk = spawnSparkles(grp, b, n2(14, 22), [0xc2f970, 0x10b981, 0xfde047], { star: 1, spread: 2.8, up: 3.2, size: 0.36 });
         let last = 0;
-        await H.tw(500, p => {
-          const dt = (p - last) * 0.5; last = p;
+        await H.tw(480, p => {
+          const dt = (p - last) * 0.48; last = p;
           orb.mat.opacity = Math.max(0, 1 - p * 3);
-          flare.sp.scale.setScalar(5.5 * (1 - p * 0.4)); flare.mat.opacity = 1 - p;
-          r1.mesh.scale.setScalar(1 + p * 6.5); r1.mat.opacity = 1 - p; r1.mesh.rotation.z = p * 4;
-          r2.mesh.scale.setScalar(1 + p * 7.5); r2.mat.opacity = 1 - p;
+          flare.sp.scale.setScalar(2.8 * (1 - p * 0.35)); flare.mat.opacity = 1 - p;
+          r1.mesh.scale.setScalar(1 + p * 5.2); r1.mat.opacity = 1 - p; r1.mesh.rotation.z = p * 4;
+          r2.mesh.scale.setScalar(1 + p * 6.0); r2.mat.opacity = 1 - p;
           spk.step(dt, p);
         }, H.easeOut);
       } finally { doHit(); H.pose(u, { b: 0 }, 120); grp._clean(); }
     },
 
-    /* Feu d'artifice : véritable bouquet final de fusées et rosaces multicolores 3D */
     ult: async (u, t, ap) => {
       const grp = makeGroup();
       const fs = H.foes(u), als = H.allies(u), ctr = zone(fs);
       let hit = false; const doHit = () => { if (!hit) { hit = true; ap(); } };
       try {
         await H.faceTo(u, ctr);
-        await H.pose(u, { b: -0.4 }, 220);
-        // 4 fusées qui montent au-dessus du camp ennemi
-        const cols = [0xffe66d, 0x39d98a, 0x5be0ff, 0xff7ad5];
+        await H.pose(u, { b: -0.4 }, 210);
+        const cols = [0xffb703, 0x10b981, 0x00b4ff, 0xff4d8d];
         const rockets = cols.map((col, i) => {
           const start = H.wp(u, 1.3);
-          const apex = new THREE.Vector3(ctr.x + (i - 1.5) * 1.9, R(3.2, 4.6), ctr.z + rs() * 2.0);
-          return { sp: makeStarSprite(grp, start, 1.3, col, 1), start, apex, col };
+          const apex = new THREE.Vector3(ctr.x + (i - 1.5) * 1.8, R(3.2, 4.5), ctr.z + rs() * 1.8);
+          return { sp: makeStarSprite(grp, start, 0.85, col, 0.95), start, apex, col };
         });
-        await H.tw(380, p => {
+        await H.tw(360, p => {
           rockets.forEach(rk => {
             rk.sp.sp.position.lerpVectors(rk.start, rk.apex, p);
-            rk.sp.sp.position.y += Math.sin(p * Math.PI) * 1.1;
+            rk.sp.sp.position.y += Math.sin(p * Math.PI) * 0.9;
           });
         }, H.easeOut);
         doHit();
-        H.flash('#fff8cc88');
-        H.shake(540);
-        fs.forEach(f => H.hopU(f, 1.1, 420));
-        flashLight(ctr, '#ffe66d', 5.0, 520);
-        // Explosion en 4 rosaces de feux d'artifice
-        const bursts = rockets.map(rk => spawnSparkles(grp, rk.apex, n2(10, 18), [rk.col, 0xffffff], { star: 1, spread: 3.4, up: 3.0, grav: 3.6, size: 0.75 }));
-        const rings = rockets.map(rk => makeRing(grp, rk.apex, 0.35, 0.08, rk.col, 0.95, false));
-        const allySpk = spawnSparkles(grp, zone(als).setY(1.2), n2(10, 16), [0xe8ffb0, 0x39d98a, 0xffffff], { star: 1, spread: 3.5, up: 3.2, grav: -0.6 });
+        H.flash('#ffbe0b28');
+        H.shake(480);
+        fs.forEach(f => H.hopU(f, 1.1, 400));
+        flashLight(ctr, '#ffbe0b', 3.0, 480);
+        const bursts = rockets.map(rk => spawnSparkles(grp, rk.apex, n2(12, 18), [rk.col, 0xfff3b0], { star: 1, spread: 3.0, up: 2.8, grav: 3.4, size: 0.42 }));
+        const rings = rockets.map(rk => makeRing(grp, rk.apex, 0.3, 0.055, rk.col, 0.95, false));
+        const allySpk = spawnSparkles(grp, zone(als).setY(1.2), n2(10, 16), [0xc2f970, 0x10b981], { star: 1, spread: 3.2, up: 3.0, grav: -0.6, size: 0.34 });
         let last = 0;
-        await H.tw(780, p => {
-          const dt = (p - last) * 0.78; last = p;
+        await H.tw(740, p => {
+          const dt = (p - last) * 0.74; last = p;
           rockets.forEach(rk => rk.sp.mat.opacity = Math.max(0, 1 - p * 4));
-          rings.forEach(rg => { rg.mesh.scale.setScalar(1 + p * 7.5); rg.mat.opacity = 1 - p; });
+          rings.forEach(rg => { rg.mesh.scale.setScalar(1 + p * 6.0); rg.mat.opacity = 1 - p; });
           bursts.forEach(bs => bs.step(dt, p));
           allySpk.step(dt, p);
         }, H.easeOut);
@@ -974,138 +1083,132 @@
     }
   };
 
-  /* ==================== 5. PRISME (Dragon de cristal — 4 capacités, icône arc-en-ciel) ==================== */
-  const RAINBOW = [0xff4d6d, 0xffb347, 0xffe66d, 0x5be0ff, 0x7aa8ff, 0xd67dff];
+  /* ==================== 5. PRISME (Dragon de cristal — Gemmes facettées & Arc-en-ciel saturé) ==================== */
+  const RAINBOW = [0xff2a6d, 0xff8c00, 0xffd60a, 0x00c8ff, 0x4361ee, 0xc724b1];
   REG.prisme = {
-    /* Éclat : lance de cristal réfractée qui éclate en prismes */
     basic: async (u, t, ap) => {
       const grp = makeGroup();
       let hit = false; const doHit = () => { if (!hit) { hit = true; ap(); } };
       try {
         await H.faceTo(u, H.upos(t));
         const a = H.mouthP(u), b = H.wp(t, 1.15);
-        const cry = makeCrystal(grp, a, 0.25, 0.8, 0x8ff0ff, 0.95);
+        const cry = makeCrystal(grp, a, 0.24, 0.72, 0x00c8ff, 0.92);
         cry.mesh.lookAt(b);
         await H.tw(280, p => {
           cry.mesh.position.lerpVectors(a, b, p);
-          cry.mesh.rotation.z = p * 10;
+          cry.mesh.rotation.z = p * 9;
         }, H.lin);
         doHit();
-        H.shake(180);
-        flashLight(b, '#c9a8f0', 3.0, 280);
-        const spk = spawnSparkles(grp, b, n2(12, 20), RAINBOW, { star: 1, spread: 2.4, up: 3.0 });
+        H.shake(170);
+        flashLight(b, '#c724b1', 2.2, 260);
+        const spk = spawnSparkles(grp, b, n2(12, 18), RAINBOW, { star: 1, spread: 2.2, up: 2.8, size: 0.36 });
         let last = 0;
         await H.tw(320, p => {
           const dt = (p - last) * 0.32; last = p;
-          cry.mat.opacity = 1 - p; cry.cMat.opacity = 1 - p; cry.mesh.scale.multiplyScalar(1.03);
+          cry.setOpacity(1 - p); cry.mesh.scale.multiplyScalar(1.02);
           spk.step(dt, p);
         }, H.easeOut);
       } finally { doHit(); grp._clean(); }
     },
 
-    /* Rayon prismatique : grand cristal central en lévitation qui réfracte un faisceau blanc en éventail arc-en-ciel */
+    /* Rayon prismatique : cristal facetté central + rayon d'entrée fin + éventail de 5 faisceaux arc-en-ciel distincts */
     special: async (u, t, ap) => {
       const grp = makeGroup();
       const fs = H.foes(u);
       let hit = false; const doHit = () => { if (!hit) { hit = true; ap(); } };
       try {
         const a = H.mouthP(u), b = H.wp(t, 1.2);
-        const mid = new THREE.Vector3().lerpVectors(a, b, 0.45).add(new THREE.Vector3(0, 1.2, 0));
+        const mid = new THREE.Vector3().lerpVectors(a, b, 0.48).add(new THREE.Vector3(0, 1.1, 0));
         await H.faceTo(u, H.upos(t));
-        await H.pose(u, { b: -0.35 }, 200);
-        const prism = makeCrystal(grp, mid, 0.65, 1.35, 0xffffff, 0.92);
+        await H.pose(u, { b: -0.35 }, 190);
+        const prism = makeCrystal(grp, mid, 0.52, 1.05, 0x00c8ff, 0.92);
+        const ring = makeRing(grp, mid, 0.9, 0.04, 0xc724b1, 0.9, false);
         await H.tw(240, p => {
-          prism.mesh.scale.set(0.65 * p, 1.35 * p, 0.65 * p);
+          prism.mesh.scale.set(0.52 * p, 1.05 * p, 0.52 * p);
           prism.mesh.rotation.y = p * 4;
+          ring.mesh.rotation.x = p * 3;
         }, H.easeOut);
         H.jaw(u, 1);
-        // Faisceau blanc pur vers le prisme
-        const inBeam = makeBeam(grp, a, mid, 0.28, 0xffffff, 0.95);
-        // Réfraction arc-en-ciel vers la cible principale et tous les autres ennemis
+        const inBeam = makeBeam(grp, a, mid, 0.14, 0x90e0ef, 0.92, 0xffffff);
         const outBeams = [];
         const targets = [t, ...fs.filter(x => x !== t)];
         targets.forEach((f, idx) => {
           const fp = H.wp(f, 1.15);
-          const count = idx === 0 ? 3 : 1;
+          const count = idx === 0 ? 5 : 2;
           for (let j = 0; j < count; j++) {
             const col = RAINBOW[(idx * 2 + j) % RAINBOW.length];
-            const off = idx === 0 ? new THREE.Vector3((j - 1) * 0.25, (j - 1) * 0.2, 0) : new THREE.Vector3();
-            outBeams.push(makeBeam(grp, mid, fp.clone().add(off), idx === 0 ? 0.24 : 0.16, col, 0.9));
+            const spread = idx === 0 ? (j - 2) * 0.22 : (j - 0.5) * 0.18;
+            outBeams.push(makeBeam(grp, mid, fp.clone().add(new THREE.Vector3(0, spread, spread * 0.6)), 0.095, col, 0.92));
           }
         });
         doHit();
-        H.flash('#e8d6ff77');
-        H.shake(420);
-        fs.forEach(f => H.hopU(f, f === t ? 1.2 : 0.75, 380));
-        flashLight(mid, '#8ff0ff', 4.5, 440);
-        const spk = spawnSparkles(grp, b, n2(16, 26), RAINBOW, { star: 1, spread: 3.2, up: 3.8 });
+        H.flash('#c724b128');
+        H.shake(380);
+        fs.forEach(f => H.hopU(f, f === t ? 1.15 : 0.75, 360));
+        flashLight(mid, '#00c8ff', 2.8, 400);
+        const spk = spawnSparkles(grp, b, n2(16, 26), RAINBOW, { star: 1, spread: 3.0, up: 3.5, size: 0.38 });
         let last = 0;
         await H.tw(540, p => {
           const dt = (p - last) * 0.54; last = p;
-          prism.mesh.rotation.y += dt * 7;
-          prism.mat.opacity = 0.92 * (1 - p); prism.cMat.opacity = 1 - p;
-          inBeam.outerMat.opacity = 0.65 * (1 - p); inBeam.coreMat.opacity = 1 - p;
-          outBeams.forEach(ob => { ob.outerMat.opacity = 0.65 * (1 - p); ob.coreMat.opacity = 0.95 * (1 - p); });
+          prism.mesh.rotation.y += dt * 7; prism.setOpacity(0.92 * (1 - p));
+          ring.mat.opacity = 0.9 * (1 - p); ring.mesh.scale.setScalar(1 + p * 1.4);
+          inBeam.setOpacity(0.92 * (1 - p), p * 5);
+          outBeams.forEach(ob => ob.setOpacity(0.92 * (1 - p), p * 6));
           spk.step(dt, p);
         }, H.easeOut);
       } finally { doHit(); H.jaw(u, 0); H.pose(u, { b: 0 }, 140); grp._clean(); }
     },
 
-    /* Réfraction Chromatique (special2) : 6 miroirs de cristal autour de l'arène croisant des lasers arc-en-ciel */
+    /* Réfraction Chromatique (special2) : 6 miroirs de cristal taillés + toile géométrique de lasers arc-en-ciel */
     special2: async (u, t, ap) => {
       const grp = makeGroup();
       const fs = H.foes(u), ctr = zone(fs);
       let hit = false; const doHit = () => { if (!hit) { hit = true; ap(); } };
       try {
         await H.faceTo(u, ctr);
-        await H.pose(u, { b: -0.35, r: -0.9, l: -0.9 }, 220);
+        await H.pose(u, { b: -0.35, r: -0.85, l: -0.85 }, 210);
         const mirrors = [];
         for (let i = 0; i < 6; i++) {
           const a = (i / 6) * Math.PI * 2;
-          const P = new THREE.Vector3(ctr.x + Math.cos(a) * 4.4, 2.6, ctr.z + Math.sin(a) * 3.8);
-          mirrors.push({ c: makeCrystal(grp, P, 0.45, 1.05, RAINBOW[i], 0), pos: P, col: RAINBOW[i] });
+          const P = new THREE.Vector3(ctr.x + Math.cos(a) * 4.0, 2.4, ctr.z + Math.sin(a) * 3.4);
+          mirrors.push({ c: makeCrystal(grp, P, 0.38, 0.88, RAINBOW[i], 0), pos: P, col: RAINBOW[i] });
         }
-        await H.tw(320, p => {
-          mirrors.forEach((m, i) => {
-            m.c.mat.opacity = p * 0.92; m.c.cMat.opacity = p;
-            m.c.mesh.rotation.y = p * 5 + i;
-          });
+        await H.tw(300, p => {
+          mirrors.forEach((m, i) => { m.c.setOpacity(p * 0.92); m.c.mesh.rotation.y = p * 5 + i; });
         }, H.easeOut);
-        // Toile géométrique de lasers croisés sur les ennemis
         const beams = [];
         mirrors.forEach((m, i) => {
           const next = mirrors[(i + 2) % 6];
-          beams.push(makeBeam(grp, m.pos, next.pos, 0.14, m.col, 0.85));
+          beams.push(makeBeam(grp, m.pos, next.pos, 0.085, m.col, 0.88));
           const f = fs[i % fs.length];
-          if (f) beams.push(makeBeam(grp, m.pos, H.wp(f, 1.1), 0.22, m.col, 0.92));
+          if (f) beams.push(makeBeam(grp, m.pos, H.wp(f, 1.1), 0.12, m.col, 0.92));
         });
         doHit();
-        H.flash('#d8f4ff88');
-        H.shake(480);
-        fs.forEach(f => H.hopU(f, 1.1, 400));
-        flashLight(ctr, '#ff6ad5', 4.5, 480);
-        const ring = makeRing(grp, ctr, 0.6, 0.14, 0x5be0ff, 0.95);
-        const spk = spawnSparkles(grp, ctr.clone().setY(1.4), n2(18, 30), RAINBOW, { star: 1, spread: 4.0, up: 4.2 });
+        H.flash('#00c8ff28');
+        H.shake(440);
+        fs.forEach(f => H.hopU(f, 1.1, 380));
+        flashLight(ctr, '#ff2a6d', 2.8, 440);
+        const ring = makeRing(grp, ctr, 0.6, 0.065, 0x00c8ff, 0.95);
+        const spk = spawnSparkles(grp, ctr.clone().setY(1.4), n2(18, 28), RAINBOW, { star: 1, spread: 3.8, up: 3.8, size: 0.38 });
         let last = 0;
-        await H.tw(580, p => {
-          const dt = (p - last) * 0.58; last = p;
-          mirrors.forEach(m => { m.c.mat.opacity = 0.92 * (1 - p); m.c.cMat.opacity = 1 - p; m.c.mesh.rotation.y += dt * 6; });
-          beams.forEach(bm => { bm.outerMat.opacity = 0.6 * (1 - p); bm.coreMat.opacity = 0.92 * (1 - p); });
-          ring.mesh.scale.setScalar(1 + p * 9); ring.mat.opacity = 1 - p;
+        await H.tw(560, p => {
+          const dt = (p - last) * 0.56; last = p;
+          mirrors.forEach(m => { m.c.setOpacity(0.92 * (1 - p)); m.c.mesh.rotation.y += dt * 6; });
+          beams.forEach(bm => bm.setOpacity(0.9 * (1 - p), p * 5));
+          ring.mesh.scale.setScalar(1 + p * 7.5); ring.mat.opacity = 1 - p;
           spk.step(dt, p);
         }, H.easeOut);
       } finally { doHit(); H.pose(u, { b: 0, r: 0, l: 0 }, 150); grp._clean(); }
     }
-    /* ult (Spectre total) : conservé sur kamehamehaSolaire de cinematiques.js (demandé par l'utilisateur) */
+    /* ult (Spectre total) : conservé sur kamehamehaSolaire de cinematiques.js */
   };
 
-  /* ==================== 6. AURORE (Dragon de l'aube — Soutien) ==================== */
+  /* ==================== 6. AURORE (Dragon de l'aube — Rose corail, Pêche & Or) ==================== */
   function makeAuroraCurtain(grp, ctr, col1, col2) {
-    const geo = new THREE.PlaneGeometry(9.5, 4.2, 20, 4);
+    const geo = new THREE.PlaneGeometry(8.8, 3.6, 22, 4);
     const mat = new THREE.ShaderMaterial({
       transparent: true,
       depthWrite: false,
-      blending: THREE.AdditiveBlending,
       side: THREE.DoubleSide,
       uniforms: {
         uT: { value: 0 },
@@ -1114,51 +1217,47 @@
         uC2: { value: new THREE.Color(col2) }
       },
       vertexShader: `
-        uniform float uT;
-        varying vec2 vUv;
+        uniform float uT; varying vec2 vUv;
         void main() {
           vUv = uv;
           vec3 p = position;
-          p.z += sin(uv.x * 8.0 + uT * 3.5) * 0.9;
-          p.y += cos(uv.x * 5.0 - uT * 2.5) * 0.25;
+          p.z += sin(uv.x * 8.0 + uT * 3.2) * 0.8;
+          p.y += cos(uv.x * 5.0 - uT * 2.4) * 0.22;
           gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
         }`,
       fragmentShader: `
-        uniform float uT, uA;
-        uniform vec3 uC1, uC2;
-        varying vec2 vUv;
+        uniform float uT, uA; uniform vec3 uC1, uC2; varying vec2 vUv;
         void main() {
           float edgeX = sin(vUv.x * 3.14159);
-          float edgeY = smoothstep(0.0, 0.25, vUv.y) * smoothstep(1.0, 0.15, vUv.y);
-          float rib = 0.55 + 0.45 * sin(vUv.x * 26.0 + uT * 4.0);
+          float edgeY = smoothstep(0.0, 0.22, vUv.y) * smoothstep(1.0, 0.15, vUv.y);
+          float rib = 0.45 + 0.55 * sin(vUv.x * 28.0 + uT * 3.5);
           vec3 col = mix(uC1, uC2, vUv.y);
-          float a = edgeX * edgeY * rib * uA;
-          if (a < 0.01) discard;
-          gl_FragColor = vec4(col * 1.25, a);
+          float a = edgeX * edgeY * rib * uA * 0.72;
+          if (a < 0.02) discard;
+          gl_FragColor = vec4(col, a);
         }`
     });
     const mesh = grp._track(new THREE.Mesh(geo, mat));
-    mesh.position.set(ctr.x, 3.6, ctr.z - 1.2);
+    mesh.position.set(ctr.x, 3.2, ctr.z - 1.2);
     grp.add(mesh);
     return { mesh, mat };
   }
 
   REG.aurore = {
-    /* Rayon du matin : ruban d'aube rose-or */
     basic: async (u, t, ap) => {
       const grp = makeGroup();
       let hit = false; const doHit = () => { if (!hit) { hit = true; ap(); } };
       try {
         await H.faceTo(u, H.upos(t));
         const a = H.mouthP(u), b = H.wp(t, 1.15);
-        const orb = makeStarSprite(grp, a, 1.5, 0xffc9a0, 1);
-        await H.tw(290, p => {
+        const orb = makeStarSprite(grp, a, 0.95, 0xff6b9d, 0.95);
+        await H.tw(280, p => {
           orb.sp.position.lerpVectors(a, b, p);
-          orb.sp.position.y += Math.sin(p * Math.PI) * 0.65;
+          orb.sp.position.y += Math.sin(p * Math.PI) * 0.55;
         }, H.lin);
         doHit();
-        flashLight(b, '#ffc9a0', 2.8, 260);
-        const spk = spawnSparkles(grp, b, n2(10, 16), [0xff9ec4, 0xffd166, 0xfff4e0], { star: 1, spread: 2.0, up: 2.8, sway: 1.5 });
+        flashLight(b, '#ff8fab', 2.0, 240);
+        const spk = spawnSparkles(grp, b, n2(10, 16), [0xff5d8f, 0xffb703, 0xffb3c6], { star: 1, spread: 1.9, up: 2.6, sway: 1.4, size: 0.34 });
         let last = 0;
         await H.tw(320, p => {
           const dt = (p - last) * 0.32; last = p;
@@ -1168,112 +1267,107 @@
       } finally { doHit(); grp._clean(); }
     },
 
-    /* Aube (SOUTIEN PUR) : rideaux d'aurore boréale rose-or ondulants + plumes d'aube sur les alliés */
     special: async (u, t, ap) => {
       const grp = makeGroup();
       const als = H.allies(u), ctr = zone(als);
       let hit = false; const doHit = () => { if (!hit) { hit = true; ap(); } };
       try {
-        await H.pose(u, { b: -0.35, r: -0.9, l: -0.9 }, 240);
-        const c1 = makeAuroraCurtain(grp, ctr, '#ff9ec4', '#ffd166');
-        const c2 = makeAuroraCurtain(grp, ctr.clone().add(new THREE.Vector3(0, 0.5, 1.4)), '#ffc9a0', '#fff4e0');
-        c2.mesh.rotation.y = 0.25;
+        await H.pose(u, { b: -0.35, r: -0.85, l: -0.85 }, 220);
+        const c1 = makeAuroraCurtain(grp, ctr, '#ff4d8d', '#ffb703');
+        const c2 = makeAuroraCurtain(grp, ctr.clone().add(new THREE.Vector3(0, 0.4, 1.2)), '#ff9e64', '#ffd166');
+        c2.mesh.rotation.y = 0.22;
         await H.tw(320, p => {
-          c1.mat.uniforms.uT.value = p * 2; c1.mat.uniforms.uA.value = p * 0.85;
-          c2.mat.uniforms.uT.value = p * 2 + 1; c2.mat.uniforms.uA.value = p * 0.65;
+          c1.mat.uniforms.uT.value = p * 2; c1.mat.uniforms.uA.value = p;
+          c2.mat.uniforms.uT.value = p * 2 + 1; c2.mat.uniforms.uA.value = p * 0.8;
         }, H.easeOut);
         doHit();
-        flashLight(ctr, '#ffd166', 4.0, 520);
-        const rings = als.map(a => makeRing(grp, sol(a), 1.1, 0.08, 0xffd166, 0.9));
-        const spk = spawnSparkles(grp, ctr.clone().setY(1.2), n2(16, 28), [0xff9ec4, 0xffd166, 0xfff4e0], { star: 1, spread: 4.5, up: 3.4, grav: -0.6, sway: 1.8 });
+        flashLight(ctr, '#ff8fab', 2.5, 480);
+        const rings = als.map(a => makeRing(grp, sol(a), 1.15, 0.055, 0xffb703, 0.92));
+        const spk = spawnSparkles(grp, ctr.clone().setY(1.2), n2(16, 26), [0xff4d8d, 0xffb703, 0xffc8dd], { star: 1, spread: 4.2, up: 3.2, grav: -0.6, sway: 1.8, size: 0.36 });
         let last = 0;
-        await H.tw(720, p => {
-          const dt = (p - last) * 0.72; last = p;
-          c1.mat.uniforms.uT.value += dt * 3; c1.mat.uniforms.uA.value = 0.85 * (1 - p);
-          c2.mat.uniforms.uT.value += dt * 3; c2.mat.uniforms.uA.value = 0.65 * (1 - p);
-          rings.forEach(r => { r.mesh.position.y = 0.1 + p * 2.4; r.mat.opacity = 0.9 * (1 - p); r.mesh.scale.setScalar(1 + p * 0.6); });
+        await H.tw(700, p => {
+          const dt = (p - last) * 0.7; last = p;
+          c1.mat.uniforms.uT.value += dt * 3; c1.mat.uniforms.uA.value = 1 - p;
+          c2.mat.uniforms.uT.value += dt * 3; c2.mat.uniforms.uA.value = 0.8 * (1 - p);
+          rings.forEach(r => { r.mesh.position.y = 0.1 + p * 2.2; r.mat.opacity = 0.92 * (1 - p); });
           spk.step(dt, p);
         }, H.easeOut);
       } finally { doHit(); H.pose(u, { b: 0, r: 0, l: 0 }, 150); grp._clean(); }
     },
 
-    /* Zénith (SOUTIEN PUR ultime) : lever de soleil majestueux au zénith + grands voiles d'aurore + mandala d'or */
     ult: async (u, t, ap) => {
       const grp = makeGroup();
       const als = H.allies(u), ctr = zone(als);
       let hit = false; const doHit = () => { if (!hit) { hit = true; ap(); } };
       try {
-        await H.pose(u, { b: -0.45, r: -1.15, l: -1.15 }, 320);
-        const sunGeo = new THREE.SphereGeometry(1.4, 20, 14);
-        const sunMat = addMat(0xfff0b0, 0.95);
+        await H.pose(u, { b: -0.42, r: -1.1, l: -1.1 }, 300);
+        const sunGeo = new THREE.SphereGeometry(1.1, 20, 14);
+        const sunMat = normMat(0xffb703, 0.92);
         const sun = grp._track(new THREE.Mesh(sunGeo, sunMat));
-        sun.position.set(ctr.x, 1.0, ctr.z - 2.6);
+        sun.position.set(ctr.x, 1.0, ctr.z - 2.4);
         grp.add(sun);
-        const sunHalo = makeStarSprite(grp, sun.position.clone(), 5.5, 0xffd166, 0.9);
-        const c1 = makeAuroraCurtain(grp, ctr, '#ff9ec4', '#ffd166');
-        const c2 = makeAuroraCurtain(grp, ctr.clone().add(new THREE.Vector3(0, 0.6, 1.6)), '#ffd166', '#ffffff');
-        const disc = makeGroundDisc(grp, ctr, 5.2, 0xffd166, texMandala(), 0);
-        await H.tw(480, p => {
-          sun.position.y = 1.0 + p * 3.8;
-          sunHalo.sp.position.copy(sun.position);
-          sunHalo.sp.scale.setScalar(3.0 + p * 4.5);
-          c1.mat.uniforms.uT.value = p * 2.5; c1.mat.uniforms.uA.value = p * 0.9;
-          c2.mat.uniforms.uT.value = p * 2.5 + 1.5; c2.mat.uniforms.uA.value = p * 0.75;
-          disc.mat.opacity = p * 0.9; disc.mesh.rotation.z = p * 2.0;
+        const sunRing = makeRing(grp, sun.position.clone(), 1.5, 0.05, 0xff4d8d, 0.9, false);
+        const c1 = makeAuroraCurtain(grp, ctr, '#ff4d8d', '#ffb703');
+        const c2 = makeAuroraCurtain(grp, ctr.clone().add(new THREE.Vector3(0, 0.5, 1.4)), '#ff9e64', '#ffd166');
+        const disc = makeGroundDisc(grp, ctr, 4.8, 0xff9e64, texMandala(), 0);
+        await H.tw(460, p => {
+          sun.position.y = 1.0 + p * 3.4;
+          sunRing.mesh.position.copy(sun.position); sunRing.mesh.rotation.z = p * 3;
+          c1.mat.uniforms.uT.value = p * 2.5; c1.mat.uniforms.uA.value = p;
+          c2.mat.uniforms.uT.value = p * 2.5 + 1.5; c2.mat.uniforms.uA.value = p * 0.85;
+          disc.mat.opacity = p * 0.9; disc.mesh.rotation.z = p * 1.8;
         }, H.easeOut);
         doHit();
-        H.flash('#fff2d088');
-        flashLight(ctr, '#ffd166', 5.5, 640);
-        const pils = als.map(a => makePillar(grp, sol(a), 0.8, 7.5, 0xffd166, 0.75));
-        const wave = makeRing(grp, ctr, 0.7, 0.16, 0xff9ec4, 1);
-        const spk = spawnSparkles(grp, ctr.clone().setY(1.4), n2(22, 36), [0xffd166, 0xff9ec4, 0xffffff], { star: 1, spread: 5.0, up: 4.5, grav: -0.8, sway: 2.0 });
+        H.flash('#ff9e6428');
+        flashLight(ctr, '#ffb703', 3.0, 560);
+        const pils = als.map(a => makePillar(grp, sol(a), 0.82, 5.8, 0xffb703, 0.65, 0xff4d8d));
+        const wave = makeRing(grp, ctr, 0.7, 0.075, 0xff4d8d, 0.95);
+        const spk = spawnSparkles(grp, ctr.clone().setY(1.3), n2(20, 32), [0xffb703, 0xff4d8d, 0xffd166], { star: 1, spread: 4.6, up: 4.0, grav: -0.7, sway: 2.0, size: 0.38 });
         let last = 0;
-        await H.tw(780, p => {
-          const dt = (p - last) * 0.78; last = p;
-          sunMat.opacity = 0.95 * (1 - p); sunHalo.mat.opacity = 0.9 * (1 - p);
-          c1.mat.uniforms.uT.value += dt * 3; c1.mat.uniforms.uA.value = 0.9 * (1 - p);
-          c2.mat.uniforms.uT.value += dt * 3; c2.mat.uniforms.uA.value = 0.75 * (1 - p);
-          disc.mat.opacity = 0.9 * (1 - p); disc.mesh.rotation.z += dt * 1.5;
-          pils.forEach(pl => { pl.m1.opacity = 0.75 * (1 - p); pl.m2.opacity = 0.9 * (1 - p); });
-          wave.mesh.scale.setScalar(1 + p * 10); wave.mat.opacity = 1 - p;
+        await H.tw(740, p => {
+          const dt = (p - last) * 0.74; last = p;
+          sunMat.opacity = 0.92 * (1 - p); sunRing.mat.opacity = 0.9 * (1 - p);
+          c1.mat.uniforms.uT.value += dt * 3; c1.mat.uniforms.uA.value = 1 - p;
+          c2.mat.uniforms.uT.value += dt * 3; c2.mat.uniforms.uA.value = 0.85 * (1 - p);
+          disc.mat.opacity = 0.9 * (1 - p); disc.mesh.rotation.z += dt * 1.4;
+          pils.forEach(pl => pl.update(p, 1));
+          wave.mesh.scale.setScalar(1 + p * 8.5); wave.mat.opacity = 1 - p;
           spk.step(dt, p);
         }, H.easeOut);
       } finally { doHit(); H.pose(u, { b: 0, r: 0, l: 0 }, 150); grp._clean(); }
     }
   };
 
-  /* ==================== 7. ASTRAÉ (Étoile vive — Légendaire Meneuse) ==================== */
+  /* ==================== 7. ASTRAÉ (Étoile vive — Or stellaire & Cyan cosmique) ==================== */
   REG.astrae = {
-    /* Trait d'aube : javelot stellaire ultra-rapide + traînée d'étoiles */
     basic: async (u, t, ap) => {
       const grp = makeGroup();
       let hit = false; const doHit = () => { if (!hit) { hit = true; ap(); } };
       try {
         await H.faceTo(u, H.upos(t));
         const a = H.mouthP(u), b = H.wp(t, 1.15);
-        const beam = makeBeam(grp, a, b, 0.22, 0xffd98a, 0.95);
-        const star = makeStarSprite(grp, a, 1.8, 0xffffff, 1);
+        const beam = makeBeam(grp, a, b, 0.12, 0xffb703, 0.92, 0x00c8ff);
+        const star = makeStarSprite(grp, a, 1.1, 0x00c8ff, 0.95);
         await H.tw(240, p => {
           star.sp.position.lerpVectors(a, b, p);
-          beam.outerMat.opacity = 0.7 * (1 - p * 0.3);
+          beam.setOpacity(0.92, p * 4);
         }, H.easeIn);
         doHit();
-        H.shake(200);
-        flashLight(b, '#ffd98a', 3.2, 260);
-        const spk = spawnSparkles(grp, b, n2(10, 18), [0xffffff, 0xffd98a, 0x5be0ff], { star: 1, spread: 2.2, up: 3.0 });
+        H.shake(180);
+        flashLight(b, '#ffb703', 2.2, 240);
+        const spk = spawnSparkles(grp, b, n2(10, 16), [0xffb703, 0x00c8ff, 0xffe599], { star: 1, spread: 2.0, up: 2.8, size: 0.34 });
         let last = 0;
         await H.tw(300, p => {
           const dt = (p - last) * 0.3; last = p;
-          beam.outerMat.opacity = 0.5 * (1 - p); beam.coreMat.opacity = 1 - p;
-          star.mat.opacity = 1 - p; star.sp.scale.setScalar(1.8 + p * 1.5);
+          beam.setOpacity(0.92 * (1 - p), p * 5);
+          star.mat.opacity = 1 - p;
           spk.step(dt, p);
         }, H.easeOut);
       } finally { doHit(); grp._clean(); }
     },
 
-    /* special (Constellation) : conservé sur halosSeraphins de cinematiques.js (demandé par l'utilisateur) */
+    /* special (Constellation) : conservé sur halosSeraphins de cinematiques.js */
 
-    /* Supernova : implosion stellaire puis détonation cosmique + colonnes blanches-cyan + vague de soin alliée */
     ult: async (u, t, ap) => {
       const grp = makeGroup();
       const fs = H.foes(u), als = H.allies(u), ctr = zone(fs);
@@ -1281,166 +1375,159 @@
       try {
         await H.faceTo(u, ctr);
         u.m.fly = 1;
-        H.pose(u, { b: -0.5, r: -1.25, l: -1.25 }, 380);
-        const novaPos = new THREE.Vector3(ctr.x, 4.4, ctr.z);
-        const coreGeo = new THREE.SphereGeometry(1.0, 20, 16);
-        const coreMat = addMat(0xffffff, 0.98);
-        const core = grp._track(new THREE.Mesh(coreGeo, coreMat));
-        core.position.copy(novaPos);
-        grp.add(core);
-        const halo = makeStarSprite(grp, novaPos, 2.0, 0x5be0ff, 0.95);
-        // Implosion (l'étoile se contracte juste avant d'exploser)
-        await H.tw(540, p => {
-          u.m.inner.position.y = p * 4.8;
-          const sc = p < 0.75 ? 0.3 + p * 2.2 : 1.95 - (p - 0.75) * 6.2;
-          core.scale.setScalar(Math.max(0.25, sc));
-          halo.sp.scale.setScalar(Math.max(0.8, sc * 3.5));
+        H.pose(u, { b: -0.45, r: -1.15, l: -1.15 }, 340);
+        const novaPos = new THREE.Vector3(ctr.x, 3.6, ctr.z);
+        const core = makeCrystal(grp, novaPos, 0.7, 0.7, 0x00c8ff, 0.95);
+        const orbRing = makeRing(grp, novaPos, 1.5, 0.055, 0xffb703, 0.92, false);
+        await H.tw(500, p => {
+          u.m.inner.position.y = p * 3.4;
+          const sc = p < 0.75 ? 0.35 + p * 1.4 : 1.4 - (p - 0.75) * 4.2;
+          core.mesh.scale.setScalar(Math.max(0.2, sc));
+          core.mesh.rotation.y = p * 8;
+          orbRing.mesh.scale.setScalar(Math.max(0.3, 1.6 - p * 1.3));
+          orbRing.mesh.rotation.x = p * 6;
         }, H.easeIn);
-        // EXPLOSION SUPERNOVA !
         doHit();
-        H.flash('#ffffffbb');
-        H.shake(920);
-        fs.forEach(f => H.hopU(f, 1.35, 520));
-        flashLight(novaPos, '#5be0ff', 6.5, 680);
-        const cross = makeStarSprite(grp, novaPos, 11.5, 0xfff1c2, 1);
-        const wave1 = makeRing(grp, novaPos, 0.8, 0.22, 0x5be0ff, 1, true);
-        const wave2 = makeRing(grp, novaPos, 0.8, 0.18, 0xffd98a, 1, false);
-        const pils = fs.map(f => makePillar(grp, sol(f), 0.9, 12.5, 0x5be0ff, 0.88));
-        const allyHeal = als.map(a => makePillar(grp, sol(a), 0.75, 5.5, 0xffd98a, 0.65));
-        const spk = spawnSparkles(grp, novaPos, n2(26, 44), [0xffffff, 0xffd98a, 0x5be0ff], { star: 1, spread: 6.2, up: 4.0, grav: 1.8 });
+        H.flash('#00c8ff33');
+        H.shake(780);
+        fs.forEach(f => H.hopU(f, 1.25, 480));
+        flashLight(novaPos, '#00c8ff', 3.4, 560);
+        const cross = makeStarSprite(grp, novaPos, 5.2, 0xffc300, 0.95);
+        const wave1 = makeRing(grp, novaPos, 0.6, 0.09, 0x00c8ff, 0.95, true);
+        const wave2 = makeRing(grp, novaPos, 0.6, 0.075, 0xffb703, 0.95, false);
+        const pils = fs.map(f => makePillar(grp, sol(f), 0.88, 8.0, 0x00c8ff, 0.72, 0xffc300));
+        const allyHeal = als.map(a => makePillar(grp, sol(a), 0.78, 4.8, 0xffb703, 0.62, 0xffe599));
+        const spk = spawnSparkles(grp, novaPos, n2(24, 38), [0x00c8ff, 0xffb703, 0x90e0ef], { star: 1, spread: 5.2, up: 3.8, grav: 1.8, size: 0.4 });
         let last = 0;
-        await H.tw(840, p => {
-          const dt = (p - last) * 0.84; last = p;
-          u.m.inner.position.y = (1 - Math.min(1, p * 1.4)) * 4.8;
-          core.scale.setScalar(0.3 + p * 5.2); coreMat.opacity = Math.max(0, 1 - p * 1.6);
-          halo.mat.opacity = 0.95 * (1 - p);
-          cross.sp.scale.setScalar(11.5 * (1 - p * 0.35)); cross.mat.opacity = 1 - p;
-          wave1.mesh.scale.setScalar(1 + p * 14); wave1.mat.opacity = 1 - p;
-          wave2.mesh.scale.setScalar(1 + p * 12); wave2.mat.opacity = 1 - p; wave2.mesh.rotation.y += dt * 3;
-          pils.forEach(pl => { pl.m1.opacity = 0.88 * (1 - p); pl.m2.opacity = 0.95 * (1 - p); });
-          allyHeal.forEach(pl => { pl.m1.opacity = 0.65 * (1 - p); pl.m2.opacity = 0.75 * (1 - p); });
+        await H.tw(780, p => {
+          const dt = (p - last) * 0.78; last = p;
+          u.m.inner.position.y = (1 - Math.min(1, p * 1.4)) * 3.4;
+          core.setOpacity(Math.max(0, 1 - p * 2.5));
+          orbRing.mat.opacity = Math.max(0, 1 - p * 3);
+          cross.sp.scale.setScalar(5.2 * (1 - p * 0.35)); cross.mat.opacity = 0.95 * (1 - p);
+          wave1.mesh.scale.setScalar(1 + p * 10); wave1.mat.opacity = 1 - p;
+          wave2.mesh.scale.setScalar(1 + p * 8.5); wave2.mat.opacity = 1 - p; wave2.mesh.rotation.y += dt * 3;
+          pils.forEach(pl => pl.update(p, 1));
+          allyHeal.forEach(pl => pl.update(p, 1));
           spk.step(dt, p);
         }, H.easeOut);
       } finally { doHit(); u.m.fly = 0; u.m.inner.position.set(0, 0, 0); H.pose(u, { b: 0, r: 0, l: 0 }, 150); grp._clean(); }
     }
   };
 
-  /* ==================== 8. CLAIRON (Dragonnet héraut — drag2) ==================== */
+  /* ==================== 8. CLAIRON (Dragonnet héraut — Cuivre doré & Bleu royal) ==================== */
   REG.clairon = {
-    /* Note claire : anneau sonore doré projeté comme un boomerang acoustique */
     basic: async (u, t, ap) => {
       const grp = makeGroup();
       let hit = false; const doHit = () => { if (!hit) { hit = true; ap(); } };
       try {
         await H.faceTo(u, H.upos(t));
         const a = H.mouthP(u), b = H.wp(t, 1.1);
-        const r1 = makeRing(grp, a, 0.45, 0.08, 0xffd97a, 0.95, false);
+        const r1 = makeRing(grp, a, 0.42, 0.055, 0xf59e0b, 0.95, false);
         r1.mesh.lookAt(b);
         await H.tw(280, p => {
           r1.mesh.position.lerpVectors(a, b, p);
-          r1.mesh.scale.setScalar(0.8 + p * 1.4);
+          r1.mesh.scale.setScalar(0.8 + p * 1.2);
         }, H.lin);
         doHit();
-        H.shake(170);
-        flashLight(b, '#ffd97a', 2.8, 260);
-        const spk = spawnSparkles(grp, b, n2(8, 14), [0xffd97a, 0xffffff, 0x5be0ff], { star: 1, spread: 2.0, up: 2.6 });
+        H.shake(160);
+        flashLight(b, '#f59e0b', 2.0, 240);
+        const spk = spawnSparkles(grp, b, n2(8, 14), [0xf59e0b, 0x3b82f6, 0xfde047], { star: 1, spread: 1.8, up: 2.4, size: 0.34 });
         let last = 0;
         await H.tw(300, p => {
           const dt = (p - last) * 0.3; last = p;
-          r1.mesh.scale.setScalar(2.2 + p * 2.5); r1.mat.opacity = 1 - p;
+          r1.mesh.scale.setScalar(2.0 + p * 2.2); r1.mat.opacity = 1 - p;
           spk.step(dt, p);
         }, H.easeOut);
       } finally { doHit(); grp._clean(); }
     },
 
-    /* Sonnerie (SOUTIEN PUR) : 3 grands anneaux sonores dorés en cône + halo de charge sur l'allié le plus fort */
     special: async (u, t, ap) => {
       const grp = makeGroup();
       const others = H.allies(u).filter(a => a !== u && !a.dead).sort((a, b) => b.atk - a.atk);
       const hero = others[0] || u;
       let hit = false; const doHit = () => { if (!hit) { hit = true; ap(); } };
       try {
-        await H.pose(u, { b: -0.45 }, 220);
+        await H.pose(u, { b: -0.42 }, 210);
         H.jaw(u, 1);
         const mouth = H.mouthP(u);
-        const sonic = [0, 1, 2].map(i => makeRing(grp, mouth.clone().add(new THREE.Vector3(0, i * 0.4, 0)), 0.5, 0.09, i % 2 ? 0xffffff : 0xffd97a, 0.95, true));
-        await H.tw(320, p => {
+        const sonic = [0, 1, 2].map(i => makeRing(grp, mouth.clone().add(new THREE.Vector3(0, i * 0.35, 0)), 0.45, 0.055, i % 2 ? 0x3b82f6 : 0xf59e0b, 0.95, true));
+        await H.tw(310, p => {
           sonic.forEach((rg, i) => {
             const q = Math.max(0, Math.min(1, p * 1.4 - i * 0.2));
-            rg.mesh.position.y = mouth.y + q * 3.8;
-            rg.mesh.scale.setScalar(0.6 + q * 4.2);
+            rg.mesh.position.y = mouth.y + q * 3.2;
+            rg.mesh.scale.setScalar(0.6 + q * 3.6);
             rg.mat.opacity = (1 - q) * 0.95;
           });
         }, H.easeOut);
         doHit();
-        flashLight(H.wp(hero, 1.4), '#ffd97a', 4.2, 460);
-        const pil = makePillar(grp, sol(hero), 0.85, 8.5, 0xffd97a, 0.8);
-        const hRing = makeRing(grp, sol(hero), 0.4, 0.12, 0xffffff, 1);
-        const spk = spawnSparkles(grp, H.wp(hero, 1.2), n2(14, 24), [0xffd97a, 0xffffff, 0x5be0ff], { star: 1, spread: 2.8, up: 4.0, grav: -0.5 });
+        flashLight(H.wp(hero, 1.4), '#f59e0b', 2.5, 400);
+        const pil = makePillar(grp, sol(hero), 0.9, 6.2, 0xf59e0b, 0.72, 0x3b82f6);
+        const hRing = makeRing(grp, sol(hero), 0.45, 0.065, 0x3b82f6, 0.95);
+        const spk = spawnSparkles(grp, H.wp(hero, 1.2), n2(14, 22), [0xf59e0b, 0x3b82f6, 0xfde047], { star: 1, spread: 2.5, up: 3.6, grav: -0.5, size: 0.36 });
         let last = 0;
-        await H.tw(580, p => {
-          const dt = (p - last) * 0.58; last = p;
-          pil.m1.opacity = 0.8 * (1 - p); pil.m2.opacity = 0.9 * (1 - p);
-          hRing.mesh.scale.setScalar(1 + p * 6.5); hRing.mat.opacity = 1 - p;
+        await H.tw(560, p => {
+          const dt = (p - last) * 0.56; last = p;
+          pil.update(p, 1);
+          hRing.mesh.scale.setScalar(1 + p * 5.2); hRing.mat.opacity = 1 - p;
           spk.step(dt, p);
         }, H.easeOut);
       } finally { doHit(); H.jaw(u, 0); H.pose(u, { b: 0 }, 140); grp._clean(); }
     },
 
-    /* Fanfare (ult) : onde de choc sonore en 5 anneaux dorés géants qui balayent le camp ennemi + bannières alliées */
     ult: async (u, t, ap) => {
       const grp = makeGroup();
       const fs = H.foes(u), als = H.allies(u), ctr = zone(fs);
       let hit = false; const doHit = () => { if (!hit) { hit = true; ap(); } };
       try {
         await H.faceTo(u, ctr);
-        await H.pose(u, { b: -0.45, r: -1.0, l: -1.0 }, 280);
+        await H.pose(u, { b: -0.42, r: -0.95, l: -0.95 }, 260);
         H.jaw(u, 1);
         const a = H.mouthP(u), b = ctr.clone().setY(1.4);
         const waves = [0, 1, 2, 3, 4].map(i => {
-          const r = makeRing(grp, a, 0.55 + i * 0.12, 0.1, i % 2 ? 0xffffff : 0xffd97a, 0.95, false);
+          const r = makeRing(grp, a, 0.5 + i * 0.1, 0.06, i % 2 ? 0x3b82f6 : 0xf59e0b, 0.95, false);
           r.mesh.lookAt(b);
           return r;
         });
-        await H.tw(420, p => {
+        await H.tw(400, p => {
           waves.forEach((w, i) => {
             const q = Math.max(0, Math.min(1, p * 1.35 - i * 0.08));
             w.mesh.position.lerpVectors(a, b, q);
-            w.mesh.scale.setScalar(0.8 + q * 4.8);
+            w.mesh.scale.setScalar(0.8 + q * 4.0);
           });
         }, H.easeOut);
         doHit();
-        H.flash('#fff2b088');
-        H.shake(640);
-        fs.forEach(f => H.hopU(f, 1.15, 440));
-        flashLight(ctr, '#ffd97a', 5.2, 540);
-        const bigRing = makeRing(grp, ctr, 0.7, 0.18, 0xffd97a, 1);
-        const aPils = als.map(al => makePillar(grp, sol(al), 0.7, 6.2, 0xffd97a, 0.65));
-        const spk = spawnSparkles(grp, b, n2(18, 30), [0xffd97a, 0xffffff, 0x5be0ff], { star: 1, spread: 4.5, up: 4.5 });
+        H.flash('#f59e0b28');
+        H.shake(580);
+        fs.forEach(f => H.hopU(f, 1.15, 420));
+        flashLight(ctr, '#f59e0b', 3.0, 480);
+        const bigRing = makeRing(grp, ctr, 0.7, 0.085, 0xf59e0b, 0.95);
+        const aPils = als.map(al => makePillar(grp, sol(al), 0.78, 5.2, 0xf59e0b, 0.62, 0x3b82f6));
+        const spk = spawnSparkles(grp, b, n2(18, 28), [0xf59e0b, 0x3b82f6, 0xfde047], { star: 1, spread: 4.0, up: 4.2, size: 0.38 });
         let last = 0;
-        await H.tw(660, p => {
-          const dt = (p - last) * 0.66; last = p;
-          waves.forEach(w => { w.mat.opacity = 0.95 * (1 - p); w.mesh.scale.multiplyScalar(1.015); });
-          bigRing.mesh.scale.setScalar(1 + p * 11); bigRing.mat.opacity = 1 - p;
-          aPils.forEach(pl => { pl.m1.opacity = 0.65 * (1 - p); pl.m2.opacity = 0.8 * (1 - p); });
+        await H.tw(640, p => {
+          const dt = (p - last) * 0.64; last = p;
+          waves.forEach(w => { w.mat.opacity = 0.95 * (1 - p); w.mesh.scale.multiplyScalar(1.012); });
+          bigRing.mesh.scale.setScalar(1 + p * 8.5); bigRing.mat.opacity = 1 - p;
+          aPils.forEach(pl => pl.update(p, 1));
           spk.step(dt, p);
         }, H.easeOut);
       } finally { doHit(); H.jaw(u, 0); H.pose(u, { b: 0, r: 0, l: 0 }, 150); grp._clean(); }
     }
   };
 
-  /* ==================== 9. GNOMON (Dragon cadran solaire — drag2) ==================== */
+  /* ==================== 9. GNOMON (Dragon cadran solaire — Or antique & Cyan temporel) ==================== */
   function makeClockHands(grp, ctr, r, col) {
     const holder = new THREE.Group();
     holder.position.set(ctr.x, 0.14, ctr.z);
-    const gLong = new THREE.BoxGeometry(0.18, 0.05, r * 0.88);
-    gLong.translate(0, 0, -r * 0.44);
-    const mLong = addMat(0xffffff, 0.95);
+    const gLong = new THREE.BoxGeometry(0.14, 0.04, r * 0.85);
+    gLong.translate(0, 0, -r * 0.425);
+    const mLong = normMat(0xffd166, 0.96);
     const hLong = grp._track(new THREE.Mesh(gLong, mLong));
 
-    const gShort = new THREE.BoxGeometry(0.24, 0.05, r * 0.58);
-    gShort.translate(0, 0, -r * 0.29);
-    const mShort = addMat(col, 0.95);
+    const gShort = new THREE.BoxGeometry(0.2, 0.04, r * 0.56);
+    gShort.translate(0, 0, -r * 0.28);
+    const mShort = normMat(col, 0.96);
     const hShort = grp._track(new THREE.Mesh(gShort, mShort));
 
     holder.add(hLong, hShort);
@@ -1449,101 +1536,96 @@
   }
 
   REG.gnomon = {
-    /* Rayon oblique : aiguille dorée de cadran solaire qui tranche la cible */
     basic: async (u, t, ap) => {
       const grp = makeGroup();
       let hit = false; const doHit = () => { if (!hit) { hit = true; ap(); } };
       try {
         await H.faceTo(u, H.upos(t));
         const a = H.mouthP(u), b = H.wp(t, 1.15);
-        const beam = makeBeam(grp, a, b, 0.2, 0xffd166, 0.92);
-        const disc = makeGroundDisc(grp, sol(t), 1.6, 0x5be0ff, texSundial(), 0.85);
+        const beam = makeBeam(grp, a, b, 0.12, 0xd4a017, 0.92, 0x00b4ff);
+        const disc = makeGroundDisc(grp, sol(t), 1.65, 0x00b4ff, texSundial(), 0.9);
         await H.tw(260, p => {
-          disc.mesh.rotation.z = p * 4;
-          disc.mesh.scale.setScalar(0.4 + p * 0.8);
+          disc.mesh.rotation.z = p * 3.5;
+          disc.mesh.scale.setScalar(0.45 + p * 0.7);
+          beam.setOpacity(0.92, p * 4);
         }, H.easeOut);
         doHit();
-        H.shake(180);
-        flashLight(b, '#ffd166', 2.8, 260);
-        const spk = spawnSparkles(grp, b, n2(10, 16), [0xffd166, 0x5be0ff, 0xffffff], { star: 1, spread: 2.0, up: 2.8 });
+        H.shake(170);
+        flashLight(b, '#d4a017', 2.0, 240);
+        const spk = spawnSparkles(grp, b, n2(10, 16), [0xffc300, 0x00b4ff], { star: 1, spread: 1.9, up: 2.6, size: 0.34 });
         let last = 0;
         await H.tw(320, p => {
           const dt = (p - last) * 0.32; last = p;
-          beam.outerMat.opacity = 0.6 * (1 - p); beam.coreMat.opacity = 1 - p;
-          disc.mat.opacity = 0.85 * (1 - p); disc.mesh.rotation.z += dt * 3;
+          beam.setOpacity(0.92 * (1 - p), p * 5);
+          disc.mat.opacity = 0.9 * (1 - p); disc.mesh.rotation.z += dt * 2.5;
           spk.step(dt, p);
         }, H.easeOut);
       } finally { doHit(); grp._clean(); }
     },
 
-    /* Heure juste (SOUTIEN PUR) : cadran solaire géant sous le camp allié, aiguilles tournant à l'envers */
     special: async (u, t, ap) => {
       const grp = makeGroup();
       const als = H.allies(u), ctr = zone(als);
       let hit = false; const doHit = () => { if (!hit) { hit = true; ap(); } };
       try {
-        await H.pose(u, { b: -0.35, r: -0.85, l: -0.85 }, 220);
-        const dial = makeGroundDisc(grp, ctr, 4.4, 0xffd166, texSundial(), 0);
-        const hands = makeClockHands(grp, ctr, 4.1, 0x5be0ff);
+        await H.pose(u, { b: -0.35, r: -0.85, l: -0.85 }, 210);
+        const dial = makeGroundDisc(grp, ctr, 4.2, 0xe6a817, texSundial(), 0);
+        const hands = makeClockHands(grp, ctr, 3.8, 0x00b4ff);
         await H.tw(380, p => {
           dial.mat.opacity = p * 0.92;
-          hands.hLong.rotation.y = p * Math.PI * 3.5; // rembobinage inverse !
+          hands.hLong.rotation.y = p * Math.PI * 3.5;
           hands.hShort.rotation.y = p * Math.PI * 1.2;
         }, H.easeOut);
         doHit();
-        flashLight(ctr, '#5be0ff', 4.0, 500);
-        const pils = als.map(a => makePillar(grp, sol(a), 0.72, 6.2, 0x5be0ff, 0.65));
-        const spk = spawnSparkles(grp, ctr.clone().setY(1.0), n2(16, 26), [0xffd166, 0x5be0ff, 0xffffff], { star: 1, spread: 4.2, up: 3.6, grav: -0.8 });
+        flashLight(ctr, '#00b4ff', 2.4, 460);
+        const pils = als.map(a => makePillar(grp, sol(a), 0.78, 5.0, 0x00b4ff, 0.65, 0xffc300));
+        const spk = spawnSparkles(grp, ctr.clone().setY(1.0), n2(16, 26), [0xffc300, 0x00b4ff], { star: 1, spread: 4.0, up: 3.4, grav: -0.7, size: 0.36 });
         let last = 0;
         await H.tw(640, p => {
           const dt = (p - last) * 0.64; last = p;
-          hands.hLong.rotation.y += dt * 4;
+          hands.hLong.rotation.y += dt * 3.5;
           dial.mat.opacity = 0.92 * (1 - p);
-          hands.mLong.opacity = 0.95 * (1 - p); hands.mShort.opacity = 0.95 * (1 - p);
-          pils.forEach(pl => { pl.m1.opacity = 0.65 * (1 - p); pl.m2.opacity = 0.8 * (1 - p); });
+          hands.mLong.opacity = 0.96 * (1 - p); hands.mShort.opacity = 0.96 * (1 - p);
+          pils.forEach(pl => pl.update(p, 1));
           spk.step(dt, p);
         }, H.easeOut);
       } finally { doHit(); H.pose(u, { b: 0, r: 0, l: 0 }, 150); grp._clean(); }
     },
 
-    /* Midi juste (ult) : immense cadran solaire sur toute l'arène, aiguilles rejoignant Midi dans un flash zénithal */
     ult: async (u, t, ap) => {
       const grp = makeGroup();
       const fs = H.foes(u), als = H.allies(u);
-      const ctr = new THREE.Vector3(0, 0.06, 0);
-      const ctrF = zone(fs);
+      const ctr = new THREE.Vector3(0, 0.06, 0), ctrF = zone(fs);
       let hit = false; const doHit = () => { if (!hit) { hit = true; ap(); } };
       try {
-        await H.pose(u, { b: -0.45, r: -1.15, l: -1.15 }, 320);
-        const dial = makeGroundDisc(grp, ctr, 7.6, 0xffd166, texSundial(), 0);
-        const hands = makeClockHands(grp, ctr, 7.2, 0x5be0ff);
+        await H.pose(u, { b: -0.42, r: -1.1, l: -1.1 }, 300);
+        const dial = makeGroundDisc(grp, ctr, 6.8, 0xe6a817, texSundial(), 0);
+        const hands = makeClockHands(grp, ctr, 6.2, 0x00b4ff);
         hands.hLong.rotation.y = Math.PI * 1.4;
         hands.hShort.rotation.y = -Math.PI * 0.7;
-        // Les deux aiguilles convergent exactement vers 0 (MIDI JUSTE !)
-        await H.tw(540, p => {
-          dial.mat.opacity = p * 0.95;
+        await H.tw(520, p => {
+          dial.mat.opacity = p * 0.94;
           const ease = 1 - Math.pow(1 - p, 2.5);
           hands.hLong.rotation.y = Math.PI * 1.4 * (1 - ease);
           hands.hShort.rotation.y = -Math.PI * 0.7 * (1 - ease);
         }, H.lin);
-        // MIDI JUSTE : grand pilier zénithal + rembobinage temporel sur les alliés
         doHit();
-        H.flash('#fff8d099');
-        H.shake(760);
-        fs.forEach(f => H.hopU(f, 1.2, 460));
-        flashLight(ctrF, '#ffd166', 5.8, 620);
-        const fPils = fs.map(f => makePillar(grp, sol(f), 0.85, 12.5, 0xffd166, 0.88));
-        const aPils = als.map(a => makePillar(grp, sol(a), 0.75, 7.0, 0x5be0ff, 0.7));
-        const wave = makeRing(grp, ctr, 1.0, 0.2, 0xffd166, 1);
-        const spk = spawnSparkles(grp, ctrF.clone().setY(1.4), n2(22, 36), [0xffd166, 0x5be0ff, 0xffffff], { star: 1, spread: 5.2, up: 4.8 });
+        H.flash('#e6a81728');
+        H.shake(680);
+        fs.forEach(f => H.hopU(f, 1.2, 440));
+        flashLight(ctrF, '#e6a817', 3.0, 540);
+        const fPils = fs.map(f => makePillar(grp, sol(f), 0.92, 8.2, 0xe6a817, 0.74, 0xffe599));
+        const aPils = als.map(a => makePillar(grp, sol(a), 0.8, 5.4, 0x00b4ff, 0.65, 0x90e0ef));
+        const wave = makeRing(grp, ctr, 0.9, 0.08, 0xe6a817, 0.95);
+        const spk = spawnSparkles(grp, ctrF.clone().setY(1.3), n2(20, 32), [0xffc300, 0x00b4ff], { star: 1, spread: 4.8, up: 4.4, size: 0.38 });
         let last = 0;
-        await H.tw(780, p => {
-          const dt = (p - last) * 0.78; last = p;
-          dial.mat.opacity = 0.95 * (1 - p);
-          hands.mLong.opacity = 0.95 * (1 - p); hands.mShort.opacity = 0.95 * (1 - p);
-          wave.mesh.scale.setScalar(1 + p * 10); wave.mat.opacity = 1 - p;
-          fPils.forEach(pl => { pl.m1.opacity = 0.88 * (1 - p); pl.m2.opacity = 0.95 * (1 - p); });
-          aPils.forEach(pl => { pl.m1.opacity = 0.7 * (1 - p); pl.m2.opacity = 0.85 * (1 - p); });
+        await H.tw(740, p => {
+          const dt = (p - last) * 0.74; last = p;
+          dial.mat.opacity = 0.94 * (1 - p);
+          hands.mLong.opacity = 0.96 * (1 - p); hands.mShort.opacity = 0.96 * (1 - p);
+          wave.mesh.scale.setScalar(1 + p * 8.5); wave.mat.opacity = 1 - p;
+          fPils.forEach(pl => pl.update(p, 1));
+          aPils.forEach(pl => pl.update(p, 1));
           spk.step(dt, p);
         }, H.easeOut);
       } finally { doHit(); H.pose(u, { b: 0, r: 0, l: 0 }, 150); grp._clean(); }
@@ -1596,7 +1678,6 @@
       ok = true;
       for (const id in REG) install(id);
 
-      // Intercepte Cine.pick pour les 9 dragons Lumière (special, special2, ult)
       if (window.Cine && Cine.pick) {
         const p0 = Cine.pick;
         Cine.pick = function (u, k, ab) {
