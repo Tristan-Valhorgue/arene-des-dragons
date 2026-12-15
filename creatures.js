@@ -211,6 +211,7 @@
    M4.fromArray(e.ibm,i*16).invert();V3.setFromMatrixPosition(M4);W3.setFromMatrixPosition(r);if(V3.distanceTo(W3)>.02)return 'os déplacé : '+n}
   return null;
  }
+ const SANS_YEUX=['suie'];
  function appliquer(m,id,e){
   try{
    if(m.cr||!m.outer)return;
@@ -241,6 +242,8 @@
    /* rien n'est retiré avant que le nouveau corps soit prêt */
    liste(m).forEach(([o])=>{o.children.filter(f=>rendu(f)&&!f.userData.cr2&&!garde(f,m)).forEach(f=>{o.remove(f);if(f.geometry)f.geometry.dispose();if(f.isSkinnedMesh&&f.skeleton)f.skeleton.dispose()})});
    m.fig.add(x);x.bind(sk,new THREE.Matrix4());
+   /* yeux du jeu (m.eyes) masqués quand le modèle a ses propres yeux ailleurs sur la tête (sinon : 4 yeux) */
+   if((e.x.yeux===0||SANS_YEUX.indexOf(id)>=0)&&m.eyes)m.eyes.visible=false;
    m.mats.push(mat);m.cr=id;m.crR=null;C.stats.poses++;
   }catch(err){C.stats.rates++;if(!averti[id+'p']){averti[id+'p']=1;console.warn('creatures.js : '+id+' : modèle non posé, dessin d\'origine gardé',err)}}
  }
