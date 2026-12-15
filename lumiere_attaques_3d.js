@@ -1271,54 +1271,7 @@
       } finally { doHit(); grp._clean(); }
     },
 
-    /* Constellation : 7 étoiles reliées par des lignes d'or tracées dans le ciel qui font pleuvoir des rayons stellaires */
-    special: async (u, t, ap) => {
-      const grp = makeGroup();
-      const fs = H.foes(u), als = H.allies(u), ctr = zone(fs);
-      let hit = false; const doHit = () => { if (!hit) { hit = true; ap(); } };
-      try {
-        await H.faceTo(u, ctr);
-        await H.pose(u, { b: -0.4, r: -1.0, l: -1.0 }, 240);
-        // 7 étoiles de la constellation en arc céleste
-        const coords = [
-          [-3.4, 3.8, -1.0], [-1.9, 4.7, 0.3], [-0.3, 4.2, -0.5], [1.1, 5.0, 0.6],
-          [2.5, 4.5, -0.2], [3.3, 3.6, 0.8], [0.4, 3.4, 1.1]
-        ].map(([x, y, z]) => new THREE.Vector3(ctr.x + x, y, ctr.z + z));
-        const stars = coords.map(p => makeStarSprite(grp, p, 0.1, 0xfff1c2, 1));
-        const links = [];
-        for (let i = 0; i < coords.length - 1; i++) {
-          links.push(makeBeam(grp, coords[i], coords[i + 1], 0.06, 0xffd98a, 0));
-        }
-        await H.tw(380, p => {
-          stars.forEach((st, i) => {
-            const q = Math.max(0, Math.min(1, (p - i * 0.08) * 2.6));
-            st.sp.scale.setScalar(0.1 + q * 1.9);
-          });
-          links.forEach((lk, i) => {
-            const q = Math.max(0, Math.min(1, (p - i * 0.09) * 2.4));
-            lk.outerMat.opacity = q * 0.65; lk.coreMat.opacity = q * 0.9;
-          });
-        }, H.easeOut);
-        // Pluie de rayons stellaires de la constellation vers chaque ennemi
-        const rays = fs.map((f, i) => makeBeam(grp, coords[i % coords.length], H.wp(f, 1.0), 0.28, i % 2 ? 0x5be0ff : 0xffd98a, 0.95));
-        const allyCrowns = als.map(a => makeRing(grp, H.wp(a, 2.2), 0.85, 0.06, 0xffd98a, 0.9));
-        doHit();
-        H.flash('#fff6d688');
-        H.shake(480);
-        fs.forEach(f => H.hopU(f, 1.15, 420));
-        flashLight(ctr, '#ffd98a', 4.8, 480);
-        const spk = spawnSparkles(grp, ctr.clone().setY(1.4), n2(16, 28), [0xffffff, 0xffd98a, 0x5be0ff], { star: 1, spread: 4.2, up: 4.4 });
-        let last = 0;
-        await H.tw(600, p => {
-          const dt = (p - last) * 0.6; last = p;
-          stars.forEach(st => st.mat.opacity = 1 - p);
-          links.forEach(lk => { lk.outerMat.opacity = 0.65 * (1 - p); lk.coreMat.opacity = 0.9 * (1 - p); });
-          rays.forEach(ry => { ry.outerMat.opacity = 0.7 * (1 - p); ry.coreMat.opacity = 0.95 * (1 - p); });
-          allyCrowns.forEach(cr => { cr.mat.opacity = 0.9 * (1 - p); cr.mesh.rotation.z += dt * 4; });
-          spk.step(dt, p);
-        }, H.easeOut);
-      } finally { doHit(); H.pose(u, { b: 0, r: 0, l: 0 }, 150); grp._clean(); }
-    },
+    /* special (Constellation) : conservé sur halosSeraphins de cinematiques.js (demandé par l'utilisateur) */
 
     /* Supernova : implosion stellaire puis détonation cosmique + colonnes blanches-cyan + vague de soin alliée */
     ult: async (u, t, ap) => {
