@@ -33,6 +33,37 @@ const COL={
 };
 const EMIS=/Lueur|Fanal|Flamme|FeuDeCamp|PiecesOr|Rubis/;
 const GLB_CACHE={};
+let _shPBR=null;
+function getShPBR(){
+ if(_shPBR)return _shPBR;
+ const tl=new T.TextureLoader();
+ const ld=p=>{const t=tl.load('models/qg_uhq/tex/'+p+'?v=135');t.wrapS=t.wrapT=T.RepeatWrapping;t.flipY=false;t.anisotropy=4;return t};
+ return(_shPBR={
+  stone:{n:ld('stone_nrm.jpg'),r:ld('stone_rgh.jpg'),s:.75},
+  wood:{n:ld('wood_nrm.jpg'),r:ld('wood_rgh.jpg'),s:.72},
+  metal:{n:ld('metal_nrm.jpg'),r:ld('metal_rgh.jpg'),s:.45},
+  cloth:{n:ld('cloth_nrm.jpg'),r:ld('cloth_rgh.jpg'),s:.50}
+ });
+}
+function inferPBR(nm,metal,isEm){
+ if(isEm)return null;
+ const n=(nm||'').toLowerCase();
+ if(/mer|eau|vague|ecume|nuage|soleil|perle|nacre/.test(n))return null;
+ if(metal>=.35||/fer|acier|ancre|laiton|bronze|orproue/.test(n))return'metal';
+ if(/bois|coque|tiki|tronc|ponton|pirate|camp/.test(n))return'wood';
+ if(/voile|corde/.test(n))return'cloth';
+ return'stone';
+}
+function mkTriUV(P,N){
+ const cnt=P.length/3,U=new Float32Array(cnt*2),sc=.42;
+ for(let i=0;i<cnt;i++){
+  const a=i*3,ax=Math.abs(N[a]),ay=Math.abs(N[a+1]),az=Math.abs(N[a+2]);
+  if(ay>=ax&&ay>=az){U[i*2]=P[a]*sc;U[i*2+1]=P[a+2]*sc}
+  else if(ax>=az){U[i*2]=P[a+2]*sc;U[i*2+1]=P[a+1]*sc}
+  else{U[i*2]=P[a]*sc;U[i*2+1]=P[a+1]*sc}
+ }
+ return U;
+}
 
 function parseGLB(buf,ton){
  const dv=new DataView(buf);
@@ -76,8 +107,13 @@ function parseGLB(buf,ton){
    opts.color=new T.Color(p.baseColorFactor[0],p.baseColorFactor[1],p.baseColorFactor[2]);
    if(opts.color.convertSRGBToLinear)opts.color.convertSRGBToLinear();
   }else opts.color=new T.Color('#c8bca8');
+  const isEm=EMIS.test(nm)||(m.emissiveFactor&&(m.emissiveFactor[0]+m.emissiveFactor[1]+m.emissiveFactor[2]>0.05));
   if(m.normalTexture){opts.normalMap=getTex(m.normalTexture.index,false);opts.normalScale=new T.Vector2(.85,.85)}
-  if(EMIS.test(nm)){opts.emissive=opts.color.clone();opts.emissiveIntensity=1.2}
+  else{
+   const pk=inferPBR(nm,opts.metalness,isEm),sh=pk&&getShPBR()[pk];
+   if(sh){opts.normalMap=sh.n;opts.normalScale=new T.Vector2(sh.s,sh.s);opts.roughnessMap=sh.r}
+  }
+  if(EMIS.test(nm)){opts.emissive=opts.color.clone();opts.emissiveIntensity=1.25}
   else if(m.emissiveFactor&&(m.emissiveFactor[0]+m.emissiveFactor[1]+m.emissiveFactor[2]>0.05)){
    opts.emissive=new T.Color(m.emissiveFactor[0],m.emissiveFactor[1],m.emissiveFactor[2]);
    if(opts.emissive.convertSRGBToLinear)opts.emissive.convertSRGBToLinear();
@@ -90,11 +126,13 @@ function parseGLB(buf,ton){
   const g0=new T.Group();
   (ms.primitives||[]).forEach(pr=>{
    const g=new T.BufferGeometry();
-   if(pr.attributes.POSITION)g.setAttribute('position',new T.BufferAttribute(new Float32Array(acc(pr.attributes.POSITION)),3));
-   if(pr.attributes.NORMAL)g.setAttribute('normal',new T.BufferAttribute(new Float32Array(acc(pr.attributes.NORMAL)),3));
-   if(pr.attributes.TEXCOORD_0)g.setAttribute('uv',new T.BufferAttribute(new Float32Array(acc(pr.attributes.TEXCOORD_0)),2));
+   let posArr=null,nrmArr=null;
+   if(pr.attributes.POSITION!=null){posArr=new Float32Array(acc(pr.attributes.POSITION));g.setAttribute('position',new T.BufferAttribute(posArr,3))}
+   if(pr.attributes.NORMAL!=null){nrmArr=new Float32Array(acc(pr.attributes.NORMAL));g.setAttribute('normal',new T.BufferAttribute(nrmArr,3))}
    if(pr.indices!=null)g.setIndex(new T.BufferAttribute(acc(pr.indices),1));
-   if(!pr.attributes.NORMAL)g.computeVertexNormals();
+   if(!nrmArr){g.computeVertexNormals();nrmArr=g.attributes.normal&&g.attributes.normal.array}
+   if(pr.attributes.TEXCOORD_0!=null)g.setAttribute('uv',new T.BufferAttribute(new Float32Array(acc(pr.attributes.TEXCOORD_0)),2));
+   else if(posArr&&nrmArr)g.setAttribute('uv',new T.BufferAttribute(mkTriUV(posArr,nrmArr),2));
    const mat=mats[pr.material!=null?pr.material:0]||new T.MeshStandardMaterial({color:'#c8bca8',roughness:.8});
    const m=new T.Mesh(g,mat);m.castShadow=m.receiveShadow=true;g0.add(m);
   });
@@ -139,53 +177,99 @@ function placeProp(parent,name,x,y,z,s,ry,rx,rz,animArr){
   if(!proto||!holder.parent)return;
   holder.add(proto.clone(true));
   if(animArr&&name==='palmier'){const ph=x*.37+z*.21;animArr.push(t=>{if(holder.parent)holder.rotation.z=(rz||0)+Math.sin(t*1.1+ph)*.028})}
+  if(animArr&&(name==='galion'||name==='barque')){const ph=x*.21+z*.17,y0=y;animArr.push(t=>{if(holder.parent){holder.position.y=y0+Math.sin(t*1.25+ph)*.14;holder.rotation.z=(rz||0)+Math.sin(t*.95+ph)*.045;holder.rotation.x=(rx||0)+Math.cos(t*.8+ph)*.025}})}
  });
  return holder;
 }
 
-/* ====================== 2. TEXTURES PROCÉDURALES HD (SABLE RIDÉ, FALAISE, CARAPACE) ====================== */
-let _sandTex=null,_sandBump=null,_cliffTex=null;
+/* ====================== 2. TEXTURES PROCÉDURALES HD 1024x1024 (SABLE RIDÉ, FALAISE STRATIFIÉE) ====================== */
+let _sandTex=null,_sandNrm=null,_cliffTex=null,_cliffNrm=null;
+function heightToNrm(hArr,N,strength,repX,repY){
+ const c=document.createElement('canvas');c.width=c.height=N;
+ const ctx=c.getContext('2d'),im=ctx.createImageData(N,N),d=im.data;
+ const at=(x,y)=>hArr[((y&(N-1))*N)+(x&(N-1))];
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+  const dx=(at(x+1,y)-at(x-1,y))*strength,dy=(at(x,y+1)-at(x,y-1))*strength;
+  const inv=1/Math.hypot(dx,dy,1),k=(y*N+x)*4;
+  d[k]=((-dx*inv)*.5+.5)*255;d[k+1]=((-dy*inv)*.5+.5)*255;d[k+2]=(inv*.5+.5)*255;d[k+3]=255;
+ }
+ ctx.putImageData(im,0,0);
+ const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(repX,repY);t.anisotropy=8;
+ return t;
+}
 function sandTextures(){
- if(_sandTex)return{map:_sandTex,bump:_sandBump};
- const N=512,c1=document.createElement('canvas'),c2=document.createElement('canvas');
- c1.width=c1.height=c2.width=c2.height=N;
- const x1=c1.getContext('2d'),x2=c2.getContext('2d');
- const i1=x1.createImageData(N,N),i2=x2.createImageData(N,N);
+ if(_sandTex)return{map:_sandTex,nrm:_sandNrm};
+ const N=1024,c1=document.createElement('canvas');c1.width=c1.height=N;
+ const x1=c1.getContext('2d'),i1=x1.createImageData(N,N),hA=new Float32Array(N*N);
  for(let y=0;y<N;y++){
   for(let x=0;x<N;x++){
    const u=x/N*Math.PI*2,v=y/N*Math.PI*2;
-   const rip=Math.sin(v*18+Math.sin(u*4)*1.4)*.5+.5;
+   const rip=Math.sin(v*22+Math.sin(u*4)*1.6)*.5+.5;
+   const rip2=Math.sin(u*8-v*11+Math.cos(v*3)*.9)*.5+.5;
    const grain=((Math.sin(x*12.9898+y*78.233)*43758.5453)%1+1)%1;
-   const h=rip*.62+grain*.24+(Math.sin(u*6-v*5)*.5+.5)*.14;
+   const shell=grain>.992?.25:0;
+   const h=rip*.56+rip2*.18+grain*.22+shell;
+   hA[y*N+x]=h;
    const k=(y*N+x)*4;
-   i1.data[k]=Math.min(255,212+h*34);
-   i1.data[k+1]=Math.min(255,186+h*32);
-   i1.data[k+2]=Math.min(255,138+h*28);
+   i1.data[k]=Math.min(255,210+h*38);
+   i1.data[k+1]=Math.min(255,184+h*36);
+   i1.data[k+2]=Math.min(255,134+h*32+shell*90);
    i1.data[k+3]=255;
-   const b=Math.floor(h*255);
-   i2.data[k]=i2.data[k+1]=i2.data[k+2]=b;i2.data[k+3]=255;
   }
  }
- x1.putImageData(i1,0,0);x2.putImageData(i2,0,0);
- _sandTex=new T.CanvasTexture(c1);_sandTex.wrapS=_sandTex.wrapT=T.RepeatWrapping;_sandTex.repeat.set(34,6);
+ x1.putImageData(i1,0,0);
+ _sandTex=new T.CanvasTexture(c1);_sandTex.wrapS=_sandTex.wrapT=T.RepeatWrapping;_sandTex.repeat.set(34,6);_sandTex.anisotropy=8;
  if(T.sRGBEncoding)_sandTex.encoding=T.sRGBEncoding;
- _sandBump=new T.CanvasTexture(c2);_sandBump.wrapS=_sandBump.wrapT=T.RepeatWrapping;_sandBump.repeat.set(34,6);
- return{map:_sandTex,bump:_sandBump};
+ _sandNrm=heightToNrm(hA,N,3.4,34,6);
+ return{map:_sandTex,nrm:_sandNrm};
 }
-function cliffTexture(){
- if(_cliffTex)return _cliffTex;
- const N=256,c=document.createElement('canvas');c.width=c.height=N;const ctx=c.getContext('2d');
+function cliffTextures(){
+ if(_cliffTex)return{map:_cliffTex,nrm:_cliffNrm};
+ const N=512,c=document.createElement('canvas');c.width=c.height=N;const ctx=c.getContext('2d');
  const g=ctx.createLinearGradient(0,0,0,N);
- g.addColorStop(0,'#5d8645');g.addColorStop(.16,'#7a8a52');g.addColorStop(.28,'#b59870');
- g.addColorStop(.6,'#987c5a');g.addColorStop(1,'#6a5642');
+ g.addColorStop(0,'#4f803c');g.addColorStop(.15,'#728848');g.addColorStop(.26,'#c2a072');
+ g.addColorStop(.58,'#9d7e58');g.addColorStop(.85,'#755b42');g.addColorStop(1,'#524030');
  ctx.fillStyle=g;ctx.fillRect(0,0,N,N);
- for(let i=0;i<70;i++){
-  ctx.fillStyle=i%2?'rgba(55,40,26,.16)':'rgba(235,210,170,.12)';
-  ctx.fillRect(0,Math.random()*N,N,2+Math.random()*6);
+ const hA=new Float32Array(N*N);
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+  const u=x/N*Math.PI*2,v=y/N*Math.PI*2;
+  const strata=Math.sin(v*16+Math.sin(u*3)*1.2)*.35+Math.sin(v*37-u*4)*.15;
+  const crack=Math.abs(Math.sin(u*9+Math.sin(v*5)*1.5));
+  hA[y*N+x]=.5+strata+(crack<.08?-.28:0);
  }
- _cliffTex=new T.CanvasTexture(c);_cliffTex.wrapS=_cliffTex.wrapT=T.RepeatWrapping;_cliffTex.repeat.set(10,1);
+ for(let i=0;i<140;i++){
+  ctx.fillStyle=i%2?'rgba(45,32,20,.18)':'rgba(242,218,178,.14)';
+  ctx.fillRect(0,Math.random()*N,N,1.5+Math.random()*5);
+ }
+ _cliffTex=new T.CanvasTexture(c);_cliffTex.wrapS=_cliffTex.wrapT=T.RepeatWrapping;_cliffTex.repeat.set(6,1);_cliffTex.anisotropy=4;
  if(T.sRGBEncoding)_cliffTex.encoding=T.sRGBEncoding;
- return _cliffTex;
+ _cliffNrm=heightToNrm(hA,N,4.2,6,1);
+ return{map:_cliffTex,nrm:_cliffNrm};
+}
+function cliffTexture(){return cliffTextures().map}
+function mkOrganicGeo(r,detail,amp,seed){
+ const g=new T.IcosahedronGeometry(r,detail);
+ const p=g.attributes.position;
+ for(let i=0;i<p.count;i++){
+  const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+  const d=1+amp*(Math.sin(x*3.4+seed)*Math.cos(y*2.9-seed)*Math.sin(z*3.1+seed*.7)+.45*Math.sin(x*6.8-z*5.4+seed));
+  p.setXYZ(i,x*d,y*d,z*d);
+ }
+ g.computeVertexNormals();
+ return g;
+}
+function addTikiFlame(parent,x,y,z,animArr){
+ const flM=new T.MeshBasicMaterial({color:'#ffaa33',transparent:true,opacity:.92,blending:T.AdditiveBlending,depthWrite:false});
+ const f1=new T.Mesh(new T.ConeGeometry(.18,.52,7),flM);f1.position.set(x,y,z);parent.add(f1);
+ const hlM=new T.MeshBasicMaterial({color:'#ff7a20',transparent:true,opacity:.32,blending:T.AdditiveBlending,depthWrite:false});
+ const h1=new T.Mesh(new T.SphereGeometry(.55,10,8),hlM);h1.position.set(x,y+.08,z);parent.add(h1);
+ const ph=x*1.3+z*.9;
+ if(animArr)animArr.push(t=>{
+  if(!f1.parent)return;
+  const k=.85+Math.sin(t*13+ph)*.14+Math.cos(t*21+ph)*.08;
+  f1.scale.set(k,1.1+Math.sin(t*17+ph)*.22,k);
+  h1.scale.setScalar(.9+k*.22);
+ });
 }
 
 /* ====================== 3. SHADERS GLSL (OCÉAN TROPICAL, CIEL & MAELSTRÖM) ====================== */
@@ -450,8 +534,8 @@ function upgradeMapScene(E){
   addSeagulls(root,_extraAnims,55);
   addSeaSpray(root,_extraAnims);
 
-  // 2) Mer GLSL vivante + Sable texturé HD + Nettoyage des primitives moches
-  const {map:sMap,bump:sBump}=sandTextures();
+  // 2) Mer GLSL vivante + Sable texturé HD 1024x1024 + Nettoyage des primitives moches
+  const {map:sMap,nrm:sNrm}=sandTextures();
   _oceanMat=makeOceanMaterial();
   const toHide=[];
   root.children.forEach(ch=>{
@@ -465,87 +549,142 @@ function upgradeMapScene(E){
    if(ST&&ST.ile&&ch===ST.ile){toHide.push(ch);return}
    if(ST&&ST.wp&&ch===ST.wp){toHide.push(ch);return}
    if(g&&g.type==='PlaneGeometry'&&g.attributes&&g.attributes.color){
-    // C'est la plage de sable -> on lui applique notre texture sable ridé + bump map !
+    // C'est la plage de sable -> texture 1024x1024 + normal map tangent-space !
     ch.material=new T.MeshStandardMaterial({
-     map:sMap,bumpMap:sBump,bumpScale:.14,vertexColors:true,roughness:.82,metalness:.04
+     map:sMap,normalMap:sNrm,normalScale:new T.Vector2(.75,.75),vertexColors:true,roughness:.80,metalness:.04
     });
     return;
    }
    if(g&&g.type==='TorusGeometry'){toHide.push(ch);return} // vieux donut gris de Carapax
    if(g&&g.type==='BufferGeometry'){
-    // Les 4 fusions primitives de cote.js (RO, PA, FE, WO : falaises grises, bâtons palmiers, cônes verts, demi-cylindres épaves & panneaux)
+    // Les 4 fusions primitives de cote.js (RO, PA, FE, WO)
     toHide.push(ch);
    }
   });
   toHide.forEach(m=>{m.visible=false});
 
-  // 3) Bande de sable mouillé réfléchissant juste au bord des vagues
-  const wetGeo=new T.PlaneGeometry(520,5.2,40,2);wetGeo.rotateX(-Math.PI/2);
-  const wetMat=new T.MeshStandardMaterial({color:'#9e855c',roughness:.18,metalness:.25,transparent:true,opacity:.65});
+  // 3) Bande de sable mouillé réfléchissant + flaques d'eau de marée (tidal pools) miroirs !
+  const wetGeo=new T.PlaneGeometry(520,5.6,40,2);wetGeo.rotateX(-Math.PI/2);
+  const wetMat=new T.MeshStandardMaterial({color:'#9e855c',normalMap:sNrm,normalScale:new T.Vector2(.3,.3),roughness:.16,metalness:.28,transparent:true,opacity:.68});
   const wet=new T.Mesh(wetGeo,wetMat);wet.position.set(60,.02,-7.4);root.add(wet);
+  const poolM=new T.MeshStandardMaterial({color:'#2ab8be',roughness:.08,metalness:.42,transparent:true,opacity:.72});
+  for(let k=0;k<14;k++){
+   const pl=new T.Mesh(new T.CircleGeometry(1.4+(k%3)*.65,24),poolM);
+   pl.rotation.x=-Math.PI/2;pl.scale.set(1.5,1,0.75);
+   pl.position.set(-4+k*10.5+Math.sin(k*2.1)*1.8,.032,-5.4+(k%3)*.75);
+   root.add(pl);
+  }
 
-  // 4) Falaises côtières ocre & végétation luxuriante en arrière-plan (dunes côté terre)
-  const cliffMat=new T.MeshStandardMaterial({map:cliffTexture(),roughness:.88});
-  const bushMat=new T.MeshStandardMaterial({color:'#3c7c34',roughness:.82});
+  // 4) Falaises côtières ocre sculptées HD + vraies falaises/cascades Blender + végétation luxuriante
+  const {map:cMap,nrm:cNrm}=cliffTextures();
+  const cliffMat=new T.MeshStandardMaterial({map:cMap,normalMap:cNrm,normalScale:new T.Vector2(1.0,1.0),roughness:.86});
+  const bushGeo=mkOrganicGeo(1,2,.22,3.1),cliffGeo=mkOrganicGeo(1,2,.24,1.7),pebGeo=mkOrganicGeo(1,1,.2,5.3);
+  const bushMats=[
+   new T.MeshStandardMaterial({color:'#3b7e34',roughness:.78}),
+   new T.MeshStandardMaterial({color:'#4f9440',roughness:.78}),
+   new T.MeshStandardMaterial({color:'#7a9c46',roughness:.82})
+  ];
   const cliffG=new T.Group();root.add(cliffG);
-  for(let k=0;k<28;k++){
-   const x=-22+k*7.2+Math.sin(k*2.3)*2.2,z=24+Math.cos(k*1.7)*3.8,h=7+Math.abs(Math.sin(k*1.3))*9;
-   const r=new T.Mesh(new T.DodecahedronGeometry(1,1),cliffMat);
-   r.position.set(x,h*.42,z);r.scale.set(4.8+k%3*1.4,h*.65,3.8);r.rotation.set(k*.4,k*.9,0);
+  for(let k=0;k<30;k++){
+   const x=-24+k*6.8+Math.sin(k*2.3)*2.0,z=23+Math.cos(k*1.7)*3.4,h=8+Math.abs(Math.sin(k*1.3))*10;
+   const r=new T.Mesh(cliffGeo,cliffMat);
+   r.position.set(x,h*.42,z);r.scale.set(5.2+(k%3)*1.5,h*.68,4.0);r.rotation.set(k*.35,k*.9,0);
    cliffG.add(r);
-   // Touffes d'herbes côtières au pied des dunes
-   for(let j=0;j<2;j++){
-    const b=new T.Mesh(new T.DodecahedronGeometry(.65+j*.25,0),bushMat);
-    b.position.set(x+(j-.5)*3.2,.45,14+((k+j)%4)*2.2);b.scale.set(1.4,.55,1.2);cliffG.add(b);
+   // Massifs de végétation tropicale & herbes côtières au pied des dunes
+   for(let j=0;j<3;j++){
+    const b=new T.Mesh(bushGeo,bushMats[(k+j)%3]);
+    b.position.set(x+(j-1)*2.4,.35,10.5+((k+j)%5)*2.1);b.scale.set(1.3+(j%2)*.4,.65+(j%2)*.2,1.15);
+    cliffG.add(b);
+   }
+  }
+  // Grandes falaises & cascades Blender AAA en arrière-plan + arches rocheuses !
+  for(let k=0;k<6;k++){
+   placeProp(root,k%2?'falaise_cascade':'falaise_g',-8+k*28,-0.3,17.5+(k%2)*2.5,2.4+(k%2)*.4,Math.PI+(k%3-.5)*.25);
+  }
+  placeProp(root,'arche_roc',18,-0.2,-13.5,2.4,0.4);
+  placeProp(root,'arche_roc',88,-0.2,-14.5,2.7,-0.35);
+  for(let k=0;k<8;k++)placeProp(root,'dune',-6+k*20,-0.15,12.5+(k%2)*2.2,1.8+(k%3)*.25,k*.7);
+
+  // 5) Chemin de planches de bois flotté + coquillages & étoiles de mer reliant les 10 rencontres !
+  const plankM=new T.MeshStandardMaterial({color:'#8b6b48',normalMap:getShPBR().wood.n,normalScale:new T.Vector2(.8,.8),roughness:.88});
+  const starM=new T.MeshStandardMaterial({color:'#f26a48',roughness:.55});
+  const shellM=new T.MeshStandardMaterial({color:'#f6e4d2',roughness:.35,metalness:.1});
+  const plankGeo=new T.BoxGeometry(1.15,.08,.42);
+  for(let step=0;step<62;step++){
+   const t=step/62*9.1,p=NP(t),p2=NP(t+.08);
+   const ang=Math.atan2(p2.x-p.x,p2.z-p.z);
+   const pl=new T.Mesh(plankGeo,plankM);
+   pl.position.set(p.x,.045,p.z+Math.sin(step*1.7)*.18);
+   pl.rotation.set(0,ang+Math.sin(step*2.3)*.12,0);
+   pl.receiveShadow=true;root.add(pl);
+   if(step%4===0){
+    const st=new T.Mesh(new T.CylinderGeometry(.24,.28,.06,5),step%8===0?starM:shellM);
+    st.position.set(p.x+(step%2?1:-1)*(1.8+(step%3)*.7),.04,p.z-1.6+(step%3)*.8);
+    root.add(st);
    }
   }
 
-  // 5) VRAIS MODÈLES BLENDER AAA le long de toute La Côte des Brisants (bien cadrés dans la vue caméra !)
-  // Palmiers AAA oscillant dans la brise sur le bord des dunes (côté terre, bien visibles à droite !)
-  for(let k=0;k<26;k++){
-   const x=-8+k*6.8+Math.sin(k*3.1)*2.0,z=6.2+((k*5)%7)*1.15,sc=1.55+(k%3)*.28;
-   placeProp(root,'palmier',x,0,z,sc,k*1.9,0,(k%2?1:-1)*.07,_extraAnims);
+  // 6) VRAIS MODÈLES BLENDER AAA le long de toute La Côte des Brisants (dense, vivant, zéro vide !)
+  // 40 Palmiers AAA oscillant dans la brise (dunes + bosquets côté plage)
+  for(let k=0;k<40;k++){
+   const x=-12+k*4.2+Math.sin(k*3.1)*1.8,z=5.6+((k*5)%8)*1.15,sc=1.45+(k%4)*.24;
+   placeProp(root,'palmier',x,0,z,sc,k*1.9,0,(k%2?1:-1)*.08,_extraAnims);
   }
-  // Épaves, barques, pontons, ancres, récifs, campements & phare !
+  // Épaves, barques tanguantes, pontons, ancres, récifs, campements, coffres pirates, tonneaux, tikis & phare !
+  const stoneM=new T.MeshStandardMaterial({color:'#7a746c',normalMap:getShPBR().stone.n,roughness:.9});
   for(let i=0;i<10;i++){
    const p=NP(i),cp=campPos(i);
-   // Cercle de galets autour du feu de camp
-   const stoneM=new T.MeshStandardMaterial({color:'#7a746c',roughness:.9});
+   // Cercle de galets sculptés autour du feu de camp
    for(let s=0;s<7;s++){
-    const a=s/7*Math.PI*2,st=new T.Mesh(new T.DodecahedronGeometry(.16,0),stoneM);
-    st.position.set(p.x-.8+Math.cos(a)*.55,.08,p.z+1.8+Math.sin(a)*.55);root.add(st);
+    const a=s/7*Math.PI*2,st=new T.Mesh(pebGeo,stoneM);
+    st.position.set(p.x-.8+Math.cos(a)*.55,.08,p.z+1.8+Math.sin(a)*.55);st.scale.set(.18,.11,.16);root.add(st);
    }
-   if(i===0||i===6)placeProp(root,'epave',p.x+6.8,-0.15,p.z-5.2,2.1,0.55+i*.3);
-   if(i===1||i===7)placeProp(root,'barque',p.x+5.4,-0.05,p.z-4.4,1.65,1.1+i*.4);
-   if(i===3||i===8)placeProp(root,'ponton',p.x+5.8,-0.1,p.z-6.2,1.6,0.2);
+   // Torches Tiki avec flammes vacillantes encadrant chaque étape
+   placeProp(root,'tiki',p.x-2.4,0,p.z+3.6,1.25,i*.9);
+   addTikiFlame(root,p.x-2.4,2.45,p.z+3.6,_extraAnims);
+   if(i%2===0){
+    placeProp(root,'tiki',p.x+4.2,0,p.z+4.2,1.15,i*1.3);
+    addTikiFlame(root,p.x+4.2,2.25,p.z+4.2,_extraAnims);
+   }
+   if(i===0||i===6)placeProp(root,'epave',p.x+6.8,-0.15,p.z-5.2,2.15,0.55+i*.3);
+   if(i===1||i===5||i===7)placeProp(root,'barque',p.x+5.4,-0.08,p.z-6.4,1.7,1.1+i*.4,0,0,_extraAnims);
+   if(i===3||i===8)placeProp(root,'ponton',p.x+5.8,-0.1,p.z-6.2,1.65,0.2);
+   if(i===2||i===7)placeProp(root,'coffre_pirate',p.x+2.6,0,p.z+3.2,1.35,-0.5+i*.3);
+   placeProp(root,'tonneau_p',p.x-1.6,0,p.z+4.4,1.2,i*1.5);
    if(i===4){
-    // Le Phare noyé (rencontre 5) : vrai phare Blender AAA + faisceau doré rotatif subtil !
-    placeProp(root,'phare',p.x+6.5,-0.2,p.z-8.0,2.5,0.4);
+    // Le Phare noyé (rencontre 5) : vrai phare Blender AAA + faisceau doré rotatif !
+    placeProp(root,'phare',p.x+6.5,-0.2,p.z-8.0,2.55,0.4);
     const beam=new T.Mesh(
-     new T.ConeGeometry(0.9,11,16,1,true),
-     new T.MeshBasicMaterial({color:'#ffe89a',transparent:true,opacity:.12,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending})
+     new T.ConeGeometry(1.1,13,16,1,true),
+     new T.MeshBasicMaterial({color:'#ffe89a',transparent:true,opacity:.16,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending})
     );
     const piv=new T.Group();piv.position.set(p.x+6.5,7.8,p.z-8.0);
-    beam.position.set(5.5,0,0);beam.rotation.z=Math.PI/2;piv.add(beam);root.add(piv);
+    beam.position.set(6.5,0,0);beam.rotation.z=Math.PI/2;piv.add(beam);root.add(piv);
     _extraAnims.push(t=>{if(piv.parent)piv.rotation.y=t*.75});
    }
-   // Accessoires côtiers nets au premier plan (récifs coralliens, ancres, barques, campements)
-   const nearProps=['recif','ancre','barque','campement','recif'];
-   placeProp(root,nearProps[i%nearProps.length],p.x+1.8,0,p.z+4.8,1.35,i*1.1);
-   if(i%2===0)placeProp(root,'recif',p.x+7.4,-0.1,p.z-7.0,1.55,i*.8);
+   // Accessoires côtiers nets au premier plan & récifs coralliens
+   const nearProps=['recif','ancre','campement','coffre_pirate','recif'];
+   placeProp(root,nearProps[i%nearProps.length],p.x+1.8,0,p.z+5.2,1.4,i*1.1);
+   placeProp(root,'recif',p.x+7.4,-0.1,p.z-7.2,1.55+(i%2)*.25,i*.8);
    // Récifs marins émergents au large
-   if(i%2===1)placeProp(root,'recif_mer',p.x+4,-0.4,-24-(i%3)*9,2.2,i*1.3);
+   placeProp(root,'recif_mer',p.x+4,-0.4,-22-(i%3)*9,2.1+(i%2)*.5,i*1.3);
   }
-  // Galions à l'horizon + îlots tropicaux + vraie île volcanique (chapitre 3)
-  placeProp(root,'galion',28,-0.2,-52,2.8,0.35);
-  placeProp(root,'galion',102,-0.2,-58,3.0,-0.4);
-  placeProp(root,'ilots',64,-0.3,-78,3.8,0.6);
+  // 3 Galions tanguants à l'horizon + îlots tropicaux + vraie île volcanique fumante (chapitre 3)
+  placeProp(root,'galion',22,-0.2,-46,2.85,0.35,0,0,_extraAnims);
+  placeProp(root,'galion',78,-0.2,-54,2.6,-0.25,0,0,_extraAnims);
+  placeProp(root,'galion',122,-0.2,-52,3.1,-0.45,0,0,_extraAnims);
+  placeProp(root,'ilots',52,-0.3,-72,3.8,0.6);
+  placeProp(root,'ilots',104,-0.3,-76,3.4,-0.5);
   placeProp(root,'ile_volc',148,-0.5,-145,9.5,0.2);
+  // Panache de fumée volcanique & lueur rougeoyante au sommet de l'île volcanique
+  const vGlow=new T.Mesh(new T.SphereGeometry(5.5,12,10),new T.MeshBasicMaterial({color:'#ff5a18',transparent:true,opacity:.35,blending:T.AdditiveBlending,depthWrite:false}));
+  vGlow.position.set(148,16,-145);root.add(vGlow);
+  _extraAnims.push(t=>{if(vGlow.parent)vGlow.scale.setScalar(.92+Math.sin(t*2.4)*.14)});
 
-  // 6) Décors de Geôliers AAA : Arche de corail (Carapax) + Maelström GLSL (Abyssombre)
-  const c2=campPos(2);addCoralArch(root,c2.x,c2.z-1.6,1.15);
+  // 7) Décors de Geôliers AAA : Arche de corail (Carapax) + Maelström GLSL (Abyssombre)
+  const c2=campPos(2);addCoralArch(root,c2.x,c2.z-1.6,1.25);
   const c9=campPos(9);
-  const mael=makeMaelstrom(1.5,8.2);mael.position.set(c9.x,0.06,c9.z-4.2);root.add(mael);
+  const mael=makeMaelstrom(1.5,8.6);mael.position.set(c9.x,0.06,c9.z-4.2);root.add(mael);
   _extraAnims.push(t=>{if(mael.parent)mael.material.uniforms.uTime.value=t});
  }catch(e){console.warn('Côte AAA (scene) :',e)}
 }
@@ -565,11 +704,28 @@ function upgradeBattleRoom(G,T3){
    if(gt==='RingGeometry'&&cHex==='1a3a5a')ch.visible=false;
   });
   const anims=[];
-  // Remplacement par nos vrais modèles Blender AAA selon la rencontre !
+  // Socle commun riche pour TOUTES les salles de combat de La Côte des Brisants (zéro arène vide !)
+  placeProp(Ev,'falaise_g',-28,-0.3,-26,2.8,0.65);
+  placeProp(Ev,'falaise_cascade',28,-0.3,-25,3.0,-0.6);
+  placeProp(Ev,'arche_roc',-22,-0.2,-18,2.2,0.5);
+  placeProp(Ev,'galion',22,-0.25,-34,2.8,-0.55,0,0,anims);
+  placeProp(Ev,'ilots',-12,-0.3,-46,3.4,0.4);
+  [[-16.5,-8.5],[16.5,-8.5],[-19.5,2.5],[19.5,2.5]].forEach(([px,pz],k)=>{
+   placeProp(Ev,'palmier',px,0,pz,1.75+(k%2)*.25,k*1.7,0,(k%2?1:-1)*.06,anims);
+  });
+  [[-13.5,-6.5],[13.5,-6.5]].forEach(([tx,tz],k)=>{
+   placeProp(Ev,'tiki',tx,0,tz,1.4,k?-.5:.5);
+   addTikiFlame(Ev,tx,2.75,tz,anims);
+  });
+  placeProp(Ev,'tonneau_p',-15.2,0,-3.5,1.45,0.6);
+  placeProp(Ev,'ancre',15.8,0,-3.2,1.55,-0.5);
+  addSeagulls(Ev,anims,0);
+
+  // Remplacement par nos vrais modèles Blender AAA spécifiques selon la rencontre !
   if(['greve','cimetiere','grottes'].includes(e.id)){
-   placeProp(Ev,'epave',-14.5,-0.2,-12.5,1.45,0.6);
-   placeProp(Ev,'barque',16.2,-0.1,-12.8,1.7,-0.7);
-   if(e.id==='cimetiere'){placeProp(Ev,'epave',18.5,-0.2,5.5,1.35,2.2);placeProp(Ev,'ancre',-16.5,0,5.5,1.8,0.4)}
+   placeProp(Ev,'epave',-14.5,-0.2,-12.5,1.55,0.6);
+   placeProp(Ev,'barque',16.2,-0.1,-12.8,1.75,-0.7,0,0,anims);
+   if(e.id==='cimetiere'){placeProp(Ev,'epave',18.5,-0.2,5.5,1.4,2.2);placeProp(Ev,'coffre_pirate',-16.5,0,4.5,1.7,0.4)}
   }
   if(['recifs','tempete','carapax','grottes'].includes(e.id)){
    placeProp(Ev,'recif',-13,-0.1,-10.5,2.2,0.5);
@@ -577,8 +733,8 @@ function upgradeBattleRoom(G,T3){
    placeProp(Ev,'recif_mer',0,-0.2,-17.5,2.6,0.2);
   }
   if(e.id==='phare'){
-   placeProp(Ev,'phare',-15,-0.2,-14,2.8,0.4);
-   placeProp(Ev,'ponton',14.5,-0.1,-12,1.9,-0.6);
+   placeProp(Ev,'phare',-15,-0.2,-14,2.85,0.4);
+   placeProp(Ev,'ponton',14.5,-0.1,-12,1.95,-0.6);
    const beam=new T.Mesh(
     new T.ConeGeometry(2.6,22,16,1,true),
     new T.MeshBasicMaterial({color:'#fff0a8',transparent:true,opacity:.24,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending})
@@ -588,13 +744,19 @@ function upgradeBattleRoom(G,T3){
    anims.push(t=>{if(piv.parent)piv.rotation.y=t*.8});
   }
   if(e.id==='carapax'){
-   addCoralArch(Ev,8,-9,1.75);
-   placeProp(Ev,'coffre_pirate',-14,0,-10,1.9,0.5);
+   addCoralArch(Ev,8,-9,1.85);
+   placeProp(Ev,'coffre_pirate',-14,0,-10,1.95,0.5);
+  }
+  if(e.id==='vasemere'||e.id==='salines'){
+   // Bassins de vase lumineuse bouillonnante + campement englouti
+   const vPool=new T.Mesh(new T.CircleGeometry(7.5,32),new T.MeshStandardMaterial({color:'#4a6828',emissive:'#70a830',emissiveIntensity:.35,roughness:.18,transparent:true,opacity:.72}));
+   vPool.rotation.x=-Math.PI/2;vPool.position.set(7.5,.05,-1);Ev.add(vPool);
+   placeProp(Ev,'campement',-15,0,-11,1.7,0.4);
   }
   if(e.id==='abyssombre'){
-   const mael=makeMaelstrom(2.5,13.5);mael.position.set(9,0.06,0);Ev.add(mael);
+   const mael=makeMaelstrom(2.5,14.0);mael.position.set(9,0.06,0);Ev.add(mael);
    anims.push(t=>{if(mael.parent)mael.material.uniforms.uTime.value=t});
-   placeProp(Ev,'epave',-16,-0.2,-13,1.5,0.4);
+   placeProp(Ev,'epave',-16,-0.2,-13,1.55,0.4);
   }
   if(anims.length)T3.envAnim.push(t=>{for(const fn of anims)fn(t)});
  }catch(e){console.warn('Côte AAA (salle) :',e)}
