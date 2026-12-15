@@ -51,8 +51,8 @@ def make_mat(name, col, rough=0.58, metal=0.0, emit=None, emit_str=0.0):
     return m
 
 
-def paint_cavity_ao(ob, tint_fn=None, ao_min=0.46, ao_max=1.14, seed=1.0):
-    """Calcule une vraie courbure/cavité géométrique par sommet + top-light + micro-grain."""
+def paint_cavity_ao(ob, tint_fn=None, ao_min=0.34, ao_max=1.18, seed=1.0):
+    """Calcule une vraie courbure/cavité géométrique haute définition + top-light + micro-grain."""
     me = ob.data
     bm = bmesh.new()
     bm.from_mesh(me)
@@ -70,7 +70,6 @@ def paint_cavity_ao(ob, tint_fn=None, ao_min=0.46, ao_max=1.14, seed=1.0):
             l = dv.length
             if l > 1e-5:
                 acc += dv.dot(v.normal) / l
-        # acc > 0 = concave crevice (darken), acc < 0 = convex ridge (brighten)
         cav[v.index] = -acc / len(v.link_edges)
     bm.free()
 
@@ -88,9 +87,9 @@ def paint_cavity_ao(ob, tint_fn=None, ao_min=0.46, ao_max=1.14, seed=1.0):
             co, n = v.co, v.normal
             tz = (co.z - zmin) / dz
             nup = max(-1.0, min(1.0, n.z)) * 0.5 + 0.5
-            c_val = max(-0.45, min(0.45, cav.get(vi, 0.0) * 1.4))
-            micro = fbm(co.x, co.y, co.z, 14.0, seed) * 0.11
-            s = max(0.32, min(1.22, ao_min + (ao_max - ao_min) * (0.30 * tz + 0.70 * nup) + c_val + micro))
+            c_val = max(-0.55, min(0.55, cav.get(vi, 0.0) * 2.1))
+            micro = fbm(co.x, co.y, co.z, 24.0, seed) * 0.13
+            s = max(0.24, min(1.24, ao_min + (ao_max - ao_min) * (0.28 * tz + 0.72 * nup) + c_val + micro))
             r, g, b = s, s, s
             if tint_fn:
                 tr, tg, tb = tint_fn(co, n, tz)
@@ -107,11 +106,11 @@ def mb_capsule(elems, p1, p2, r1, r2, steps=8):
         elems.append({"co": (p.x, p.y, p.z), "r": r})
 
 
-def build_metaball_uhq(name, elems, mat, resolution=0.036, displace=0.028, disp_freq=12.0, seed=1.0, tint_fn=None, fur_streaks=False, rocky=False):
-    """Corps organique haute résolution (×5) via Metaballs -> Smooth -> Multi-octave Sculpt."""
+def build_metaball_uhq(name, elems, mat, resolution=0.022, displace=0.028, disp_freq=14.0, seed=1.0, tint_fn=None, fur_streaks=False, rocky=False):
+    """Corps organique Ultra-HD (×5 supplémentaire, ~45K-70K polys) via Metaballs haute densité + double passe micro-sculpt."""
     mb = bpy.data.metaballs.new(name + "_mb")
-    mb.resolution = resolution
-    mb.render_resolution = resolution
+    mb.resolution = resolution * 0.62
+    mb.render_resolution = resolution * 0.62
     mb.threshold = 0.6
     for e in elems:
         el = mb.elements.new(type=e.get("type", "BALL"))
@@ -134,15 +133,19 @@ def build_metaball_uhq(name, elems, mat, resolution=0.036, displace=0.028, disp_
         for v in bm.verts:
             co = v.co
             if fur_streaks:
-                # Stries de fourrure verticales + touffes
-                d = (fbm(co.x * 2.2, co.y * 2.2, co.z * 0.7, disp_freq, seed) * 0.75 +
-                     math.sin(co.x * 38.0 + co.y * 24.0 + math.sin(co.z * 14.0)) * 0.25) * displace
+                # Touffes de fourrure profondes + micro-mèches haute fréquence
+                d = (fbm(co.x * 2.5, co.y * 2.5, co.z * 0.75, disp_freq, seed) * 0.65 +
+                     math.sin(co.x * 52.0 + co.y * 34.0 + math.sin(co.z * 18.0) * 2.0) * 0.22 +
+                     fbm(co.x * 6.0, co.y * 6.0, co.z * 2.5, disp_freq * 2.2, seed + 5.0) * 0.20) * displace
             elif rocky:
-                # Facettes rocheuses anguleuses (cracks & strata)
-                w = fbm(co.x, co.y, co.z, disp_freq, seed)
-                d = (abs(w) - 0.35) * displace * 1.8
+                # Fissures profondes & strates de granit fracturé
+                w1 = fbm(co.x, co.y, co.z, disp_freq, seed)
+                w2 = fbm(co.x * 2.4, co.y * 2.4, co.z * 2.4, disp_freq * 1.9, seed + 3.0)
+                d = ((abs(w1) - 0.35) * 1.5 + (abs(w2) - 0.30) * 0.55) * displace
             else:
-                d = fbm(co.x, co.y, co.z, disp_freq, seed) * displace
+                # Fibres musculaires + pores/cicatrices haute fréquence
+                d = (fbm(co.x, co.y, co.z, disp_freq, seed) * 0.75 +
+                     fbm(co.x * 3.0, co.y * 3.0, co.z * 3.0, disp_freq * 2.3, seed + 7.0) * 0.30) * displace
             v.co += v.normal * d
     bm.normal_update()
     bm.to_mesh(me)
@@ -157,8 +160,10 @@ def build_metaball_uhq(name, elems, mat, resolution=0.036, displace=0.028, disp_
     return ob
 
 
-def add_bm(name, bm, mat, loc=(0, 0, 0), rot=(0, 0, 0), scale=(1, 1, 1), smooth=True, seed=1.0, tint_fn=None):
+def add_bm(name, bm, mat, loc=(0, 0, 0), rot=(0, 0, 0), scale=(1, 1, 1), smooth=True, seed=1.0, tint_fn=None, subsurf=1):
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    if subsurf > 0 and len(bm.faces) < 4000:
+        bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=subsurf, smooth=0.35 if smooth else 0.0, use_grid_fill=True)
     bm.normal_update()
     me = bpy.data.meshes.new(name)
     bm.to_mesh(me)
@@ -331,7 +336,7 @@ def export_glb(filename, target_height):
         filepath=path, export_format="GLB", use_selection=True,
         export_apply=True, export_normals=True, export_materials="EXPORT",
     )
-    print(f"[OK V3] {filename}: {len(ob.data.polygons)} polys, {os.path.getsize(path)/1024.0:.1f} KB")
+    print(f"[OK V4] {filename}: {len(ob.data.polygons)} polys, {os.path.getsize(path)/1024.0:.1f} KB")
 
 
 # ==================== 1. YÉTI UHQ (~20K polys) ====================
