@@ -786,7 +786,7 @@
         await H.pose(u, { b: -0.35, r: -0.9, l: -0.9 }, 240);
         // Astrolabe 3D (3 anneaux inclinés en rotation au-dessus du camp allié)
         const astro = new THREE.Group();
-        astro.position.set(ctr.x, 4.6, ctr.z);
+        astro.position.set(ctr.x, 3.6, ctr.z);
         grp.add(astro);
         const r1 = makeRing(grp, new THREE.Vector3(), 2.8, 0.07, 0xffd98a, 0.9, false);
         const r2 = makeRing(grp, new THREE.Vector3(), 2.2, 0.06, 0xf5c9e2, 0.85, false);
@@ -944,7 +944,7 @@
         const cols = [0xffe66d, 0x39d98a, 0x5be0ff, 0xff7ad5];
         const rockets = cols.map((col, i) => {
           const start = H.wp(u, 1.3);
-          const apex = new THREE.Vector3(ctr.x + (i - 1.5) * 1.9, R(4.8, 6.6), ctr.z + rs() * 2.2);
+          const apex = new THREE.Vector3(ctr.x + (i - 1.5) * 1.9, R(3.2, 4.6), ctr.z + rs() * 2.0);
           return { sp: makeStarSprite(grp, start, 1.3, col, 1), start, apex, col };
         });
         await H.tw(380, p => {
@@ -1106,20 +1106,20 @@
         await H.faceTo(u, ctr);
         u.m.fly = 1;
         H.pose(u, { b: -0.45, r: -1.2, l: -1.2 }, 360);
-        const giantPrism = makeCrystal(grp, new THREE.Vector3(ctr.x, 7.6, ctr.z), 1.35, 2.5, 0xffffff, 0);
+        const giantPrism = makeCrystal(grp, new THREE.Vector3(ctr.x, 4.8, ctr.z), 1.25, 2.2, 0xffffff, 0);
         const orbiters = RAINBOW.map((col, i) => ({
-          c: makeCrystal(grp, ctr.clone().setY(6.5), 0.35, 0.85, col, 0.9),
+          c: makeCrystal(grp, ctr.clone().setY(4.2), 0.35, 0.85, col, 0.9),
           a0: (i / RAINBOW.length) * Math.PI * 2,
           col
         }));
         const disc = makeGroundDisc(grp, ctr, 5.4, 0xc9a8f0, texMandala(), 0);
         await H.tw(520, p => {
-          u.m.inner.position.y = p * 4.4;
+          u.m.inner.position.y = p * 3.4;
           giantPrism.mat.opacity = p * 0.92; giantPrism.cMat.opacity = p;
           giantPrism.mesh.rotation.y = p * 6;
           orbiters.forEach(o => {
             const a = o.a0 + p * 5.2;
-            o.c.mesh.position.set(ctr.x + Math.cos(a) * 3.4, 6.8 + Math.sin(a * 2) * 0.6, ctr.z + Math.sin(a) * 3.0);
+            o.c.mesh.position.set(ctr.x + Math.cos(a) * 3.2, 4.2 + Math.sin(a * 2) * 0.55, ctr.z + Math.sin(a) * 2.8);
             o.c.mesh.rotation.y = -a * 2;
           });
           disc.mat.opacity = p * 0.88; disc.mesh.rotation.z = p * 3.2;
@@ -1267,7 +1267,7 @@
         const c2 = makeAuroraCurtain(grp, ctr.clone().add(new THREE.Vector3(0, 0.6, 1.6)), '#ffd166', '#ffffff');
         const disc = makeGroundDisc(grp, ctr, 5.2, 0xffd166, texMandala(), 0);
         await H.tw(480, p => {
-          sun.position.y = 1.0 + p * 5.8;
+          sun.position.y = 1.0 + p * 3.8;
           sunHalo.sp.position.copy(sun.position);
           sunHalo.sp.scale.setScalar(3.0 + p * 4.5);
           c1.mat.uniforms.uT.value = p * 2.5; c1.mat.uniforms.uA.value = p * 0.9;
@@ -1334,8 +1334,8 @@
         await H.pose(u, { b: -0.4, r: -1.0, l: -1.0 }, 240);
         // 7 étoiles de la constellation en arc céleste
         const coords = [
-          [-3.8, 6.2, -1.2], [-2.1, 7.2, 0.4], [-0.4, 6.6, -0.6], [1.2, 7.8, 0.8],
-          [2.8, 7.0, -0.3], [3.6, 5.8, 1.0], [0.5, 5.6, 1.4]
+          [-3.4, 3.8, -1.0], [-1.9, 4.7, 0.3], [-0.3, 4.2, -0.5], [1.1, 5.0, 0.6],
+          [2.5, 4.5, -0.2], [3.3, 3.6, 0.8], [0.4, 3.4, 1.1]
         ].map(([x, y, z]) => new THREE.Vector3(ctr.x + x, y, ctr.z + z));
         const stars = coords.map(p => makeStarSprite(grp, p, 0.1, 0xfff1c2, 1));
         const links = [];
