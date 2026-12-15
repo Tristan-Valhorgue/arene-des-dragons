@@ -29,8 +29,8 @@
   const readAcc=idx=>{
    const a=json.accessors[idx],bv=json.bufferViews[a.bufferView];
    const n=NCOMP[a.type]||1,C=CTOR[a.componentType];
-   const bo=(bv.byteOffset||0)+(a.byteOffset||0);
-   return{arr:new C(bin,bo,a.count*n),n};
+   const bo=(bv.byteOffset||0)+(a.byteOffset||0),bl=a.count*n*C.BYTES_PER_ELEMENT;
+   return{arr:new C(bin.slice(bo,bo+bl)),n};
   };
   const texCache=[];
   const getTex=(ti,isSRGB)=>{
@@ -58,12 +58,13 @@
    const es=(md.extensions&&md.extensions.KHR_materials_emissive_strength&&md.extensions.KHR_materials_emissive_strength.emissiveStrength)||1;
    const map=p.baseColorTexture?getTex(p.baseColorTexture.index,true):null;
    const nrm=md.normalTexture?getTex(md.normalTexture.index,false):null;
+   const rgh=p.metallicRoughnessTexture?getTex(p.metallicRoughnessTexture.index,false):null;
    const emMap=md.emissiveTexture?getTex(md.emissiveTexture.index,true):null;
    const col=map?new THREE.Color(bc[0],bc[1],bc[2]):new THREE.Color(bc[0],bc[1],bc[2]).convertSRGBToLinear();
    const em=emMap?new THREE.Color(ef[0]||1,ef[1]||1,ef[2]||1):new THREE.Color(ef[0],ef[1],ef[2]).convertSRGBToLinear();
    const hasEm=!!emMap||(ef[0]+ef[1]+ef[2])>0.001;
    return new THREE.MeshStandardMaterial({
-    color:col,map,normalMap:nrm,emissiveMap:emMap,
+    color:col,map,normalMap:nrm,roughnessMap:rgh,emissiveMap:emMap,
     roughness:p.roughnessFactor!==undefined?Math.max(0.12,p.roughnessFactor):0.68,
     metalness:p.metallicFactor!==undefined?p.metallicFactor:0.0,
     emissive:em,
@@ -95,11 +96,19 @@
       const uv=readAcc(pr.attributes.TEXCOORD_0);
       geo.setAttribute('uv',new THREE.BufferAttribute(uv.arr,uv.n));
      }
+     let hasVC=false;
+     if(pr.attributes.COLOR_0!==undefined){
+      const ca=json.accessors[pr.attributes.COLOR_0],colA=readAcc(pr.attributes.COLOR_0);
+      const norm=ca.componentType===5121||ca.componentType===5123;
+      geo.setAttribute('color',new THREE.BufferAttribute(colA.arr,colA.n,norm));
+      hasVC=true;
+     }
      if(pr.indices!==undefined){
       const idx=readAcc(pr.indices);
       geo.setIndex(new THREE.BufferAttribute(idx.arr,1));
      }
      const mat=pr.material!==undefined?mats[pr.material]:new THREE.MeshStandardMaterial({color:0xcccccc});
+     if(hasVC&&!mat.vertexColors){mat.vertexColors=true;mat.needsUpdate=true;}
      const mesh=new THREE.Mesh(geo,mat);
      mesh.castShadow=mesh.receiveShadow=true;
      g.add(mesh);
@@ -224,7 +233,7 @@
   if(/^ct_(carapax|vasemere|kraken)$/.test(cid))return buildTitanGLB(cid,L,team,mul,'models/cote_boss_aaa/');
   if(/^vc_(vulcanor|igniferra|cataclysme)$/.test(cid))return buildTitanGLB(cid,L,team,mul,'models/volcan_ch3/boss/');
   if(/^vc_(salamandre|golem_basalte|elem_soufre|forgeron_cendre|scarabee_magma|wyverne_scorie|molosse_obsidienne|gardien_creuset)$/.test(cid))return buildTitanGLB(cid,L,team,mul,'models/volcan_ch3/mobs/');
-  if(/^(orque|orquechef|gobelin|troll|yeti|ogre|paladin|necro|chevalier|squelette|golem|forban|harpon|sarn|crocodile|manticore|griffon|mammouth|chamane|berserker|sorciere|pretresse|assassin|givreux|moussu|sentinelle|corsaire_corail|meduse_abyssale|automate_horloge|chevalier_peste|samourai_braise|sphinx_sable|arachne_cristal|esprit_cerisier|minotaure_forge|valkyrie_glace)$/.test(cid))return buildTitanGLB(cid,L,team,mul,'models/ennemis_aaa/');
+  if(/^(orque|orquechef|gobelin|troll|yeti|ogre|paladin|necro|chevalier|squelette|golem|forban|harpon|sarn|crocodile|manticore|griffon|mammouth|chamane|berserker|sorciere|pretresse|assassin|givreux|moussu|sentinelle|corsaire_corail|meduse_abyssale|automate_horloge|chevalier_peste|samourai_braise|sphinx_sable|arachne_cristal|esprit_cerisier|minotaure_forge|valkyrie_glace|salamandre|cobra|basilic|sanglier|hyene|loup|ours|tigre|panthere|aigle|corbeau|chauvesouris|bandit|lancier|chasseur|mage)$/.test(cid))return buildTitanGLB(cid,L,team,mul,'models/ennemis_aaa/');
   const kind=detectKind(L,c);
   if(!kind)return null;
 
