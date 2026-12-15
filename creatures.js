@@ -211,7 +211,7 @@
    M4.fromArray(e.ibm,i*16).invert();V3.setFromMatrixPosition(M4);W3.setFromMatrixPosition(r);if(V3.distanceTo(W3)>.02)return 'os déplacé : '+n}
   return null;
  }
- const SANS_YEUX=['suie','calcine','brasero','scorie','pyroclaste','ignis','pyrrhos'];
+ const SANS_YEUX=['suie','calcine','brasero','scorie','pyroclaste','ignis','pyrrhos','kaldera','fumerolle','cendrelys','ignivar'];
  function appliquer(m,id,e){
   try{
    if(m.cr||!m.outer)return;
