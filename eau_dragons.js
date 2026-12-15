@@ -2756,6 +2756,8 @@
                                secousse, tw 680 easeOut (dégâts dès la 1re image), tw 240 easeOut
      - Abysse (ult)           : cinematiques.js ereGlaciaire (premier libre pour « nerys:ult ») : faceTo, envol, pose 260
                                (sans attendre), tw 320 easeOut, tw 780 lin dégâts à p>.45, tw 260 easeIn
+                               ALLONGÉE le 14/12 au soir (chute lisible) : +1,2 s en cinématique longue, +0,8 s en courte,
+                               dégâts décalés d'autant (voir l'ultime plus bas)
      - Abysse (ult longue)    : pas de SIG.nerys : défaut du jeu defCharge = 1300 ms (remplacé par « charge », même durée)
    L'ultime touche TOUT le camp adverse (son f frappe foes(u)) même si ab.t vaut 'enemy' : l'eau vise donc J.foes(u). */
 (()=>{
@@ -2769,7 +2771,7 @@
     m.inner) : m.outer (position, plaques de vie, anneau de cible) et m.inner (sauts, recul, mort) ne sont jamais touchés.
     Tout ce qui change est noté AVANT (position, rotation, échelle, visibilité de m.fig ; voile ; lumière) et rendu à
     l'identique : fin normale, retour à la place, combat quitté, délai maximal (garde toutes les 100 ms). ---- */
- const NR={act:new Map(),voile:null,moodR:null,lum:null,env:null,g:null,tok:0,wd:0,lim:0,J:null};
+ const NR={act:new Map(),voile:null,moodR:null,lum:null,env:null,g:null,tok:0,wd:0,lim:0,J:null,lg:null};
  function nrRend1(m){const b=NR.act.get(m);if(!b)return;
   try{b.f.position.copy(b.p);b.f.rotation.copy(b.r);b.f.scale.copy(b.s);b.f.visible=b.v}catch(e){}NR.act.delete(m)}
  function nrRendre(){
@@ -2810,22 +2812,82 @@
    const pr=(x,z)=>{_pv.set(x,0,z).project(cam);return[(_pv.x+1)/2*W,(1-_pv.y)/2*Hh]};
    const c=pr(P.x,P.z),a=pr(P.x+rad,P.z),b=pr(P.x-rad,P.z),e=pr(P.x,P.z+rad),f=pr(P.x,P.z-rad);
    const rx=Math.max(60,Math.max(Math.abs(a[0]-c[0]),Math.abs(b[0]-c[0]))*1.05),ry=Math.max(40,Math.max(Math.abs(e[1]-c[1]),Math.abs(f[1]-c[1]))*1.25);
+   // agrandissement du 14/12 : gouffre clair (on le voit), dégradé franc vers un bord presque noir
    d.style.background='radial-gradient(ellipse '+rx.toFixed(0)+'px '+ry.toFixed(0)+'px at '+c[0].toFixed(0)+'px '+c[1].toFixed(0)+'px,'+
-    'rgba(26,14,64,.3) 0%,rgba(22,12,58,.55) 62%,rgba(9,5,26,.9) 100%)';
+    (NR.sombre?'rgba(26,14,64,.1) 0%,rgba(22,12,58,.26) 70%,rgba(12,6,34,.5) 100%)':'rgba(26,14,64,.16) 0%,rgba(22,12,58,.36) 70%,rgba(12,6,34,.66) 100%)');
   }catch(e){}
   d.style.opacity=String(Math.max(0,Math.min(1,k)));
  }
+ /* taille du gouffre (agrandi le 14/12 sur « fais quelque chose de plus gros ») : le bord pervenche (rayon 1,15 rad) doit
+    couvrir 55 % de la largeur de l'écran (≥ 45 % exigés). Si le camp adverse est au bord de l'écran, le centre glisse vers
+    le milieu du terrain. Plafond : le halo sombre (rayon 1,3 rad) s'arrête avant les alliés et Nérys. Tous les
+    adversaires sont dedans (à 0,9 rad au plus). Renvoie {P,rad}. */
+ function nrTaille(J,u,fs,Z,pied){
+  const P0={x:Z.cx,z:Z.cz},base=Math.max(Z.rx,Z.rz)*1.02;
+  let cam=null,W=window.innerWidth;
+  try{const T3=J.T3();cam=T3.camera;cam.updateMatrixWorld();W=T3.renderer.domElement.getBoundingClientRect().width||W}catch(e){cam=null}
+  const al=[u];try{for(const a of vivants(J.allies(u)))if(al.indexOf(a)<0)al.push(a)}catch(e){}
+  const ap=al.map(a=>{const h=J.upos(a);return{x:h.x,z:h.z}}),fp=fs.map((f,i)=>{const h=J.upos(f);return{x:h.x,z:h.z,r:Math.max(1.3,(pied&&pied[i]||0)*.6)}});   // pied : ailes comprises, d'où 0,6
+  const cA=ap.reduce((s,p)=>({x:s.x+p.x/ap.length,z:s.z+p.z/ap.length}),{x:0,z:0});
+  const larg=(P,Rv)=>{let a=1e9,b=-1e9;
+   for(let i=0;i<36;i++){const t=i/36*6.283;_pv.set(P.x+Math.cos(t)*Rv,0,P.z+Math.sin(t)*Rv).project(cam);if(_pv.z>1)continue;const x=(_pv.x+1)/2*W;if(x<a)a=x;if(x>b)b=x}
+   return b>a?(Math.min(W,b)-Math.max(0,a))/W:0};
+  // centres possibles : celui du camp adverse, puis reculé derrière lui (s < 0, loin des alliés) pour laisser grandir le
+  // gouffre sans toucher les alliés. Plafond : le bord pervenche (1,15 rad) reste à 1,6 unité de chaque allié.
+  // (14/12, chute) : le pied de chaque adversaire (géants, titans, boss : large) doit tenir dans le gouffre
+  const CS=[0,-.1,-.2,-.3,-.45,-.6,-.8].map(s=>{const P={x:P0.x+(cA.x-P0.x)*s*.5,z:P0.z+(cA.z-P0.z)*s*.5};let rMin=base,dA=1e9;
+   for(const p of fp)rMin=Math.max(rMin,(Math.hypot(p.x-P.x,p.z-P.z)+p.r)/.9);
+   for(const p of ap)dA=Math.min(dA,Math.hypot(p.x-P.x,p.z-P.z));
+   return{P,rMin,rMax:Math.max(rMin,(dA-1.6)/1.15),r:rMin}});
+  const S={P:{x:P0.x,y:0,z:P0.z},rad:Math.min(CS[0].rMax,CS[0].rMin*1.3),maj:null};
+  if(!cam||!_pv)return S;
+  // maj(rad) : le jeu recule la caméra pendant l'ultime (plan large) : revu à chaque image. Choisit le premier centre qui
+  // atteint la moitié de l'écran (sinon le plus large), y glisse doucement, et renvoie la taille voulue (le gouffre ne
+  // fait que grandir, sans dépasser le plafond du centre choisi).
+  const choisir=()=>{let bc=null,bw=-1;
+   for(const C of CS){let r=Math.max(C.r,C.rMin);while(r<C.rMax&&larg(C.P,r*1.15)<.55)r=Math.min(C.rMax,r+.25);C.r=r;
+    const w=larg(C.P,r*1.15);if(w>=.55){bc=C;break}if(w>bw+.01){bw=w;bc=C}}
+   return bc};
+  let cur=choisir();S.P.x=cur.P.x;S.P.z=cur.P.z;S.rad=Math.max(S.rad,Math.min(cur.r,cur.rMax));
+  S.maj=rc=>{try{cam.updateMatrixWorld();cur=choisir()||cur}catch(e){}
+   S.P.x+=(cur.P.x-S.P.x)*.25;S.P.z+=(cur.P.z-S.P.z)*.25;
+   // plafond recalculé au centre où l'on est vraiment (pendant le glissement)
+   let dA=1e9;for(const p of ap)dA=Math.min(dA,Math.hypot(p.x-S.P.x,p.z-S.P.z));
+   return Math.min(cur.r,Math.max(rc,(dA-1.6)/1.15,cur.rMin))};
+  return S;
+ }
+ // hauteur (unités du monde) d'une colonne posée en P dont le sommet monte à « frac » de la hauteur de l'écran (depuis le
+ // haut) ; D = profondeur de P vue de la caméra (le moteur borne chaque forme dressée à 0,42 D : on empile des tronçons)
+ function nrHautEcran(J,P,frac){
+  try{const cam=J.T3().camera,v=new THREE.Vector3(P.x,0,P.z).applyMatrix4(cam.matrixWorldInverse),D=-v.z,th=Math.tan(cam.fov*Math.PI/360);
+   if(D<2)return{h:6,D:20};return{h:Math.max(4,(1-2*frac)*D*th-v.y),D}}catch(e){return{h:7,D:20}}
+ }
  const _w=typeof THREE!=='undefined'?new THREE.Vector3():null,_o=typeof THREE!=='undefined'?new THREE.Vector3():null;
  // pose m.fig pour que le modèle soit au point monde (X,Y,Z), tourné de ry sur lui-même, penché de tz, à l'échelle sc
- function nrPose(o,tok,X,Y,Z,ry,tz,sc){
+ // (14/12, chute) tx : penché vers l'avant ; vis : false = caché (englouti), sinon visibilité d'origine
+ function nrPose(o,tok,X,Y,Z,ry,tz,sc,tx,vis){
   if(tok!==NR.tok||!NR.act.has(o.m))return;
   const m=o.m,b=o.b,f=b.f,inn=m.inner;
   inn.updateWorldMatrix(true,false);
   m.outer.getWorldPosition(_o);_w.set(X,_o.y+Y,Z);
   inn.worldToLocal(_w);inn.worldToLocal(_o);
   f.position.set(b.p.x+_w.x-_o.x,b.p.y+_w.y-_o.y,b.p.z+_w.z-_o.z);
-  f.rotation.set(b.r.x,b.r.y+ry,b.r.z+tz);
+  f.rotation.set(b.r.x+(tx||0),b.r.y+ry,b.r.z+tz);
   f.scale.set(b.s.x*sc,b.s.y*sc,b.s.z*sc);
+  f.visible=vis===false?false:b.v;
+ }
+ // (14/12, chute) taille réelle d'un modèle : boîte MONDE de ses maillages visibles sous m.fig (le .glb est sous m.fig
+ // pour tous les constructeurs : buildDragon, buildHuman, Ennemis3D, Boss3D / buildTitanGLB, creatures.js).
+ // Renvoie {h: hauteur du sommet au-dessus du sol, pied: demi-largeur au sol}
+ const _bx=typeof THREE!=='undefined'?new THREE.Box3():null,_bt=typeof THREE!=='undefined'?new THREE.Box3():null;
+ function nrBoite(m){
+  try{if(!m||!m.fig)return null;m.outer.updateMatrixWorld(true);_bx.makeEmpty();let n=0;
+   const vu=o=>{for(let p=o;p;p=p.parent){if(!p.visible)return false;if(p===m.fig)return true}return true};
+   m.fig.traverse(o=>{if(!o.isMesh||!o.geometry||!vu(o))return;if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();
+    _bt.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld);_bx.union(_bt);n++});
+   if(!n)return null;const y0=m.outer.getWorldPosition(_o).y;
+   const h=Math.max(.6,Math.min(40,_bx.max.y-y0)),pied=Math.max(.5,Math.min(20,Math.max(_bx.max.x-_bx.min.x,_bx.max.z-_bx.min.z)/2));
+   return{h,pied}}catch(e){return null}
  }
 
  EauMoteur.dragon('nerys',{
@@ -2955,15 +3017,24 @@
      aspirées en spirale vers le centre. Les adversaires y tombent EN TOURBILLONNANT : chacun tourne sur lui-même, est
      entraîné en spirale vers le centre, rétrécit et s'enfonce. Aux dégâts, l'abysse les recrache : geyser sombre à
      écume au centre et à la place de chacun, ils jaillissent, retombent à leur place, l'écran se rallume.
-     Minutage d'origine gardé (ereGlaciaire) : faceTo, pose 260 (sans attendre), tw 320 easeOut, tw 780 lin dégâts à
-     p>.45, tw 260 easeIn. Graphismes bas : même idée, moitié moins de gouttes, d'écume et de rubans. */
+     Minutage d'origine (ereGlaciaire) : faceTo, pose 260 (sans attendre), tw 320 easeOut, tw 780 lin dégâts à
+     p>.45, tw 260 easeIn. Graphismes bas : même idée, moitié moins de gouttes, d'écume et de rubans.
+     Chute rendue lisible (14/12 au soir, Tristan : « le gouffre est pas assez gros et l'ennemi ne tombe pas dedans ») :
+     l'ultime est ALLONGÉE (accord du chantier : +1,2 s en cinématique longue, +0,8 s en courte, dégâts décalés d'autant :
+     tw 320, puis tw 780+EXT dégâts à (351+EXT)/(780+EXT), puis tw 260) ; chaque adversaire, géants / boss / titans compris,
+     est arraché de sa place, fait plus d'un tour de spirale sur le gouffre en se penchant et en tournant sur lui-même, laisse
+     un sillage d'écume, rétrécit et s'enfonce à travers le disque noir (≈ 1,3 à 1,7 s de chute à ×1). */
   ult:async(u,t,ap,c)=>{
    const J=c.jeu,m=u.m,big=c.big,low=c.low();
    const fs=vivants(J.foes(u)),tgt=c.ab.t==='enemy'&&t&&!t.dead?J.upos(t).clone().setY(1.2):J.center(u);
+   // cinématique longue (sa montée « charge » vient d'être jouée pour Nérys) : +1,2 s ; courte : +0,8 s (dégâts décalés d'autant)
+   const lg=!!(NR.lg&&NR.lg.u===u&&performance.now()-NR.lg.t<6000);NR.lg=null;
+   const EXT=lg?1100:740,T1=320,T2=780+EXT,TH=T1+351+EXT,pH=(351+EXT)/T2;
    if(NR.act.size||NR.voile||NR.moodR)nrRendre();   // reste d'une ultime précédente : tout rendre d'abord
-   NR.J=J;NR.g=J.G();NR.lim=performance.now()+6500;try{NR.env=J.T3().envName}catch(e){NR.env=null}
+   NR.J=J;NR.g=J.G();NR.lim=performance.now()+20000;try{NR.env=J.T3().envName}catch(e){NR.env=null}
    {let L=null;try{const T3=J.T3();L={hemi:T3.hemi||null,dl:T3.dl||null};L.h0=L.hemi?L.hemi.intensity:0;L.d0=L.dl?L.dl.intensity:0;L.hc0=L.hemi?L.hemi.color.clone():null}catch(e){L=null}
-    NR.moodR=c.mood(VIOLET,.42,.36);
+    const SOMBRE=/nuit|volcan/.test(String(NR.env||''));NR.sombre=SOMBRE;   // (15/12) décors déjà sombres : on baisse moins
+    NR.moodR=c.mood(VIOLET,SOMBRE?.8:.6,SOMBRE?.74:.54);
     if(L){L.h1=L.hemi?L.hemi.intensity:0;L.d1=L.dl?L.dl.intensity:0;L.hc1=L.hemi?L.hemi.color.clone():null}NR.lum=L}
    const tok=NR.tok;nrGarde();
    let hit=false;const doHit=()=>{if(!hit){hit=true;ap()}};
@@ -2971,70 +3042,112 @@
    try{
     await J.faceTo(u,tgt);
     m.fly=1;J.pose(u,{b:-.45},260);J.jaw(u,1);
-    const Z=c.zone(fs)||{cx:tgt.x,cz:tgt.z,rx:3,rz:3},P={x:Z.cx,y:0,z:Z.cz},rad=Math.max(Z.rx,Z.rz)*(big?1.02:.96);
-    // les modèles qui vont tomber (les titans et géants restent debout : trop grands pour le gouffre)
+    const Z=c.zone(fs)||{cx:tgt.x,cz:tgt.z,rx:3,rz:3};
+    // agrandi le 14/12 : le gouffre domine l'écran (≥ 45 % de sa largeur), voir nrTaille ; kz = échelle des éléments
+    const MB=fs.map(x=>nrBoite(x.m));   // hauteur et pied réels de chaque modèle (géants, titans compris)
+    const TL=nrTaille(J,u,fs,Z,MB.map(b=>b?b.pied:0)),P=TL.P,P0x=P.x,P0z=P.z;let rad=TL.rad,kz=Math.max(1,Math.min(2.6,rad/4.6)),lm=0;
+    const grandit=()=>{if(!TL.maj)return;const now=performance.now();if(now-lm<45)return;lm=now;   // suit le recul de la caméra
+     const r=TL.maj(rad);if(r>rad){rad+=Math.min(r-rad,Math.max(.4,(r-rad)*.55));kz=Math.max(1,Math.min(2.6,rad/4.6))}};
+    // les modèles qui vont tomber : TOUS les adversaires (14/12 au soir : géants, boss et titans compris)
     const ch=[];
-    fs.forEach((x,i)=>{if(x.giant||x.titan||!x.m||!x.m.fig||!x.m.inner)return;const b=nrPrend(x.m);if(!b)return;
-     const H=J.upos(x),dx=H.x-P.x,dz=H.z-P.z;
-     ch.push({x,m:x.m,b,hx:H.x,hz:H.z,r0:Math.hypot(dx,dz),a0:Math.atan2(dz,dx),sz:Math.min(1.6,x.m.size||1),dl:Math.min(.12,i*.03),f:0,
-      cx:H.x,cy:0,cz:H.z,ry:0,tz:0,sc:1,rt:0,mort:false})});
+    fs.forEach((x,i)=>{if(!x.m||!x.m.fig||!x.m.inner||!x.m.outer)return;const b=nrPrend(x.m);if(!b)return;
+     const H=J.upos(x),dx=H.x-P.x,dz=H.z-P.z,mb=MB[i]||{h:2.5,pied:1.2};
+     ch.push({x,m:x.m,b,hx:H.x,hz:H.z,r0:Math.hypot(dx,dz),a0:Math.atan2(dz,dx),sz:Math.min(1.6,x.m.size||1),h0:mb.h,pd:mb.pied,
+      d0:Math.min(200,i*50),f:0,cx:H.x,cy:0,cz:H.z,ry:0,tz:0,tx:0,sc:1,mort:false,lt:0,nt:0})});
     // état d'ouverture du gouffre : ouv (0..1), noir (opacité du cœur), aspi (force d'aspiration)
     const E={ouv:0,noir:0,aspi:0,rot:0};
     const voile=nrVoile();
     // ---- le gouffre (posé au sol) ----
-    const fl=c.add({k:4,pal:15,x:P.x,y:.032,z:P.z,w:.5,h:.5,life:1e7,fin:0,fout:0,a:0,f:q=>{q.w=q.h=rad*2.6*E.ouv;q.a=.9*E.noir}});T.push(fl);
-    const tbV=c.add({k:6,pal:14,x:P.x,y:.04,z:P.z,w:.5,h:.5,life:1e7,fin:0,fout:0,a:0,f:q=>{q.w=q.h=rad*2.25*E.ouv;q.a=.55*E.noir}});T.push(tbV);
-    const tbC=c.add({k:6,pal:15,x:P.x,y:.044,z:P.z,w:.5,h:.5,life:1e7,fin:0,fout:0,a:0,f:q=>{q.w=q.h=rad*1.75*E.ouv;q.a=E.noir}});T.push(tbC);
+    const fl=c.add({k:4,pal:15,x:P.x,y:.032,z:P.z,w:.5,h:.5,life:1e7,fin:0,fout:0,a:0,f:q=>{q.x=P.x;q.z=P.z;q.w=q.h=rad*2.4*E.ouv;q.a=.9*E.noir}});T.push(fl);
+    const tbV=c.add({k:6,pal:14,x:P.x,y:.04,z:P.z,w:.5,h:.5,life:1e7,fin:0,fout:0,a:0,f:q=>{q.x=P.x;q.z=P.z;q.w=q.h=rad*2.25*E.ouv;q.a=.55*E.noir}});T.push(tbV);
+    const tbC=c.add({k:6,pal:15,x:P.x,y:.044,z:P.z,w:.5,h:.5,life:1e7,fin:0,fout:0,a:0,f:q=>{q.x=P.x;q.z=P.z;q.w=q.h=rad*1.75*E.ouv;q.a=E.noir}});T.push(tbC);
     // cœur noir profond (teinte 15 du moteur, noir abyssal) : couches sombres empilées (cache les modèles enfoncés)
     for(const [s,y] of [[1.7,.046],[1.3,.048],[.9,.05]]){
-     T.push(c.add({k:4,pal:15,x:P.x,y,z:P.z,w:.5,h:.5,life:1e7,fin:0,fout:0,a:0,f:q=>{q.w=q.h=rad*s*E.ouv;q.a=E.noir}}));
-     T.push(c.add({k:6,pal:15,x:P.x,y:y+.001,z:P.z,w:.5,h:.5,life:1e7,fin:0,fout:0,a:0,f:q=>{q.w=q.h=rad*s*.92*E.ouv;q.a=E.noir}}))}
+     T.push(c.add({k:4,pal:15,x:P.x,y,z:P.z,w:.5,h:.5,life:1e7,fin:0,fout:0,a:0,f:q=>{q.x=P.x;q.z=P.z;q.w=q.h=rad*s*E.ouv;q.a=E.noir}}));
+     T.push(c.add({k:6,pal:15,x:P.x,y:y+.001,z:P.z,w:.5,h:.5,life:1e7,fin:0,fout:0,a:0,f:q=>{q.x=P.x;q.z=P.z;q.w=q.h=rad*s*.92*E.ouv;q.a=E.noir}}))}
     // paroi qui plonge : anneau noir juste à l'intérieur du bord pervenche (dégradé de profondeur)
-    T.push(c.add({k:7,pal:15,x:P.x,y:.051,z:P.z,w:.5,h:.5,life:1e7,fin:0,fout:0,a:0,f:q=>{q.w=q.h=rad*1.8*E.ouv;q.a=.8*E.noir}}));
+    T.push(c.add({k:7,pal:15,x:P.x,y:.051,z:P.z,w:.5,h:.5,life:1e7,fin:0,fout:0,a:0,f:q=>{q.x=P.x;q.z=P.z;q.w=q.h=rad*1.8*E.ouv;q.a=.8*E.noir}}));
     // bord lumineux pervenche : anneaux + rubans qui tournent sur le pourtour
     const ann=[[2.12,14,1],[2.02,14,.95],[1.9,3,.75],[2.3,14,.6]];
-    for(const [s,pl,a] of ann)T.push(c.add({k:7,pal:pl,x:P.x,y:.052,z:P.z,w:.5,h:.5,life:1e7,fin:0,fout:0,a:0,f:q=>{q.w=q.h=rad*s*E.ouv;q.a=a*E.noir}}));
-    const nR=c.n2(7,14);
-    for(let i=0;i<nR;i++){const a0=i/nR*6.283,pl=i%3===2?9:14;
-     T.push(c.add({k:0,pal:pl,w:.5,h:2,life:1e7,fin:0,fout:0,a:0,opt:i>8?1:0,L:i===0?1.1:0,f:q=>{
-      const an=a0+E.rot*1.15,r=rad*.99*E.ouv;q.x=P.x+Math.cos(an)*r;q.z=P.z+Math.sin(an)*r;q.y=.14+.06*Math.sin(an*3+E.rot);
-      q.dx=-Math.sin(an);q.dz=Math.cos(an);q.dy=0;q.w=.55;q.h=2.4*E.ouv;q.a=.97*E.noir}}))}
+    for(const [s,pl,a] of ann)T.push(c.add({k:7,pal:pl,x:P.x,y:.052,z:P.z,w:.5,h:.5,life:1e7,fin:0,fout:0,a:0,f:q=>{q.x=P.x;q.z=P.z;q.w=q.h=rad*s*E.ouv;q.a=a*E.noir}}));
+    const nR=c.n2(9,18);
+    for(let i=0;i<nR;i++){const a0=i/nR*6.283,pl=i%3===2?1:14;   // (15/12) plus de cyan : il faisait « éclats de verre »
+     T.push(c.add({k:0,pal:pl,w:.5,h:2,life:1e7,fin:0,fout:0,a:0,opt:i>10?1:0,L:i===0?1.1:0,f:q=>{
+      const an=a0+E.rot*1.15,r=rad*.99*E.ouv;q.x=P.x+Math.cos(an)*r;q.z=P.z+Math.sin(an)*r;q.y=.14*kz+.06*Math.sin(an*3+E.rot);
+      q.dx=-Math.sin(an);q.dz=Math.cos(an);q.dy=0;q.w=.55*kz;q.h=2.4*kz*E.ouv;q.a=.78*E.noir}}))}
+    // embruns qui tournent sur le bord (le gouffre a du volume : une lèvre d'eau pervenche qui bouillonne)
+    const nE=c.n2(5,10);
+    for(let i=0;i<nE;i++){const a0=(i+.5)/nE*6.283;
+     T.push(c.add({k:3,pal:i%2?14:1,w:.5,h:.5,life:1e7,fin:0,fout:0,a:0,opt:1,f:q=>{
+      const an=a0+E.rot*1.15,r=rad*1.06*E.ouv;q.x=P.x+Math.cos(an)*r;q.z=P.z+Math.sin(an)*r;q.y=.3*kz+.15*Math.sin(an*2+E.rot*3);
+      q.w=1.7*kz;q.h=.9*kz;q.a=.6*E.noir}}))}
     // lueur violette au cœur (éclaire les modèles qui tombent) : un anneau diffus au sol, plus de bille (correction 14/12)
-    T.push(c.add({k:7,pal:14,x:P.x,y:.053,z:P.z,w:.5,h:.5,life:1e7,fin:0,fout:0,a:0,L:1.2,f:q=>{q.a=.5*E.noir;q.w=q.h=rad*.74*E.ouv}}));
+    T.push(c.add({k:7,pal:14,x:P.x,y:.053,z:P.z,w:.5,h:.5,life:1e7,fin:0,fout:0,a:0,L:1.2,f:q=>{q.x=P.x;q.z=P.z;q.a=.5*E.noir;q.w=q.h=rad*.74*E.ouv}}));
     // bras d'eau et d'écume qui s'enroulent vers le centre
     const nb=c.n2(4,6),nj=c.n2(3,4);
     for(let i=0;i<nb;i++)for(let j=0;j<nj;j++){const a0=i/nb*6.283,fo=j/nj;
-     T.push(c.add({k:0,pal:j%2?3:1,w:.6,h:1.7,life:1e7,fin:0,fout:0,a:0,opt:j>2?1:0,f:q=>{
+     T.push(c.add({k:0,pal:j%2?14:1,w:.6*kz,h:1.7*kz,life:1e7,fin:0,fout:0,a:0,opt:j>2?1:0,f:q=>{
       const ph=(fo+E.rot*.32)%1,r=rad*E.ouv*(1-ph*.88),an=a0+ph*3.6+E.rot*.8;
-      q.x=P.x+Math.cos(an)*r;q.z=P.z+Math.sin(an)*r;q.y=.2-ph*.12;
-      q.dx=-Math.sin(an)-Math.cos(an)*.55;q.dz=Math.cos(an)-Math.sin(an)*.55;q.dy=-.08;q.a=.92*Math.sin(ph*Math.PI)*E.aspi}}))}
+      q.x=P.x+Math.cos(an)*r;q.z=P.z+Math.sin(an)*r;q.y=(.2-ph*.12)*kz;q.w=.6*kz;q.h=1.7*kz;
+      q.dx=-Math.sin(an)-Math.cos(an)*.55;q.dz=Math.cos(an)-Math.sin(an)*.55;q.dy=-.08;q.a=.75*Math.sin(ph*Math.PI)*E.aspi}}))}
     // tourbillon qui suit chaque adversaire pendant sa chute
     ch.forEach(o=>T.push(c.add({k:6,pal:14,x:o.hx,y:.055,z:o.hz,w:.5,h:.5,life:1e7,fin:0,fout:0,a:0,opt:1,f:q=>{
-     q.x=o.cx;q.z=o.cz;q.w=q.h=(1.4+1.4*o.f)*o.sz*(1-o.f*.6);q.a=hit?0:.9*Math.min(1,o.f*4)}})));
+     const s=Math.max(o.sz,Math.min(4,o.pd*.9));q.x=o.cx;q.z=o.cz;q.w=q.h=(1.4+1.4*o.f)*s*(1-o.f*.6);q.a=hit?0:.9*Math.min(1,o.f*4)}})));
+    // (15/12) contre-jour pervenche derrière chaque adversaire qui tombe (vu de la caméra) : sa silhouette sombre se
+    // détache sur une brume claire au lieu de se perdre dans le disque noir ; il attire aussi la lumière d'appoint du jeu
+    ch.forEach(o=>T.push(c.add({k:3,pal:14,w:.5,h:.5,life:1e7,fin:0,fout:0,a:0,L:0,f:q=>{
+     const v=hit?0:Math.min(1,o.f*6)*(1-lis((o.f-.8)/.17));
+     const B=c.versCam({x:o.cx,y:0,z:o.cz},-(.35+Math.min(3,o.pd)*.55)),hh=Math.min(9,o.h0);
+     q.x=B.x;q.z=B.z;q.y=Math.max(.3,o.cy+hh*o.sc*.55);q.w=(Math.min(6,o.pd)*2.2+1.4)*o.sc;q.h=(hh*1.25+.9)*o.sc;
+     q.a=(NR.sombre?.72:.55)*v;q.L=.45*v}})));
     // halo de Nérys pendant l'envol
     for(let i=0;i<c.n2(5,8);i++){const a0=i/8*6.283;
      T.push(c.add({k:1,pal:9,w:.22,h:.22,life:1e7,fin:0,fout:0,a:.95,opt:1,f:q=>{const W=J.wp(u,1.6),an=a0+q.age/1000*3;q.x=W.x+Math.cos(an)*1.3;q.z=W.z+Math.sin(an)*1.3;q.y=W.y+Math.sin(an*2)*.2}}))}
     // écume, eau et lueurs aspirées (nées en continu tant que le gouffre avale)
-    const aspire=()=>{const an=R(0,6.283),r0=rad*R(.75,1.12),kd=Math.random(),pl=kd<.4?3:kd<.7?9:14;
-     c.add({k:kd<.4?10:1,pal:pl,w:kd<.4?.9:.26,h:kd<.4?.5:.26,life:R(520,720),fin:.12,fout:.3,a:.95,opt:1,f:(q,ph)=>{
-      const r=r0*(1-ph*.95),a=an+ph*ph*4.2;q.x=P.x+Math.cos(a)*r;q.z=P.z+Math.sin(a)*r;q.y=.22+(1-ph)*.5-ph*.3}})};
-    // ---- la chute d'un modèle : f = 0 (à sa place) .. 1 (au fond du gouffre, minuscule) ----
+    const aspire=()=>{const an=R(0,6.283),r0=rad*R(.75,1.12),kd=Math.random(),pl=kd<.4?14:kd<.7?9:14;
+     const sk=Math.sqrt(kz)*1.15;
+     c.add({k:kd<.4?10:1,pal:pl,w:(kd<.4?.9:.26)*sk,h:(kd<.4?.5:.26)*sk,life:R(520,720),fin:.12,fout:.3,a:.95,opt:1,f:(q,ph)=>{
+      const r=r0*(1-ph*.95),a=an+ph*ph*4.2;q.x=P.x+Math.cos(a)*r;q.z=P.z+Math.sin(a)*r;q.y=(.22+(1-ph)*.5-ph*.3)*sk}})};
+    // ---- la chute d'un modèle : f = 0 (à sa place) .. 1 (englouti) ----
+    // (14/12 au soir) arraché de sa place (il se soulève et se penche), il fait 1,6 tour de spirale sur le gouffre en
+    // tournant sur lui-même et en se rapprochant du centre (un modèle déjà au centre, un géant seul, est d'abord emporté
+    // sur un cercle), puis à partir de f = .7 il rétrécit et s'enfonce à travers le disque noir ; caché à f > .97.
+    const TOUR=6.283*1.6,lis=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
     const chute=(o,f)=>{
-     o.f=f;const e=Math.pow(f,1.35),r=o.r0*(1-e)+.15*e,an=o.a0+f*f*5.2;
-     o.cx=P.x+Math.cos(an)*r;o.cz=P.z+Math.sin(an)*r;o.cy=-Math.pow(f,2.2)*2.6*o.sz;
-     o.ry=(f*1.2+f*f*f*4)*6.283;o.tz=.42*Math.sin(f*Math.PI)*(o.a0>0?1:-1);o.sc=Math.max(.05,1-.94*Math.pow(f,1.25));
-     nrPose(o,tok,o.cx,o.cy,o.cz,o.ry,o.tz,o.sc)};
+     o.f=f;const g=f>.7?Math.pow((f-.7)/.3,1.3):0;
+     // rayon : d'abord emporté jusqu'à la bande du tourbillon (0,6 rad, ou sa place s'il est plus loin), puis la spirale se
+     // resserre vers le centre, puis il plonge au cœur
+     const Rw=Math.max(o.r0,Math.max(rad*.3,Math.min(rad*.6,rad*.95-o.pd))),s1=lis(f/.25),s2=lis((f-.2)/.55),s3=Math.max(0,Math.min(1,(f-.72)/.28));
+     let r=o.r0+(Rw-o.r0)*s1;r=r*(1-s2)+rad*.18*s2;r=r*(1-s3)+rad*.04*s3;
+     const e=s2,an=o.a0+TOUR*Math.pow(f,1.15);
+     // (le centre du gouffre peut glisser pendant l'ultime : départ exact de sa place, arrivée au centre du moment)
+     o.cx=P0x+Math.cos(an)*r+(P.x-P0x)*e;o.cz=P0z+Math.sin(an)*r+(P.z-P0z)*e;
+     o.sc=f<.7?1-.3*Math.pow(f/.7,1.4):.7*(1-.92*g);
+     const lev=f<.3?.45*Math.min(1.6,o.sz)*Math.sin(Math.PI*f/.3):0;
+     o.cy=lev-(o.h0*o.sc+.5)*g;
+     o.ry=(f*1.3+f*f*f*3)*6.283;o.tz=.5*Math.sin(Math.PI*Math.min(1,f/.8));o.tx=.28*Math.sin(Math.PI*f);
+     nrPose(o,tok,o.cx,o.cy,o.cz,o.ry,o.tz,o.sc,o.tx,f<.97);
+     // sillage : écume et lueurs posées sur le chemin de la spirale (on lit le tour qu'il fait)
+     const now=performance.now();
+     if(f>.03&&f<.9&&now-o.lt>(low?170:65)){o.lt=now;o.nt++;const s=Math.sqrt(Math.max(o.sz,Math.min(3,o.pd*.7)));
+      c.add({k:3,pal:o.nt%2?14:1,x:o.cx,y:.25,z:o.cz,w:1.1*s,h:.6*s,life:480,fin:.08,fout:.55,a:.6,opt:1});
+      if(o.nt%2)c.add({k:1,pal:9,x:o.cx,y:.3+.4*(1-f),z:o.cz,w:.22*s,h:.22*s,life:420,fin:.1,fout:.5,a:.95,opt:1})}
+    };
     let lt=0,lr=performance.now();
     const tourne=v=>{const now=performance.now();E.rot+=Math.min(.1,(now-lr)/1000)*v;lr=now};
-    const pousse=()=>{const now=performance.now();if(now-lt>(low?60:30)){lt=now;aspire()}};
-    // 1) montée de Nérys, l'écran s'assombrit, le gouffre s'ouvre, les adversaires commencent à tourner
-    await J.tw(320,p=>{m.inner.position.y=p*3.2;
-     E.ouv=.15+.55*p;E.noir=Math.min(1,p*1.6);E.aspi=p;tourne(2.4);
-     if(voile)nrVoileMaj(J,P,rad,.7*p);
-     ch.forEach(o=>chute(o,.3*p));if(Math.random()<.6)pousse();
-    },J.easeOut);
-    // 2) ils tombent en tourbillonnant ; aux dégâts (p>.45, comme l'origine) l'abysse les recrache
-    let tHit=0,gHit=0,pH=.45;
+    const pousse=()=>{const now=performance.now();if(now-lt>(low?85:30)){lt=now;aspire()}};
+    // horloge de la chute (ms de jeu depuis la montée) : chacun part un peu après l'autre et finit juste avant les dégâts
+    let tg=0;
+    const avance=()=>ch.forEach(o=>chute(o,Math.min(1,Math.max(0,(tg-o.d0)/(TH-40-o.d0)))));
+    // 1) montée de Nérys (même courbe easeOut, comptée sur l'horloge linéaire), l'écran s'assombrit, le gouffre s'ouvre,
+    //    les adversaires sont arrachés de leur place
+    await J.tw(T1,p=>{tg=p*T1;const pe=J.easeOut(p);m.inner.position.y=pe*3.2;grandit();
+     E.ouv=.15+.55*pe;E.noir=Math.min(1,pe*1.6);E.aspi=pe;tourne(2.4);
+     if(voile)nrVoileMaj(J,P,rad*1.15,.7*pe);
+     avance();if(Math.random()<.6)pousse();
+    },J.lin);
+    // 2) ils tombent en tourbillonnant ; aux dégâts (décalés de EXT) l'abysse les recrache
+    let tHit=0,gHit=0;
     const retour=(gms)=>{   // remontée : chacun jaillit du gouffre et retombe à SA place (fin exacte : rendu à l'identique)
      const now=performance.now();let tout=true;
      ch.forEach(o=>{if(!NR.act.has(o.m))return;
@@ -3043,29 +3156,35 @@
       if(e>=1){nrRend1(o.m);return}tout=false;
       const eo=1-(1-e)*(1-e),h=(o.mort?.8:2.3)*o.sz;
       const X=o.sx+(o.hx-o.sx)*eo,Zz=o.sz0+(o.hz-o.sz0)*eo,Y=o.sy*(1-eo)+h*Math.sin(e*Math.PI);
-      nrPose(o,tok,X,Y,Zz,o.sry*(1-eo),o.stz*(1-eo),o.ssc+(1-o.ssc)*eo)});
+      nrPose(o,tok,X,Y,Zz,o.sry*(1-eo),o.stz*(1-eo),o.ssc+(1-o.ssc)*eo,o.stx*(1-eo),true)});
      return tout};
     let fini=false;
-    await J.tw(780,p=>{
-     tourne(hit?1.6:2.4+2.6*p);
+    await J.tw(T2,p=>{tg=T1+p*T2;
+     tourne(hit?1.6:2.4+2.6*Math.min(1,p/pH));
      if(!hit){
-      E.ouv=.7+.3*Math.min(1,p/.3);E.aspi=1;pousse();
-      if(voile)nrVoileMaj(J,P,rad,.7+.25*Math.min(1,p/.4));
-      ch.forEach(o=>chute(o,.3+.7*Math.min(1,Math.max(0,(p-o.dl)/(.42-o.dl)))));
+      grandit();E.ouv=.7+.3*Math.min(1,p/(pH*.35));E.aspi=1;pousse();
+      if(voile)nrVoileMaj(J,P,rad*1.15,.7+.25*Math.min(1,p/(pH*.45)));
+      avance();
      }
      if(p>pH&&!hit){
-      ch.forEach(o=>{chute(o,1);o.sx=o.cx;o.sz0=o.cz;o.sy=o.cy;o.sry=o.ry%6.283;o.stz=o.tz;o.ssc=o.sc});
+      ch.forEach(o=>{chute(o,1);o.sx=o.cx;o.sz0=o.cz;o.sy=o.cy;o.sry=o.ry%6.283;o.stz=o.tz;o.stx=o.tx;o.ssc=o.sc});
       tHit=performance.now();gHit=p;
       doHit();J.shake(big?900:620);
       E.aspi=0;
       // geyser sombre au centre (déjà formé : le ralenti des dégâts le ferait traîner)
-      const hc=Math.max(3,Math.min(big?7:6,(EauMoteur.hautMax?EauMoteur.hautMax(P,3):7)*.9));
-      // correction 14/12 : colonne d'eau bleu profond translucide, cœur sombre fin, grosse couronne d'écume
-      c.add({k:9,pal:1,x:P.x,y:0,z:P.z,w:2.8,h:hc,life:700,fin:.01,fout:.45,a:.6});
-      c.add({k:9,pal:15,x:P.x,y:0,z:P.z,w:1.2,h:hc*.85,life:700,fin:.01,fout:.45,a:.6});
-      c.add({k:9,pal:14,x:P.x,y:0,z:P.z,w:1.5,h:hc*.8,life:640,fin:.01,fout:.45,a:.4,L:.9});
-      K3.ecume({x:P.x,y:hc*.9,z:P.z},c.n2(4,7),{w:2.4,h:1.2,sp:2.2,toujours:1});
-      c.gouttes({x:P.x,y:hc*.7,z:P.z},c.n2(6,12),{pal:9,sp:4,up:5,grav:12,taille:1.3,life:800});
+      // agrandi le 14/12 : le geyser monte jusque vers le haut de l'écran (≥ 40 % de sa hauteur). Le moteur borne
+      // chaque forme dressée à 0,42 × sa distance à la caméra : la colonne est faite de tronçons empilés.
+      const HE=nrHautEcran(J,P,.07),hc=Math.max(4,Math.min(22,HE.h)),hs=Math.min(hc,HE.D*.4),nt=Math.min(3,Math.ceil(hc/hs-.05));
+      const wc=Math.min(hs*.9,3.6*kz*.8),y0s=nt>1?(hc-hs)/(nt-1):0;
+      for(let i=0;i<nt;i++){const yb=i*y0s,mt=i/Math.max(1,nt-1);   // chaque tronçon jaillit un peu après celui du dessous
+       const pousse=(q,ph)=>{const e=Math.min(1,Math.max(0,ph*14-mt*.5));q.h=Math.max(.05,q.hh*(1-(1-e)*(1-e)));q.a=e<=0?0:q.a0*Math.min(1,e*3)};
+       c.add({k:9,pal:1,x:P.x,y:yb,z:P.z,w:wc,h:.05,hh:hs,a0:.8,life:760,fin:.01,fout:.45,a:0,f:pousse});
+       c.add({k:9,pal:15,x:P.x,y:yb,z:P.z,w:wc*.42,h:.05,hh:hs*.9,a0:.7,life:760,fin:.01,fout:.45,a:0,f:pousse});
+       c.add({k:9,pal:14,x:P.x,y:yb,z:P.z,w:wc*.55,h:.05,hh:hs*.85,a0:.42,life:640,fin:.01,fout:.45,a:0,L:i===0?.9:0,f:pousse})}
+      K3.ecume({x:P.x,y:hc*.92,z:P.z},c.n2(4,7),{w:2.4*kz*.8,h:1.2*kz*.8,sp:2.2*kz,toujours:1});
+      c.gouttes({x:P.x,y:hc*.75,z:P.z},c.n2(6,12),{pal:9,sp:4*kz,up:5,grav:12,taille:1.3*kz*.8,life:800});
+      // couronne d'eau sombre au pied du geyser (large, à l'échelle du gouffre)
+      c.add({k:2,pal:1,x:P.x,y:.02,z:P.z,w:3.2*kz,h:1.8*kz,life:620,fin:.02,fout:.45,a:.85});
       c.add({k:7,pal:14,x:P.x,y:.06,z:P.z,w:rad*.6,h:rad*.6,life:600,fin:.01,fout:.4,a:1,f:(q,ph)=>{q.w=q.h=rad*(.6+2*ph)}});
       c.add({k:7,pal:3,x:P.x,y:.058,z:P.z,w:rad*.5,h:rad*.5,life:520,fin:.01,fout:.4,a:.9,f:(q,ph)=>{q.w=q.h=rad*(.5+1.7*ph)}});
       // un geyser à la place de chaque adversaire : il y retombe
@@ -3079,16 +3198,16 @@
       });
      }
      if(hit){
-      const gms=(p-gHit)*780;fini=retour(gms);
+      const gms=(p-gHit)*T2;fini=retour(gms);
       const rr=Math.min(1,Math.max((performance.now()-tHit)/900,gms/430));
       E.noir=Math.max(0,1-rr*1.15);E.ouv=1-.35*rr;
-      if(voile)nrVoileMaj(J,P,rad,.95*(1-rr));
+      if(voile)nrVoileMaj(J,P,rad*1.15,.95*(1-rr));
      }
     },J.lin);
     J.jaw(u,0);
     for(const q of T)if(q)q.life=q.age+1;
     if(NR.voile){NR.voile.remove();NR.voile=null}
-    await J.tw(260,p=>{m.inner.position.y=3.2*(1-p);if(!fini)fini=retour((1-gHit)*780+p*260)},J.easeIn);
+    await J.tw(260,p=>{m.inner.position.y=3.2*(1-p);if(!fini)fini=retour((1-gHit)*T2+p*260)},J.easeIn);
    }finally{
     doHit();J.jaw(u,0);m.fly=0;m.inner.position.y=0;for(const q of T)if(q)q.life=Math.min(q.life,q.age+1);
     if(tok===NR.tok)nrRendre();
@@ -3098,6 +3217,7 @@
      un petit tourbillon s'y creuse et des lueurs pervenche montent lentement en spirale vers son halo (1300 ms) */
   charge:async(u,t,ap,c)=>{
    const J=c.jeu,P=J.upos(u).clone();
+   NR.lg={u,t:performance.now()};   // cinématique longue : l'ultime qui suit a droit à 1,2 s de plus (sinon 0,8 s)
    K9.flaque({x:P.x,z:P.z},3,{life:1700,a:.75});
    c.tourbillon({x:P.x,z:P.z},2.2,{life:1450,gouttes:c.n2(5,9),tours:2,haut:1.5});
    c.emettre(1250,()=>{
