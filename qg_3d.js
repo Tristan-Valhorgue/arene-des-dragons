@@ -110,7 +110,7 @@
   }
 
   /* ---------- chargeur GLB UHQ (models/qg_uhq/*.glb + textures PBR 1024x1024 partagées) ---------- */
-  const UHQ_IDS = { camp: 1, cav: 1, dj: 1, shop: 1, guilde: 1, pvp: 1, tit: 1, exp: 1, tri: 1 };
+  const UHQ_IDS = { camp: 1, cav: 1, dj: 1, shop: 1, guilde: 1, pvp: 1, tit: 1, exp: 1, tri: 1, sanctuaire: 1 };
   const UHQ_CACHE = {}, UHQ_PROM = {};
   let PBR_SHARED = null;
   function getSharedPBR() {
@@ -203,12 +203,24 @@
   function loadUHQ(id, cb) {
     if (UHQ_CACHE[id]) { cb(UHQ_CACHE[id]); return; }
     if (!UHQ_PROM[id]) {
-      UHQ_PROM[id] = fetch('models/qg_uhq/' + id + '.glb?v=135')
+      UHQ_PROM[id] = fetch('models/qg_uhq/' + id + '.glb?v=140')
         .then(r => r.ok ? r.arrayBuffer() : null)
         .then(ab => { const sc = ab ? parseGLB(ab) : null; if (sc) UHQ_CACHE[id] = sc; return sc; })
         .catch(e => { console.error('UHQ_ERR', id, e); return null; });
     }
     UHQ_PROM[id].then(sc => { if (sc) cb(sc); });
+  }
+  function placeDecoUHQ(parent, id, x, y, z, ry = 0, sc = 1) {
+    const h = new THREE.Group();
+    h.position.set(x, y, z); h.rotation.y = ry; h.scale.setScalar(sc);
+    parent.add(h);
+    loadUHQ(id, proto => {
+      if (!h.parent) return;
+      const cl = proto.clone(true);
+      cl.traverse(o => { if (o.isMesh) { o.castShadow = (id === 'fontaine'); o.receiveShadow = true; o.raycast = () => {}; } });
+      h.add(cl);
+    });
+    return h;
   }
   function mountUHQ(g, id) {
     if (!UHQ_IDS[id]) return;
@@ -553,8 +565,155 @@
         if (rnd() < 0.6) { const k = RR(0.35, 0.8); ro.push([cx + RR(-2, 2), y0 + k * 0.25, cz + RR(-1.5, 1.5), k * 1.3, k * 0.7, k, RR(0, 0.4), RR(0, 3), 0, pick(['#8a8378', '#9d9484', '#77716a'])]) }
       });
       IM(canGeo, SM('#ffffff', { map: qm.leafCol, normalMap: qm.leafNrm, normalScale: new THREE.Vector2(0.85, 0.85), roughness: 0.84 }), bu, true);
-      IM(new THREE.IcosahedronGeometry(1, 1), SM('#ffffff', { roughness: 0.52, emissive: '#2a1a08', emissiveIntensity: 0.45 }), fl, false);
       IM(rockGeo, SM('#ffffff', { map: rk.col, normalMap: rk.nrm, normalScale: new THREE.Vector2(0.9, 0.9), roughness: 0.88 }), ro, true);
+
+      // Touffes d'herbe 3D organiques dans les prairies du village (remplace les billes de fleurs plates)
+      {
+        const gr = [];
+        for (let k = 0; k < 220; k++) {
+          const a = RR(0, 6.283), r = RR(6.8, 28.5), gx = Math.cos(a) * r, gz = Math.sin(a) * r;
+          if (gx > coastX(gz) - 2.6 || Math.hypot(gx + 0.5, gz - 11.2) < 6.8 || Math.hypot(gx, gz - 0.5) < 5.8) continue;
+          const s = RR(0.32, 0.62);
+          gr.push([gx, gy(gx, gz) + s * 0.25, gz, s, s * RR(0.8, 1.35), s, 0, RR(0, 3.14), 0, pick(['#4e8d38', '#5fa242', '#6eb04c', '#457e32'])]);
+        }
+        const gGeo = new THREE.ConeGeometry(0.45, 1.0, 5);
+        IM(gGeo, SM('#ffffff', { map: qm.leafCol, roughness: 0.88 }), gr, false);
+      }
+
+      // === VILLAGE MÉDIÉVAL FULL 3D : MAISONS À COLOMBAGES, FONTAINE DU DRAGON & TOURS DE GARDE ===
+      {
+        // Fontaine du Dragon sur le bord de la place pavée + jets d'eau animés
+        const fx = -4.8, fz = 3.6, fy = gy(fx, fz);
+        placeDecoUHQ(base, 'fontaine', fx, fy, fz, 0.4, 0.92);
+        const fDrops = [];
+        const dropM = new THREE.MeshBasicMaterial({ color: '#a8f0ff', transparent: true, opacity: 0.78, depthWrite: false });
+        const dropG = new THREE.SphereGeometry(0.08, 6, 5);
+        for (let i = 0; i < 16; i++) {
+          const dm = nod(new THREE.Mesh(dropG, dropM)); base.add(dm);
+          fDrops.push({ m: dm, a: (i / 16) * 6.283, ph: (i % 4) * 0.25 });
+        }
+        HUB.an.push(t => {
+          for (const d of fDrops) {
+            const p = (t * 1.15 + d.ph) % 1;
+            const rad = 0.22 + p * 1.15;
+            d.m.position.set(fx + Math.cos(d.a) * rad, fy + 2.45 + Math.sin(p * Math.PI) * 0.95 - p * 1.35, fz + Math.sin(d.a) * rad);
+            d.m.scale.setScalar(0.65 + (1 - p) * 0.7);
+          }
+        });
+
+        // 6 Maisons médiévales à colombages (maison_a & maison_b) nichées autour du village + fumées de cheminée
+        const COTTAGES = [
+          ['maison_a', -11.4, 2.8, 1.15, 0.92],
+          ['maison_b', 10.4, -3.4, -1.28, 0.94],
+          ['maison_b', -10.8, -11.4, 0.62, 0.95],
+          ['maison_a', 10.8, -12.6, -0.72, 0.92],
+          ['maison_a', -21.2, 10.8, 1.05, 0.96],
+          ['maison_b', 10.6, 4.6, -1.55, 0.88]
+        ];
+        const smokeP = [], smokeBase = [];
+        COTTAGES.forEach(([id, cx, cz, ry, sc]) => {
+          const cy = gy(cx, cz);
+          placeDecoUHQ(base, id, cx, cy, cz, ry, sc);
+          for (let s = 0; s < 4; s++) {
+            const sp = nod(glo(base, '#e8e4dc', 0.95, cx, cy + 4.4 * sc, cz, 0.24));
+            smokeP.push(sp); smokeBase.push([cx, cy + 4.3 * sc, cz, s * 0.25 + cx * 0.1]);
+          }
+        });
+        HUB.an.push(t => {
+          for (let i = 0; i < smokeP.length; i++) {
+            const [bx, by, bz, ph] = smokeBase[i], p = (t * 0.22 + ph) % 1;
+            smokeP[i].position.set(bx + Math.sin(t * 0.6 + i) * 0.35 + p * 0.8, by + p * 3.2, bz + p * 0.4);
+            smokeP[i].scale.setScalar(0.55 + p * 1.45);
+            smokeP[i].material.opacity = 0.26 * Math.sin(p * Math.PI);
+          }
+        });
+
+        // 4 Tours de garde médiévales aux angles stratégiques de la citadelle
+        [[-27.5, -2.5, 1.2, 1.05], [-18.5, -18.5, 0.55, 1.0], [25.5, -10.5, -1.1, 1.0], [-23.0, 17.0, 0.85, 0.95]].forEach(([tx, tz, ry, sc]) => {
+          if (tx > coastX(tz) + 1.5) return;
+          placeDecoUHQ(base, 'tour_garde', tx, gy(tx, tz), tz, ry, sc);
+        });
+      }
+
+      // === PAYSAGE FULL 3D : CHAÎNE DE MONTAGNES 3D LOINTAINE, ÎLOTS OCÉANIQUES, NUAGES VOLUMÉTRIQUES & DRAGONS EN VOL ===
+      {
+        const mtnGeo = new THREE.IcosahedronGeometry(1, 3);
+        const mp = mtnGeo.attributes.position;
+        for (let i = 0; i < mp.count; i++) {
+          const x = mp.getX(i), y = mp.getY(i), z = mp.getZ(i);
+          const ridge = 1 + 0.24 * Math.abs(Math.sin(x * 3.8 + z * 2.7)) + 0.12 * Math.sin(x * 7.5 - z * 6.2) * Math.cos(y * 4.5);
+          mp.setXYZ(i, x * ridge, y * (y > 0 ? ridge * 1.15 : 0.7), z * ridge);
+        }
+        mtnGeo.computeVertexNormals();
+        const mtnM1 = SM('#6f7460', { map: rk.col, normalMap: rk.nrm, normalScale: new THREE.Vector2(1.2, 1.2), roughness: 0.94 });
+        const mtnM2 = SM('#827868', { map: rk.col, normalMap: rk.nrm, normalScale: new THREE.Vector2(1.2, 1.2), roughness: 0.92 });
+        const snowM = SM('#f2ece0', { roughness: 0.78 });
+        // Couronne de sommets 3D lointains au Nord/Ouest (dégage le ciel doré et l'océan à l'Est !)
+        const PEAKS = [
+          [-78, -58, 22, 16, 18], [-46, -78, 26, 20, 20], [-10, -86, 28, 22, 20], [22, -82, 24, 17, 18],
+          [-88, -20, 22, 15, 20], [-84, 24, 20, 14, 18], [-64, 62, 22, 14, 18]
+        ];
+        PEAKS.forEach(([mx, mz, sx, sy, sz], i) => {
+          const pk = nod(new THREE.Mesh(mtnGeo, i % 2 ? mtnM1 : mtnM2));
+          pk.position.set(mx, sy * 0.28 - 2.0, mz); pk.scale.set(sx, sy * 0.62, sz); pk.rotation.y = i * 1.1;
+          pk.receiveShadow = true; base.add(pk);
+          if (sy >= 18) {
+            const cap = nod(new THREE.Mesh(new THREE.ConeGeometry(sx * 0.30, sy * 0.24, 9), snowM));
+            cap.position.set(mx, sy * 0.78 - 2.0, mz); cap.rotation.y = i * 0.7; base.add(cap);
+          }
+        });
+        // Îlots rocheux au large dans l'océan à l'Est
+        const islGeo = mkRockGeo();
+        [[48, -22, 4.5, 4.2], [58, 14, 5.5, 5.2], [44, 28, 3.8, 3.2]].forEach(([ix, iz, r, h], i) => {
+          const isl = nod(new THREE.Mesh(islGeo, mtnM2));
+          isl.position.set(ix, h * 0.25 - 0.6, iz); isl.scale.set(r, h * 0.65, r * 0.85); isl.rotation.y = i * 1.4;
+          base.add(isl);
+        });
+
+        // Nuages 3D dorés dérivant lentement dans le ciel de fin d'après-midi
+        const clM = new THREE.MeshBasicMaterial({ color: '#fff0d8', transparent: true, opacity: 0.52, depthWrite: false });
+        const clG = new THREE.IcosahedronGeometry(1, 1);
+        const clouds = [];
+        for (let i = 0; i < 12; i++) {
+          const cg = new THREE.Group();
+          for (let j = 0; j < 4; j++) {
+            const puff = nod(new THREE.Mesh(clG, clM));
+            puff.position.set((j - 1.5) * 3.6, Math.sin(j * 1.4) * 0.9, (j % 2) * 1.4);
+            puff.scale.set(3.8 + (j % 2) * 1.6, 1.45, 2.6);
+            cg.add(puff);
+          }
+          cg.position.set(-75 + i * 15, 28 + (i % 4) * 3.5, -45 - (i % 3) * 18);
+          base.add(cg); clouds.push(cg);
+        }
+        HUB.an.push(() => {
+          for (let i = 0; i < clouds.length; i++) {
+            clouds[i].position.x += 0.014 * (1 + (i % 3) * 0.25);
+            if (clouds[i].position.x > 105) clouds[i].position.x = -85;
+          }
+        });
+
+        // 5 Dragons / Oiseaux 3D en vol circulaire majestueux au-dessus de la citadelle
+        const flierM = SM('#2c2234', { roughness: 0.7, side: THREE.DoubleSide });
+        const fliers = [];
+        for (let i = 0; i < 5; i++) {
+          const f = new THREE.Group();
+          const bd = nod(new THREE.Mesh(new THREE.ConeGeometry(0.18, 1.05, 5), flierM)); bd.rotation.x = Math.PI / 2; f.add(bd);
+          const wL = new THREE.Group(), wR = new THREE.Group();
+          const wmL = nod(new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.04, 0.42), flierM)); wmL.position.x = 0.58; wL.add(wmL);
+          const wmR = nod(new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.04, 0.42), flierM)); wmR.position.x = -0.58; wR.add(wmR);
+          f.add(wL, wR); base.add(f);
+          fliers.push({ f, wL, wR, rad: 16 + i * 5.5, y: 15.5 + (i % 3) * 3.2, sp: 0.16 + i * 0.03, ph: i * 1.35 });
+        }
+        HUB.an.push(t => {
+          for (const o of fliers) {
+            const a = t * o.sp + o.ph;
+            o.f.position.set(Math.cos(a) * o.rad, o.y + Math.sin(t * 0.9 + o.ph) * 0.9, Math.sin(a) * o.rad * 0.8 - 6);
+            o.f.rotation.y = -a;
+            const fl = Math.sin(t * 4.2 + o.ph) * 0.46;
+            o.wL.rotation.z = fl; o.wR.rotation.z = -fl;
+          }
+        });
+      }
 
       // Poussières dorées / lucioles chaleureuses qui flottent doucement dans le village
       {
