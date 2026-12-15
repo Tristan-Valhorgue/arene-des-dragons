@@ -109,9 +109,34 @@
     return list;
   }
 
-  /* ---------- chargeur GLB UHQ (models/qg_uhq/*.glb) ---------- */
+  /* ---------- chargeur GLB UHQ (models/qg_uhq/*.glb + textures PBR 1024x1024 partagées) ---------- */
   const UHQ_IDS = { camp: 1, cav: 1, dj: 1, shop: 1, guilde: 1, pvp: 1, tit: 1, exp: 1, tri: 1 };
   const UHQ_CACHE = {}, UHQ_PROM = {};
+  let PBR_SHARED = null;
+  function getSharedPBR() {
+    if (PBR_SHARED) return PBR_SHARED;
+    const tl = new THREE.TextureLoader();
+    const ld = p => {
+      const t = tl.load('models/qg_uhq/tex/' + p + '?v=135');
+      t.wrapS = t.wrapT = THREE.RepeatWrapping; t.flipY = false; t.anisotropy = 4;
+      return t;
+    };
+    PBR_SHARED = {
+      stone: { nrm: ld('stone_nrm.jpg'), rgh: ld('stone_rgh.jpg'), s: 0.72 },
+      wood:  { nrm: ld('wood_nrm.jpg'),  rgh: ld('wood_rgh.jpg'),  s: 0.68 },
+      metal: { nrm: ld('metal_nrm.jpg'), rgh: ld('metal_rgh.jpg'), s: 0.42 },
+      cloth: { nrm: ld('cloth_nrm.jpg'), rgh: ld('cloth_rgh.jpg'), s: 0.48 }
+    };
+    return PBR_SHARED;
+  }
+  function inferPBRKind(name, metal, isEmissive) {
+    if (isEmissive) return null;
+    const n = (name || '').toLowerCase();
+    if (metal >= 0.35 || /gd|ir|bl|mt|au|br|rf|cn|anv/.test(n)) return 'metal';
+    if (/wd|pl|dk|hl|wh|tr|log|beam|bark/.test(n)) return 'wood';
+    if (/bn|cl|sl|c1|c2|rd|aw|fg|tn|vl/.test(n)) return 'cloth';
+    return 'stone';
+  }
   function parseGLB(ab) {
     const dv = new DataView(ab);
     if (dv.getUint32(0, true) !== 0x46546C67) return null;
@@ -127,19 +152,29 @@
     const acc = i => {
       const a = json.accessors[i], bv = json.bufferViews[a.bufferView], T = TY[a.componentType], n = NB[a.type] || 1;
       const start = binOff + (bv.byteOffset || 0) + (a.byteOffset || 0);
-      return { arr: new T(ab.slice(start, start + a.count * n * T.BYTES_PER_ELEMENT)), n };
+      return { arr: new T(ab.slice(start, start + a.count * n * T.BYTES_PER_ELEMENT)), n, norm: a.componentType === 5121 || a.componentType === 5123 };
     };
+    const shared = getSharedPBR();
     const mats = (json.materials || []).map(m => {
       const p = m.pbrMetallicRoughness || {}, c = p.baseColorFactor || [0.8, 0.8, 0.8, 1];
       const ef = m.emissiveFactor || [0, 0, 0], es = (m.extensions && m.extensions.KHR_materials_emissive_strength && m.extensions.KHR_materials_emissive_strength.emissiveStrength) || 1;
-      return new THREE.MeshStandardMaterial({
+      const isEm = (ef[0] + ef[1] + ef[2]) > 0.02;
+      const met = p.metallicFactor != null ? p.metallicFactor : 0.05;
+      const opt = {
         color: new THREE.Color(c[0], c[1], c[2]),
         roughness: p.roughnessFactor != null ? p.roughnessFactor : 0.72,
-        metalness: p.metallicFactor != null ? p.metallicFactor : 0.05,
+        metalness: met,
         emissive: new THREE.Color(ef[0], ef[1], ef[2]),
-        emissiveIntensity: (ef[0] + ef[1] + ef[2]) > 0 ? es * 0.75 : 0,
-        envMapIntensity: 0.75, side: THREE.DoubleSide
-      });
+        emissiveIntensity: isEm ? es * 0.78 : 0,
+        envMapIntensity: 0.85, side: THREE.DoubleSide
+      };
+      const kind = inferPBRKind(m.name, met, isEm);
+      if (kind && shared[kind]) {
+        opt.normalMap = shared[kind].nrm;
+        opt.normalScale = new THREE.Vector2(shared[kind].s, shared[kind].s);
+        opt.roughnessMap = shared[kind].rgh;
+      }
+      return new THREE.MeshStandardMaterial(opt);
     });
     const root = new THREE.Group();
     (json.meshes || []).forEach(ms => {
@@ -148,8 +183,17 @@
         const pos = acc(pr.attributes.POSITION); g.setAttribute('position', new THREE.BufferAttribute(pos.arr, 3));
         if (pr.attributes.NORMAL != null) { const nor = acc(pr.attributes.NORMAL); g.setAttribute('normal', new THREE.BufferAttribute(nor.arr, 3)); }
         else g.computeVertexNormals();
+        if (pr.attributes.TEXCOORD_0 != null) { const uv = acc(pr.attributes.TEXCOORD_0); g.setAttribute('uv', new THREE.BufferAttribute(uv.arr, 2)); }
+        let hasVC = false;
+        if (pr.attributes.COLOR_0 != null) {
+          const col = acc(pr.attributes.COLOR_0);
+          g.setAttribute('color', new THREE.BufferAttribute(col.arr, col.n, col.norm));
+          hasVC = true;
+        }
         if (pr.indices != null) { const idx = acc(pr.indices); g.setIndex(new THREE.BufferAttribute(idx.arr, 1)); }
-        const mesh = new THREE.Mesh(g, pr.material != null ? mats[pr.material] : new THREE.MeshStandardMaterial({ color: 0xcccccc }));
+        const mat = pr.material != null ? mats[pr.material] : new THREE.MeshStandardMaterial({ color: 0xcccccc });
+        if (hasVC && !mat.vertexColors) { mat.vertexColors = true; mat.needsUpdate = true; }
+        const mesh = new THREE.Mesh(g, mat);
         mesh.castShadow = mesh.receiveShadow = true;
         root.add(mesh);
       });
@@ -159,7 +203,7 @@
   function loadUHQ(id, cb) {
     if (UHQ_CACHE[id]) { cb(UHQ_CACHE[id]); return; }
     if (!UHQ_PROM[id]) {
-      UHQ_PROM[id] = fetch('models/qg_uhq/' + id + '.glb?v=118')
+      UHQ_PROM[id] = fetch('models/qg_uhq/' + id + '.glb?v=135')
         .then(r => r.ok ? r.arrayBuffer() : null)
         .then(ab => { const sc = ab ? parseGLB(ab) : null; if (sc) UHQ_CACHE[id] = sc; return sc; })
         .catch(e => { console.error('UHQ_ERR', id, e); return null; });
@@ -179,10 +223,161 @@
     });
   }
 
+  /* ---------- textures procédurales HD (pavés 1024x1024, feuillage 512x512, écorce 512x512) ---------- */
+  let QG_MAPS = null;
+  function qgMaps() {
+    if (QG_MAPS) return QG_MAPS;
+    const mkC = n => { const c = document.createElement('canvas'); c.width = c.height = n; return c; };
+    const heightToNormal = (hArr, N, strength) => {
+      const c = mkC(N), ctx = c.getContext('2d'), im = ctx.createImageData(N, N), d = im.data;
+      const at = (x, y) => hArr[((y & (N - 1)) * N) + (x & (N - 1))];
+      for (let y = 0; y < N; y++) {
+        for (let x = 0; x < N; x++) {
+          const dx = (at(x + 1, y) - at(x - 1, y)) * strength;
+          const dy = (at(x, y + 1) - at(x, y - 1)) * strength;
+          const inv = 1 / Math.hypot(dx, dy, 1);
+          const idx = (y * N + x) * 4;
+          d[idx] = ((-dx * inv) * 0.5 + 0.5) * 255;
+          d[idx + 1] = ((-dy * inv) * 0.5 + 0.5) * 255;
+          d[idx + 2] = (inv * 0.5 + 0.5) * 255;
+          d[idx + 3] = 255;
+        }
+      }
+      ctx.putImageData(im, 0, 0);
+      const t = new THREE.CanvasTexture(c);
+      t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
+      return t;
+    };
+
+    // 1. Pavés médiévaux 1024x1024 (Albedo + Normal)
+    const CN = 1024, cc = mkC(CN), cctx = cc.getContext('2d');
+    cctx.fillStyle = '#5a5042'; cctx.fillRect(0, 0, CN, CN);
+    const ch = new Float32Array(CN * CN).fill(0.15);
+    let s = 1337; const rn = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    const rows = 14, rh = CN / rows;
+    for (let r = 0; r < rows; r++) {
+      const cols = 10 + (r % 3), cw = CN / cols, off = (r & 1) ? cw * 0.5 : 0;
+      for (let k = -1; k <= cols; k++) {
+        const bx = k * cw + off + (rn() - 0.5) * 4;
+        const by = r * rh + (rn() - 0.5) * 3;
+        const bw = cw - 8 + (rn() - 0.5) * 3;
+        const bh = rh - 8 + (rn() - 0.5) * 3;
+        const tone = 162 + (rn() * 44 | 0);
+        const warm = 14 + (rn() * 16 | 0);
+        const rr = Math.min(255, tone + warm), gg = Math.min(255, tone + (warm >> 1)), bb = Math.max(95, tone - 18 + (rn() * 14 | 0));
+        const g = cctx.createLinearGradient(bx, by, bx + bw, by + bh);
+        g.addColorStop(0, `rgb(${Math.min(255, rr + 14)},${Math.min(255, gg + 12)},${Math.min(255, bb + 8)})`);
+        g.addColorStop(1, `rgb(${Math.max(40, rr - 20)},${Math.max(40, gg - 18)},${Math.max(35, bb - 16)})`);
+        cctx.fillStyle = g;
+        cctx.beginPath();
+        cctx.roundRect ? cctx.roundRect(bx + 3, by + 3, bw, bh, 8) : cctx.rect(bx + 3, by + 3, bw, bh);
+        cctx.fill();
+        // Hauteur pour la normal map
+        const x0 = Math.max(0, (bx + 4) | 0), x1 = Math.min(CN - 1, (bx + bw + 2) | 0);
+        const y0 = Math.max(0, (by + 4) | 0), y1 = Math.min(CN - 1, (by + bh + 2) | 0);
+        const baseH = 0.72 + rn() * 0.22;
+        for (let py = y0; py <= y1; py++) {
+          const ey = Math.min(py - y0, y1 - py) / 7;
+          const wy = ey < 1 ? ey * ey * (3 - 2 * ey) : 1;
+          for (let px = x0; px <= x1; px++) {
+            const ex = Math.min(px - x0, x1 - px) / 7;
+            const wx = ex < 1 ? ex * ex * (3 - 2 * ex) : 1;
+            const grain = (Math.sin(px * 0.31 + py * 0.17) * 0.04);
+            ch[py * CN + px] = Math.max(ch[py * CN + px], 0.15 + (baseH + grain) * wx * wy);
+          }
+        }
+      }
+    }
+    // Micro-grain & mousse discrète dans les joints
+    for (let i = 0; i < 4200; i++) {
+      const px = rn() * CN, py = rn() * CN, rad = 1 + rn() * 2.4;
+      cctx.fillStyle = rn() < 0.18 ? 'rgba(92,126,64,0.22)' : (rn() < 0.5 ? 'rgba(255,246,228,0.12)' : 'rgba(55,46,36,0.16)');
+      cctx.fillRect(px, py, rad, rad);
+    }
+    const cobCol = new THREE.CanvasTexture(cc);
+    cobCol.wrapS = cobCol.wrapT = THREE.RepeatWrapping; cobCol.anisotropy = 8; cobCol.encoding = THREE.sRGBEncoding;
+    const cobNrm = heightToNormal(ch, CN, 5.2);
+
+    // 2. Feuillage dense 512x512 (Albedo nuance + Normal)
+    const LN = 512, lc = mkC(LN), lctx = lc.getContext('2d');
+    lctx.fillStyle = '#c8d6be'; lctx.fillRect(0, 0, LN, LN);
+    const lh = new Float32Array(LN * LN).fill(0.35);
+    for (let i = 0; i < 1600; i++) {
+      const x = rn() * LN, y = rn() * LN, rx = 8 + rn() * 14, ry = 5 + rn() * 9, ang = rn() * 6.283;
+      const lum = 190 + (rn() * 65 | 0);
+      lctx.save(); lctx.translate(x, y); lctx.rotate(ang);
+      lctx.fillStyle = `rgb(${lum - 10},${Math.min(255, lum + 8)},${lum - 22})`;
+      lctx.beginPath(); lctx.ellipse(0, 0, rx, ry, 0, 0, 6.283); lctx.fill();
+      lctx.restore();
+      const ix = x | 0, iy = y | 0, rr = (rx | 0) + 1;
+      for (let dy = -rr; dy <= rr; dy++) for (let dx = -rr; dx <= rr; dx++) {
+        const d2 = (dx * dx + dy * dy) / (rr * rr);
+        if (d2 < 1) {
+          const px = (ix + dx) & (LN - 1), py = (iy + dy) & (LN - 1);
+          lh[py * LN + px] = Math.max(lh[py * LN + px], 0.4 + (1 - d2) * 0.55);
+        }
+      }
+    }
+    const leafCol = new THREE.CanvasTexture(lc);
+    leafCol.wrapS = leafCol.wrapT = THREE.RepeatWrapping; leafCol.anisotropy = 4; leafCol.encoding = THREE.sRGBEncoding;
+    const leafNrm = heightToNormal(lh, LN, 3.8);
+
+    // 3. Écorce 512x512 (Normal)
+    const BN = 512, bh = new Float32Array(BN * BN);
+    for (let y = 0; y < BN; y++) for (let x = 0; x < BN; x++) {
+      const u = x / BN * 18, v = y / BN * 4;
+      bh[y * BN + x] = 0.5 + Math.sin(u * 6.283 + Math.sin(v * 6.283) * 1.4) * 0.32 + Math.sin(u * 15.7 - v * 9.4) * 0.14;
+    }
+    const barkNrm = heightToNormal(bh, BN, 4.5);
+
+    QG_MAPS = { cobCol, cobNrm, leafCol, leafNrm, barkNrm };
+    return QG_MAPS;
+  }
+
+  /* ---------- géométries organiques HD pour la végétation du village ---------- */
+  function mkCanopyGeo() {
+    const g = new THREE.IcosahedronGeometry(1, 2);
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+      const d = 1 + 0.16 * Math.sin(x * 4.2 + y * 3.1) * Math.cos(z * 3.8) + 0.09 * Math.sin(y * 7.1 - z * 5.6 + x * 4.9);
+      p.setXYZ(i, x * d, y * d * 0.92, z * d);
+    }
+    g.computeVertexNormals();
+    return g;
+  }
+  function mkPineGeo() {
+    const g = new THREE.ConeGeometry(1, 1, 16, 4);
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+      const r = Math.hypot(x, z);
+      if (r > 0.05) {
+        const a = Math.atan2(z, x);
+        const fl = 1 + 0.14 * Math.sin(a * 8 + y * 4.5);
+        p.setXYZ(i, x * fl, y - (r * 0.08), z * fl);
+      }
+    }
+    g.computeVertexNormals();
+    return g;
+  }
+  function mkRockGeo() {
+    const g = new THREE.IcosahedronGeometry(1, 2);
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+      const d = 1 + 0.18 * Math.sin(x * 3.5 + z * 2.8) * Math.cos(y * 3.2) + 0.07 * Math.cos(x * 7.2 - y * 6.1);
+      p.setXYZ(i, x * d, y * d, z * d);
+    }
+    g.computeVertexNormals();
+    return g;
+  }
+
   /* ---------- caméra dézoomée sur tout le QG ---------- */
   function cam() {
     const T3 = _('T3'), HUB = _('HUB'), w = _('ZW'), h = _('ZH'), c = T3.camera;
     HUB.w = w; HUB.h = h;
+    if (T3.renderer.setPixelRatio) T3.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     T3.renderer.setSize(w, h, false);
     c.aspect = w / h;
     c.fov = 50;
@@ -247,11 +442,19 @@
         m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true;
         m.castShadow = !!sh; m.receiveShadow = true; m.frustumCulled = false; nod(m); base.add(m); return m;
       };
-      const pathM = ST('#a48d6a');
-      // Place centrale ronde + avenues vers les quartiers
-      nod(cyl(base, pathM, 5.2, 5.6, 0.14, 0, 0.02, 0.5, 24));
+      const qm = qgMaps();
+      const cobCol = qm.cobCol.clone(); cobCol.repeat.set(3.2, 3.2); cobCol.needsUpdate = true;
+      const cobNrm = qm.cobNrm.clone(); cobNrm.repeat.set(3.2, 3.2); cobNrm.needsUpdate = true;
+      const pathM = SM('#e8dcc6', { map: cobCol, normalMap: cobNrm, normalScale: new THREE.Vector2(0.85, 0.85), roughness: 0.86, envMapIntensity: 0.7 });
+      const aveCol = qm.cobCol.clone(); aveCol.repeat.set(1.2, 4.2); aveCol.needsUpdate = true;
+      const aveNrm = qm.cobNrm.clone(); aveNrm.repeat.set(1.2, 4.2); aveNrm.needsUpdate = true;
+      const aveM = SM('#dfcfb4', { map: aveCol, normalMap: aveNrm, normalScale: new THREE.Vector2(0.8, 0.8), roughness: 0.88, envMapIntensity: 0.65 });
+      // Place centrale pavée HD + bordure de pierre sculptée + avenues pavées
+      nod(cyl(base, pathM, 5.2, 5.6, 0.14, 0, 0.02, 0.5, 48));
+      const curb = nod(new THREE.Mesh(new THREE.TorusGeometry(5.36, 0.14, 12, 48), ST('#b4aa98')));
+      curb.rotation.x = Math.PI / 2; curb.position.set(0, 0.07, 0.5); curb.receiveShadow = curb.castShadow = true; base.add(curb);
       [[0, -7.2, 2.4, 14, 0], [-6.5, 0, 12.5, 2.1, 0], [6.8, 2.2, 12, 2.0, -0.25], [0, 5.5, 2.5, 9, 0], [-6.5, 5.0, 11, 1.9, 0.62], [6.5, -5.2, 12, 2.0, 0.65], [-7.2, -5.6, 12, 2.0, -0.68]].forEach(([x, z, w, d, ry]) => {
-        nod(box(base, pathM, w, 0.1, d, x, 0.01, z, 0, ry, 0));
+        nod(box(base, aveM, w, 0.1, d, x, 0.01, z, 0, ry, 0));
       });
 
       // Taches d'herbe plus claires / plus sombres (sol moins uniforme)
@@ -296,8 +499,9 @@
         // une lanterne au bout de chaque sentier
         lant.push([dx * end + dz * 1.5, dz * end - dx * 1.5]);
       });
-      IM(new THREE.BoxGeometry(1, 0.06, 1), SM('#ffffff', { map: rk.col, roughness: 0.96 }), seg, false);
-      IM(new THREE.DodecahedronGeometry(1, 0), SM('#ffffff', { roughness: 0.9, flatShading: true }), peb, false);
+      const rockGeo = mkRockGeo();
+      IM(new THREE.BoxGeometry(1, 0.06, 1), SM('#ffffff', { map: qm.cobCol, normalMap: qm.cobNrm, normalScale: new THREE.Vector2(0.7, 0.7), roughness: 0.92 }), seg, false);
+      IM(rockGeo, SM('#ffffff', { map: rk.col, normalMap: rk.nrm, roughness: 0.88 }), peb, false);
 
       // Arbres : quelques beaux arbres au milieu du village (dans des bacs de pierre), d'autres au bord, petits sapins
       const TR = [ // x, z, taille, sorte (f = feuillu, p = sapin), bac
@@ -324,10 +528,11 @@
           [[1.4, 1.35, 2.3, '#2f6b3a'], [2.45, 1.0, 1.9, '#3c7d42'], [3.35, 0.62, 1.4, '#4d914c']].forEach(([oy, r, hh, cc]) => pin.push([x, y + oy * s, z, r * s, hh * s, r * s, 0, RR(0, 3), 0, cc]));
         }
       });
-      IM(new THREE.CylinderGeometry(0.75, 1, 1, 7), SM('#ffffff', { map: rk.col, roughness: 0.92 }), trk, true);
-      IM(new THREE.IcosahedronGeometry(1, 1), SM('#ffffff', { flatShading: true, roughness: 0.85 }), can, true);
-      IM(new THREE.ConeGeometry(1, 1, 8), SM('#ffffff', { flatShading: true, roughness: 0.85 }), pin, true);
-      IM(new THREE.CylinderGeometry(1, 0.92, 1, 16), SM('#ffffff', { map: rk.col, normalMap: rk.nrm, roughness: 0.85 }), bac, true);
+      const canGeo = mkCanopyGeo(), pineGeo = mkPineGeo();
+      IM(new THREE.CylinderGeometry(0.72, 1.05, 1, 12), SM('#ffffff', { map: rk.col, normalMap: qm.barkNrm, normalScale: new THREE.Vector2(0.95, 0.95), roughness: 0.92 }), trk, true);
+      IM(canGeo, SM('#ffffff', { map: qm.leafCol, normalMap: qm.leafNrm, normalScale: new THREE.Vector2(0.9, 0.9), roughness: 0.78, envMapIntensity: 0.65 }), can, true);
+      IM(pineGeo, SM('#ffffff', { map: qm.leafCol, normalMap: qm.leafNrm, normalScale: new THREE.Vector2(0.85, 0.85), roughness: 0.82 }), pin, true);
+      IM(new THREE.CylinderGeometry(1, 0.92, 1, 24), SM('#ffffff', { map: qm.cobCol, normalMap: qm.cobNrm, roughness: 0.84 }), bac, true);
 
       // Buissons, fleurs et rochers : entre les lieux et sur les bords du plateau
       const bu = [], fl = [], ro = [];
@@ -347,9 +552,32 @@
         }
         if (rnd() < 0.6) { const k = RR(0.35, 0.8); ro.push([cx + RR(-2, 2), y0 + k * 0.25, cz + RR(-1.5, 1.5), k * 1.3, k * 0.7, k, RR(0, 0.4), RR(0, 3), 0, pick(['#8a8378', '#9d9484', '#77716a'])]) }
       });
-      IM(new THREE.IcosahedronGeometry(1, 1), SM('#ffffff', { flatShading: true, roughness: 0.9 }), bu, true);
-      IM(new THREE.IcosahedronGeometry(1, 0), SM('#ffffff', { roughness: 0.6, emissive: '#2a1a08', emissiveIntensity: 0.4 }), fl, false);
-      IM(new THREE.DodecahedronGeometry(1, 0), SM('#ffffff', { map: rk.col, roughness: 0.9, flatShading: true }), ro, true);
+      IM(canGeo, SM('#ffffff', { map: qm.leafCol, normalMap: qm.leafNrm, normalScale: new THREE.Vector2(0.85, 0.85), roughness: 0.84 }), bu, true);
+      IM(new THREE.IcosahedronGeometry(1, 1), SM('#ffffff', { roughness: 0.52, emissive: '#2a1a08', emissiveIntensity: 0.45 }), fl, false);
+      IM(rockGeo, SM('#ffffff', { map: rk.col, normalMap: rk.nrm, normalScale: new THREE.Vector2(0.9, 0.9), roughness: 0.88 }), ro, true);
+
+      // Poussières dorées / lucioles chaleureuses qui flottent doucement dans le village
+      {
+        const MN = 72, mp = new Float32Array(MN * 3), mb = new Float32Array(MN * 3);
+        for (let i = 0; i < MN; i++) {
+          const a = RR(0, 6.283), r = RR(2.5, 22.0);
+          const x = Math.cos(a) * r, z = Math.sin(a) * r, y = gy(x, z) + RR(1.2, 6.2);
+          mp[i * 3] = mb[i * 3] = x; mp[i * 3 + 1] = mb[i * 3 + 1] = y; mp[i * 3 + 2] = mb[i * 3 + 2] = z;
+        }
+        const mg = new THREE.BufferGeometry(); mg.setAttribute('position', new THREE.BufferAttribute(mp, 3));
+        const mm = new THREE.PointsMaterial({ map: glowT(), color: '#ffe599', size: 0.58, transparent: true, opacity: 0.72, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+        const motes = nod(new THREE.Points(mg, mm)); base.add(motes);
+        HUB.an.push(t => {
+          const a = mg.attributes.position.array;
+          for (let i = 0; i < MN; i++) {
+            const k = i * 3;
+            a[k] = mb[k] + Math.sin(t * 0.45 + i * 1.3) * 0.65;
+            a[k + 1] = mb[k + 1] + Math.sin(t * 0.72 + i * 2.1) * 0.45;
+            a[k + 2] = mb[k + 2] + Math.cos(t * 0.41 + i * 1.7) * 0.65;
+          }
+          mg.attributes.position.needsUpdate = true;
+        });
+      }
 
       // Lanternes autour de la place et au bout des sentiers, qui vacillent doucement
       [20, 70, 112, 160, 200, 250, 290, 340].forEach(d => { const a = d * Math.PI / 180; lant.push([Math.cos(a) * 6.3, 0.5 + Math.sin(a) * 6.3]) });
@@ -578,37 +806,66 @@
     /* --- 5. PORT D'EXPÉDITION SUR UN VRAI OCÉAN ANIMÉ -> Expédition (Est) --- */
     {
       const g = grp(22.2, 1.5, 'exp', -0.18);
-      // VRAI OCÉAN en coordonnées monde (aucun bord droit, épouse la côte courbée creusée dans le terrain !)
+      // VRAI OCÉAN HD en coordonnées monde : houle 3D, reflets solaires scintillants, caustiques et double écume
       const ocMat = new THREE.ShaderMaterial({
         uniforms: { uT: { value: 0 } },
-        vertexShader: 'varying vec3 vW; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }',
+        vertexShader: `
+          uniform float uT; varying vec3 vW;
+          void main(){
+            vec4 w = modelMatrix * vec4(position, 1.0);
+            float cx = 20.5 + sin(w.z * 0.13) * 2.8 + cos(w.z * 0.06) * 1.4;
+            float sh = max(0.0, w.x - cx);
+            float swell = (sin(w.x * 0.34 + uT * 1.55 + cos(w.z * 0.22)) * 0.14 + cos(w.z * 0.42 - uT * 1.15) * 0.09) * smoothstep(1.5, 11.0, sh);
+            w.y += swell;
+            vW = w.xyz;
+            gl_Position = projectionMatrix * viewMatrix * w;
+          }`,
         fragmentShader: `
           uniform float uT; varying vec3 vW;
           void main(){
             float cx = 20.5 + sin(vW.z * 0.13) * 2.8 + cos(vW.z * 0.06) * 1.4;
             float shore = vW.x - cx;
             if (shore < -1.5) discard;
-            float w1 = sin(vW.x * 0.52 + uT * 1.85 + sin(vW.z * 0.32)) * 0.5 + 0.5;
-            float w2 = sin(vW.z * 0.68 - uT * 1.35 + vW.x * 0.22) * 0.5 + 0.5;
-            float crest = pow(w1 * 0.55 + w2 * 0.45, 2.5);
-            vec3 shallow = vec3(0.09, 0.66, 0.78);
-            vec3 mid     = vec3(0.05, 0.42, 0.68);
-            vec3 deep    = vec3(0.03, 0.22, 0.46);
-            vec3 col = mix(shallow, mid, smoothstep(0.0, 12.0, shore));
-            col = mix(col, deep, smoothstep(10.0, 32.0, shore));
-            col += vec3(0.62, 0.90, 1.0) * crest * 0.30;
-            // Écume blanche animée qui lèche la côte sableuse
-            float waveLine = sin(shore * 1.35 - uT * 2.4 + sin(vW.z * 0.45) * 1.6) * 0.5 + 0.5;
-            float foamMask = smoothstep(-0.6, 0.8, shore) * (1.0 - smoothstep(1.2, 5.2, shore));
-            float foam = foamMask * smoothstep(0.32, 0.82, waveLine);
-            col = mix(col, vec3(0.94, 0.99, 1.0), foam * 0.82);
+            float w1 = sin(vW.x * 0.56 + uT * 1.85 + sin(vW.z * 0.32)) * 0.5 + 0.5;
+            float w2 = sin(vW.z * 0.72 - uT * 1.35 + vW.x * 0.24) * 0.5 + 0.5;
+            float w3 = sin((vW.x - vW.z) * 1.15 + uT * 2.3) * 0.5 + 0.5;
+            float crest = pow(w1 * 0.48 + w2 * 0.36 + w3 * 0.16, 2.3);
+            vec3 shallow = vec3(0.11, 0.72, 0.80);
+            vec3 mid     = vec3(0.04, 0.44, 0.69);
+            vec3 deep    = vec3(0.02, 0.20, 0.44);
+            vec3 col = mix(shallow, mid, smoothstep(0.0, 11.0, shore));
+            col = mix(col, deep, smoothstep(9.0, 32.0, shore));
+            // Caustiques douces près du rivage sableux
+            float caust = pow(w1 * w3, 2.0) * (1.0 - smoothstep(1.0, 11.0, shore));
+            col += vec3(0.45, 0.92, 0.96) * caust * 0.36;
+            // Normale analytique + scintillement solaire doré (spéculaire Fresnel)
+            vec3 n = normalize(vec3(
+              cos(vW.x * 0.62 + uT * 1.9) * 0.14 + cos((vW.x + vW.z) * 1.3 - uT * 2.5) * 0.08,
+              1.0,
+              cos(vW.z * 0.75 - uT * 1.45) * 0.14 + sin((vW.x - vW.z) * 1.4 + uT * 2.1) * 0.08
+            ));
+            vec3 V = normalize(cameraPosition - vW);
+            vec3 L = normalize(vec3(-0.42, 0.76, 0.49));
+            vec3 H = normalize(L + V);
+            float spec = pow(max(dot(n, H), 0.0), 72.0);
+            float fres = pow(1.0 - max(dot(n, V), 0.0), 3.0);
+            col = mix(col, vec3(0.62, 0.86, 0.98), fres * 0.38);
+            col += vec3(0.65, 0.92, 1.0) * crest * 0.26;
+            col += vec3(1.0, 0.93, 0.74) * spec * 1.15;
+            // Double ligne d'écume blanche animée qui lèche la plage
+            float waveLine1 = sin(shore * 1.4 - uT * 2.45 + sin(vW.z * 0.45) * 1.6) * 0.5 + 0.5;
+            float waveLine2 = sin(shore * 2.3 - uT * 1.85 + cos(vW.z * 0.62) * 1.2) * 0.5 + 0.5;
+            float foamMask = smoothstep(-0.6, 0.8, shore) * (1.0 - smoothstep(1.4, 5.8, shore));
+            float foam = foamMask * smoothstep(0.32, 0.82, max(waveLine1, waveLine2 * 0.88));
+            float surfEdge = (1.0 - smoothstep(-0.2, 1.1, shore)) * smoothstep(-0.9, 0.2, shore);
+            col = mix(col, vec3(0.95, 0.99, 1.0), clamp(foam * 0.85 + surfEdge * 0.55, 0.0, 0.95));
             float distFade = 1.0 - smoothstep(62.0, 118.0, length(vW.xz));
-            float edgeA = smoothstep(-1.0, 1.2, shore);
+            float edgeA = smoothstep(-1.0, 1.1, shore);
             gl_FragColor = vec4(col, edgeA * distFade * 0.96);
           }`,
         transparent: true, depthWrite: false
       });
-      const ocean = new THREE.Mesh(new THREE.PlaneGeometry(125, 210, 1, 1), ocMat);
+      const ocean = new THREE.Mesh(new THREE.PlaneGeometry(125, 210, 48, 64), ocMat);
       ocean.rotation.x = -Math.PI / 2; ocean.position.set(78, 0.08, 0); ocean.raycast = () => {}; T3.view.add(ocean);
       // Faisceau lumineux tournant du phare du port
       const lBeam = new THREE.Mesh(new THREE.ConeGeometry(2.0, 16, 12, 1, true), faisceau('#ffe89c', 0.22));
@@ -1061,9 +1318,15 @@
     if (!dl.userData.qg) dl.userData.qg = { p: dl.position.clone(), c: [sc.left, sc.right, sc.top, sc.bottom, sc.far] };
     dl.position.set(SOL[0], SOL[1], SOL[2]);
     Object.assign(sc, { left: -31, right: 31, top: 27, bottom: -27, far: 95 }); sc.updateProjectionMatrix();
-    dl.color.set('#ffe0b0');
-    dl.intensity = (T3.lb ? T3.lb.d : dl.intensity) * 1.18;
-    if (T3.hemi) T3.hemi.intensity = (T3.lb ? T3.lb.h : T3.hemi.intensity) * 1.04;
+    if (dl.shadow.mapSize.width < 2048) {
+      dl.shadow.mapSize.set(2048, 2048);
+      if (dl.shadow.map) { dl.shadow.map.dispose(); dl.shadow.map = null; }
+    }
+    dl.shadow.bias = -0.0004;
+    dl.shadow.normalBias = 0.045;
+    dl.color.set('#ffe2b4');
+    dl.intensity = (T3.lb ? T3.lb.d : dl.intensity) * 1.22;
+    if (T3.hemi) T3.hemi.intensity = (T3.lb ? T3.lb.h : T3.hemi.intensity) * 1.06;
     clearInterval(veille);
     veille = setInterval(() => {
       if (_('HUB').live) return;
