@@ -10,10 +10,27 @@ import bpy, bmesh, math, os, sys
 from mathutils import Vector
 
 OUT_DIR = r"c:\Users\T\Documents\qg\arene-des-dragons\models\ennemis_aaa"
+TEX_DIR = r"c:\Users\T\Documents\qg\arene-des-dragons\graphisme\blender\tex_pbr_10"
 os.makedirs(OUT_DIR, exist_ok=True)
+IMG_CACHE = {}
+
+
+def load_tex(fname, non_color=False):
+    key = (fname, non_color)
+    if key in IMG_CACHE and IMG_CACHE[key].name in bpy.data.images:
+        return IMG_CACHE[key]
+    p = os.path.join(TEX_DIR, fname)
+    if not os.path.exists(p):
+        return None
+    img = bpy.data.images.load(p, check_existing=True)
+    if non_color:
+        img.colorspace_settings.name = "Non-Color"
+    IMG_CACHE[key] = img
+    return img
 
 
 def clear_scene():
+    IMG_CACHE.clear()
     bpy.ops.wm.read_factory_settings(use_empty=True)
 
 
@@ -30,12 +47,30 @@ def fbm(x, y, z, freq=5.0, seed=0.0):
     return (s1 + s2 + s3 + s4) / 1.87
 
 
-def make_mat(name, col, rough=0.58, metal=0.0, emit=None, emit_str=0.0):
+def make_mat(name, col, rough=0.58, metal=0.0, emit=None, emit_str=0.0, tex_kind=None, nrm_str=1.35):
     m = bpy.data.materials.new(name)
     nt = m.node_tree
     bsdf = nt.nodes.get("Principled BSDF")
     bsdf.inputs["Roughness"].default_value = rough
     bsdf.inputs["Metallic"].default_value = min(0.80, metal)
+    # Auto-detect PBR texture family from material name if tex_kind not explicit
+    if tex_kind is None and not (emit and emit_str > 1.5):
+        nl = name.lower()
+        if "fur" in nl or "beard" in nl:
+            tex_kind = "fur"
+        elif "skin" in nl:
+            tex_kind = "skin"
+        elif "wood" in nl or "bark" in nl or "root" in nl:
+            tex_kind = "wood"
+        elif "stone" in nl or "moss" in nl:
+            tex_kind = "stone"
+        elif "ice" in nl or "deep" in nl:
+            tex_kind = "ice"
+        elif "steel" in nl or "metal" in nl or "gold" in nl or "obs" in nl or "basalt" in nl or "claw" in nl:
+            tex_kind = "metal"
+        elif "cloth" in nl or "cloak" in nl or "robe" in nl or "leather" in nl or "ivory" in nl or "parch" in nl or "trim" in nl:
+            tex_kind = "cloth"
+
     vc = nt.nodes.new("ShaderNodeVertexColor")
     vc.layer_name = "Col"
     mix = nt.nodes.new("ShaderNodeMix")
@@ -44,7 +79,24 @@ def make_mat(name, col, rough=0.58, metal=0.0, emit=None, emit_str=0.0):
     mix.inputs["Factor"].default_value = 1.0
     mix.inputs["A"].default_value = (*col, 1.0)
     nt.links.new(vc.outputs["Color"], mix.inputs["B"])
-    nt.links.new(mix.outputs["Result"], bsdf.inputs["Base Color"])
+    out_col = mix.outputs["Result"]
+
+    if tex_kind:
+        im_n = load_tex(f"{tex_kind}_nrm.png", True)
+        im_r = load_tex(f"{tex_kind}_rgh.png", True)
+        if im_n:
+            tn = nt.nodes.new("ShaderNodeTexImage")
+            tn.image = im_n
+            nm = nt.nodes.new("ShaderNodeNormalMap")
+            nm.inputs["Strength"].default_value = nrm_str * 1.25
+            nt.links.new(tn.outputs["Color"], nm.inputs["Color"])
+            nt.links.new(nm.outputs["Normal"], bsdf.inputs["Normal"])
+        if im_r:
+            tr = nt.nodes.new("ShaderNodeTexImage")
+            tr.image = im_r
+            nt.links.new(tr.outputs["Color"], bsdf.inputs["Roughness"])
+
+    nt.links.new(out_col, bsdf.inputs["Base Color"])
     if emit and emit_str > 0:
         bsdf.inputs["Emission Color"].default_value = (*emit, 1.0)
         bsdf.inputs["Emission Strength"].default_value = emit_str
@@ -109,8 +161,8 @@ def mb_capsule(elems, p1, p2, r1, r2, steps=8):
 def build_metaball_uhq(name, elems, mat, resolution=0.022, displace=0.028, disp_freq=14.0, seed=1.0, tint_fn=None, fur_streaks=False, rocky=False):
     """Corps organique Ultra-HD (×5 supplémentaire, ~45K-70K polys) via Metaballs haute densité + double passe micro-sculpt."""
     mb = bpy.data.metaballs.new(name + "_mb")
-    mb.resolution = resolution * 0.62
-    mb.render_resolution = resolution * 0.62
+    mb.resolution = resolution
+    mb.render_resolution = resolution
     mb.threshold = 0.6
     for e in elems:
         el = mb.elements.new(type=e.get("type", "BALL"))
@@ -330,13 +382,30 @@ def export_glb(filename, target_height):
         v.co.x = (v.co.x - cx) * sc
         v.co.y = (v.co.y - cy) * sc
         v.co.z = (v.co.z - zmin) * sc
+    # Projection UV cubique tri-planaire propre (O(N), sans étirement, pour les Normal/Albedo/Roughness 1024x1024)
+    me = ob.data
+    uv_layer = me.uv_layers.new(name="UVMap") if not me.uv_layers else me.uv_layers.active
+    uv_data = uv_layer.data
+    verts = me.vertices
+    uv_scale = 0.85
+    for poly in me.polygons:
+        nx, ny, nz = abs(poly.normal.x), abs(poly.normal.y), abs(poly.normal.z)
+        for li in poly.loop_indices:
+            co = verts[me.loops[li].vertex_index].co
+            if nz >= nx and nz >= ny:
+                uv_data[li].uv = (co.x * uv_scale, co.y * uv_scale)
+            elif nx >= ny:
+                uv_data[li].uv = (co.y * uv_scale, co.z * uv_scale)
+            else:
+                uv_data[li].uv = (co.x * uv_scale, co.z * uv_scale)
     ob.data.update()
     path = os.path.join(OUT_DIR, filename)
     bpy.ops.export_scene.gltf(
         filepath=path, export_format="GLB", use_selection=True,
         export_apply=True, export_normals=True, export_materials="EXPORT",
+        export_image_format="JPEG", export_image_quality=88,
     )
-    print(f"[OK V4] {filename}: {len(ob.data.polygons)} polys, {os.path.getsize(path)/1024.0:.1f} KB")
+    print(f"[OK V5 PBR 1024] {filename}: {len(ob.data.polygons)} polys, {os.path.getsize(path)/1024.0:.1f} KB")
 
 
 # ==================== 1. YÉTI UHQ (~20K polys) ====================
