@@ -1,79 +1,96 @@
-/* Arène des Dragons — Rework complet Guilde Coop en Direct (v159).
-   - Salon Coop en Direct fiable (clés courtes compatibles /api/duel, état connexion/erreur clair, zéro flicker DOM).
-   - Obligatoire à 2 en direct pour lancer Raid Coop 3D ou Campagne Coop (5 + 5 = 10 dragons).
-   - Raid Coop 3D : Phase 1 Grande Arène 10× (120×70) -> transition synchronisée par l'hôte -> Phase 2 Boss Géant
-     en direct avec TOUS les dragons survivants des 2 joueuses, 3 Tiers super durs, récompenses au % dès 10 %.
-   - Campagne Coop de Guilde : 3 chapitres · 15 étapes à 10 dragons en direct. */
+/* Arène des Dragons — Bastion de Guilde 3D, Salon Coop en Direct, Campagne Coop (15 étapes) & Raid 3D (3 Tiers · Map 10× · Boss au %).
+   v161 : Accueil sur une vraie map 3D (Bastion de Guilde) avec tes 5 dragons + ceux de ton allié en 3D,
+   affichage clair et élégant par panneaux translucides, et Salon Coop entièrement refondu et fiabilisé. */
 (function () {
   'use strict';
   let EV = null;
   const _ = c => EV(c);
 
   const CSS = `
-.gld-pg{padding:10px 14px 36px;max-width:980px;margin:0 auto;color:#f5f0ff}
-.gld-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 12px}
-.gld-hero{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;background:linear-gradient(135deg,rgba(44,30,82,.88),rgba(18,13,36,.94));border:1.5px solid rgba(255,209,102,.38);margin-bottom:12px;flex-wrap:wrap}
-.gld-crest{width:52px;height:52px;border-radius:14px;background:linear-gradient(145deg,#ffd166,#b86b14);color:#1b102c;font:900 18px/52px Inter,sans-serif;text-align:center;flex:none;box-shadow:0 4px 16px rgba(255,179,71,.35)}
-.gld-hero h2{margin:0;font-size:18px;color:#fff6dc}.gld-hero p{margin:3px 0 0;font-size:12px;color:rgba(235,228,255,.78)}
-.gld-hero .gld-hx{flex:1 1 200px;min-width:0}
-.gld-code{font:900 16px/1 ui-monospace,Consolas,monospace;letter-spacing:.14em;color:#ffd166}
-.gld-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-bottom:12px}
-.gld-card{padding:12px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12)}
-.gld-card h3{margin:0 0 6px;font-size:14.5px;color:#ffd166}
-.gld-card p{margin:0 0 8px;font-size:12.5px;color:rgba(235,228,255,.82)}
-.gld-inp{width:100%;box-sizing:border-box;padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.2);background:rgba(10,6,22,.78);color:#fff;font:700 13px Inter,sans-serif;margin-bottom:8px}
-.gld-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:11px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);margin-bottom:6px}
-.gld-row.on{border-color:#ffd166;background:rgba(255,209,102,.12)}
-.gld-row b{font-size:13px}.gld-row small{display:block;font-size:11px;color:rgba(230,222,255,.72)}
-.gld-row .gld-act{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
-.gld-warn{padding:8px 12px;border-radius:11px;background:rgba(255,90,95,.16);border:1px solid rgba(255,90,95,.5);font-size:12.5px;margin:0 0 10px;color:#ffd6d8}
-.gld-info{padding:8px 12px;border-radius:11px;background:rgba(110,180,255,.10);border:1px solid rgba(110,180,255,.35);font-size:12.5px;margin:0 0 10px}
-.gld-mbar{height:7px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden;margin:5px 0}
-.gld-mbar i{display:block;height:100%;background:linear-gradient(90deg,#ffd166,#7cf2a3)}
+/* Overlay transparent par-dessus le Bastion de Guilde 3D */
+.gld-wrap{position:fixed;inset:0;z-index:8;pointer-events:none;font-family:Inter,system-ui,sans-serif;color:#f7f3ff;display:flex;flex-direction:column;justify-content:space-between}
+.gld-top{pointer-events:auto;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(10px + var(--st,0px)) calc(14px + var(--sr,0px)) 10px calc(14px + var(--sl,0px));
+  background:linear-gradient(180deg,rgba(10,6,22,.88),rgba(10,6,22,.35) 75%,transparent);flex-wrap:wrap}
+.gld-top-l{display:flex;align-items:center;gap:10px;min-width:0}
+.gld-crest{width:42px;height:42px;border-radius:12px;background:linear-gradient(145deg,#ffd166,#b86b14);color:#1b102c;font:900 15px/42px Inter,sans-serif;text-align:center;flex:none;box-shadow:0 4px 16px rgba(255,179,71,.38)}
+.gld-title{min-width:0}
+.gld-title b{display:block;font-size:16px;color:#fff8e6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gld-title small{display:block;font-size:11.5px;color:rgba(235,228,255,.8)}
+.gld-code{font:900 14px/1 ui-monospace,Consolas,monospace;letter-spacing:.14em;color:#ffd166}
+.gld-top-r{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.gld-pill{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;font:800 11.5px Inter,sans-serif;background:rgba(16,10,34,.82);border:1.5px solid rgba(255,209,102,.45);color:#ffe8a3;backdrop-filter:blur(8px)}
+.gld-pill.ok{border-color:#7cf2a3;color:#c2ffd6;background:rgba(16,42,28,.82)}
 
-/* Salon Coop en Direct */
-.gld-live{padding:13px 15px;border-radius:15px;margin-bottom:13px;background:linear-gradient(135deg,rgba(124,58,237,.24),rgba(16,10,38,.94));border:1.5px solid rgba(167,139,250,.55);box-shadow:0 6px 24px rgba(0,0,0,.35)}
-.gld-live.ok{border-color:#7cf2a3;background:linear-gradient(135deg,rgba(34,197,94,.16),rgba(16,10,38,.94))}
-.gld-live-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
-.gld-live-top b{font-size:14.5px;color:#fff6ec}
-.gld-live-badge{display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:999px;font:800 11.5px Inter,sans-serif;background:rgba(124,242,163,.18);border:1px solid #7cf2a3;color:#c2ffd6}
-.gld-live-badge.wait{background:rgba(255,209,102,.15);border-color:#ffd166;color:#ffe699}
-.gld-live-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:9px}
-.gld-live-bar .gld-inp{width:136px;margin:0;text-transform:uppercase;letter-spacing:.14em;text-align:center}
+/* Zone centrale : soit vue dégagée sur le Bastion 3D, soit panneau élégant en verre fumé */
+.gld-mid{flex:1 1 auto;min-height:0;display:flex;align-items:flex-end;justify-content:center;padding:8px 14px;overflow:hidden}
+.gld-mid.open{align-items:center}
+.gld-panel{pointer-events:auto;width:min(860px,100%);max-height:100%;overflow:auto;padding:16px 18px;border-radius:18px;
+  background:linear-gradient(160deg,rgba(22,14,46,.90),rgba(12,8,26,.93));backdrop-filter:blur(12px);
+  border:1.5px solid rgba(255,209,102,.42);box-shadow:0 16px 48px rgba(0,0,0,.65)}
+.gld-panel-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.gld-panel-h h3{margin:0;font-size:17px;color:#ffd166}
+
+/* Carte Salon Coop flottante sur le Bastion 3D */
+.gld-salon-float{pointer-events:auto;width:min(760px,100%);padding:13px 16px;border-radius:16px;
+  background:linear-gradient(155deg,rgba(24,14,52,.86),rgba(12,8,28,.90));backdrop-filter:blur(10px);
+  border:1.5px solid rgba(192,132,252,.55);box-shadow:0 10px 36px rgba(0,0,0,.55)}
+.gld-salon-float.ok{border-color:#7cf2a3;background:linear-gradient(155deg,rgba(16,42,32,.86),rgba(10,18,26,.90))}
+.gld-sf-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.gld-sf-top b{font-size:14.5px;color:#fff8ec}
+.gld-sf-sub{margin:5px 0 0;font-size:12px;color:rgba(235,228,255,.84);line-height:1.4}
+.gld-sf-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:9px}
+.gld-inp{padding:8px 11px;border-radius:10px;border:1.5px solid rgba(255,255,255,.22);background:rgba(8,5,18,.82);color:#fff;font:700 13px Inter,sans-serif;box-sizing:border-box}
+.gld-inp.full{width:100%;margin-bottom:8px}
+.gld-inp.code{width:136px;text-transform:uppercase;letter-spacing:.16em;text-align:center}
 .gld-duo{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
-.gld-sq{padding:8px 10px;border-radius:11px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12)}
-.gld-sq b{display:block;font-size:12px;color:#ffd166;margin-bottom:5px}
+.gld-sq{padding:8px 10px;border-radius:11px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12)}
+.gld-sq b{display:block;font-size:11.5px;color:#ffd166;margin-bottom:5px}
 .gld-sq-list{display:flex;gap:5px;flex-wrap:wrap}
-.gld-mini{display:inline-flex;align-items:center;gap:4px;padding:2px 7px 2px 3px;border-radius:999px;background:rgba(10,6,22,.7);border:1px solid rgba(255,255,255,.14);font:700 10.5px Inter,sans-serif}
+.gld-mini{display:inline-flex;align-items:center;gap:4px;padding:2px 7px 2px 3px;border-radius:999px;background:rgba(10,6,22,.78);border:1px solid rgba(255,255,255,.14);font:700 10.5px Inter,sans-serif}
 .gld-mini .por{width:22px;height:22px;margin:0;border-width:1px}
 
-/* Tiers & Raids */
-.gld-tiers{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
-.gld-tbtn{padding:10px;border-radius:12px;border:1.5px solid rgba(255,255,255,.14);background:rgba(18,12,34,.75);color:#fff;text-align:left;cursor:pointer}
-.gld-tbtn.on{border-color:var(--tc,#ffd166);background:color-mix(in srgb,var(--tc,#ffd166) 16%,rgba(18,12,34,.85));box-shadow:0 0 16px color-mix(in srgb,var(--tc,#ffd166) 28%,transparent)}
-.gld-tbtn b{display:block;font-size:13px;color:var(--tc,#ffd166)}
-.gld-tbtn small{display:block;font-size:11px;color:rgba(235,228,255,.8);margin-top:2px;line-height:1.3}
-.gld-bosses{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin-bottom:12px}
-.gld-bcard{padding:11px;border-radius:13px;border:1.5px solid rgba(255,255,255,.14);background:rgba(20,14,38,.76);cursor:pointer;text-align:left;color:#fff}
-.gld-bcard.on{border-color:#ffd166;background:rgba(255,209,102,.14)}
-.gld-bcard b{display:block;font-size:14px;color:#ffd166}.gld-bcard small{display:block;font-size:11px;color:rgba(235,228,255,.8);margin-top:2px}
-.gld-best{display:inline-block;margin-top:5px;padding:2px 8px;border-radius:999px;background:rgba(124,242,163,.15);border:1px solid rgba(124,242,163,.4);color:#9bf7be;font:800 10.5px Inter,sans-serif}
-.gld-milestones{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 12px}
-.gld-ms{flex:1 1 90px;padding:6px 8px;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.12);text-align:center;font-size:11px}
-.gld-ms b{display:block;color:#ffd166;font-size:12px}
+/* Dock inférieur élégant */
+.gld-dock{pointer-events:auto;display:flex;align-items:center;justify-content:center;gap:8px;padding:10px 14px calc(12px + var(--sb,0px));
+  background:linear-gradient(0deg,rgba(10,6,22,.90),rgba(10,6,22,.35) 75%,transparent);flex-wrap:wrap}
+.gld-tab{padding:9px 16px;border-radius:999px;border:1.5px solid rgba(255,255,255,.22);background:rgba(20,13,40,.82);color:#eee8ff;
+  font:800 12.5px Inter,sans-serif;cursor:pointer;backdrop-filter:blur(8px);transition:transform .15s,border-color .15s}
+.gld-tab:hover{border-color:#ffd166;transform:translateY(-1px)}
+.gld-tab.on{background:linear-gradient(180deg,#ffe08a,#f59e0b);color:#1f1100;border-color:#ffe8a3;box-shadow:0 4px 18px rgba(245,158,11,.4)}
 
-/* Campagne Coop de Guilde */
-.gld-ch{margin-bottom:14px;padding:12px 14px;border-radius:15px;background:rgba(20,13,40,.75);border:1.5px solid rgba(255,255,255,.12)}
+/* Cartes internes (Création, Tiers, Boss, Campagne, Membres, Missions) */
+.gld-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-top:8px}
+.gld-card{padding:13px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12)}
+.gld-card h4{margin:0 0 7px;font-size:14.5px;color:#ffd166}
+.gld-card p{margin:0 0 8px;font-size:12.5px;color:rgba(235,228,255,.82)}
+.gld-warn{padding:8px 12px;border-radius:10px;background:rgba(255,90,95,.18);border:1px solid rgba(255,90,95,.55);font-size:12px;margin:8px 0 0;color:#ffd6d8}
+.gld-toast{pointer-events:auto;align-self:center;margin:4px 14px 0;padding:7px 14px;border-radius:999px;background:rgba(255,209,102,.18);border:1px solid #ffd166;color:#fff6dc;font:700 12px Inter,sans-serif;backdrop-filter:blur(6px)}
+.gld-toast.bad{background:rgba(255,90,95,.22);border-color:#ff5a5f}
+.gld-tiers{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:11px}
+.gld-tbtn{padding:10px;border-radius:12px;border:1.5px solid rgba(255,255,255,.14);background:rgba(18,12,34,.75);color:#fff;text-align:left;cursor:pointer}
+.gld-tbtn.on{border-color:var(--tc,#ffd166);background:color-mix(in srgb,var(--tc,#ffd166) 16%,rgba(18,12,34,.88));box-shadow:0 0 14px color-mix(in srgb,var(--tc,#ffd166) 28%,transparent)}
+.gld-tbtn b{display:block;font-size:13px;color:var(--tc,#ffd166)}.gld-tbtn small{display:block;font-size:11px;color:rgba(235,228,255,.8);margin-top:2px;line-height:1.3}
+.gld-bosses{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;margin-bottom:10px}
+.gld-bcard{padding:10px;border-radius:13px;border:1.5px solid rgba(255,255,255,.14);background:rgba(20,14,38,.78);cursor:pointer;text-align:left;color:#fff}
+.gld-bcard.on{border-color:#ffd166;background:rgba(255,209,102,.15)}
+.gld-bcard b{display:block;font-size:13.5px;color:#ffd166}.gld-bcard small{display:block;font-size:11px;color:rgba(235,228,255,.8);margin-top:2px}
+.gld-best{display:inline-block;margin-top:4px;padding:2px 8px;border-radius:999px;background:rgba(124,242,163,.16);border:1px solid rgba(124,242,163,.42);color:#9bf7be;font:800 10.5px Inter,sans-serif}
+.gld-milestones{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 12px}
+.gld-ms{flex:1 1 88px;padding:6px 7px;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.12);text-align:center;font-size:10.5px}
+.gld-ms b{display:block;color:#ffd166;font-size:11.5px}
+.gld-ch{margin-bottom:12px;padding:11px 13px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.12)}
 .gld-ch-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex-wrap:wrap}
-.gld-ch-h b{font-size:15px;color:#ffd166}
-.gld-ch-h small{font-size:11.5px;color:#d6ccf0}
-.gld-stages{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
-.gld-st{padding:10px;border-radius:12px;border:1.5px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:#fff;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:3px}
-.gld-st.cur{border-color:#ffd166;background:rgba(255,209,102,.13);box-shadow:0 0 14px rgba(255,209,102,.2)}
+.gld-ch-h b{font-size:14.5px;color:#ffd166}.gld-ch-h small{font-size:11.5px;color:#d6ccf0}
+.gld-stages{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:7px}
+.gld-st{padding:9px;border-radius:11px;border:1.5px solid rgba(255,255,255,.14);background:rgba(18,12,34,.72);color:#fff;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:2px}
+.gld-st.cur{border-color:#ffd166;background:rgba(255,209,102,.15);box-shadow:0 0 12px rgba(255,209,102,.22)}
 .gld-st.done{border-color:#5fbf4e;background:rgba(95,191,78,.1)}
-.gld-st.lock,.gld-st:disabled{opacity:.48;cursor:default}
-.gld-st b{font-size:12.5px;color:#fff6dc}.gld-st small{font-size:10.5px;color:#cfc5eb}
-.gld-st em{font-style:normal;font-size:10.5px;font-weight:800;color:#ffd166;margin-top:2px}
+.gld-st.lock,.gld-st:disabled{opacity:.45;cursor:default}
+.gld-st b{font-size:12px;color:#fff6dc}.gld-st small{font-size:10.5px;color:#cfc5eb}.gld-st em{font-style:normal;font-size:10.5px;font-weight:800;color:#ffd166;margin-top:2px}
+.gld-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:11px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);margin-bottom:6px}
+.gld-row.on{border-color:#ffd166;background:rgba(255,209,102,.12)}
+.gld-row b{font-size:13px}.gld-row small{display:block;font-size:11px;color:rgba(230,222,255,.72)}
+.gld-mbar{height:7px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden;margin:5px 0}
+.gld-mbar i{display:block;height:100%;background:linear-gradient(90deg,#ffd166,#7cf2a3)}
 
 /* HUD du Raid Auto 3D (Grande Map 10x) */
 .raid-hud{position:fixed;inset:0;pointer-events:none;z-index:8;font-family:Inter,system-ui,sans-serif}
@@ -85,16 +102,13 @@
 .raid-teams{display:flex;flex-direction:column;gap:5px;pointer-events:auto}
 .raid-team{display:flex;gap:5px;flex-wrap:wrap}
 .raid-u{width:64px;padding:4px 5px;border-radius:10px;background:rgba(12,8,26,.86);border:1px solid rgba(110,180,255,.5);color:#fff;font-size:10px;text-align:center}
-.raid-u.ally{border-color:rgba(124,242,163,.55)}
-.raid-u.ko{opacity:.38;filter:grayscale(1);border-color:rgba(255,90,95,.5)}
+.raid-u.ally{border-color:rgba(124,242,163,.55)}.raid-u.ko{opacity:.38;filter:grayscale(1);border-color:rgba(255,90,95,.5)}
 .raid-u b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:10px}
 .raid-u i{display:block;height:4px;border-radius:99px;background:rgba(255,255,255,.16);overflow:hidden;margin-top:3px}
-.raid-u i em{display:block;height:100%;background:#5eead4}
-.raid-u.ally i em{background:#86efac}
-.raid-u.ko i em{background:#ff5a5f}
+.raid-u i em{display:block;height:100%;background:#5eead4}.raid-u.ally i em{background:#86efac}.raid-u.ko i em{background:#ff5a5f}
 .raid-log{max-width:290px;padding:7px 11px;border-radius:10px;background:rgba(12,8,26,.82);border:1px solid rgba(255,255,255,.16);font-size:11.5px;color:#efe9ff;line-height:1.32}
 
-/* Barre % Boss & Tour Coop en combat manuel (zéro chevauchement) */
+/* Barre % Boss & Tour Coop en combat manuel */
 .gld-bossbar{position:fixed;bottom:calc(126px + var(--sb,0px));left:50%;transform:translateX(-50%);z-index:12;width:min(440px,calc(100vw - 24px));
   padding:6px 12px;border-radius:12px;background:rgba(12,7,26,.88);border:1.5px solid rgba(255,209,102,.55);color:#fff6ec;font-family:Inter,sans-serif;pointer-events:none;box-shadow:0 6px 20px rgba(0,0,0,.55)}
 .gld-bb-top{display:flex;justify-content:space-between;align-items:center;font:800 11.5px Inter,sans-serif;margin-bottom:4px}
@@ -200,7 +214,7 @@
   ];
 
   const MISSIONS = [
-    { id: 'm1', t: 'Lancer 1 Raid coop en direct avec ta coéquipière', goal: 1, rew: { gold: 600, pearl: 15 } },
+    { id: 'm1', t: 'Lancer 1 Raid coop en direct avec un membre de la guilde', goal: 1, rew: { gold: 600, pearl: 15 } },
     { id: 'm2', t: 'Infliger au moins 25 % à un Boss de Raid (ou le vaincre)', goal: 1, rew: { gold: 1200, pearl: 30, gems: 30 } },
     { id: 'm3', t: 'Terrasser 15 ennemis sur la Grande Arène 3D', goal: 15, rew: { steel: 45, medal: 25 } },
     { id: 'm4', t: 'Réussir 2 étapes de Campagne Coop de Guilde', goal: 2, rew: { gold: 1000, pearl: 25, medal: 35 } }
@@ -209,13 +223,15 @@
   const RECHARGE = 30000;
 
   const st = {
-    tab: 'raid', raidIdx: 0, tierIdx: 0, campSel: 0, note: '', noteBad: 0, active: false, raid: null,
+    tab: 'hub', raidIdx: 0, tierIdx: 0, campSel: 0, note: '', noteBad: 0,
+    active: false, raid: null,
+    hubBuilt: false, hubSig: '', hubModels: [], hubOrbs: [], hubRing: null,
     srv: { v: undefined, t: 0, busy: 0, err: '', qui: '' },
-    f: {}, pend: 0, conf: { kick: '', leave: 0 }, envoye: '', rate: '', pret: 0, pretMsg: '', act: 0,
+    f: {}, pend: 0, conf: { kick: '', leave: 0 }, act: 0,
     camWide: true
   };
 
-  /* ==================== SALON COOP EN DIRECT (CLÉS COURTES COMPATIBLES /api/duel) ==================== */
+  /* ==================== SALON DE GUILDE EN DIRECT (FIABILISÉ SUR /api/duel) ==================== */
   const L2K = { b: 'basic', s: 'special', d: 'special2', u: 'ult' };
   const K2L = { basic: 'b', special: 's', special2: 'd', ult: 'u' };
   const RX = /^(\d+)([bsdu])(\d+)~([0-9a-z]{3})$/;
@@ -225,14 +241,26 @@
     runId: 0, lastEt: '', a: [], ai: [], err: '', lastSig: ''
   };
 
-  function gcSet(p) { if (GC.on) try { _('netSet')(p) } catch (e) { } }
   function duelEtat() { return window.Duel ? Duel.etat : null; }
+  function gcSend(patch) {
+    if (!GC.on) return;
+    try {
+      const NET = _('NET');
+      Object.assign(NET.me, patch);
+      for (const k in NET.me) if (NET.me[k] == null) delete NET.me[k];
+      if (window.Duel && Duel.dispo() && Duel.etat && Duel.etat.code) {
+        Duel.envoyer(patch);
+      } else {
+        _('netSet')(patch);
+      }
+    } catch (e) { }
+  }
   function gcPair() {
     if (!GC.on) return null;
     const D = duelEtat();
-    if (D && D.pair && D.la && D.pair.mo === 'gld') return D.pair;
+    if (D && D.pair && D.la) return D.pair;
     const NET = _('NET');
-    const found = (NET && NET.peers || []).find(x => x.p && x.p.mo === 'gld');
+    const found = (NET && NET.peers || []).find(x => x.p && (x.p.fx || x.p.mo === 'gld'));
     return found ? found.p : null;
   }
   const gcDeux = () => !!(GC.on && !GC.seul && gcPair() && gcPair().fx);
@@ -270,8 +298,10 @@
   }
   function gcJoinCode(raw) {
     if (GC.connecting) return;
-    const code = String(raw || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 5);
-    if (code.length !== 5) { GC.err = 'Le code du salon Coop fait exactement 5 lettres.'; return _('render')() }
+    const inp = document.getElementById('gld-live-code');
+    const src = (inp && inp.value) || raw || st.f['gld-live-code'] || '';
+    const code = String(src).toUpperCase().replace(/[^A-Z]/g, '').slice(0, 5);
+    if (code.length !== 5) { GC.err = 'Entre un code de salon à 5 lettres.'; return _('render')() }
     if (!window.Duel || !Duel.dispo()) { GC.err = 'Serveur temps réel indisponible : vérifie ta connexion.'; return _('render')() }
     gcQuit(true);
     const S = _('S');
@@ -290,6 +320,7 @@
       ['mo', 'n', 'h', 'v', 'fx', 'ok', 'et', 'dx', 'a', 'ai'].forEach(k => { if (N && N.me) delete N.me[k] });
     }
     Object.assign(GC, { on: 0, connecting: 0, host: 0, moi: 0, code: '', seul: 0, pp: null, runId: 0, lastEt: '', a: [], ai: [], lastSig: '' });
+    st.hubSig = '';
     if (!silent) _('render')();
   }
 
@@ -298,13 +329,13 @@
     ensureSave();
     Object.assign(GC, { on: 1, connecting: 0, host: host ? 1 : 0, moi: host ? 0 : 1, code, seul: 0, pp: null, runId: 0, lastEt: '', a: [], ai: [], err: '', lastSig: '' });
     S.pvp = { code, host: !!host, state: 'gld', f: 5 };
-    gcSet({ mo: 'gld', n: (SV.name || monNom() || 'Lieur').slice(0, 16), h: host ? 1 : 0, v: _('PVPV'), fx: mySpecsStr(), ok: 1, et: '', dx: '', a: '', ai: '' });
+    gcSend({ mo: 'gld', n: (SV.name || monNom() || 'Lieur').slice(0, 16), h: host ? 1 : 0, v: _('PVPV'), fx: mySpecsStr(), ok: 1, et: '', dx: '', a: '', ai: '' });
     S.screen = 'guilde';
+    st.hubSig = '';
     onNet();
     _('render')();
   }
 
-  /* Écoute les changements de présence (jamais de render inutile -> zéro flicker !) */
   function onNet() {
     const D = duelEtat();
     if (GC.connecting && D && D.bad && D.msg) {
@@ -317,7 +348,6 @@
     const p = gcPair();
     if (p) GC.pp = p;
 
-    // Invité : écoute les commandes compactes de l'hôte (et = "runId:type:param:seed")
     if (!GC.host && p && p.et && p.et !== GC.lastEt) {
       const parts = String(p.et).split(':');
       const runId = +parts[0] || 0, kind = parts[1], param = parts[2] || '', seed = +parts[3] || 12345;
@@ -328,22 +358,22 @@
           const [ri, ti] = param.split('.').map(x => +x || 0);
           st.raidIdx = ri; st.tierIdx = ti;
           GC.a = []; GC.ai = []; GC.seul = 0;
-          gcSet({ a: runId + '#' });
-          startRaidAuto({ runId, raidIdx: ri, tierIdx: ti, seed, p0Str: p.fx, p1Str: mySpecsStr(), n0: p.n || 'Hôte', n1: (_('SV').name || monNom() || 'Toi').slice(0, 16) });
+          gcSend({ a: runId + '#' });
+          startRaidAuto({ runId, raidIdx: ri, tierIdx: ti, seed, p0Str: p.fx, p1Str: mySpecsStr(), n0: p.n || 'Hôte', n1: (_('SV').name || monNom() || 'Allié').slice(0, 16) });
           return;
         }
         if (kind === 'boss' && p.dx) {
           const [ri, ti] = param.split('.').map(x => +x || 0);
           GC.a = []; GC.ai = []; GC.seul = 0;
-          gcSet({ a: runId + '#' });
-          launchManualPhaseFromSync(ri, ti, seed, p.dx, p.n || 'Hôte', (_('SV').name || monNom() || 'Toi').slice(0, 16));
+          gcSend({ a: runId + '#' });
+          launchManualPhaseFromSync(ri, ti, seed, p.dx, p.n || 'Hôte', (_('SV').name || monNom() || 'Allié').slice(0, 16));
           return;
         }
         if (kind === 'camp') {
           const stageId = +param || 1;
           GC.a = []; GC.ai = []; GC.seul = 0;
-          gcSet({ a: runId + '#' });
-          startCampStage(stageId, { runId, seed, p0Str: p.fx, p1Str: mySpecsStr(), n0: p.n || 'Hôte', n1: (_('SV').name || monNom() || 'Toi').slice(0, 16) });
+          gcSend({ a: runId + '#' });
+          startCampStage(stageId, { runId, seed, p0Str: p.fx, p1Str: mySpecsStr(), n0: p.n || 'Hôte', n1: (_('SV').name || monNom() || 'Allié').slice(0, 16) });
           return;
         }
       }
@@ -351,12 +381,12 @@
 
     pump();
 
-    // Redessine l'écran Guilde UNIQUEMENT si l'état visible du salon a changé (pas de clignotement !)
     const S = _('S');
     if (S && S.screen === 'guilde' && !st.active) {
       const sig = `${GC.on}|${GC.code}|${p ? p.n : ''}|${p ? p.fx : ''}|${D && D.bad ? D.msg : ''}`;
       if (sig !== GC.lastSig) {
         GC.lastSig = sig;
+        st.hubSig = ''; // rafraîchit les dragons de l'allié sur la map 3D
         redessiner();
       }
     }
@@ -385,10 +415,10 @@
     if (u.team === 1) {
       if (!GC.host) return;
       GC.ai.push(entry);
-      gcSet({ ai: GC.runId + '#' + GC.ai.join('.') });
+      gcSend({ ai: GC.runId + '#' + GC.ai.join('.') });
     } else {
       GC.a.push(entry);
-      gcSet({ a: GC.runId + '#' + GC.a.join('.') });
+      gcSend({ a: GC.runId + '#' + GC.a.join('.') });
     }
   }
   function readActList(s, runId) {
@@ -431,7 +461,135 @@
     }
   }
 
-  /* ==================== SAUVEGARDE LOCALE (AUTO-REMPLISSAGE ÉQUIPE 5 DRAGONS) ==================== */
+  /* ==================== BASTION DE GUILDE 3D (MAP 3D D'ACCUEIL) ==================== */
+  function buildGuildHub3D() {
+    const V = _('V'), T3 = _('T3'), byId = _('byId'), buildModel = _('buildModel');
+    if (!V || !T3) return;
+    const gm = ensureSave();
+    const pair = gcPair();
+    const sig = gm.t.join(',') + '|' + (pair && pair.fx ? pair.fx : '');
+    if (st.hubBuilt && st.hubSig === sig && T3.view && T3.view.children.length > 0) return;
+
+    st.hubBuilt = true;
+    st.hubSig = sig;
+    st.hubModels = [];
+    st.hubOrbs = [];
+    st.hubRing = null;
+
+    _('viewClear')('cieux');
+    const view = T3.view, rk = _('rockMaps')();
+
+    // Grande cour circulaire du Bastion de Guilde
+    const floorMat = new THREE.MeshStandardMaterial({ color: '#423956', map: rk.col, normalMap: rk.nrm, roughness: 0.82, metalness: 0.12 });
+    const floor = new THREE.Mesh(new THREE.CylinderGeometry(24, 26, 1.4, 48), floorMat);
+    floor.position.y = -0.7; floor.receiveShadow = true; view.add(floor);
+
+    const trimMat = new THREE.MeshStandardMaterial({ color: '#c89b3c', roughness: 0.35, metalness: 0.72 });
+    const stoneMat = new THREE.MeshStandardMaterial({ color: '#2b223d', map: rk.col, roughness: 0.85 });
+
+    // Anneau runique doré au sol + socle central de guilde
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(11.4, 12.1, 64),
+      new THREE.MeshBasicMaterial({ toneMapped: false, color: '#ffd166', transparent: true, opacity: 0.65, side: THREE.DoubleSide })
+    );
+    ring.rotation.x = -Math.PI / 2; ring.position.y = 0.04; view.add(ring);
+    st.hubRing = ring;
+
+    const dais = new THREE.Mesh(new THREE.CylinderGeometry(6.8, 7.6, 0.45, 32), stoneMat);
+    dais.position.y = 0.22; view.add(dais);
+    const daisRim = new THREE.Mesh(new THREE.TorusGeometry(7.2, 0.16, 10, 48), trimMat);
+    daisRim.rotation.x = Math.PI / 2; daisRim.position.y = 0.46; view.add(daisRim);
+
+    // 6 Colonnes monumentales en arc arrière (cadre Nord/Est/Ouest : jamais devant la caméra !)
+    const colGeo = new THREE.CylinderGeometry(0.65, 0.88, 9.2, 10);
+    const capGeo = new THREE.BoxGeometry(2.1, 0.5, 2.1);
+    const orbGeo = new THREE.OctahedronGeometry(0.75, 0);
+    const orbCols = ['#ff7b3a', '#ffd166', '#60a5fa', '#c084fc'];
+    for (let i = 0; i < 6; i++) {
+      const a = -Math.PI * 0.92 + (i / 5) * (Math.PI * 0.84);
+      const rx = Math.cos(a) * 18.5, rz = Math.sin(a) * 18.5;
+      if (Math.abs(rx) < 6.5 && rz < -14) continue; // laisse l'arche du portail bien dégagée
+      const col = new THREE.Mesh(colGeo, stoneMat);
+      col.position.set(rx, 4.6, rz); view.add(col);
+      const cap = new THREE.Mesh(capGeo, trimMat);
+      cap.position.set(rx, 9.3, rz); view.add(cap);
+      const orb = new THREE.Mesh(orbGeo, new THREE.MeshBasicMaterial({ toneMapped: false, color: orbCols[i % 4] }));
+      orb.position.set(rx, 10.7, rz); view.add(orb);
+      st.hubOrbs.push({ m: orb, y0: 10.7, ph: i * 0.9 });
+    }
+
+    // Arche monumentale du Portail des Raids (au fond Nord, z = -18.5)
+    const gateL = new THREE.Mesh(new THREE.BoxGeometry(2.2, 11.5, 2.2), stoneMat); gateL.position.set(-4.6, 5.75, -18.2); view.add(gateL);
+    const gateR = new THREE.Mesh(new THREE.BoxGeometry(2.2, 11.5, 2.2), stoneMat); gateR.position.set(4.6, 5.75, -18.2); view.add(gateR);
+    const gateTop = new THREE.Mesh(new THREE.BoxGeometry(12.2, 2.0, 2.6), trimMat); gateTop.position.set(0, 11.8, -18.2); view.add(gateTop);
+    const portal = new THREE.Mesh(
+      new THREE.CircleGeometry(4.2, 32),
+      new THREE.MeshBasicMaterial({ toneMapped: false, color: '#9333ea', transparent: true, opacity: 0.55, side: THREE.DoubleSide })
+    );
+    portal.position.set(0, 5.8, -18.2); view.add(portal);
+    st.hubOrbs.push({ m: portal, y0: 5.8, ph: 0.4, portal: true });
+
+    // Tes 5 dragons de Guilde placés fièrement en arc sur la cour 3D !
+    const mySpecs = parseSpecsStr(mySpecsStr(), 0);
+    const pairSpecs = pair && pair.fx ? parseSpecsStr(pair.fx, 1) : [];
+    const hasAlly = pairSpecs.length > 0;
+
+    mySpecs.forEach((s, i) => {
+      const c = byId(s.id); if (!c || !c.look) return;
+      const m = buildModel(c.look, 0, 1.05);
+      m.base.visible = false;
+      const x = hasAlly ? -5.8 - (i % 2) * 2.4 : (i - (mySpecs.length - 1) / 2) * 3.8;
+      const z = hasAlly ? (i - 2) * 3.1 : (i % 2 ? -1.4 : 1.8);
+      m.outer.position.set(x, 0.45, z);
+      m.outer.rotation.y = hasAlly ? Math.PI * 0.22 : 0;
+      view.add(m.outer);
+      st.hubModels.push({ m, ph: i * 1.1 });
+    });
+
+    // Si un membre de la guilde est connecté dans le Salon, ses 5 dragons apparaissent en 3D face/à côté des tiens !
+    pairSpecs.forEach((s, i) => {
+      const c = byId(s.id); if (!c || !c.look) return;
+      const m = buildModel(c.look, 0, 1.05);
+      m.base.visible = false;
+      const x = 5.8 + (i % 2) * 2.4;
+      const z = (i - 2) * 3.1;
+      m.outer.position.set(x, 0.45, z);
+      m.outer.rotation.y = -Math.PI * 0.22;
+      view.add(m.outer);
+      st.hubModels.push({ m, ph: (i + 5) * 1.1 });
+    });
+
+    const cam = T3.camera;
+    cam.fov = 48; cam.clearViewOffset(); cam.updateProjectionMatrix();
+  }
+
+  function hubFrame(t, dt) {
+    const T3 = _('T3'), c = T3.camera, V = _('V');
+    if (!V) return;
+    if (!st.hubBuilt || !st.hubSig || !T3.view || !T3.view.children.length) buildGuildHub3D();
+    _('stepFx')(t, dt);
+    const ang = Math.sin(t * 0.12) * 0.32;
+    const dist = st.tab === 'hub' ? 23.5 : 27.5;
+    const height = st.tab === 'hub' ? 10.5 : 13.0;
+    c.position.set(Math.sin(ang) * dist, height, Math.cos(ang) * dist);
+    c.lookAt(0, 2.8, -2.5);
+    if (st.hubRing) st.hubRing.rotation.z = t * 0.14;
+    st.hubOrbs.forEach(o => {
+      if (o.portal) {
+        o.m.rotation.z = t * 0.5;
+        o.m.scale.setScalar(0.96 + Math.sin(t * 2.4) * 0.05);
+      } else {
+        o.m.position.y = o.y0 + Math.sin(t * 2.0 + o.ph) * 0.35;
+        o.m.rotation.y = t * 1.1 + o.ph;
+      }
+    });
+    st.hubModels.forEach(h => {
+      try { _('idleAnim')(h.m, t + h.ph, c.position) } catch (e) { }
+    });
+    _('draw')(c);
+  }
+
+  /* ==================== SAUVEGARDE LOCALE ==================== */
   function ensureSave() {
     const SV = _('SV'), byId = _('byId'), pOwn = _('pOwn');
     if (SV.guild) {
@@ -446,7 +604,6 @@
     if (!Array.isArray(gm.t)) gm.t = [];
     if (!gm.best || typeof gm.best !== 'object') gm.best = {};
     if (typeof gm.camp !== 'number') gm.camp = 0;
-    // Nettoie et auto-remplit gm.t jusqu'à 5 dragons valides (plus jamais d'équipe vide !)
     gm.t = gm.t.filter(id => SV.owned && SV.owned[id] && byId(id)).slice(0, 5);
     if (gm.t.length < 5 && SV.owned) {
       (SV.team || []).forEach(id => { if (gm.t.length < 5 && SV.owned[id] && byId(id) && !gm.t.includes(id)) gm.t.push(id) });
@@ -494,11 +651,10 @@
   function garder(d) {
     if (!d || typeof d !== 'object' || !('guilde' in d)) return;
     st.srv.v = d; st.srv.t = Date.now(); st.srv.err = '';
-    if (!d.guilde) st.envoye = '';
   }
   function verifierQui() {
     const n = monNom().toLowerCase();
-    if (st.srv.qui !== n) { st.srv = { v: undefined, t: 0, busy: 0, err: '', qui: n }; st.envoye = ''; st.rate = ''; st.conf = { kick: '', leave: 0 } }
+    if (st.srv.qui !== n) { st.srv = { v: undefined, t: 0, busy: 0, err: '', qui: n }; st.conf = { kick: '', leave: 0 } }
   }
   function charger(force) {
     if (!enLigne() || st.srv.busy) return;
@@ -544,7 +700,7 @@
 
   function startRaidAuto(remote) {
     if (!remote && (!gcDeux() || !GC.host)) {
-      st.note = 'Connecte-toi en direct avec ta coéquipière dans le Salon Coop pour lancer le Raid !';
+      st.note = 'Connecte-toi en direct avec un membre de la guilde dans le Salon Coop pour lancer le Raid !';
       st.noteBad = 1;
       return _('render')();
     }
@@ -555,20 +711,21 @@
     const p0Str = remote ? remote.p0Str : mySpecsStr();
     const p1Str = remote ? remote.p1Str : (pair ? pair.fx : '');
     const p0Name = remote ? remote.n0 : (SV.name || monNom() || 'Hôte').slice(0, 16);
-    const p1Name = remote ? remote.n1 : (pair && pair.n ? pair.n : 'Coéquipière').slice(0, 16);
+    const p1Name = remote ? remote.n1 : (pair && pair.n ? pair.n : 'Allié').slice(0, 16);
     const p0 = parseSpecsStr(p0Str, 0), p1 = parseSpecsStr(p1Str, 1);
-    if (!p0.length || !p1.length) { st.note = 'Les deux joueuses doivent avoir au moins 1 dragon.'; st.noteBad = 1; return _('render')(); }
+    if (!p0.length || !p1.length) { st.note = 'Les deux joueurs doivent avoir au moins 1 dragon.'; st.noteBad = 1; return _('render')(); }
 
     if (!remote && GC.host) {
       GC.runId = ((Date.now() % 900000) + 100) | 0;
       GC.a = []; GC.ai = []; GC.seul = 0;
       const etStr = `${GC.runId}:raid:${st.raidIdx}.${st.tierIdx}:${seed}`;
       GC.lastEt = etStr;
-      gcSet({ et: etStr, dx: '', a: GC.runId + '#', ai: GC.runId + '#' });
+      gcSend({ et: etStr, dx: '', a: GC.runId + '#', ai: GC.runId + '#' });
     }
 
     prog('m1', 1);
     _('save')();
+    st.hubBuilt = false;
 
     const byId = _('byId'), statMul = _('statMul'), buildModel = _('buildModel'), T3 = _('T3'), V = _('V');
     const rng = seededRng(seed);
@@ -666,9 +823,8 @@
   }
 
   function frame(t, dt) {
-    const R = st.raid;
-    if (!st.active || !R) return;
-    const T3 = _('T3'), c = T3.camera, V = _('V');
+    if (!st.active || !st.raid) return hubFrame(t, dt);
+    const R = st.raid, T3 = _('T3'), c = T3.camera, V = _('V');
     const step = Math.min(0.08, (dt / 1000) * R.speed);
     R.timer += step;
 
@@ -720,7 +876,6 @@
 
     if (!aliveF.length || !aliveA.length) {
       R.done = true;
-      // L'HÔTE envoie la liste exacte des survivants (dx) à l'invité -> transition 100% synchronisée !
       if (GC.host || gcLocal()) setTimeout(() => hostSyncPhase2(), 900);
       return;
     }
@@ -778,7 +933,7 @@
     </div>`;
   }
 
-  /* ==================== PHASE 2 SYNCHRONISÉE : BOSS GÉANT 10 DRAGONS EN DIRECT ==================== */
+  /* ==================== PHASE 2 SYNCHRONISÉE : BOSS GÉANT 10 DRAGONS ==================== */
   function encodeSurvivors(R) {
     const r1 = x => Math.round((+x || 0) * 10) / 10;
     const surv = R.allies.filter(u => !u.dead);
@@ -798,14 +953,13 @@
       GC.a = []; GC.ai = [];
       const etStr = `${GC.runId}:boss:${R.raidIdx}.${R.tierIdx}:${seed}`;
       GC.lastEt = etStr;
-      gcSet({ et: etStr, dx, a: GC.runId + '#', ai: GC.runId + '#' });
+      gcSend({ et: etStr, dx, a: GC.runId + '#', ai: GC.runId + '#' });
     }
     launchManualPhaseFromSync(R.raidIdx, R.tierIdx, seed, dx, R.p0Name, R.p1Name);
   }
 
   function launchManualPhaseFromSync(raidIdx, tierIdx, seed, dx, p0Name, p1Name) {
-    st.active = false;
-    st.raid = null;
+    st.active = false; st.raid = null; st.hubBuilt = false;
     const raidDef = RAIDS[raidIdx] || RAIDS[0];
     const tierDef = TIERS[tierIdx] || TIERS[0];
     const [lvStr, totStr, listStr] = String(dx || '').split('|');
@@ -848,7 +1002,7 @@
     _('render')();
   }
 
-  /* ==================== CAMPAGNE COOP DE GUILDE (15 ÉTAPES EN DIRECT) ==================== */
+  /* ==================== CAMPAGNE COOP DE GUILDE (15 ÉTAPES) ==================== */
   function findCampStage(stageId) {
     for (const ch of CAMP_COOP) for (const s of ch.stages) if (s.id === stageId) return { ch, stg: s };
     return null;
@@ -856,7 +1010,7 @@
 
   function startCampStage(stageId, remote) {
     if (!remote && (!gcDeux() || !GC.host)) {
-      st.note = 'Connecte-toi en direct avec ta coéquipière dans le Salon Coop pour lancer la Campagne Coop !';
+      st.note = 'Connecte-toi en direct avec un membre de la guilde dans le Salon Coop pour lancer !';
       st.noteBad = 1;
       return _('render')();
     }
@@ -868,7 +1022,7 @@
     const p0Str = remote ? remote.p0Str : mySpecsStr();
     const p1Str = remote ? remote.p1Str : (pair ? pair.fx : '');
     const p0Name = remote ? remote.n0 : (SV.name || monNom() || 'Hôte').slice(0, 16);
-    const p1Name = remote ? remote.n1 : (pair && pair.n ? pair.n : 'Coéquipière').slice(0, 16);
+    const p1Name = remote ? remote.n1 : (pair && pair.n ? pair.n : 'Allié').slice(0, 16);
     const combinedSpecs = parseSpecsStr(p0Str, 0).concat(parseSpecsStr(p1Str, 1)).slice(0, 10);
     if (!combinedSpecs.length) return;
 
@@ -877,8 +1031,9 @@
       GC.a = []; GC.ai = []; GC.seul = 0;
       const etStr = `${GC.runId}:camp:${stageId}:${seed}`;
       GC.lastEt = etStr;
-      gcSet({ et: etStr, dx: '', a: GC.runId + '#', ai: GC.runId + '#' });
+      gcSend({ et: etStr, dx: '', a: GC.runId + '#', ai: GC.runId + '#' });
     }
+    st.hubBuilt = false;
 
     const avgLv = Math.max(5, Math.round(combinedSpecs.reduce((a, x) => a + x.l, 0) / combinedSpecs.length));
     const foeLv = Math.max(4, avgLv + stg.lvOff);
@@ -975,7 +1130,7 @@
     const G = _('G'), r = G.rew || {}, esc = _('esc');
     if (r.gcamp) {
       if (r.lost) {
-        return `<div class="endbox t1"><h2>Étape ${r.stageId} échouée</h2><p>${esc(r.title)} a repoussé votre escouade coopérative. Renforcez vos dragons puis réessayez ensemble !</p><div class="rowb"><button class="btn big" data-go="guilde">Campagne Coop</button><button class="btn ghost" data-go="home">QG</button></div></div>`;
+        return `<div class="endbox t1"><h2>Étape ${r.stageId} échouée</h2><p>${esc(r.title)} a repoussé votre escouade de guilde. Renforcez vos dragons puis réessayez !</p><div class="rowb"><button class="btn big" data-go="guilde">Retour Bastion</button><button class="btn ghost" data-go="home">QG</button></div></div>`;
       }
       return `<div class="endbox t0"><h2>Étape ${r.stageId} réussie !</h2><p class="story">${esc(r.title)} ${r.first ? '— Première victoire coopérative !' : '— Victoire (rejouée)'}</p>
         <div class="loot">${r.gold ? _('curLt')(r.gold, '', 'or') : ''}${r.pearl ? _('curLt')(r.pearl, 'pe', 'perles', .1) : ''}${r.medal ? _('curLt')(r.medal, 'md', 'médailles', .15) : ''}${r.steel ? _('curLt')(r.steel, 'st', 'acier', .2) : ''}${r.chest ? `<div class="lt new"><span class="chest sm" style="--c:#ffd166"><i></i></span><span><b>1 Coffre d’or</b><small>Boss de Chapitre Coop</small></span></div>` : ''}</div>
@@ -990,7 +1145,7 @@
     const lootHtml = r.pal
       ? `<div class="loot">${_('curLt')(r.gold, '', 'or')}${_('curLt')(r.pearl, 'pe', 'perles', .1)}${_('curLt')(r.medal, 'md', 'médailles', .15)}${_('curLt')(r.steel, 'st', 'acier', .2)}${r.gear ? _('gearLt')(r.gear, .25) : ''}${r.chest ? `<div class="lt new"><span class="chest sm" style="--c:#ffd166"><i></i></span><span><b>1 Coffre d’or</b><small>Bonus Boss 100 %</small></span></div>` : ''}</div>`
       : '';
-    return `<div class="endbox ${cls}"><h2>${head}</h2>${palLine}${lootHtml}<div class="rowb"><button class="btn big" data-go="guilde">Retour Guilde & Raid</button><button class="btn ghost" data-go="home">QG</button></div></div>`;
+    return `<div class="endbox ${cls}"><h2>${head}</h2>${palLine}${lootHtml}<div class="rowb"><button class="btn big" data-go="guilde">Retour Bastion de Guilde</button><button class="btn ghost" data-go="home">QG</button></div></div>`;
   }
 
   function decoreCombat(html, G) {
@@ -1029,7 +1184,7 @@
     }
   }
 
-  /* ==================== VUE GUILDE ==================== */
+  /* ==================== VUE BASTION 3D & SALON DE GUILDE ÉLÉGANT ==================== */
   const jjmm = sec => { try { const d = new Date((+sec || 0) * 1000); return ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) } catch (e) { return '?' } };
 
   function miniSquadHtml(specs) {
@@ -1040,48 +1195,48 @@
     }).join('');
   }
 
-  function liveBoxHtml() {
+  function salonCardHtml() {
     const esc = _('esc'), pair = gcPair(), D = duelEtat();
     const errTxt = GC.err || (D && D.bad && D.msg ? D.msg : '');
-    const err = errTxt ? `<p class="gld-warn" style="margin:8px 0 0">${esc(errTxt)}</p>` : '';
+    const err = errTxt ? `<p class="gld-warn">${esc(errTxt)}</p>` : '';
 
     if (GC.connecting) {
-      return `<div class="gld-live">
-        <div class="gld-live-top"><b>⚡ Connexion au Salon Coop en Direct…</b><span class="gld-live-badge wait">Connexion…</span></div>
-        <div class="gld-live-bar"><button class="btn ghost" data-x="gld:leaveLive">Annuler</button></div>${err}
+      return `<div class="gld-salon-float">
+        <div class="gld-sf-top"><b>⚡ Connexion au Salon de Guilde…</b><span class="gld-pill">Connexion…</span></div>
+        <div class="gld-sf-bar"><button class="btn ghost" data-x="gld:leaveLive">Annuler</button></div>${err}
       </div>`;
     }
     if (GC.on) {
       const connected = !!(pair && pair.fx);
       const mySpecs = parseSpecsStr(mySpecsStr(), GC.moi);
       const pairSpecs = connected ? parseSpecsStr(pair.fx, 1 - GC.moi) : [];
-      return `<div class="gld-live${connected ? ' ok' : ''}">
-        <div class="gld-live-top">
-          <b>⚡ Salon Coop en Direct · Code <span class="gld-code">${esc(GC.code)}</span></b>
-          <span class="gld-live-badge${connected ? '' : ' wait'}">${connected ? `✓ Connectée : ${esc(pair.n || 'Coéquipière')}` : 'En attente de ta coéquipière…'}</span>
+      return `<div class="gld-salon-float${connected ? ' ok' : ''}">
+        <div class="gld-sf-top">
+          <b>⚡ Salon de Guilde · Code <span class="gld-code">${esc(GC.code)}</span></b>
+          <span class="gld-pill${connected ? ' ok' : ''}">${connected ? `✓ ${esc(pair.n || 'Allié')} connecté` : 'En attente d’un allié…'}</span>
         </div>
-        <p style="margin:5px 0 0;font-size:12px;color:#dfd5ff">${connected
-          ? (GC.host ? 'Vous êtes connectées toutes les deux ! Choisis le Raid ou une étape de Campagne Coop puis clique sur Lancer.' : `Connectée au salon de ${esc(pair.n || 'l’hôte')}. Attends qu’elle lance le Raid ou l’étape Coop !`)
-          : 'Donne ce code à 5 lettres à ta coéquipière : elle clique sur « Rejoindre » dans sa Guilde pour combattre en direct avec toi.'}</p>
+        <p class="gld-sf-sub">${connected
+          ? (GC.host ? 'Salon complet (10 dragons en 3D sur le Bastion) ! Ouvre <b>Raid 3D</b> ou <b>Campagne Coop</b> ci-dessous pour lancer.' : `Connecté au salon de <b>${esc(pair.n || 'l’hôte')}</b>. En attente du lancement…`)
+          : 'Partage ce code à 5 lettres à un membre de la guilde pour qu’il rejoigne le Bastion en direct.'}</p>
         ${connected ? `<div class="gld-duo">
           <div class="gld-sq"><b>Tes 5 dragons</b><div class="gld-sq-list">${miniSquadHtml(mySpecs)}</div></div>
-          <div class="gld-sq"><b>5 dragons de ${esc(pair.n || 'Coéquipière')}</b><div class="gld-sq-list">${miniSquadHtml(pairSpecs)}</div></div>
+          <div class="gld-sq"><b>5 dragons de ${esc(pair.n || 'l’allié')}</b><div class="gld-sq-list">${miniSquadHtml(pairSpecs)}</div></div>
         </div>` : ''}
-        <div class="gld-live-bar">
+        <div class="gld-sf-bar">
           <button class="btn ghost" data-x="gld:copyLive">Copier le code</button>
           <button class="btn ghost" data-x="gld:leaveLive">Quitter le salon</button>
         </div>${err}
       </div>`;
     }
-    return `<div class="gld-live">
-      <div class="gld-live-top">
-        <b>⚡ Salon Coop en Direct obligatoire (5 + 5 = 10 dragons)</b>
-        <span class="gld-live-badge wait">🔒 Coéquipière requise en direct</span>
+    return `<div class="gld-salon-float">
+      <div class="gld-sf-top">
+        <b>⚡ Salon Coop de Guilde (5 + 5 = 10 dragons en direct)</b>
+        <span class="gld-pill">2 joueurs requis</span>
       </div>
-      <p style="margin:5px 0 0;font-size:12px;color:#dfd5ff">Crée un salon Coop et donne le code à 5 lettres à ta coéquipière (ou rejoins le sien) pour lancer les Raids 3D et la Campagne Coop ensemble.</p>
-      <div class="gld-live-bar">
-        <button class="btn" data-x="gld:createLive">Créer un salon Coop</button>
-        <input id="gld-live-code" class="gld-inp" maxlength="5" autocomplete="off" placeholder="CODE (5)" value="${esc(st.f['gld-live-code'] || '')}">
+      <p class="gld-sf-sub">Crée un salon ou entre le code à 5 lettres d’un membre de la guilde pour combattre ensemble en Raid 3D et en Campagne Coop.</p>
+      <div class="gld-sf-bar">
+        <button class="btn" data-x="gld:createLive">Créer un salon</button>
+        <input id="gld-live-code" class="gld-inp code" maxlength="5" autocomplete="off" placeholder="CODE (5)" value="${esc(st.f['gld-live-code'] || '')}">
         <button class="btn ghost" data-x="gld:joinLive">Rejoindre</button>
       </div>${err}
     </div>`;
@@ -1093,56 +1248,91 @@
       return `<div class="raid-hud" id="raid-live">${raidHudInner(R, R.allies.filter(u => !u.dead).length, R.foes.filter(u => !u.dead).length)}</div>`;
     }
 
-    const SV = _('SV'), nav = _('nav'), esc = _('esc'), pic = _('pic'), byId = _('byId'), pOwn = _('pOwn');
+    const SV = _('SV'), esc = _('esc'), pic = _('pic'), byId = _('byId'), pOwn = _('pOwn');
     const gm = ensureSave();
     verifierQui();
-    const note = st.note ? `<p class="toast"${st.noteBad ? ' style="background:rgba(255,90,95,.22)"' : ''}>${esc(st.note)}</p>` : '';
+    const toast = st.note ? `<div class="gld-toast${st.noteBad ? ' bad' : ''}">${esc(st.note)}</div>` : '';
     st.note = ''; st.noteBad = 0;
     const val = id => esc(st.f[id] || '');
-    const page = h => nav('Guilde') + `<main class="gld-pg">${note}${h}</main>`;
+
+    const wrap = (topHtml, midHtml, dockHtml, openPanel) => `<div class="gld-wrap">
+      <div>${topHtml}${toast}</div>
+      <div class="gld-mid${openPanel ? ' open' : ''}">${midHtml}</div>
+      ${dockHtml || ''}
+    </div>`;
+
+    const basicTop = `<div class="gld-top"><div class="gld-top-l"><button class="btn ghost" data-go="home">← QG</button><div class="gld-title"><b>Bastion de Guilde</b><small>Citadelle coopérative 3D</small></div></div></div>`;
 
     if (!enLigne()) {
-      if (C() && !aLApi()) return page(`<div class="gld-card"><h3>Guildes en ligne</h3><p>Recharge la page pour utiliser les guildes en ligne.</p></div>`);
       const sesOk = !!monNom();
-      return page(`<div class="gld-card"><h3>Guildes en ligne</h3>
-        <p>Connecte-toi à ton compte en ligne pour créer une guilde ou rejoindre celle de ta coéquipière.</p>
-        <div class="rowb l"><button class="btn big" data-go="compte">${sesOk ? 'Mon compte' : 'Se connecter'}</button></div></div>`);
+      return wrap(basicTop, `<div class="gld-panel"><div class="gld-panel-h"><h3>Guildes en ligne</h3></div>
+        <p>Connecte-toi à ton compte en ligne pour accéder au Bastion de Guilde, créer une guilde ou rejoindre tes alliés.</p>
+        <div class="rowb l"><button class="btn big" data-go="compte">${sesOk ? 'Mon compte' : 'Se connecter'}</button></div></div>`, '', true);
     }
 
     charger(false);
     const v = st.srv.v, err = st.srv.err;
     if (v === undefined) {
-      if (err) return page(`<p class="gld-warn">${err === 'session' ? 'Session expirée : reconnecte-toi.' : 'Serveur injoignable : impossible de charger ta guilde.'}</p>
-        <div class="rowb l"><button class="btn" data-x="gld:refresh"${st.srv.busy ? ' disabled' : ''}>Réessayer</button></div>`);
-      return page(`<div class="gld-card"><p>Chargement de ta guilde…</p></div>`);
+      if (err) return wrap(basicTop, `<div class="gld-panel"><p class="gld-warn">${err === 'session' ? 'Session expirée : reconnecte-toi.' : 'Serveur injoignable : impossible de charger ta guilde.'}</p>
+        <div class="rowb l" style="margin-top:10px"><button class="btn" data-x="gld:refresh"${st.srv.busy ? ' disabled' : ''}>Réessayer</button></div></div>`, '', true);
+      return wrap(basicTop, `<div class="gld-panel"><p>Chargement du Bastion de Guilde…</p></div>`, '', true);
     }
-    const bandeau = err ? `<p class="gld-warn">Serveur injoignable : la liste n’est peut-être pas à jour.</p>` : '';
     const occ = st.act ? ' disabled' : '';
 
     if (!v.guilde) {
-      return page(`${bandeau}
+      return wrap(basicTop, `<div class="gld-panel">
+        <div class="gld-panel-h"><h3>Rejoindre ou fonder une Guilde</h3></div>
         <div class="gld-grid">
           <div class="gld-card">
-            <h3>Créer une Guilde</h3>
-            <input id="gld-name" class="gld-inp" maxlength="20" autocomplete="off" placeholder="Nom (3 à 20 caractères)" value="${val('gld-name')}">
-            <input id="gld-tag" class="gld-inp" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="Sigle (2 à 4 lettres, ex : DRG)" value="${val('gld-tag')}">
+            <h4>Fonder une Guilde</h4>
+            <input id="gld-name" class="gld-inp full" maxlength="20" autocomplete="off" placeholder="Nom (3 à 20 caractères)" value="${val('gld-name')}">
+            <input id="gld-tag" class="gld-inp full" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="Sigle (2 à 4 lettres, ex : DRG)" value="${val('gld-tag')}">
             <button class="btn big" data-x="gld:create"${occ}>Créer ma Guilde</button>
           </div>
           <div class="gld-card">
-            <h3>Rejoindre avec un code</h3>
-            <p>Demande le code d’invitation (6 caractères) à ta coéquipière.</p>
-            <input id="gld-code" class="gld-inp" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Code d’invitation (6 car.)" value="${val('gld-code')}">
+            <h4>Rejoindre avec un code</h4>
+            <p>Entre le code d’invitation à 6 caractères donné par un membre.</p>
+            <input id="gld-code" class="gld-inp full" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Code d’invitation (6 car.)" value="${val('gld-code')}">
             <button class="btn big" data-x="gld:joinCode"${occ}>Rejoindre</button>
           </div>
-        </div>`);
+        </div>
+      </div>`, '', true);
     }
 
     const g = v.guilde, me = moi(), chef = me.role === 'chef', mb = membres();
     const myTeam = gm.t;
     const canLaunch = gcDeux() && GC.host && myTeam.length > 0;
     const isGuestWait = GC.on && !GC.host;
-    let body = '';
+    const pair = gcPair();
 
+    const topHtml = `<div class="gld-top">
+      <div class="gld-top-l">
+        <button class="btn ghost" data-go="home">← QG</button>
+        <div class="gld-crest">${esc(g.sigle)}</div>
+        <div class="gld-title">
+          <b>${esc(g.nom)}</b>
+          <small>Code : <span class="gld-code">${esc(g.code)}</span> · ${mb.length}/${(g.max | 0) || 20} membres</small>
+        </div>
+      </div>
+      <div class="gld-top-r">
+        <span class="gld-pill${gcDeux() ? ' ok' : ''}">${gcDeux() ? `✓ Salon : ${esc(pair.n || 'Allié')}` : GC.on ? `Salon ${esc(GC.code)} · attente…` : 'Salon hors ligne'}</span>
+        <button class="btn ghost" data-x="gld:copy">Copier code</button>
+        <button class="btn ghost" data-x="gld:refresh"${st.srv.busy ? ' disabled' : ''}>↻</button>
+      </div>
+    </div>`;
+
+    const dockHtml = `<div class="gld-dock">
+      <button class="gld-tab${st.tab === 'hub' ? ' on' : ''}" data-x="gld:tab:hub">🏛 Bastion 3D</button>
+      <button class="gld-tab${st.tab === 'raid' ? ' on' : ''}" data-x="gld:tab:raid">⚔ Raid 3D (3 Tiers)</button>
+      <button class="gld-tab${st.tab === 'camp' ? ' on' : ''}" data-x="gld:tab:camp">🗺 Campagne Coop (${gm.camp | 0}/15)</button>
+      <button class="gld-tab${st.tab === 'guild' ? ' on' : ''}" data-x="gld:tab:guild">👥 Guilde & Missions</button>
+    </div>`;
+
+    if (st.tab === 'hub') {
+      return wrap(topHtml, salonCardHtml(), dockHtml, false);
+    }
+
+    let panelHtml = '';
     if (st.tab === 'raid') {
       const curRaid = RAIDS[st.raidIdx] || RAIDS[0];
       const curTier = TIERS[st.tierIdx] || TIERS[0];
@@ -1150,13 +1340,14 @@
       const launchLabel = isGuestWait
         ? 'En attente que l’hôte lance le Raid…'
         : !gcDeux()
-          ? '🔒 Connecte ta coéquipière dans le Salon Coop pour lancer'
+          ? '🔒 Connecte un allié dans le Salon de Guilde pour lancer'
           : `⚔ Lancer le Raid en Direct · ${curTier.name}${bestPct ? ` (Record ${bestPct}%)` : ''}`;
-      body = `${liveBoxHtml()}
-        <p class="story"><b>Raid Coop 3D (Map 10× & Boss au %) :</b> Phase 1 en <b>auto sur la Grande Arène 3D (10× plus grande)</b> avec vos 10 dragons, puis <b>Phase 2 en direct contre le Boss</b> avec <b>TOUS vos dragons survivants</b>. Les Boss sont extrêmement durs : perdre des dragons est normal et tu gagnes des <b>récompenses au % dès 10 %</b> !</p>
-        <h3>1. Choisis le Tier de difficulté</h3>
+      panelHtml = `<div class="gld-panel">
+        <div class="gld-panel-h"><h3>⚔ Raid Coop 3D (Map 10× · Boss au %)</h3><button class="btn ghost" data-x="gld:tab:hub">Voir Bastion 3D</button></div>
+        ${salonCardHtml()}
+        <h4 style="margin:12px 0 6px;color:#ffd166">1. Tier de difficulté</h4>
         <div class="gld-tiers">${TIERS.map((t, i) => `<button class="gld-tbtn${st.tierIdx === i ? ' on' : ''}" style="--tc:${t.col}" data-x="gld:tier:${i}"><b>${t.name}</b><small>${t.sub}</small><small>Butin ×${t.rewMul}</small></button>`).join('')}</div>
-        <h3>2. Choisis le Boss de Raid</h3>
+        <h4 style="margin:8px 0 6px;color:#ffd166">2. Boss de Raid</h4>
         <div class="gld-bosses">${RAIDS.map((r, i) => {
           const bp = gm.best[r.id + '_t' + curTier.id] | 0;
           return `<button class="gld-bcard${st.raidIdx === i ? ' on' : ''}" data-x="gld:rb:${i}"><b>${r.name}</b><small>${r.sub}</small><small>Base 100 % : ${Math.round(r.rew.gold * curTier.rewMul)} or · ${Math.round(r.rew.pearl * curTier.rewMul)} perles</small>${bp ? `<span class="gld-best">Record T${curTier.id} : ${bp} %</span>` : ''}</button>`;
@@ -1168,26 +1359,27 @@
           <div class="gld-ms"><b>75 %+</b>Platine (88 % + Mod)</div>
           <div class="gld-ms"><b>100 %</b>Vaincu (+ Coffre d’or)</div>
         </div>
-        <h3>3. Tes 5 dragons de Raid <small>(${myTeam.length}/5)</small></h3>
+        <h4 style="margin:8px 0 6px;color:#ffd166">3. Tes 5 dragons (${myTeam.length}/5)</h4>
         <div class="pick">${Object.keys(SV.owned).filter(id => !!byId(id)).sort((a, b) => pOwn(b) - pOwn(a)).map(id => {
           const c = byId(id), on = myTeam.includes(id);
           return `<button class="pk${on ? ' on' : ''}" data-x="gld:pk:${id}"${!on && myTeam.length >= 5 ? ' disabled' : ''}>${pic(c)}<b>${c.name}</b><small>Niv. ${SV.owned[id].l} · ${SV.owned[id].s}★</small></button>`;
         }).join('')}</div>
-        <div class="rowb"><button class="btn big" data-x="gld:goRaid"${canLaunch ? '' : ' disabled'}>${launchLabel}</button></div>`;
+        <div class="rowb" style="margin-top:12px"><button class="btn big" data-x="gld:goRaid"${canLaunch ? '' : ' disabled'}>${launchLabel}</button></div>
+      </div>`;
     } else if (st.tab === 'camp') {
       const doneN = gm.camp | 0;
       const maxUnlocked = Math.min(15, doneN + 1);
       if (!st.campSel || st.campSel > maxUnlocked) st.campSel = maxUnlocked;
-      const selInfo = findCampStage(st.campSel) || findCampStage(1);
-      const selStg = selInfo.stg;
+      const selStg = (findCampStage(st.campSel) || findCampStage(1)).stg;
       const campBtnLabel = isGuestWait
         ? 'En attente que l’hôte lance l’étape…'
         : !gcDeux()
-          ? `🔒 Connecte ta coéquipière dans le Salon Coop pour lancer l’Étape ${selStg.id}`
+          ? `🔒 Connecte un allié dans le Salon pour lancer l’Étape ${selStg.id}`
           : `⚔ Lancer l’Étape ${selStg.id} — ${selStg.n} (en Direct)`;
-      body = `${liveBoxHtml()}
-        <p class="story"><b>Campagne Coop de Guilde (${doneN}/15 étapes) :</b> 3 chapitres à parcourir <b>en direct avec ta coéquipière (5 + 5 = 10 dragons)</b>. Chaque Boss de chapitre offre <b>1 Coffre d’or</b> !</p>
-        ${CAMP_COOP.map(ch => `<div class="gld-ch">
+      panelHtml = `<div class="gld-panel">
+        <div class="gld-panel-h"><h3>🗺 Campagne Coop de Guilde (${doneN}/15)</h3><button class="btn ghost" data-x="gld:tab:hub">Voir Bastion 3D</button></div>
+        ${salonCardHtml()}
+        <div style="margin-top:10px">${CAMP_COOP.map(ch => `<div class="gld-ch">
           <div class="gld-ch-h"><b>${ch.title}</b><small>${ch.desc}</small></div>
           <div class="gld-stages">${ch.stages.map(s => {
             const done = doneN >= s.id, lock = s.id > maxUnlocked, sel = st.campSel === s.id;
@@ -1198,59 +1390,58 @@
               <em>${sel ? 'Sélectionnée ✓' : done ? 'Terminé ✓' : lock ? 'Verrouillé' : `+${s.rew.gold} or${s.rew.chest ? ' + Coffre d’or' : ''}`}</em>
             </button>`;
           }).join('')}</div>
-        </div>`).join('')}
-        <h3>Tes 5 dragons pour la Campagne Coop <small>(${myTeam.length}/5)</small></h3>
+        </div>`).join('')}</div>
+        <h4 style="margin:8px 0 6px;color:#ffd166">Tes 5 dragons (${myTeam.length}/5)</h4>
         <div class="pick">${Object.keys(SV.owned).filter(id => !!byId(id)).sort((a, b) => pOwn(b) - pOwn(a)).map(id => {
           const c = byId(id), on = myTeam.includes(id);
           return `<button class="pk${on ? ' on' : ''}" data-x="gld:pk:${id}"${!on && myTeam.length >= 5 ? ' disabled' : ''}>${pic(c)}<b>${c.name}</b><small>Niv. ${SV.owned[id].l} · ${SV.owned[id].s}★</small></button>`;
         }).join('')}</div>
-        <div class="rowb"><button class="btn big" data-x="gld:goCamp"${canLaunch ? '' : ' disabled'}>${campBtnLabel}</button></div>`;
-    } else if (st.tab === 'missions') {
-      body = MISSIONS.map(ms => {
-        const cur = Math.min(ms.goal, gm[ms.id] || 0), done = cur >= ms.goal, cl = !!(gm.cl && gm.cl[ms.id]);
-        const rTxt = Object.entries(ms.rew).map(([k, v]) => `+${v} ${k === 'gold' ? 'or' : k === 'pearl' ? 'perles' : k === 'gems' ? 'gemmes' : k === 'steel' ? 'acier' : 'médailles'}`).join(' · ');
-        return `<div class="gld-card" style="margin-bottom:8px">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-            <div><b>${ms.t}</b><small style="display:block;color:rgba(235,228,255,.72)">${cur}/${ms.goal} · ${rTxt}</small></div>
-            <button class="btn${done && !cl ? ' big' : ' ghost'}" data-x="gld:claim:${ms.id}"${done && !cl ? '' : ' disabled'}>${cl ? 'Récupéré' : done ? 'Récupérer' : 'En cours'}</button>
-          </div>
-          <div class="gld-mbar"><i style="width:${Math.round(cur / ms.goal * 100)}%"></i></div>
-        </div>`;
-      }).join('');
+        <div class="rowb" style="margin-top:12px"><button class="btn big" data-x="gld:goCamp"${canLaunch ? '' : ' disabled'}>${campBtnLabel}</button></div>
+      </div>`;
     } else {
       const tri = mb.slice().sort((a, b) => (memeNom(b.nom, me.nom) ? 1 : 0) - (memeNom(a.nom, me.nom) ? 1 : 0));
-      body = tri.map(m => {
-        const soi = memeNom(m.nom, me.nom), conf = memeNom(st.conf.kick, m.nom);
-        const btn = chef && !soi ? `<div class="gld-act"><button class="btn${conf ? '' : ' ghost'}" data-x="gld:kick:${esc(m.nom)}"${occ}>${conf ? 'Confirmer le renvoi' : 'Renvoyer'}</button></div>` : '';
-        return `<div class="gld-row${soi ? ' on' : ''}"><div><b>${esc(m.nom)}${soi ? ' (toi)' : ''}</b><small>${m.role === 'chef' ? 'Chef' : 'Membre'}${m.niveau ? ` · Niv. ${m.niveau | 0}` : ''} · arrivé le ${jjmm(m.rejoint)}</small></div>${btn}</div>`;
-      }).join('') +
-        `<div class="rowb" style="margin-top:12px">${chef ? `<button class="btn ghost" data-x="gld:newcode"${occ}>Changer le code</button>` : ''}<button class="btn${st.conf.leave ? '' : ' ghost'}" data-x="gld:leave"${occ}>${st.conf.leave ? 'Confirmer : quitter la guilde' : 'Quitter la guilde'}</button></div>`;
+      panelHtml = `<div class="gld-panel">
+        <div class="gld-panel-h"><h3>👥 Membres (${mb.length}) & Missions Coop</h3><button class="btn ghost" data-x="gld:tab:hub">Voir Bastion 3D</button></div>
+        <div class="gld-grid">
+          <div class="gld-card">
+            <h4>Missions Coop</h4>
+            ${MISSIONS.map(ms => {
+              const cur = Math.min(ms.goal, gm[ms.id] || 0), done = cur >= ms.goal, cl = !!(gm.cl && gm.cl[ms.id]);
+              const rTxt = Object.entries(ms.rew).map(([k, v]) => `+${v} ${k === 'gold' ? 'or' : k === 'pearl' ? 'perles' : k === 'gems' ? 'gemmes' : k === 'steel' ? 'acier' : 'médailles'}`).join(' · ');
+              return `<div style="margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid rgba(255,255,255,.08)">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+                  <div><b style="font-size:12.5px">${ms.t}</b><small style="display:block;font-size:11px;color:#cfc5eb">${cur}/${ms.goal} · ${rTxt}</small></div>
+                  <button class="btn${done && !cl ? '' : ' ghost'}" style="padding:5px 10px;font-size:11.5px" data-x="gld:claim:${ms.id}"${done && !cl ? '' : ' disabled'}>${cl ? '✓' : done ? 'Prendre' : 'En cours'}</button>
+                </div>
+                <div class="gld-mbar"><i style="width:${Math.round(cur / ms.goal * 100)}%"></i></div>
+              </div>`;
+            }).join('')}
+          </div>
+          <div class="gld-card">
+            <h4>Membres de ${esc(g.nom)}</h4>
+            ${tri.map(m => {
+              const soi = memeNom(m.nom, me.nom), conf = memeNom(st.conf.kick, m.nom);
+              const btn = chef && !soi ? `<button class="btn${conf ? '' : ' ghost'}" style="padding:4px 9px;font-size:11px" data-x="gld:kick:${esc(m.nom)}"${occ}>${conf ? 'Confirmer' : 'Renvoyer'}</button>` : '';
+              return `<div class="gld-row${soi ? ' on' : ''}"><div><b>${esc(m.nom)}${soi ? ' (toi)' : ''}</b><small>${m.role === 'chef' ? 'Chef' : 'Membre'}${m.niveau ? ` · Niv. ${m.niveau | 0}` : ''} · ${jjmm(m.rejoint)}</small></div>${btn}</div>`;
+            }).join('')}
+            <div class="rowb" style="margin-top:10px">${chef ? `<button class="btn ghost" data-x="gld:newcode"${occ}>Nouveau code</button>` : ''}<button class="btn${st.conf.leave ? '' : ' ghost'}" data-x="gld:leave"${occ}>${st.conf.leave ? 'Confirmer départ' : 'Quitter la guilde'}</button></div>
+          </div>
+        </div>
+      </div>`;
     }
 
-    return page(`${bandeau}
-      <div class="gld-hero">
-        <div class="gld-crest">${esc(g.sigle)}</div>
-        <div class="gld-hx"><h2>${esc(g.nom)}</h2><p>Code guilde : <span class="gld-code">${esc(g.code)}</span> · ${mb.length} / ${(g.max | 0) || 20} membres · ${chef ? 'chef' : 'membre'}</p></div>
-        <div class="gld-act" style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn ghost" data-x="gld:copy">Copier le code</button><button class="btn ghost" data-x="gld:refresh"${st.srv.busy ? ' disabled' : ''}>${st.srv.busy ? 'Chargement…' : 'Rafraîchir'}</button></div>
-      </div>
-      <div class="gld-tabs">
-        <button class="chip${st.tab === 'raid' ? ' on' : ''}" data-x="gld:tab:raid">⚔ Raid 3D (3 Tiers)</button>
-        <button class="chip${st.tab === 'camp' ? ' on' : ''}" data-x="gld:tab:camp">🗺 Campagne Coop (${gm.camp | 0}/15)</button>
-        <button class="chip${st.tab === 'missions' ? ' on' : ''}" data-x="gld:tab:missions">Missions</button>
-        <button class="chip${st.tab === 'members' ? ' on' : ''}" data-x="gld:tab:members">Membres (${mb.length})</button>
-      </div>
-      ${body}`);
+    return wrap(topHtml, panelHtml, dockHtml, true);
   }
 
   function copier(t) {
-    const ok = () => { st.note = `Code ${t} copié : envoie-le à ta coéquipière.`; st.noteBad = 0; _('render')() };
+    const ok = () => { st.note = `Code ${t} copié !`; st.noteBad = 0; _('render')() };
     const secours = () => {
       try {
         const ta = document.createElement('textarea'); ta.value = t; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;left:-9999px;top:0';
         document.body.appendChild(ta); ta.select(); const r = document.execCommand('copy'); ta.remove();
         if (r) return ok();
       } catch (e) { }
-      st.note = `Copie impossible ici : note le code ${t}.`; st.noteBad = 1; _('render')();
+      st.note = `Code : ${t}`; st.noteBad = 0; _('render')();
     };
     try { if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(t).then(ok, secours) } catch (e) { }
     secours();
@@ -1261,15 +1452,17 @@
     if (a !== 'kick') st.conf.kick = '';
     if (a !== 'leave') st.conf.leave = 0;
     if (a === 'create') {
-      const nom = (st.f['gld-name'] || '').trim(), sigle = (st.f['gld-tag'] || '').trim().toUpperCase();
+      const nom = (document.getElementById('gld-name')?.value || st.f['gld-name'] || '').trim();
+      const sigle = (document.getElementById('gld-tag')?.value || st.f['gld-tag'] || '').trim().toUpperCase();
       if (nom.length < 3 || nom.length > 20) { st.note = 'Le nom de guilde doit faire 3 à 20 caractères.'; st.noteBad = 1; return _('render')() }
-      if (!/^[A-Z0-9]{2,4}$/.test(sigle)) { st.note = 'Le sigle doit faire 2 à 4 lettres ou chiffres, sans accent.'; st.noteBad = 1; return _('render')() }
-      return agir('POST', '/api/guildes', { nom, sigle }, d => { st.f['gld-name'] = ''; st.f['gld-tag'] = ''; st.tab = 'raid'; return `Guilde « ${d.guilde.nom} » créée ! Code : ${d.guilde.code}.` });
+      if (!/^[A-Z0-9]{2,4}$/.test(sigle)) { st.note = 'Le sigle doit faire 2 à 4 lettres ou chiffres.'; st.noteBad = 1; return _('render')() }
+      return agir('POST', '/api/guildes', { nom, sigle }, d => { st.f['gld-name'] = ''; st.f['gld-tag'] = ''; st.tab = 'hub'; return `Guilde « ${d.guilde.nom} » créée ! Code : ${d.guilde.code}.` });
     }
     if (a === 'joinCode') {
-      const code = (st.f['gld-code'] || '').toUpperCase().replace(/[\s-]+/g, '');
+      const raw = (document.getElementById('gld-code')?.value || st.f['gld-code'] || '');
+      const code = raw.toUpperCase().replace(/[\s-]+/g, '');
       if (!/^[A-HJ-NP-Z2-9]{6}$/.test(code)) { st.note = 'Un code d’invitation fait 6 caractères.'; st.noteBad = 1; return _('render')() }
-      return agir('POST', '/api/guildes/rejoindre', { code }, d => { st.f['gld-code'] = ''; st.tab = 'raid'; return `Tu as rejoint « ${d.guilde.nom} » !` });
+      return agir('POST', '/api/guildes/rejoindre', { code }, d => { st.f['gld-code'] = ''; st.tab = 'hub'; return `Tu as rejoint « ${d.guilde.nom} » !` });
     }
     if (a === 'leave') {
       if (!st.conf.leave) { st.conf.leave = 1; return _('render')() }
@@ -1282,24 +1475,25 @@
       return agir('POST', '/api/guilde/renvoyer', { nom: b }, `${b} a été renvoyé de la guilde.`);
     }
     if (a === 'newcode') return agir('POST', '/api/guilde/code', {}, d => `Nouveau code : ${d.guilde.code}.`);
-    if (a === 'refresh') { st.rate = ''; charger(true); return _('render')() }
+    if (a === 'refresh') { charger(true); return _('render')() }
     if (a === 'copy') { const v = st.srv.v; if (v && v.guilde) copier(v.guilde.code); return }
     if (a === 'createLive') return gcCreate();
-    if (a === 'joinLive') return gcJoinCode(st.f['gld-live-code'] || '');
+    if (a === 'joinLive') return gcJoinCode();
     if (a === 'leaveLive') return gcQuit(false);
     if (a === 'copyLive') { if (GC.code) copier(GC.code); return }
     if (a === 'seul') return finirSeul();
     if (a === 'tab') { st.tab = b; return _('render')(); }
     if (a === 'tier') { st.tierIdx = Math.max(0, Math.min(2, +b || 0)); return _('render')(); }
     if (a === 'rb') { st.raidIdx = +b || 0; return _('render')(); }
+    if (a === 'campsel') { st.campSel = Math.max(1, Math.min(15, +b || 1)); return _('render')(); }
     if (a === 'pk') {
       const gm = ensureSave(), t = gm.t; const i = t.indexOf(b);
       if (i >= 0) t.splice(i, 1); else if (t.length < 5 && SV.owned[b]) t.push(b);
-      if (GC.on) gcSet({ fx: mySpecsStr() });
+      st.hubSig = '';
+      if (GC.on) gcSend({ fx: mySpecsStr() });
       _('save')(); return _('render')();
     }
     if (a === 'goRaid') return startRaidAuto();
-    if (a === 'campsel') { st.campSel = Math.max(1, Math.min(15, +b || 1)); return _('render')(); }
     if (a === 'goCamp') return startCampStage(st.campSel || 1);
     if (a === 'camp') return startCampStage(+b || 1);
     if (a === 'cam') { st.camWide = !st.camWide; return updateHud(); }
@@ -1320,7 +1514,7 @@
       R.done = true;
       return hostSyncPhase2();
     }
-    if (a === 'abort') { st.active = false; st.raid = null; return _('render')(); }
+    if (a === 'abort') { st.active = false; st.raid = null; st.hubBuilt = false; return _('render')(); }
     if (a === 'claim') {
       const gm = ensureSave(), ms = MISSIONS.find(m => m.id === b);
       if (!dansGuilde() || !ms || (gm[ms.id] || 0) < ms.goal || gm.cl[ms.id]) return;
@@ -1335,13 +1529,16 @@
     }
   }
 
-  function actif() { return st.active && !!st.raid && _('S').screen === 'guilde'; }
+  /* actif() est vrai dès qu'on est sur l'écran Guilde en 3D (Bastion 3D OU Raid Auto 10×) */
+  function actif() { return _('S').screen === 'guilde' && !!_('V'); }
   function apres() {
     const S = _('S');
-    if (!actif() && st.active) { st.active = false; st.raid = null; }
-    // Nettoie S.gldNet si le joueur part vers l'Arène PvP ou Histoire à deux (zéro conflit !)
-    if (S && (S.screen === 'pvp' || S.screen === 'duel' || S.screen === 'h2') && (GC.on || GC.connecting || S.gldNet)) {
-      gcQuit(true);
+    if (S && S.screen !== 'guilde') {
+      if (st.active) { st.active = false; st.raid = null; }
+      st.hubBuilt = false;
+      if ((S.screen === 'pvp' || S.screen === 'duel' || S.screen === 'h2') && (GC.on || GC.connecting || S.gldNet)) {
+        gcQuit(true);
+      }
     }
   }
 
