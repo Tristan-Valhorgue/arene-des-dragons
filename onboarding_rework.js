@@ -174,24 +174,51 @@ body.onb-story-only [data-go="quests"] { display: none !important; pointer-event
 /* Modales Histoire & Cadeau du jour */
 #onb-hist-modal,#onb-daily-modal{position:fixed;inset:0;z-index:80;background:rgba(8,4,20,.88);backdrop-filter:blur(6px);
   display:grid;place-items:center;padding:14px;font-family:Inter,system-ui,sans-serif;color:#fff6ec}
-#onb-hist-panel,#onb-daily-panel{width:min(760px,100%);max-height:calc(100vh - 28px);overflow:auto;background:linear-gradient(160deg,#1f133e,#110a24);
+#onb-hist-panel,#onb-daily-panel{width:min(820px,100%);max-height:calc(100vh - 28px);overflow:auto;background:linear-gradient(160deg,#1f133e,#110a24);
   border:2px solid #ffd166;border-radius:20px;padding:18px 20px;box-shadow:0 14px 48px rgba(0,0,0,.75)}
 .oh-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
 .oh-top h2{margin:0;font:400 26px/1.1 Anton,Impact,sans-serif;color:#ffd166}
-.oh-sub{margin:0 0 14px;font-size:13px;color:#d6ccf0;line-height:1.4}
-.oh-list{display:grid;gap:10px}
-.oh-ch{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-radius:14px;
+.oh-sub{margin:0 0 12px;font-size:13px;color:#d6ccf0;line-height:1.42}
+.oh-act{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:12px 15px;margin-bottom:14px;border-radius:14px;
+  background:linear-gradient(135deg,rgba(124,58,237,.22),rgba(255,209,102,.1));border:1.5px solid rgba(255,209,102,.42)}
+.oh-act-l b{display:block;font:800 13.5px Inter,sans-serif;color:#ffd166;letter-spacing:.03em;text-transform:uppercase}
+.oh-gems{display:flex;align-items:center;gap:7px;margin-top:6px}
+.oh-gem{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:11px;border:1.5px solid rgba(255,255,255,.22);
+  background:rgba(255,255,255,.06);color:rgba(255,255,255,.35)}
+.oh-gem.on{border-color:var(--gc,#ffd166);background:color-mix(in srgb,var(--gc,#ffd166) 28%,#120826);color:#fff;box-shadow:0 0 12px var(--gc,#ffd166)}
+.oh-gems span.oh-gtxt{font:800 12px Inter,sans-serif;color:#eee8ff;margin-left:4px}
+.oh-act-r{display:flex;flex-wrap:wrap;gap:8px}
+.oh-cine{border:1.5px solid rgba(255,209,102,.55);background:rgba(255,209,102,.12);color:#ffe8a3;border-radius:999px;padding:7px 13px;
+  font:800 12px Inter,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.oh-cine:hover{background:rgba(255,209,102,.24);border-color:#ffd166}
+.oh-cine:disabled{opacity:.38;cursor:default}
+.oh-list{display:grid;gap:11px}
+.oh-ch{display:flex;align-items:center;gap:14px;padding:13px 15px;border-radius:15px;
   background:rgba(255,255,255,.05);border:1.5px solid rgba(255,255,255,.12)}
-.oh-ch.cur{border-color:#ffd166;background:rgba(255,209,102,.1)}
+.oh-ch.cur{border-color:#ffd166;background:linear-gradient(135deg,rgba(255,209,102,.12),rgba(255,255,255,.04));box-shadow:0 0 22px rgba(255,209,102,.14)}
 .oh-ch.done{border-color:#5fbf4e;background:rgba(95,191,78,.09)}
 .oh-ch.lock{opacity:.52}
-.oh-ch b{display:block;font-size:15px;color:#fff6ec}
-.oh-ch small{display:block;font-size:12px;color:#cfc5eb;margin-top:2px}
-.oh-rew{display:inline-block;margin-top:4px;font-size:11.5px;font-weight:800;color:#ffd166}
+.oh-por{flex:none;width:58px;height:58px;border-radius:14px;overflow:hidden;border:2px solid var(--ec,#ffd166);
+  background:rgba(0,0,0,.35);box-shadow:0 0 14px color-mix(in srgb,var(--ec,#ffd166) 35%,transparent)}
+.oh-por .por{width:100%;height:100%;border:none;margin:0}
+.oh-ch.lock .oh-por{filter:grayscale(1) brightness(.6)}
+.oh-body{flex:1 1 auto;min-width:0}
+.oh-body b{display:block;font-size:15px;color:#fff6ec}
+.oh-body small{display:block;font-size:12px;color:#cfc5eb;margin-top:2px}
+.oh-lore{margin:5px 0 6px;font-size:12px;line-height:1.38;color:#dfd7f5;opacity:.92}
+.oh-steps{display:flex;align-items:center;gap:5px;margin:4px 0 6px}
+.oh-dot{width:20px;height:18px;border-radius:6px;display:grid;place-items:center;font:800 10px Inter,sans-serif;
+  background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);color:#9ca3af}
+.oh-dot.ok{background:rgba(95,191,78,.28);border-color:#5fbf4e;color:#d8ffd0}
+.oh-dot.cur{background:rgba(255,209,102,.28);border-color:#ffd166;color:#fff3c4;box-shadow:0 0 8px rgba(255,209,102,.4)}
+.oh-dot.boss{width:auto;padding:0 6px}
+.oh-rew{display:inline-block;font-size:11.5px;font-weight:800;color:#ffd166}
+.oh-btns{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
 .oh-go{flex:none;border:none;border-radius:999px;padding:9px 18px;font:800 13px Inter,system-ui,sans-serif;
-  background:linear-gradient(180deg,#ffe08a,#f59e0b);color:#1f1100;cursor:pointer}
+  background:linear-gradient(180deg,#ffe08a,#f59e0b);color:#1f1100;cursor:pointer;white-space:nowrap}
 .oh-go:disabled{opacity:.45;cursor:default}
 .oh-x{border:1.5px solid rgba(255,255,255,.3);background:transparent;color:#fff;border-radius:999px;padding:6px 14px;font:700 13px Inter,system-ui,sans-serif;cursor:pointer}
+@media(max-width:600px){.oh-ch{flex-wrap:wrap}.oh-btns{width:100%;flex-direction:row;justify-content:flex-end}}
 
 .od-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:16px}
 .od-card{display:flex;flex-direction:column;align-items:center;text-align:center;gap:5px;padding:12px 8px;border-radius:14px;
@@ -322,14 +349,22 @@ body.onb-story-only [data-go="quests"] { display: none !important; pointer-event
     }
   }
 
-  /* ==================== 2. ÉCRAN DÉDIÉ « HISTOIRE » (5 CHAPITRES + COFFRES) ==================== */
+  /* ==================== 2. ÉCRAN DÉDIÉ « HISTOIRE » (5 CHAPITRES + CINÉMATIQUES + COFFRES) ==================== */
   function openStoryModal() {
     const SV = J('SV'), STORY = J('STORY'), WORLDS = J('WORLDS'), startSolo = J('startSolo');
+    const byId = J('byId'), pic = J('pic'), ELS = J('ELS') || {};
     if (!SV || !STORY) return;
     st.histOpen = true;
     injectCSS();
     removeEl('onb-hist-modal');
     const stage = SV.stage | 0;
+    const sealCols = ['#ff6a2a', '#3aa6e8', '#5fbf4e', '#ffd84d', '#a06be0'];
+    const sealNames = ['Feu', 'Eau', 'Nature', 'Lumière', 'Ombre'];
+    const shardsDone = Math.min(5, Math.floor(stage / 6));
+    const gemsHtml = sealCols.map((c, i) =>
+      `<span class="oh-gem${i < shardsDone ? ' on' : ''}" style="--gc:${c}" title="Éclat ${sealNames[i]}">✦</span>`
+    ).join('') + `<span class="oh-gtxt">${shardsDone} / 5 éclats du Sceau</span>`;
+
     const el = document.createElement('div');
     el.id = 'onb-hist-modal';
     const rows = STORY.slice(0, 5).map((ch, idx) => {
@@ -339,26 +374,75 @@ body.onb-story-only [data-go="quests"] { display: none !important; pointer-event
       const prog = Math.max(0, Math.min(6, stage - base));
       const nextSt = Math.min(base + 6, stage + 1);
       const cls = done ? 'done' : unlocked ? 'cur' : 'lock';
-      const wName = (WORLDS && WORLDS[idx] && WORLDS[idx][1]) || ('Monde ' + (idx + 1));
-      const btn = unlocked
+      const wRow = (WORLDS && WORLDS[idx]) || [];
+      const wName = wRow[1] || ('Monde ' + (idx + 1));
+      const bossId = wRow[2] || '';
+      let bossC = null;
+      try { if (byId && bossId) bossC = byId(bossId); } catch (e) { }
+      const elCol = (bossC && ELS[bossC.el] && ELS[bossC.el].c) || sealCols[idx] || '#ffd166';
+      const porHtml = bossC && pic ? `<div class="oh-por" style="--ec:${elCol}">${pic(bossC)}</div>` : '';
+      const loreTxt = ch.i ? (ch.i.length > 155 ? ch.i.slice(0, 152).trim() + '…' : ch.i) : '';
+      const stepsHtml = [1, 2, 3, 4, 5, 6].map(n => {
+        const sCls = n <= prog ? 'ok' : (unlocked && n === prog + 1) ? 'cur' : '';
+        return `<span class="oh-dot${sCls ? ' ' + sCls : ''}${n === 6 ? ' boss' : ''}">${n === 6 ? 'Boss' : n}</span>`;
+      }).join('');
+      const cineId = done ? ('fin-' + idx) : ('monde-' + idx);
+      const btnPlay = unlocked
         ? `<button class="oh-go" data-onb-st="${done ? base + 6 : nextSt}">${done ? 'Rejouer le boss' : `Jouer · Étape ${prog + 1}/6`}</button>`
         : `<button class="oh-go" disabled>Verrouillé</button>`;
+      const btnCine = `<button class="oh-cine" data-onb-cine="${cineId}"${unlocked ? '' : ' disabled'}>▶ Cinématique</button>`;
       return `<div class="oh-ch ${cls}">
-        <div>
+        ${porHtml}
+        <div class="oh-body">
           <b>${ch.t}</b>
-          <small>${wName} · ${prog}/6 étapes${idx === 0 && !done ? ' · Débloque la Campagne à la fin !' : ''}</small>
-          <span class="oh-rew">Récompense du chapitre : 1 Coffre d’or garanti${done ? ' ✓' : ''}</span>
+          <small>${wName} · Boss : ${bossC ? bossC.name : 'Ancien'}${idx === 0 && !done ? ' · Débloque la Campagne !' : ''}</small>
+          ${loreTxt ? `<p class="oh-lore">${loreTxt}</p>` : ''}
+          <div class="oh-steps">${stepsHtml}</div>
+          <span class="oh-rew">🎁 Récompense : 1 Coffre d’or garanti${done ? ' ✓' : ''}</span>
         </div>
-        ${btn}
+        <div class="oh-btns">
+          ${btnPlay}
+          ${btnCine}
+        </div>
       </div>`;
     }).join('');
     el.innerHTML = `<div id="onb-hist-panel">
       <div class="oh-top"><h2>✦ Mode Histoire</h2><button class="oh-x" id="onb-hist-close">Fermer</button></div>
-      <p class="oh-sub">Progresse dans les 5 chapitres de l’Histoire du Sceau. Chaque chapitre terminé offre un <b>Coffre d’or</b>, et tes <b>2 premiers coffres</b> garantissent un <b>nouveau dragon à coup sûr</b> ! Termine le <b>Chapitre 1</b> pour débloquer la <b>Campagne</b> (l’Histoire reste accessible à tout moment).</p>
+      <div class="oh-act">
+        <div class="oh-act-l">
+          <b>Acte I — La Chute du Sceau</b>
+          <div class="oh-gems">${gemsHtml}</div>
+        </div>
+        <div class="oh-act-r">
+          <button class="oh-cine" id="onb-replay-open">▶ Cinématique d’ouverture</button>
+          <button class="oh-cine" id="onb-replay-pro">⚔ Rejouer le Prologue (Nihil)</button>
+        </div>
+      </div>
+      <p class="oh-sub">Libère les 5 dragons Anciens pour reformer le Sceau. Chaque chapitre offre un <b>Coffre d’or</b>, et tes <b>2 premiers coffres</b> garantissent un <b>nouveau dragon à coup sûr</b> !</p>
       <div class="oh-list">${rows}</div>
     </div>`;
     document.body.appendChild(el);
     document.getElementById('onb-hist-close').onclick = () => { st.histOpen = false; removeEl('onb-hist-modal'); };
+    const bOpen = document.getElementById('onb-replay-open');
+    if (bOpen) bOpen.onclick = () => {
+      st.histOpen = false;
+      removeEl('onb-hist-modal');
+      if (window.Histoire && Histoire.jouer) Histoire.jouer('ouverture');
+    };
+    const bPro = document.getElementById('onb-replay-pro');
+    if (bPro) bPro.onclick = () => {
+      st.histOpen = false;
+      removeEl('onb-hist-modal');
+      startPrologue();
+    };
+    el.querySelectorAll('[data-onb-cine]').forEach(b => {
+      b.onclick = () => {
+        const cid = b.dataset.onbCine;
+        st.histOpen = false;
+        removeEl('onb-hist-modal');
+        if (window.Histoire && Histoire.jouer) Histoire.jouer(cid);
+      };
+    });
     el.querySelectorAll('[data-onb-st]').forEach(b => {
       b.onclick = () => {
         const sNum = +b.dataset.onbSt;
