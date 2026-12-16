@@ -162,7 +162,7 @@ body.onb-story-only [data-go="quests"] { display: none !important; pointer-event
 #onb-hist-cta small{font:700 12.5px Inter,system-ui,sans-serif;color:#e9dcff}
 
 /* Barre permanente sur le QG (Cadeau du jour + Mode Histoire toujours accessible même après la Campagne !) */
-#onb-qg-dock{position:fixed;left:14px;top:64px;z-index:34;display:flex;flex-direction:column;gap:8px;font-family:Inter,system-ui,sans-serif}
+#onb-qg-dock{position:fixed;left:14px;top:66px;z-index:50;display:flex;flex-direction:column;gap:8px;font-family:Inter,system-ui,sans-serif}
 #onb-qg-dock button{position:relative;display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;
   border:2px solid rgba(255,209,102,.7);background:linear-gradient(155deg,rgba(36,20,70,.94),rgba(16,9,36,.95));
   color:#fff6ec;font:800 13px Inter,system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.5)}
@@ -497,19 +497,23 @@ body.onb-story-only [data-go="quests"] { display: none !important; pointer-event
     const histActif = !!(window.Histoire && Histoire.actif && Histoire.actif());
     if (S.screen === 'home' && !isFreshSave(SV) && !histActif) {
       let dock = document.getElementById('onb-qg-dock');
+      const ds = dailyState(SV);
+      const showHistBtn = !storyOnly;
+      const dockKey = `${ds.ready ? 1 : 0}:${showHistBtn ? 1 : 0}`;
       if (!dock) {
         dock = document.createElement('div');
         dock.id = 'onb-qg-dock';
         document.body.appendChild(dock);
       }
-      const ds = dailyState(SV);
-      const showHistBtn = !storyOnly; // En storyOnly on a le gros CTA central, sinon le bouton permanent ici !
-      dock.innerHTML = `
-        <button id="onb-btn-daily">🎁 Cadeau du jour${ds.ready ? '<span class="od-dot">!</span>' : ''}</button>
-        ${showHistBtn ? '<button id="onb-btn-hist">✦ Mode Histoire</button>' : ''}`;
-      document.getElementById('onb-btn-daily').onclick = () => openDailyModal();
-      const bh = document.getElementById('onb-btn-hist');
-      if (bh) bh.onclick = () => openStoryModal();
+      if (dock.dataset.k !== dockKey) {
+        dock.dataset.k = dockKey;
+        dock.innerHTML = `
+          <button id="onb-btn-daily">🎁 Cadeau du jour${ds.ready ? '<span class="od-dot">!</span>' : ''}</button>
+          ${showHistBtn ? '<button id="onb-btn-hist">✦ Mode Histoire</button>' : ''}`;
+        document.getElementById('onb-btn-daily').onclick = () => openDailyModal();
+        const bh = document.getElementById('onb-btn-hist');
+        if (bh) bh.onclick = () => openStoryModal();
+      }
     } else {
       removeEl('onb-qg-dock');
     }
@@ -590,8 +594,9 @@ body.onb-story-only [data-go="quests"] { display: none !important; pointer-event
           else if (st.ptrTarget) positionPointer(st.ptrTarget);
         } else if (S && S.screen === 'home' && isFreshSave(SV) && !st.inPrologue) {
           startPrologue();
-        } else if (st.ptrTarget) {
-          positionPointer(st.ptrTarget);
+        } else {
+          if (S && S.screen === 'home') updateOverlays();
+          if (st.ptrTarget) positionPointer(st.ptrTarget);
         }
       } catch (e) { }
     }, 250);
