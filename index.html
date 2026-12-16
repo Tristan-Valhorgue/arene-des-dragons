@@ -711,7 +711,7 @@ html.short .chapin p{font-size:14px;line-height:1.5;margin-bottom:10px}
 <script src="cote_aaa.js?v=139"></script>
 <script src="volcan.js"></script>
 <script src="volcan_aaa.js"></script>
-<script src="histoire.js?v=154"></script>
+<script src="histoire.js?v=156"></script>
 <script src="histoire_coop_son.js"></script>
 <script src="histoire_coop_fx.js"></script>
 <script src="volcan_cinematiques.js"></script>
@@ -724,7 +724,7 @@ html.short .chapin p{font-size:14px;line-height:1.5;margin-bottom:10px}
 <script src="barres.js"></script>
 <script src="qg_3d.js?v=140"></script>
 <script src="debloc.js?v=148"></script>
-<script src="onboarding_rework.js?v=154"></script>
+<script src="onboarding_rework.js?v=156"></script>
 <script src="guilde.js?v=155"></script>
 <script src="capacites3.js"></script>
 <script src="brasero_feu.js"></script>
@@ -2448,7 +2448,7 @@ const DEBLOC={camp:1,h2:5,exp:5,quests:5,cav:10,atelier:10,dj:20,pvp:20,duel:20,
 const DEBECR={camp:'camp',exp:'exp',quests:'quests',cav:'cav',atelier:'atelier',guilde:'guilde',dj:'dj',pvp:'pvp',duel:'duel',draft:'duel',tri:'tri',camps:'tri',tit:'tit'};
 function nivCpt(){try{return window.Compte&&Compte.niveau?Compte.niveau(SV.cx).n:99}catch(e){return 99}}
 function debDeja(k){const ct=SV.ct||{},o=x=>!!x&&typeof x==='object',som=x=>o(x)&&Object.keys(x).some(i=>(x[i]|0)>0);
- if(k==='camp')return(SV.stage|0)>=6||!!SV.histCh1Done||!!(SV.hist&&SV.hist.v&&SV.hist.v['fin-0']);
+ if(k==='camp')return(SV.histStage|0)>=6||!!SV.histCh1Done||!!(SV.hist&&SV.hist.v&&SV.hist.v['fin-0']);
  if(k==='cav'){const c=SV.cav;return!!(c&&((c.n|0)>0||(c.v|0)>0||(c.d|0)>0))}if(k==='dj')return(SV.dj|0)>0;if(k==='tit'){const t=SV.tit;return!!(t&&((t.p&&Object.keys(t.p).some(x=>t.p[x]>0))||(t.best&&Object.keys(t.best).length)||(t.j&&t.j.n>0)))}
  if(k==='exp')return!!(o(SV.ex)&&((SV.ex.node|0)>0||!!SV.ex.day||(o(SV.ex.hp)&&Object.keys(SV.ex.hp).length>0)))||(ct.qj_exp|0)>0;
  if(k==='quests')return som(SV.qd)||!!(o(SV.qj)&&((SV.qj.tot|0)>0||(SV.qj.sr|0)>0));
@@ -3418,7 +3418,7 @@ function vTri(){
  <div class="rowb"><button class="btn big" data-x="tgo"${tt.length>=5?'':' disabled'}>Combattre</button></div></section>`;
 }
 function finish2(){
- const win=G.winner===0;if(win)qct('win');if((G.kind==='raid'||G.kind==='gcamp')&&window.Guilde)return Guilde.fin(win);if(G.kind==='tit'&&window.Titans)return Titans.fin(win);if(G.kind==='cav'&&window.Caverne)return Caverne.fin(win);if(G.kind==='dj')return finishDj(win);
+ const win=G.winner===0;if(win)qct('win');if(G.kind==='hist'&&window.Onboarding)return Onboarding.finHist(win);if((G.kind==='raid'||G.kind==='gcamp')&&window.Guilde)return Guilde.fin(win);if(G.kind==='tit'&&window.Titans)return Titans.fin(win);if(G.kind==='cav'&&window.Caverne)return Caverne.fin(win);if(G.kind==='dj')return finishDj(win);
  if(G.kind==='exp'){G.units.forEach(u=>{if(u.team===0){SV.ex.hp[u.tpl.id]=u.dead?0:Math.max(.01,u.hp/u.max);SV.ex.en[u.tpl.id]=u.dead?0:u.en}});
   if(win){const d=G.xd,rw={gold:d.gold,pearl:d.pearl,steel:d.steel,gear:modTire(d.boss?'expB':'exp',1,d.tier,[10,8]),last:d.boss,fr:[Math.random()<.6?10:8,3+(d.boss?4:0)],sim:1};addFr(rw.fr[0],rw.fr[1]);SV.sim+=rw.sim;SV.gold+=rw.gold;SV.pearl+=rw.pearl;SV.steel+=rw.steel;SV.ex.node++;if(d.boss){SV.chests.or++;rw.chest=1;SV.ex.cleared=1}G.rew=rw}else G.rew={lost:true}}
  else{const T=TRI[G.ti],m=T.m[G.tmi],first=(SV.tr[T.id]||0)<=G.tmi;
@@ -3426,7 +3426,7 @@ function finish2(){
  save();
 }
 function endBox2(){
- if((G.kind==='raid'||G.kind==='gcamp')&&window.Guilde)return Guilde.finBox();if(G.kind==='tit'&&window.Titans)return Titans.finBox();if(G.kind==='cav'&&window.Caverne)return Caverne.finBox();if(G.kind==='dj')return endBoxDj();
+ if(G.kind==='hist'&&window.Onboarding)return Onboarding.finHistBox();if((G.kind==='raid'||G.kind==='gcamp')&&window.Guilde)return Guilde.finBox();if(G.kind==='tit'&&window.Titans)return Titans.finBox();if(G.kind==='cav'&&window.Caverne)return Caverne.finBox();if(G.kind==='dj')return endBoxDj();
  const r=G.rew||{},ex=G.kind==='exp',back=ex?'exp':'tri';
  if(r.lost)return `<div class="endbox t1"><h2>Défaite</h2><p>${ex?'Tes dragons tombés restent hors de combat pour cette expédition, les blessés gardent leurs blessures. Reviens avec d’autres : l’adversaire, lui, repart à neuf.':'Monte tes dragons, équipe-les, puis reviens.'}</p><div class="rowb"><button class="btn big" data-go="${back}">${ex?'Expédition':'Épreuves'}</button><button class="btn ghost" data-go="dragons">Mes dragons</button></div></div>`;
  return `<div class="endbox t0"><h2>Victoire</h2>${r.last?`<p class="story">${XS.o}</p>`:''}${r.unlock?`<p class="story">${TRI[G.ti].o}</p>`:''}<div class="loot">${curLt(r.gold,'','or')}${curLt(r.pearl,'pe','perles',.1)}${curLt(r.medal,'md','médailles',.1)}${curLt(r.steel,'st','acier',.2)}${gearLt(r.gear,.3)}${frLt(r.fr,.34)}${simLt(r.sim,.38)}${r.chest?`<div class="lt new" style="animation-delay:.4s"><span class="chest sm" style="--c:${CH.or.c}"><i></i></span><span><b>${CH.or.n}</b></span></div>`:''}${r.unlock?`<div class="lt new" style="animation-delay:.45s">${pic(byId(r.unlock))}<span><b>${byId(r.unlock).name}</b><small>Dragon légendaire débloqué</small></span></div>`:''}</div>
@@ -3650,7 +3650,7 @@ app.addEventListener('click',e=>{
  if(act==='speed'){speed=speed===1?2:speed===2?3:1;return render()}
  if(act==='cine'){SV.cine=SV.cine===false;save();return render()}
  if(act==='auto'){if(G&&G.kind==='h2'&&window.Histoire2)return Histoire2.auto();SV.auto=!SV.auto;save();if(SV.auto&&G&&G.mode==='solo'&&!G.busy&&!G.over&&G.active&&G.active.team===0){G.busy=true;G.sel=null;render();const u=G.active;return later(()=>aiTurn(u),300)}return render()}
- if(act==='quit'){if(!G.quit){G.quit=true;render();const g=G;setTimeout(()=>{if(G===g&&g.quit){g.quit=false;render()}},3000);return}return leave((G.kind==='raid'||G.kind==='gcamp')?'guilde':G.kind==='exp'?'exp':G.kind==='tri'?'tri':G.kind==='cav'?'cav':G.kind==='tit'?'tit':G.kind==='dj'?'dj':G.mode==='solo'?'camp':G.mode==='pvp'?'pvp':'home')}
+ if(act==='quit'){if(!G.quit){G.quit=true;render();const g=G;setTimeout(()=>{if(G===g&&g.quit){g.quit=false;render()}},3000);return}return leave(G.kind==='hist'?'home':(G.kind==='raid'||G.kind==='gcamp')?'guilde':G.kind==='exp'?'exp':G.kind==='tri'?'tri':G.kind==='cav'?'cav':G.kind==='tit'?'tit':G.kind==='dj'?'dj':G.mode==='solo'?'camp':G.mode==='pvp'?'pvp':'home')}
  if(act==='rematch')return startDuel();
  if(act==='redraft'){G=null;S.picks=[[],[]];S.pi=0;return leave('draft')}
  if(!G||G.busy||G.over)return;

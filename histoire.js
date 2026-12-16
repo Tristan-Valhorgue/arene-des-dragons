@@ -42,7 +42,7 @@ function etat(){
  ['epilogue','astrae','nihil'].forEach(id=>{if(ouvert(id))h.v[id]=2});
  return h}
 function ouvert(id){
- const SV=SVx()||{},s=SV.stage||0;let m;
+ const SV=SVx()||{},s=Math.max(SV.histStage||0,SV.stage||0);let m;
  if(id==='ouverture')return true;
  if((m=/^monde-(\d+)$/.exec(id)))return s>=6*m[1];
  if((m=/^boss-(\d+)$/.exec(id)))return s>=6*m[1]+5;

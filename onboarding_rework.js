@@ -239,10 +239,19 @@ body.onb-story-only [data-go="quests"] { display: none !important; pointer-event
     document.head.appendChild(s);
   }
 
+  function getHistStage(SV) {
+    if (!SV) return 0;
+    if (typeof SV.histStage !== 'number') {
+      // Migration douce une seule fois : si Ch. 1 déjà fini avant v156, on garde 6+, sinon 0 (indépendant de SV.stage !)
+      SV.histStage = SV.histCh1Done ? Math.min(30, Math.max(6, SV.stage | 0)) : 0;
+    }
+    return SV.histStage | 0;
+  }
+
   function isFreshSave(SV) {
     if (!SV) return false;
     if (SV.prologueDone) return false;
-    if ((SV.stage | 0) > 0 || (SV.cx | 0) > 0 || SV.pvp || SV.guild) return false;
+    if ((SV.stage | 0) > 0 || (SV.histStage | 0) > 0 || (SV.cx | 0) > 0 || SV.pvp || SV.guild) return false;
     const ct = SV.ct || {};
     if (Object.keys(ct).some(k => (ct[k] | 0) > 0)) return false;
     return true;
@@ -250,7 +259,7 @@ body.onb-story-only [data-go="quests"] { display: none !important; pointer-event
 
   function isStoryOnlyPhase(SV) {
     if (!SV) return false;
-    if (SV.histCh1Done || (SV.stage | 0) >= 6) return false;
+    if (SV.histCh1Done || getHistStage(SV) >= 6) return false;
     if (SV.debl && SV.debl.acq && SV.debl.acq.camp) return false;
     return true;
   }
@@ -349,15 +358,113 @@ body.onb-story-only [data-go="quests"] { display: none !important; pointer-event
     }
   }
 
-  /* ==================== 2. ÉCRAN DÉDIÉ « HISTOIRE » (5 CHAPITRES + CINÉMATIQUES + COFFRES) ==================== */
+  /* ==================== 2. ÉCRAN DÉDIÉ « HISTOIRE » (PROGRESSION PROPRE SV.histStage, INDÉPENDANTE DE LA CAMPAGNE) ==================== */
+  function startStoryStage(sNum) {
+    const SV = J('SV'), stageDef = J('stageDef'), beginBattle = J('beginBattle'), gearB = J('gearB');
+    const STV = J('STV') || [], banner = J('banner'), render = J('render'), V = J('V');
+    if (!SV || !stageDef || !beginBattle) return;
+    sNum = Math.max(1, Math.min(30, sNum | 0));
+    // Joue la cinématique pré-boss si c'est l'étape 6/12/18/24/30 de l'Histoire (première fois)
+    if (window.Histoire && (sNum - 1) % 6 === 5) {
+      const w = ((sNum - 1) / 6) | 0, cid = 'boss-' + w, he = Histoire._etat ? Histoire._etat() : null;
+      if (he && !he.off && he.v[cid] !== 1 && sNum === getHistStage(SV) + 1) {
+        Histoire.jouer(cid, { ensuite: () => startStoryStage(sNum) });
+        return;
+      }
+    }
+    const d = stageDef(sNum);
+    const team = (SV.team || []).filter(id => SV.owned[id]).slice(0, 5).map(id => ({
+      id, l: SV.owned[id].l, s: SV.owned[id].s, g: gearB ? gearB(id) : 0
+    }));
+    if (!team.length) return;
+    const chNum = Math.floor((sNum - 1) / 6) + 1;
+    const stepInCh = ((sNum - 1) % 6) + 1;
+    beginBattle('solo', [team, d.waves[0]], d.env, ['Toi', `Histoire · Ch. ${chNum}`], {
+      kind: 'hist',
+      histStage: sNum,
+      stage: sNum,
+      waves: d.waves,
+      wave: 0,
+      envv: STV[(sNum - 1) % 6] || 0
+    });
+    const G = J('G');
+    if (G) {
+      if (d.amb) G.units.forEach(u => { if (u.team) u.tm = 60; });
+      G.log = [`<b>Mode Histoire · Chapitre ${chNum} · Étape ${stepInCh}/6</b> — ${d.title}`];
+      if (V && banner) {
+        const g = G;
+        setTimeout(() => { if (J('G') === g) banner(`HISTOIRE · CH. ${chNum}`, 1, `${d.title} (${stepInCh}/6)`); }, 500);
+      }
+    }
+    if (render) render();
+  }
+
+  function finHist(win) {
+    const G = J('G'), SV = J('SV'), stageDef = J('stageDef'), stageLoot = J('stageLoot'), qct = J('qct'), save = J('save');
+    if (!G || !SV) return;
+    const sNum = G.histStage | 0;
+    const cur = getHistStage(SV);
+    if (win) {
+      const d = stageDef(sNum);
+      const first = sNum > cur;
+      const rw = stageLoot(d, first);
+      rw.hist = 1;
+      rw.histStage = sNum;
+      if (qct) { qct('win'); if (d.giant) qct('boss'); }
+      if (first) {
+        SV.histStage = sNum; // UNIQUEMENT SV.histStage ! Ne touche JAMAIS à SV.stage (Campagne)
+        const chDone = Math.floor(sNum / 6);
+        SV.histChests = SV.histChests || {};
+        if (sNum % 6 === 0 && chDone >= 1 && chDone <= 5 && !SV.histChests[chDone]) {
+          SV.histChests[chDone] = 1;
+          SV.chests.or = (SV.chests.or | 0) + 1;
+          rw.histChest = chDone;
+          if (chDone === 1 && !SV.histCh1Done) {
+            SV.histCh1Done = 1;
+            rw.campUnlocked = 1;
+          }
+        }
+      }
+      G.rew = rw;
+      if (save) save();
+    } else {
+      G.rew = { hist: 1, lost: true, histStage: sNum };
+    }
+  }
+
+  function finHistBox() {
+    const G = J('G'), r = (G && G.rew) || {}, curLt = J('curLt'), gearLt = J('gearLt'), frLt = J('frLt'), simLt = J('simLt');
+    const sNum = r.histStage | 0;
+    const chNum = Math.floor((sNum - 1) / 6) + 1;
+    const stepInCh = ((sNum - 1) % 6) + 1;
+    if (r.lost) {
+      return `<div class="endbox t1"><h2>Défaite · Histoire Ch. ${chNum} (${stepInCh}/6)</h2><p>Améliore tes dragons, ouvre tes coffres ou forge de l’équipement puis réessaie cette étape d’Histoire.</p><div class="rowb"><button class="btn big" onclick="Onboarding.startStoryStage(${sNum})">Réessayer</button><button class="btn ghost" data-go="home">QG</button></div></div>`;
+    }
+    const nextBtn = sNum < 30 ? `<button class="btn big" onclick="Onboarding.startStoryStage(${sNum + 1})">Étape suivante (${sNum + 1}/30)</button>` : '';
+    const extraBanner = r.campUnlocked
+      ? `<p class="story" style="color:#7cf2a3"><b>✦ Chapitre 1 terminé !</b> +1 Coffre d’or · La <b>Campagne</b> est maintenant débloquée (et repart à son propre niveau 1) !</p>`
+      : r.histChest
+        ? `<p class="story" style="color:#ffd166"><b>🎁 Chapitre ${r.histChest} terminé !</b> +1 Coffre d’or garanti ajouté à tes coffres !</p>`
+        : '';
+    return `<div class="endbox t0"><h2>Victoire · Histoire Ch. ${chNum} (${stepInCh}/6)</h2>${extraBanner}
+      <div class="loot">${r.gold && curLt ? curLt(r.gold, '', 'or') : ''}${r.pearl && curLt ? curLt(r.pearl, 'pe', 'perles', .1) : ''}${r.steel && curLt ? curLt(r.steel, 'st', 'acier', .15) : ''}${r.gear && gearLt ? gearLt(r.gear, .25) : ''}${r.fr && frLt ? frLt(r.fr, .3) : ''}${r.sim && simLt ? simLt(r.sim, .35) : ''}${r.histChest ? `<div class="lt new"><span class="chest sm" style="--c:#ffd166"><i></i></span><span><b>1 Coffre d’or</b><small>Récompense du Chapitre ${r.histChest}</small></span></div>` : ''}</div>
+      <div class="rowb">${nextBtn}<button class="btn ghost" onclick="Onboarding.leaveToStory()">Mode Histoire</button><button class="btn ghost" data-go="home">QG</button></div></div>`;
+  }
+
+  function leaveToStory() {
+    const leave = J('leave');
+    if (leave) leave('home');
+    setTimeout(() => openStoryModal(), 120);
+  }
+
   function openStoryModal() {
-    const SV = J('SV'), STORY = J('STORY'), WORLDS = J('WORLDS'), startSolo = J('startSolo');
+    const SV = J('SV'), STORY = J('STORY'), WORLDS = J('WORLDS');
     const byId = J('byId'), pic = J('pic'), ELS = J('ELS') || {};
     if (!SV || !STORY) return;
     st.histOpen = true;
     injectCSS();
     removeEl('onb-hist-modal');
-    const stage = SV.stage | 0;
+    const stage = getHistStage(SV);
     const sealCols = ['#ff6a2a', '#3aa6e8', '#5fbf4e', '#ffd84d', '#a06be0'];
     const sealNames = ['Feu', 'Eau', 'Nature', 'Lumière', 'Ombre'];
     const shardsDone = Math.min(5, Math.floor(stage / 6));
@@ -418,7 +525,7 @@ body.onb-story-only [data-go="quests"] { display: none !important; pointer-event
           <button class="oh-cine" id="onb-replay-pro">⚔ Rejouer le Prologue (Nihil)</button>
         </div>
       </div>
-      <p class="oh-sub">Libère les 5 dragons Anciens pour reformer le Sceau. Chaque chapitre offre un <b>Coffre d’or</b>, et tes <b>2 premiers coffres</b> garantissent un <b>nouveau dragon à coup sûr</b> !</p>
+      <p class="oh-sub">Progression propre au <b>Mode Histoire</b> (indépendante de la Campagne). Termine le <b>Chapitre 1</b> pour débloquer la <b>Campagne</b> ! Chaque chapitre offre un <b>Coffre d’or</b>, et tes <b>2 premiers coffres</b> garantissent un <b>nouveau dragon à coup sûr</b>.</p>
       <div class="oh-list">${rows}</div>
     </div>`;
     document.body.appendChild(el);
@@ -448,22 +555,22 @@ body.onb-story-only [data-go="quests"] { display: none !important; pointer-event
         const sNum = +b.dataset.onbSt;
         st.histOpen = false;
         removeEl('onb-hist-modal');
-        if (startSolo) startSolo(sNum);
+        startStoryStage(sNum);
       };
     });
   }
 
   function startStoryChapter() {
-    const SV = J('SV'), startSolo = J('startSolo');
-    if (!SV || !startSolo) return;
-    const nextStage = Math.max(1, Math.min(6, (SV.stage | 0) + 1));
-    startSolo(nextStage);
+    const SV = J('SV');
+    if (!SV) return;
+    const nextStage = Math.max(1, Math.min(30, getHistStage(SV) + 1));
+    startStoryStage(nextStage);
   }
 
   function checkChapterChest() {
     const SV = J('SV'), save = J('save'), S = J('S');
     if (!SV) return;
-    const stage = SV.stage | 0;
+    const stage = getHistStage(SV);
     SV.histChests = SV.histChests || {};
     for (let ch = 1; ch <= 5; ch++) {
       if (stage >= ch * 6 && !SV.histChests[ch]) {
@@ -610,7 +717,7 @@ body.onb-story-only [data-go="quests"] { display: none !important; pointer-event
         cta.id = 'onb-hist-cta';
         document.body.appendChild(cta);
       }
-      const nextSt = Math.min(6, (SV.stage | 0) + 1);
+      const nextSt = Math.min(6, getHistStage(SV) + 1);
       cta.innerHTML = `<b>✦ MODE HISTOIRE</b><small>Chapitre 1 · Étape ${nextSt}/6 (Clique pour jouer)</small>`;
       cta.onclick = () => openStoryModal();
     } else {
@@ -624,7 +731,8 @@ body.onb-story-only [data-go="quests"] { display: none !important; pointer-event
       return;
     }
 
-    if (S.screen === 'battle' && G && G.mode === 'solo' && G.kind !== 'prologue' && (SV.stage | 0) < 2) {
+    const hs = getHistStage(SV);
+    if (S.screen === 'battle' && G && G.mode === 'solo' && G.kind !== 'prologue' && hs < 2) {
       const abTarget = document.querySelector('button[data-ab="ult"]:not(:disabled)') || document.querySelector('button[data-ab="special"]:not(:disabled)') || document.querySelector('button[data-ab="basic"]:not(:disabled)');
       showTut('Guide de combat',
         '<b>1)</b> Clique un ennemi pour le cibler. <b>2)</b> L’<b>Attaque de base</b> charge l’énergie, la <b>Spéciale</b> a un effet fort, et l’<b>Ultime</b> se déclenche à 100 % ! <i>Feu &gt; Nature &gt; Eau &gt; Feu · Lumière ↔ Ombre.</i>',
@@ -641,7 +749,7 @@ body.onb-story-only [data-go="quests"] { display: none !important; pointer-event
         showTut('Ouvre ton coffre d’Histoire !',
           'Tu as un coffre prêt ! Tes <b>2 premiers coffres</b> garantissent un <b>nouveau dragon à coup sûr</b> + de l’équipement.',
           { cta: 'Ouvrir mes coffres', onCta: () => { try { J('leave')('chests'); } catch (e) { } }, pointTo: '#onb-cta' });
-      } else if ((SV.stage | 0) === 0) {
+      } else if (hs === 0) {
         showTut('Chapitre 1 — L’Histoire commence',
           'Nihil a brisé le Sceau ! Clique sur <b>Mode Histoire</b> pour jouer le Chapitre 1, gagner des coffres et débloquer la <b>Campagne</b>.',
           { cta: 'Ouvrir l’Histoire', onCta: () => openStoryModal(), pointTo: '#onb-hist-cta' });
@@ -649,7 +757,7 @@ body.onb-story-only [data-go="quests"] { display: none !important; pointer-event
         showTut('Récupère ton Cadeau du Jour !',
           'Chaque jour un nouveau cadeau t’attend dans <b>🎁 Cadeau du jour</b> (jusqu’à un <b>Coffre Légendaire</b> au 7e jour) !',
           { cta: 'Ouvrir le cadeau', onCta: () => openDailyModal(), pointTo: '#onb-btn-daily' });
-      } else if ((SV.stage | 0) >= 1 && (SV.firstChests | 0) >= 1 && !SV.tutEquipSeen) {
+      } else if (hs >= 1 && (SV.firstChests | 0) >= 1 && !SV.tutEquipSeen) {
         showTut('Améliore et équipe tes dragons',
           'Dans <b>Mes dragons</b> (Sanctuaire), monte leur niveau et forge leurs <b>6 équipements de rang</b>.',
           {
@@ -718,7 +826,12 @@ body.onb-story-only [data-go="quests"] { display: none !important; pointer-event
     openDailyModal,
     claimDailyGift,
     startStoryChapter,
+    startStoryStage,
+    finHist,
+    finHistBox,
+    leaveToStory,
     updateOverlays,
+    getHistStage: () => getHistStage(J('SV')),
     isStoryOnlyPhase: () => isStoryOnlyPhase(J('SV'))
   };
 })();
