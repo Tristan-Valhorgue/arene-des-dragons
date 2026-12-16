@@ -242,8 +242,8 @@ body.onb-story-only [data-go="quests"] { display: none !important; pointer-event
   function getHistStage(SV) {
     if (!SV) return 0;
     if (typeof SV.histStage !== 'number') {
-      // Migration douce une seule fois : si Ch. 1 déjà fini avant v156, on garde 6+, sinon 0 (indépendant de SV.stage !)
-      SV.histStage = SV.histCh1Done ? Math.min(30, Math.max(6, SV.stage | 0)) : 0;
+      // Toujours 0 au départ : ne copie JAMAIS SV.stage (Campagne) dans l'Histoire !
+      SV.histStage = 0;
     }
     return SV.histStage | 0;
   }

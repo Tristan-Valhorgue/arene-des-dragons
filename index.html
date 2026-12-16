@@ -724,7 +724,7 @@ html.short .chapin p{font-size:14px;line-height:1.5;margin-bottom:10px}
 <script src="barres.js"></script>
 <script src="qg_3d.js?v=140"></script>
 <script src="debloc.js?v=148"></script>
-<script src="onboarding_rework.js?v=156"></script>
+<script src="onboarding_rework.js?v=157"></script>
 <script src="guilde.js?v=155"></script>
 <script src="capacites3.js"></script>
 <script src="brasero_feu.js"></script>
@@ -2448,7 +2448,7 @@ const DEBLOC={camp:1,h2:5,exp:5,quests:5,cav:10,atelier:10,dj:20,pvp:20,duel:20,
 const DEBECR={camp:'camp',exp:'exp',quests:'quests',cav:'cav',atelier:'atelier',guilde:'guilde',dj:'dj',pvp:'pvp',duel:'duel',draft:'duel',tri:'tri',camps:'tri',tit:'tit'};
 function nivCpt(){try{return window.Compte&&Compte.niveau?Compte.niveau(SV.cx).n:99}catch(e){return 99}}
 function debDeja(k){const ct=SV.ct||{},o=x=>!!x&&typeof x==='object',som=x=>o(x)&&Object.keys(x).some(i=>(x[i]|0)>0);
- if(k==='camp')return(SV.histStage|0)>=6||!!SV.histCh1Done||!!(SV.hist&&SV.hist.v&&SV.hist.v['fin-0']);
+ if(k==='camp')return(SV.histStage|0)>=6||!!SV.histCh1Done||(SV.stage|0)>0||!!(SV.hist&&SV.hist.v&&SV.hist.v['fin-0']);
  if(k==='cav'){const c=SV.cav;return!!(c&&((c.n|0)>0||(c.v|0)>0||(c.d|0)>0))}if(k==='dj')return(SV.dj|0)>0;if(k==='tit'){const t=SV.tit;return!!(t&&((t.p&&Object.keys(t.p).some(x=>t.p[x]>0))||(t.best&&Object.keys(t.best).length)||(t.j&&t.j.n>0)))}
  if(k==='exp')return!!(o(SV.ex)&&((SV.ex.node|0)>0||!!SV.ex.day||(o(SV.ex.hp)&&Object.keys(SV.ex.hp).length>0)))||(ct.qj_exp|0)>0;
  if(k==='quests')return som(SV.qd)||!!(o(SV.qj)&&((SV.qj.tot|0)>0||(SV.qj.sr|0)>0));
