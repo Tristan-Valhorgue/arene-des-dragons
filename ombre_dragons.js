@@ -2503,7 +2503,7 @@
    charge / main / fin (ultime en ciné longue) : animations d'origine + nuit, poussière aspirée, éclats en spirale ; fin : sol fendu.
    Durées et moment des dégâts = ceux d'origine. */
 (()=>{if(!window.OmbreMoteur)return;
- const ID='erebe',CINES={ult:'eclipseDuNeant'};
+ const ID='erebe',CINES={ult:'eclipseDuNeant'},COUR=(window.__erebeCour||5.2);   // taille de la couronne d'éclipse de l'ultime
  const vers=(c,u,t)=>{const E=c.ecran().r,A=c.jeu.upos(u),B=c.jeu.upos(t);return (E[0]*(B.x-A.x)+E[2]*(B.z-A.z))>0?-1:1};
  const taille=t=>Math.max(1,(t&&t.m&&t.m.size)||1);
  const wp=(J,u,h)=>{try{return u&&u.m?J.wp(u,h):null}catch(e){return null}};
@@ -2585,10 +2585,14 @@
   },
 
   /* ------------------------------------------------------------ Abîme protecteur (eclipseDuNeant : faceTo, envol 320, implosion 560 → coup, 440, 240) */
-  ult:async(u,t,ap,c)=>{const J=c.jeu,etat={fini:false},L=[];let coup=false,amb=null,deb=[],al=[];
+  ult:async(u,t,ap,c)=>{const J=c.jeu,etat={fini:false},L=[];let coup=false,amb=null,deb=[],al=[],cour=[];
    const fs=J.foes(u).filter(x=>x&&!x.dead&&x.m);
+   // v145 (Tristan, 16/12 : « on vois pas bien l'ulti ») : sur un décor déjà sombre le noir cachait le trou noir (boule noire sur fond
+   // noir) → assombrissement très léger sur décor sombre, et une couronne d'éclipse lumineuse autour du trou (voir plus bas)
+   const sb=!!(c.sombre&&c.sombre());
    const ap2=()=>{if(coup)return;coup=true;ap();
-    try{c.nuit({force:.6,ms:440,monte:50,retour:280,sil:1,tk:.5,teinte:'#0c0418',desat:.4});c.ranger(L,140);
+    try{c.nuit({force:sb?.1:.4,ms:440,monte:50,retour:280,sil:1,tk:.5,teinte:'#0c0418',desat:sb?0:.3});c.ranger(L,140);c.ranger(cour,220);
+     try{const C0=J.center(u);c.eclair({x:C0.x,y:2.6,z:C0.z},c.petit()?1.5:2.1,{pal:'erebeVide'})}catch(e){}   // le trou noir éclate en lumière
      // les débris aspirés sont rejetés : lancés à plat vers les côtés de l'écran
      const E=c.ecran().r,El=Math.hypot(E[0],E[2])||1;
      deb.forEach(e=>{if(!e||e.sorte!=='eclat')return;e.f=null;e.vx=0;e.vz=0;e.vy=-1;e.grav=14;e.sol=1;e.rebond=0;   // le néant lâche les débris : ils tombent et se dissolvent
@@ -2601,7 +2605,14 @@
       /* assemblage : plus de lueurs montantes ici (elles passaient sur les « +soin » des alliés) */});
     }catch(e){console.error('OmbreMoteur '+ID,e)}};
    try{
-    amb=c.nuit({force:.6,ms:1900,monte:380,retour:480,teinte:'#0c0418',tk:.5,desat:.5,brouillard:1});
+    amb=c.nuit({force:sb?.15:.42,ms:1900,monte:380,retour:480,teinte:'#0c0418',tk:.5,desat:sb?0:.35,brouillard:sb?0:1});
+    // couronne du trou noir : l'animation d'origine le fait naître après faceTo (140) + envol (320) et grossir pendant 560 ms, à 2,6 m
+    // au-dessus du centre des adversaires ; un disque noir cerclé de lumière (éclipse), face caméra, grossit avec lui
+    suite(c,etat,async(stop)=>{
+     await J.wait(140+320);if(stop()||coup)return;
+     const C0=J.center(u),P={x:C0.x,y:2.6,z:C0.z},g=c.petit()?.8:1;
+     cour.push(c.lune(P,COUR*g,{eclipse:1,pal:'erebeVide',vite:520,life:560+260,fin:.3,fout:.25,gl:1}));
+    });
     // (corr. 1) brume du vide qui rampe au sol derrière les adversaires
     L.push(...c.brouillard(fs,{ms:1500,pal:'erebeVide',a:.75,dense:.55,r:2.2,rayon:[1.2,2.1]}));
     suite(c,etat,async(stop)=>{
@@ -2609,7 +2620,7 @@
      deb=abime(c,u,fs,560+320);
     });
     await origine(c,'ult',u,t,ap2);
-   }finally{etat.fini=true;if(!coup){coup=true;ap()}c.ranger(deb.filter(e=>e&&e.lie!==0&&e.f),150);c.ranger(L,150);c.ranger(al,300);if(amb)amb(300);}
+   }finally{etat.fini=true;if(!coup){coup=true;ap()}c.ranger(deb.filter(e=>e&&e.lie!==0&&e.f),150);c.ranger(L,150);c.ranger(cour,150);c.ranger(al,300);if(amb)amb(300);}
   },
 
   /* ------------------------------------------------------------ Chaînes du Néant (devour : faceTo, 3 passes de 140, 160, 100 → coup, 500) */
@@ -2646,7 +2657,7 @@
 
   /* ------------------------------------------------------------ ciné longue : début (charge d'origine : trou noir qui se forme 1500) */
   charge:async(u,t,col,c)=>{const J=c.jeu,O=OmbreMoteur._orig[ID],L=[];
-   const amb=c.nuit({force:.62,ms:1600,monte:300,retour:320,teinte:'#0c0418',tk:.5,desat:.4});
+   const sb=!!(c.sombre&&c.sombre()),amb=c.nuit({force:sb?.18:.5,ms:1600,monte:300,retour:320,teinte:'#0c0418',tk:.5,desat:sb?0:.35});   // v145 : léger sur décor déjà sombre
    try{
     const S=c.sol(t);
     L.push(c.tache(S,2.1,{pal:'erebeSol',fissures:1,vite:800,life:1550,gl:.8}));
@@ -2663,7 +2674,7 @@
      vide(c,t,{f:1.15,vie:1300});
     }catch(e){console.error('OmbreMoteur '+ID,e)}};
    try{
-    amb=c.nuit({force:.7,ms:1700,monte:300,retour:450,teinte:'#0c0418',tk:.5,desat:.45});
+    {const sb=!!(c.sombre&&c.sombre());amb=c.nuit({force:sb?.18:.5,ms:1700,monte:300,retour:450,teinte:'#0c0418',tk:.5,desat:sb?0:.35})}   // v145 : idem
     suite(c,etat,async(stop)=>{await J.wait(140);if(stop())return;deb=abime(c,u,[t],870,{petit:1})});
     await (O&&O.sig.main?O.sig.main(u,t,ap2):origine(c,'ult',u,t,ap2));
    }finally{etat.fini=true;if(!coup){coup=true;ap()}c.ranger(deb.filter(e=>e&&e.f),150);c.ranger(L,150);if(amb)amb(300);}
