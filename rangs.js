@@ -102,15 +102,32 @@
   const nbEtapes = () => { try { return +J('NSTAGE') || 90 } catch (e) { return 90 } };
   const nivCompte = () => { try { return window.Debloc && Debloc.niv ? Debloc.niv() : window.Compte && Compte.niveau ? Compte.niveau(J('SV').cx).n : 99 } catch (e) { return 99 } };
 
-  /* ---------- recette, bonus ---------- */
-  /* recette du rang r (1..9) : j pièces d'élément, j pièces de rôle (palier du rang), 1 pièce commune c<r> */
-  function recette(id, r) {
-    const c = dragon(id), p = pal(r), j = r - 3 * (p - 1), e = 'e' + p + elem(c), f = 'r' + p + famille(c), out = [];
-    for (let i = 0; i < j; i++) out.push(e);
-    for (let i = 0; i < j; i++) out.push(f);
-    out.push('c' + r);
-    return out;
+  /* ---------- recette (6 équipements distincts par rang, chacun crafté avec 2 à 3 composants ×2 à ×4) ---------- */
+  const EQ_SLOTS = [
+    { id: 'griffe', n: 'Griffe' },
+    { id: 'ecaille', n: 'Écaille' },
+    { id: 'aile', n: 'Aile' },
+    { id: 'coeur', n: 'Cœur' },
+    { id: 'corne', n: 'Corne' },
+    { id: 'sceau', n: 'Sceau' }
+  ];
+  function recette6(id, r) {
+    const c = dragon(id), p = pal(r), e = 'e' + p + elem(c), f = famille(c), rf = 'r' + p + f;
+    const fAlt = FAMS[(FAMS.indexOf(f) + 1) % FAMS.length], rf2 = 'r' + p + fAlt;
+    const eAlt = 'e' + p + ELS_[(ELS_.indexOf(elem(c)) + 2) % ELS_.length];
+    const cm = 'c' + r, cm2 = 'c' + Math.max(1, r - 1);
+    const qLo = Math.min(4, 2 + (p > 1 ? 1 : 0)), qHi = Math.min(4, 2 + p);
+    return [
+      { slot: EQ_SLOTS[0], main: e, ing: [[e, qLo], [rf, 2]] },
+      { slot: EQ_SLOTS[1], main: rf, ing: [[rf, qLo], [cm, 2]] },
+      { slot: EQ_SLOTS[2], main: cm, ing: [[e, 2], [cm, qLo]] },
+      { slot: EQ_SLOTS[3], main: e, ing: [[e, qHi], [rf, qLo], [cm, 2]] },
+      { slot: EQ_SLOTS[4], main: rf2, ing: [[eAlt, 2], [rf2, qLo], [cm2, 2]] },
+      { slot: EQ_SLOTS[5], main: cm, ing: [[e, qHi], [rf, qHi], [cm, qLo]] }
+    ];
   }
+  /* compatibilité : liste plate de composants principaux */
+  function recette(id, r) { return recette6(id, r).map(x => x.main) }
   const BC = {};
   function bonusR(f, r) {                       // cumul du rang r pour la famille f (arrondi à 0,1)
     const k = f + r; if (BC[k]) return BC[k];
@@ -180,11 +197,29 @@
     return team.concat(own.filter(id => !team.includes(id)));
   }
   const dd = id => { const g = sv(); return g.d[id] || { r: 0, c: 0 } };
-  /* morceaux qu'il faut pour les cases vides du rang suivant : {pièce: morceaux} */
+  /* Butin de composants de craft pour coffres & expéditions (2 à 4 composants ×2 à ×4) */
+  function coffreLoot(type) {
+    const g = sv(); if (!g) return [];
+    const st = (J('SV') && J('SV').stage) | 0;
+    const a = Math.max(0, Math.min(2, Math.floor(st / 30)));
+    const nTypes = type === 'magique' ? 4 : (type === 'legende' || type === 'or') ? 3 : 2;
+    const pool = POOL[a] || POOL[0];
+    const out = [];
+    for (let i = 0; i < nTypes; i++) {
+      const p = pool[Math.floor(Math.random() * pool.length)];
+      const qty = 2 + Math.floor(Math.random() * 3); // ×2 à ×4
+      g.m[p] = (g.m[p] | 0) + qty;
+      out.push({ p, n: qty, nom: PI[p].n });
+    }
+    return out;
+  }
+  /* morceaux qu'il faut pour les cases vides du rang suivant : {composant: quantité} */
   function besoin(id) {
     const d = dd(id); if (d.r >= 9) return {};
-    const r = d.r + 1, rc = recette(id, r), need = {};
-    rc.forEach((p, i) => { if (!(d.c >> i & 1)) need[p] = (need[p] | 0) + MP[PI[p].p - 1] });
+    const r = d.r + 1, rc = recette6(id, r), need = {};
+    rc.forEach((eq, i) => {
+      if (!(d.c >> i & 1)) eq.ing.forEach(([p, q]) => { need[p] = (need[p] | 0) + q });
+    });
     return need;
   }
   function pret(id) {
@@ -255,23 +290,28 @@
 <div class="rg-pips" aria-label="Rang ${r} sur 9">${pips}</div>${msg}
 <p class="rg-bon">${r ? `Bonus : <b>${bonusTxt(b)}</b>` : 'Aucun bonus pour l’instant.'}${r < 9 ? `<small>Rang ${r + 1} : ${bonusTxt(bonus(id, r + 1))}</small>` : ''}</p>`;
     if (r >= 9) return h + `<p class="rg-max">Rang maximum</p></div>` + (plan(), '');
-    const R = r + 1, rc = recette(id, R), mp = MP[pal(R) - 1], plein = rc.every((p, i) => d.c >> i & 1);
+    const R = r + 1, rc = recette6(id, R), plein = rc.every((eq, i) => d.c >> i & 1);
     const dispo = {}; Object.keys(g.m).forEach(p => { dispo[p] = g.m[p] | 0 });
     let nfab = 0;
-    const cases = rc.map((p, i) => {
-      const on = d.c >> i & 1, x = dispo[p] | 0, ok = !on && x >= mp;
-      if (ok) { dispo[p] -= mp; nfab++ }
-      return `<div class="rg-case${on ? ' on' : ok ? ' ok' : ''}">${ico(p, 34)}<small class="rg-cn">${esc(PI[p].n)}</small>${on ? '<small class="rg-cs">posée</small>'
-        : `<small class="rg-cs">${Math.min(g.m[p] | 0, mp)}/${mp}</small>${ok ? `<button class="btn rg-fb" data-x="rgfab:${id}:${i}">Fabriquer</button>` : `<button class="btn ghost rg-fb" data-x="rgsee:${p}">Trouver</button>`}`}</div>`;
+    const cases = rc.map((eq, i) => {
+      const on = d.c >> i & 1;
+      const ok = !on && eq.ing.every(([p, q]) => (dispo[p] | 0) >= q);
+      if (ok) { eq.ing.forEach(([p, q]) => { dispo[p] -= q }); nfab++ }
+      const firstMiss = !on ? (eq.ing.find(([p, q]) => (g.m[p] | 0) < q) || eq.ing[0])[0] : eq.main;
+      const ingHtml = on ? '<small class="rg-cs">forgé ✓</small>' : `<div class="rg-ings">${eq.ing.map(([p, q]) => {
+        const have = g.m[p] | 0;
+        return `<span class="rg-ing${have >= q ? ' ok' : ''}" title="${esc(PI[p].n)}">${ico(p, 16)}<b>${Math.min(have, q)}/${q}</b></span>`;
+      }).join('')}</div>${ok ? `<button class="btn rg-fb" data-x="rgfab:${id}:${i}">Forger</button>` : `<button class="btn ghost rg-fb" data-x="rgsee:${firstMiss}">Trouver</button>`}`;
+      return `<div class="rg-case${on ? ' on' : ok ? ' ok' : ''}">${ico(eq.main, 30)}<small class="rg-cn">${esc(eq.slot.n)}</small>${ingHtml}</div>`;
     }).join('');
     const need = besoin(id), man = Object.keys(need).map(p => [p, need[p] - (g.m[p] | 0)]).filter(x => x[1] > 0);
     const nv = (o.l | 0) >= NIVMIN[r], or = (SV.gold | 0) >= OR[r];
-    const vides = rc.filter((p, i) => !(d.c >> i & 1)).length, nman = vides - nfab;
-    const raison = !plein ? (nman > 0 ? `Il manque ${nman} ${pl(nman, 'pièce')}${nfab ? ` · ${nfab} à fabriquer` : ''}` : `${nfab} ${pl(nfab, 'pièce')} à fabriquer`) : !nv ? `Niveau ${NIVMIN[r]} requis` : !or ? `Pas assez d’or (${ent(OR[r] - (SV.gold | 0))} manquants)` : '';
-    const fait = rc.filter((p, i) => d.c >> i & 1).length;
-    h += `<div class="rg-sub"><span>Pièces du rang ${R} <b>${fait}/${rc.length}</b></span><i class="rg-jg"><i style="width:${Math.round(fait / rc.length * 100)}%"></i></i></div>
+    const vides = rc.filter((eq, i) => !(d.c >> i & 1)).length, nman = vides - nfab;
+    const raison = !plein ? (nman > 0 ? `Il manque ${nman} ${pl(nman, 'équipement')}${nfab ? ` · ${nfab} à forger` : ''}` : `${nfab} ${pl(nfab, 'équipement')} à forger`) : !nv ? `Niveau ${NIVMIN[r]} requis` : !or ? `Pas assez d’or (${ent(OR[r] - (SV.gold | 0))} manquants)` : '';
+    const fait = rc.filter((eq, i) => d.c >> i & 1).length;
+    h += `<div class="rg-sub"><span>6 équipements du rang ${R} <b>${fait}/6</b></span><i class="rg-jg"><i style="width:${Math.round(fait / 6 * 100)}%"></i></i></div>
 <div class="rg-cases">${cases}</div>`;
-    if (nfab > 1) h += `<button class="btn rg-all" data-x="rgfab:${id}:all">Tout fabriquer (${nfab})</button>`;
+    if (nfab > 1) h += `<button class="btn rg-all" data-x="rgfab:${id}:all">Tout forger (${nfab})</button>`;
     if (man.length) h += `<p class="rg-man">Il te manque : ${man.map(([p, n]) => `${esc(PI[p].n)} (${n})`).join(', ')} <button class="btn ghost rg-rch" data-x="rgsee:manque:${id}">Rechercher</button></p>`;
     h += `<button class="btn big rg-up" data-x="rgup:${id}"${raison ? ' disabled' : ''}>Monter au rang ${R} · ${ent(OR[r])} or</button>${raison ? `<p class="rg-why">${raison}</p>` : ''}</div>`;
     plan();
@@ -360,16 +400,23 @@ ${modOk ? '<button class="btn ghost" data-x="atlo">Où trouver les modules</butt
     if (c === 'rgfab') {
       if (!SV.owned[a]) return true;
       const d = g.d[a] || (g.d[a] = { r: 0, c: 0 }); if (d.r >= 9) return true;
-      const rc = recette(a, d.r + 1), mp = MP[pal(d.r + 1) - 1], idx = b === 'all' ? rc.map((_, i) => i) : [+b];
+      const rc = recette6(a, d.r + 1), idx = b === 'all' ? rc.map((_, i) => i) : [+b];
       const faits = [];
-      idx.forEach(i => { const p = rc[i]; if (p && !(d.c >> i & 1) && (g.m[p] | 0) >= mp) { g.m[p] -= mp; d.c |= 1 << i; faits.push(PI[p].n) } });
-      if (faits.length) { sfx('coin'); S.rgmsg = { id: a, t: faits.length > 1 ? `${faits.length} pièces fabriquées.` : `Pièce fabriquée : ${esc(faits[0])}.` }; save() }
+      idx.forEach(i => {
+        const eq = rc[i];
+        if (eq && !(d.c >> i & 1) && eq.ing.every(([p, q]) => (g.m[p] | 0) >= q)) {
+          eq.ing.forEach(([p, q]) => { g.m[p] -= q });
+          d.c |= 1 << i;
+          faits.push(eq.slot.n);
+        }
+      });
+      if (faits.length) { sfx('coin'); S.rgmsg = { id: a, t: faits.length > 1 ? `${faits.length} équipements forgés.` : `Équipement forgé : ${esc(faits[0])}.` }; save() }
       render(); return true;
     }
     if (c === 'rgup') {
       const o = SV.owned[a]; if (!o) return true;
       const d = g.d[a] || (g.d[a] = { r: 0, c: 0 }); if (d.r >= 9) return true;
-      const rc = recette(a, d.r + 1), plein = rc.every((p, i) => d.c >> i & 1);
+      const rc = recette6(a, d.r + 1), plein = rc.every((eq, i) => d.c >> i & 1);
       if (!plein || (o.l | 0) < NIVMIN[d.r] || (SV.gold | 0) < OR[d.r]) { render(); return true }
       SV.gold -= OR[d.r]; d.r++; d.c = 0; g.n = (g.n | 0) + 1; g.vu = 1;
       S.rgmsg = { id: a, t: `${esc(nomD(a))} passe au rang d’équipement ${d.r} !` }; S.bump = true;
@@ -550,6 +597,7 @@ html.short .rg-res{margin:2px 0 6px;font-size:12px}
 html.short .rg-rh{min-height:44px;gap:8px;padding:4px 8px}html.short .rg-rt b{font-size:14px}html.short .rg-rt small{font-size:11px}
 html.short .rg-rn{min-width:48px}html.short .rg-rn b{font-size:15px}
 html.short .rg-box{padding:10px 14px;gap:4px}html.short .rg-box>b{font-size:21px}html.short .rg-box p{font-size:12.5px}html.short .rg-box .por{width:46px;height:46px}
+.rg-ings{display:flex;flex-wrap:wrap;gap:3px;justify-content:center;margin:2px 0}.rg-ing{display:inline-flex;align-items:center;gap:2px;font-size:10.5px;padding:1px 4px;border-radius:6px;background:rgba(255,255,255,.07);color:#d9d0f2}.rg-ing.ok{background:rgba(95,191,78,.22);color:#b7f36b}.rg-ing b{font-weight:800}
 @media (max-width:560px){.rg-rh{grid-template-columns:auto minmax(0,1fr) auto auto auto}.rg-who{display:none}}
 @media (prefers-reduced-motion:reduce){.rg-pt,.rg-box{animation:none}}
 `;
@@ -557,7 +605,7 @@ html.short .rg-box{padding:10px 14px;gap:4px}html.short .rg-box>b{font-size:21px
 
   function init(ev) { EV = ev; css() }
   window.Rangs = {
-    init, sv, ouvert, famille, elem, recette, bonus, ajoute, gain, etapeTxt, ou, surs, manque, besoin, pret, bloc, vue, x, apres,
+    init, sv, ouvert, famille, elem, recette, recette6, coffreLoot, bonus, ajoute, gain, etapeTxt, ou, surs, manque, besoin, pret, bloc, vue, x, apres,
     ico, ecusson, butinItems, lt,
     modtx: () => { try { return J('MODTX') } catch (e) { return null } },
     PIECES, MP, OR, NIVMIN, GAIN, TILT, COM
