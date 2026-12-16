@@ -592,6 +592,12 @@
   }
 
   function startRaidAuto(remoteCmd) {
+    if (!remoteCmd && !gcDeux()) {
+      st.note = 'Il faut être connecté en direct avec ta coéquipière dans le Salon Coop pour lancer un Raid !';
+      st.noteBad = 1;
+      _('render')();
+      return;
+    }
     const raidDef = RAIDS[st.raidIdx] || RAIDS[0];
     const tierDef = TIERS[st.tierIdx] || TIERS[0];
     const sq = buildSquads(remoteCmd);
@@ -928,6 +934,12 @@
   }
 
   function startCampStage(stageId, remoteCmd) {
+    if (!remoteCmd && !gcDeux()) {
+      st.note = 'Il faut être connecté en direct avec ta coéquipière dans le Salon Coop pour lancer la Campagne Coop !';
+      st.noteBad = 1;
+      _('render')();
+      return;
+    }
     const found = findCampStage(stageId);
     if (!found) return;
     const { ch, stg } = found;
@@ -1117,19 +1129,22 @@
   }
 
   function liveBoxHtml() {
-    const esc = _('esc');
+    const esc = _('esc'), byId = _('byId');
     const pair = gcPair();
     const err = GC.err ? `<p class="gld-warn" style="margin:6px 0 0">${esc(GC.err)}</p>` : '';
     if (GC.on) {
-      const connected = !!pair;
+      const connected = !!(pair && pair.gfx);
+      const pairDragons = connected
+        ? parseSpecsStr(pair.gfx, 1).map(s => { const c = byId(s.id); return c ? `${esc(c.name)} niv.${s.l}` : s.id; }).join(' · ')
+        : '';
       return `<div class="gld-live">
         <div class="gld-live-top">
           <b>⚡ Salon Coop en Direct · Code <span class="gld-code">${esc(GC.code)}</span></b>
-          <span class="gld-live-badge${connected ? '' : ' wait'}">${connected ? `Connecté avec ${esc(pair.n || 'Coéquipière')}` : 'En attente de ta coéquipière…'}</span>
+          <span class="gld-live-badge${connected ? '' : ' wait'}">${connected ? `✓ Connecté avec ${esc(pair.n || 'Coéquipière')}` : 'En attente de ta coéquipière…'}</span>
         </div>
         <p style="margin:5px 0 0;font-size:12px;color:#dfd5ff">${connected
-          ? (GC.host ? 'Vous êtes tous les deux prêts ! Lance un Raid ou une étape de Campagne Coop : chacune contrôlera ses 5 dragons en direct.' : `Connecté au salon de ${esc(pair.n || 'l’hôte')}. Attends que l’hôte lance le Raid ou l’étape Coop !`)
-          : 'Envoie ce code à 5 lettres à ta coéquipière : elle clique sur « Rejoindre » dans sa Guilde pour combattre en direct avec toi.'}</p>
+          ? (GC.host ? `Vous êtes prêts ! Équipe de ${esc(pair.n || 'ta coéquipière')} : <b>${pairDragons}</b>. Lance le Raid ou la Campagne Coop !` : `Connecté au salon de ${esc(pair.n || 'l’hôte')} (${pairDragons}). Attends que l’hôte lance le combat !`)
+          : 'Envoie ce code à 5 lettres à ta coéquipière : dès qu’elle rejoint le salon dans sa Guilde, vous pourrez lancer ensemble.'}</p>
         <div class="gld-live-bar">
           <button class="btn ghost" data-x="gld:copyLive">Copier le code</button>
           <button class="btn ghost" data-x="gld:leaveLive">Quitter le salon</button>
@@ -1138,9 +1153,10 @@
     }
     return `<div class="gld-live">
       <div class="gld-live-top">
-        <b>⚡ Jouer en Direct avec ta coéquipière (5 + 5 = 10 dragons)</b>
-        <span class="gld-live-badge wait">Optionnel · fonctionne aussi avec l’équipe prêtée</span>
+        <b>⚡ Salon Coop en Direct obligatoire (5 + 5 = 10 dragons)</b>
+        <span class="gld-live-badge wait">🔒 Coéquipière requise en direct</span>
       </div>
+      <p style="margin:5px 0 0;font-size:12px;color:#dfd5ff">Crée un salon Coop et envoie le code à ta coéquipière (ou entre son code à 5 lettres) pour lancer un Raid ou la Campagne Coop ensemble.</p>
       <div class="gld-live-bar">
         <button class="btn" data-x="gld:createLive">Créer un salon Coop</button>
         <input id="gld-live-code" class="gld-inp" maxlength="5" autocomplete="off" placeholder="CODE (5)" value="${esc(st.f['gld-live-code'] || '')}">
@@ -1208,6 +1224,7 @@
     const myTeam = gm.t = gm.t.filter(id => SV.owned[id]).slice(0, 5);
     const al = allies(), ally = allieChoisi();
     if (ally) st.allyNom = ally.nom;
+    const canLaunch = gcDeux() && GC.host && myTeam.length > 0;
     const isGuestWait = GC.on && !GC.host;
     let body = '';
 
@@ -1215,8 +1232,13 @@
       const curRaid = RAIDS[st.raidIdx] || RAIDS[0];
       const curTier = TIERS[st.tierIdx] || TIERS[0];
       const bestPct = gm.best[curRaid.id + '_t' + curTier.id] | 0;
+      const launchLabel = isGuestWait
+        ? 'En attente que l’hôte lance le Raid…'
+        : !gcDeux()
+          ? '🔒 Connecte ta coéquipière dans le Salon Coop pour lancer'
+          : `⚔ Lancer le Raid en Direct · ${curTier.name}${bestPct ? ` (Record ${bestPct}%)` : ''}`;
       body = `${liveBoxHtml()}
-        <p class="story"><b>Raid Coop 3D (Map 10× & Boss au %) :</b> Phase 1 en <b>auto sur la Grande Arène 3D (10× plus grande)</b> avec vos 10 dragons, puis <b>Phase 2 en direct contre le Boss</b> avec <b>TOUS vos dragons survivants</b>. Les Boss sont extrêmement durs : perdre des dragons est normal et tu gagnes des <b>récompenses au % dès 10 %</b> !</p>
+        <p class="story"><b>Raid Coop 3D en Direct (Map 10× & Boss au %) :</b> Phase 1 en <b>auto sur la Grande Arène 3D (10× plus grande)</b> avec vos 10 dragons, puis <b>Phase 2 en direct contre le Boss</b> avec <b>TOUS vos dragons survivants</b>. Les Boss sont extrêmement durs : perdre des dragons est normal et tu gagnes des <b>récompenses au % dès 10 %</b> !</p>
         <h3>1. Choisis le Tier de difficulté</h3>
         <div class="gld-tiers">${TIERS.map((t, i) => `<button class="gld-tbtn${st.tierIdx === i ? ' on' : ''}" style="--tc:${t.col}" data-x="gld:tier:${i}"><b>${t.name}</b><small>${t.sub}</small><small>Butin ×${t.rewMul}</small></button>`).join('')}</div>
         <h3>2. Choisis le Boss de Raid</h3>
@@ -1231,28 +1253,25 @@
           <div class="gld-ms"><b>75 %+</b>Platine (88 % + Mod)</div>
           <div class="gld-ms"><b>100 %</b>Vaincu (+ Coffre d’or)</div>
         </div>
-        ${!gcDeux() ? `<h3>3. Allié de guilde (si hors salon live)</h3>
-        ${al.length ? al.map(m => { const on = ally && memeNom(ally.nom, m.nom); return `<div class="gld-row${on ? ' on' : ''}"><div><b>${esc(m.nom)}</b><small>${m.role === 'chef' ? 'Chef' : 'Membre'} · ${equipeTxt(m.equipe)}</small></div><button class="btn${on ? '' : ' ghost'}" data-x="gld:ally:${esc(m.nom)}">${on ? 'Sélectionné' : 'Choisir'}</button></div>` }).join('')
-          : `<div class="gld-row on"><div><b>Mercenaire — renfort</b><small>Aucun membre n’a encore prêté d’équipe : renfort de 5 dragons (${MERCENAIRE.s}★).</small></div></div>`}` : ''}
-        <h3>${gcDeux() ? '3' : '4'}. Tes 5 dragons de Raid <small>(${myTeam.length}/5)</small></h3>
+        <h3>3. Tes 5 dragons de Raid <small>(${myTeam.length}/5)</small></h3>
         <div class="pick">${Object.keys(SV.owned).filter(id => !!byId(id)).sort((a, b) => pOwn(b) - pOwn(a)).map(id => {
           const c = byId(id), on = myTeam.includes(id);
           return `<button class="pk${on ? ' on' : ''}" data-x="gld:pk:${id}"${!on && myTeam.length >= 5 ? ' disabled' : ''}>${pic(c)}<b>${c.name}</b><small>Niv. ${SV.owned[id].l} · ${SV.owned[id].s}★</small></button>`;
         }).join('')}</div>
-        <div class="rowb"><button class="btn big" data-x="gld:goRaid"${myTeam.length && !isGuestWait ? '' : ' disabled'}>${isGuestWait ? 'En attente de l’hôte…' : `Lancer le Raid ${curTier.name} (${bestPct ? `Record ${bestPct}%` : 'Nouveau'})`}</button></div>`;
+        <div class="rowb"><button class="btn big" data-x="gld:goRaid"${canLaunch ? '' : ' disabled'}>${launchLabel}</button></div>`;
     } else if (st.tab === 'camp') {
       const doneN = gm.camp | 0;
       body = `${liveBoxHtml()}
-        <p class="story"><b>Campagne Coop de Guilde (${doneN}/15 étapes) :</b> 3 chapitres à parcourir à <b>10 dragons</b> (tes 5 dragons + les 5 de ta coéquipière, en direct dans le salon ou avec son équipe prêtée). Chaque Boss de chapitre offre <b>1 Coffre d’or</b> !</p>
+        <p class="story"><b>Campagne Coop de Guilde (${doneN}/15 étapes) :</b> 3 chapitres à parcourir <b>en direct avec ta coéquipière (5 + 5 = 10 dragons)</b>. Chaque Boss de chapitre offre <b>1 Coffre d’or</b> !${!gcDeux() ? ' <b>Connecte ta coéquipière dans le Salon Coop ci-dessus pour débloquer le lancement.</b>' : ''}</p>
         ${CAMP_COOP.map(ch => `<div class="gld-ch">
           <div class="gld-ch-h"><b>${ch.title}</b><small>${ch.desc}</small></div>
           <div class="gld-stages">${ch.stages.map(s => {
             const done = doneN >= s.id, cur = doneN + 1 === s.id, lock = s.id > doneN + 1;
             const cls = done ? 'done' : cur ? 'cur' : 'lock';
-            return `<button class="gld-st ${cls}" data-x="gld:camp:${s.id}"${lock || isGuestWait || !myTeam.length ? ' disabled' : ''}>
+            return `<button class="gld-st ${cls}" data-x="gld:camp:${s.id}"${lock || !canLaunch ? ' disabled' : ''}>
               <b>${s.id}. ${s.n}</b>
               <small>${s.waves.length} vague${s.waves.length > 1 ? 's' : ''} · ${s.boss ? 'Boss de Chapitre' : 'Assaut Coop'}</small>
-              <em>${done ? 'Terminé ✓ (Rejouer)' : lock ? 'Verrouillé' : `+${s.rew.gold} or${s.rew.chest ? ' + Coffre d’or' : ''}`}</em>
+              <em>${done ? 'Terminé ✓ (Rejouer)' : lock ? 'Verrouillé' : !gcDeux() ? '🔒 Salon Coop requis' : `+${s.rew.gold} or${s.rew.chest ? ' + Coffre d’or' : ''}`}</em>
             </button>`;
           }).join('')}</div>
         </div>`).join('')}
