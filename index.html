@@ -725,7 +725,7 @@ html.short .chapin p{font-size:14px;line-height:1.5;margin-bottom:10px}
 <script src="qg_3d.js?v=140"></script>
 <script src="debloc.js?v=148"></script>
 <script src="onboarding_rework.js?v=154"></script>
-<script src="guilde.js"></script>
+<script src="guilde.js?v=155"></script>
 <script src="capacites3.js"></script>
 <script src="brasero_feu.js"></script>
 <script src="feu_dragons.js"></script>
@@ -2875,6 +2875,7 @@ function next(){
  if(u.dead){G.busy=true;render();return later(next,1000)}
  if(window.Pouvoirs&&Pouvoirs.saute(u)){G.busy=true;render();return later(()=>endTurn(u),700)}
  if(has(u,'stun')){u.eff=u.eff.filter(e=>e.k!=='stun');pop(u,'PASSE SON TOUR','debuff');log(`${N(u)} est étourdi et passe son tour.`);G.busy=true;render();return later(()=>endTurn(u),700)}
+ if((G.kind==='raid'||G.kind==='gcamp')&&G.gcoop&&window.Guilde&&Guilde.attend(u)){G.busy=true;G.waitNet=true;render();return Guilde.pump()}
  if(isAI(u)&&G.mode!=='pvp'){G.busy=true;render();return later(()=>aiTurn(u),u.team===0?450:650)}
  if(G.mode==='pvp'&&u.team!==G.me){G.busy=true;G.waitNet=true;render();return pump()}
  G.busy=false;G.sel=null;autoTarget(u);render();
@@ -2886,7 +2887,7 @@ function aiTurn(u){if(window.Campagne2&&Campagne2.ia(u))return;if(window.Titans&
  const ty=u.tpl[k].t;let t=u;
  if(ty==='enemy'){const sc=x=>elemMul(u.tpl.el,x.tpl.el)*1.5-x.hp/x.max+Math.random()*.6;t=targets(u,k).slice().sort((a,b)=>sc(b)-sc(a))[0]}
  else if(ty==='ally')t=al.slice().sort((a,b)=>b.atk-a.atk)[0];
- if(window.Pouvoirs){const z=Pouvoirs.ia(u,k,t);k=z[0];t=z[1]}use(k,t);
+ if(window.Pouvoirs){const z=Pouvoirs.ia(u,k,t);k=z[0];t=z[1]}if((G.kind==='raid'||G.kind==='gcamp')&&G.gcoop&&window.Guilde)Guilde.publie(u,k,t);use(k,t);
 }
 /* filet de sécurité (volcan2, 14/12) : à la fin de chaque action, toute unité vivante qu'une animation a cassée redevient visible,
    à sa place et à sa taille. Ne touche pas une unité saine ; window.__filet compte les réparations (0 attendu). */
@@ -2906,7 +2907,7 @@ function filet(){
   if(pb.length){window.__filet=(window.__filet|0)+1;console.warn('filet : '+u.tpl.id+' réparé ('+pb.join(',')+') après '+ANIMQ)}}
 }
 function endTurn(u){
- filet();if(window.Pouvoirs)Pouvoirs.fin(u);
+ filet();if(window.Pouvoirs)Pouvoirs.fin(u);if(G&&G.kind==='raid'&&window.Guilde&&Guilde.onBossEndTurn)Guilde.onBossEndTurn(u);
  if(!u.dead){u.eff.forEach(e=>{if(e.fresh)e.fresh=false;else e.n--});u.eff=u.eff.filter(e=>e.n>0)}
  G.busy=true;G.sel=null;render();later(next,450);
 }
@@ -2960,7 +2961,7 @@ async function use(k,t){
  if(G===g)G.asq=null;
  endTurn(u);
 }
-const isAI=u=>G&&G.kind==='h2'&&window.Histoire2?Histoire2.isAI(u):(G.mode==='rank'&&u.team===1)||(G.mode==='solo'&&(u.team===1||!!SV.auto))||(G.mode==='pvp'&&u.team!==G.me)||!!G.auto;
+const isAI=u=>G&&G.kind==='h2'&&window.Histoire2?Histoire2.isAI(u):G&&(G.kind==='raid'||G.kind==='gcamp')&&window.Guilde?Guilde.isAI(u):(G.mode==='rank'&&u.team===1)||(G.mode==='solo'&&(u.team===1||!!SV.auto))||(G.mode==='pvp'&&u.team!==G.me)||!!G.auto;
 function autoTarget(u){
  const v=targets(u,'basic');G.tg=G.tg||{};const cur=G.units.find(x=>x.uid===G.tg[u.team]);
  if(!cur||!v.includes(cur))G.tg[u.team]=(v.slice().sort((a,b)=>a.hp/a.max-b.hp/b.max)[0]||{}).uid;
@@ -3021,11 +3022,13 @@ const pvpFi=ids=>ids.filter(id=>SV.owned[id]&&byId(id)).map(id=>{const o=SV.owne
 const pvpLit=(str,f)=>{const out=[],vu={},n=(v,lo,hi)=>{v=+v;return v===v&&isFinite(v)?Math.min(hi,Math.max(lo,v)):lo},d=v=>Math.round(v*10)/10;String(str||'').slice(0,4000).split(',').forEach(e=>{const a=e.split('~'),id=a[0],c=byId(id);if(!c||c.npc||c.mob||vu[id]||out.length>=f)return;vu[id]=1;const g={atk:d(n(a[3],0,GMAX.atk)),hp:d(n(a[4],0,GMAX.hp)),spd:d(n(a[5],0,GMAX.spd)),def:d(n(a[6],0,GMAX.def))};out.push({id,l:Math.round(n(a[1],1,MAXLVL)),s:Math.round(n(a[2],0,5)),g:g.atk||g.hp||g.spd||g.def?g:0})});return out};
 const pvpOpp=()=>{const P=S.pvp;if(!P||!P.code)return null;return NET.peers.filter(x=>x.p.c===P.code&&(x.p.h?1:0)!==(P.host?1:0)&&x.p.t&&x.p.v===PVPV&&(x.p.r||'')===pvpR()).sort((a,b)=>a.id<b.id?-1:1)[0]||null};
 function pvpJoin(code,host,f){
+ if(S.gldNet&&window.Guilde)return Guilde.onJoin(code,host);
  S.pvp={code,host,state:'wait',f:f||(host?pvpF():0)};S.inv='';if(NET.kind==='p2p')p2pOpen(code,host);
  netSet({c:code,h:host?1:0,n:(SV.name||'Joueur').slice(0,16),t:pvpFi(pvpTeam(host?S.pvp.f:3)),t5:host?null:pvpFi(pvpTeam(5)),f:host?S.pvp.f:null,s:host?(Math.random()*1e9|0):null,e:host?Object.keys(ENVS)[Math.random()*5|0]:null,a:'',v:PVPV,r:pvpR()});render();netChanged();
 }
 function pvpLeave(){if(NET.kind==='p2p')p2pClose();if(window.Duel)Duel.quitter();if(S.pvp){S.pvp=null;netSet({c:null,h:null,t:null,t5:null,f:null,s:null,e:null,a:null})}if(NET.kind==='p2p'&&window.Duel&&Duel.dispo())NET.kind='srv'}
 function netChanged(){
+ if(S.gldNet&&window.Guilde)return Guilde.onNet();
  const P=S.pvp;
  if(P&&P.state==='fin'&&window.Duel&&Duel.revanche&&Duel.revanche())return;
  if(P&&P.state==='wait'){const o=pvpOpp();P.vx=!o&&NET.peers.some(x=>x.p.c===P.code&&(x.p.h?1:0)!==(P.host?1:0)&&x.p.t);if(o&&(P.host||o.p.s!=null)){P.state='play';P.oid=o.id;return pvpStart(o)}}
@@ -3040,6 +3043,7 @@ function pvpStart(o){
 const chk=()=>(G.units.reduce((a,u)=>a+Math.round(u.hp)*3+Math.round(u.en)+u.cd*11+(u.cd2|0)*7+Math.round(u.sh||0)*5+u.eff.length*17,0)%46656).toString(36).padStart(3,'0');
 function doAct(k,t){
 if(window.Jauge&&Jauge.choix(k,t))return;
+ if((G.kind==='raid'||G.kind==='gcamp')&&G.gcoop&&window.Guilde)Guilde.publie(G.active,k,t);
  if(G.mode==='pvp'){if(G.active.team!==G.me)return;G.acts.push((k==='special2'?'d':k[0])+G.units.indexOf(t)+chk()+(window.Jauge?Jauge.code():""));netSet({a:G.acts.join('.')})}
  use(k,t);
 }
@@ -3414,7 +3418,7 @@ function vTri(){
  <div class="rowb"><button class="btn big" data-x="tgo"${tt.length>=5?'':' disabled'}>Combattre</button></div></section>`;
 }
 function finish2(){
- const win=G.winner===0;if(win)qct('win');if(G.kind==='raid'&&window.Guilde)return Guilde.fin(win);if(G.kind==='tit'&&window.Titans)return Titans.fin(win);if(G.kind==='cav'&&window.Caverne)return Caverne.fin(win);if(G.kind==='dj')return finishDj(win);
+ const win=G.winner===0;if(win)qct('win');if((G.kind==='raid'||G.kind==='gcamp')&&window.Guilde)return Guilde.fin(win);if(G.kind==='tit'&&window.Titans)return Titans.fin(win);if(G.kind==='cav'&&window.Caverne)return Caverne.fin(win);if(G.kind==='dj')return finishDj(win);
  if(G.kind==='exp'){G.units.forEach(u=>{if(u.team===0){SV.ex.hp[u.tpl.id]=u.dead?0:Math.max(.01,u.hp/u.max);SV.ex.en[u.tpl.id]=u.dead?0:u.en}});
   if(win){const d=G.xd,rw={gold:d.gold,pearl:d.pearl,steel:d.steel,gear:modTire(d.boss?'expB':'exp',1,d.tier,[10,8]),last:d.boss,fr:[Math.random()<.6?10:8,3+(d.boss?4:0)],sim:1};addFr(rw.fr[0],rw.fr[1]);SV.sim+=rw.sim;SV.gold+=rw.gold;SV.pearl+=rw.pearl;SV.steel+=rw.steel;SV.ex.node++;if(d.boss){SV.chests.or++;rw.chest=1;SV.ex.cleared=1}G.rew=rw}else G.rew={lost:true}}
  else{const T=TRI[G.ti],m=T.m[G.tmi],first=(SV.tr[T.id]||0)<=G.tmi;
@@ -3422,7 +3426,7 @@ function finish2(){
  save();
 }
 function endBox2(){
- if(G.kind==='raid'&&window.Guilde)return Guilde.finBox();if(G.kind==='tit'&&window.Titans)return Titans.finBox();if(G.kind==='cav'&&window.Caverne)return Caverne.finBox();if(G.kind==='dj')return endBoxDj();
+ if((G.kind==='raid'||G.kind==='gcamp')&&window.Guilde)return Guilde.finBox();if(G.kind==='tit'&&window.Titans)return Titans.finBox();if(G.kind==='cav'&&window.Caverne)return Caverne.finBox();if(G.kind==='dj')return endBoxDj();
  const r=G.rew||{},ex=G.kind==='exp',back=ex?'exp':'tri';
  if(r.lost)return `<div class="endbox t1"><h2>Défaite</h2><p>${ex?'Tes dragons tombés restent hors de combat pour cette expédition, les blessés gardent leurs blessures. Reviens avec d’autres : l’adversaire, lui, repart à neuf.':'Monte tes dragons, équipe-les, puis reviens.'}</p><div class="rowb"><button class="btn big" data-go="${back}">${ex?'Expédition':'Épreuves'}</button><button class="btn ghost" data-go="dragons">Mes dragons</button></div></div>`;
  return `<div class="endbox t0"><h2>Victoire</h2>${r.last?`<p class="story">${XS.o}</p>`:''}${r.unlock?`<p class="story">${TRI[G.ti].o}</p>`:''}<div class="loot">${curLt(r.gold,'','or')}${curLt(r.pearl,'pe','perles',.1)}${curLt(r.medal,'md','médailles',.1)}${curLt(r.steel,'st','acier',.2)}${gearLt(r.gear,.3)}${frLt(r.fr,.34)}${simLt(r.sim,.38)}${r.chest?`<div class="lt new" style="animation-delay:.4s"><span class="chest sm" style="--c:${CH.or.c}"><i></i></span><span><b>${CH.or.n}</b></span></div>`:''}${r.unlock?`<div class="lt new" style="animation-delay:.45s">${pic(byId(r.unlock))}<span><b>${byId(r.unlock).name}</b><small>Dragon légendaire débloqué</small></span></div>`:''}</div>
@@ -3434,7 +3438,7 @@ function turnPanel(){
  if(!G)return'';const me=G.mode==='pvp'?G.me:0,o=S.to&&!G.over?turnOrder():[];
  return `<button class="tobtn${S.to?' on':''}" data-x="to" aria-label="Ordre des tours" title="Ordre des tours">${S.to?'›':'‹'}<span>Tours</span></button>${S.to?`<aside class="topan${S.toA?' in':''}">${o.map((u,i)=>`<div class="tor ${u.team===me?'me':'foe'}${i===0&&u===G.active?' now':''}" title="${u.tpl.name}">${pic(u.tpl)}</div>`).join('')}</aside>`:''}`;
 }
-function vBattle(){let h=vBattle0()+turnPanel();if(window.Compte)h=Compte.decore(h,G);if(window.Classement)h=Classement.decore(h,G);if(window.Duel&&Duel.decore)h=Duel.decore(h,G);S.toA=0;return h}
+function vBattle(){let h=vBattle0()+turnPanel();if(window.Compte)h=Compte.decore(h,G);if(window.Classement)h=Classement.decore(h,G);if(window.Duel&&Duel.decore)h=Duel.decore(h,G);if(window.Guilde&&Guilde.decoreCombat)h=Guilde.decoreCombat(h,G);S.toA=0;return h}
 if(window.Atelier)Atelier.init(()=>({SV,S,GS,SETS,GN,GI,FRC,WSET,WORLDS,NSTAGE,stageDef,gearOf,gearB,gsets,gval,gsec,gpow,gname,gtxt,fmt,setN,upCost,recVal,pic,byId,nav,sfx,save,render,leave,pOwn,X}));
 if(window.Equip)Equip.init(()=>({SV,S,GS,SETS,GN,GI,FRC,RARS,ELS,gearOf,gearB,gsets,gval,gsec,gpow,gname,gtxt,fmt,setN,upCost,recVal,pic,byId,R,nav,sfx,save,render,leave,statMul,pOwn,stars}));
 function X(v){
@@ -3646,7 +3650,7 @@ app.addEventListener('click',e=>{
  if(act==='speed'){speed=speed===1?2:speed===2?3:1;return render()}
  if(act==='cine'){SV.cine=SV.cine===false;save();return render()}
  if(act==='auto'){if(G&&G.kind==='h2'&&window.Histoire2)return Histoire2.auto();SV.auto=!SV.auto;save();if(SV.auto&&G&&G.mode==='solo'&&!G.busy&&!G.over&&G.active&&G.active.team===0){G.busy=true;G.sel=null;render();const u=G.active;return later(()=>aiTurn(u),300)}return render()}
- if(act==='quit'){if(!G.quit){G.quit=true;render();const g=G;setTimeout(()=>{if(G===g&&g.quit){g.quit=false;render()}},3000);return}return leave(G.kind==='raid'?'guilde':G.kind==='exp'?'exp':G.kind==='tri'?'tri':G.kind==='cav'?'cav':G.kind==='tit'?'tit':G.kind==='dj'?'dj':G.mode==='solo'?'camp':G.mode==='pvp'?'pvp':'home')}
+ if(act==='quit'){if(!G.quit){G.quit=true;render();const g=G;setTimeout(()=>{if(G===g&&g.quit){g.quit=false;render()}},3000);return}return leave((G.kind==='raid'||G.kind==='gcamp')?'guilde':G.kind==='exp'?'exp':G.kind==='tri'?'tri':G.kind==='cav'?'cav':G.kind==='tit'?'tit':G.kind==='dj'?'dj':G.mode==='solo'?'camp':G.mode==='pvp'?'pvp':'home')}
  if(act==='rematch')return startDuel();
  if(act==='redraft'){G=null;S.picks=[[],[]];S.pi=0;return leave('draft')}
  if(!G||G.busy||G.over)return;
