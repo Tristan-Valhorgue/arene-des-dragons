@@ -328,6 +328,8 @@
     pop(boss, sk.n.toUpperCase(), 'debuff');
     log(`<b style="color:${col}">✦ [Phase ${st.phase}] ${fi.title} — ${sk.n} !</b> ${sk.d}`);
 
+    if (window.DonjonBoss3D && DonjonBoss3D.playSkill) DonjonBoss3D.playSkill(boss, sk.k, fi.col);
+
     switch (sk.k) {
       case 'summon': {
         if (!spawnAdds(G, boss, fi)) {
