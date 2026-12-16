@@ -209,7 +209,7 @@
   const RECHARGE = 30000;
 
   const st = {
-    tab: 'raid', raidIdx: 0, tierIdx: 0, note: '', noteBad: 0, active: false, raid: null,
+    tab: 'raid', raidIdx: 0, tierIdx: 0, campSel: 0, note: '', noteBad: 0, active: false, raid: null,
     srv: { v: undefined, t: 0, busy: 0, err: '', qui: '' },
     f: {}, pend: 0, conf: { kick: '', leave: 0 }, envoye: '', rate: '', pret: 0, pretMsg: '', act: 0,
     camWide: true
@@ -1176,17 +1176,26 @@
         <div class="rowb"><button class="btn big" data-x="gld:goRaid"${canLaunch ? '' : ' disabled'}>${launchLabel}</button></div>`;
     } else if (st.tab === 'camp') {
       const doneN = gm.camp | 0;
+      const maxUnlocked = Math.min(15, doneN + 1);
+      if (!st.campSel || st.campSel > maxUnlocked) st.campSel = maxUnlocked;
+      const selInfo = findCampStage(st.campSel) || findCampStage(1);
+      const selStg = selInfo.stg;
+      const campBtnLabel = isGuestWait
+        ? 'En attente que l’hôte lance l’étape…'
+        : !gcDeux()
+          ? `🔒 Connecte ta coéquipière dans le Salon Coop pour lancer l’Étape ${selStg.id}`
+          : `⚔ Lancer l’Étape ${selStg.id} — ${selStg.n} (en Direct)`;
       body = `${liveBoxHtml()}
-        <p class="story"><b>Campagne Coop de Guilde (${doneN}/15 étapes) :</b> 3 chapitres à parcourir <b>en direct avec ta coéquipière (5 + 5 = 10 dragons)</b>. Chaque Boss de chapitre offre <b>1 Coffre d’or</b> !${!gcDeux() ? ' <b>Connecte ta coéquipière dans le Salon Coop ci-dessus pour lancer.</b>' : ''}</p>
+        <p class="story"><b>Campagne Coop de Guilde (${doneN}/15 étapes) :</b> 3 chapitres à parcourir <b>en direct avec ta coéquipière (5 + 5 = 10 dragons)</b>. Chaque Boss de chapitre offre <b>1 Coffre d’or</b> !</p>
         ${CAMP_COOP.map(ch => `<div class="gld-ch">
           <div class="gld-ch-h"><b>${ch.title}</b><small>${ch.desc}</small></div>
           <div class="gld-stages">${ch.stages.map(s => {
-            const done = doneN >= s.id, cur = doneN + 1 === s.id, lock = s.id > doneN + 1;
-            const cls = done ? 'done' : cur ? 'cur' : 'lock';
-            return `<button class="gld-st ${cls}" data-x="gld:camp:${s.id}"${lock || !canLaunch ? ' disabled' : ''}>
+            const done = doneN >= s.id, lock = s.id > maxUnlocked, sel = st.campSel === s.id;
+            const cls = sel ? 'cur' : done ? 'done' : lock ? 'lock' : '';
+            return `<button class="gld-st ${cls}" data-x="gld:campsel:${s.id}"${lock ? ' disabled' : ''}>
               <b>${s.id}. ${s.n}</b>
               <small>${s.waves.length} vague${s.waves.length > 1 ? 's' : ''} · ${s.boss ? 'Boss de Chapitre' : 'Assaut Coop'}</small>
-              <em>${done ? 'Terminé ✓ (Rejouer)' : lock ? 'Verrouillé' : !gcDeux() ? '🔒 Salon Coop requis' : `+${s.rew.gold} or${s.rew.chest ? ' + Coffre d’or' : ''}`}</em>
+              <em>${sel ? 'Sélectionnée ✓' : done ? 'Terminé ✓' : lock ? 'Verrouillé' : `+${s.rew.gold} or${s.rew.chest ? ' + Coffre d’or' : ''}`}</em>
             </button>`;
           }).join('')}</div>
         </div>`).join('')}
@@ -1194,7 +1203,8 @@
         <div class="pick">${Object.keys(SV.owned).filter(id => !!byId(id)).sort((a, b) => pOwn(b) - pOwn(a)).map(id => {
           const c = byId(id), on = myTeam.includes(id);
           return `<button class="pk${on ? ' on' : ''}" data-x="gld:pk:${id}"${!on && myTeam.length >= 5 ? ' disabled' : ''}>${pic(c)}<b>${c.name}</b><small>Niv. ${SV.owned[id].l} · ${SV.owned[id].s}★</small></button>`;
-        }).join('')}</div>`;
+        }).join('')}</div>
+        <div class="rowb"><button class="btn big" data-x="gld:goCamp"${canLaunch ? '' : ' disabled'}>${campBtnLabel}</button></div>`;
     } else if (st.tab === 'missions') {
       body = MISSIONS.map(ms => {
         const cur = Math.min(ms.goal, gm[ms.id] || 0), done = cur >= ms.goal, cl = !!(gm.cl && gm.cl[ms.id]);
@@ -1289,6 +1299,8 @@
       _('save')(); return _('render')();
     }
     if (a === 'goRaid') return startRaidAuto();
+    if (a === 'campsel') { st.campSel = Math.max(1, Math.min(15, +b || 1)); return _('render')(); }
+    if (a === 'goCamp') return startCampStage(st.campSel || 1);
     if (a === 'camp') return startCampStage(+b || 1);
     if (a === 'cam') { st.camWide = !st.camWide; return updateHud(); }
     if (a === 'spd' && st.raid) { st.raid.speed = st.raid.speed === 1 ? 2 : st.raid.speed === 2 ? 3 : 1; return updateHud(); }
