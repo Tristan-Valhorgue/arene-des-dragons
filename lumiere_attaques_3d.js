@@ -842,29 +842,31 @@
         await H.pose(u, { b: -0.25 }, 130);
         H.jaw(u, 1);
         const a = H.mouthP(u), b = H.wp(t, 1.15);
-        const orb = makeStarSprite(grp, a, 0.68, 0x00c8ff, 0.92);
-        const orbHalo = makeRing(grp, a, 0.24, 0.025, 0xffc300, 0.88, false);
+        const orb = makeSolarOrb(grp, a, 0.34, 0x00c8ff, 0xffc300, 0.94);
         const bolts = [];
-        await H.tw(270, p => {
-          orb.sp.position.lerpVectors(a, b, p);
-          orb.sp.position.y += Math.sin(p * Math.PI) * 0.4;
-          orbHalo.mesh.position.copy(orb.sp.position);
-          orbHalo.mesh.rotation.y = p * 10; orbHalo.mesh.rotation.x = p * 7;
-          if (p > 0.22 && bolts.length === 0) {
-            bolts.push(makeLightning(grp, a, b, 0x00b4ff, 9, 0.48, 0.042, false));
+        await H.tw(290, p => {
+          orb.holder.position.lerpVectors(a, b, p);
+          orb.holder.position.y += Math.sin(p * Math.PI) * 0.45;
+          orb.setOpacity(0.94, p * 6);
+          if (p > 0.18 && bolts.length === 0) {
+            bolts.push(makeLightning(grp, a, b, 0x00b4ff, 10, 0.52, 0.055, true));
+            bolts.push(makeLightning(grp, a, b, 0xffc300, 9, 0.42, 0.036, false));
           }
         }, H.lin);
         doHit();
-        H.shake(170);
-        flashLight(b, '#00c8ff', 2.0, 240);
-        const ring = makeRing(grp, sol(t), 0.35, 0.055, 0xffc300, 0.92);
-        const spk = spawnSparkles(grp, b, n2(10, 16), [0x00c8ff, 0xffc300, 0x7ae7ff], { star: 1, spread: 2.0, up: 3.0, size: 0.34 });
+        H.shake(200);
+        flashLight(b, '#00c8ff', 2.4, 280);
+        const ring = makeRing(grp, sol(t), 0.42, 0.065, 0xffc300, 0.95);
+        const ring2 = makeRing(grp, sol(t), 0.35, 0.055, 0x00c8ff, 0.92);
+        const pil = makePillar(grp, sol(t), 0.72, 3.8, 0x00c8ff, 0.62, 0xffc300);
+        const spk = spawnSparkles(grp, b, n2(14, 22), [0x00c8ff, 0xffc300, 0x7ae7ff], { star: 1, spread: 2.3, up: 3.4, size: 0.38 });
         let last = 0;
-        await H.tw(320, p => {
-          const dt = (p - last) * 0.32; last = p;
-          ring.mesh.scale.setScalar(1 + p * 4.2); ring.mat.opacity = 1 - p;
-          orb.mat.opacity = Math.max(0, 1 - p * 3);
-          orbHalo.mat.opacity = Math.max(0, 1 - p * 3);
+        await H.tw(360, p => {
+          const dt = (p - last) * 0.36; last = p;
+          ring.mesh.scale.setScalar(1 + p * 4.8); ring.mat.opacity = 1 - p;
+          ring2.mesh.scale.setScalar(1 + p * 3.6); ring2.mat.opacity = (1 - p) * 0.9;
+          orb.setOpacity(Math.max(0, 1 - p * 3), 6 + p * 4);
+          pil.update(p, 1);
           bolts.forEach(bl => bl.setOpacity(1 - p));
           spk.step(dt, p);
         }, H.easeOut);
@@ -990,31 +992,36 @@
         const tgt = H.wp(t, 1.1), a = H.wp(u, 1.2);
         await H.faceTo(u, H.upos(t));
         await H.pose(u, { b: -0.3 }, 140);
-        // Disque bouclier hexagonal or ciselé
-        const shieldGeo = new THREE.CylinderGeometry(0.85, 0.85, 0.1, 6);
-        const shieldMat = normMat(0xe6a817, 0.82, texHexShield());
+        // Disque bouclier hexagonal or ciselé + faisceau doré
+        const shieldGeo = new THREE.CylinderGeometry(1.05, 1.05, 0.12, 6);
+        const shieldMat = normMat(0xe6a817, 0.88, texHexShield());
         const shield = grp._track(new THREE.Mesh(shieldGeo, shieldMat));
-        const rim = grp._track(new THREE.LineSegments(new THREE.EdgesGeometry(shieldGeo), new THREE.LineBasicMaterial({ color: 0xffd166, transparent: true, opacity: 0.95 })));
+        const rim = grp._track(new THREE.LineSegments(new THREE.EdgesGeometry(shieldGeo), new THREE.LineBasicMaterial({ color: 0xffd166, transparent: true, opacity: 0.96 })));
         shield.add(rim);
         shield.rotation.x = Math.PI / 2;
         shield.position.copy(a);
         grp.add(shield);
-        await H.tw(280, p => {
+        const trail = makeBeam(grp, a, tgt, 0.14, 0xe6a817, 0, 0x2ec4b6);
+        await H.tw(290, p => {
           shield.position.lerpVectors(a, tgt, p);
-          shield.rotation.z = p * 7;
+          shield.rotation.z = p * 8;
+          trail.setOpacity(Math.sin(p * Math.PI) * 0.85, p * 4);
         }, H.easeIn);
         doHit();
-        H.shake(200);
-        flashLight(tgt, '#e6a817', 2.2, 260);
-        const ring = makeRing(grp, sol(t), 0.35, 0.06, 0xe6a817, 0.92);
-        const selfDome = makeDome(grp, sol(u), 1.4, 0xe6a817, 0.85);
-        const spk = spawnSparkles(grp, tgt, n2(8, 14), [0xffc300, 0x2ec4b6, 0xffe599], { star: 1, spread: 1.8, up: 2.5, size: 0.32 });
+        H.shake(220);
+        flashLight(tgt, '#e6a817', 2.4, 280);
+        const ring = makeRing(grp, sol(t), 0.42, 0.068, 0xe6a817, 0.95);
+        const ring2 = makeRing(grp, sol(t), 0.34, 0.055, 0x2ec4b6, 0.92);
+        const selfDome = makeDome(grp, sol(u), 1.48, 0xe6a817, 0.9);
+        const spk = spawnSparkles(grp, tgt, n2(12, 20), [0xffc300, 0x2ec4b6, 0xffe599], { star: 1, spread: 2.2, up: 3.0, size: 0.38 });
         let last = 0;
-        await H.tw(380, p => {
-          const dt = (p - last) * 0.38; last = p;
-          shield.scale.setScalar(1 + p * 0.6); shieldMat.opacity = 0.86 * (1 - p); rim.material.opacity = 1 - p;
-          ring.mesh.scale.setScalar(1 + p * 4.2); ring.mat.opacity = 1 - p;
-          selfDome.setOpacity(0.85 * (1 - p)); selfDome.mesh.rotation.y += dt * 2;
+        await H.tw(400, p => {
+          const dt = (p - last) * 0.4; last = p;
+          shield.scale.setScalar(1 + p * 0.7); shieldMat.opacity = 0.88 * (1 - p); rim.material.opacity = 1 - p;
+          trail.setOpacity(0.7 * (1 - p), 4 + p * 3);
+          ring.mesh.scale.setScalar(1 + p * 4.8); ring.mat.opacity = 1 - p;
+          ring2.mesh.scale.setScalar(1 + p * 3.6); ring2.mat.opacity = (1 - p) * 0.9;
+          selfDome.setOpacity(0.9 * (1 - p)); selfDome.mesh.rotation.y += dt * 2;
           spk.step(dt, p);
         }, H.easeOut);
       } finally { doHit(); H.pose(u, { b: 0 }, 120); grp._clean(); }
@@ -1135,20 +1142,28 @@
         await H.faceTo(u, H.upos(t));
         await H.pose(u, { b: -0.25 }, 130);
         const a = H.mouthP(u), b = H.wp(t, 1.15);
-        const star = makeStarSprite(grp, a, 0.72, 0xff70a6, 0.92);
-        const beam = makeBeam(grp, a, b, 0.13, 0x6c63ff, 0, 0xff9ec4);
-        await H.tw(280, p => {
-          star.sp.position.lerpVectors(a, b, p);
-          star.sp.position.y += Math.sin(p * Math.PI) * 0.55;
-          beam.setOpacity(Math.sin(p * Math.PI) * 0.85, p * 3);
+        const star = makeCrystal(grp, a, 0.3, 0.55, 0xff70a6, 0.95);
+        const starGlow = makeStarSprite(grp, a, 1.1, 0xff70a6, 0.92);
+        const beam = makeBeam(grp, a, b, 0.2, 0x6c63ff, 0, 0xff70a6);
+        await H.tw(300, p => {
+          star.mesh.position.lerpVectors(a, b, p);
+          star.mesh.position.y += Math.sin(p * Math.PI) * 0.55;
+          star.mesh.rotation.y = p * 10; star.mesh.rotation.z = p * 6;
+          starGlow.sp.position.copy(star.mesh.position);
+          beam.setOpacity(Math.sin(p * Math.PI) * 0.92, p * 4);
         }, H.lin);
         doHit();
-        flashLight(b, '#ff9ec4', 2.0, 250);
-        const spk = spawnSparkles(grp, b, n2(10, 16), [0xff70a6, 0x6c63ff, 0xffd166], { star: 1, spread: 1.9, up: 2.6, size: 0.34 });
+        H.shake(180);
+        flashLight(b, '#ff9ec4', 2.4, 280);
+        const ring = makeRing(grp, sol(t), 0.42, 0.065, 0xff70a6, 0.95);
+        const ring2 = makeRing(grp, b, 0.38, 0.055, 0x6c63ff, 0.92, false);
+        const spk = spawnSparkles(grp, b, n2(14, 22), [0xff70a6, 0x6c63ff, 0xffd166], { star: 1, spread: 2.3, up: 3.1, size: 0.38 });
         let last = 0;
-        await H.tw(320, p => {
-          const dt = (p - last) * 0.32; last = p;
-          star.mat.opacity = 1 - p;
+        await H.tw(360, p => {
+          const dt = (p - last) * 0.36; last = p;
+          star.setOpacity(1 - p); starGlow.mat.opacity = 0.92 * (1 - p);
+          ring.mesh.scale.setScalar(1 + p * 4.8); ring.mat.opacity = 1 - p;
+          ring2.mesh.scale.setScalar(1 + p * 4.0); ring2.mat.opacity = (1 - p) * 0.9; ring2.mesh.rotation.z = p * 4;
           spk.step(dt, p);
         }, H.easeOut);
       } finally { doHit(); H.pose(u, { b: 0 }, 120); grp._clean(); }
@@ -1245,61 +1260,93 @@
       try {
         await H.faceTo(u, H.upos(t));
         const a = H.mouthP(u), b = H.wp(t, 1.1);
+        const beam = makeBeam(grp, a, b, 0.16, 0x10b981, 0, 0xc2f970);
         const flies = [];
-        for (let i = 0; i < 6; i++) {
-          flies.push({ sp: makeStarSprite(grp, a, 0.44, i % 2 ? 0xc2f970 : 0x10b981, 0.92), ph: i * 1.1, rad: R(0.32, 0.72) });
+        for (let i = 0; i < 8; i++) {
+          flies.push({ sp: makeStarSprite(grp, a, 0.62, i % 2 ? 0xc2f970 : 0x10b981, 0.95), ph: i * 0.85, rad: R(0.38, 0.85) });
         }
-        await H.tw(310, p => {
+        await H.tw(320, p => {
+          beam.setOpacity(Math.sin(p * Math.PI) * 0.85, p * 4);
           flies.forEach(fl => {
             fl.sp.sp.position.lerpVectors(a, b, p);
             const env = Math.sin(p * Math.PI);
             fl.sp.sp.position.x += Math.cos(p * 12 + fl.ph) * fl.rad * env;
-            fl.sp.sp.position.y += Math.sin(p * 12 + fl.ph) * fl.rad * env + env * 0.45;
+            fl.sp.sp.position.y += Math.sin(p * 12 + fl.ph) * fl.rad * env + env * 0.5;
           });
         }, H.lin);
         doHit();
-        flashLight(b, '#a3e635', 2.0, 240);
-        const spk = spawnSparkles(grp, b, n2(10, 16), [0xc2f970, 0x10b981, 0xfef08a], { star: 1, spread: 1.9, up: 2.5, size: 0.34 });
+        H.shake(170);
+        flashLight(b, '#a3e635', 2.4, 280);
+        const r1 = makeRing(grp, sol(t), 0.4, 0.065, 0x10b981, 0.95);
+        const r2 = makeRing(grp, b, 0.36, 0.055, 0xc2f970, 0.92, false);
+        const spk = spawnSparkles(grp, b, n2(14, 22), [0xc2f970, 0x10b981, 0xfef08a], { star: 1, spread: 2.3, up: 3.0, size: 0.38 });
         let last = 0;
-        await H.tw(300, p => {
-          const dt = (p - last) * 0.3; last = p;
+        await H.tw(360, p => {
+          const dt = (p - last) * 0.36; last = p;
+          beam.setOpacity(0.6 * (1 - p), 4 + p * 3);
           flies.forEach(fl => fl.sp.mat.opacity = 1 - p);
+          r1.mesh.scale.setScalar(1 + p * 4.8); r1.mat.opacity = 1 - p;
+          r2.mesh.scale.setScalar(1 + p * 4.0); r2.mat.opacity = (1 - p) * 0.9;
           spk.step(dt, p);
         }, H.easeOut);
       } finally { doHit(); grp._clean(); }
     },
 
+    /* Éclat Luciole renforcé : sphère coronale émeraude + essaim en spirale + mandala + pilier + triple onde */
     special: async (u, t, ap) => {
       const grp = makeGroup();
       let hit = false; const doHit = () => { if (!hit) { hit = true; ap(); } };
       try {
-        const b = H.wp(t, 1.3);
+        const a = H.wp(u, 1.45), b = H.wp(t, 1.25), gT = sol(t);
         await H.faceTo(u, H.upos(t));
-        await H.pose(u, { b: -0.3 }, 170);
-        const orb = makeStarSprite(grp, H.wp(u, 1.4), 0.38, 0xc2f970, 0.92);
-        await H.tw(270, p => {
-          orb.sp.position.lerpVectors(H.wp(u, 1.4), b, p);
-          orb.sp.scale.setScalar(0.38 + p * 0.85);
+        await H.pose(u, { b: -0.35, r: -0.7, l: -0.7 }, 180);
+        const orb = makeSolarOrb(grp, a, 0.56, 0x10b981, 0xc2f970, 0.95);
+        const beam = makeBeam(grp, a, b, 0.19, 0x10b981, 0, 0xc2f970);
+        const swarm = [];
+        for (let i = 0; i < 6; i++) {
+          swarm.push({ sp: makeStarSprite(grp, a, 0.58, i % 2 ? 0xc2f970 : 0xffd166, 0.95), ph: i * 1.05 });
+        }
+        const disc = makeGroundDisc(grp, gT, 2.7, 0x10b981, texMandala(), 0);
+        await H.tw(320, p => {
+          orb.holder.position.lerpVectors(a, b, p);
+          orb.holder.position.y += Math.sin(p * Math.PI) * 0.65;
+          orb.holder.scale.setScalar(0.75 + p * 0.6);
+          orb.setOpacity(0.95, p * 6);
+          beam.setOpacity(Math.sin(p * Math.PI) * 0.88, p * 5);
+          disc.mat.opacity = p * 0.88; disc.mesh.rotation.z = p * 3.0;
+          swarm.forEach(fl => {
+            fl.sp.sp.position.copy(orb.holder.position);
+            fl.sp.sp.position.x += Math.cos(p * 14 + fl.ph) * 0.85;
+            fl.sp.sp.position.y += Math.sin(p * 14 + fl.ph) * 0.65;
+          });
         }, H.easeIn);
         doHit();
-        H.flash('#c2f97016');
-        H.shake(280);
-        H.hopU(t, 1.0, 350);
-        flashLight(b, '#a3e635', 2.8, 360);
-        const flare = makeStarSprite(grp, b, 1.95, 0xc2f970, 0.92);
-        const r1 = makeRing(grp, b, 0.35, 0.055, 0xc2f970, 0.95, false);
-        const r2 = makeRing(grp, b, 0.35, 0.048, 0x10b981, 0.92, true);
-        const spk = spawnSparkles(grp, b, n2(14, 22), [0xc2f970, 0x10b981, 0xfde047], { star: 1, spread: 2.8, up: 3.2, size: 0.36 });
+        H.flash('#10b98116');
+        H.shake(360);
+        H.hopU(t, 1.12, 380);
+        flashLight(b, '#10b981', 3.0, 420);
+        const flare = makeStarSprite(grp, b, 2.8, 0xc2f970, 0.95);
+        const pil = makePillar(grp, gT, 1.05, 5.8, 0x10b981, 0.72, 0xc2f970);
+        const r1 = makeRing(grp, b, 0.45, 0.068, 0xc2f970, 0.96, false);
+        const r2 = makeRing(grp, gT, 0.5, 0.072, 0x10b981, 0.95, true);
+        const r3 = makeRing(grp, b, 0.42, 0.055, 0xffd166, 0.92, false);
+        r3.mesh.rotation.x = Math.PI / 3;
+        const spk = spawnSparkles(grp, b, n2(20, 30), [0xc2f970, 0x10b981, 0xfde047], { star: 1, spread: 3.4, up: 4.0, size: 0.42 });
         let last = 0;
-        await H.tw(480, p => {
-          const dt = (p - last) * 0.48; last = p;
-          orb.mat.opacity = Math.max(0, 1 - p * 3);
-          flare.sp.scale.setScalar(1.95 * (1 - p * 0.35)); flare.mat.opacity = 0.92 * (1 - p);
-          r1.mesh.scale.setScalar(1 + p * 5.2); r1.mat.opacity = 1 - p; r1.mesh.rotation.z = p * 4;
-          r2.mesh.scale.setScalar(1 + p * 6.0); r2.mat.opacity = 1 - p;
+        await H.tw(560, p => {
+          const dt = (p - last) * 0.56; last = p;
+          orb.setOpacity(Math.max(0, 1 - p * 3), 6 + p * 5);
+          beam.setOpacity(Math.max(0, 0.75 * (1 - p * 1.8)), 5 + p * 4);
+          swarm.forEach(fl => fl.sp.mat.opacity = Math.max(0, 1 - p * 2.5));
+          flare.sp.scale.setScalar(2.8 * (1 - p * 0.35)); flare.mat.opacity = 0.95 * (1 - p);
+          pil.update(p, 1);
+          disc.mat.opacity = 0.88 * (1 - p); disc.mesh.rotation.z += dt * 3.0;
+          r1.mesh.scale.setScalar(1 + p * 5.8); r1.mat.opacity = 1 - p; r1.mesh.rotation.z = p * 4;
+          r2.mesh.scale.setScalar(1 + p * 7.2); r2.mat.opacity = 1 - p;
+          r3.mesh.scale.setScalar(1 + p * 5.2); r3.mat.opacity = (1 - p) * 0.9; r3.mesh.rotation.y += dt * 4;
           spk.step(dt, p);
         }, H.easeOut);
-      } finally { doHit(); H.pose(u, { b: 0 }, 120); grp._clean(); }
+      } finally { doHit(); H.pose(u, { b: 0, r: 0, l: 0 }, 130); grp._clean(); }
     },
 
     /* Miroir Prismatique raffiné : 5 miroirs losanges irisés flottants + faisceaux arc-en-ciel en zigzag */
@@ -1594,18 +1641,27 @@
       try {
         await H.faceTo(u, H.upos(t));
         const a = H.mouthP(u), b = H.wp(t, 1.15);
-        const orb = makeStarSprite(grp, a, 0.68, 0xff6b9d, 0.92);
-        await H.tw(280, p => {
-          orb.sp.position.lerpVectors(a, b, p);
-          orb.sp.position.y += Math.sin(p * Math.PI) * 0.55;
+        const orb = makeSolarOrb(grp, a, 0.38, 0xff4d8d, 0xffb703, 0.95);
+        const beam = makeBeam(grp, a, b, 0.18, 0xff4d8d, 0, 0xffb703);
+        await H.tw(300, p => {
+          orb.holder.position.lerpVectors(a, b, p);
+          orb.holder.position.y += Math.sin(p * Math.PI) * 0.55;
+          orb.setOpacity(0.95, p * 5);
+          beam.setOpacity(Math.sin(p * Math.PI) * 0.88, p * 4);
         }, H.lin);
         doHit();
-        flashLight(b, '#ff8fab', 2.0, 240);
-        const spk = spawnSparkles(grp, b, n2(10, 16), [0xff5d8f, 0xffb703, 0xffb3c6], { star: 1, spread: 1.9, up: 2.6, sway: 1.4, size: 0.34 });
+        H.shake(170);
+        flashLight(b, '#ff8fab', 2.4, 280);
+        const ring = makeRing(grp, sol(t), 0.42, 0.065, 0xff4d8d, 0.95);
+        const ring2 = makeRing(grp, b, 0.36, 0.055, 0xffb703, 0.92, false);
+        const spk = spawnSparkles(grp, b, n2(14, 22), [0xff5d8f, 0xffb703, 0xffb3c6], { star: 1, spread: 2.3, up: 3.1, sway: 1.4, size: 0.38 });
         let last = 0;
-        await H.tw(320, p => {
-          const dt = (p - last) * 0.32; last = p;
-          orb.mat.opacity = 1 - p;
+        await H.tw(360, p => {
+          const dt = (p - last) * 0.36; last = p;
+          orb.setOpacity(1 - p, 5 + p * 4);
+          beam.setOpacity(0.6 * (1 - p), 4 + p * 3);
+          ring.mesh.scale.setScalar(1 + p * 4.8); ring.mat.opacity = 1 - p;
+          ring2.mesh.scale.setScalar(1 + p * 4.0); ring2.mat.opacity = (1 - p) * 0.9;
           spk.step(dt, p);
         }, H.easeOut);
       } finally { doHit(); grp._clean(); }
@@ -1687,21 +1743,28 @@
       try {
         await H.faceTo(u, H.upos(t));
         const a = H.mouthP(u), b = H.wp(t, 1.15);
-        const beam = makeBeam(grp, a, b, 0.12, 0xffb703, 0.92, 0x00c8ff);
-        const star = makeStarSprite(grp, a, 0.76, 0x00c8ff, 0.92);
-        await H.tw(240, p => {
-          star.sp.position.lerpVectors(a, b, p);
-          beam.setOpacity(0.92, p * 4);
+        const beam = makeBeam(grp, a, b, 0.2, 0xffb703, 0.94, 0x00c8ff);
+        const star = makeCrystal(grp, a, 0.32, 0.52, 0x00c8ff, 0.95);
+        const starGlow = makeStarSprite(grp, a, 1.05, 0xffc300, 0.92);
+        await H.tw(270, p => {
+          star.mesh.position.lerpVectors(a, b, p);
+          star.mesh.rotation.y = p * 12; star.mesh.rotation.x = p * 8;
+          starGlow.sp.position.copy(star.mesh.position);
+          beam.setOpacity(0.94, p * 5);
         }, H.easeIn);
         doHit();
-        H.shake(180);
-        flashLight(b, '#ffb703', 2.2, 240);
-        const spk = spawnSparkles(grp, b, n2(10, 16), [0xffb703, 0x00c8ff, 0xffe599], { star: 1, spread: 2.0, up: 2.8, size: 0.34 });
+        H.shake(200);
+        flashLight(b, '#ffb703', 2.5, 280);
+        const r1 = makeRing(grp, sol(t), 0.42, 0.068, 0xffb703, 0.95);
+        const r2 = makeRing(grp, b, 0.38, 0.055, 0x00c8ff, 0.92, false);
+        const spk = spawnSparkles(grp, b, n2(14, 22), [0xffb703, 0x00c8ff, 0xffe599], { star: 1, spread: 2.4, up: 3.2, size: 0.38 });
         let last = 0;
-        await H.tw(300, p => {
-          const dt = (p - last) * 0.3; last = p;
-          beam.setOpacity(0.92 * (1 - p), p * 5);
-          star.mat.opacity = 1 - p;
+        await H.tw(360, p => {
+          const dt = (p - last) * 0.36; last = p;
+          beam.setOpacity(0.94 * (1 - p), 5 + p * 5);
+          star.setOpacity(1 - p); starGlow.mat.opacity = 0.92 * (1 - p);
+          r1.mesh.scale.setScalar(1 + p * 4.8); r1.mat.opacity = 1 - p;
+          r2.mesh.scale.setScalar(1 + p * 4.2); r2.mat.opacity = (1 - p) * 0.9;
           spk.step(dt, p);
         }, H.easeOut);
       } finally { doHit(); grp._clean(); }
@@ -1709,6 +1772,7 @@
 
     /* special (Constellation) : conservé sur halosSeraphins de cinematiques.js */
 
+    /* Supernova Cosmique renforcée : sphère stellaire + 3 anneaux astrolabes + 6 rayons convergents -> explosion 6 rayons + météores + piliers */
     ult: async (u, t, ap) => {
       const grp = makeGroup();
       const fs = H.foes(u), als = H.allies(u), ctr = zone(fs);
@@ -1717,37 +1781,75 @@
         await H.faceTo(u, ctr);
         u.m.fly = 1;
         H.pose(u, { b: -0.45, r: -1.15, l: -1.15 }, 340);
-        const novaPos = new THREE.Vector3(ctr.x, 3.6, ctr.z);
-        const core = makeCrystal(grp, novaPos, 0.7, 0.7, 0x00c8ff, 0.95);
-        const orbRing = makeRing(grp, novaPos, 1.5, 0.055, 0xffb703, 0.92, false);
-        await H.tw(500, p => {
-          u.m.inner.position.y = p * 3.4;
-          const sc = p < 0.75 ? 0.35 + p * 1.4 : 1.4 - (p - 0.75) * 4.2;
-          core.mesh.scale.setScalar(Math.max(0.2, sc));
-          core.mesh.rotation.y = p * 8;
-          orbRing.mesh.scale.setScalar(Math.max(0.3, 1.6 - p * 1.3));
-          orbRing.mesh.rotation.x = p * 6;
+        const novaPos = new THREE.Vector3(ctr.x, 3.8, ctr.z);
+        const disc = makeGroundDisc(grp, ctr, 5.6, 0x00c8ff, texMandala(), 0);
+        const core = makeSolarOrb(grp, novaPos, 1.15, 0x00c8ff, 0xffb703, 0.95);
+        const astro1 = makeRing(grp, novaPos, 2.5, 0.068, 0xffb703, 0.95, true);
+        const astro2 = makeRing(grp, novaPos, 2.0, 0.058, 0x00c8ff, 0.92, false);
+        const astro3 = makeRing(grp, novaPos, 1.5, 0.05, 0xffd166, 0.92, false);
+        astro2.mesh.rotation.x = Math.PI / 3;
+        astro3.mesh.rotation.y = Math.PI / 3;
+
+        // 6 rayons convergents aspirés vers la Supernova pendant l'implosion
+        const inBeams = [];
+        for (let i = 0; i < 6; i++) {
+          const ang = (i / 6) * Math.PI * 2;
+          const src = new THREE.Vector3(ctr.x + Math.cos(ang) * 5.2, 6.2 + (i % 2) * 2.0, ctr.z + Math.sin(ang) * 4.4);
+          inBeams.push(makeBeam(grp, src, novaPos, 0.14, i % 2 ? 0xffb703 : 0x00c8ff, 0, i % 2 ? 0x00c8ff : 0xffd166));
+        }
+
+        await H.tw(540, p => {
+          u.m.inner.position.y = p * 3.5;
+          const sc = p < 0.72 ? 0.35 + p * 1.15 : 1.18 - (p - 0.72) * 3.1;
+          core.holder.scale.setScalar(Math.max(0.25, sc));
+          core.setOpacity(0.95, p * 5);
+          const ringSc = p < 0.72 ? 1.15 - p * 0.2 : Math.max(0.25, 1.0 - (p - 0.72) * 2.6);
+          astro1.mesh.scale.setScalar(ringSc); astro1.mesh.rotation.z = p * 6;
+          astro2.mesh.scale.setScalar(ringSc); astro2.mesh.rotation.y = p * 8;
+          astro3.mesh.scale.setScalar(ringSc); astro3.mesh.rotation.x = p * 9;
+          disc.mat.opacity = p * 0.92; disc.mesh.rotation.z = p * 2.6;
+          inBeams.forEach(bm => bm.setOpacity(Math.sin(p * Math.PI) * 0.85, p * 6));
         }, H.easeIn);
+
+        // DÉTONATION SUPERNOVA : 6 faisceaux radiaux + pluie de cristaux + triple onde + grands piliers
         doHit();
         H.flash('#00c8ff16');
-        H.shake(780);
-        fs.forEach(f => H.hopU(f, 1.25, 480));
-        flashLight(novaPos, '#00c8ff', 3.4, 560);
-        const cross = makeStarSprite(grp, novaPos, 3.4, 0xffc300, 0.92);
-        const wave1 = makeRing(grp, novaPos, 0.6, 0.09, 0x00c8ff, 0.95, true);
-        const wave2 = makeRing(grp, novaPos, 0.6, 0.075, 0xffb703, 0.95, false);
-        const pils = fs.map(f => makePillar(grp, sol(f), 0.88, 8.0, 0x00c8ff, 0.72, 0xffc300));
-        const allyHeal = als.map(a => makePillar(grp, sol(a), 0.78, 4.8, 0xffb703, 0.62, 0xffe599));
-        const spk = spawnSparkles(grp, novaPos, n2(24, 38), [0x00c8ff, 0xffb703, 0x90e0ef], { star: 1, spread: 5.2, up: 3.8, grav: 1.8, size: 0.4 });
+        H.shake(820);
+        fs.forEach(f => H.hopU(f, 1.3, 500));
+        flashLight(novaPos, '#00c8ff', 3.6, 620);
+
+        const cross = makeStarSprite(grp, novaPos, 4.4, 0xffc300, 0.96);
+        const outBeams = [];
+        // Faisceaux vers chaque ennemi + 4 rayons célestes en croix
+        fs.forEach((f, i) => {
+          outBeams.push(makeBeam(grp, novaPos, H.wp(f, 1.0), 0.22, i % 2 ? 0xffb703 : 0x00c8ff, 0.95, i % 2 ? 0x00c8ff : 0xffd166));
+        });
+        for (let i = 0; i < 4; i++) {
+          const ang = (i / 4) * Math.PI * 2 + Math.PI / 4;
+          const endP = new THREE.Vector3(ctr.x + Math.cos(ang) * 5.8, 0.2, ctr.z + Math.sin(ang) * 4.8);
+          outBeams.push(makeBeam(grp, novaPos, endP, 0.16, i % 2 ? 0x00c8ff : 0xffb703, 0.9, 0xffd166));
+        }
+        const wave1 = makeRing(grp, ctr, 0.75, 0.1, 0x00c8ff, 0.96, true);
+        const wave2 = makeRing(grp, novaPos, 0.65, 0.085, 0xffb703, 0.96, false);
+        const wave3 = makeRing(grp, novaPos, 0.65, 0.075, 0x00c8ff, 0.92, false);
+        wave3.mesh.rotation.y = Math.PI / 2;
+        const pils = fs.map(f => makePillar(grp, sol(f), 1.05, 9.0, 0x00c8ff, 0.78, 0xffc300));
+        const allyHeal = als.map(a => makePillar(grp, sol(a), 0.85, 5.4, 0xffb703, 0.68, 0x00c8ff));
+        const spk = spawnSparkles(grp, novaPos, n2(28, 44), [0x00c8ff, 0xffb703, 0x90e0ef], { star: 1, spread: 5.8, up: 4.4, grav: 1.8, size: 0.44 });
         let last = 0;
-        await H.tw(780, p => {
-          const dt = (p - last) * 0.78; last = p;
-          u.m.inner.position.y = (1 - Math.min(1, p * 1.4)) * 3.4;
-          core.setOpacity(Math.max(0, 1 - p * 2.5));
-          orbRing.mat.opacity = Math.max(0, 1 - p * 3);
-          cross.sp.scale.setScalar(3.4 * (1 - p * 0.35)); cross.mat.opacity = 0.92 * (1 - p);
-          wave1.mesh.scale.setScalar(1 + p * 10); wave1.mat.opacity = 1 - p;
-          wave2.mesh.scale.setScalar(1 + p * 8.5); wave2.mat.opacity = 1 - p; wave2.mesh.rotation.y += dt * 3;
+        await H.tw(820, p => {
+          const dt = (p - last) * 0.82; last = p;
+          u.m.inner.position.y = (1 - Math.min(1, p * 1.4)) * 3.5;
+          core.setOpacity(Math.max(0, 1 - p * 2.2), 5 + p * 6);
+          astro1.mat.opacity = Math.max(0, 1 - p * 2.5);
+          astro2.mat.opacity = Math.max(0, 1 - p * 2.5);
+          astro3.mat.opacity = Math.max(0, 1 - p * 2.5);
+          disc.mat.opacity = 0.92 * (1 - p); disc.mesh.rotation.z -= dt * 2.4;
+          cross.sp.scale.setScalar(4.4 * (1 - p * 0.35)); cross.mat.opacity = 0.96 * (1 - p);
+          outBeams.forEach(bm => bm.setOpacity(0.95 * (1 - p), p * 7));
+          wave1.mesh.scale.setScalar(1 + p * 10.5); wave1.mat.opacity = 1 - p;
+          wave2.mesh.scale.setScalar(1 + p * 9.0); wave2.mat.opacity = 1 - p; wave2.mesh.rotation.z += dt * 3;
+          wave3.mesh.scale.setScalar(1 + p * 8.5); wave3.mat.opacity = (1 - p) * 0.9; wave3.mesh.rotation.x += dt * 3;
           pils.forEach(pl => pl.update(p, 1));
           allyHeal.forEach(pl => pl.update(p, 1));
           spk.step(dt, p);
@@ -1764,20 +1866,28 @@
       try {
         await H.faceTo(u, H.upos(t));
         const a = H.mouthP(u), b = H.wp(t, 1.1);
-        const r1 = makeRing(grp, a, 0.42, 0.055, 0xf59e0b, 0.95, false);
-        r1.mesh.lookAt(b);
-        await H.tw(280, p => {
-          r1.mesh.position.lerpVectors(a, b, p);
-          r1.mesh.scale.setScalar(0.8 + p * 1.2);
+        const waves = [0, 1, 2].map(i => {
+          const r = makeRing(grp, a, 0.45 + i * 0.1, 0.068, i % 2 ? 0x3b82f6 : 0xf59e0b, 0.96, false);
+          r.mesh.lookAt(b);
+          return r;
+        });
+        await H.tw(310, p => {
+          waves.forEach((rg, i) => {
+            const q = Math.max(0, Math.min(1, p * 1.25 - i * 0.12));
+            rg.mesh.position.lerpVectors(a, b, q);
+            rg.mesh.scale.setScalar(0.85 + q * 1.85);
+          });
         }, H.lin);
         doHit();
-        H.shake(160);
-        flashLight(b, '#f59e0b', 2.0, 240);
-        const spk = spawnSparkles(grp, b, n2(8, 14), [0xf59e0b, 0x3b82f6, 0xfde047], { star: 1, spread: 1.8, up: 2.4, size: 0.34 });
+        H.shake(200);
+        flashLight(b, '#f59e0b', 2.4, 280);
+        const gRing = makeRing(grp, sol(t), 0.45, 0.068, 0x3b82f6, 0.95);
+        const spk = spawnSparkles(grp, b, n2(14, 22), [0xf59e0b, 0x3b82f6, 0xfde047], { star: 1, spread: 2.3, up: 3.0, size: 0.38 });
         let last = 0;
-        await H.tw(300, p => {
-          const dt = (p - last) * 0.3; last = p;
-          r1.mesh.scale.setScalar(2.0 + p * 2.2); r1.mat.opacity = 1 - p;
+        await H.tw(350, p => {
+          const dt = (p - last) * 0.35; last = p;
+          waves.forEach(rg => { rg.mesh.scale.multiplyScalar(1.03); rg.mat.opacity = 1 - p; });
+          gRing.mesh.scale.setScalar(1 + p * 4.8); gRing.mat.opacity = 1 - p;
           spk.step(dt, p);
         }, H.easeOut);
       } finally { doHit(); grp._clean(); }
@@ -1890,52 +2000,87 @@
       let hit = false; const doHit = () => { if (!hit) { hit = true; ap(); } };
       try {
         await H.faceTo(u, H.upos(t));
-        const a = H.mouthP(u), b = H.wp(t, 1.15);
-        const beam = makeBeam(grp, a, b, 0.12, 0xd4a017, 0.92, 0x00b4ff);
-        const disc = makeGroundDisc(grp, sol(t), 1.65, 0x00b4ff, texSundial(), 0.9);
-        await H.tw(260, p => {
+        const a = H.mouthP(u), b = H.wp(t, 1.15), gT = sol(t);
+        const beam = makeBeam(grp, a, b, 0.19, 0xd4a017, 0.95, 0x00b4ff);
+        const disc = makeGroundDisc(grp, gT, 2.15, 0x00b4ff, texSundial(), 0.94);
+        const hands = makeClockHands(grp, gT, 1.9, 0x00b4ff);
+        await H.tw(290, p => {
           disc.mesh.rotation.z = p * 3.5;
-          disc.mesh.scale.setScalar(0.45 + p * 0.7);
-          beam.setOpacity(0.92, p * 4);
+          disc.mesh.scale.setScalar(0.5 + p * 0.65);
+          hands.hLong.rotation.y = p * Math.PI * 3;
+          beam.setOpacity(0.95, p * 5);
         }, H.easeOut);
         doHit();
-        H.shake(170);
-        flashLight(b, '#d4a017', 2.0, 240);
-        const spk = spawnSparkles(grp, b, n2(10, 16), [0xffc300, 0x00b4ff], { star: 1, spread: 1.9, up: 2.6, size: 0.34 });
+        H.shake(190);
+        flashLight(b, '#d4a017', 2.4, 280);
+        const ring = makeRing(grp, gT, 0.45, 0.068, 0xffc300, 0.95);
+        const spk = spawnSparkles(grp, b, n2(14, 22), [0xffc300, 0x00b4ff], { star: 1, spread: 2.3, up: 3.1, size: 0.38 });
         let last = 0;
-        await H.tw(320, p => {
-          const dt = (p - last) * 0.32; last = p;
-          beam.setOpacity(0.92 * (1 - p), p * 5);
-          disc.mat.opacity = 0.9 * (1 - p); disc.mesh.rotation.z += dt * 2.5;
+        await H.tw(360, p => {
+          const dt = (p - last) * 0.36; last = p;
+          beam.setOpacity(0.95 * (1 - p), 5 + p * 5);
+          disc.mat.opacity = 0.94 * (1 - p); disc.mesh.rotation.z += dt * 2.5;
+          hands.hLong.rotation.y += dt * 4;
+          hands.mLong.opacity = 0.94 * (1 - p); hands.mShort.opacity = 0.94 * (1 - p);
+          ring.mesh.scale.setScalar(1 + p * 4.8); ring.mat.opacity = 1 - p;
           spk.step(dt, p);
         }, H.easeOut);
       } finally { doHit(); grp._clean(); }
     },
 
+    /* Accélération Temporelle renforcée : double cadran (sol + horloge verticale en lévitation) + engrenages 3D + grands piliers */
     special: async (u, t, ap) => {
       const grp = makeGroup();
       const als = H.allies(u), ctr = zone(als);
       let hit = false; const doHit = () => { if (!hit) { hit = true; ap(); } };
       try {
         await H.pose(u, { b: -0.35, r: -0.85, l: -0.85 }, 210);
-        const dial = makeGroundDisc(grp, ctr, 4.2, 0xe6a817, texSundial(), 0);
-        const hands = makeClockHands(grp, ctr, 3.8, 0x00b4ff);
-        await H.tw(380, p => {
-          dial.mat.opacity = p * 0.92;
-          hands.hLong.rotation.y = p * Math.PI * 3.5;
-          hands.hShort.rotation.y = p * Math.PI * 1.2;
+        const dial = makeGroundDisc(grp, ctr, 4.8, 0xe6a817, texSundial(), 0);
+        const hands = makeClockHands(grp, ctr, 4.4, 0x00b4ff);
+
+        // Grand cadran horloger vertical en lévitation derrière les alliés pour une présence 3D immédiate !
+        const skyDialPos = new THREE.Vector3(ctr.x, 3.3, ctr.z - 1.6);
+        const skyDialGeo = new THREE.PlaneGeometry(5.2, 5.2);
+        const skyDialMat = normMat(0x00c8ff, 0, texSundial());
+        const skyDial = grp._track(new THREE.Mesh(skyDialGeo, skyDialMat));
+        skyDial.position.copy(skyDialPos);
+        grp.add(skyDial);
+        const gear1 = makeRing(grp, skyDialPos, 2.75, 0.075, 0xffc300, 0, false);
+        const gear2 = makeRing(grp, skyDialPos, 2.05, 0.058, 0x00c8ff, 0, false);
+        const timeArc = makeSlashArc(grp, ctr.clone().setY(1.6), 4.2, 0xffc300, 0x00c8ff);
+        timeArc.mesh.rotation.x = Math.PI / 2;
+
+        await H.tw(420, p => {
+          dial.mat.opacity = p * 0.94;
+          skyDialMat.opacity = p * 0.88;
+          skyDial.rotation.z = -p * 1.4;
+          gear1.mat.opacity = p * 0.95; gear1.mesh.rotation.z = p * 3.5;
+          gear2.mat.opacity = p * 0.92; gear2.mesh.rotation.z = -p * 5.0;
+          hands.hLong.rotation.y = p * Math.PI * 4.0;
+          hands.hShort.rotation.y = p * Math.PI * 1.5;
+          timeArc.setOpacity(Math.sin(p * Math.PI) * 0.85);
+          timeArc.mesh.rotation.z = p * Math.PI * 3.0;
         }, H.easeOut);
         doHit();
-        flashLight(ctr, '#00b4ff', 2.4, 460);
-        const pils = als.map(a => makePillar(grp, sol(a), 0.78, 5.0, 0x00b4ff, 0.65, 0xffc300));
-        const spk = spawnSparkles(grp, ctr.clone().setY(1.0), n2(16, 26), [0xffc300, 0x00b4ff], { star: 1, spread: 4.0, up: 3.4, grav: -0.7, size: 0.36 });
+        H.flash('#00b4ff14');
+        flashLight(ctr, '#00b4ff', 3.0, 520);
+        const wave = makeRing(grp, ctr, 0.65, 0.085, 0xffc300, 0.96);
+        const pils = als.map(a => makePillar(grp, sol(a), 0.95, 6.2, 0x00b4ff, 0.74, 0xffc300));
+        const allyRings = als.map(a => makeRing(grp, sol(a), 1.3, 0.058, 0xffc300, 0.94));
+        const spk = spawnSparkles(grp, ctr.clone().setY(1.4), n2(22, 34), [0xffc300, 0x00b4ff, 0x90e0ef], { star: 1, spread: 4.5, up: 4.0, grav: -0.7, size: 0.42 });
         let last = 0;
-        await H.tw(640, p => {
-          const dt = (p - last) * 0.64; last = p;
-          hands.hLong.rotation.y += dt * 3.5;
-          dial.mat.opacity = 0.92 * (1 - p);
-          hands.mLong.opacity = 0.96 * (1 - p); hands.mShort.opacity = 0.96 * (1 - p);
+        await H.tw(680, p => {
+          const dt = (p - last) * 0.68; last = p;
+          hands.hLong.rotation.y += dt * 4.5;
+          dial.mat.opacity = 0.94 * (1 - p);
+          skyDialMat.opacity = 0.88 * (1 - p); skyDial.rotation.z -= dt * 1.8;
+          gear1.mat.opacity = 0.95 * (1 - p); gear1.mesh.rotation.z += dt * 3.5;
+          gear2.mat.opacity = 0.92 * (1 - p); gear2.mesh.rotation.z -= dt * 4.8;
+          timeArc.setOpacity(Math.max(0, (1 - p * 2.0) * 0.7));
+          hands.mLong.opacity = 0.94 * (1 - p); hands.mShort.opacity = 0.94 * (1 - p);
+          wave.mesh.scale.setScalar(1 + p * 7.8); wave.mat.opacity = 1 - p;
           pils.forEach(pl => pl.update(p, 1));
+          allyRings.forEach(rg => { rg.mesh.position.y = 0.1 + p * 2.4; rg.mat.opacity = 0.94 * (1 - p); });
           spk.step(dt, p);
         }, H.easeOut);
       } finally { doHit(); H.pose(u, { b: 0, r: 0, l: 0 }, 150); grp._clean(); }
