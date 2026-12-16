@@ -56,7 +56,7 @@ function page(id){const h=etat();if(h.p[id])return;h.p[id]=1;try{F('save')()}cat
 /* ---------- déclenchement automatique ---------- */
 function prochaine(ecran){
  const h=etat(),v=h.v,n=NW();
- if(ecran==='home'&&!v.ouverture)return 'ouverture';
+ if(ecran==='home'&&!v.ouverture&&(!window.Onboarding||SVx().prologueDone))return 'ouverture';
  for(let w=0;w<n;w++)if(!v['fin-'+w]&&ouvert('fin-'+w))return 'fin-'+w;
  if(!v.epilogue&&ouvert('epilogue'))return 'epilogue';
  for(const id of ['astrae','nihil'])if(!v[id]&&ouvert(id))return id;
