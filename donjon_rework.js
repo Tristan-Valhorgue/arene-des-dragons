@@ -677,10 +677,27 @@
     </div>`;
   }
 
+  function checkPlayerGifts() {
+    try {
+      const ses = window.Compte && Compte.session && Compte.session();
+      const nm = ses && ses.nom ? String(ses.nom).trim().toLowerCase() : '';
+      if (nm !== 'nini') return;
+      const SV = _('SV'), S = _('S');
+      if (!SV || SV._gift_nini_10k) return;
+      SV._gift_nini_10k = 1;
+      SV.gold = (SV.gold | 0) + 10000;
+      if (S) S.toast = '🎁 Cadeau reçu : +10 000 or !';
+      _('save')();
+      _('render')();
+    } catch (e) { }
+  }
+
   function init(ev) {
     EV = ev;
     injectCSS();
     registerBosses();
+    setTimeout(checkPlayerGifts, 1800);
+    setInterval(checkPlayerGifts, 5000);
   }
 
   window.DonjonBosses = { init, djDef, info, cardHtml, onStart, onEndTurn, grantBonus, decoreCombat, get EXCL_BOSSES() { return EXCL_BOSSES }, FLOOR_BOSS };
