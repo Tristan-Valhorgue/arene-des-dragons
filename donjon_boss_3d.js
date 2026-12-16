@@ -794,19 +794,82 @@
   }
 
   async function animValkor(u, t, ap, k) {
-    const h = helpers(), tg = k === 'basic' ? [t] : h.foes(u);
-    await h.faceTo(u, h.upos(tg[0] || t));
-    await h.tw(260, p => { u.m.inner.position.y = p * 1.1; u.m.armR.rotation.x = -p * 1.4; }, h.easeOut);
-    // Pluie de crânes spectraux + piliers de crypte violet-or
+    const h = helpers();
+    if (k === 'basic') {
+      // Attaque de base : Trait Nécrotique (magie améthyste + éclairs + débuffs)
+      await h.faceTo(u, h.upos(t));
+      await h.tw(220, p => { u.m.inner.position.y = p * 0.55; }, h.easeOut);
+      const orb = h.grp();
+      h.mk(h.sph(0.28, 12, 10), h.BM('#c084fc', 1, true), orb);
+      h.mk(h.sph(0.46, 10, 8), h.BM('#7e22ce', 0.45, true), orb);
+      const from = h.wp(u, 2.2), to = h.wp(t, 1.2);
+      h.bolt(from, to, '#c084fc', 0.08);
+      await h.fly(orb, from, to, 360, 0.45, m => h.burstAt(m.position, '#a855f7', 1, 2), h.easeIn);
+      h.rm(orb);
+      h.ringFx(h.upos(t), '#c084fc', 3.4, 520);
+      h.ringFx(h.upos(t), '#ffd166', 2.2, 420);
+      h.burstAt(to, '#c084fc', 16);
+      h.shake(260);
+      ap(); h.squash(t, 0.3, 300);
+      await h.tw(200, p => { u.m.inner.position.y = 0.55 * (1 - p); }, h.easeIn);
+      return;
+    }
+    if (k === 'special') {
+      // 4e attaque : Fauche Latérale à la hallebarde sur 180° frappant TOUT le monde !
+      const tg = h.foes(u), dst = h.foeC(u).clone().lerp(h.upos(u), 0.32);
+      await h.runTo(u, dst, 340);
+      await h.faceTo(u, h.foeC(u));
+      const arc1 = h.mk(new THREE.TorusGeometry(4.8, 0.24, 8, 32, PI * 1.15), h.BM('#c084fc', 0.95, true));
+      const arc2 = h.mk(new THREE.TorusGeometry(5.2, 0.10, 6, 32, PI * 1.15), h.BM('#ffd166', 1, true));
+      arc1.position.copy(h.wp(u, 1.35)); arc1.rotation.x = PI / 2;
+      arc2.position.copy(h.wp(u, 1.35)); arc2.rotation.x = PI / 2;
+      let hitDone = false;
+      await h.tw(420, p => {
+        const ang = -1.4 + p * PI * 1.9;
+        u.m.inner.rotation.y = ang;
+        arc1.rotation.z = ang; arc2.rotation.z = ang;
+        const sc = 0.65 + p * 0.55;
+        arc1.scale.setScalar(sc); arc2.scale.setScalar(sc);
+        if (p > 0.45 && !hitDone) {
+          hitDone = true;
+          h.shake(620); h.flash('#a855f755');
+          tg.forEach(x => {
+            h.slash(x, '#c084fc'); h.slash(x, '#ffd166');
+            h.ringFx(h.upos(x), '#a855f7', 3.0, 480);
+            h.burstAt(h.wp(x, 1.1), '#c084fc', 14);
+            h.hopU(x, 0.55, 360);
+          });
+          ap();
+        }
+      }, h.easeIn);
+      u.m.inner.rotation.y = 0;
+      h.rm(arc1); h.rm(arc2);
+      await h.wait(220);
+      return;
+    }
+    // Ultime : Décret du Phylactère (éclipse améthyste + siphon d'âmes + explosion runique)
+    const tg = h.foes(u);
+    await h.faceTo(u, h.foeC(u));
+    await h.tw(320, p => { u.m.inner.position.y = p * 2.1; }, h.easeOut);
+    const c0 = h.foeC(u);
+    h.ringFx(c0, '#c084fc', 11.5, 1100);
+    h.ringFx(c0, '#ffd166', 7.5, 950);
+    // Flux d'âmes aspirés de chaque dragon vers le phylactère de Valkor
     tg.forEach((x, i) => {
-      const sk = h.mk(h.sph(0.28, 9, 8), h.BM(i % 2 ? '#ffd166' : '#c084fc', 1, true));
-      h.fly(sk, h.wp(u, 2.8), h.wp(x, 1.1), 380 + i * 70, 1.4, m => h.burstAt(m.position, '#a855f7', 1, 2), h.easeIn).then(() => {
-        h.rm(sk); h.pillar(h.upos(x), '#a855f7', 9, 1.1, 700, 0.55); h.ringFx(h.upos(x), '#ffd166', 3.4, 520); h.burstAt(h.wp(x, 1.1), '#c084fc', 14);
-      });
+      const soul = h.mk(h.sph(0.24, 8, 6), h.BM('#e879f9', 1, true));
+      h.fly(soul, h.wp(x, 1.3), h.wp(u, 3.3), 420 + i * 50, 1.2, m => h.burstAt(m.position, '#c084fc', 1, 2), h.easeIn).then(() => h.rm(soul));
     });
-    await h.wait(400); h.shake(k === 'ult' ? 750 : 350); if (k === 'ult') h.flash('#a855f766');
-    ap(); tg.forEach(x => h.squash(x, 0.35, 360));
-    await h.tw(260, p => { u.m.inner.position.y = 1.1 * (1 - p); u.m.armR.rotation.x = -1.4 * (1 - p); }, h.easeIn);
+    await h.wait(460);
+    // Explosion du Phylactère + piliers spectraux sur toute l'équipe
+    h.shake(920); h.flash('#a855f777');
+    tg.forEach(x => {
+      h.pillar(h.upos(x), '#a855f7', 12, 1.25, 820, 0.6);
+      h.ringFx(h.upos(x), '#ffd166', 4.2, 620);
+      h.burstAt(h.wp(x, 1.2), '#c084fc', 20);
+      h.squash(x, 0.5, 420);
+    });
+    ap();
+    await h.tw(300, p => { u.m.inner.position.y = 2.1 * (1 - p); }, h.easeIn);
   }
 
   async function animGlaciaris(u, t, ap, k) {
@@ -996,6 +1059,42 @@
     try {
       if (!boss || !boss.m) return;
       const h = helpers(), p = h.upos(boss);
+      if (skKey === 'portalSpawn') {
+        // 3e attaque de Valkor : Portail des Catacombes 3D tournoyant !
+        const pg = h.grp();
+        pg.position.set(p.x - 1.6, 1.85, p.z + 1.2);
+        h.mk(new THREE.CircleGeometry(1.55, 32), h.BM('#0b0416', 0.92, false), pg);
+        const r1 = h.mk(new THREE.TorusGeometry(1.65, 0.14, 8, 36), h.BM('#a855f7', 0.98, true), pg);
+        const r2 = h.mk(new THREE.TorusGeometry(1.25, 0.07, 6, 30), h.BM('#ffd166', 0.95, true), pg);
+        pg.scale.setScalar(0.05);
+        h.tw(950, q => {
+          const s = q < 0.2 ? q / 0.2 : q > 0.8 ? (1 - q) / 0.2 : 1;
+          pg.scale.setScalar(Math.max(0.04, s));
+          r1.rotation.z = q * PI * 4; r2.rotation.z = -q * PI * 6;
+          if (Math.random() < 0.35) h.burstAt(pg.position, '#c084fc', 2, 2);
+        }, h.lin).then(() => h.rm(pg));
+        h.ringFx(p, '#c084fc', 7.5, 800);
+        h.shake(300);
+        return;
+      }
+      if (skKey === 'necroRevive') {
+        // 2e attaque de Valkor : Nécromancie Souveraine (piliers d'âmes violets)
+        h.ringFx(p, '#c084fc', 8.5, 900);
+        h.pillar(p, '#a855f7', 12, 1.6, 850, 0.55);
+        h.burstAt(h.wp(boss, 2.2), '#e879f9', 24);
+        h.tw(420, q => { boss.m.inner.position.y = Math.sin(q * PI) * 1.4; }, h.lin);
+        h.shake(320);
+        return;
+      }
+      if (skKey === 'halberdSweep') {
+        // 4e attaque de Valkor : Fauche Latérale 180°
+        const arc = h.mk(new THREE.TorusGeometry(5.0, 0.22, 8, 32, PI * 1.15), h.BM('#c084fc', 0.95, true));
+        arc.position.copy(h.wp(boss, 1.35)); arc.rotation.x = PI / 2;
+        h.tw(420, q => { arc.rotation.z = -1.2 + q * PI * 2; arc.scale.setScalar(0.6 + q * 0.6); }, h.easeIn).then(() => h.rm(arc));
+        h.foes(boss).forEach(x => { h.slash(x, '#c084fc'); h.slash(x, '#ffd166'); });
+        h.shake(460);
+        return;
+      }
       h.ringFx(p, col || '#ffd166', 6.5, 720);
       h.pillar(p, col || '#ffd166', 10, 1.3, 680, 0.45);
       h.burstAt(h.wp(boss, 1.8), col || '#ffd166', 18);

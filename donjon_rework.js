@@ -17,13 +17,20 @@
     const st = (m, eff, n) => (u, t) => { if (hit(u, t, m).ok && eff) addEff(t, eff, n || 2); };
     return [
       {
-        id: 'dj_valkor', name: 'Valkor, Roi des Catacombes', role: 'Boss exclusif · Donjon', el: 'ombre', rar: 'L', npc: 1, djOnly: 1,
+        id: 'dj_valkor', name: 'Valkor, Roi des Catacombes', role: 'Nécromancien · Boss Donjon', el: 'ombre', rar: 'L', npc: 1, djOnly: 1,
         hp: 1380, atk: 136, def: 52, spd: 152, crit: 0.18, evade: 0.06,
         look: { c: '#1f162b', c2: '#d4af37', c3: '#c084fc', wc: '#180c24', eye: '#ffd166', horn: 'bone', wing: 'bat', tip: 'spade', spk: 'cone', size: 1.24, neck: 1.15, tailL: 1.25, glow: 1 },
-        basic:   { n: 'Sceptre d’Os', t: 'enemy', f: st(1.1, 'defDown', 1), a: ['bite', { c: ['#c084fc', '#ffd166'] }], d: '110 % de dégâts et DÉF−.' },
-        special: { n: 'Décret des Cryptes', t: 'allEnemies', cd: 2, f: ao(0.85, 'defDown', 2), a: ['aoeWave', { c: '#a855f7' }], d: 'Onde spectrale DÉF−.' },
-        ult:     { n: 'Couronne des Morts', t: 'allEnemies', f: (u) => { foes(u).forEach(x => { if (hit(u, x, 1.45).ok) addEff(x, 'scandal', 2); }); heal(u, 0.12); }, a: ['devour', { c: ['#a855f7', '#ffd166'] }], d: 'Fléau de zone empoisonné + soin.' },
-        passive: { n: 'Souverain de la Crypte', d: 'Boss exclusif Donjon · 3 Phases · 5 capacités.' }
+        basic:   { n: 'Trait Nécrotique', t: 'enemy', f: (u, t) => { if (hit(u, t, 1.15).ok) { addEff(t, 'defDown', 2); addEff(t, 'scandal', 2); } }, a: ['proj', { c: ['#c084fc', '#ffd166'] }], d: 'Magie nécrotique : 115 % dégâts + DÉF− & Poison.' },
+        special: { n: 'Fauche Latérale', t: 'allEnemies', cd: 2, f: (u) => { foes(u).forEach(x => { if (hit(u, x, 1.05).ok) { addEff(x, 'defDown', 2); tm(x, -25); } }); }, a: ['aoeWave', { c: '#a855f7' }], d: 'Grand coup latéral de hallebarde sur toute l’équipe + DÉF− & −25 % jauge.' },
+        ult:     { n: 'Décret du Phylactère', t: 'allEnemies', f: (u) => {
+          const G = _('G');
+          const minions = G ? G.units.filter(x => x.team === 1 && !x.dead && x !== u) : [];
+          const mul = 1.55 + Math.min(4, minions.length) * 0.20;
+          foes(u).forEach(x => { if (hit(u, x, mul).ok) { addEff(x, 'scandal', 2); addEff(x, 'defDown', 2); } });
+          heal(u, 0.15);
+          minions.forEach(m => { m.tm = 100; });
+        }, a: ['devour', { c: ['#a855f7', '#ffd166'] }], d: 'Explosion du phylactère (155 % + 20 %/sbire), soin 15 %, +100 % jauge aux squelettes.' },
+        passive: { n: 'Roi Nécromancien', d: 'Entouré de 3–4 squelettes · Réanime les morts (alliés ou tes dragons !) · Portail & Fauche.' }
       },
       {
         id: 'dj_glaciaris', name: 'Glaciaris, Sentinelle du Puits', role: 'Boss exclusif · Donjon', el: 'eau', rar: 'L', npc: 1, djOnly: 1,
@@ -129,22 +136,25 @@
 
   /* ==================== 5 CAPACITÉS PROGRESSIVES PAR BOSS (3 PHASES : 2 -> 4 -> 5 CAPACITÉS !) ==================== */
   const SKILL_POOL = {
-    summon:  { k: 'summon',  n: 'Appel des Gardes',     d: 'Invoque 2 renforts 3D qui protègent le Boss.' },
-    mark:    { k: 'mark',    n: 'Marque d’Exécution',   d: 'Marque un dragon : exécution au tour suivant si non protégé.' },
-    tempo:   { k: 'tempo',   n: 'Accélération Fatale',  d: 'Retire 45 % jauge aux plus rapides et accélère les ennemis.' },
-    freeze:  { k: 'freeze',  n: 'Prison de Givre',      d: 'Gèle ton dragon le plus rapide et repousse la jauge.' },
-    counter: { k: 'counter', n: 'Posture de Riposte',   d: 'Contre-attaque pendant 1 tour si frappé directement.' },
-    charge:  { k: 'charge',  n: 'Charge Interruptible', d: 'Lève un Bouclier : brise-le avant son tour pour l’étourdir !' },
-    steal:   { k: 'steal',   n: 'Vol & Sabotage',       d: 'Vole 2 buffs, draine 30 énergie et retarde les spéciales.' },
-    comboA:  { k: 'comboA',  n: 'Fléau de Salle',       d: 'Pose Poison & Brûlure sur 3 dragons.' },
-    comboB:  { k: 'comboB',  n: 'Détonation Totale',    d: 'Fait exploser tous les statuts actifs + étourdissement.' },
-    drain:   { k: 'drain',   n: 'Siphon d’Âmes',        d: 'Absorbe la vie des sbires ou draine l’équipe pour se soigner.' },
-    dispel:  { k: 'dispel',  n: 'Brise-Rempart',        d: 'Détruit tous les boucliers alliés, purge les buffs et pose DÉF−.' },
-    frenzy:  { k: 'frenzy',  n: 'Cataclysme Final',     d: 'Double action rapide + onde de choc imparable (Phase III).' }
+    summon:       { k: 'summon',       n: 'Appel des Gardes',       d: 'Invoque 2 renforts 3D qui protègent le Boss.' },
+    necroRevive:  { k: 'necroRevive',  n: 'Nécromancie Souveraine', d: 'Fait renaître les morts : réanime ses squelettes OU tes dragons tombés dans son camp !' },
+    portalSpawn:  { k: 'portalSpawn',  n: 'Portail des Catacombes', d: 'Ouvre un portail nécrotique 3D et invoque de nouveaux squelettes (jusqu’à 4).' },
+    halberdSweep: { k: 'halberdSweep', n: 'Fauche Latérale',        d: 'Coup de hallebarde latéral sur 180° frappant toute l’équipe + DÉF−.' },
+    mark:         { k: 'mark',         n: 'Marque d’Exécution',     d: 'Marque un dragon : exécution au tour suivant si non protégé.' },
+    tempo:        { k: 'tempo',        n: 'Accélération Fatale',    d: 'Retire 45 % jauge aux plus rapides et accélère les ennemis.' },
+    freeze:       { k: 'freeze',       n: 'Prison de Givre',        d: 'Gèle ton dragon le plus rapide et repousse la jauge.' },
+    counter:      { k: 'counter',      n: 'Posture de Riposte',     d: 'Contre-attaque pendant 1 tour si frappé directement.' },
+    charge:       { k: 'charge',       n: 'Charge Interruptible',   d: 'Lève un Bouclier : brise-le avant son tour pour l’étourdir !' },
+    steal:        { k: 'steal',        n: 'Vol & Sabotage',         d: 'Vole 2 buffs, draine 30 énergie et retarde les spéciales.' },
+    comboA:       { k: 'comboA',       n: 'Fléau de Salle',         d: 'Pose Poison & Brûlure sur 3 dragons.' },
+    comboB:       { k: 'comboB',       n: 'Détonation Totale',      d: 'Fait exploser tous les statuts actifs + étourdissement.' },
+    drain:        { k: 'drain',        n: 'Siphon d’Âmes',          d: 'Absorbe la vie des sbires ou draine l’équipe pour se soigner.' },
+    dispel:       { k: 'dispel',       n: 'Brise-Rempart',          d: 'Détruit tous les boucliers alliés, purge les buffs et pose DÉF−.' },
+    frenzy:       { k: 'frenzy',       n: 'Cataclysme Final',       d: 'Double action rapide + onde de choc imparable (Phase III).' }
   };
 
   const BOSS_KITS = {
-    dj_valkor:    { col: '#c084fc', rule: 'Crypte Souveraine', summons: ['squelette', 'assassin'],    s: ['summon', 'mark', 'counter', 'drain', 'frenzy'] },
+    dj_valkor:    { col: '#c084fc', rule: 'Nécromancien des Cryptes', summons: ['squelette', 'squelette', 'necro', 'assassin'], maxAdds: 4, s: ['necroRevive', 'portalSpawn', 'halberdSweep', 'drain', 'frenzy'] },
     dj_glaciaris: { col: '#38bdf8', rule: 'Blizzard Éternel',  summons: ['givreux', 'loup'],          s: ['freeze', 'tempo', 'charge', 'counter', 'dispel'] },
     dj_malefor:   { col: '#ffd166', rule: 'Tribunal de Fer',   summons: ['chevalier', 'pretresse'],   s: ['summon', 'steal', 'counter', 'charge', 'dispel'] },
     dj_thalassor: { col: '#2dd4bf', rule: 'Abysses Vivants',   summons: ['harpon', 'crocodile'],      s: ['summon', 'dispel', 'charge', 'tempo', 'frenzy'] },
@@ -186,9 +196,18 @@
 
     const gIds = FLOOR_GUARDS[(f - 1) % FLOOR_GUARDS.length];
     const wave1 = gIds.map((id, k) => ({ id: (_('byId') && _('byId')(id)) ? id : 'orque', l: Math.max(20, L - 5), k: k + 1, hx, ax }));
-    const wave2 = [isPalier
+    const bossEntry = isPalier
       ? { id: bossId, l: L, giant: true, gh, ax, k: 99 }
-      : { id: bossId, l: L, boss: true, eh: +(3.2 + pIdx * 0.35).toFixed(2), hx, ax, k: 98 }];
+      : { id: bossId, l: L, boss: true, eh: +(3.2 + pIdx * 0.35).toFixed(2), hx, ax, k: 98 };
+    // Valkor combat entouré de 3 squelettes dès son apparition (et jusqu'à 4 via son Portail / Nécromancie) !
+    const wave2 = bossId === 'dj_valkor'
+      ? [
+          bossEntry,
+          { id: 'squelette', l: Math.max(18, L - 6), mn: true, hx: +(hx * 0.65).toFixed(2), ax: +(ax * 0.78).toFixed(2), k: 101 },
+          { id: 'squelette', l: Math.max(18, L - 6), mn: true, hx: +(hx * 0.65).toFixed(2), ax: +(ax * 0.78).toFixed(2), k: 102 },
+          { id: 'squelette', l: Math.max(18, L - 5), mn: true, hx: +(hx * 0.70).toFixed(2), ax: +(ax * 0.80).toFixed(2), k: 103 }
+        ]
+      : [bossEntry];
 
     // Récompenses MASSIVES par étage + JACKPOT sur chaque palier (5, 10, 15, 20, 25, 30) !
     const palMul = isMega ? 2.6 : isPalier ? 1.85 : 1.0;
@@ -232,6 +251,7 @@
       rule: `${kit.rule} · Palier ${pal}`,
       ruleD: `Boss exclusif ultra-rapide (VIT ${bObj.spd}+) · 3 Phases débloquant 5 capacités tactiques !`,
       summons: kit.summons,
+      maxAdds: kit.maxAdds || 2,
       skills,
       p1: skills.slice(0, 2),
       p2: skills.slice(2, 4),
@@ -275,17 +295,18 @@
   }
 
   /* ==================== SPAWN D'ALLIÉS 3D EN PLEIN COMBAT ==================== */
-  function spawnAdds(G, boss, fi) {
+  function spawnAdds(G, boss, fi, count = 2) {
     const byId = _('byId'), mkUnit = _('mkUnit'), buildChar = _('buildChar'), V = _('V');
+    const cap = fi.maxAdds || 2;
     const existingAdds = G.units.filter(x => x.team === 1 && !x.dead && x !== boss);
-    if (existingAdds.length >= 2) return false;
+    if (existingAdds.length >= cap) return false;
     const usedSlots = new Set(G.units.filter(x => x.team === 1 && !x.dead).map(x => x.slot));
     const freeSlots = [0, 1, 2, 3, 4].filter(s => !usedSlots.has(s) && s !== boss.slot);
     const pool = fi.summons || ['squelette', 'sorciere'];
     let spawned = 0;
 
-    for (let i = 0; i < 2 && freeSlots.length && (existingAdds.length + spawned) < 2; i++) {
-      const id = pool[i % pool.length];
+    for (let i = 0; i < count && freeSlots.length && (existingAdds.length + spawned) < cap; i++) {
+      const id = pool[((G.turn | 0) + i) % pool.length];
       if (!byId(id)) continue;
       const slot = freeSlots.shift();
       const lvl = Math.max(10, (boss.lvl | 0) - 6);
@@ -302,6 +323,70 @@
         _('pop')(boss, `+${spawned} RENFORT${spawned > 1 ? 'S' : ''}`, 'debuff');
         _('log')(`<b style="color:${fi.col}">✦ ${fi.title} invoque ${spawned} renfort${spawned > 1 ? 's' : ''} en 3D !</b>`);
       } catch (e) { }
+      return true;
+    }
+    return false;
+  }
+
+  /* ==================== NÉCROMANCIE SOUVERAINE : RÉANIME SQUELETTES OU DRAGONS DU JOUEUR ! ==================== */
+  function necroRevive(G, boss, fi) {
+    const mkUnit = _('mkUnit'), buildChar = _('buildChar'), V = _('V'), pop = _('pop'), log = _('log');
+    const cap = fi.maxAdds || 4;
+    const aliveAdds = G.units.filter(x => x.team === 1 && !x.dead && x !== boss);
+    const usedSlots = new Set(G.units.filter(x => x.team === 1 && !x.dead).map(x => x.slot));
+    const freeSlots = [0, 1, 2, 3, 4].filter(s => !usedSlots.has(s) && s !== boss.slot);
+
+    // 1) Priorité : réanimer un DRAGON MORT DU JOUEUR dans le camp de Valkor !
+    const fallenHero = G.units.find(x => x.team === 0 && x.dead && !x._valkorRaised);
+    if (fallenHero && freeSlots.length && aliveAdds.length < cap) {
+      fallenHero._valkorRaised = 1;
+      const slot = freeSlots.shift();
+      const thrall = mkUnit({ id: fallenHero.tpl.id, l: Math.max(15, fallenHero.lvl | 0), mn: true, k: 850 + (G.turn | 0) }, 1, slot);
+      thrall.max = Math.max(120, Math.round(fallenHero.max * 0.55));
+      thrall.hp = thrall.max;
+      thrall.atk = Math.max(40, Math.round(fallenHero.atk * 0.85));
+      thrall.tm = 65;
+      thrall._djrAdd = 1; thrall._thrall = 1;
+      thrall.tpl = Object.assign(Object.create(thrall.tpl), { name: `${fallenHero.tpl.name} (Mort-Vivant)` });
+      G.units.push(thrall);
+      if (V && buildChar) {
+        try {
+          thrall.m = buildChar(thrall);
+          // Teinte spectrale violette sur le dragon réanimé !
+          (thrall.m.mats || []).forEach(mat => {
+            if (mat && mat.emissive) { mat.emissive.set('#9333ea'); mat.emissiveIntensity = Math.max(mat.emissiveIntensity || 0, 0.55); }
+          });
+          fxBurst(thrall, '#c084fc');
+        } catch (e) { }
+      }
+      pop(thrall, '☠ RÉANIMÉ PAR VALKOR !', 'debuff');
+      log(`<b style="color:#c084fc">☠ ${fi.title} réanime ton ${fallenHero.tpl.name} tombé au combat — il se bat désormais pour lui !</b>`);
+      return true;
+    }
+
+    // 2) Sinon : réanimer jusqu'à 2 Squelettes / sbires morts de Valkor !
+    const deadAdds = G.units.filter(x => x.team === 1 && x.dead && x !== boss);
+    let raised = 0;
+    for (const d of deadAdds) {
+      if (raised >= 2 || (aliveAdds.length + raised) >= cap || !freeSlots.length) break;
+      d.dead = false;
+      d.hp = Math.round(d.max * 0.75);
+      d.sh = Math.round(d.max * 0.25);
+      d.tm = 55;
+      d.slot = freeSlots.shift();
+      d.eff = [];
+      if (V && buildChar) {
+        try {
+          if (d.m && d.m.outer && d.m.outer.parent) d.m.outer.parent.remove(d.m.outer);
+          d.m = buildChar(d);
+          fxBurst(d, '#c084fc');
+        } catch (e) { }
+      }
+      pop(d, '☠ RESSUSCITÉ !', 'debuff');
+      raised++;
+    }
+    if (raised > 0) {
+      log(`<b style="color:#c084fc">☠ ${fi.title} relève ${raised} squelette${raised > 1 ? 's' : ''} d’entre les morts !</b>`);
       return true;
     }
     return false;
@@ -332,12 +417,40 @@
 
     switch (sk.k) {
       case 'summon': {
-        if (!spawnAdds(G, boss, fi)) {
+        if (!spawnAdds(G, boss, fi, 2)) {
           G.units.filter(x => x.team === 1 && !x.dead && x !== boss).forEach(a => {
             a.tm = Math.min(95, (a.tm || 0) + 45);
             a.sh = (a.sh || 0) + Math.round(a.max * 0.25);
           });
         }
+        break;
+      }
+      case 'necroRevive': {
+        if (!necroRevive(G, boss, fi)) {
+          // Si personne n'est mort, dope ses squelettes vivants
+          G.units.filter(x => x.team === 1 && !x.dead && x !== boss).forEach(a => {
+            a.tm = Math.min(95, (a.tm || 0) + 50);
+            addEff(a, 'offUp', 2);
+          });
+          pop(boss, 'FUREUR DES MORTS', 'buff');
+        }
+        break;
+      }
+      case 'portalSpawn': {
+        if (!spawnAdds(G, boss, fi, 2)) {
+          G.units.filter(x => x.team === 1 && !x.dead && x !== boss).forEach(a => {
+            a.tm = Math.min(95, (a.tm || 0) + 45);
+            a.sh = (a.sh || 0) + Math.round(a.max * 0.25);
+          });
+        }
+        st.alert = `🌀 Portail des Catacombes ouvert ! Élimine les squelettes avant l’Ultime de Valkor !`;
+        break;
+      }
+      case 'halberdSweep': {
+        heroes.forEach(h => {
+          dmg(h, Math.round(boss.atk * 1.02), false, 'fauche latérale');
+          if (!h.dead) { addEff(h, 'defDown', 2); h.tm = Math.max(0, (h.tm || 0) - 20); }
+        });
         break;
       }
       case 'charge': {
