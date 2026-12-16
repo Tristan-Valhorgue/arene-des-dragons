@@ -1,11 +1,5 @@
-/* Arène des Dragons — Refonte du début de jeu, Prologue 3D Nihil, Mode Histoire dédié & Tutoriel guidé (window.Onboarding).
-   1. Nouvelle partie / Reset : spawn DIRECT en combat 3D (avant toute cinématique !) — 5 Légendaires niveau max
-      (Solarion, Astraé, Gaia, Léviathan, Kaldera) vs Nihil géant (Boss du Néant).
-      Après 2-3 actions jouées, Nihil écrase l'équipe puis enchaîne directement sur la cinématique 3D d'ouverture.
-   2. Au QG au début : UNIQUEMENT l'Histoire (+ Sanctuaire pour Coffres/Mes dragons) tant que le Chapitre 1
-      d'Histoire n'est pas terminé. La Campagne, la Boutique et tous les autres lieux sont masqués/verrouillés.
-   3. Écran dédié « Histoire » listant les 5 Chapitres, leur coffre d'or garanti et le lancement direct des étapes.
-   4. Tutoriel interactif pas-à-pas (combat, coffres, dragons/équipement). */
+/* Arène des Dragons — Refonte du début de jeu, Prologue 3D Nihil, Mode Histoire permanent,
+   Cadeau du Jour (7 jours) & Tutoriel interactif avec cercle animé + doigt qui clique (window.Onboarding). */
 (function () {
   'use strict';
 
@@ -16,16 +10,97 @@
     proLaunched: false,
     proCrushing: false,
     histOpen: false,
-    cssDone: false
+    dailyOpen: false,
+    cssDone: false,
+    ptrTarget: null
   };
 
+  /* ==================== CADEAU DU JOUR (CALENDRIER 7 JOURS) ==================== */
+  const DAILY_GIFTS = [
+    { day: 1, title: 'Jour 1', desc: '400 or + 1 Coffre en bois', ico: '🪙', give: (SV) => { SV.gold += 400; SV.chests.bois = (SV.chests.bois | 0) + 1; } },
+    { day: 2, title: 'Jour 2', desc: '20 acier + 12 perles', ico: '⚙️', give: (SV) => { SV.steel += 20; SV.pearl += 12; } },
+    { day: 3, title: 'Jour 3', desc: '1 Coffre d’argent + 3 craft', ico: '🧰', give: (SV) => { SV.chests.argent = (SV.chests.argent | 0) + 1; if (window.Rangs && Rangs.coffreLoot) Rangs.coffreLoot('or'); } },
+    { day: 4, title: 'Jour 4', desc: '35 gemmes + 800 or', ico: '💎', give: (SV) => { SV.gems += 35; SV.gold += 800; } },
+    { day: 5, title: 'Jour 5', desc: '1 Module Rare + 25 acier', ico: '🛡️', give: (SV) => { SV.steel += 25; try { J('rollGear')(2); } catch (e) { } } },
+    { day: 6, title: 'Jour 6', desc: '1 Coffre d’or + 20 perles', ico: '👑', give: (SV) => { SV.chests.or = (SV.chests.or | 0) + 1; SV.pearl += 20; } },
+    { day: 7, title: 'Jour 7', desc: '1 Coffre Légendaire + 60 gemmes', ico: '🌟', give: (SV) => { SV.chests.legende = (SV.chests.legende | 0) + 1; SV.gems += 60; } }
+  ];
+
+  function todayStr() {
+    const d = new Date();
+    const p2 = n => (n < 10 ? '0' : '') + n;
+    return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
+  }
+
+  function dailyState(SV) {
+    if (!SV) return { ready: false, idx: 0, claimed: 0 };
+    const dg = SV.dailyGift || { day: '', streak: 0 };
+    const t = todayStr();
+    const ready = dg.day !== t;
+    const idx = ready ? ((dg.streak | 0) % 7) : (((dg.streak | 0) + 6) % 7);
+    return { ready, idx, streak: dg.streak | 0, day: dg.day };
+  }
+
+  function claimDailyGift() {
+    const SV = J('SV'), save = J('save'), sfx = J('sfx'), render = J('render'), S = J('S');
+    if (!SV) return;
+    const ds = dailyState(SV);
+    if (!ds.ready) return;
+    const g = DAILY_GIFTS[ds.idx];
+    g.give(SV);
+    SV.dailyGift = { day: todayStr(), streak: (ds.streak | 0) + 1 };
+    if (sfx) sfx('chest');
+    if (S) S.toast = `Cadeau du ${g.title} récupéré : ${g.desc} !`;
+    if (save) save();
+    openDailyModal();
+    if (render) render();
+    updateOverlays();
+  }
+
+  function openDailyModal() {
+    const SV = J('SV');
+    if (!SV) return;
+    st.dailyOpen = true;
+    injectCSS();
+    removeEl('onb-daily-modal');
+    const ds = dailyState(SV);
+    const doneCount = ds.ready ? (ds.streak % 7) : ((ds.streak % 7) || 7);
+    const cards = DAILY_GIFTS.map((g, i) => {
+      const done = i < doneCount;
+      const cur = ds.ready && i === ds.idx;
+      return `<div class="od-card${done ? ' done' : ''}${cur ? ' cur' : ''}">
+        <span class="od-d">${g.title}</span>
+        <span class="od-ic">${g.ico}</span>
+        <small>${g.desc}</small>
+        ${done ? '<em>Reçu ✓</em>' : cur ? '<em class="go">Disponible !</em>' : '<em>À venir</em>'}
+      </div>`;
+    }).join('');
+    const el = document.createElement('div');
+    el.id = 'onb-daily-modal';
+    el.innerHTML = `<div id="onb-daily-panel">
+      <div class="oh-top"><h2>🎁 Cadeau du Jour</h2><button class="oh-x" id="onb-daily-close">Fermer</button></div>
+      <p class="oh-sub">Connecte-toi chaque jour pour récupérer des coffres, de l’acier, des composants d’équipement et un <b>Coffre Légendaire</b> au 7<sup>e</sup> jour !</p>
+      <div class="od-grid">${cards}</div>
+      <div class="od-foot">
+        ${ds.ready
+          ? `<button class="oh-go" id="onb-daily-claim">Récupérer le cadeau du ${DAILY_GIFTS[ds.idx].title}</button>`
+          : `<span class="od-wait">Cadeau d’aujourd’hui déjà récupéré — reviens demain !</span>`}
+      </div>
+    </div>`;
+    document.body.appendChild(el);
+    document.getElementById('onb-daily-close').onclick = () => { st.dailyOpen = false; removeEl('onb-daily-modal'); };
+    const bc = document.getElementById('onb-daily-claim');
+    if (bc) bc.onclick = claimDailyGift;
+  }
+
+  /* ==================== CSS ==================== */
   function injectCSS() {
     if (st.cssDone) return;
     st.cssDone = true;
     const s = document.createElement('style');
     s.id = 'onb-css';
     s.textContent = `
-/* Phase Histoire uniquement : cache TOUTES les épingles 3D et boutons de lieux non encore ouverts (résiste au raf de qg_3d.js) */
+/* Phase Histoire uniquement : cache les lieux non ouverts */
 body.onb-story-only .qg-pin:not([data-x="qg:sanctuaire"]),
 body.onb-story-only .hubl [data-go]:not([data-go="chests"]):not([data-go="dragons"]):not([data-go="acct"]),
 body.onb-story-only [data-go="camp"],
@@ -41,6 +116,7 @@ body.onb-story-only [data-go="guilde"],
 body.onb-story-only [data-go="atelier"],
 body.onb-story-only [data-go="quests"] { display: none !important; pointer-events: none !important; }
 
+/* Bulle de tutoriel (texte inline parfaitement fluide !) */
 #onb-tut{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:70;
   width:min(540px,calc(100vw - 24px));background:linear-gradient(155deg,rgba(26,16,56,.96),rgba(14,9,32,.97));
   border:2px solid #ffd166;border-radius:16px;padding:12px 16px;color:#fff6ec;
@@ -50,42 +126,86 @@ body.onb-story-only [data-go="quests"] { display: none !important; pointer-event
 #onb-tut .onb-ic{flex:none;width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#ffd166,#ff8c00);
   color:#1a0f2e;display:grid;place-items:center;font-weight:900;font-size:19px;box-shadow:0 0 14px rgba(255,209,102,.5)}
 #onb-tut .onb-tx{flex:1 1 auto;min-width:0}
-#onb-tut .onb-tx b{display:block;font-size:14px;color:#ffd166;margin-bottom:2px}
-#onb-tut .onb-tx p{margin:0;font-size:12.5px;line-height:1.38;color:#eee8ff}
+#onb-tut .onb-tx > b{display:block;font-size:14.5px;font-weight:800;color:#ffd166;margin-bottom:3px}
+#onb-tut .onb-tx p{margin:0;font-size:13px;line-height:1.45;color:#eee8ff}
+#onb-tut .onb-tx p b{display:inline;font-weight:800;color:#ffe08a}
+#onb-tut .onb-tx p i{display:inline;color:#bfe6ff;font-style:normal;font-weight:700}
 #onb-tut .onb-act{flex:none;display:flex;flex-direction:column;gap:5px}
 #onb-tut .onb-btn{border:none;border-radius:999px;padding:6px 13px;font:800 12px Inter,system-ui,sans-serif;cursor:pointer;
   background:linear-gradient(180deg,#ffe08a,#f59e0b);color:#1f1100}
 #onb-tut .onb-skip{border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:4px 10px;font:700 11px Inter,system-ui,sans-serif;
   cursor:pointer;background:transparent;color:#c9bfe0}
+
+/* Pointeur de tutoriel : cercle lumineux qui tourne/pulse + doigt qui clique ! */
+#onb-ptr{position:fixed;z-index:72;pointer-events:none;transform:translate(-50%,-50%)}
+#onb-ptr .onb-ring{position:absolute;left:50%;top:50%;width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:50%;
+  border:3px dashed #ffd166;box-shadow:0 0 18px rgba(255,209,102,.75),inset 0 0 14px rgba(255,209,102,.35);
+  animation:onbSpin 2.6s linear infinite}
+#onb-ptr .onb-ring2{position:absolute;left:50%;top:50%;width:66px;height:66px;margin:-33px 0 0 -33px;border-radius:50%;
+  border:2.5px solid #ffae42;animation:onbRipple 1.2s ease-out infinite}
+#onb-ptr .onb-hand{position:absolute;left:14px;top:14px;width:40px;height:40px;filter:drop-shadow(0 4px 8px rgba(0,0,0,.75));
+  animation:onbTap .95s ease-in-out infinite;transform-origin:top left}
+@keyframes onbSpin{to{transform:rotate(360deg)}}
+@keyframes onbRipple{0%{transform:scale(.85);opacity:1}100%{transform:scale(1.45);opacity:0}}
+@keyframes onbTap{0%,100%{transform:translate(8px,8px) scale(1)}45%{transform:translate(-2px,-2px) scale(.88)}}
+
 #onb-pro-banner{position:fixed;left:50%;top:58px;transform:translateX(-50%);z-index:68;pointer-events:none;
   padding:7px 18px;border-radius:999px;background:rgba(16,8,34,.88);border:1.5px solid #c77dff;
   color:#f5eaff;font:800 12.5px Inter,system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 4px 20px rgba(155,77,255,.4)}
+
+/* CTA central pendant la phase Histoire uniquement */
 #onb-hist-cta{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:35;
   display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 28px;border-radius:20px;border:2.5px solid #ffd166;
   background:linear-gradient(160deg,rgba(62,28,108,.96),rgba(24,11,48,.96));color:#fff6ec;font-family:Inter,system-ui,sans-serif;
   box-shadow:0 10px 36px rgba(0,0,0,.65),0 0 32px rgba(255,209,102,.45);cursor:pointer;animation:onbPulse 1.8s ease-in-out infinite}
 #onb-hist-cta b{font:400 22px/1.1 Anton,Impact,sans-serif;color:#ffd166;letter-spacing:.03em}
 #onb-hist-cta small{font:700 12.5px Inter,system-ui,sans-serif;color:#e9dcff}
-#onb-hist-modal{position:fixed;inset:0;z-index:80;background:rgba(8,4,20,.88);backdrop-filter:blur(6px);
+
+/* Barre permanente sur le QG (Cadeau du jour + Mode Histoire toujours accessible même après la Campagne !) */
+#onb-qg-dock{position:fixed;left:14px;top:64px;z-index:34;display:flex;flex-direction:column;gap:8px;font-family:Inter,system-ui,sans-serif}
+#onb-qg-dock button{position:relative;display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;
+  border:2px solid rgba(255,209,102,.7);background:linear-gradient(155deg,rgba(36,20,70,.94),rgba(16,9,36,.95));
+  color:#fff6ec;font:800 13px Inter,system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.5)}
+#onb-qg-dock button:hover{border-color:#ffd166;transform:scale(1.03)}
+#onb-qg-dock .od-dot{position:absolute;top:-5px;right:-5px;width:16px;height:16px;border-radius:50%;background:#ff3b5c;
+  color:#fff;font:900 11px/16px Inter,sans-serif;text-align:center;box-shadow:0 0 0 2px #140b26;animation:onbBounce 1.2s infinite}
+@keyframes onbBounce{50%{transform:scale(1.2)}}
+
+/* Modales Histoire & Cadeau du jour */
+#onb-hist-modal,#onb-daily-modal{position:fixed;inset:0;z-index:80;background:rgba(8,4,20,.88);backdrop-filter:blur(6px);
   display:grid;place-items:center;padding:14px;font-family:Inter,system-ui,sans-serif;color:#fff6ec}
-#onb-hist-panel{width:min(760px,100%);max-height:calc(100vh - 28px);overflow:auto;background:linear-gradient(160deg,#1f133e,#110a24);
+#onb-hist-panel,#onb-daily-panel{width:min(760px,100%);max-height:calc(100vh - 28px);overflow:auto;background:linear-gradient(160deg,#1f133e,#110a24);
   border:2px solid #ffd166;border-radius:20px;padding:18px 20px;box-shadow:0 14px 48px rgba(0,0,0,.75)}
-#onb-hist-panel .oh-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
-#onb-hist-panel h2{margin:0;font:400 26px/1.1 Anton,Impact,sans-serif;color:#ffd166}
-#onb-hist-panel .oh-sub{margin:0 0 14px;font-size:13px;color:#d6ccf0;line-height:1.4}
-#onb-hist-panel .oh-list{display:grid;gap:10px}
-#onb-hist-panel .oh-ch{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-radius:14px;
+.oh-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.oh-top h2{margin:0;font:400 26px/1.1 Anton,Impact,sans-serif;color:#ffd166}
+.oh-sub{margin:0 0 14px;font-size:13px;color:#d6ccf0;line-height:1.4}
+.oh-list{display:grid;gap:10px}
+.oh-ch{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-radius:14px;
   background:rgba(255,255,255,.05);border:1.5px solid rgba(255,255,255,.12)}
-#onb-hist-panel .oh-ch.cur{border-color:#ffd166;background:rgba(255,209,102,.1)}
-#onb-hist-panel .oh-ch.done{border-color:#5fbf4e;background:rgba(95,191,78,.09)}
-#onb-hist-panel .oh-ch.lock{opacity:.52}
-#onb-hist-panel .oh-ch b{display:block;font-size:15px;color:#fff6ec}
-#onb-hist-panel .oh-ch small{display:block;font-size:12px;color:#cfc5eb;margin-top:2px}
-#onb-hist-panel .oh-rew{display:inline-block;margin-top:4px;font-size:11.5px;font-weight:800;color:#ffd166}
-#onb-hist-panel .oh-go{flex:none;border:none;border-radius:999px;padding:9px 18px;font:800 13px Inter,system-ui,sans-serif;
+.oh-ch.cur{border-color:#ffd166;background:rgba(255,209,102,.1)}
+.oh-ch.done{border-color:#5fbf4e;background:rgba(95,191,78,.09)}
+.oh-ch.lock{opacity:.52}
+.oh-ch b{display:block;font-size:15px;color:#fff6ec}
+.oh-ch small{display:block;font-size:12px;color:#cfc5eb;margin-top:2px}
+.oh-rew{display:inline-block;margin-top:4px;font-size:11.5px;font-weight:800;color:#ffd166}
+.oh-go{flex:none;border:none;border-radius:999px;padding:9px 18px;font:800 13px Inter,system-ui,sans-serif;
   background:linear-gradient(180deg,#ffe08a,#f59e0b);color:#1f1100;cursor:pointer}
-#onb-hist-panel .oh-go:disabled{opacity:.45;cursor:default}
-#onb-hist-panel .oh-x{border:1.5px solid rgba(255,255,255,.3);background:transparent;color:#fff;border-radius:999px;padding:6px 14px;font:700 13px Inter,system-ui,sans-serif;cursor:pointer}
+.oh-go:disabled{opacity:.45;cursor:default}
+.oh-x{border:1.5px solid rgba(255,255,255,.3);background:transparent;color:#fff;border-radius:999px;padding:6px 14px;font:700 13px Inter,system-ui,sans-serif;cursor:pointer}
+
+.od-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:16px}
+.od-card{display:flex;flex-direction:column;align-items:center;text-align:center;gap:5px;padding:12px 8px;border-radius:14px;
+  background:rgba(255,255,255,.06);border:1.5px solid rgba(255,255,255,.14)}
+.od-card.cur{border-color:#ffd166;background:rgba(255,209,102,.14);box-shadow:0 0 18px rgba(255,209,102,.28)}
+.od-card.done{border-color:#5fbf4e;background:rgba(95,191,78,.1);opacity:.85}
+.od-d{font:800 12px Inter,sans-serif;color:#ffd166;text-transform:uppercase}
+.od-ic{font-size:28px;line-height:1}
+.od-card small{font-size:11.5px;color:#eee8ff;line-height:1.25}
+.od-card em{font-style:normal;font-size:11px;font-weight:700;color:#9ca3af}
+.od-card em.go{color:#ffd166}
+.od-foot{display:flex;justify-content:center}
+.od-wait{font-size:13px;color:#b7f36b;font-weight:700}
+
 @keyframes onbIn{from{opacity:0;transform:translate(-50%,14px) scale(.95)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
 @keyframes onbPulse{0%,100%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,-50%) scale(1.04)}}
 `;
@@ -117,6 +237,7 @@ body.onb-story-only [data-go="quests"] { display: none !important; pointer-event
     st.proCrushing = false;
     st.histOpen = false;
     removeEl('onb-hist-modal');
+    removeEl('onb-daily-modal');
 
     const heroes = ['solarion', 'astrae', 'gaia', 'leviathan', 'kaldera'].map(id => ({
       id, l: 60, s: 5, en0: 90
@@ -141,7 +262,6 @@ body.onb-story-only [data-go="quests"] { display: none !important; pointer-event
     return true;
   }
 
-  /* Défaite scénarisée : Nihil pulvérise les 5 Légendaires -> Cinématique 3D d'ouverture -> QG Histoire */
   async function triggerNihilCrush() {
     if (st.proCrushing) return;
     st.proCrushing = true;
@@ -233,8 +353,8 @@ body.onb-story-only [data-go="quests"] { display: none !important; pointer-event
       </div>`;
     }).join('');
     el.innerHTML = `<div id="onb-hist-panel">
-      <div class="oh-top"><h2>Mode Histoire</h2><button class="oh-x" id="onb-hist-close">Fermer</button></div>
-      <p class="oh-sub">Progresse dans les 5 chapitres de l’Histoire du Sceau. Chaque chapitre terminé offre un <b>Coffre d’or</b>, et tes <b>2 premiers coffres</b> garantissent un <b>nouveau dragon à coup sûr</b> ! Termine le <b>Chapitre 1</b> pour débloquer la <b>Campagne</b>.</p>
+      <div class="oh-top"><h2>✦ Mode Histoire</h2><button class="oh-x" id="onb-hist-close">Fermer</button></div>
+      <p class="oh-sub">Progresse dans les 5 chapitres de l’Histoire du Sceau. Chaque chapitre terminé offre un <b>Coffre d’or</b>, et tes <b>2 premiers coffres</b> garantissent un <b>nouveau dragon à coup sûr</b> ! Termine le <b>Chapitre 1</b> pour débloquer la <b>Campagne</b> (l’Histoire reste accessible à tout moment).</p>
       <div class="oh-list">${rows}</div>
     </div>`;
     document.body.appendChild(el);
@@ -256,7 +376,6 @@ body.onb-story-only [data-go="quests"] { display: none !important; pointer-event
     startSolo(nextStage);
   }
 
-  /* ==================== 3. COFFRE BONUS À CHAQUE CHAPITRE D'HISTOIRE TERMINÉ ==================== */
   function checkChapterChest() {
     const SV = J('SV'), save = J('save'), S = J('S');
     if (!SV) return;
@@ -277,8 +396,30 @@ body.onb-story-only [data-go="quests"] { display: none !important; pointer-event
     }
   }
 
-  /* ==================== 4. OVERLAYS : TUTORIEL GUIDÉ + QG HISTOIRE SEULE ==================== */
+  /* ==================== 3. POINTEUR ANIMÉ (CERCLE + DOIGT QUI CLIQUE) ==================== */
   function removeEl(id) { const el = document.getElementById(id); if (el) el.remove(); }
+
+  const HAND_SVG = `<svg class="onb-hand" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M11 4.5C11 3.1 12.1 2 13.5 2C14.9 2 16 3.1 16 4.5V15.5L17.6 14.3C18.6 13.6 20 13.8 20.8 14.8C21.3 15.4 21.5 16.1 21.4 16.8L22.9 16C24 15.4 25.3 15.8 25.9 16.9C26.2 17.4 26.3 18 26.2 18.6L27.5 18.2C28.7 17.8 30 18.5 30.3 19.7C30.4 20.1 30.5 20.6 30.5 21V24.5C30.5 29.7 26.3 34 21 34H17C12.8 34 9.5 31.3 8.1 27.3L5.6 20.4C5.1 19 5.8 17.5 7.2 17C8.4 16.5 9.8 17.1 10.4 18.2L11 19.3V4.5Z" fill="#fff6ec" stroke="#1d1138" stroke-width="2.2" stroke-linejoin="round"/>
+  </svg>`;
+
+  function positionPointer(selector) {
+    if (!selector) { removeEl('onb-ptr'); st.ptrTarget = null; return; }
+    const target = typeof selector === 'string' ? document.querySelector(selector) : selector;
+    if (!target) { removeEl('onb-ptr'); st.ptrTarget = null; return; }
+    const rect = target.getBoundingClientRect();
+    if (!rect || rect.width < 8 || rect.height < 8) { removeEl('onb-ptr'); return; }
+    let ptr = document.getElementById('onb-ptr');
+    if (!ptr) {
+      ptr = document.createElement('div');
+      ptr.id = 'onb-ptr';
+      ptr.innerHTML = `<span class="onb-ring"></span><span class="onb-ring2"></span>${HAND_SVG}`;
+      document.body.appendChild(ptr);
+    }
+    ptr.style.left = Math.round(rect.left + rect.width / 2) + 'px';
+    ptr.style.top = Math.round(rect.top + rect.height / 2) + 'px';
+    st.ptrTarget = selector;
+  }
 
   function showTut(title, body, opts = {}) {
     injectCSS();
@@ -303,23 +444,22 @@ body.onb-story-only [data-go="quests"] { display: none !important; pointer-event
       const SV = J('SV'), save = J('save');
       if (SV) { SV.tutDone = 1; if (save) save(); }
       removeEl('onb-tut');
+      removeEl('onb-ptr');
     };
+    positionPointer(opts.pointTo || null);
   }
 
+  /* ==================== 4. MISE À JOUR DES OVERLAYS ==================== */
   function updateOverlays() {
     const SV = J('SV'), S = J('S'), G = J('G');
     if (!SV || !S) return;
     injectCSS();
     checkChapterChest();
 
-    // Détection immédiate d'une partie neuve ou d'un Reset -> spawn DIRECT sur le combat Prologue !
+    // Spawn direct sur le Prologue pour toute partie neuve ou après Reset
     if (S.screen === 'home' && isFreshSave(SV) && !st.inPrologue && !st.proLaunched) {
-      if (J('V')) {
-        startPrologue();
-        return;
-      }
+      if (J('V')) { startPrologue(); return; }
     }
-    // Si le joueur vient de faire un Reset en pleine session, réarmer proLaunched
     if (isFreshSave(SV) && !st.inPrologue && S.screen === 'home' && st.proLaunched && !(G && G.kind === 'prologue')) {
       st.proLaunched = false;
       startPrologue();
@@ -331,6 +471,8 @@ body.onb-story-only [data-go="quests"] { display: none !important; pointer-event
 
     // 1. Pendant le Prologue
     if (st.inPrologue && S.screen === 'battle' && G && G.kind === 'prologue') {
+      removeEl('onb-qg-dock');
+      removeEl('onb-hist-cta');
       let b = document.getElementById('onb-pro-banner');
       if (!b) {
         b = document.createElement('div');
@@ -338,19 +480,42 @@ body.onb-story-only [data-go="quests"] { display: none !important; pointer-event
         document.body.appendChild(b);
       }
       b.textContent = 'PROLOGUE · Affronte Nihil avec les 5 Anciens !';
-      removeEl('onb-hist-cta');
       if (!SV.tutDone && !st.proCrushing) {
+        const abTarget = document.querySelector('button[data-ab="ult"]:not(:disabled)') || document.querySelector('button[data-ab="special"]:not(:disabled)') || document.querySelector('button[data-ab="basic"]:not(:disabled)');
         showTut('Prologue — Découvre le combat !',
           'Clique sur une attaque en bas (de base, spéciale ou <b>Ultime</b>) pour frapper <b>Nihil</b> !',
-          { top: true, skipLabel: 'Fermer' });
+          { top: true, skipLabel: 'Fermer', pointTo: abTarget });
+      } else {
+        removeEl('onb-ptr');
       }
       return;
     } else {
       removeEl('onb-pro-banner');
     }
 
-    // 2. Phase « Histoire uniquement » au QG (avant la fin du Chapitre 1)
-    if (storyOnly && SV.prologueDone && !(window.Histoire && Histoire.actif && Histoire.actif())) {
+    // 2. Sur le QG : Dock permanent (Cadeau du jour + Mode Histoire toujours gardé même après la Campagne !)
+    const histActif = !!(window.Histoire && Histoire.actif && Histoire.actif());
+    if (S.screen === 'home' && !isFreshSave(SV) && !histActif) {
+      let dock = document.getElementById('onb-qg-dock');
+      if (!dock) {
+        dock = document.createElement('div');
+        dock.id = 'onb-qg-dock';
+        document.body.appendChild(dock);
+      }
+      const ds = dailyState(SV);
+      const showHistBtn = !storyOnly; // En storyOnly on a le gros CTA central, sinon le bouton permanent ici !
+      dock.innerHTML = `
+        <button id="onb-btn-daily">🎁 Cadeau du jour${ds.ready ? '<span class="od-dot">!</span>' : ''}</button>
+        ${showHistBtn ? '<button id="onb-btn-hist">✦ Mode Histoire</button>' : ''}`;
+      document.getElementById('onb-btn-daily').onclick = () => openDailyModal();
+      const bh = document.getElementById('onb-btn-hist');
+      if (bh) bh.onclick = () => openStoryModal();
+    } else {
+      removeEl('onb-qg-dock');
+    }
+
+    // 3. Gros CTA central pendant la phase Histoire uniquement
+    if (storyOnly && SV.prologueDone && !histActif) {
       let cta = document.getElementById('onb-hist-cta');
       if (!cta) {
         cta = document.createElement('button');
@@ -364,37 +529,53 @@ body.onb-story-only [data-go="quests"] { display: none !important; pointer-event
       removeEl('onb-hist-cta');
     }
 
-    // 3. Tutoriel guidé pas-à-pas
-    if (SV.tutDone || (window.Histoire && Histoire.actif && Histoire.actif())) { removeEl('onb-tut'); return; }
+    // 4. Tutoriel guidé pas-à-pas avec cercle animé + doigt qui clique
+    if (SV.tutDone || histActif || st.histOpen || st.dailyOpen) {
+      removeEl('onb-tut');
+      removeEl('onb-ptr');
+      return;
+    }
 
     if (S.screen === 'battle' && G && G.mode === 'solo' && G.kind !== 'prologue' && (SV.stage | 0) < 2) {
+      const abTarget = document.querySelector('button[data-ab="ult"]:not(:disabled)') || document.querySelector('button[data-ab="special"]:not(:disabled)') || document.querySelector('button[data-ab="basic"]:not(:disabled)');
       showTut('Guide de combat',
         '<b>1)</b> Clique un ennemi pour le cibler. <b>2)</b> L’<b>Attaque de base</b> charge l’énergie, la <b>Spéciale</b> a un effet fort, et l’<b>Ultime</b> se déclenche à 100 % ! <i>Feu &gt; Nature &gt; Eau &gt; Feu · Lumière ↔ Ombre.</i>',
-        { top: true });
+        { top: true, pointTo: abTarget });
+    } else if (S.screen === 'chests' && (SV.firstChests | 0) < 2) {
+      const chBtn = document.querySelector('button[data-chest]:not(:disabled)');
+      showTut('Ouvre ton coffre !',
+        'Clique sur <b>Ouvrir</b> : tes <b>2 premiers coffres</b> garantissent un <b>nouveau dragon à coup sûr</b> !',
+        { top: true, pointTo: chBtn });
     } else if (S.screen === 'home' && SV.prologueDone) {
       const nCh = J('nChests') ? J('nChests')() : 0;
+      const ds = dailyState(SV);
       if (nCh > 0 && (SV.firstChests | 0) < 2) {
         showTut('Ouvre ton coffre d’Histoire !',
-          'Tu as un coffre prêt ! Tes <b>2 premiers coffres</b> garantissent un <b>nouveau dragon à coup sûr</b> + de l’équipement et des composants de craft.',
-          { cta: 'Ouvrir mes coffres', onCta: () => { try { J('leave')('chests'); } catch (e) { } } });
+          'Tu as un coffre prêt ! Tes <b>2 premiers coffres</b> garantissent un <b>nouveau dragon à coup sûr</b> + de l’équipement.',
+          { cta: 'Ouvrir mes coffres', onCta: () => { try { J('leave')('chests'); } catch (e) { } }, pointTo: '#onb-cta' });
       } else if ((SV.stage | 0) === 0) {
         showTut('Chapitre 1 — L’Histoire commence',
-          'Nihil a brisé le Sceau ! Ouvre le <b>Mode Histoire</b> pour jouer le Chapitre 1, gagner des coffres et débloquer la <b>Campagne</b>.',
-          { cta: 'Ouvrir l’Histoire', onCta: () => openStoryModal() });
+          'Nihil a brisé le Sceau ! Clique sur <b>Mode Histoire</b> pour jouer le Chapitre 1, gagner des coffres et débloquer la <b>Campagne</b>.',
+          { cta: 'Ouvrir l’Histoire', onCta: () => openStoryModal(), pointTo: '#onb-hist-cta' });
+      } else if (ds.ready) {
+        showTut('Récupère ton Cadeau du Jour !',
+          'Chaque jour un nouveau cadeau t’attend dans <b>🎁 Cadeau du jour</b> (jusqu’à un <b>Coffre Légendaire</b> au 7e jour) !',
+          { cta: 'Ouvrir le cadeau', onCta: () => openDailyModal(), pointTo: '#onb-btn-daily' });
       } else if ((SV.stage | 0) >= 1 && (SV.firstChests | 0) >= 1 && !SV.tutEquipSeen) {
         showTut('Améliore et équipe tes dragons',
           'Dans <b>Mes dragons</b> (Sanctuaire), monte leur niveau et forge leurs <b>6 équipements de rang</b>.',
           {
             cta: 'Voir mes dragons',
-            onCta: () => {
-              SV.tutEquipSeen = 1; try { J('save')(); J('leave')('dragons'); } catch (e) { }
-            }
+            onCta: () => { SV.tutEquipSeen = 1; try { J('save')(); J('leave')('dragons'); } catch (e) { } },
+            pointTo: '[data-x="qg:sanctuaire"]'
           });
       } else {
         removeEl('onb-tut');
+        removeEl('onb-ptr');
       }
     } else {
       removeEl('onb-tut');
+      removeEl('onb-ptr');
     }
   }
 
@@ -406,8 +587,11 @@ body.onb-story-only [data-go="quests"] { display: none !important; pointer-event
         const G = J('G'), S = J('S'), SV = J('SV');
         if (st.inPrologue && S && S.screen === 'battle' && G && G.kind === 'prologue' && !G.over && !st.proCrushing) {
           if ((G.turn | 0) >= 4) triggerNihilCrush();
+          else if (st.ptrTarget) positionPointer(st.ptrTarget);
         } else if (S && S.screen === 'home' && isFreshSave(SV) && !st.inPrologue) {
           startPrologue();
+        } else if (st.ptrTarget) {
+          positionPointer(st.ptrTarget);
         }
       } catch (e) { }
     }, 250);
@@ -427,7 +611,6 @@ body.onb-story-only [data-go="quests"] { display: none !important; pointer-event
       }).observe(app, { childList: true, subtree: false });
     }
 
-    // Lancement très rapide (120ms) pour passer AVANT toute cinématique d'ouverture !
     setTimeout(() => {
       const SV = J('SV'), S = J('S');
       if (SV && S && S.screen === 'home' && isFreshSave(SV)) {
@@ -443,6 +626,8 @@ body.onb-story-only [data-go="quests"] { display: none !important; pointer-event
     startPrologue,
     triggerNihilCrush,
     openStoryModal,
+    openDailyModal,
+    claimDailyGift,
     startStoryChapter,
     updateOverlays,
     isStoryOnlyPhase: () => isStoryOnlyPhase(J('SV'))

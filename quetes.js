@@ -9,24 +9,24 @@
   /* =================== RÉCOMPENSES (à régler ici) =================== */
   /* « or » = OR_BASE + OR_PAR_ETAPE × étape atteinte (arrondi à 10), fixé au tirage du matin.
      Pour comparer : rejouer une étape gagnée rapporte 24 + 12 × étape en or (× 1,6 sur un géant) et 1 gemme. */
-  const OR_BASE = 100, OR_PAR_ETAPE = 10;
-  /* récompense de chaque modèle : or = multiple de la somme ci-dessus ; gemmes, acier, perles, sim (cartes), coffre */
+  const OR_BASE = 180, OR_PAR_ETAPE = 15;
+  /* récompense de chaque modèle : or, gemmes, acier, perles, sim (cartes), coffre */
   const RECOMP = {
-    win3:  { or: 1 },
-    win6:  { or: 1, gemmes: 15 },
-    elem:  { gemmes: 15 },
-    ult:   { or: .5, gemmes: 10 },
-    boss:  { perles: 10 },
-    sim:   { acier: 20 },
-    coffre:{ gemmes: 10 },
-    up:    { or: .5, acier: 20 },
-    forge: { perles: 10 },
-    exp:   { perles: 8 },
-    dj:    { or: .5, perles: 10 },
-    lvl:   { or: 1 }
+    win3:  { or: 1, acier: 12, sim: 2 },
+    win6:  { or: 1.4, gemmes: 20, coffre: 'bois' },
+    elem:  { gemmes: 20, perles: 8 },
+    ult:   { or: .8, gemmes: 15, acier: 10 },
+    boss:  { perles: 16, coffre: 'bois' },
+    sim:   { acier: 28, or: .8 },
+    coffre:{ gemmes: 18, perles: 10 },
+    up:    { or: .8, acier: 25, gemmes: 10 },
+    forge: { perles: 15, gemmes: 15 },
+    exp:   { perles: 14, acier: 15 },
+    dj:    { or: 1, perles: 16, sim: 2 },
+    lvl:   { or: 1.2, acier: 15 }
   };
-  const BONUS = { coffre: 'argent', gemmes: 10 };        // les 3 quêtes du jour faites
-  const SERIE = { jours: 7, coffre: 'or' };              // tous les 7 jours « 3 sur 3 » (pas forcément consécutifs)
+  const BONUS = { coffre: 'argent', gemmes: 25, acier: 20, perles: 12 }; // les 3 quêtes du jour faites
+  const SERIE = { jours: 7, coffre: 'legende', gemmes: 50 };             // tous les 7 jours « 3 sur 3 »
   /* XP de compte : comme un palier de quête (Compte.quete, 15 XP) par quête, et une fois pour le bonus */
 
   /* =================== MODÈLES DE QUÊTES =================== */
