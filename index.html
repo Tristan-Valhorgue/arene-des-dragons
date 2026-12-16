@@ -701,7 +701,7 @@ html.short .chapin p{font-size:14px;line-height:1.5;margin-bottom:10px}
 <script src="butin.js"></script>
 <script src="tirage.js"></script>
 <script src="equip.js"></script>
-<script src="rangs.js?v=148"></script>
+<script src="rangs.js?v=149"></script>
 <script src="atelier.js"></script>
 <script src="quetes.js"></script>
 <script src="donjon.js?v=143"></script>
@@ -3322,12 +3322,11 @@ function gearH(id){if(window.Equip)return Equip.resume(id);
 /* boutiques */
 const shardOffer=()=>{const r=rng(Math.floor(Date.now()/864e5)*31+7);return R.filter(c=>!c.x&&c.rar!=='C').map(c=>[r(),c]).sort((a,b)=>a[0]-b[0]).slice(0,6).map(x=>x[1])};
 function vShop(){
- const t=S.tab||0,note=S.note?`<p class="toast">${S.note}</p>`:'',
-  head=nav('Boutique')+`<div class="wallet"><span class="st">${SV.steel} acier</span><span class="pe">${SV.pearl} perles</span><span class="md">${SV.medal} médailles</span><span class="sc">${SV.sim} cartes</span></div><div class="sortbar">${['Coffres','Forge','Éclats','Reliques','Fragments','Cartes'].map((n,i)=>`<button class="chip${t===i?' on':''}" data-x="tab:${i}">${n}</button>`).join('')}</div>`,
+ const t=(S.tab||0)===5?0:(S.tab||0),note=S.note?`<p class="toast">${S.note}</p>`:'',
+  head=nav('Boutique')+`<div class="wallet"><span class="st">${SV.steel} acier</span><span class="pe">${SV.pearl} perles</span><span class="md">${SV.medal} médailles</span><span class="sc">${SV.sim} cartes</span></div><div class="sortbar">${['Coffres','Forge','Éclats','Reliques','Fragments'].map((n,i)=>`<button class="chip${t===i?' on':''}" data-x="tab:${i}">${n}</button>`).join('')}</div>`,
   card=(h,sub,odds,btn)=>`<div class="chestc">${h}<p class="sub">${sub}</p><p class="odds">${odds}</p>${btn}</div>`,B=(cmd,p,cur,have)=>`<button class="btn big" data-x="${cmd}"${have<p?' disabled':''}>${p} ${cur}</button>`;
  if(t===0)return head+vShop0().replace(nav('Boutique'),'');
  if(t===4)return head+`<p class="lead">Les fragments de série viennent de l’Expédition (Chasseur, Corail), du Donjon et des épreuves (Ancien), ou de la fonte des modules à l’Atelier. Dix fragments forgent un module de cette série (couleur au hasard). Ils font aussi monter un module de couleur, sur la fiche d’un dragon ou à l’Atelier : Gris → Vert ${FRC[0]}, Vert → Violet ${FRC[1]}, Violet → Or ${FRC[2]}.</p>${note}<div class="chests">${SETS.map((T,i)=>{const n=SV.fr[i]||0,src=i===10||i===8?'Expédition':i===11?'Donjon et épreuves':'fonte des modules (Atelier)';return card(`<span class="gic r2 xl">${IC.frag}</span><h3>Série ${setN(i)}</h3>`,`${n} fragment${n>1?'s':''} · ${src}`,`Trois modules : ${Object.entries(T[2]).map(([k,v])=>fmt(k,v)).join(', ')}`,`<button class="btn big" data-x="gcraft:${i}"${n<10?' disabled':''}>Forger un module · 10</button>`)}).join('')}</div>`;
- if(t===5)return head+`<p class="lead">Une carte de simulation donne le butin d’une étape de campagne déjà gagnée, sans rejouer le combat : or (60 % d’une victoire rejouée), acier et morceaux de pièces d’équipement, mais pas de gemmes. Tu en gagnes à chaque victoire. Tu as <b>${SV.sim}</b> carte${SV.sim>1?'s':''}.</p>${note}<div class="chests">${[['gems',80,'gemmes',SV.gems],['pearl',50,'perles',SV.pearl],['medal',40,'médailles',SV.medal]].map(o=>card(`<span class="gic r1 xl gsim">${IC.card}</span><h3>10 cartes de simulation</h3>`,'À utiliser sur la carte de campagne','&nbsp;',B('simbuy:'+o[0],o[1],o[2],o[3]))).join('')}</div>`;
  if(t===1){const junk=SV.gear.filter(g=>!g.on&&g.r===0),jv=junk.reduce((a,g)=>a+recVal(g),0);
   return head+`<p class="lead">L’acier tombe à chaque victoire et se récupère en recyclant les modules inutiles. Il sert à améliorer tes modules et à en forger.</p>${note}<div class="chests">
   ${card(`<span class="gic r1 xl">${IC.forge}</span><h3>Caisse de forge</h3>`,'Un module au hasard','Vert 35% · Violet 9% · Or 1%',B('forge:1',60,'acier',SV.steel))}
@@ -3471,7 +3470,6 @@ function X(v){
  if(c==='gbest')for(let k=0;k<GS.length;k++){const best=SV.gear.filter(q=>q.s===k&&(!q.on||q.on===a)).sort((x,y)=>gpow(y)-gpow(x))[0];if(best){SV.gear.forEach(q=>{if(q.on===a&&q.s===k)q.on=null});best.on=a}}
  if(c==='gfu'&&g&&SETS[g.t]&&g.r<3&&(SV.fr[g.t]||0)>=FRC[g.r]){SV.fr[g.t]-=FRC[g.r];g.r++;qct('fuse')}
  if(c==='gcraft'&&SETS[+a]&&(SV.fr[+a]||0)>=10){SV.fr[+a]-=10;qct('forge');const n=rollGear(1,[+a]);S.note=`Forgé : ${gname(n)} (${gtxt(n)}).`}
- if(c==='simbuy'){const p={gems:80,pearl:50,medal:40}[a];if(p&&SV[a]>=p){SV[a]-=p;SV.sim+=10;S.note='+10 cartes de simulation.'}}
  if(c==='sim'){const st=+a,n=Math.min(+b||1,SV.sim);if(n>0&&st>=1&&st<=SV.stage){const d=stageDef(st),T={n,gold:0,steel:0,gear:[],fr:{},rg:{},rgp:[],chest:0};for(let i=0;i<n;i++){const r=stageLoot(d,false,true);T.gold+=r.gold;T.steel+=r.steel;if(r.gear)T.gear.push(r.gear);if(r.fr)T.fr[r.fr[0]]=(T.fr[r.fr[0]]||0)+r.fr[1];if(r.rg){r.rg.forEach(o=>{T.rg[o.p]=(T.rg[o.p]||0)+o.n});if(r.rg.pret)T.rgp=T.rgp.concat(r.rg.pret)}if(r.chest)T.chest++}SV.sim-=n;qct('sim',n);S.simr=T;S.simS=st;if(window.Butin)Butin.simu(T,st)}}
  if(c==='forge'){const p=a==='3'?180:60;if(SV.steel>=p){SV.steel-=p;const n=rollGear(+a);S.note=`Forgé : ${gname(n)} (${gtxt(n)}).`}}
  if(c==='junk'){let v=0;SV.gear=SV.gear.filter(q=>{if(!q.on&&q.r===0){v+=recVal(q);return false}return true});SV.steel+=v;S.note=`+${v} acier.`}

@@ -24,14 +24,14 @@
   const FAMS = ['frappe', 'vif', 'garde', 'appui'];
   const FAMN = { frappe: 'Frappe', vif: 'Vif', garde: 'Garde', appui: 'Appui' };
   const FAMD = { frappe: 'attaque', vif: 'vitesse', garde: 'défense', appui: 'soutien' };
-  const MP = [3, 4, 5];                                                // morceaux pour fabriquer une pièce, par palier I, II, III
-  const OR = [150, 300, 500, 800, 1100, 1500, 2000, 2600, 3300];      // or pour monter au rang 1..9
+  const MP = [4, 8, 15];                                               // repère composants par palier I, II, III
+  const OR = [250, 500, 900, 1600, 2600, 4000, 6000, 8500, 12000];     // or pour monter au rang 1..9
   const NIVMIN = [1, 8, 16, 24, 32, 40, 50, 60, 70];                  // niveau du dragon minimum pour le rang 1..9
   const GAIN = r => r <= 3 ? [4, 5, 2, 1] : r <= 6 ? [4, 5, 3, 2] : [5, 6, 4, 3];   // par montée : ATQ %, PV %, DÉF, VIT
   const TILT = { frappe: { atk: 1.2, hp: .9, def: 1, spd: 1 }, vif: { atk: 1.05, hp: .9, def: .8, spd: 1.5 },
     garde: { atk: .8, hp: 1.2, def: 1.3, spd: .8 }, appui: { atk: .9, hp: 1.1, def: 1.1, spd: 1.2 } };
   const COM = [[1, 1], [1, 2], [2, 2], [2, 3], [3, 3]];               // pièce commune des étapes 5 et 6 de chaque monde (§ 3.1)
-  const CHANCE = [.25, .5];                                           // chance d'un morceau en plus (étape normale, Ancien)
+  const CHANCE = [.18, .35];                                          // chance d'un morceau en plus (étape normale, Ancien)
   const CLASSES = {                                                   // classe du dragon (chaîne entière) -> famille (§ 1.1)
     frappe: 'Attaquant,Destructeur,Exécuteur,Fléau,Kamikaze,Bagarreur,Berserker,Empoisonneur,Parasite,Imitateur,Brute',
     vif: 'Assassin,Prédateur,Vitesse,Saboteur,Contrôle,Éclaireuse,Maître du tempo,Déplaceur de malus',
@@ -116,14 +116,16 @@
     const fAlt = FAMS[(FAMS.indexOf(f) + 1) % FAMS.length], rf2 = 'r' + p + fAlt;
     const eAlt = 'e' + p + ELS_[(ELS_.indexOf(elem(c)) + 2) % ELS_.length];
     const cm = 'c' + r, cm2 = 'c' + Math.max(1, r - 1);
-    const qLo = Math.min(4, 2 + (p > 1 ? 1 : 0)), qHi = Math.min(4, 2 + p);
+    const qLo = p === 1 ? 3 : p === 2 ? 6 : 12;
+    const qMid = p === 1 ? 4 : p === 2 ? 8 : 16;
+    const qHi = p === 1 ? 5 : p === 2 ? 10 : 20;
     return [
-      { slot: EQ_SLOTS[0], main: e, ing: [[e, qLo], [rf, 2]] },
-      { slot: EQ_SLOTS[1], main: rf, ing: [[rf, qLo], [cm, 2]] },
-      { slot: EQ_SLOTS[2], main: cm, ing: [[e, 2], [cm, qLo]] },
-      { slot: EQ_SLOTS[3], main: e, ing: [[e, qHi], [rf, qLo], [cm, 2]] },
-      { slot: EQ_SLOTS[4], main: rf2, ing: [[eAlt, 2], [rf2, qLo], [cm2, 2]] },
-      { slot: EQ_SLOTS[5], main: cm, ing: [[e, qHi], [rf, qHi], [cm, qLo]] }
+      { slot: EQ_SLOTS[0], main: e, ing: [[e, qLo], [rf, qLo]] },
+      { slot: EQ_SLOTS[1], main: rf, ing: [[rf, qLo], [cm, qLo]] },
+      { slot: EQ_SLOTS[2], main: cm, ing: [[e, qLo], [cm, qMid]] },
+      { slot: EQ_SLOTS[3], main: e, ing: [[e, qHi], [rf, qMid], [cm, qLo]] },
+      { slot: EQ_SLOTS[4], main: rf2, ing: [[eAlt, qLo], [rf2, qMid], [cm2, qLo]] },
+      { slot: EQ_SLOTS[5], main: cm, ing: [[e, qHi], [rf, qHi], [cm, qMid]] }
     ];
   }
   /* compatibilité : liste plate de composants principaux */
@@ -153,10 +155,10 @@
   /* ---------- où tombent les morceaux (§ 3.1) ---------- */
   /* les deux tirages sûrs d'un rejeu de l'étape s : [[pièce, morceaux], [pièce, morceaux]] */
   function surs(s) {
-    const a = Math.max(0, Math.min(2, Math.floor((s - 1) / 30))), p = a + 1, k = (s - 1) % 6 + 1, wa = Math.floor((s - 1) / 6) % 5, x = a === 2 ? 1 : 0;
+    const a = Math.max(0, Math.min(2, Math.floor((s - 1) / 30))), p = a + 1, k = (s - 1) % 6 + 1, wa = Math.floor((s - 1) / 6) % 5;
     const e = 'e' + p + ELS_[(s - 1) % 5], r2 = k <= 4 ? 'r' + p + FAMS[k - 1] : 'c' + (3 * a + COM[wa][k - 5]);
-    const l = [[e, 2 + (k === 6 ? 1 : 0) + x], [r2, 2 + x]];
-    if (wa === 1 && k <= 4) l.push(['c' + (3 * a + 2), 1 + x]);   /* pièce commune des rangs 2, 5, 8 dès les étapes 7-10, 37-40, 67-70 : ces rangs n'attendent plus les étapes 12, 42, 72 (choix de Tristan, 14/12) */
+    const l = [[e, k === 6 ? 2 : 1], [r2, k === 6 ? 2 : 1]];
+    if (wa === 1 && k <= 4) l.push(['c' + (3 * a + 2), 1]);   /* pièce commune des rangs 2, 5, 8 dès les étapes 7-10, 37-40, 67-70 */
     return l;
   }
   /* étapes où la pièce p tombe à coup sûr (calculé depuis la règle, pas recopié) */
@@ -197,17 +199,17 @@
     return team.concat(own.filter(id => !team.includes(id)));
   }
   const dd = id => { const g = sv(); return g.d[id] || { r: 0, c: 0 } };
-  /* Butin de composants de craft pour coffres & expéditions (2 à 4 composants ×2 à ×4) */
+  /* Butin de composants de craft pour coffres & expéditions (progression exigeante : ~1 semaine pour rang 9) */
   function coffreLoot(type) {
     const g = sv(); if (!g) return [];
     const st = (J('SV') && J('SV').stage) | 0;
     const a = Math.max(0, Math.min(2, Math.floor(st / 30)));
-    const nTypes = type === 'magique' ? 4 : (type === 'legende' || type === 'or') ? 3 : 2;
+    const nTypes = type === 'magique' ? 3 : (type === 'legende' || type === 'or') ? 2 : 1;
     const pool = POOL[a] || POOL[0];
     const out = [];
     for (let i = 0; i < nTypes; i++) {
       const p = pool[Math.floor(Math.random() * pool.length)];
-      const qty = 2 + Math.floor(Math.random() * 3); // ×2 à ×4
+      const qty = type === 'magique' ? 2 + (Math.random() < 0.4 ? 1 : 0) : (type === 'legende' || type === 'or') ? 1 + (Math.random() < 0.5 ? 1 : 0) : 1;
       g.m[p] = (g.m[p] | 0) + qty;
       out.push({ p, n: qty, nom: PI[p].n });
     }
