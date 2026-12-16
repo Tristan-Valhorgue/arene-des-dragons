@@ -371,7 +371,7 @@ function majEtage(fl,t,dt,cp){
  fl.vg.material.opacity=p.vg*(.85+.15*Math.sin(t*2));
  fl.bar.visible=p.bar>.01;fl.barM.forEach(m=>m.opacity=clamp(p.bar,0,1));fl.bar.position.y=-(1-clamp(p.bar,0,1))*2.2;
  fl.fires.forEach((F,i)=>{let kk=p.lit;if(fl.ign>=0){const on=t>fl.ign+i*.32;kk=on?Math.max(.1,p.lit):.1;if(on&&!fl.ignDone[i]){fl.ignDone[i]=1;if(F.wp)B.burstAt(F.wp,TEINTE(fl.f).feu,6,3);if(i===0||i===2)B.sfx('cast','feu')}}attise(F,t,kk);braises(F,t,kk)});
- if(Math.abs(p.dark-fl.dk)>.01){fl.dk=p.dark;const d=1-.86*p.dark;fl.models.forEach(m=>m.mats.forEach((x,i)=>x.color.copy(m.c0[i]).multiplyScalar(d)))}
+ {/* v143 : couleur d'origine gardee sur chaque materiau (un modele charge a la demande change ses materiaux en route) */const ch=Math.abs(p.dark-fl.dk)>.01,d=1-.86*p.dark;if(ch)fl.dk=p.dark;fl.models.forEach(m=>m.mats.forEach(x=>{const u=x.userData||(x.userData={}),neuf=!u.dc0;if(neuf)u.dc0=x.color.clone();if(ch||neuf)x.color.copy(u.dc0).multiplyScalar(d)}))}
  fl.models.forEach(m=>B.idleAnim(m,t+m.ph0,cp));
 }
 const gtf=s=>{const a=Math.floor(s),k=s-a,G=f=>GEANT(clamp(f,1,NF))?1.12:1;return lerp(G(a),G(a+1),sm(k))};
