@@ -18,7 +18,7 @@
     return [
       {
         id: 'dj_valkor', name: 'Valkor, Roi des Catacombes', role: 'Boss exclusif · Donjon', el: 'ombre', rar: 'L', npc: 1, djOnly: 1,
-        hp: 1380, atk: 136, def: 52, spd: 152, crit: 20, evade: 8,
+        hp: 1380, atk: 136, def: 52, spd: 152, crit: 0.18, evade: 0.06,
         look: { c: '#1f162b', c2: '#d4af37', c3: '#c084fc', wc: '#180c24', eye: '#ffd166', horn: 'bone', wing: 'bat', tip: 'spade', spk: 'cone', size: 1.24, neck: 1.15, tailL: 1.25, glow: 1 },
         basic:   { n: 'Sceptre d’Os', t: 'enemy', f: st(1.1, 'defDown', 1), a: ['bite', { c: ['#c084fc', '#ffd166'] }], d: '110 % de dégâts et DÉF−.' },
         special: { n: 'Décret des Cryptes', t: 'allEnemies', cd: 2, f: ao(0.85, 'defDown', 2), a: ['aoeWave', { c: '#a855f7' }], d: 'Onde spectrale DÉF−.' },
@@ -27,7 +27,7 @@
       },
       {
         id: 'dj_glaciaris', name: 'Glaciaris, Sentinelle du Puits', role: 'Boss exclusif · Donjon', el: 'eau', rar: 'L', npc: 1, djOnly: 1,
-        hp: 1460, atk: 130, def: 60, spd: 156, crit: 18, evade: 10,
+        hp: 1460, atk: 130, def: 60, spd: 156, crit: 0.16, evade: 0.08,
         look: { c: '#163554', c2: '#93e5ff', c3: '#e0f7ff', wc: '#0e2842', eye: '#38bdf8', horn: 'crystal', wing: 'crystal', tip: 'crystal', spk: 'crystal', size: 1.28, bulk: 1.18, tailL: 1.2, glow: 1 },
         basic:   { n: 'Épieu de Givre', t: 'enemy', f: (u, t) => { if (hit(u, t, 1.08).ok) tm(t, -20); }, a: ['proj', { c: ['#38bdf8', '#ffffff'] }], d: '108 % de dégâts et −20 % jauge.' },
         special: { n: 'Blizzard Scellé', t: 'allEnemies', cd: 2, f: ao(0.82, 'offDown', 2), a: ['storm', { c: ['#60a5fa', '#e0f7ff'] }], d: 'Tempête glaciale ATQ−.' },
@@ -36,7 +36,7 @@
       },
       {
         id: 'dj_malefor', name: 'Inquisiteur Maléfor', role: 'Boss exclusif · Donjon', el: 'lumiere', rar: 'L', npc: 1, djOnly: 1,
-        hp: 1420, atk: 144, def: 56, spd: 162, crit: 24, evade: 10,
+        hp: 1420, atk: 144, def: 56, spd: 162, crit: 0.22, evade: 0.08,
         look: { c: '#261e34', c2: '#ffd166', c3: '#fff5cc', wc: '#3d2c14', eye: '#fde047', horn: 'curved', wing: 'big', tip: 'blade', spk: 'ridge', size: 1.26, neck: 1.15, metal: 1, glow: 1 },
         basic:   { n: 'Lame d’Inquisition', t: 'enemy', f: (u, t) => { dispel(t); hit(u, t, 1.15); }, a: ['charge', { c: ['#ffd166', '#ffffff'] }], d: 'Disperse 1 buff et 115 % de dégâts.' },
         special: { n: 'Verdict d’Or', t: 'allEnemies', cd: 2, f: ao(0.88, 'defDown', 2), a: ['beam', { c: ['#ffd166', '#f59e0b'] }], d: 'Sentence lumineuse DÉF−.' },
@@ -45,7 +45,7 @@
       },
       {
         id: 'dj_thalassor', name: 'Thalassor, Hydre des Profondeurs', role: 'Boss de Palier · Donjon', el: 'eau', rar: 'L', npc: 1, djOnly: 1,
-        hp: 1520, atk: 146, def: 54, spd: 164, crit: 22, evade: 12,
+        hp: 1520, atk: 146, def: 54, spd: 164, crit: 0.20, evade: 0.10,
         look: { c: '#0b2b40', c2: '#2dd4bf', c3: '#38bdf8', wc: '#071e30', eye: '#5eead4', horn: 'fin', wing: 'fin', tip: 'fin', spk: 'fin', size: 1.35, neck: 1.3, tailL: 1.4, glow: 1 },
         basic:   { n: 'Morsure Abyssale', t: 'enemy', f: st(1.15, 'defDown', 2), a: ['bite', { c: ['#2dd4bf', '#38bdf8'] }], d: '115 % de dégâts et DÉF−.' },
         special: { n: 'Maelström', t: 'allEnemies', cd: 2, f: (u) => foes(u).forEach(x => { dispel(x); if (hit(u, x, 0.9).ok) addEff(x, 'defDown', 2); }), a: ['storm', { c: ['#0ea5e9', '#2dd4bf'] }], d: 'Tourbillon purge-buffs.' },
@@ -54,7 +54,7 @@
       },
       {
         id: 'dj_mycora', name: 'Mycora, Reine des Spores', role: 'Boss exclusif · Donjon', el: 'nature', rar: 'L', npc: 1, djOnly: 1,
-        hp: 1400, atk: 138, def: 50, spd: 160, crit: 20, evade: 14,
+        hp: 1400, atk: 138, def: 50, spd: 160, crit: 0.18, evade: 0.12,
         look: { c: '#153824', c2: '#84cc16', c3: '#c084fc', wc: '#1b472d', eye: '#a3e635', horn: 'branch', wing: 'leaf', tip: 'leaf', spk: 'thorn', size: 1.24, neck: 1.15, tailL: 1.3, glow: 1 },
         basic:   { n: 'Dard Mycélien', t: 'enemy', f: st(1.1, 'scandal', 2), a: ['proj', { c: ['#4ade80', '#a3e635'] }], d: 'Piqûre venimeuse.' },
         special: { n: 'Nuage de Spores', t: 'allEnemies', cd: 2, f: ao(0.8, 'scandal', 2), a: ['storm', { c: ['#22c55e', '#a3e635'] }], d: 'Empoisonne toute l’équipe.' },
@@ -63,7 +63,7 @@
       },
       {
         id: 'dj_vulkrag', name: 'Vulkrag, Titan de l’Enclume', role: 'Boss de Palier · Donjon', el: 'feu', rar: 'L', npc: 1, djOnly: 1,
-        hp: 1540, atk: 152, def: 58, spd: 168, crit: 24, evade: 8,
+        hp: 1540, atk: 152, def: 58, spd: 168, crit: 0.22, evade: 0.06,
         look: { c: '#220e0c', c2: '#ff6a2a', c3: '#fde047', wc: '#3a1408', eye: '#fbbf24', horn: 'curved', wing: 'bat', tip: 'club', spk: 'rock', size: 1.36, bulk: 1.24, tailL: 1.2, metal: 1, glow: 1 },
         basic:   { n: 'Marteau de Magma', t: 'enemy', f: st(1.2, 'burn', 2), a: ['charge', { c: ['#ff6a2a', '#fde047'] }], d: 'Coup incandescent.' },
         special: { n: 'Forge en Fusion', t: 'allEnemies', cd: 2, f: ao(0.92, 'burn', 2), a: ['storm', { c: ['#ef4444', '#ff6a2a'] }], d: 'Vague de lave.' },
@@ -72,7 +72,7 @@
       },
       {
         id: 'dj_chronovex', name: 'Chronovex, Maître des Sabliers', role: 'Boss exclusif · Donjon', el: 'lumiere', rar: 'L', npc: 1, djOnly: 1,
-        hp: 1440, atk: 146, def: 52, spd: 178, crit: 25, evade: 15,
+        hp: 1440, atk: 146, def: 52, spd: 178, crit: 0.24, evade: 0.12,
         look: { c: '#191438', c2: '#818cf8', c3: '#fde047', wc: '#27205c', eye: '#fde047', horn: 'crystal', wing: 'big', tip: 'star', spk: 'crystal', size: 1.26, neck: 1.22, tailL: 1.3, glow: 1 },
         basic:   { n: 'Éclat Chronal', t: 'enemy', f: (u, t) => { if (hit(u, t, 1.12).ok) tm(t, -25); }, a: ['proj', { c: ['#818cf8', '#fde047'] }], d: 'Projectile temporel −25 % jauge.' },
         special: { n: 'Distorsion', t: 'allEnemies', cd: 2, f: (u) => foes(u).forEach(x => { if (hit(u, x, 0.86).ok) { tm(x, -25); addEff(x, 'offDown', 2); } }), a: ['storm', { c: ['#6366f1', '#fde047'] }], d: 'Ralentit et affaiblit.' },
@@ -81,7 +81,7 @@
       },
       {
         id: 'dj_nyxaroth', name: 'Nyxaroth, Dévoreur d’Âmes', role: 'Boss de Palier · Donjon', el: 'ombre', rar: 'L', npc: 1, djOnly: 1,
-        hp: 1560, atk: 154, def: 56, spd: 174, crit: 26, evade: 14,
+        hp: 1560, atk: 154, def: 56, spd: 174, crit: 0.24, evade: 0.12,
         look: { c: '#120620', c2: '#c084fc', c3: '#f43f5e', wc: '#1e0a36', eye: '#f43f5e', horn: 'curved', wing: 'big', tip: 'spade', spk: 'cone', size: 1.36, neck: 1.25, tailL: 1.35, glow: 1 },
         basic:   { n: 'Faux du Néant', t: 'enemy', f: st(1.2, 'scandal', 2), a: ['bite', { c: ['#c084fc', '#f43f5e'] }], d: 'Entaille spectrale.' },
         special: { n: 'Moisson Noire', t: 'allEnemies', cd: 2, f: ao(0.94, 'defDown', 2), a: ['devour', { c: ['#a855f7', '#f43f5e'] }], d: 'Fauche toute l’équipe.' },
@@ -90,7 +90,7 @@
       },
       {
         id: 'dj_sylvanok', name: 'Sylvanok, Cœur Maudit', role: 'Boss de Palier · Donjon', el: 'nature', rar: 'L', npc: 1, djOnly: 1,
-        hp: 1580, atk: 150, def: 60, spd: 172, crit: 22, evade: 12,
+        hp: 1580, atk: 150, def: 60, spd: 172, crit: 0.20, evade: 0.10,
         look: { c: '#102418', c2: '#22c55e', c3: '#a855f7', wc: '#163822', eye: '#c084fc', horn: 'branch', wing: 'leaf', tip: 'thorn', spk: 'thorn', size: 1.36, bulk: 1.2, tailL: 1.3, glow: 1 },
         basic:   { n: 'Racine Broyeuse', t: 'enemy', f: st(1.18, 'scandal', 2), a: ['charge', { c: ['#22c55e', '#a855f7'] }], d: 'Coup de racine corrompue.' },
         special: { n: 'Forêt Étouffante', t: 'allEnemies', cd: 2, f: ao(0.92, 'scandal', 2), a: ['storm', { c: ['#16a34a', '#a855f7'] }], d: 'Enserre l’équipe.' },
@@ -99,7 +99,7 @@
       },
       {
         id: 'dj_abysmalis', name: 'Abysmalis, Empereur du Donjon', role: 'Boss Ultime · Donjon', el: 'ombre', rar: 'L', npc: 1, djOnly: 1,
-        hp: 1650, atk: 162, def: 64, spd: 186, crit: 30, evade: 16,
+        hp: 1650, atk: 162, def: 64, spd: 186, crit: 0.28, evade: 0.14,
         look: { c: '#0d0416', c2: '#ff3a6a', c3: '#ffd166', wc: '#240826', eye: '#ffd166', horn: 'curved', wing: 'big', tip: 'star', spk: 'crystal', size: 1.44, neck: 1.3, tailL: 1.45, metal: 1, glow: 1 },
         basic:   { n: 'Griffe Impériale', t: 'enemy', f: (u, t) => { dispel(t); if (hit(u, t, 1.25).ok) addEff(t, 'defDown', 2); }, a: ['bite', { c: ['#ff3a6a', '#ffd166'] }], d: 'Frappe souveraine purge-buff.' },
         special: { n: 'Décret de l’Abîme', t: 'allEnemies', cd: 2, f: ao(1.0, 'defDown', 2), a: ['devour', { c: ['#ff3a6a', '#a855f7'] }], d: 'Brise les rangs.' },
