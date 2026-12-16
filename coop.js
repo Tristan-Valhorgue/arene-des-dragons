@@ -3,7 +3,8 @@
    appareil recalcule le combat avec la même graine, les mêmes fiches et la même suite d'actions.
    Clés de présence (≤ 8 lettres) : mo 'h2' (hôte), hv H2V, hr empreinte des règles, n pseudo, h hôte, v PVPV, r pvpR,
    hc chapitre de l'invité, fx fiches, ok équipe prête, et étape (hôte) « n:type:ch.cb », dx réglage du combat (hôte),
-   pr étape où l'on est prêt, a mes actions « n#e.e.e », ai actions des ennemis (hôte), au mon Auto.
+   pr étape où l'on est prêt, a mes actions « n#e.e.e », ai actions des ennemis (hôte), au mon Auto,
+   ps position de l'hôte au salon « chapitre:étape:faites » (pour que l'invité voie le même parcours « Tu es ici »).
    Une entrée d'action : <index du dragon actif><b|s|d|u><index de la cible>~<chk>[_<assistant>].
    Seul (sans réseau) : les mêmes étapes tournent sur l'appareil, rien n'est envoyé.
    Branché par histoire2.js (Coop.init(ev) appelé depuis Histoire2.init). Ne touche pas au serveur. */
@@ -57,6 +58,7 @@
     quitter(true); reset(); C.solo = 1; C.host = 1; C.moi = 0; C.seul = 1;
   }
   function reset() {
+    if (C.attSc) { clearTimeout(C.attSc); C.attSc = 0 }
     Object.assign(C, { on: 0, solo: 0, host: 0, moi: 0, code: '', seul: 0, pp: null, et: null, dx: '', pr: 0, fait: {}, a: [], ai: [], laT: 0, incT: 0, raison: '', eq: '', res: null, tard: 0, vuL: 0 });
   }
   /* quitte le salon (sans rien dire si discret) */
@@ -65,7 +67,7 @@
     if (C.on || S.h2net) { try { if (window.Duel) Duel.quitter() } catch (e) { } }
     S.h2net = 0; window.__nop2p = false;
     if (S.pvp && (S.pvp.state === 'h2' || S.pvp.state === 'wait')) S.pvp = null;
-    if (etait) { const N = _('NET'); ['mo', 'hv', 'hr', 'hc', 'fx', 'ok', 'et', 'dx', 'pr', 'a', 'ai', 'au', 'in', 'rt', 'n', 'h', 'v', 'r'].forEach(k => { delete N.me[k] }) }
+    if (etait) { const N = _('NET'); ['mo', 'hv', 'hr', 'hc', 'fx', 'ok', 'et', 'dx', 'pr', 'a', 'ai', 'au', 'in', 'rt', 'ps', 'n', 'h', 'v', 'r'].forEach(k => { delete N.me[k] }) }
     reset();
     if (!discret) _('render')();
   }
@@ -77,7 +79,7 @@
     S.pvp = Object.assign(S.pvp || {}, { code, host: !!host, state: 'h2', f: 5 });
     const h = H2();
     _('netSet')({ mo: host ? 'h2' : null, hv: h.H2V, hr: h.empreinte(), n: (SV.name || 'Joueur').slice(0, 16), h: host ? 1 : 0, v: _('PVPV'), r: _('pvpR')(),
-      hc: host ? null : ((SV.h2 && SV.h2.c) | 0) || 1, fx: h.fiches(C.moi), ok: 0, et: null, dx: null, pr: 0, a: '', ai: '', au: 0, in: null, rt: null,
+      hc: host ? null : ((SV.h2 && SV.h2.c) | 0) || 1, ps: host ? h.posTxt() : null, fx: h.fiches(C.moi), ok: 0, et: null, dx: null, pr: 0, a: '', ai: '', au: 0, in: null, rt: null,
       t: null, t5: null, f: null, s: null, e: null });
     S.screen = 'h2'; _('render')();
     change();
@@ -101,8 +103,13 @@
     if (p && p.v != null && !C.seul) {
       if (!C.host && p.mo !== 'h2') return refus('Ce code est un duel d’arène, pas une Histoire à deux. Ouvre l’Arène pour le rejoindre.');
       if (C.host && p.mo) return refus('Deux hôtes dans le même salon : recréez une partie.');
-      if (p.hv !== H2().H2V || p.hr !== H2().empreinte() || (p.r || '') !== _('pvpR')() || p.v !== _('PVPV'))
-        return refus('Vous n’avez pas la même version du jeu : rechargez la page tous les deux (Ctrl+F5).');
+      if (p.hv !== H2().H2V || p.hr !== H2().empreinte() || (p.r || '') !== _('pvpR')() || p.v !== _('PVPV')) {
+        // version du mode (H2V) : on sait qui est en retard ; sinon (mêmes H2V, règles différentes) : les deux rechargent
+        const nom = p.n ? String(p.n).slice(0, 16) : 'Ton partenaire';
+        return refus(+p.hv < H2().H2V ? nom + ' n’a pas la dernière version du jeu : ' + nom + ' doit recharger la page (Ctrl+F5), puis vous recommencez.'
+          : +p.hv > H2().H2V ? 'Ton jeu n’est pas à jour : recharge la page (Ctrl+F5), puis vous recommencez.'
+          : 'Vous n’avez pas la même version du jeu : rechargez la page tous les deux (Ctrl+F5).');
+      }
     }
     // erreur du serveur pendant la partie (trop de messages…) = départ
     if (d.bad && d.msg && !C.seul) return depart('err', d.msg);
@@ -138,10 +145,10 @@
     const auSalon = !C.et || C.et.t === 'l';
     C.msg = pourquoi === 'err' ? 'Liaison coupée par le serveur (' + (msg || 'erreur') + ') : tu finis seul.'
       : auSalon ? nom + ' est parti. En attente d’un partenaire…'
-      : pourquoi === 'coupe' ? 'Liaison avec ' + nom + ' coupée trop longtemps : tu finis seul (ses dragons jouent en Auto).'
-      : pourquoi === 'retour' ? nom + ' est revenu : il rejoint au prochain combat (d’ici là, ses dragons jouent en Auto).'
-      : pourquoi === 'ecart' ? 'Tu finis seul : les dragons ' + (/^[aeiouyàâäéèêëîïôöùûüœæ]/i.test(nom) ? 'd’' : 'de ') + nom + ' jouent en Auto.'
-      : nom + ' a quitté la partie : tu finis seul (ses dragons jouent en Auto).';
+      : pourquoi === 'coupe' ? 'Liaison avec ' + nom + ' coupée trop longtemps : tu finis seul et tu reprends ses dragons.'
+      : pourquoi === 'retour' ? nom + ' est revenu : il rejoint au prochain combat (d’ici là, tu joues ses dragons).'
+      : pourquoi === 'ecart' ? 'Tu finis seul : tu reprends les dragons ' + (/^[aeiouyàâäéèêëîïôöùûüœæ]/i.test(nom) ? 'd’' : 'de ') + nom + '.'
+      : nom + ' a quitté la partie : tu finis seul et tu reprends ses dragons.';
     // l'invité devient l'arbitre : il n'y a plus d'hôte. L'hôte garde le salon ouvert (l'invité peut revenir au prochain combat).
     if (!C.host || pourquoi === 'err') { try { Duel.quitter() } catch (e) { } const S = _('S'); S.h2net = 0; window.__nop2p = false; C.on = 0; C.host = 1 }
     else set({ in: 0 });   // l'hôte reste dans le salon : un invité qui revient attend le prochain combat
@@ -190,25 +197,27 @@
     nx.n = (C.et ? C.et.n : 0) + 1;
     if (nx.t === 'c') { const eq = equipe(); C.eq = eq }
     C.et = nx; C.dx = nx.t === 'c' ? h.reglage(nx, C.eq, deux()) : '';
-    set({ et: ecrEt(nx), dx: C.dx || null, in: deux() ? 1 : 0 });
+    const pa = { et: ecrEt(nx), dx: C.dx || null, in: deux() ? 1 : 0 };
+    if (nx.t === 'l' && C.on) pa.ps = h.posTxt(nx.ch || 0);   // fin du chapitre : position à jour pour l'invité (parcours du salon)
+    set(pa);
     lancerEtape();
   }
   const deux = () => C.on && !C.seul && !!C.pp && !!C.pp.fx && !!D().pair;
   /* l'équipe du combat : à deux, fiches de l'hôte puis de l'invité ; seul après un départ, la même équipe qu'avant
-     (les dragons du partenaire jouent en Auto) ; partie seule : les 3 dragons choisis */
+     (les dragons du partenaire : c'est toi qui les joues, ou l'Auto si elle est allumée) ; partie seule : les dragons choisis (6, ou moins si on en a moins) */
   function equipe() {
     const h = H2();
     if (deux()) return [h.fiches(0), String(C.pp.fx || '')].filter(Boolean).join(',');
     if (C.eq) return C.eq;
     return h.fiches(C.solo ? 's' : C.moi);
   }
-  /* hôte : « Commencer » (chapitre ch) */
-  function commencer(ch) {
+  /* hôte : « Commencer » / « Continuer » (chapitre ch, à l'étape e0 : reprise après un arrêt ; par défaut l'ouverture) */
+  function commencer(ch, e0) {
     const h = H2(); if (!C.host) return;
     const nb = s => String(s || '').split(',').filter(Boolean).length;
-    if (C.on && !C.seul) { const p = C.pp; if (!p || !p.ok || !D().la || nb(h.fiches(0)) + nb(p.fx) > 5) return }
+    if (C.on && !C.seul) { const p = C.pp; if (!p || !p.ok || !D().la || nb(h.fiches(0)) + nb(p.fx) > h.TAILLE.max) return }
     C.dsS = {};
-    publierEtape({ t: 's', ch, cb: 0 });
+    publierEtape(e0 && e0.ch === ch && /^[sc]$/.test(e0.t) ? { t: e0.t, ch, cb: e0.cb } : { t: 's', ch, cb: 0 });
   }
   /* joue l'étape courante sur cet appareil */
   function lancerEtape() {
@@ -218,6 +227,8 @@
     if (e.t === 's') { C.fait[e.n] = 1; return h.scene(e, () => pret(e.n)) }
     if (e.t === 'c') {
       if (!C.dx) return;
+      // une scène joue encore ici (partenaire en avance, revenu après un départ) : le combat attend la fin de la scène
+      if (window.Histoire && Histoire._H && Histoire._H.on) { if (!C.attSc) C.attSc = setTimeout(() => { C.attSc = 0; lancerEtape() }, 400); return }
       if (!C.host && !(C.pp && C.pp.in === 1 && h.dxMoi(C.dx, C.moi))) { C.msg = 'Combat en cours chez ' + ((C.pp && C.pp.n) || 'l’hôte') + ' : tu entres au prochain.'; return redessine() }
       C.fait[e.n] = 1; C.a = []; C.ai = []; C.tard = 0;
       // l'équipe du combat est gardée des deux côtés : si l'autre part, ses dragons restent (en Auto) aux combats suivants

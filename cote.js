@@ -4,7 +4,15 @@
    Trois nouveaux dragons jouables (Cendrelys, Mordesève, Nacrelune), déclarés ici par Cote.dragons(…) juste après les
    légendaires du jeu ; ils ne sortent d'aucun coffre (x:1).
    Moteur : celui de la caverne (caverne.js), qui confie à ce fichier tout ce qui concerne le chapitre 2 (Caverne.chapitre).
-   Sauvegarde : une seule clé, SV.cote = {n: rencontres gagnées (0 à 10), v, d, fin: 1 quand la fin est vue}.
+   Sauvegarde : une seule clé, SV.cote = {n: rencontres gagnées (0 à 30), v, d, fin: 1 quand la fin de l'étage 1 est vue (pont vers le Volcan),
+   fin3: 1 quand Ombrelle (boss de l'étage 3) est battue}.
+   Trois étages de dix rencontres (demande de Tristan du 15/12 « rajouter pour la plage pareil un tier 2 et 3 ») :
+     1) la Grève des Brisants = les 10 rencontres d'avant, INCHANGÉES (mêmes ennemis, chiffres, geôliers, dragons libérés, récompenses) ;
+     2) la Baie des Épaves (niveaux fixes 47 à 59) : canonniers (canon pointé), lanceurs de grappin (abordage), crocodiles ;
+        boss : l'Amiral Corail et ses bordées ;
+     3) la Fosse des Tempêtes (niveaux fixes 75 à 88) : méduses abyssales (halo), sorcières des marées (vague de fond) ;
+        boss : Ombrelle, la reine des abysses, qui se charge de chaque coup reçu.
+   Ancienne sauvegarde (10 rencontres) : rien à convertir, n garde le même sens (n >= 10 = étage 1 fini, le Volcan s'ouvre toujours là).
    Sans ce fichier, le jeu et le chapitre 1 marchent exactement comme avant. */
 (()=>{
 'use strict';
@@ -29,9 +37,42 @@ const REG={
  eclats:3,                         // rejouer un geôlier : éclats de son ancien prisonnier
  rec:(i,L,first)=>{const boss=BOSS[i],fin=i===9;
   if(first)return{gold:boss?260+90*L:Math.max(600,120+55*L),gems:boss?(fin?150:90):[15,18,0,20,22,0,25,25,28][i]||20,chest:fin?'magique':boss?'legende':i>=6?'or':i>=3?'or':'argent',steel:10+Math.floor(L/2)+(boss?25:0),tier:3};
-  return{gold:Math.min(320,Math.round((32+16*L)*(boss?1.6:1))),gems:boss?5:2,chest:null,steel:3+Math.floor(L/4),tier:Math.min(3,Math.floor(L/18))}}
+  return{gold:Math.min(320,Math.round((32+16*L)*(boss?1.6:1))),gems:boss?5:2,chest:null,steel:3+Math.floor(L/4),tier:Math.min(3,Math.floor(L/18))}},
+ /* ---------- étages 2 et 3 (rangs 10 à 29) : tout ce qui suit ne touche pas l'étage 1 ---------- */
+ /* niveau FIXE des ennemis, rang par rang (comme la Caverne à 30 et le Volcan) : il ne suit plus tes dragons */
+ niv2:[47,48,49,50,51,52,54,55,57,59],               // étage 2, la Baie des Épaves (niveau conseillé 45 à 60)
+ niv3:[75,76,77,78,80,81,82,84,85,88],               // étage 3, la Fosse des Tempêtes (niveau conseillé 75 à 90)
+ /* par étage : PV, attaque (multiplient pv et atq ci-dessus), et VIT / DÉF ajoutées comme un équipement */
+ etage:[null,{pv:3.3,atq:3.1,g:{spd:30,def:40}},{pv:3.7,atq:4.3,g:{spd:55,def:75}}],
+ dur2:[1.00,0.78,1.30,0.80,0.811,0.88,0.87,0.91,0.97,.62],                         // en plus, rencontre par rencontre (étage 2) : réglé par simulation (essais/cote30/mesure.py) ; correction 2 : rencontres 11 à 14 adoucies (le joueur arrive avec une équipe « ouverture », profil e2bas) et Amiral .66 → .62
+ dur3:[0.92,1.00,0.93,0.92,1.068,1.85,0.819,0.944,0.88,.86],                // idem, étage 3 (normales baissées de 12 % au tour de correction 1 : réglées sur une équipe d’équipement atteignable, profil e3att) ; correction 2 : rencontres 21 à 24 adoucies (profil e3attbas) et récif électrique 1.96 → 1.85, Ombrelle .90 → .86
+ canon:{cycle:3,coup:.4},          // canonnier : pointe son canon (tour sans attaque) puis tire au tour suivant (40 % des PV max de la cible, moitié avec DÉF▲ ; un dragon qui PROVOQUE prend le boulet à sa place) ; puis 1 tour normal
+ abord:{cycle:3,max:4,total:3},    // lanceur de grappin : tous les 3 de ses tours un forban monte à bord (4 ennemis vivants au plus, 3 par grappin)
+ croco:3,                          // crocodile : Roulade (ÉTREINT, comme la pince de Carapax) une fois tous les 3 de ses tours
+ corail:.2,                        // corsaire de corail : sous 50 % de ses PV, protection de 20 % (une fois)
+ halo:.1,                          // méduse abyssale : à chacun de ses tours, ses alliés retrouvent une protection de 10 % de leurs PV max ; abattue (la dernière), toutes leurs protections tombent
+ vague:{max:4,coup:.26,jauge:25},  // sorcière des marées : la marée monte d'un cran à chacun de ses tours ; à 4, vague de fond (26 % des PV max, moitié avec DÉF▲, −25 % de jauge)
+ b4:{eh:3.2,cycle:3,avance:1,coup:.1,p2:.5,fureur:1.1,rage:16},  // l'Amiral Corail : bordée tous les 3 de ses tours (avance:1 = 1re annonce dès son 2e tour, tir au 3e) (10 % des PV max par canonnier vivant), phase 2 sous 50 % (2 canonniers remontent à l'abordage), rage au 16e tour (bordée tous les 2 tours)
+ phase:[600,2400],                // changement de phase des 2 boss : bannière 0,6 s après le coup (le nom d'attaque encore affiché est retiré), personne ne joue pendant 2,7 s (Auto)
+ intro:10000,                      // entrée des 2 boss : personne ne joue pendant la présentation (bannière du nom, puis de la règle + 1,5 s) ; attente de 10 s au plus si elle tarde
+ hk:{ct_amiral:.62,ct_reine:.5},   // hauteur de la fiche de vie des 2 boss (1 = au-dessus de la tête : cachée sous le haut de l'écran)
+ teinte:['#9b30ff','#5a10b0'],      // Ombrelle : couleur et lueur violettes posées sur le modèle de la méduse abyssale
+ b5:{eh:4.5,max:10,max3:7,coup:.22,jauge:30,p2:.6,p3:.3,fureur:1.15,rage:16,rageDeg:.1,rageAjout:.04},   // Ombrelle : 1 charge par coup reçu, à 10 (7 en phase 3) décharge (22 % des PV max, −30 % de jauge) ; phase 2 sous 60 % (2 méduses abyssales), phase 3 sous 30 % ; au 16e tour la fosse se referme (10 % des PV max, +4 % par tour)
+ /* récompenses des étages 2 et 3 (L = niveau des ennemis) : même formule d'or que l'étage 1 et le Volcan aux mêmes niveaux */
+ gems:[0,20,24],                   // gemmes d'une 1re victoire normale (+2 tous les 4 rangs)
+ prime:[null,{gold:1000,gems:100},{gold:1500,gems:150}],   // boss de l'étage : or EN PLUS de 260+90×niveau, et gemmes du boss (1re victoire)
+ rec2:(i,L,first)=>{const e=ET(i),b=!!RENC[i].boss,k=LO(i),P=REG.prime[e];
+  if(first)return{gold:b?260+90*L+P.gold:Math.max(600,120+55*L),gems:b?P.gems:REG.gems[e]+(k>>2)*2,chest:b?(e===2?'magique':'legende'):'or',steel:10+Math.floor(L/2)+(b?15+10*e:0),tier:3};
+  return{gold:Math.min(320,Math.round((32+16*L)*(b?1.6:1))),gems:b?[5,6,8][e]:[2,2,3][e],chest:null,steel:3+Math.floor(L/4),tier:3}}
 };
-const NR=10,BOSS={2:'cendrelys',5:'mordeseve',9:'nacrelune'};const GEOLIER={2:'ct_carapax',5:'ct_vasemere',9:'ct_kraken'};
+const NE=10,ET=i=>Math.max(0,Math.min(2,Math.floor(i/NE))),LO=i=>i-ET(i)*NE;
+const ETAGES=[
+ {nom:'La Grève des Brisants',court:'Grève',conseil:'tes dragons',intro:'',neuf:'',sky:'#9ccfe8',fog:'#cfe6ef',dens:.0105,sea:'#2a88b4',hemi:.9,dl:1.15,hc:'#fff6e0',dc:'#fff0d0'},
+ {nom:'La Baie des Épaves',court:'Épaves',conseil:'45 à 60',intro:'Passé le gouffre, la baie est pleine de navires échoués. L’Amiral Corail y a planté son pavillon : ses forbans montent à l’abordage et ses canonniers tiennent la côte.',
+  neuf:'Canonniers (canon pointé), lanceurs de grappin (abordage), crocodiles',sky:'#e9a774',fog:'#f0c49a',dens:.012,sea:'#2a6a84',hemi:.8,dl:1.05,hc:'#ffd8b0',dc:'#ffb070'},
+ {nom:'La Fosse des Tempêtes',court:'Fosse',conseil:'75 à 90',intro:'Au large, la mer s’ouvre sur une fosse sans fond et l’orage n’y cesse jamais. Les méduses abyssales y veillent sur leur reine, Ombrelle.',
+  neuf:'Méduses abyssales (halo), sorcières des marées (vague de fond)',sky:'#2c3a52',fog:'#3a4a62',dens:.014,sea:'#1a3a5a',hemi:.55,dl:.6,hc:'#b0c8ff',dc:'#9ab0e0'}];
+const NR=30,BOSS={2:'cendrelys',5:'mordeseve',9:'nacrelune'};const GEOLIER={2:'ct_carapax',5:'ct_vasemere',9:'ct_kraken'};
 let B=null;const C={};
 const J=n=>B?B(n):window.Caverne.outils.J(n),F=n=>C[n]||(C[n]=J(n));
 const O=()=>window.Caverne.outils;
@@ -160,6 +201,73 @@ const TPL=[
   passive:{n:'Sous les flots',d:'Tant que 2 tentacules vivent, il prend 85% de dégâts en moins (50% avec un seul). La marée monte à chacun de ses tours ; pleine (5), elle déferle sur toute ton équipe. Sous 30%, il entraîne au fond un dragon trop faible. Insensible à l’étourdissement et aux coups fatals.'}}
 ].map(t=>{if(t.look.ctF){const L=t.look;L.wc=L.wc||L.c2;L.eye=L.eye||'#ffe040';L.c3=L.c3||L.c2;L.horn=L.horn||'fin';L.tip=L.tip||'fin';L.spk=L.spk||'fin'}return Object.assign(t,MORT)});
 const IDS=TPL.map(t=>t.id);
+/* --- étages 2 et 3 : les nouveaux ennemis. glb = ennemi du jeu dont on reprend le modèle 3D (look partagé, aucun nouveau fichier 3D) ;
+   look = dessin de secours si ce modèle n'est pas dans le jeu. Ajoutés au jeu par tard() dès que leur modèle existe. --- */
+const TPL2=[
+ {id:'ct_forban',glb:'forban',name:'Forban de l’Amiral',role:'Pilleur d’épaves',el:'eau',rar:'R',cls:'Assassin',hp:900,atk:112,def:26,spd:118,
+  look:{k:'human',hat:'hat',wp:'sword',skin:'#c8a080',c:'#5a2a2a',c2:'#2a1a14',c3:'#e8c060',eye:'#1a1a1a',size:1,thick:.95},
+  basic:{n:'Coutelas',t:'enemy',d:'100% de dégâts.',f:(u,t)=>hit(u,t,1),a:['claw',{c:['#e8e0d0']}]},
+  special:{n:'Coup bas',cd:3,t:'enemy',d:'130% de dégâts et DÉF▼ (2 tours).',f:(u,t)=>{if(hit(u,t,1.3).ok&&!t.dead)addEff(t,'defDown',2)},a:['charge',{c:['#e8c060']}]},
+  ult:{n:'Pillage',t:'enemy',d:'200% de dégâts et vole 20 d’énergie d’ultime.',f:(u,t)=>{if(hit(u,t,2).ok){enr(t,-20);enr(u,20)}},a:['charge',{c:['#e8c060','#5a2a2a']}]},
+  passive:{n:'Équipage',d:'Monte à bord avec les lanceurs de grappin.'}},
+ {id:'ct_grappin',glb:'harpon',name:'Lanceur de grappin',role:'Maître d’abordage',el:'eau',rar:'R',cls:'Soutien',hp:950,atk:104,def:30,spd:104,
+  look:{k:'human',hat:'hat',wp:'spear',skin:'#c8a080',c:'#2a3a5a',c2:'#1a1a2a',c3:'#c8b48a',eye:'#1a1a1a',size:1.02,thick:1,ctHarpon:1},
+  basic:{n:'Croc de fer',t:'enemy',d:'100% de dégâts.',f:(u,t)=>hit(u,t,1),a:['charge',{c:['#c8b48a']}]},
+  special:{n:'Grappin',cd:3,t:'enemy',d:'110% de dégâts et −30% de jauge.',f:(u,t)=>{if(hit(u,t,1.1).ok)tmv(t,-30)},a:['proj',{c:['#c8b48a','#6a5038'],arc:.1}]},
+  ult:{n:'Harpon barbelé',t:'enemy',d:'180% de dégâts et DÉF▼ (2 tours).',f:(u,t)=>{if(hit(u,t,1.8).ok&&!t.dead)addEff(t,'defDown',2)},a:['proj',{c:['#cfd8dc','#6a5038'],arc:.05}]},
+  passive:{n:'Abordage',d:'Tous les 3 de ses tours, un forban monte à bord par sa corde (3 au plus). Abats-le pour couper la corde.'}},
+ {id:'ct_canonnier',name:'Canonnier de l’Amiral',role:'Servant de pièce',el:'feu',rar:'R',cls:'Attaquant',hp:880,atk:120,def:22,spd:96,
+  look:{k:'human',hat:'hat',wp:'staff',skin:'#d0a888',c:'#3a2a1a',c2:'#1a1410',c3:'#ff8a3a',eye:'#ffd040',size:1.05,thick:1.1},
+  basic:{n:'Mousquet',t:'enemy',d:'100% de dégâts.',f:(u,t)=>hit(u,t,1),a:['proj',{c:['#ffd040','#3a2a1a'],arc:.05}]},
+  special:{n:'Mitraille',cd:3,t:'allEnemies',d:'60% de dégâts à tous.',f:u=>foes(u).forEach(x=>hit(u,x,.6)),a:['aoeRain',{c:['#ff8a3a','#3a2a1a']}]},
+  ult:{n:'Boulet rouge',t:'enemy',d:'220% de dégâts.',f:(u,t)=>hit(u,t,2.2),a:['meteor',{c:['#ff6a2a','#ffd040']}]},
+  passive:{n:'Canon pointé',d:'Pointe son canon sur ton dragon le plus fort (un tour sans attaquer), puis tire au tour suivant : 40% de ses PV max (moitié avec DÉF▲). Un dragon qui PROVOQUE prend le boulet à sa place. Abattu avant, le canon se tait.'}},
+ {id:'ct_croco',glb:'crocodile',prise:'la gueule',libere:'le crocodile',name:'Crocodile des palétuviers',role:'Gueule des mangroves',el:'nature',rar:'R',cls:'Rempart',hp:1400,atk:110,def:40,spd:92,
+  look:{ctF:'crabe',c:'#4a6a3a',c2:'#a0b070',c3:'#1a2a10',size:.9},
+  basic:{n:'Morsure',t:'enemy',d:'110% de dégâts.',f:(u,t)=>hit(u,t,1.1),a:['claw',{c:['#a0b070']}]},
+  special:{n:'Roulade',cd:3,t:'enemy',d:'Saisit ton dragon le plus fort : ÉTREINT, il ne joue plus et perd 14% de ses PV max à chaque tour du crocodile, jusqu’à ce qu’il tombe.',f:(u,t)=>serre(u,t),a:['claw',{c:['#4a6a3a','#a0b070']}]},
+  ult:{n:'Coup de queue',t:'allEnemies',d:'120% de dégâts à tous.',f:u=>foes(u).forEach(x=>hit(u,x,1.2)),a:['quake',{c:['#a0b070']}]},
+  passive:{n:'Roulade',d:'Tous les 3 tours, il saisit ton dragon le plus fort (ÉTREINT) jusqu’à ce qu’on l’abatte.'}},
+ {id:'ct_corsaire',glb:'corsaire_corail',name:'Corsaire de corail',role:'Mutant des récifs',el:'eau',rar:'E',cls:'Combattant',hp:1240,atk:118,def:46,spd:108,
+  look:{k:'human',hat:'band',wp:'sword',skin:'#7ab0a8',c:'#487e88',c2:'#e84855',c3:'#2ceaa3',eye:'#2ceaa3',size:1.08,thick:1.05},
+  basic:{n:'Sabre de nacre',t:'enemy',d:'100% de dégâts.',f:(u,t)=>hit(u,t,1),a:['claw',{c:['#2ceaa3','#d8f4ff']}]},
+  special:{n:'Récif tranchant',cd:3,t:'enemy',d:'135% de dégâts et DÉF▼ (2 tours).',f:(u,t)=>{if(hit(u,t,1.35).ok&&!t.dead)addEff(t,'defDown',2)},a:['bolt',{c:['#e84855','#2ceaa3']}]},
+  ult:{n:'Marée de corail',t:'allEnemies',d:'145% de dégâts à tous.',f:u=>foes(u).forEach(x=>hit(u,x,1.45)),a:['wave',{c:['#2ceaa3','#e84855']}]},
+  passive:{n:'Peau de corail',d:'Sous 50% de ses PV, le corail le recouvre : PROTECTION de 20% (une fois).'},
+  onTurn:u=>{if(!u.dead&&!u.ctCor&&u.hp<u.max*.5){u.ctCor=1;shield(u,REG.corail);pop(u,'CORAIL','buff')}}},
+ {id:'ct_amiral',glb:'corsaire_corail',name:'L’Amiral Corail',role:'Seigneur des épaves',el:'eau',rar:'L',cls:'Meneur',hp:2000,atk:124,def:52,spd:94,stunImmune:1,fatalImmune:1,noExec:1,
+  look:{k:'human',hat:'hat',wp:'sword',skin:'#7ab0a8',c:'#2a5a68',c2:'#e84855',c3:'#2ceaa3',eye:'#2ceaa3',size:1.3,thick:1.25},
+  basic:{n:'Sabre de corail',t:'enemy',d:'110% de dégâts.',f:(u,t)=>hit(u,t,1.1),a:['claw',{c:['#2ceaa3','#ffffff']}]},
+  special:{n:'Ordre d’abordage',cd:3,t:'enemy',d:'150% de dégâts et DÉF▼ (2 tours).',f:(u,t)=>{if(hit(u,t,1.5).ok&&!t.dead)addEff(t,'defDown',2)},a:['charge',{c:['#e84855','#2ceaa3']}]},
+  ult:{n:'Ouragan de corail',t:'allEnemies',d:'160% de dégâts à tous.',f:u=>foes(u).forEach(x=>hit(u,x,1.6)),a:['wave',{c:['#2ceaa3','#e84855','#ffffff']}]},
+  passive:{n:'Bordée',d:'Dès son 2e tour, puis tous les 3 de ses tours, il ordonne une bordée : au tour suivant, chaque canonnier vivant tire sur toute ton équipe (10% des PV max chacun, moitié avec DÉF▲). Sans canonnier, les canons se taisent. Sous 50%, deux canonniers remontent à l’abordage. Insensible à l’étourdissement et aux coups fatals.'}},
+ {id:'ct_abyssale',glb:'meduse_abyssale',name:'Méduse abyssale',role:'Lueur des profondeurs',el:'eau',rar:'E',cls:'Soutien',hp:1000,atk:112,def:30,spd:120,
+  look:{ctF:'meduse',c:'#4cc9f0',c2:'#f72585',size:1},
+  basic:{n:'Filament électrique',t:'enemy',d:'95% de dégâts.',f:(u,t)=>hit(u,t,.95),a:['bolt',{c:['#4cc9f0','#f72585']}]},
+  special:{n:'Décharge abyssale',cd:3,t:'enemy',d:'125% de dégâts et −25% de jauge.',f:(u,t)=>{if(hit(u,t,1.25).ok)tmv(t,-25)},a:['bolt',{c:['#f72585','#4cc9f0']}]},
+  ult:{n:'Tempête bioluminescente',t:'allEnemies',d:'130% de dégâts à tous et ATQ▼ (2 tours).',f:u=>foes(u).forEach(x=>{if(hit(u,x,1.3).ok&&!x.dead)addEff(x,'offDown',2)}),a:['storm',{c:['#4cc9f0','#b5179e']}]},
+  passive:{n:'Halo',d:'À chacun de ses tours, ses alliés retrouvent une protection de 10% de leurs PV max. Quand la dernière méduse abyssale tombe, le halo s’éteint : toutes leurs protections disparaissent.'}},
+ {id:'ct_sorciere',name:'Sorcière des marées',role:'Voix de la fosse',el:'eau',rar:'E',cls:'Soutien',hp:940,atk:100,def:28,spd:110,
+  look:{k:'human',hat:'hood',wp:'staff',skin:'#7aa0b0',c:'#1a4a5a',c2:'#0a2a3a',c3:'#6af0e0',eye:'#6af0e0',size:.98,thick:.85,ctChev:1},
+  basic:{n:'Sel noir',t:'enemy',d:'95% de dégâts.',f:(u,t)=>hit(u,t,.95),a:['wave',{c:['#6af0e0','#1a4a5a']}]},
+  special:{n:'Écume',cd:3,t:'allAllies',d:'Soigne tous ses alliés de 10%.',f:u=>allies(u).forEach(a=>heal(a,.1)),a:['bloom',{c:['#6af0e0','#ffffff']}]},
+  ult:{n:'Lame de fond',t:'allEnemies',d:'130% de dégâts à tous.',f:u=>foes(u).forEach(x=>hit(u,x,1.3)),a:['wave',{c:['#1a4a8a','#6af0e0']}]},
+  passive:{n:'Vague de fond',d:'La marée monte d’un cran à chacun de ses tours ; à 4, la vague de fond frappe toute ton équipe (26% des PV max, moitié avec DÉF▲, −25% de jauge). Abattue, sa marée retombe.'}},
+ {id:'ct_reine',glb:'meduse_abyssale',name:'Ombrelle, la reine des abysses',role:'Maîtresse de la fosse',el:'eau',rar:'L',cls:'Contrôle',hp:2100,atk:126,def:52,spd:100,stunImmune:1,fatalImmune:1,noExec:1,
+  look:{ctF:'meduse',c:'#7209b7',c2:'#4cc9f0',size:1.4},
+  basic:{n:'Filament royal',t:'enemy',d:'100% de dégâts et −10% de jauge.',f:(u,t)=>{if(hit(u,t,1).ok)tmv(t,-10,true)},a:['bolt',{c:['#4cc9f0','#7209b7']}]},
+  special:{n:'Ombre électrique',cd:3,t:'enemy',d:'130% de dégâts et ATQ▼ (2 tours).',f:(u,t)=>{if(hit(u,t,1.3).ok&&!t.dead)addEff(t,'offDown',2)},a:['bolt',{c:['#f72585','#7209b7']}]},
+  ult:{n:'Nuit bioluminescente',t:'allEnemies',d:'150% de dégâts à tous.',f:u=>foes(u).forEach(x=>hit(u,x,1.5)),a:['storm',{c:['#7209b7','#4cc9f0','#ffffff']}]},
+  passive:{n:'Charge abyssale',d:'Chaque coup qu’elle reçoit lui donne 1 charge. À 10 charges (7 sous 30%), elle se décharge sur toute ton équipe (22% des PV max, moitié avec DÉF▲, −30% de jauge). Frappe-la fort et peu souvent. Sous 60%, deux méduses abyssales viennent la protéger. Insensible à l’étourdissement et aux coups fatals.'}}
+].map(t=>{t.look0=t.look;if(t.look.ctF){const L=t.look;L.wc=L.wc||L.c2;L.eye=L.eye||'#ffe040';L.c3=L.c3||L.c2;L.horn=L.horn||'fin';L.tip=L.tip||'fin';L.spk=L.spk||'fin'}return Object.assign(t,MORT,{x:1,npc:1})});
+/* ajoute au jeu les ennemis des étages 2 et 3 : avec le modèle 3D de l'ennemi d'origine dès qu'il existe dans le jeu
+   (le Corsaire de corail et la Méduse abyssale sont déclarés par ennemis_nouveaux.js APRÈS Cote.init : d'où ce rattrapage) ;
+   force = au moment d'un combat, sans attendre (dessin de secours si le modèle n'existe pas) */
+function tard(force){
+ const R=J('R');if(!R)return;
+ TPL2.forEach(t=>{if(R.find(c=>c.id===t.id))return;const o=t.glb&&R.find(c=>c.id===t.glb);if(t.glb&&!o&&!force)return;t.look=o?o.look:t.look0;R.push(t);
+  if(t.id==='ct_reine'&&!t.ctT){t.ctT=1;Object.defineProperty(t,'thorns',{configurable:true,get:()=>{const R_=ici();if(R_&&R_.r==='ombrelle'&&!J('G').over)R_.charge=(R_.charge|0)+1;return 0}})}});
+}
 /* défenses dynamiques des trois geôliers */
 const nbV=ids=>{const G=J('G');return G?G.units.filter(x=>x.team===1&&!x.dead&&ids.includes(x.tpl.id)).length:0};
 const ici=()=>{const G=J('G');return G&&G.kind==='cav'&&G.cavC===2&&G.ct?G.ct:null};
@@ -206,17 +314,103 @@ const RENC=[
   regle:{n:'Abyssombre, le kraken des Brisants',d:`Tant que 2 tentacules vivent, il prend −85%. La marée monte d’un cran à chacun de ses tours ; à ${REG.b3.maree} elle déferle (300% à tous) ; chaque tentacule tranché la fait baisser. Sous ${REG.b3.p3*100}%, il entraîne au fond un dragon resté sous ${REG.b3.gouffre*100}% de PV.`},
   v:[[TT,TT,KR,TT,TT]],conseil:''}
 ];
+/* ---------- étage 2 : la Baie des Épaves (rangs 10 à 19) ---------- */
+const FO={id:'ct_forban'},GR={id:'ct_grappin'},CA={id:'ct_canonnier'},CR={id:'ct_croco'},CO={id:'ct_corsaire'},AM={id:'ct_amiral',r:'boss',eh:REG.b4.eh},
+ AB={id:'ct_abyssale'},SO={id:'ct_sorciere'},TB={id:'ct_tentacule'},MEL={id:'ct_meduse',r:'mn'},RE={id:'ct_reine',r:'boss',eh:REG.b5.eh};
+const RC_CANON={n:'Canon pointé',d:`Un canonnier pointe son canon sur ton dragon le plus fort (un tour sans attaquer), puis tire au tour suivant : ${Math.round(REG.canon.coup*100)}% de ses PV max, moitié avec DÉF▲. Un dragon qui PROVOQUE prend le boulet à sa place.`};
+const RC_ABORD={n:'Abordage',d:`Tous les ${REG.abord.cycle} tours, le lanceur de grappin fait monter un forban à bord (${REG.abord.total} au plus). Abats-le pour couper la corde.`};
+RENC.push(
+ {id:'baie',t:'La baie des forbans',txt:'Des chaloupes raclent le sable. Une corde se tend entre la plage et un navire échoué.',regle:RC_ABORD,
+  v:[[FO,GR,FO,MO]],conseil:'Abats le lanceur de grappin en premier : tant qu’il vit, les forbans continuent de monter à bord.'},
+ {id:'fortin',t:'Le fortin aux canons',txt:'Deux pièces de bronze, pointées sur la grève. Les canonniers allument leurs mèches.',regle:RC_CANON,
+  v:[[FO,CA,CO,CA]],conseil:'Quand un canon est pointé sur un dragon, abats le canonnier avant son tour, ou mets un dragon qui PROVOQUE, ou donne DÉF▲ au dragon visé.'},
+ {id:'mangrove',t:'La mangrove des crocodiles',txt:'L’eau est tiède et noire. Deux yeux affleurent entre les racines.',
+  regle:{n:'Roulade',d:`Tous les ${REG.croco} tours, un crocodile saisit ton dragon le plus fort (ÉTREINT) : il ne joue plus et perd 14% de ses PV max à chaque tour du crocodile, jusqu’à ce que celui-ci tombe.`},
+  v:[[CR,MO,CR,MO]],conseil:'Concentre-toi sur le crocodile qui tient un dragon : abattu, il le lâche. Les mouettes volent l’énergie de tes ultimes.'},
+ {id:'pont',t:'Le pont des noyés',txt:'Un vieux trois-mâts couché sur le flanc. Sur le pont, des marins qui ne respirent plus chantent avec une voix de femme.',
+  regle:{n:'Ressac et chant',d:'Les noyés reviennent une fois (sauf achevés par le Feu ou la Lumière) ; la chanteuse vide l’énergie de tes ultimes un tour sur deux.'},
+  v:[[NO,FO,CHA,NO]],conseil:'Abats la chanteuse d’abord, puis achève les noyés avec un dragon de Feu ou de Lumière.'},
+ {id:'cale',t:'La cale inondée',txt:'L’eau monte dans la cale. Des lueurs bleues dansent entre les tonneaux.',amb:1,
+  regle:{n:'Embuscade',d:'Ils t’attendaient : les ennemis jouent les premiers, en deux vagues (méduses et forbans, puis crocodile, grappin et noyeur).'},caps:['La cale','Le pont inférieur'],
+  v:[[ME,FO,ME,FO],[CR,GR,NY]],conseil:'Ils jouent en premier : un soigneur ou une protection de groupe aide beaucoup. Garde un ultime pour la 2e vague.'},
+ {id:'abordage',t:'L’abordage',txt:'Le navire de l’Amiral s’approche. Les grappins volent, les canons grondent.',
+  regle:{n:'Abordage et canon',d:'Le lanceur de grappin fait monter des forbans tous les 3 tours ; le canonnier pointe son canon sur ton dragon le plus fort puis tire au tour suivant.'},
+  v:[[GR,CO,CA,FO]],conseil:'Le canonnier et le grappin d’abord : ce sont eux qui font durer et qui font mal.'},
+ {id:'passe',t:'La passe aux harpons',txt:'Un chenal étroit entre deux épaves. Des harpons sifflent depuis les bastingages.',
+  regle:{n:'Harpon et canon',d:'Les noyeurs harponnent un dragon (tous le visent pendant 2 tours) ; le canonnier pointe son canon sur ton dragon le plus fort.'},
+  v:[[NY,CA,NY,CO]],conseil:'Abats le canonnier en premier, puis protège le dragon harponné.'},
+ {id:'sirenes',t:'Le récif des sirènes',txt:'Sur le récif, deux voix se répondent. L’air vibre ; tes dragons ont du mal à se concentrer.',
+  regle:{n:'Double chant',d:'Deux chanteuses vident l’énergie de tes ultimes ; chaque méduse qui meurt étourdit celui qui l’achève.'},
+  v:[[CHA,CO,ME,CHA,ME]],conseil:'Abats les chanteuses avec des attaques ciblées, et garde les méduses pour la fin (ou achève-les en zone).'},
+ {id:'batterie',t:'La batterie de l’Amiral',txt:'Sur la falaise, une rangée de canons garde l’entrée du port. Un crabe énorme dort sur les boulets.',
+  regle:{n:'La batterie',d:'Deux canonniers pointent leurs canons tour à tour ; le lanceur de grappin fait monter des forbans ; le pince-roche refait sa carapace.'},
+  v:[[CA,GR,PR,CA]],conseil:'Un canonnier après l’autre, puis le grappin. Le pince-roche à la fin : il ne frappe pas fort.'},
+ {id:'amiral',t:'Le vaisseau-amiral',txt:'Le vaisseau de l’Amiral Corail s’est échoué sur le récif. Sur le pont, le corail pousse à travers les planches.',boss:1,
+  regle:{n:'L’Amiral Corail',d:`Dès son 2e tour, puis tous les ${REG.b4.cycle} tours, il ordonne une bordée : au tour suivant, chaque canonnier vivant tire sur toute ton équipe (${Math.round(REG.b4.coup*100)}% des PV max chacun). Sans canonnier, les canons se taisent. Sous ${REG.b4.p2*100}%, deux canonniers remontent à l’abordage.`},
+  v:[[CA,AM,CA,FO]],conseil:''},
+/* ---------- étage 3 : la Fosse des Tempêtes (rangs 20 à 29) ---------- */
+ {id:'descente',t:'La descente',txt:'Le récif plonge d’un coup. Dans l’eau sombre, des ombrelles de lumière montent vers toi.',
+  regle:{n:'Halo',d:`À chacun de ses tours, une méduse abyssale rend à ses alliés une protection de ${Math.round(REG.halo*100)}% de leurs PV max. Quand la dernière tombe, le halo s’éteint : toutes leurs protections disparaissent.`},
+  v:[[AB,NY,AB,NY]],conseil:'Abats les méduses abyssales d’abord : tant qu’elles vivent, leurs alliés se protègent à chaque tour.'},
+ {id:'nacre',t:'Le jardin de nacre',txt:'Des coquillages grands comme des maisons. Une femme en capuche lève les bras : la mer lui obéit.',
+  regle:{n:'Vague de fond',d:`La marée monte d’un cran à chacun des tours de la sorcière ; à ${REG.vague.max}, la vague de fond frappe toute ton équipe (${Math.round(REG.vague.coup*100)}% des PV max, −${REG.vague.jauge}% de jauge). Abats la sorcière et sa marée retombe.`},
+  v:[[CO,SO,CO,ME]],conseil:'Abats la sorcière avant que sa marée arrive à 4, ou donne DÉF▲ à toute l’équipe juste avant la vague.'},
+ {id:'bras',t:'Les bras de la fosse',txt:'Des tentacules sortent du sable, cherchent à l’aveugle. Au-dessus, une méduse brille.',
+  regle:{n:'Étreinte et halo',d:'Les tentacules saisissent ton dragon le plus fort (ÉTREINT) ; la méduse abyssale leur rend une protection à chacun de ses tours.'},
+  v:[[TB,AB,TB,CHA]],conseil:'La méduse abyssale d’abord (sinon les tentacules se protègent), puis le tentacule qui tient un dragon.'},
+ {id:'englouti',t:'Le cimetière englouti',txt:'Des épaves posées au fond, et des noyés qui marchent dessus comme sur une route.',
+  regle:{n:'Ressac et marée',d:'Les noyés reviennent une fois (sauf achevés par le Feu ou la Lumière) ; la sorcière fait monter la marée jusqu’à la vague de fond.'},
+  v:[[NO,SO,NO,AB]],conseil:'La sorcière et la méduse d’abord ; achève les noyés avec le Feu ou la Lumière.'},
+ {id:'cyclone',t:'L’œil du cyclone',txt:'Le vent tourne en rond. Au centre, le calme… et la foudre qui tombe au hasard.',orage:1,
+  regle:{n:'Orage et marée',d:`Tous les ${REG.orage.cycle} tours ennemis, la foudre frappe ton dragon le plus en forme (annoncé un tour avant) ; la sorcière fait monter la marée.`},
+  v:[[NY,SO,NY,PR]],conseil:'DÉF▲ ou protection sur le dragon visé par la foudre ; abats la sorcière avant sa vague.'},
+ {id:'electrique',t:'Le récif électrique',txt:'L’eau grésille. Chaque méduse est une petite lanterne pleine de foudre.',
+  regle:{n:'Décharge et halo',d:'Chaque méduse-lanterne qui meurt étourdit celui qui l’achève et blesse ton équipe ; la méduse abyssale protège les autres.'},
+  v:[[ME,ME,AB,ME,ME]],conseil:'La méduse abyssale d’abord, puis les lanternes avec des attaques de zone.'},
+ {id:'galeres',t:'Les galères englouties',txt:'Des rameurs morts depuis cent ans tirent encore sur les rames. Ils t’ont vu venir.',amb:1,
+  regle:{n:'Embuscade',d:'Ils jouent les premiers, en deux vagues (corsaires, forbans et grappin, puis méduse abyssale, sorcière et crocodile).'},caps:['Les galères','Le fond de la fosse'],
+  v:[[FO,CO,FO,GR],[AB,SO,CR]],conseil:'Garde un ultime pour la 2e vague : la méduse et la sorcière arrivent ensemble.'},
+ {id:'choeur',t:'Le chœur des abysses',txt:'Deux chanteuses, deux méduses. La fosse entière semble chanter.',
+  regle:{n:'Chant et halo',d:'Les chanteuses vident l’énergie de tes ultimes ; les méduses abyssales protègent tout le monde à chacun de leurs tours.'},
+  v:[[CHA,AB,CHA,AB]],conseil:'Méduses abyssales et chanteuses : attaques ciblées, une à la fois.'},
+ {id:'seuil',t:'Le seuil de la reine',txt:'L’orage éclaire une arche de nacre. Derrière, une lumière violette bat comme un cœur.',orage:1,
+  regle:{n:'La garde de la reine',d:'La foudre tombe tous les 3 tours ennemis ; la sorcière fait monter la marée ; les tentacules saisissent ; la méduse abyssale protège.'},
+  v:[[SO,TB,AB,TB]],conseil:'Sorcière et méduse d’abord, puis les tentacules. Garde DÉF▲ pour la foudre.'},
+ {id:'ombrelle',t:'Le trône d’Ombrelle',txt:'Au fond de la fosse, une méduse immense ouvre son ombrelle. Chaque éclair l’illumine… et la nourrit.',boss:1,
+  regle:{n:'Ombrelle, la reine des abysses',d:`Chaque coup qu’elle reçoit lui donne 1 charge ; à ${REG.b5.max}, elle se décharge sur toute ton équipe (${Math.round(REG.b5.coup*100)}% des PV max). Frappe-la fort et peu souvent. Ses méduses-lanternes la soignent (15 % de ses PV) : abats-les tôt. Sous ${REG.b5.p2*100}%, deux méduses abyssales viennent la protéger ; sous ${REG.b5.p3*100}%, elle se charge plus vite (${REG.b5.max3}).`},
+  v:[[MEL,RE,MEL]],conseil:''}
+);
+const GLB_BOSS=/carapax|vasemere|kraken|amiral|reine/;
 
 /* ====================== progression, niveaux ====================== */
 const prog=()=>{const SV=J('SV');if(!SV.cote||typeof SV.cote!=='object')SV.cote={n:0,v:0,d:0,fin:0};return SV.cote};
 const lire=()=>{const SV=J('SV'),c=(SV&&SV.cote)||{};return{n:Math.max(0,Math.min(NR,c.n|0)),fin:c.fin|0}};
 const ouvert=()=>{const SV=J('SV'),c=SV&&SV.cav;return!!(c&&(c.n|0)>=(c.e===2?REG.ouvre:8))};   // c.e===2 : Caverne à 30 rencontres (caverne.js convertit les anciennes sauvegardes)
-const niv=i=>Math.max(REG.nivMin,Math.min(REG.nivMax,O().nivBase()+REG.dec[i]));
+const niv=i=>i<NE?Math.max(REG.nivMin,Math.min(REG.nivMax,O().nivBase()+REG.dec[i])):(ET(i)===1?REG.niv2:REG.niv3)[LO(i)];
+/* étage k ouvert : le boss de l'étage précédent est battu */
+const etOuvert=k=>k<=0||lire().n>=k*NE;
+const recom=(i,L,first)=>i<NE?REG.rec(i,L,first):REG.rec2(i,L,first);
 function xdef(i){
+ if(i>=NE)return xdef2(i);
  const e=RENC[i],L=niv(i);let k=0;
  const mk=s=>{const du=REG.dur[i]||1,x={id:s.id,l:L,k:++k,hx:REG.pv*du*(REG.hx[s.id]||1),ax:REG.atq*du*(REG.ax[s.id]||1)};if(s.r==='mn')x.mn=1;if(s.r==='ch')x.ch=1;if(s.r==='boss'){x.boss=true;x.eh=s.eh}return x};
  return{i,id:e.id,t:e.t,txt:e.txt,regle:e.regle,L,waves:e.v.map(w=>w.map(mk)),caps:e.caps||e.v.map(()=>e.t),amb:!!e.amb,quote:'',boss:!!e.boss};
 }
+/* étages 2 et 3 : niveau fixe, multiplicateurs de l'étage, VIT et DÉF ajoutées comme un équipement */
+function xdef2(i){
+ tard(1);const e=RENC[i],L=niv(i),et=ET(i),z=REG.etage[et],du=(et===1?REG.dur2:REG.dur3)[LO(i)]||1,fo=[REG.pv*z.pv*du,REG.atq*z.atq*du,z.g.spd|0,z.g.def|0];let k=0;
+ const mk=s=>{const x={id:s.id,l:L,k:++k,hx:fo[0]*(REG.hx[s.id]||1),ax:fo[1]*(REG.ax[s.id]||1),g:{atk:0,hp:0,spd:fo[2],def:fo[3]}};if(s.r==='mn')x.mn=1;if(s.r==='ch')x.ch=1;if(s.r==='boss'){x.boss=true;x.eh=s.eh}return x};
+ return{i,id:e.id,t:e.t,txt:e.txt,regle:e.regle,L,fo,et,waves:e.v.map(w=>w.map(mk)),caps:e.caps||e.v.map(()=>e.t),amb:!!e.amb,quote:'',boss:!!e.boss};
+}
+/* un renfort des étages 2 et 3 (forban du grappin, canonniers de l'Amiral, méduses d'Ombrelle) : mêmes multiplicateurs que la rencontre */
+function renfort(id,tm0){
+ const G=J('G');if(!G||G.over||!G.ct)return null;const sl=O().placeLibre();if(sl==null)return null;
+ const fo=(G.xd&&G.xd.fo)||[REG.pv,REG.atq,0,0],x={id,l:G.ct.L,k:900+(++G.ct.nk),hx:fo[0]*(REG.hx[id]||1),ax:fo[1]*(REG.ax[id]||1)};if(fo[2]||fo[3])x.g={atk:0,hp:0,spd:fo[2],def:fo[3]};
+ const u=F('mkUnit')(x,1,sl);u.tm=tm0==null?30:tm0;G.units.push(u);G.ct.renforts=(G.ct.renforts|0)+1;
+ if(V_()){u.m=F('buildChar')(u);habille(u.m,u.tpl.look);F('waveIntro')([u])}
+ pop(u,'RENFORT','info');return u;
+}
+const sousT=i=>i<NE?'La Côte · rencontre '+(i+1)+' / '+NE:`La Côte · étage ${ET(i)+1} · ${RENC[i].boss?'boss':'rencontre '+(LO(i)+1)+' / '+NE}`;
 function combat(i){
  const SV=J('SV'),c=lire();if(!ouvert()||!(i>=0&&i<NR)||i>c.n)return;
  const team=O().equipe().map(id=>({id,l:SV.owned[id].l,s:SV.owned[id].s,g:F('gearB')(id)}));if(!team.length)return;
@@ -224,22 +418,31 @@ function combat(i){
  F('beginBattle')('solo',[team,d.waves[0]],'caverne',['Toi','La Côte'],{kind:'cav',cavC:2,cavI:i,waves:d.waves,wave:0,stage:0,xd:d,envv:0});
  const G=J('G');if(d.amb)G.units.forEach(u=>{if(u.team)u.tm=60});
  G.log=[`<b>${d.t}</b> — <b>${d.regle.n}</b> : ${d.regle.d}`];
- if(V_()){const g=G;setTimeout(()=>{if(J('G')===g&&!d.boss)F('banner')(d.t,1,'La Côte · rencontre '+(i+1)+' / '+NR)},500);setTimeout(()=>{if(J('G')===g&&!g.over&&!d.boss)F('banner')(d.regle.n,1,'Règle de la rencontre')},2600)}
+ if(V_()){const g=G;setTimeout(()=>{if(J('G')===g&&!d.boss)F('banner')(d.t,1,sousT(i))},500);setTimeout(()=>{if(J('G')===g&&!g.over&&!d.boss)F('banner')(d.regle.n,1,'Règle de la rencontre')},2600)}
  F('render')();
 }
 /* état d'un combat, places des geôliers, entrée en scène */
-const BPL={carapax:{ct_carapax:5,ct_pince:[0,2]},vasemere:{ct_vasemere:5,ct_tete:[0,1,2]},abyssombre:{ct_kraken:5,ct_tentacule:[0,1,3,4]}};
+const BPL={carapax:{ct_carapax:5,ct_pince:[0,2]},vasemere:{ct_vasemere:5,ct_tete:[0,1,2]},abyssombre:{ct_kraken:5,ct_tentacule:[0,1,3,4]},
+ amiral:{ct_amiral:5,ct_canonnier:[0,2],ct_forban:[1]},ombrelle:{ct_reine:5,ct_meduse:[0,2]}};
 function depart(G){
  const d=G.xd;ANIMS.length=0;
  G.ct={i:G.cavI,r:d.id,L:d.L,ph:1,nk:0,maree:0,orage:0,coq:0,rage:0,vq:0,coups:0,raz:0,gouffres:0,prises:0,repousses:0};
  G.cav=G.ct;   // les essais et l'écran de gains lisent G.cav.i
+ if(G.cavI>=NE){Object.assign(G.ct,{charge:0,bordee:0,dech:0,bordees:0,tirs:0,vagues:0,abords:0,halos:0,renforts:0});let n=0;
+  G.units.forEach(u=>{if(u.team!==1)return;if(u.tpl.id==='ct_canonnier')u.ctCd=n++%2;if(u.tpl.id==='ct_croco')u.sc=1.1})}
  const pl=BPL[d.id];
  if(pl){const tk={};G.units.forEach(u=>{if(u.team!==1)return;const p=pl[u.tpl.id];if(p==null)return;if(Array.isArray(p)){tk[u.tpl.id]=(tk[u.tpl.id]|0);u.slot=p[tk[u.tpl.id]++]??u.slot}else u.slot=p});
-  G.units.forEach(u=>{if(u.team!==1)return;if(u.boss)u.sc=u.tpl.id==='ct_kraken'?1.5:1.8;if(u.tpl.id==='ct_tentacule')u.sc=1.15;if(u.tpl.id==='ct_pince')u.sc=1.3;if(u.tpl.id==='ct_tete')u.sc=1.25});
-  if(V_()){const g=G,b=G.units.find(x=>x.boss);setTimeout(()=>entreeBoss(g,b,d),350)}}
+  G.units.forEach(u=>{if(u.team!==1)return;if(u.boss)u.sc=u.tpl.id==='ct_kraken'?1.5:u.tpl.id==='ct_reine'?2:1.8;if(u.tpl.id==='ct_tentacule')u.sc=1.15;if(u.tpl.id==='ct_pince')u.sc=1.3;if(u.tpl.id==='ct_tete')u.sc=1.25;if(u.tpl.id==='ct_meduse'&&d.id==='ombrelle')u.sc=1.15});
+  if(V_()){const g=G,b=G.units.find(x=>x.boss);setTimeout(()=>entreeBoss(g,b,d),350);if(BOSS2[d.id])G.ct.intro=-1}}
 }
+const BOSS2={amiral:['#2ceaa3','Boss de la Baie des Épaves','Bordée · abats les canonniers'],ombrelle:['#c88aff','Boss de la Fosse des Tempêtes','Chaque coup la charge · à '+REG.b5.max+', décharge sur ton équipe']};
 function entreeBoss(g,b,d){
- if(J('G')!==g||!b||!b.m)return;
+ if(J('G')!==g||!b||!b.m){if(g.ct)g.ct.intro=0;return}
+ if(BOSS2[d.id]){const z=BOSS2[d.id],m=b.m,s0=m.outer.scale.x;m.outer.scale.setScalar(s0*.25);
+  F('tw')(1300,p=>m.outer.scale.setScalar(s0*(.25+.75*p)),F('easeOut')||(p=>p));F('shake')(900);F('flash')('#ffffff66');F('sfx')('ult');
+  try{F('burstAt')(F('wp')(b,1.2),z[0],40,2.2);F('ringFx')(F('upos')(b),'#ffffff',9,1100)}catch(e){}
+  F('banner')(b.tpl.name.split(',')[0],1,b.tpl.role+' · '+z[1]);if(g.ct&&g.ct.intro)g.ct.intro=Date.now()+4500;
+  setTimeout(()=>{if(J('G')===g&&!g.over){F('banner')(d.regle.n,1,z[2]);if(g.ct&&g.ct.intro)g.ct.intro=Date.now()+1500}},2600);return}
  if(lire().n<=d.i)try{const T3=J('T3'),c=b.m.outer.position,me=g.units.filter(x=>x.team===0&&x.m).map(x=>x.m.outer.position),cx=me.reduce((a,p)=>a+p.x,0)/(me.length||1),cz=me.reduce((a,p)=>a+p.z,0)/(me.length||1);
   let dx=c.x-cx,dz=c.z-cz;const n=Math.hypot(dx,dz)||1;dx/=n;dz/=n;const px=c.x+dx*5.5-dz*4.5,pz=c.z+dz*5.5+dx*4.5,p=prisonnier(T3.env,BOSS[d.i],px,pz,Math.atan2(cx-px,cz-pz),null);
   if(p)T3.envAnim.push(t=>{F('idleAnim')(p.m,t+p.m.ph0,T3.camera.position);p.gl.material.opacity=.35+Math.sin(t*2)*.15})}catch(e){console.warn('Côte (prisonnier) :',e)}const m=b.m,s0=m.outer.scale.x;m.outer.scale.setScalar(s0*.25);
@@ -254,8 +457,9 @@ const boss=()=>{const G=J('G');return G&&G.units.find(x=>x.team===1&&!x.dead&&x.
 function serre(u,t){
  const vs=foes(u).filter(x=>!x.ctTenu);const v=vs.slice().sort((a,b)=>b.atk-a.atk)[0]||t;if(!v)return;
  hit(u,v,.8);if(v.dead)return;v.ctTenu=u;u.ctTient=v;addEff(v,'stun',2);pop(v,'ÉTREINT','debuff');const R=ici();if(R)R.prises++;
- log(`${Nn(u)} saisit <b>${Nn(v)}</b> : il ne joue plus tant que ${u.tpl.id==='ct_pince'?'la pince':'le tentacule'} tient bon.`);
- if(V_())F('banner')('Étreinte',1,`${v.tpl.name} est saisi · tranche ${u.tpl.id==='ct_pince'?'la pince':'le tentacule'} pour le libérer`);
+ const pz=u.tpl.prise||(u.tpl.id==='ct_pince'?'la pince':'le tentacule');
+ log(`${Nn(u)} saisit <b>${Nn(v)}</b> : il ne joue plus tant que ${pz} tient bon.`);
+ if(V_())F('banner')('Étreinte',1,u.tpl.prise?`${v.tpl.name} est saisi · abats ${u.tpl.libere||'ce qui le tient'} pour le libérer`:`${v.tpl.name} est saisi · tranche ${pz} pour le libérer`);
 }
 function lache(u){const v=u.ctTient;u.ctTient=null;if(v&&v.ctTenu===u){v.ctTenu=null;if(!v.dead){sans(v,['stun']);pop(v,'LIBÉRÉ','buff')}}}
 function mort(t){
@@ -267,6 +471,13 @@ function mort(t){
  if(id==='ct_tete'){const ca=k&&k.tpl.el==='feu';t.ctRep=ca?-1:REG.b2.repousse;log(ca?`${Nn(k)} cautérise la plaie : <b>cette tête ne repoussera pas</b>.`:`La tête tombe dans la vase… <b>elle repoussera dans ${REG.b2.repousse} tours</b>.`);if(ca)pop(t,'CAUTÉRISÉE','info')}
  if(id==='ct_pince'){t.ctRep=REG.b1.repousse;log(`La pince est tranchée : elle repoussera dans ${REG.b1.repousse} tours de Carapax.`)}
  if(id==='ct_tentacule'){t.ctRep=REG.b3.repousse;if(R.maree>0){R.maree--;log(`Un tentacule tombe : <b>la marée redescend (${R.maree}/${REG.b3.maree})</b>.`)}}
+ /* étages 2 et 3 */
+ if(id==='ct_canonnier'&&t.ctVise){t.ctVise=null;log(`${Nn(t)} tombe : <b>son canon se tait</b>.`);pop(t,'CANON MUET','info')}
+ if(id==='ct_grappin'){log(`${Nn(t)} tombe : <b>la corde est coupée</b>, plus personne ne monte à bord.`)}
+ if(id==='ct_sorciere'&&t.ctMar){t.ctMar=0;log(`${Nn(t)} tombe : <b>sa marée retombe</b>.`)}
+ if(id==='ct_abyssale'&&!G.units.some(x=>x.team===1&&!x.dead&&x!==t&&x.tpl.id==='ct_abyssale')){let n=0;
+  G.units.forEach(x=>{if(x.team===1&&!x.dead&&x.sh>0){x.sh=0;n++;pop(x,'HALO ÉTEINT','debuff')}});
+  log(`<b>Le halo s’éteint</b>${n?` : ${n} protection${n>1?'s':''} disparai${n>1?'ssent':'t'}`:''}.`);if(V_())F('banner')('Le halo s’éteint',1,'Leurs protections disparaissent')}
 }
 /* une partie repousse à sa place */
 function repousse(x){
@@ -288,17 +499,26 @@ function veille(){
   if(R.ph===2&&u.hp<u.max*REG.b2.p3){R.ph=3;ch=1;u.atk*=1.15;G.units.forEach(x=>{if(x.team===1&&!x.dead&&x.tpl.id==='ct_tete')tmv(x,50,true)});log('<b>Phase 3</b> — Les têtes s’affolent.');if(V)F('banner')('Toutes les gueules',1,'Phase 3')}}
  if(R.r==='abyssombre'){if(R.ph===1&&u.hp<u.max*REG.b3.p2){R.ph=2;ch=1;log('<b>Phase 2</b> — Abyssombre crache son encre.');if(V)F('banner')('L’encre des abysses',1,'Phase 2')}
   if(R.ph===2&&u.hp<u.max*REG.b3.p3){R.ph=3;ch=1;u.atk*=1.2;log('<b>Phase 3</b> — Le gouffre s’ouvre : un dragon trop faible sera entraîné au fond.');if(V)F('banner')('Le gouffre s’ouvre',1,`Phase 3 · garde tes dragons au-dessus de ${REG.b3.gouffre*100}% de PV`)}}
+ if(R.r==='amiral'&&R.ph===1&&u.hp<u.max*REG.b4.p2){R.ph=2;ch=1;u.atk*=REG.b4.fureur;let n=0;['ct_canonnier','ct_canonnier'].forEach(id=>{if(renfort(id,40))n++});
+  log(`<b>Phase 2</b> — « À l’abordage ! » ${n?`${n} canonnier${n>1?'s':''} remonte${n>1?'nt':''} sur le pont.`:'Mais plus personne ne répond.'}`);if(V)phB(G,R,'À l’abordage !','Phase 2 · des canonniers remontent sur le pont');F('sfx')('debuff')}
+ if(R.r==='ombrelle'){const Bb=REG.b5;
+  if(R.ph===1&&u.hp<u.max*Bb.p2){R.ph=2;ch=1;let n=0;['ct_abyssale','ct_abyssale'].forEach(id=>{if(renfort(id,40))n++});log(`<b>Phase 2</b> — Les lanternes des abysses s’allument : ${n} méduse${n>1?'s':''} abyssale${n>1?'s':''} vien${n>1?'nent':'t'} la protéger.`);if(V)phB(G,R,'Les lanternes s’allument','Phase 2 · abats les méduses abyssales (halo)');F('sfx')('debuff')}
+  if(R.ph===2&&u.hp<u.max*Bb.p3){R.ph=3;ch=1;u.atk*=Bb.fureur;log(`<b>Phase 3</b> — Ombrelle s’embrase : elle se décharge à ${Bb.max3} charges.`);if(V)phB(G,R,'La reine s’embrase',`Phase 3 · décharge à ${Bb.max3} charges`)}}
  if(ch)F('render')();
 }
+/* changement de phase des 2 boss des étages 2-3 : la bannière attend un peu et retire le nom d'attaque encore affiché (pas deux grands textes l'un sur l'autre) et personne ne joue pendant qu'elle s'affiche (même attente que la présentation, voir ia) */
+function phB(G,R,a,b){R.intro=Date.now()+REG.phase[1];setTimeout(()=>{if(J('G')!==G||G.over)return;document.querySelectorAll('#fx .cast').forEach(x=>x.remove());F('banner')(a,1,b)},REG.phase[0])}
 const ratio=vs=>vs.slice().sort((a,b)=>a.hp/a.max-b.hp/b.max)[0];
 const fort=vs=>vs.slice().sort((a,b)=>b.hp/b.max-a.hp/a.max)[0];
 function ia(u){
  const G=J('G'),R=ici();if(!R||G.over)return false;
+ if(R.intro){const n=Date.now();if(R.intro<0&&!R.introT)R.introT=n+REG.intro;const r=(R.intro<0?R.introT:R.intro)-n;   // boss des étages 2-3 : personne ne joue avant la fin de sa présentation (-1 = pas encore commencée : le chargement des modèles peut la retarder)
+  if(r>0&&V_()){setTimeout(()=>{if(J('G')===G&&!G.over&&G.active===u)F('aiTurn')(u)},R.intro<0?Math.min(r,250):r);return true}R.intro=0}
  if(u.team===0){const E=O().E;return E.iaJoueur?!!E.iaJoueur(u,{J,F,G}):false}
  veille();ressac();if(u.dead)return false;
  const id=u.tpl.id,use=(k,t)=>{F('use')(k,t);return true},vs=F('targets')(u,'basic');if(!vs.length)return false;
  /* la passe des tempêtes : la foudre */
- if(R.r==='tempete'){R.orage++;const c=REG.orage.cycle;
+ if(R.r==='tempete'||(RENC[R.i]&&RENC[R.i].orage)){R.orage++;const c=REG.orage.cycle;
   if(R.orage%c===0){let t=R.foudre&&!R.foudre.dead?R.foudre:fort(G.units.filter(x=>x.team===0&&!x.dead));R.foudre=null;
    if(t){dmg(t,Math.max(1,Math.round(t.max*REG.orage.coup*(has(t,'defUp')?.5:1))),false,'foudre');log(`<b>La foudre</b> frappe ${Nn(t)} !`);if(V_()){F('flash')('#ffffffaa');F('shake')(500);try{F('burstAt')(F('wp')(t,1.5),'#ffffff',24,1.4)}catch(e){}}}}
   else if(R.orage%c===c-1){R.foudre=fort(G.units.filter(x=>x.team===0&&!x.dead));if(R.foudre){log(`Le ciel gronde au-dessus de <b>${Nn(R.foudre)}</b> : la foudre tombe au prochain tour ennemi.`);if(V_())F('banner')('L’orage gronde',1,`${R.foudre.tpl.name} sera frappé · DÉF▲ ou protection`)}}
@@ -333,15 +553,64 @@ function ia(u){
   if(R.ph>=3&&!R.gouffreT&&u.ctT%2===0){const t=ratio(G.units.filter(x=>x.team===0&&!x.dead));if(t){R.gouffreT=t;log(`Abyssombre fixe <b>${Nn(t)}</b> : à son prochain tour, s’il est sous ${Bb.gouffre*100}% de PV, il sera entraîné au fond !`);if(V_())F('banner')('Le gouffre te regarde',1,`${t.tpl.name} · remonte-le au-dessus de ${Bb.gouffre*100}%`)}}
   if(R.ph>=2&&u.cd===0&&u.ctT%Bb.encre===0)return use('special',vs[0]);
   return use('basic',ratio(vs))}
+ return ia2(u,G,R,id,use,vs);
+}
+/* ---------- étages 2 et 3 ---------- */
+const vivants=G=>G.units.filter(x=>x.team===0&&!x.dead);
+const frappe=(x,p)=>Math.max(1,Math.round(x.max*p*(has(x,'defUp')?.5:1)));
+function std(u,vs,use){if(u.en>=100)return use('ult',ratio(vs));if(u.cd===0)return use('special',u.tpl.special.t==='enemy'?fort(vs):u.tpl.special.t==='self'?u:vs[0]);return use('basic',ratio(vs))}
+function ia2(u,G,R,id,use,vs){
+ const V=V_();
+ if(id==='ct_forban'||id==='ct_corsaire')return std(u,vs,use);
+ if(id==='ct_croco'){u.ctT=(u.ctT|0)+1;
+  if(u.ctTient){const v=u.ctTient;if(v.dead||v.ctTenu!==u){u.ctTient=null}else{dmg(v,Math.max(1,Math.round(v.max*REG.serre)),false,'étreinte');if(!v.dead)addEff(v,'stun',2);annonce(u,'SERRE','','');log(`${Nn(u)} serre ${Nn(v)} entre ses mâchoires.`);return true}}
+  const occupe=G.units.some(x=>x.team===1&&!x.dead&&x!==u&&x.ctTient);
+  if(u.ctT%REG.croco===(u.slot%2?2:1)&&!occupe&&vs.some(x=>!x.ctTenu)){u.cd=0;return use('special',vs[0])}
+  if(u.en>=100)return use('ult',vs[0]);return use('basic',ratio(vs))}
+ if(id==='ct_grappin'){u.ctAb=(u.ctAb|0)+1;
+  const nb=G.units.filter(x=>x.team===1&&!x.dead).length;
+  if(u.ctAb>=REG.abord.cycle&&(u.ctN|0)<REG.abord.total&&nb<REG.abord.max){const f=renfort('ct_forban',35);if(f){u.ctAb=0;u.ctN=(u.ctN|0)+1;R.abords++;log(`<b>Abordage !</b> ${Nn(u)} lance sa corde : un forban monte à bord.`);if(V)F('banner')('Abordage !',1,'Abats le lanceur de grappin pour couper la corde')}}
+  return std(u,vs,use)}
+ if(id==='ct_canonnier'){
+  if(R.r==='amiral'){if(u.en>=100)return use('ult',ratio(vs));return use('basic',ratio(vs))}   // sur le vaisseau-amiral : il sert les bordées de l'Amiral
+  if(u.ctVise){let t=u.ctVise;u.ctVise=null;const pv=vivants(G).find(x=>has(x,'taunt'));if(pv)t=pv;
+   if(t&&!t.dead){R.tirs++;dmg(t,frappe(t,REG.canon.coup),false,'boulet de canon');log(`<b>BOUM !</b> Le canon de ${Nn(u)} tire sur ${Nn(t)}${pv?' (il PROVOQUE et prend le boulet)':''}.`);if(V){F('shake')(600);F('flash')('#ff8a2a55');try{F('burstAt')(F('wp')(t,1.2),'#ffb070',26,1.6)}catch(e){}}}
+   u.ctCd=REG.canon.cycle-2;if(G.over)return true;annonce(u,'BOUM !','','');return true}
+  if((u.ctCd|0)>0){u.ctCd--;if(u.en>=100)return use('ult',ratio(vs));if(u.cd===0)return use('special',vs[0]);return use('basic',ratio(vs))}
+  const t=vivants(G).slice().sort((a,b)=>b.atk-a.atk)[0];if(!t)return false;u.ctVise=t;
+  log(`${Nn(u)} pointe son canon sur <b>${Nn(t)}</b> : il tire à son prochain tour. Abats-le, PROVOQUE ou donne DÉF▲ à ${Nn(t)}.`);
+  annonce(u,'CANON POINTÉ','Canon pointé',`${t.tpl.name} · abats le canonnier, PROVOQUE ou DÉF▲`);return true}
+ if(id==='ct_abyssale'){let n=0;G.units.forEach(x=>{if(x.team!==1||x.dead)return;const v=Math.round(x.max*REG.halo);if(x.sh<v){x.sh=v;n++}});if(n){R.halos++;pop(u,'HALO','buff')}
+  if(u.en>=100)return use('ult',vs[0]);if(u.cd===0)return use('special',fort(vs));return use('basic',ratio(vs))}
+ if(id==='ct_sorciere'){const Vg=REG.vague;u.ctMar=(u.ctMar|0)+1;
+  if(u.ctMar>=Vg.max){u.ctMar=0;R.vagues++;vivants(G).forEach(x=>{dmg(x,frappe(x,Vg.coup),false,'vague de fond');tmv(x,-Vg.jauge,true)});log('<b>Vague de fond !</b> La marée de la sorcière déferle sur ton équipe.');
+   if(V){F('shake')(700);F('flash')('#3aa6e855');F('banner')('Vague de fond',1,'Abats la sorcière : sa marée retombe')}if(G.over)return true;annonce(u,'VAGUE DE FOND','','');return true}
+  const w=F('weakest')(allies(u));if(u.cd===0&&w&&w.hp<w.max*.6)return use('special',u);if(u.en>=100)return use('ult',vs[0]);return use('basic',ratio(vs))}
+ if(id==='ct_amiral'){u.ctT=(u.ctT|0)+1;const Bb=REG.b4;
+  if(u.ctT===Bb.rage){R.rage=1;log('<b>L’Amiral s’impatiente</b> : une bordée tous les 2 tours.');if(V)F('banner')('L’Amiral s’impatiente',1,'Le combat a trop duré · bordée tous les 2 tours')}
+  if(R.bordee){R.bordee=0;const n=nbV(['ct_canonnier']);R.bordees++;
+   if(n){vivants(G).forEach(x=>dmg(x,frappe(x,Bb.coup*n),false,'bordée'));R.coups++;log(`<b>BORDÉE !</b> ${n} canon${n>1?'s':''} tire${n>1?'nt':''} sur toute ton équipe.`);if(V){F('shake')(900);F('flash')('#ff8a2a66')}if(G.over)return true;annonce(u,'BORDÉE','','');return true}
+   log('L’Amiral ordonne la bordée… <b>mais les canons se taisent</b> : plus personne pour les servir.');pop(u,'CANONS MUETS','info')}
+  else if((u.ctT+Bb.avance)%(R.rage?2:Bb.cycle)===0){R.bordee=1;const n=nbV(['ct_canonnier']);log(`L’Amiral lève son sabre : <b>bordée au prochain tour</b> (${n} canon${n>1?'s':''}). Abats les canonniers !`);pop(u,'BORDÉE AU PROCHAIN TOUR','debuff');
+   if(V)F('banner')('Bordée au prochain tour',1,n?`${n} canon${n>1?'s':''} · abats les canonniers ou DÉF▲`:'Plus de canonnier : les canons se tairont')}
+  if(u.en>=100)return use('ult',vs[0]);if(u.cd===0)return use('special',fort(vs));return use('basic',ratio(vs))}
+ if(id==='ct_reine'){u.ctT=(u.ctT|0)+1;const Bb=REG.b5,mx=R.ph>=3?Bb.max3:Bb.max;
+  if(u.ctT>=Bb.rage){const p=Bb.rageDeg+Bb.rageAjout*(u.ctT-Bb.rage);R.rage=1;vivants(G).forEach(x=>dmg(x,Math.max(1,Math.round(x.max*p)),false,'la fosse se referme'));log(`<b>La fosse se referme !</b> Tes dragons perdent ${Math.round(p*100)}% de leurs PV max.`);if(V&&u.ctT===Bb.rage)F('banner')('La fosse se referme',1,'Le combat a trop duré');if(G.over)return true}
+  if((R.charge|0)>=mx){R.charge=0;R.dech++;vivants(G).forEach(x=>{dmg(x,frappe(x,Bb.coup),false,'décharge abyssale');tmv(x,-Bb.jauge,true)});log('<b>DÉCHARGE ABYSSALE !</b> Ombrelle libère toute sa charge sur ton équipe.');
+   if(V){F('shake')(900);F('flash')('#c88aff77');F('banner')('Décharge abyssale',1,'Chaque coup la recharge · frappe fort et peu souvent')}if(G.over)return true;annonce(u,'DÉCHARGE','','');return true}
+  if(u.en>=100)return use('ult',vs[0]);if(u.cd===0)return use('special',fort(vs));return use('basic',ratio(vs))}
  return false;
 }
 /* repères sur les fiches de vie */
 function marques(u){
  const G=J('G'),R=ici();if(!R||u.dead)return'';
  if(V_()&&u.m&&!u.m.ctDeco)habille(u.m,u.tpl.look);
+ if(V_()&&u.m&&u.boss&&R.i>=NE)boss3(u);
  if(!R.vq&&!G.over){R.vq=1;setTimeout(()=>{const g=J('G');if(g&&g.ct){g.ct.vq=0;veille()}},0)}
  const id=u.tpl.id,sh=F('SHORT')(),ch=(t,c,ti)=>`<span class="ef ${c} cv-m" title="${ti||''}">${t}</span>`;let h='';
- if(u.team===0){if(u.ctTenu)h+=ch('ÉTREINT','debuff cv-urg','Tranche ce qui le tient pour le libérer');if(u.ctHarp>0)h+=ch('HARPONNÉ','debuff','Tous les noyeurs le visent');if(R.foudre===u)h+=ch(sh?'FOUDRE !':'FOUDRE AU PROCHAIN TOUR','debuff cv-urg','DÉF▲ ou protection : moitié des dégâts');if(R.gouffreT===u)h+=ch(sh?'GOUFFRE':`GOUFFRE · ${Math.round((u.hp+u.sh)/u.max*100)}/${REG.b3.gouffre*100}%`,'debuff cv-urg','Remonte-le au-dessus du seuil avant le prochain tour d’Abyssombre');return h}
+ if(u.team===0){if(u.ctTenu)h+=ch('ÉTREINT','debuff cv-urg','Tranche ce qui le tient pour le libérer');if(u.ctHarp>0)h+=ch('HARPONNÉ','debuff','Tous les noyeurs le visent');if(R.foudre===u)h+=ch(sh?'FOUDRE !':'FOUDRE AU PROCHAIN TOUR','debuff cv-urg','DÉF▲ ou protection : moitié des dégâts');if(R.gouffreT===u)h+=ch(sh?'GOUFFRE':`GOUFFRE · ${Math.round((u.hp+u.sh)/u.max*100)}/${REG.b3.gouffre*100}%`,'debuff cv-urg','Remonte-le au-dessus du seuil avant le prochain tour d’Abyssombre');
+  if(R.i>=NE&&G.units.some(x=>x.team===1&&!x.dead&&x.ctVise===u))h+=ch(sh?'CANON !':'CANON POINTÉ SUR LUI','debuff cv-urg','Le canon est pointé sur lui : abats le canonnier, PROVOQUE ou DÉF▲');return h}
+ if(R.i>=NE){const m=marques2(u,G,R,id,sh,ch);if(m!=null)return m}
  if(id==='ct_pinceroche')return u.sh?ch('CARAPACE','buff'):ch(sh?'SANS CARAPACE':'CARAPACE BRISÉE','debuff cv-ok');
  if(id==='ct_chanteuse')return ch(sh?'CHANT':'VIDE TES ULTIMES','debuff');
  if(id==='ct_meduse')return ch('DÉCHARGE','debuff','Elle étourdit celui qui l’achève');
@@ -355,8 +624,30 @@ function marques(u){
  if(id==='ct_kraken'){const n=nbV(['ct_tentacule']);h+=ch(`MARÉE ${R.maree}/${REG.b3.maree}`,R.maree>=REG.b3.maree-1?'debuff cv-urg':'debuff','Chaque tentacule tranché la fait baisser');if(!sh||n<2)h+=n>=2?ch('SOUS LES FLOTS −85%','buff'):n===1?ch('−50%','buff'):ch('À DÉCOUVERT','debuff cv-ok');return h}
  return'';
 }
+/* les 2 boss des étages 2-3 (modèles agrandis) : fiche de vie plus basse (sinon sous le haut de l'écran) ; Ombrelle teintée de violet */
+function boss3(u){const m=u.m,k=REG.hk[u.tpl.id];if(k&&m.hk!==k)m.hk=k;if(u.tpl.id==='ct_reine')teinte(m)}
+function teinte(m){
+ if(m.ctTeint||!m.titanGlb||!m.mats||!m.mats.length||!m.outer||!window.THREE)return;m.ctTeint=1;const T=THREE,cv=new T.Color(REG.teinte[0]),ce=new T.Color(REG.teinte[1]),mp=new Map();
+ const f=x=>{if(!x)return x;if(!mp.has(x)){const y=x.clone();if(y.color)y.color.lerp(cv,.6);if(y.emissive){y.emissive.lerp(ce,.7);y.emissiveIntensity=Math.max(y.emissiveIntensity||0,.7)}y.userData=Object.assign({},x.userData);if(x.userData&&x.userData.e&&y.emissive)y.userData.e=y.emissive.clone();mp.set(x,y)}return mp.get(x)};
+ try{m.outer.traverse(o=>{if(o.isMesh&&o.material)o.material=Array.isArray(o.material)?o.material.map(f):f(o.material)});m.mats=m.mats.map(x=>mp.get(x)||x)}catch(e){console.warn('Côte (teinte) :',e)}
+}
+function marques2(u,G,R,id,sh,ch){
+ if(id==='ct_canonnier'){if(R.r==='amiral')return ch(sh?'BORDÉE':'BORDÉE · SERT LES CANONS','debuff','Chaque canonnier vivant ajoute un tir à la bordée de l’Amiral');
+  return u.ctVise?ch(sh?'CANON !':'CANON POINTÉ · '+u.ctVise.tpl.name.split(',')[0].toUpperCase(),'debuff cv-urg','Il tire à son prochain tour : abats-le avant, PROVOQUE ou DÉF▲'):ch(sh?'CANON · '+((u.ctCd|0)+1):'CANON POINTÉ DANS '+((u.ctCd|0)+1),'debuff','Il pointe son canon dans '+((u.ctCd|0)+1)+' tour(s), puis tire au tour suivant')}
+ if(id==='ct_grappin'){const k=REG.abord.cycle-(u.ctAb|0),r=REG.abord.total-(u.ctN|0);return r>0?ch(sh?'HARPON · '+k:`HARPON · ABORDAGE DANS ${k}`,k<=1?'debuff cv-urg':'debuff','Abats-le pour couper la corde'):ch('HARPON · CORDE VIDE','debuff cv-ok')}
+ if(id==='ct_croco')return u.ctTient?ch(sh?'TIENT':'TIENT '+u.ctTient.tpl.name.toUpperCase(),'debuff cv-urg'):'';
+ if(id==='ct_corsaire')return u.ctCor?ch(sh?'CARAPACE':'CARAPACE DE CORAIL','buff'):'';
+ if(id==='ct_abyssale')return ch(sh?'LANTERNE':'LANTERNE · HALO','buff','Protège ses alliés à chacun de ses tours');
+ if(id==='ct_sorciere'){const n=u.ctMar|0,M=REG.vague.max;return ch(`MARÉE ${n}/${M}`,n>=M-1?'debuff cv-urg':'debuff','À '+M+', vague de fond sur toute ton équipe')}
+ if(id==='ct_amiral'){const n=nbV(['ct_canonnier']);let h='';if(R.bordee)h+=ch(sh?'BORDÉE !':`BORDÉE AU PROCHAIN TOUR · ${n} CANON${n>1?'S':''}`,'debuff cv-urg');
+  else{const c=R.rage?2:REG.b4.cycle,k=c-(((u.ctT|0)+REG.b4.avance)%c);if(!sh)h+=ch(`BORDÉE DANS ${k} · ${n} CANON${n>1?'S':''}`,'debuff')}if(!n)h+=ch(sh?'BORDÉE ✕':'BORDÉE · CANONS MUETS','debuff cv-ok');return h}
+ if(id==='ct_reine'){const mx=R.ph>=3?REG.b5.max3:REG.b5.max,c=R.charge|0;return ch(`DÉCHARGE ${Math.min(c,mx)}/${mx}`,c>=mx-2?'debuff cv-urg':'debuff','Chaque coup reçu la charge · à '+mx+', décharge sur ton équipe')}
+ return null;
+}
 function conseil(G){
  const R=G.ct||{},e=RENC[R.i]||RENC[0];if(!e.boss)return e.conseil;
+ if(e.id==='amiral')return R.bordees&&nbV(['ct_canonnier'])?'Abats les canonniers dès le début : chaque canonnier vivant ajoute un tir à la bordée. Quand l’Amiral annonce la bordée, DÉF▲ ou une protection sur toute l’équipe.':'Abats les canonniers, puis l’Amiral. Sous 50 %, deux canonniers remontent : abats-les vite. Un soigneur de groupe aide beaucoup.';
+ if(e.id==='ombrelle')return R.dech?'Chaque coup qu’elle reçoit la charge : frappe-la avec tes plus gros coups (ultimes) plutôt qu’avec beaucoup de petits, et abats d’abord les méduses abyssales qui la protègent.':'Abats les méduses-lanternes à part (attaques ciblées), puis Ombrelle avec de gros coups : chaque coup la charge, à 10 elle se décharge sur ton équipe.';
  if(e.id==='carapax'){if(R.coq||R.coups>1)return'Quand Carapax se referme dans sa coquille, ne frappe pas : elle renvoie tous les coups. Soigne-toi et garde tes ultimes pour quand elle s’ouvre.';
   return'Tranche les pinces d’abord (elles libèrent le dragon saisi et ouvrent la carapace), puis frappe Carapax fort avant qu’elles repoussent (3 tours).'}
  if(e.id==='vasemere')return'Tranche les têtes avec un dragon de FEU : achevées par le Feu, elles ne repoussent pas. Tant que 2 têtes vivent, le corps ne prend presque rien. Un soigneur aide contre le poison et la vase.';
@@ -368,13 +659,14 @@ function conseil(G){
 function fin(win){
  const G=J('G'),SV=J('SV'),c=prog(),R=G.ct||{i:G.cavI},i=R.i;
  if(!win){c.d=(c.d|0)+1;G.rew={lost:true};ST.pend={win:false,i,conseil:conseil(G)};F('save')();return}
- const first=i>=(c.n|0),L=R.L||niv(i),r=REG.rec(i,L,first),CH=J('CH'),rw={cav:1,cote:1,i,first,gold:r.gold,gems:r.gems,steel:r.steel,gear:window.Rangs?F('modTire')(RENC[i].boss?'coteB':'cote',first,r.tier):F('rollGear')(r.tier),chest:r.chest&&CH[r.chest]?r.chest:r.chest?'or':null};
+ const first=i>=(c.n|0),L=R.L||niv(i),r=recom(i,L,first),CH=J('CH'),rw={cav:1,cote:1,i,first,gold:r.gold,gems:r.gems,steel:r.steel,gear:window.Rangs?F('modTire')(RENC[i].boss?'coteB':'cote',first,r.tier):F('rollGear')(r.tier),chest:r.chest&&CH[r.chest]?r.chest:r.chest?'or':null};
  SV.gold+=rw.gold;SV.gems+=rw.gems;SV.steel+=rw.steel;if(rw.chest)SV.chests[rw.chest]=(SV.chests[rw.chest]|0)+1;
  const pr=BOSS[i];
  if(pr){F('qct')('boss');
   if(first){if(!SV.owned[pr]){SV.owned[pr]={l:Math.max(1,Math.min(J('MAXLVL'),window.Debloc&&Debloc.plaf?Debloc.plaf():99,O().nivBase()-3)),s:0};rw.libre=pr}else{rw.eclats=10;rw.ecl=pr;F('addSh')(pr,10)}}
   else if(SV.owned[pr]&&SV.owned[pr].s<5){rw.eclats=REG.eclats;rw.ecl=pr;F('addSh')(pr,REG.eclats)}}
- c.v=(c.v|0)+1;if(first)c.n=i+1;
+ else if(RENC[i].boss){F('qct')('boss');if(first)rw.prime=1}   // boss des étages 2 et 3 : la prime d'étage est comprise dans r (REG.rec2), donnée une seule fois
+ c.v=(c.v|0)+1;if(first)c.n=i+1;if(first&&i===NR-1)c.fin3=1;
  G.rew=rw;F('save')();ST.pend={win:true,i,first,rew:rw};
 }
 const modTx=(k,f)=>{let T=null;try{T=window.Rangs&&Rangs.modtx?Rangs.modtx():null}catch(e){}const t=T&&T[k],p=t?t[f?0:1]:0;return p>=100?' · 1 module':p?` · module (${p} %)`:''};
@@ -385,12 +677,15 @@ function finBox(){
  const CH=J('CH'),st=[];
  if(r.libre){const d=F('byId')(r.libre);st.push(`<p class="story"><b>${d.name} est libre !</b> ${d.role} rejoint tes dragons (niveau ${J('SV').owned[r.libre].l}). Tu la trouveras dans « Mes dragons ».`.replace('la trouveras',['cendrelys','nacrelune'].includes(r.libre)?'la trouveras':'le trouveras')+'</p>')}
  if(r.eclats)st.push(`<p class="story">+${r.eclats} éclats de ${F('byId')(r.ecl).name}.</p>`);
- if(i===NR-1&&r.first)st.push('<p class="story">Abyssombre sombre dans son gouffre. La mer se calme… et au large, une île fume sous la brume.</p>');
- const nx=i<NR-1?`<button class="btn big" data-go="cav">${r.first?'Continuer sur la Côte':'Retour à la Côte'}</button>${i+1<=lire().n?`<button class="btn ghost" data-x="cav:f:${i+1}">Rencontre ${i+2} tout de suite</button>`:''}`:`<button class="btn big" data-go="cav">${r.first?'Regarder la mer':'Retour à la Côte'}</button>`;
+ if(i===NE-1&&r.first)st.push('<p class="story">Abyssombre sombre dans son gouffre. La mer se calme… et au large, une île fume sous la brume.</p>');
+ if(i===2*NE-1&&r.first)st.push('<p class="story">L’Amiral Corail tombe sur son pont. Au large, l’orage tourne au-dessus d’une fosse sans fond : la Fosse des Tempêtes est ouverte.</p>');
+ if(i===NR-1&&r.first)st.push('<p class="story">Ombrelle s’éteint au fond de la fosse. L’orage se tait : toute la Côte des Brisants est à toi.</p>');
+ const nx=i<NR-1&&i!==NE-1?`<button class="btn big" data-go="cav">${r.first?'Continuer sur la Côte':'Retour à la Côte'}</button>${i+1<=lire().n?`<button class="btn ghost" data-x="cav:f:${i+1}">${i+1<NE?'Rencontre '+(i+2):ET(i+1)!==ET(i)?'Étage '+(ET(i+1)+1):RENC[i+1].boss?'Le boss':'Rencontre '+(LO(i+1)+1)} tout de suite</button>`:''}`:`<button class="btn big" data-go="cav">${r.first?'Regarder la mer':'Retour à la Côte'}</button>`;
  return`<div class="endbox t0"><h2>${e.t}</h2>${st.join('')}<div class="loot">${curLt(r.gold,'','or')}${curLt(r.gems,'','gemmes',.12)}${r.chest?`<div class="lt new" style="animation-delay:.2s"><span class="chest sm" style="--c:${CH[r.chest].c}"><i></i></span><span><b>${CH[r.chest].n}</b></span></div>`:''}${curLt(r.steel,'st','acier',.25)}${F('gearLt')(r.gear,.3)}</div><div class="rowb">${nx}</div></div>`;
 }
-function butin(h,G){const i=G.ct?G.ct.i:G.cavI,r=G.rew||{};return h.replace(/Épreuve · mission \d+/,`La Côte des Brisants · rencontre ${i+1} / ${NR}`).replace('<span class="bt-badge">Première réussite</span>',r.first?'<span class="bt-badge">Première victoire</span>':'')}
-const etiquette=G=>{const i=G.ct?G.ct.i:G.cavI|0;return F('SHORT')()?`Côte ${i+1}/${NR}`:`La Côte · ${RENC[i].boss?'geôlier':'rencontre '+(i+1)+'/'+NR} · niv. ${G.xd?G.xd.L:''}`};
+function butin(h,G){const i=G.ct?G.ct.i:G.cavI,r=G.rew||{};return h.replace(/Épreuve · mission \d+/,i<NE?`La Côte des Brisants · rencontre ${i+1} / ${NE}`:`La Côte des Brisants · étage ${ET(i)+1} · ${RENC[i].boss?'boss':'rencontre '+(LO(i)+1)+' / '+NE}`).replace('<span class="bt-badge">Première réussite</span>',r.first?'<span class="bt-badge">Première victoire</span>':'')}
+const etiquette=G=>{const i=G.ct?G.ct.i:G.cavI|0;if(i>=NE)return F('SHORT')()?`Côte ${ET(i)+1}-${RENC[i].boss?'★':LO(i)+1}`:`La Côte · ét. ${ET(i)+1} · ${RENC[i].boss?'boss':(LO(i)+1)+'/'+NE} · niv. ${G.xd?G.xd.L:''}`;
+ return F('SHORT')()?`Côte ${i+1}/${NE}`:`La Côte · ${RENC[i].boss?'geôlier':'rencontre '+(i+1)+'/'+NE} · niv. ${G.xd?G.xd.L:''}`};
 
 /* ====================== habillage 3D : formes sur mesure (crabe, pince, méduse, tentacule, kraken, hydre) ====================== */
 const ANIMS=[];
@@ -472,15 +767,60 @@ function salle(){
   if(e.id==='tempete'||e.id==='abyssombre'){if(FX.comp)FX.comp.uniforms.uG.value.set(.9,.95,1.08);T3.hemi.intensity*=.85;
    an(t=>{if(Math.sin(t*.7)>.995&&Math.random()<.2&&T3.fl){T3.fl.intensity=3}})}
   if(e.id==='abyssombre'){const wp=mesh(new T.RingGeometry(3,13,48),new T.MeshBasicMaterial({color:'#1a3a5a',transparent:true,opacity:.45,depthWrite:false}),9,.05,0);wp.rotation.x=-Math.PI/2;an(t=>{wp.rotation.z=t*.4})}
+  if(i>=NE)decor2(e,ET(i),{T,T3,Ev,FX,mt,mesh,an,L,roc,co,co2});
   an(t=>{for(const f of ANIMS)f(t)});
   return true;
  }catch(e){console.warn('Côte (salle) :',e);return false}
 }
+/* décor des étages 2 et 3 (couleurs choisies pour ne pas être cachées par l'habillage cote_aaa.js, qui retire certains cylindres de couleur) */
+function decor2(e,et,o){
+ const{T,T3,Ev,FX,mt,mesh,an,L,co,co2}=o,id=e.id,S=Math.sin;
+ const coque=mt('#4e3020',{side:T.DoubleSide}),mat=mt('#5e4028'),fer=mt('#2a2a30',{metalness:.6,roughness:.4}),pierre=mt('#7a7068'),noir=mt('#2e3644'),toile=mt('#d8c8a8',{side:T.DoubleSide});
+ const epave2=(x,z,ry,s)=>{const h=mesh(new T.CylinderGeometry(1.7,1.7,6.5,14,1,true,0,Math.PI),coque,x,.7*s,z,ry,s);h.rotation.z=Math.PI/2+.3;const m=mesh(new T.CylinderGeometry(.13,.16,7,6),mat,x+.8*s,3*s,z,ry,s);m.rotation.z=.35;
+  const v=mesh(new T.PlaneGeometry(2.4,2),toile,x+1.4*s,4.2*s,z+.2,ry+.3,s);v.rotation.z=.35;const ph=x;an(t=>{v.rotation.y=ry+.3+S(t*.9+ph)*.12})};
+ const tonneau=(x,z,s)=>mesh(new T.CylinderGeometry(.45,.45,1,10),mt('#7a5232'),x,.5*s,z,0,s);
+ const canon=(x,z,ry)=>{mesh(new T.BoxGeometry(1.2,.45,1.6),mat,x,.25,z,ry,1);const c=mesh(new T.CylinderGeometry(.22,.3,2.2,10),fer,x,.75,z,ry,1);c.rotation.x=Math.PI/2-.1;c.rotation.z=0};
+ const aiguille=(x,z,s,k)=>{mesh(O().bosse(new T.ConeGeometry(1.2,5,7,3),.2,1.3,k),noir,x,2.2*s,z,k,s)};
+ if(et===1){
+  if(FX.comp)FX.comp.uniforms.uG.value.set(1.07,.99,.9);T3.hemi.intensity*=.9;
+  epave2(-15,-12,.4,1.1);epave2(17,-12.5,2.6,1);[[-10,-6],[-11,-4.8],[12,-7],[13,5]].forEach(([x,z],k)=>tonneau(x,z,1+k%2*.2));
+  if(['fortin','batterie','abordage','amiral'].includes(id)){[-6,0,6].forEach((x,k)=>canon(x,-15,0));mesh(new T.BoxGeometry(24,1.6,1.4),pierre,0,.8,-17)}
+  if(id==='mangrove'||id==='cale'){mesh(new T.CircleGeometry(15,40),mt('#1e2a1a',{roughness:.3,metalness:.2}),0,.03,0).rotation.x=-Math.PI/2;for(let k=0;k<12;k++){const a=k/12*Math.PI*2;mesh(new T.TorusGeometry(2.2,.2,6,12,Math.PI),mt('#4e3a24'),Math.cos(a)*16,0,S(a)*16,a+Math.PI/2,1)}}
+  if(id==='sirenes'||id==='passe')for(let k=0;k<4;k++)mesh(O().bosse(new T.DodecahedronGeometry(1,1),.25,1.3,k),mt('#6e6a66'),-16+k*10,.6,-14+(k%2)*3,k,1.6);
+  if(id==='amiral'){const h=mesh(new T.CylinderGeometry(3,3,16,18,1,true,0,Math.PI),coque,6,2,-13,0,1.2);h.rotation.z=Math.PI/2;[0,6,12].forEach(x=>{mesh(new T.CylinderGeometry(.2,.26,14,8),mat,x,7,-13);const f=mesh(new T.PlaneGeometry(3.4,2.4),mt('#c83a3a',{side:T.DoubleSide}),x+1.8,12,-13);an(t=>{f.rotation.y=S(t*1.3+x)*.25})});
+   for(let k=0;k<6;k++)mesh(new T.ConeGeometry(.18,1.1,5),k%2?co:co2,-4+k*3,.5,-9+(k%2),0,1)}
+ }
+ if(et===2){
+  if(FX.comp)FX.comp.uniforms.uG.value.set(.86,.93,1.12);T3.hemi.intensity*=.62;if(T3.dl)T3.dl.intensity*=.6;
+  [[-16,-12],[17,-13],[-19,3],[20,5],[0,-18],[9,-17]].forEach(([x,z],k)=>aiguille(x,z,1+(k%3)*.35,k));
+  for(let k=0;k<10;k++){const a=k/10*Math.PI*2,gl=O().glo(Ev,k%2?'#4cc9f0':'#f72585',3,Math.cos(a)*18,1.2+(k%3),S(a)*18,.45,L);const ph=k;an(t=>{gl.material.opacity=.3+S(t*1.3+ph)*.18;gl.position.y=1.2+(ph%3)+S(t*.7+ph)*.4})}
+  an(t=>{if(Math.sin(t*.9)>.99&&Math.random()<.25&&T3.fl)T3.fl.intensity=3.2});
+  if(['englouti','galeres'].includes(id)){epave2(-14,-11,.6,1);epave2(15,-12,2.2,.9)}
+  if(id==='ombrelle'){const r=mesh(new T.RingGeometry(4,12,48),new T.MeshBasicMaterial({color:'#3a1a5a',transparent:true,opacity:.4,depthWrite:false}),9,.06,0);r.rotation.x=-Math.PI/2;an(t=>{r.rotation.z=-t*.3});
+   const gv=O().glo(Ev,'#c88aff',14,9,4,0,.35,L);an(t=>{gv.material.opacity=.22+S(t*2)*.12})}
+ }
+}
 
-/* ====================== l'écran de la Côte : une plage en 3D, dix camps le long du rivage ====================== */
-const ST={s:0,sT:0,get f(){return O().E.f|0},set f(v){O().E.f=v},mods:{},cages:{},pend:null,recap:null,fin:0,root:null,sea:null,mats:[],lib:null};
+/* ====================== l'écran de la Côte : une plage en 3D, dix camps le long du rivage (les mêmes dix camps à chaque étage) ====================== */
+const ST={s:0,sT:0,get f(){return O().E.f|0},set f(v){O().E.f=v},mods:{},cages:{},pend:null,recap:null,fin:0,root:null,sea:null,mats:[],lib:null,et:0,eclair:0};
 const NP=t=>new THREE.Vector3(t*14,0,Math.sin(t*.9)*2.2);
 function camp(i){const p=NP(i).add(new THREE.Vector3(2.4,0,-1.6));return p}
+/* ambiance de l'étage affiché (ciel, brume, mer, lumières) ; les cages des prisonniers ne se voient qu'à l'étage 1 */
+function ambiance(et){
+ et=Math.max(0,Math.min(2,et|0));ST.et=et;const E=O().E,T3=J('T3');if(!E.live||!T3||!T3.scene)return;const Z=ETAGES[et],sc=T3.scene;
+ if(sc.background&&sc.background.set)sc.background.set(Z.sky);if(sc.fog){sc.fog.color.set(Z.fog);if(sc.fog.density!=null)sc.fog.density=Z.dens}
+ T3.hemi.color.set(Z.hc);T3.hemi.intensity=Z.hemi;T3.dl.color.set(Z.dc);T3.dl.intensity=Z.dl;if(ST.seaM)ST.seaM.color.set(Z.sea);
+ for(const k in ST.cages){const cg=ST.cages[k];if(cg&&cg.grp)cg.grp.visible=et===0}
+ const FX=J('FX');if(FX&&FX.comp)FX.comp.uniforms.uG.value.set(...[[1.03,1.01,.98],[1.12,.95,.82],[.72,.8,1.05]][et]);
+ ST.dome=null;ST.ocean=null;habilleAAA();
+}
+/* le ciel et la mer « HD » de cote_aaa.js (fichier d'Antigravity, non modifié) : on les retrouve dans la scène et on règle leurs
+   réglages à chaque image aux étages 2 (coucher de soleil) et 3 (ciel caché : nuit d'orage) ; à l'étage 1 cote_aaa.js garde la main */
+function habilleAAA(){
+ const E=O().E;if(!E.root||!ST.et){if(ST.dome)ST.dome.visible=true;return}
+ if(!ST.dome||!ST.ocean)E.root.children.forEach(o=>{const u=o.material&&o.material.uniforms;if(!u||!u.uSunset)return;if(u.uSunDir)ST.dome=o;else if(u.uTime)ST.ocean=o});
+ const k=ST.et===1?.8:.55;if(ST.dome){ST.dome.material.uniforms.uSunset.value=k;ST.dome.visible=ST.et!==2}if(ST.ocean)ST.ocean.material.uniforms.uSunset.value=k;
+}
 function scene(E){
  const T=THREE,T3=J('T3'),sc=T3.scene,root=E.root,L=ST.mats;
  sc.fog=new T.FogExp2('#cfe6ef',.0105);sc.background=new T.Color('#9ccfe8');sc.environment=null;
@@ -488,7 +828,7 @@ function scene(E){
  const FX=J('FX');if(FX.comp)FX.comp.uniforms.uG.value.set(1.03,1.01,.98);
  const mt=(c,o)=>{const m=new T.MeshStandardMaterial(Object.assign({color:c,roughness:.85},o||{}));L.push(m);return m},mesh=(g,m,x,y,z)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);o.receiveShadow=true;root.add(o);return o};
  /* la mer */
- const sg=new T.PlaneGeometry(520,220,90,36);sg.rotateX(-Math.PI/2);sg.translate(60,-.25,-118);const sea=mesh(sg,mt('#2a88b4',{roughness:.22,metalness:.15,transparent:true,opacity:.96}),0,0,0);
+ const sg=new T.PlaneGeometry(520,220,90,36);sg.rotateX(-Math.PI/2);sg.translate(60,-.25,-118);ST.seaM=mt('#2a88b4',{roughness:.22,metalness:.15,transparent:true,opacity:.96});const sea=mesh(sg,ST.seaM,0,0,0);
  ST.sea={g:sg,y0:Float32Array.from(sg.attributes.position.array)};
  /* le sable (et les dunes qui montent vers la falaise) */
  const sa=new T.PlaneGeometry(520,48,160,24);sa.rotateX(-Math.PI/2);sa.translate(60,0,14);const p=sa.attributes.position,col=[],NZ=F('NZ'),wet=new T.Color('#c4ae84'),dry=new T.Color('#dcc492'),gr=new T.Color('#8fa868');
@@ -503,7 +843,7 @@ function scene(E){
  for(let k=0;k<26;k++){const x=-14+k*6.3+hh(k,11)*3,z=13+hh(k,13)*8,h=4+hh(k,2)*2.5,lean=(hh(k,9)-.5)*.5;
   for(let j=0;j<6;j++)PA.push(TG(new T.CylinderGeometry(.16,.2,h/6+.05,6),x+Math.sin(lean)*j*h/6,j*h/6+h/12,z,1,1,1,0,0,-lean));
   for(let j=0;j<7;j++){const a=j/7*Math.PI*2;FE.push(TG(new T.ConeGeometry(.35,2.6,4,1),x+Math.sin(lean)*h+Math.cos(a)*1.1,h-.2,z+Math.sin(a)*1.1,.35,1,1.1,Math.sin(a)*1.25,0,-Math.cos(a)*1.25))}}
- for(let k=0;k<NR;k++){const c=NP(k);if(k%3===1){WO.push(TG(new T.CylinderGeometry(1.4,1.4,5,12,1,true,0,Math.PI),c.x+5,.6,c.z-6,1,1,1,0,.4,Math.PI/2+.25))}
+ for(let k=0;k<NE;k++){const c=NP(k);if(k%3===1){WO.push(TG(new T.CylinderGeometry(1.4,1.4,5,12,1,true,0,Math.PI),c.x+5,.6,c.z-6,1,1,1,0,.4,Math.PI/2+.25))}
   WO.push(TG(new T.CylinderGeometry(.1,.12,2.2,6),c.x+.6,1.1,c.z+2.3),TG(new T.BoxGeometry(1.1,.7,.05),c.x+.6,1.9,c.z+2.3))}
  const F_=O().fusion;mesh(F_(RO),mt('#8a8278'),0,0,0);mesh(F_(PA),mt('#7a5a3a'),0,0,0);mesh(F_(FE),mt('#4a8a3a',{side:T.DoubleSide}),0,0,0);mesh(F_(WO),mt('#5a3a24',{side:T.DoubleSide}),0,0,0);
  /* décor des geôliers */
@@ -513,16 +853,16 @@ function scene(E){
  /* l'île au large (le chapitre 3) */
  const ile=mesh(new T.ConeGeometry(18,22,12),mt('#5a6a7a',{roughness:1}),150,6,-150);ST.ile=ile;
  E.lum=new T.PointLight('#fff0c0',.6,40,1.5);root.add(E.lum);
- /* camps (feux) et cages */
- ST.feux=[];for(let k=0;k<NR;k++){const c=NP(k),f=O().feu(root,c.x-.8,.25,c.z+1.8,.8,'#ffa040',L);ST.feux.push(f)}
- ST.cages={};const n=lire().n,P0=ST.pend;for(const k in BOSS){const i=+k;if(n>i&&!(P0&&P0.rew&&P0.rew.libre&&P0.i===i))continue;const c=camp(i).add(new T.Vector3(1.5,0,-3.6));ST.cages[i]=prisonnier(root,BOSS[i],c.x,c.z,-.4,L)}
+ /* camps (feux) et cages (étage 1 seulement : chaque cage dans son groupe, caché aux étages 2 et 3) */
+ ST.feux=[];for(let k=0;k<NE;k++){const c=NP(k),f=O().feu(root,c.x-.8,.25,c.z+1.8,.8,'#ffa040',L);ST.feux.push(f)}
+ ST.cages={};const n=lire().n,P0=ST.pend;for(const k in BOSS){const i=+k;if(n>i&&!(P0&&P0.rew&&P0.rew.libre&&P0.i===i))continue;const c=camp(i).add(new T.Vector3(1.5,0,-3.6)),grp=new T.Group();root.add(grp);const cg=prisonnier(grp,BOSS[i],c.x,c.z,-.4,L);if(cg){cg.grp=grp;ST.cages[i]=cg}}
 }
 const _p=()=>new THREE.Vector3();
 function modeles(){
- const E=O().E,c=Math.round(O().clamp(E.s,0,NR)),want=[c-1,c,c+1].filter(i=>i>=0&&i<NR&&i>=lire().n);
+ const E=O().E,et=ST.et,c=Math.round(O().clamp(E.s,0,NE)),n=lire().n,want=[c-1,c,c+1].filter(l=>l>=0&&l<NE).map(l=>et*NE+l).filter(i=>i>=n);
  for(const k in ST.mods)if(!want.includes(+k)){ST.mods[k].forEach(m=>F('rm')(m.outer));delete ST.mods[k]}
  want.forEach(i=>{if(ST.mods[i])return;const ids=[];RENC[i].v[RENC[i].v.length-1].forEach(s=>{if(!ids.includes(s.id))ids.push(s.id)});
-  const big=RENC[i].boss,show=big?ids.filter(id=>/carapax|vasemere|kraken/.test(id)).concat(ids.filter(id=>!/carapax|vasemere|kraken/.test(id))).slice(0,2):ids.slice(0,3),C0=camp(i),ms=[];
+  const big=RENC[i].boss,show=big?ids.filter(id=>GLB_BOSS.test(id)).concat(ids.filter(id=>!GLB_BOSS.test(id))).slice(0,2):ids.slice(0,3),C0=camp(LO(i)),ms=[];
   show.forEach((id,k)=>{const tpl=F('byId')(id);if(!tpl)return;const sc=big&&k===0?2:id==='ct_tentacule'?1.3:1,m=F('buildModel')(tpl.look,1,sc);habille(m,tpl.look);m.base.visible=false;
    const w=show.length===1?0:(k-(show.length-1)/2)*(big?4.5:3);m.outer.position.set(C0.x+(big&&k===0?1.2:0),0,C0.z+w*.6+(big&&k===0?-1.2:0));if(big&&k===1)m.outer.position.x-=2.5;m.outer.rotation.y=-Math.PI/2;m.ph0=Math.random()*9;O().E.root.add(m.outer);ms.push(m)});
   ST.mods[i]=ms});
@@ -530,9 +870,9 @@ function modeles(){
 function camNav(s,pos,look){const a=NP(s-.62),b=NP(s+.3);pos.set(a.x,4.4,a.z+7.2);look.set(b.x,1.3,b.z-1.2)}
 const anim=(d,f,e)=>O().anim(d,f,e),pause=ms=>O().pause(ms),msg=(t,s,c)=>O().msg(t,s,c),cine=o=>O().cine(o),fondu=(o,b)=>O().fondu(o,b);
 async function arrivee(){
- const E=O().E,g=E.gen,c=lire(),f=Math.min(c.n,NR-1);ST.f=f;cine(1);E.s=f-1.3;E.sT=f;
- msg('La Côte des Brisants',c.n>=NR?'Les geôliers sont tombés. La mer rapporte encore des trésors.':`Chapitre 2 · rencontre ${f+1} sur ${NR}`,'titre');F('sfx')('cast','eau');
- await anim(2600,p=>{E.s=O().lerp(f-1.3,f,O().sm(p))});if(g!==E.gen)return;msg(null);cine(0);E.s=E.sT=f;F('render')();
+ const E=O().E,g=E.gen,c=lire(),f=Math.min(c.n,NR-1),l=LO(f),et=ET(f);ST.f=f;ambiance(et);cine(1);E.s=l-1.3;E.sT=l;
+ msg('La Côte des Brisants',c.n>=NR?'Toute la Côte est à toi. La mer rapporte encore des trésors.':et===0?`Chapitre 2 · rencontre ${f+1} sur ${NE}`:`Étage ${et+1} · ${ETAGES[et].nom} · ${RENC[f].boss?'le boss':'rencontre '+(l+1)+' sur '+NE}`,'titre');F('sfx')('cast','eau');
+ await anim(2600,p=>{E.s=O().lerp(l-1.3,l,O().sm(p))});if(g!==E.gen)return;msg(null);cine(0);E.s=E.sT=l;F('render')();
 }
 async function lancer(){
  const E=O().E,i=ST.f,c=lire();if(E.cine||E.eq||i>c.n||i>=NR||!O().equipe().length||!E.live)return;
@@ -541,7 +881,7 @@ async function lancer(){
  cine(0);combat(i);
 }
 async function retour(P){
- const E=O().E,g=E.gen,i=P.i;cine(1);E.s=E.sT=ST.f=i;
+ const E=O().E,g=E.gen,i=P.i,l=LO(i);if(ET(i)!==ST.et)ambiance(ET(i));cine(1);E.s=E.sT=l;ST.f=i;
  if(P.win){
   await pause(500);if(g!==E.gen)return;
   if(P.first)(ST.mods[i]||[]).forEach(m=>{try{F('burstAt')(m.outer.position.clone().setY(1),'#e8d6a8',12,1)}catch(e){}m.outer.visible=false});
@@ -549,91 +889,126 @@ async function retour(P){
    if(cg){const m=cg.m,c0=m.outer.position.clone();cg.cage.visible=false;try{F('burstAt')(c0.clone().setY(1.5),'#ffffff',30,2)}catch(e){}m.fly=1;await anim(2600,p=>{m.outer.position.set(c0.x-p*3,Math.sin(p*Math.PI)*3.5,c0.z+p*5);m.outer.rotation.y=-.4+p*2});if(g!==E.gen)return}
    else await pause(2400);if(g!==E.gen)return;
    if(window.Histoire&&Histoire.jouer){msg(null);try{await Histoire.jouer('liberation',{dragon:P.rew.libre,boss:GEOLIER[i],decor:'plage'})}catch(e){console.warn('Côte (histoire) :',e)}if(g!==E.gen)return}}
-  msg(P.first?'Rencontre gagnée':'Victoire',lootTxt(P.rew),'vic');F('sfx')(P.first?'lvl':'coin');ST.recap={i,t:lootTxt(P.rew)};
+  msg(P.first?(RENC[i].boss&&i>=NE?'Boss vaincu':'Rencontre gagnée'):'Victoire',lootTxt(P.rew),'vic');F('sfx')(P.first?'lvl':'coin');ST.recap={i,t:lootTxt(P.rew)};
   await pause(2200);if(g!==E.gen)return;
-  if(P.first&&i===NR-1)return finale(g);
-  if(P.first){ST.f=i+1;E.sT=i+1;msg(`Rencontre ${i+2}`,RENC[i+1].regle.n+' — '+RENC[i+1].t,'sub');await anim(2200,p=>{E.s=O().lerp(i,i+1,O().sm(p))});if(g!==E.gen)return}
+  if(P.first&&i===NE-1)return finale(g);
+  if(P.first&&i===2*NE-1)return descente(g);
+  if(P.first&&i===NR-1)return finale3(g);
+  if(P.first){ST.f=i+1;E.sT=l+1;msg(i+1<NE?`Rencontre ${i+2}`:RENC[i+1].boss?'Le boss de l’étage':`Rencontre ${LO(i+1)+1}`,RENC[i+1].regle.n+' — '+RENC[i+1].t,'sub');await anim(2200,p=>{E.s=O().lerp(l,l+1,O().sm(p))});if(g!==E.gen)return}
  }else{await pause(400);F('shake')(400);F('sfx')('debuff');msg('Repoussé','Conseil : '+P.conseil,'def');ST.recap={i,c:P.conseil};await pause(3600);if(g!==E.gen)return}
  msg(null);cine(0);F('render')();
 }
-/* fin du chapitre : coucher de soleil, l'île du chapitre 3 */
+/* fin de l'étage 1 (inchangée) : coucher de soleil, l'île du chapitre 3 */
 async function finale(g0){
- const E=O().E,g=g0||++E.gen,T3=J('T3');cine(1);ST.fin=1;
+ const E=O().E,g=g0||++E.gen,T3=J('T3');if(ST.et!==0){ambiance(0);ST.f=NE-1;E.s=E.sT=NE-1}cine(1);ST.fin=1;
  const sc=T3.scene,c1=new THREE.Color('#9ccfe8'),c2=new THREE.Color('#f0a070'),f1=new THREE.Color('#cfe6ef'),f2=new THREE.Color('#f4b890');
  msg('La mer se calme…','Le soleil descend sur la Côte des Brisants.','titre');F('sfx')('win');
- const s0=E.s;await anim(3200,p=>{E.s=O().lerp(s0,NR-.3,O().sm(p));sc.background.copy(c1).lerp(c2,p);sc.fog.color.copy(f1).lerp(f2,p)});if(g!==E.gen)return;
+ const s0=E.s;await anim(3200,p=>{E.s=O().lerp(s0,NE-.3,O().sm(p));sc.background.copy(c1).lerp(c2,p);sc.fog.color.copy(f1).lerp(f2,p)});if(g!==E.gen)return;
  ST.vue=1;msg('Chapitre 3 : l’Archipel des Brumes','Au large, une île fume sous la brume. Quelqu’un y allume des feux… bientôt.','titre');
  await pause(4200);if(g!==E.gen)return;const c=prog();if(!c.fin){c.fin=1;F('save')()}msg(null);cine(0);F('render')();
 }
+/* fin de l'étage 2 : on descend dans la Fosse des Tempêtes */
+async function descente(g0){
+ const E=O().E,g=g0||++E.gen;cine(1);msg(null);fondu(1);await pause(800);if(g!==E.gen)return;
+ ambiance(2);ST.f=2*NE;E.s=-1.3;E.sT=0;fondu(0);
+ msg('Étage 3 : '+ETAGES[2].nom,ETAGES[2].intro,'titre');F('sfx')('cast','eau');
+ await anim(3200,p=>{E.s=O().lerp(-1.3,0,O().sm(p))});if(g!==E.gen)return;await pause(1400);if(g!==E.gen)return;
+ msg(null);cine(0);E.s=E.sT=0;F('render')();
+}
+/* fin de l'étage 3 : toute la Côte est à toi */
+async function finale3(g0){
+ const E=O().E,g=g0||++E.gen,T3=J('T3');cine(1);F('sfx')('win');
+ const sc=T3.scene,c1=sc.background.clone(),c2=new THREE.Color('#6a8ab8');
+ msg('La Côte des Brisants est à toi','Ombrelle s’éteint au fond de la fosse. L’orage se tait, la mer redevient claire.','vic');
+ await anim(3600,p=>{sc.background.copy(c1).lerp(c2,p)});if(g!==E.gen)return;await pause(1600);if(g!==E.gen)return;
+ const c=prog();if(!c.fin3){c.fin3=1;F('save')()}msg(null);cine(0);F('render')();
+}
 function entrer(E){
  try{if(window.Histoire&&Histoire.page)Histoire.page('cote')}catch(e){}
- O().textures();ST.mods={};ST.mats=[];ST.vue=0;ST.fin=0;E.mods={};E.plage=0;
+ tard();O().textures();ST.mods={};ST.mats=[];ST.vue=0;ST.fin=0;ST.et=0;E.mods={};E.plage=0;
  const T3=J('T3');E.pl=T3.scene.children.filter(o=>o.isPointLight&&o!==T3.fl).map(l=>[l,l.intensity]);E.pl.forEach(([l])=>l.intensity=0);T3.fl.intensity=0;
  T3.envAnim.push((t,dt)=>{J('WIND').value=t;F('ptUpload')(dt)});
  scene(E);
  const P=ST.pend;ST.pend=null;ST.recap=null;
- if(P)retour(P);else if(E.prev==='battle'){const c=lire();ST.f=Math.min(c.n,NR-1);E.s=E.sT=ST.f}else if(ST.revoir){ST.revoir=0;ST.f=NR-1;E.s=E.sT=NR-1;finale()}else arrivee();
+ if(P)retour(P);else if(E.prev==='battle'){const c=lire();ST.f=Math.min(c.n,NR-1);ambiance(ET(ST.f));E.s=E.sT=LO(ST.f)}else if(ST.revoir){ST.revoir=0;ST.f=NE-1;E.s=E.sT=NE-1;finale()}else arrivee();
 }
 function sortir(E){
- for(const k in ST.mods)ST.mods[k].forEach(m=>F('rm')(m.outer));ST.mods={};ST.cages={};ST.sea=null;ST.feux=[];ANIMS.length=0;
+ for(const k in ST.mods)ST.mods[k].forEach(m=>F('rm')(m.outer));ST.mods={};ST.cages={};ST.sea=null;ST.seaM=null;ST.feux=[];ST.dome=null;ST.ocean=null;ANIMS.length=0;
  ST.mats.forEach(m=>m.dispose&&m.dispose());ST.mats=[];const T3=J('T3');T3.dl.castShadow=J('QL')>0;
 }
 function frame(t,dt){
  const E=O().E,T3=J('T3'),c=T3.camera;O().camSize();
  if(!E.cine)E.s+=(E.sT-E.s)*(1-Math.exp(-dt*.004));
- if(!ST.vue)modeles();const p=new THREE.Vector3(),l=new THREE.Vector3();camNav(ST.vue?NR-.3:E.s,p,l);
- if(ST.vue){const a=t*.06;p.set(NP(NR-1).x-6+Math.sin(a)*3,6,8);l.set(150,8,-150)}
+ if(!ST.vue)modeles();const p=new THREE.Vector3(),l=new THREE.Vector3();camNav(ST.vue?NE-.3:E.s,p,l);
+ if(ST.vue){const a=t*.06;p.set(NP(NE-1).x-6+Math.sin(a)*3,6,8);l.set(150,8,-150)}
  if(T3.shake>0){T3.shake-=dt;p.x+=(Math.random()-.5)*.3;p.y+=(Math.random()-.5)*.3}c.position.copy(p);c.lookAt(l);
  const ts=t;
- if(ST.sea){const g=ST.sea.g,a=g.attributes.position,y0=ST.sea.y0;for(let k=0;k<a.count;k++){const x=y0[k*3],z=y0[k*3+2];a.array[k*3+1]=y0[k*3+1]+Math.sin(x*.09+ts*1.3)*.18+Math.sin(z*.13+ts*.9+x*.03)*.14}a.needsUpdate=true;g.computeVertexNormals()}
+ if(ST.sea){const g=ST.sea.g,a=g.attributes.position,y0=ST.sea.y0,h=ST.et===2?1.8:1;for(let k=0;k<a.count;k++){const x=y0[k*3],z=y0[k*3+2];a.array[k*3+1]=y0[k*3+1]+(Math.sin(x*.09+ts*1.3)*.18+Math.sin(z*.13+ts*.9+x*.03)*.14)*h}a.needsUpdate=true;g.computeVertexNormals()}
  if(ST.foam)ST.foam.material.opacity=.35+Math.sin(ts*1.4)*.2;if(ST.wp)ST.wp.rotation.z=ts*.5;
- (ST.feux||[]).forEach((f,k)=>{if(Math.abs(k-E.s)<2.5){f.k=k<lire().n?.15:1;O().attise(f,ts)}});
+ /* la Fosse des Tempêtes : des éclairs au loin */
+ if(ST.et===2&&!ST.vue&&E.live){if(Math.random()<dt*.0004)ST.eclair=1;if(ST.eclair>0){ST.eclair=Math.max(0,ST.eclair-dt*.004);T3.hemi.intensity=ETAGES[2].hemi+ST.eclair*1.4}}
+ habilleAAA();
+ (ST.feux||[]).forEach((f,k)=>{if(Math.abs(k-E.s)<2.5){f.k=ST.et*NE+k<lire().n?.15:1;O().attise(f,ts)}});
  for(const k in ST.mods)ST.mods[k].forEach(m=>F('idleAnim')(m,ts+m.ph0,p));
  for(const k in ST.cages){const cg=ST.cages[k];if(cg&&cg.m&&!cg.m.fly)F('idleAnim')(cg.m,ts+cg.m.ph0,p);if(cg)cg.gl.material.opacity=.3+Math.sin(ts*2)*.15}
  for(const f of ANIMS)f(ts);
- if(E.lum){const a=NP(O().clamp(E.s,0,NR));E.lum.position.set(a.x,4,a.z+2)}
+ if(E.lum){const a=NP(O().clamp(E.s,0,NE));E.lum.position.set(a.x,4,a.z+2)}
  F('draw')(c);
 }
-function aller(i){const E=O().E;i=O().clamp(Math.round(i),0,NR-1);if(E.cine||ST.vue)return;if(i!==ST.f){ST.f=i;E.sT=i;F('sfx')('swipe');F('render')()}}
+function aller(i){const E=O().E;i=O().clamp(Math.round(i),0,NR-1);if(E.cine||ST.vue)return;if(i===ST.f)return;
+ if(ET(i)!==ST.et){ambiance(ET(i));E.s=LO(i)-.8}
+ ST.f=i;E.sT=LO(i);F('sfx')('swipe');F('render')()}
+/* onglet d'étage : la rencontre en cours de cet étage (ou sa première, ou son boss s'il est fini) */
+const versEtage=k=>{const n=lire().n;return k*NE+(n>=k*NE&&n<(k+1)*NE?n-k*NE:n>=(k+1)*NE?NE-1:0)};
 function x(a,b){
  const E=O().E;
  if(a==='f'){ST.pend=null;return combat(+b)}
  if(a==='to')return aller(+b);if(a==='go')return V_()&&E.live?lancer():combat(ST.f);
- if(a==='sortie'){if(!lire().fin&&lire().n<NR)return;if(E.live){if(ST.vue)return;return finale()}return}
- if(a==='retour'){ST.vue=0;const T3=J('T3');if(T3&&T3.scene&&T3.scene.background){T3.scene.background.set('#9ccfe8');if(T3.scene.fog)T3.scene.fog.color.set('#cfe6ef')}ST.f=NR-1;E.s=E.sT=NR-1;return F('render')()}
+ if(a==='et'){const k=O().clamp(+b|0,0,2),i=versEtage(k);if(ST.vue){ST.vue=0;ambiance(k);ST.f=i;E.s=E.sT=LO(i);return F('render')()}return aller(i)}
+ if(a==='sortie'){if(!lire().fin&&lire().n<NE)return;if(E.live){if(ST.vue)return;return finale()}return}
+ if(a==='retour'){ST.vue=0;ST.f=NE-1;E.s=E.sT=NE-1;const T3=J('T3');if(T3&&T3.scene&&T3.scene.background){T3.scene.background.set('#9ccfe8');if(T3.scene.fog)T3.scene.fog.color.set('#cfe6ef')}ambiance(0);return F('render')()}
 }
 /* ====================== le panneau ====================== */
+/* téléphone : la règle tient en sa 1re phrase (le texte entier est dans le panneau « règle » du combat), pour que le panneau tienne sans défiler */
+const court=d=>{const m=/^[^]*?[.;](\s|$)/.exec(d);return m&&m[0].length<d.length-4?m[0].replace(/\s*;\s*$/,'.').trim()+' …':d};
 function vue(){
- const E=O().E,c=lire(),V=V_(),nav=F('nav'),pic=F('pic'),byId=F('byId'),SHORT=F('SHORT'),SV=J('SV');
+ tard();
+ const E=O().E,c=lire(),V=V_(),nav=F('nav'),pic=F('pic'),byId=F('byId'),SHORT=F('SHORT'),SV=J('SV'),sh=SHORT();
  if(!V&&!E.live)ST.f=Math.min(c.n,NR-1);
  const bas=`<div class="cv-msg" aria-live="polite"></div><div class="cv-fade"></div><button class="btn ghost cv-skip" data-x="cav:skip">Passer ›</button>`;
- if(ST.vue)return nav('Aventure')+`<div class="cv"><aside class="cv-p">${O().onglets()}<div class="cv-h"><span class="cv-n">Chapitre 3 : l’Archipel des Brumes</span><span class="cv-s lock">Bientôt</span></div><p class="cv-t">Au large de la Côte des Brisants, une île fume sous la brume. La suite de l’aventure arrive bientôt.</p><p class="cv-r"><span class="cv-ok">Chapitre 2 terminé : Cendrelys, Mordesève et Nacrelune sont libres.</span></p><div class="cv-a"><button class="btn big" data-x="cav:retour">Revoir la Côte</button><button class="btn ghost" data-go="home">Accueil</button></div></aside>${bas}</div>`;
- const i=O().clamp(ST.f|0,0,NR-1),e=RENC[i],k=i<c.n?'done':i===c.n?'cur':'lock',L=niv(i),r=REG.rec(i,L,k!=='done'),team=O().equipe(),tp=team.reduce((a,id)=>a+F('pOwn')(id),0);
+ if(ST.vue){const ke=ET(Math.max(c.n,NE)),Ze=ETAGES[ke];
+  return nav('Aventure')+`<div class="cv"><aside class="cv-p">${O().onglets()}<div class="cv-h"><span class="cv-n">Chapitre 3 : l’Archipel des Brumes</span><span class="cv-s lock">Bientôt</span></div><p class="cv-t">Au large de la Côte des Brisants, une île fume sous la brume. La suite de l’aventure arrive bientôt.</p><p class="cv-r"><span class="cv-ok">Étage 1 de la Côte terminé : Cendrelys, Mordesève et Nacrelune sont libres.</span></p>${c.n<NR?`<p class="cv-r">La Côte continue : <b>étage ${ke+1}, ${Ze.nom}</b> (niveau conseillé ${Ze.conseil}) <button class="btn ghost ct-va" data-x="cav:et:${ke}">Y aller</button></p>`:'<p class="cv-r"><span class="cv-ok">Toute la Côte des Brisants est à toi : l’Amiral Corail et Ombrelle sont vaincus.</span></p>'}<div class="cv-a"><button class="btn big" data-x="cav:retour">Revoir la Côte</button><button class="btn ghost" data-go="home">Accueil</button></div></aside>${bas}</div>`}
+ const i=O().clamp(ST.f|0,0,NR-1),et=ET(i),Z=ETAGES[et],e=RENC[i],k=i<c.n?'done':i===c.n?'cur':'lock',L=niv(i),r=recom(i,L,k!=='done'),team=O().equipe(),tp=team.reduce((a,id)=>a+F('pOwn')(id),0);
  const ids=[];e.v.forEach(w=>w.forEach(s=>{if(!ids.includes(s.id))ids.push(s.id)}));
  const btn=k==='lock'?'<button class="btn big" disabled>Verrouillée</button>':!team.length?'<button class="btn big" disabled>Aucune équipe</button>':`<button class="btn big" data-x="cav:go">${k==='done'?'Rejouer':'Combattre'}</button>`;
- const pr=BOSS[i]?byId(BOSS[i]):null,prl=pr?`<p class="cv-r ct-pr">${pic(pr)}<span>${SV.owned[pr.id]?`<b>${pr.name}</b> est libre${k==='done'?' · rejouer : +'+REG.eclats+' éclats':''}`:`Prisonnier : <b>${pr.name}</b>, ${pr.role.toLowerCase()} — libère-${['cendrelys','nacrelune'].includes(pr.id)?'la':'le'} en battant ce geôlier`}</span></p>`:'';
- const rec=ST.recap&&ST.recap.i===i?(ST.recap.c?`<span class="cv-ko">Conseil : ${ST.recap.c}</span>`:`<span class="cv-ok">Reçu : ${ST.recap.t}</span>`):`${k==='done'?'Rejouer':'1re victoire'} : <b>${r.gold} or</b> · <b>${r.gems} gemmes</b> · ${r.steel} acier${r.chest?' · '+J('CH')[r.chest].n.toLowerCase():''}${modTx(e.boss?'coteB':'cote',k!=='done')}`;
- return nav('La Côte des Brisants')+`<div class="cv ct"><aside class="cv-p ${k}" aria-live="polite">${O().onglets()}<div class="cv-h"><span class="cv-n">${e.boss?'Geôlier':'Rencontre '+(i+1)}<small> / ${NR}</small></span><span class="cv-s ${k}">${{done:'Vaincue',cur:'À affronter',lock:'Plus loin'}[k]}</span></div>
- <h3 class="cv-ti">${e.t}</h3>${SHORT()?'':`<p class="cv-tx">${e.txt}</p>`}<p class="cv-rg"><b>${e.regle.n}</b> ${e.regle.d}</p>${prl}
- <div class="cv-en">${ids.map(id=>{const t=byId(id);return t?`<span title="${t.name}">${pic(t)}</span>`:''}).join('')}<small>${ids.map(id=>byId(id)&&byId(id).name.split(',')[0]).filter(Boolean).slice(0,3).join(', ')}${ids.length>3?'…':''} · niveau ${L}</small></div>
+ const pr=BOSS[i]?byId(BOSS[i]):null,prl=pr?`<p class="cv-r ct-pr">${pic(pr)}<span>${SV.owned[pr.id]?`<b>${pr.name}</b> est libre${k==='done'?' · rejouer : +'+REG.eclats+' éclats':''}`:(sh?`Prisonnier : <b>${pr.name}</b> · libère-${['cendrelys','nacrelune'].includes(pr.id)?'la':'le'}`:`Prisonnier : <b>${pr.name}</b>, ${pr.role.toLowerCase()} — libère-${['cendrelys','nacrelune'].includes(pr.id)?'la':'le'} en battant ce geôlier`)}</span></p>`:'';
+ const rec=ST.recap&&ST.recap.i===i?(ST.recap.c?`<span class="cv-ko">Conseil : ${ST.recap.c}</span>`:`<span class="cv-ok">Reçu : ${ST.recap.t}</span>`):`${k==='done'?'Rejouer':'1re victoire'} : <b>${r.gold} or</b> · <b>${r.gems} gemmes</b> · ${r.steel} acier${r.chest?' · '+J('CH')[r.chest].n.toLowerCase():''}${e.boss&&et&&k!=='done'&&!sh?' (prime d’étage comprise)':''}${modTx(e.boss?'coteB':'cote',k!=='done')}`;
+ const ets=`<div class="cv-ets">${ETAGES.map((z,n)=>`<button class="${n===et?'on':''}${etOuvert(n)?'':' lk'}" data-x="cav:et:${n}" title="${z.nom}${n?' · niveau conseillé '+z.conseil:''}">${sh?'Ét. '+(n+1)+(n?' · '+z.conseil.replace(' à ','-'):''):'Étage '+(n+1)+' · '+z.court}${etOuvert(n)?'':' 🔒'}</button>`).join('')}</div>`;
+ const zl=`<p class="cv-z">${Z.nom} · ${et?`niveau conseillé <b>${Z.conseil}</b>`:'les ennemis suivent <b>tes dragons</b>'}${sh?'':` · tes dragons : ${O().nivBase()}`}${etOuvert(et)?'':` · <span class="cv-ko">bats le boss de l’étage ${et}</span>`}</p>`;
+ const intro=et&&LO(i)===0&&!sh?`<p class="cv-tx">${Z.intro}</p><p class="cv-nw">Nouveau à cet étage : ${Z.neuf}.</p>`:'';
+ return nav('La Côte des Brisants')+`<div class="cv ct"><aside class="cv-p ${k}" aria-live="polite">${O().onglets()}${ets}${zl}<div class="cv-h"><span class="cv-n">${e.boss?(et?'Boss':'Geôlier'):'Rencontre '+(LO(i)+1)}<small>${e.boss&&et?' · étage '+(et+1):' / '+NE}${sh&&et?' · '+Z.court:''}</small></span><span class="cv-s ${k}">${{done:'Vaincue',cur:'À affronter',lock:'Plus loin'}[k]}</span></div>
+ <h3 class="cv-ti">${e.t}</h3>${intro}${sh||intro?'':`<p class="cv-tx">${e.txt}</p>`}<p class="cv-rg"${sh?` title="${e.regle.d.replace(/"/g,'&quot;')}"`:''}><b>${e.regle.n}</b> ${sh?court(e.regle.d):e.regle.d}</p>${prl}
+ <div class="cv-en">${ids.map(id=>{const t=byId(id);return t?`<span title="${t.name}">${pic(t)}</span>`:''}).join('')}<small>${sh?'niveau '+L+' · ':''}${ids.map(id=>byId(id)&&byId(id).name.split(',')[0]).filter(Boolean).slice(0,3).join(', ')}${ids.length>3?'…':''}${sh?'':' · niveau '+L}</small></div>
  <p class="cv-r">${rec}</p>
- <div class="cv-tm"><span class="cv-tmp">${team.map(id=>pic(byId(id))).join('')}</span><span class="cv-tmi">${team.length?`${team.length}/5 · ${SHORT()?'puiss.':'puissance'} ${tp}`:'Aucun dragon dans l’équipe'}</span><button class="btn ghost cv-tmb" data-x="cav:eq:1">${SHORT()?'Changer':'Changer l’équipe'}</button></div>
+ <div class="cv-tm"><span class="cv-tmp">${team.map(id=>pic(byId(id))).join('')}</span><span class="cv-tmi">${team.length?`${team.length}/5 · ${sh?'puiss.':'puissance'} ${tp}`:'Aucun dragon dans l’équipe'}</span><button class="btn ghost cv-tmb" data-x="cav:eq:1">${sh?'Changer':'Changer l’équipe'}</button></div>
  <div class="cv-a"><button class="btn ghost cv-ar" data-x="cav:to:${i-1}"${i>0?'':' disabled'} aria-label="Rencontre précédente">◀</button>${btn}<button class="btn ghost cv-ar" data-x="cav:to:${i+1}"${i<NR-1?'':' disabled'} aria-label="Rencontre suivante">▶</button></div></aside>
- <nav class="cv-g" aria-label="Rencontres">${RENC.map((r_,n)=>{const kk=n<c.n?'done':n===c.n?'cur':'lock';return`<button class="${kk}${n===i?' on':''}${r_.boss?' ct-b':''}" data-x="cav:to:${n}" aria-label="${r_.t}">${r_.boss?'★':n+1}</button>`}).join('')}<button class="${c.fin||c.n>=NR?'done':'lock'} cv-out" data-x="cav:sortie"${c.fin||c.n>=NR?'':' disabled'} aria-label="Regarder la mer" title="Fin du chapitre">⚓</button></nav>
+ <nav class="cv-g cv-g3" aria-label="Rencontres">${RENC.map((r_,n)=>{const kk=n<c.n?'done':n===c.n?'cur':'lock';return`<button class="${kk}${n===i?' on':''}${r_.boss?' ct-b cv-bo':''}" data-x="cav:to:${n}" aria-label="Étage ${ET(n)+1} · ${r_.t}">${r_.boss?'★':LO(n)+1}</button>`}).join('')}<button class="${c.fin||c.n>=NE?'done':'lock'} cv-out" data-x="cav:sortie"${c.fin||c.n>=NE?'':' disabled'} aria-label="Regarder la mer" title="Fin de l’étage 1 : la mer et l’île du chapitre 3">⚓</button></nav>
  ${V?'<p class="cv-hint">← → pour longer la côte</p>':''}${bas}${E.eq?O().editeur():''}</div>`;
 }
-function lieu(){const c=lire();return['cav','La Côte des Brisants',c.fin||c.n>=NR?'Chapitre 2 terminé · rejoue pour le butin':`Aventure · ${RENC[c.n].boss?'geôlier':'rencontre '+(c.n+1)+'/'+NR}`,c.n<NR?'hot':'']}
+function lieu(){const c=lire();if(c.n<NE)return['cav','La Côte des Brisants',`Aventure · ${RENC[c.n].boss?'geôlier':'rencontre '+(c.n+1)+'/'+NE}`,'hot'];
+ return['cav','La Côte des Brisants',c.n>=NR?'Toute la Côte est à toi · rejoue pour le butin':`Étage ${ET(c.n)+1} · ${RENC[c.n].boss?'boss':'rencontre '+(LO(c.n)+1)+'/'+NE}`,'']}
 function style(){if(document.getElementById('ct-css'))return;const s=document.createElement('style');s.id='ct-css';s.textContent=`
+.ct-va{display:inline-block;padding:3px 12px!important;min-height:0!important;font-size:.85em!important;margin-left:6px;vertical-align:middle}
 .ct-pr{display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:10px;background:rgba(255,200,120,.08);border:1px solid rgba(255,200,120,.3)}.ct-pr .por{width:34px;height:34px;flex:none;display:block}.ct-pr .por img,.ct-pr .por svg{width:100%;height:100%;border-radius:50%;display:block}
 .ct .cv-p{background:rgba(10,24,34,.8)}.ct .cv-rg{background:rgba(120,210,255,.08);border-color:rgba(120,210,255,.3)}.ct .cv-rg b{color:#9fe0ff}.cv-g .ct-b{color:#ffd166}
-html.short .ct-pr{padding:3px 6px}html.short .ct-pr .por{width:24px;height:24px}`;document.head.appendChild(s)}
+html.short .ct .cv-ets{margin-bottom:2px}html.short .ct .cv-ets button{padding:1px 4px}html.short .ct .cv-en small{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}html.short .ct-pr{padding:3px 6px}html.short .ct-pr .por{width:24px;height:24px}`;document.head.appendChild(s)}
 
 /* ====================== démarrage ====================== */
 const K={n:2,nom:'La Côte des Brisants',court:'Côte',annonce:'Au bout de la grotte, la mer. Trois geôliers tiennent la Côte des Brisants, et chacun garde un dragon prisonnier.',
  ouvert,lieu,vue,entrer,sortir,frame,aller,x,salle,depart,ia,marques,fin,finBox,butin,etiquette};
 function init(){
  if(!window.Caverne||!Caverne.chapitre)return;
- const R=J('R');TPL.forEach(t=>{if(!R.find(c=>c.id===t.id))R.push(Object.assign({x:1,npc:1},t))});getters();style();
+ const R=J('R');TPL.forEach(t=>{if(!R.find(c=>c.id===t.id))R.push(Object.assign({x:1,npc:1},t))});getters();tard();style();
  if(window.Jauge&&Jauge.assistPNJ)Jauge.assistPNJ({
   ct_mouette:{k:'basic',m:'hasard',p:.5,r:1,parmi:['ct_mouette']},
   ct_noye:{k:'basic',m:'hasard',p:.4,r:1,parmi:['ct_noye','ct_noyeur']},
@@ -642,7 +1017,7 @@ function init(){
   ct_kraken:{k:'basic',m:'tous',p:.35,r:1,parmi:['ct_tentacule'],max:2}});
  Caverne.chapitre(K);
 }
-window.Cote={dragons,init,REG,RENC,DR,TPL,get __s(){return ST},xdef,niv,combat,conseil,veille,habille};
+window.Cote={dragons,init,REG,RENC,DR,TPL,TPL2,ETAGES,NR,NE,ET,LO,get __s(){return ST},xdef,niv,combat,conseil,veille,habille,lire,tard,recom};
 /* le pont de la caverne est installé avant init3D : on se branche juste après */
 if(window.Caverne){const i0=Caverne.init;Caverne.init=function(ev){const r=i0.apply(this,arguments);try{if(!B)B=ev;init()}catch(e){console.warn('Côte :',e)}return r}}
 })();
