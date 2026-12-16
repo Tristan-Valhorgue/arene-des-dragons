@@ -280,6 +280,22 @@
 .djr-hud b{color:var(--dc,#ffd166);font-weight:900}
 .djr-hud i{font-style:normal;padding:1px 7px;border-radius:999px;background:rgba(255,209,102,.2);color:#ffd166;font-size:10.5px;font-weight:900}
 .djr-hud span{color:#e6ddfa;overflow:hidden;text-overflow:ellipsis}
+.nini-gift-bg{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:rgba(8,4,18,.72);backdrop-filter:blur(6px);animation:niniFade .35s ease-out}
+.nini-gift-card{position:relative;max-width:390px;width:calc(100vw - 32px);padding:26px 24px 22px;border-radius:22px;text-align:center;color:#fff8ec;
+  background:radial-gradient(circle at 50% 0%,rgba(255,209,102,.26),rgba(20,11,42,.97) 68%);
+  border:2px solid #ffd166;box-shadow:0 0 42px rgba(255,209,102,.45),0 18px 48px rgba(0,0,0,.75);
+  animation:niniPop .55s cubic-bezier(.2,1.35,.35,1)}
+.nini-gift-ico{font-size:58px;line-height:1;margin-bottom:6px;display:inline-block;animation:niniWink 1.4s ease-in-out infinite}
+.nini-gift-amt{font:900 34px/1.1 Anton,Inter,system-ui,sans-serif;color:#ffd166;letter-spacing:.5px;text-shadow:0 3px 14px rgba(255,209,102,.55);margin:6px 0}
+.nini-gift-msg{font:600 15px/1.4 Inter,system-ui,sans-serif;color:#f3e8ff;margin:8px 0 18px}
+.nini-gift-btn{padding:11px 28px;border:0;border-radius:999px;cursor:pointer;font:800 14px Inter,system-ui,sans-serif;color:#1b0c2e;
+  background:linear-gradient(135deg,#ffe57f,#f59e0b);box-shadow:0 6px 20px rgba(245,158,11,.45);transition:transform .15s}
+.nini-gift-btn:hover{transform:scale(1.06)}
+.nini-coin{position:fixed;top:-24px;font-size:22px;pointer-events:none;z-index:100000;animation:niniFall 2.4s ease-in forwards}
+@keyframes niniFade{from{opacity:0}to{opacity:1}}
+@keyframes niniPop{0%{opacity:0;transform:scale(.55) translateY(24px)}100%{opacity:1;transform:scale(1) translateY(0)}}
+@keyframes niniWink{0%,100%{transform:scale(1) rotate(0deg)}30%{transform:scale(1.16) rotate(-8deg)}60%{transform:scale(1.1) rotate(8deg)}}
+@keyframes niniFall{0%{transform:translateY(0) rotate(0deg);opacity:1}85%{opacity:1}100%{transform:translateY(105vh) rotate(540deg);opacity:0}}
 `;
     document.head.appendChild(s);
   }
@@ -677,18 +693,47 @@
     </div>`;
   }
 
+  function showNiniGiftAnim() {
+    if (document.getElementById('nini-gift-ov')) return;
+    try { const sfx = _('sfx'); if (sfx) sfx('chest'); } catch (e) { }
+    // Pluie animée de pièces d'or & étoiles
+    const icons = ['🪙', '✨', '💰', '⭐', '😉'];
+    for (let i = 0; i < 28; i++) {
+      const sp = document.createElement('div');
+      sp.className = 'nini-coin';
+      sp.textContent = icons[i % icons.length];
+      sp.style.left = (4 + Math.random() * 92) + 'vw';
+      sp.style.animationDelay = (Math.random() * 0.9).toFixed(2) + 's';
+      sp.style.fontSize = (18 + Math.floor(Math.random() * 14)) + 'px';
+      document.body.appendChild(sp);
+      setTimeout(() => sp.remove(), 3500);
+    }
+    const ov = document.createElement('div');
+    ov.id = 'nini-gift-ov';
+    ov.className = 'nini-gift-bg';
+    ov.innerHTML = `<div class="nini-gift-card">
+      <div class="nini-gift-ico">😉</div>
+      <div class="nini-gift-amt">+10 000 OR !</div>
+      <div class="nini-gift-msg">Petit cadeau pour le dérangement 😉<br><span style="font-size:12.5px;opacity:.8">Crédité sur le compte Nini</span></div>
+      <button class="nini-gift-btn" type="button">Merci ! ✨</button>
+    </div>`;
+    ov.querySelector('button').onclick = () => ov.remove();
+    ov.onclick = e => { if (e.target === ov) ov.remove(); };
+    document.body.appendChild(ov);
+  }
+
   function checkPlayerGifts() {
     try {
       const ses = window.Compte && Compte.session && Compte.session();
       const nm = ses && ses.nom ? String(ses.nom).trim().toLowerCase() : '';
       if (nm !== 'nini') return;
-      const SV = _('SV'), S = _('S');
+      const SV = _('SV');
       if (!SV || SV._gift_nini_10k) return;
       SV._gift_nini_10k = 1;
       SV.gold = (SV.gold | 0) + 10000;
-      if (S) S.toast = '🎁 Cadeau reçu : +10 000 or !';
       _('save')();
       _('render')();
+      showNiniGiftAnim();
     } catch (e) { }
   }
 
