@@ -2587,10 +2587,14 @@
   /* ------------------------------------------------------------ Abîme protecteur (eclipseDuNeant : faceTo, envol 320, implosion 560 → coup, 440, 240) */
   ult:async(u,t,ap,c)=>{const J=c.jeu,etat={fini:false},L=[];let coup=false,amb=null,deb=[],al=[],cour=[];
    const fs=J.foes(u).filter(x=>x&&!x.dead&&x.m);
+   // Dézoom maximal pendant toute l'ultime d'Érèbe pour voir l'éclipse géante, le trou noir et tout le champ de bataille !
+   const T3=J.T3&&J.T3();
+   const dezoomErebe=()=>{if(!T3)return;T3.zk=1.48;if(T3.foc){T3.foc.p.set(0,2.4,0);T3.foc.off.set(0,10.5,24);T3.foc.a=1}};
+   dezoomErebe();
    // v145 (Tristan, 16/12 : « on vois pas bien l'ulti ») : sur un décor déjà sombre le noir cachait le trou noir (boule noire sur fond
    // noir) → assombrissement très léger sur décor sombre, et une couronne d'éclipse lumineuse autour du trou (voir plus bas)
    const sb=!!(c.sombre&&c.sombre());
-   const ap2=()=>{if(coup)return;coup=true;ap();
+   const ap2=()=>{if(coup)return;coup=true;ap();dezoomErebe();
     try{c.nuit({force:sb?.1:.4,ms:440,monte:50,retour:280,sil:1,tk:.5,teinte:'#0c0418',desat:sb?0:.3});c.ranger(L,140);c.ranger(cour,220);
      try{const C0=J.center(u);c.eclair({x:C0.x,y:2.6,z:C0.z},c.petit()?1.5:2.1,{pal:'erebeVide'})}catch(e){}   // le trou noir éclate en lumière
      // les débris aspirés sont rejetés : lancés à plat vers les côtés de l'écran
@@ -2620,7 +2624,7 @@
      deb=abime(c,u,fs,560+320);
     });
     await origine(c,'ult',u,t,ap2);
-   }finally{etat.fini=true;if(!coup){coup=true;ap()}c.ranger(deb.filter(e=>e&&e.lie!==0&&e.f),150);c.ranger(L,150);c.ranger(cour,150);c.ranger(al,300);if(amb)amb(300);}
+   }finally{etat.fini=true;if(!coup){coup=true;ap()}c.ranger(deb.filter(e=>e&&e.lie!==0&&e.f),150);c.ranger(L,150);c.ranger(cour,150);c.ranger(al,300);if(amb)amb(300);if(T3){T3.zk=1;if(T3.foc)T3.foc.a=0}}
   },
 
   /* ------------------------------------------------------------ Chaînes du Néant (devour : faceTo, 3 passes de 140, 160, 100 → coup, 500) */
