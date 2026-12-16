@@ -1,293 +1,264 @@
-/* Arène des Dragons — Rework Tactique du Donjon (v163).
-   ZERO boost artificiel de PV ou d'ATQ : toute la difficulté vient de mécaniques techniques,
-   de vrais panels de 3 capacités variées par boss, de spawns d'alliés en 3D, de charges interruptibles
-   (bouclier à briser), de marques, de vols de buffs et de synergies de salle uniques sur les 30 étages ! */
+/* Arène des Dragons — Rework Endgame du Donjon (v164).
+   - 10 Boss 100 % EXCLUSIFS au Donjon (apparaissent pour la première fois ici, jamais vus en Campagne/Histoire).
+   - Boss beaucoup plus rapides (VIT 150–190 + accélération par phase).
+   - 3 Phases par Boss (100 % -> 65 % -> 30 % PV) débloquant progressivement 5 capacités tactiques variées
+     (spawns d'alliés 3D, charges interruptibles, postures de riposte, marques, vols de buffs, combos, tempo).
+   - Endroit le plus dur du jeu : chaque palier (5, 10, 15, 20, 25, 30) augmente fortement en puissance
+     et octroie des récompenses massives (or, gemmes, perles, médailles, acier, craft, Coffres d'or & Légendaires). */
 (function () {
   'use strict';
   let EV = null;
   const _ = c => EV(c);
 
-  /* ==================== BIBLIOTHÈQUE D'ARCHÉTYPES DE CAPACITÉS TACTIQUES ====================
-     Chaque boss possède un panel de 3 compétences distinctes qu'il alterne intelligemment :
-     - summon  : invoque 2 alliés en 3D sur les emplacements libres du terrain (tant qu'ils vivent, le boss est protégé !)
-     - charge  : prépare une attaque dévastatrice avec un Bouclier de Concentration -> si le joueur casse le bouclier avant son tour, le Boss est ÉTOURDI (interrompu !)
-     - mark    : marque un dragon précis ("CIBLE MARQUÉE") -> au tour suivant, frappe chirurgicale (le joueur doit protéger/soigner ce dragon)
-     - counter : posture de Riposte (1 tour) -> riposte si on tape le boss (le joueur doit taper les sbires ou se buffer)
-     - steal   : vole les buffs de ton équipe et les applique au Boss + augmente les temps de recharge ennemis
-     - combo   : Tour A pose Poison/Brûlure, Tour B détonne UNIQUEMENT sur les dragons encore affaiblis
-     - tempo   : manipule la jauge de tour (fige le plus rapide / échange les jauges / accélère les sbires)
-     - drain   : siphonne l'énergie ou transfère les PV des sbires vers le boss
-     - dispel  : purge les boucliers/buffs + retarde les recharges (cd + 1)
-     - freeze  : gèle le dragon le plus rapide et repousse la jauge */
+  /* ==================== 10 BOSS 100 % EXCLUSIFS AU DONJON (ENREGISTRÉS DANS R) ==================== */
+  function buildExclusiveBosses() {
+    const hit = _('hit'), foes = _('foes'), addEff = _('addEff'), heal = _('heal'), dispel = _('dispel'), tm = _('tm');
+    const ao = (m, eff, n) => (u) => foes(u).forEach(x => { if (hit(u, x, m).ok && eff) addEff(x, eff, n || 2); });
+    const st = (m, eff, n) => (u, t) => { if (hit(u, t, m).ok && eff) addEff(t, eff, n || 2); };
+    return [
+      {
+        id: 'dj_valkor', name: 'Valkor, Roi des Catacombes', role: 'Boss exclusif · Donjon', el: 'ombre', rar: 'L', npc: 1, djOnly: 1,
+        hp: 1380, atk: 136, def: 52, spd: 152, crit: 20, evade: 8,
+        look: { c: '#1f162b', c2: '#d4af37', c3: '#c084fc', wc: '#180c24', eye: '#ffd166', horn: 'bone', wing: 'bat', tip: 'spade', spk: 'cone', size: 1.24, neck: 1.15, tailL: 1.25, glow: 1 },
+        basic:   { n: 'Sceptre d’Os', t: 'enemy', f: st(1.1, 'defDown', 1), a: ['bite', { c: ['#c084fc', '#ffd166'] }], d: '110 % de dégâts et DÉF−.' },
+        special: { n: 'Décret des Cryptes', t: 'allEnemies', cd: 2, f: ao(0.85, 'defDown', 2), a: ['aoeWave', { c: '#a855f7' }], d: 'Onde spectrale DÉF−.' },
+        ult:     { n: 'Couronne des Morts', t: 'allEnemies', f: (u) => { foes(u).forEach(x => { if (hit(u, x, 1.45).ok) addEff(x, 'scandal', 2); }); heal(u, 0.12); }, a: ['devour', { c: ['#a855f7', '#ffd166'] }], d: 'Fléau de zone empoisonné + soin.' },
+        passive: { n: 'Souverain de la Crypte', d: 'Boss exclusif Donjon · 3 Phases · 5 capacités.' }
+      },
+      {
+        id: 'dj_glaciaris', name: 'Glaciaris, Sentinelle du Puits', role: 'Boss exclusif · Donjon', el: 'eau', rar: 'L', npc: 1, djOnly: 1,
+        hp: 1460, atk: 130, def: 60, spd: 156, crit: 18, evade: 10,
+        look: { c: '#163554', c2: '#93e5ff', c3: '#e0f7ff', wc: '#0e2842', eye: '#38bdf8', horn: 'crystal', wing: 'crystal', tip: 'crystal', spk: 'crystal', size: 1.28, bulk: 1.18, tailL: 1.2, glow: 1 },
+        basic:   { n: 'Épieu de Givre', t: 'enemy', f: (u, t) => { if (hit(u, t, 1.08).ok) tm(t, -20); }, a: ['proj', { c: ['#38bdf8', '#ffffff'] }], d: '108 % de dégâts et −20 % jauge.' },
+        special: { n: 'Blizzard Scellé', t: 'allEnemies', cd: 2, f: ao(0.82, 'offDown', 2), a: ['storm', { c: ['#60a5fa', '#e0f7ff'] }], d: 'Tempête glaciale ATQ−.' },
+        ult:     { n: 'Zéro Absolu', t: 'allEnemies', f: (u) => foes(u).forEach(x => { if (hit(u, x, 1.38).ok) { tm(x, -30); if (Math.random() < 0.4) addEff(x, 'stun', 1); } }), a: ['storm', { c: ['#93e5ff', '#38bdf8'] }], d: 'Gel profond de la salle.' },
+        passive: { n: 'Cœur de Glace', d: 'Boss exclusif Donjon · 3 Phases · 5 capacités.' }
+      },
+      {
+        id: 'dj_malefor', name: 'Inquisiteur Maléfor', role: 'Boss exclusif · Donjon', el: 'lumiere', rar: 'L', npc: 1, djOnly: 1,
+        hp: 1420, atk: 144, def: 56, spd: 162, crit: 24, evade: 10,
+        look: { c: '#261e34', c2: '#ffd166', c3: '#fff5cc', wc: '#3d2c14', eye: '#fde047', horn: 'curved', wing: 'big', tip: 'blade', spk: 'ridge', size: 1.26, neck: 1.15, metal: 1, glow: 1 },
+        basic:   { n: 'Lame d’Inquisition', t: 'enemy', f: (u, t) => { dispel(t); hit(u, t, 1.15); }, a: ['charge', { c: ['#ffd166', '#ffffff'] }], d: 'Disperse 1 buff et 115 % de dégâts.' },
+        special: { n: 'Verdict d’Or', t: 'allEnemies', cd: 2, f: ao(0.88, 'defDown', 2), a: ['beam', { c: ['#ffd166', '#f59e0b'] }], d: 'Sentence lumineuse DÉF−.' },
+        ult:     { n: 'Jugement Suprême', t: 'allEnemies', f: ao(1.5, 'offDown', 2), a: ['storm', { c: ['#fde047', '#ffd166'] }], d: 'Explosion solaire purificatrice.' },
+        passive: { n: 'Serment de Fer', d: 'Boss exclusif Donjon · 3 Phases · 5 capacités.' }
+      },
+      {
+        id: 'dj_thalassor', name: 'Thalassor, Hydre des Profondeurs', role: 'Boss de Palier · Donjon', el: 'eau', rar: 'L', npc: 1, djOnly: 1,
+        hp: 1520, atk: 146, def: 54, spd: 164, crit: 22, evade: 12,
+        look: { c: '#0b2b40', c2: '#2dd4bf', c3: '#38bdf8', wc: '#071e30', eye: '#5eead4', horn: 'fin', wing: 'fin', tip: 'fin', spk: 'fin', size: 1.35, neck: 1.3, tailL: 1.4, glow: 1 },
+        basic:   { n: 'Morsure Abyssale', t: 'enemy', f: st(1.15, 'defDown', 2), a: ['bite', { c: ['#2dd4bf', '#38bdf8'] }], d: '115 % de dégâts et DÉF−.' },
+        special: { n: 'Maelström', t: 'allEnemies', cd: 2, f: (u) => foes(u).forEach(x => { dispel(x); if (hit(u, x, 0.9).ok) addEff(x, 'defDown', 2); }), a: ['storm', { c: ['#0ea5e9', '#2dd4bf'] }], d: 'Tourbillon purge-buffs.' },
+        ult:     { n: 'Tsunami des Catacombes', t: 'allEnemies', f: ao(1.55, 'offDown', 2), a: ['storm', { c: ['#38bdf8', '#0284c7'] }], d: 'Raz-de-marée total.' },
+        passive: { n: 'Hydre du Donjon', d: 'Boss de Palier · 3 Phases · 5 capacités.' }
+      },
+      {
+        id: 'dj_mycora', name: 'Mycora, Reine des Spores', role: 'Boss exclusif · Donjon', el: 'nature', rar: 'L', npc: 1, djOnly: 1,
+        hp: 1400, atk: 138, def: 50, spd: 160, crit: 20, evade: 14,
+        look: { c: '#153824', c2: '#84cc16', c3: '#c084fc', wc: '#1b472d', eye: '#a3e635', horn: 'branch', wing: 'leaf', tip: 'leaf', spk: 'thorn', size: 1.24, neck: 1.15, tailL: 1.3, glow: 1 },
+        basic:   { n: 'Dard Mycélien', t: 'enemy', f: st(1.1, 'scandal', 2), a: ['proj', { c: ['#4ade80', '#a3e635'] }], d: 'Piqûre venimeuse.' },
+        special: { n: 'Nuage de Spores', t: 'allEnemies', cd: 2, f: ao(0.8, 'scandal', 2), a: ['storm', { c: ['#22c55e', '#a3e635'] }], d: 'Empoisonne toute l’équipe.' },
+        ult:     { n: 'Éclosion Toxique', t: 'allEnemies', f: ao(1.45, 'scandal', 3), a: ['devour', { c: ['#84cc16', '#c084fc'] }], d: 'Détonation fongique.' },
+        passive: { n: 'Reine Vénéneuse', d: 'Boss exclusif Donjon · 3 Phases · 5 capacités.' }
+      },
+      {
+        id: 'dj_vulkrag', name: 'Vulkrag, Titan de l’Enclume', role: 'Boss de Palier · Donjon', el: 'feu', rar: 'L', npc: 1, djOnly: 1,
+        hp: 1540, atk: 152, def: 58, spd: 168, crit: 24, evade: 8,
+        look: { c: '#220e0c', c2: '#ff6a2a', c3: '#fde047', wc: '#3a1408', eye: '#fbbf24', horn: 'curved', wing: 'bat', tip: 'club', spk: 'rock', size: 1.36, bulk: 1.24, tailL: 1.2, metal: 1, glow: 1 },
+        basic:   { n: 'Marteau de Magma', t: 'enemy', f: st(1.2, 'burn', 2), a: ['charge', { c: ['#ff6a2a', '#fde047'] }], d: 'Coup incandescent.' },
+        special: { n: 'Forge en Fusion', t: 'allEnemies', cd: 2, f: ao(0.92, 'burn', 2), a: ['storm', { c: ['#ef4444', '#ff6a2a'] }], d: 'Vague de lave.' },
+        ult:     { n: 'Cataclysme de l’Enclume', t: 'allEnemies', f: ao(1.62, 'burn', 3), a: ['storm', { c: ['#ff7a3a', '#fde047'] }], d: 'Éruption dévastatrice.' },
+        passive: { n: 'Titan des Forges', d: 'Boss de Palier · 3 Phases · 5 capacités.' }
+      },
+      {
+        id: 'dj_chronovex', name: 'Chronovex, Maître des Sabliers', role: 'Boss exclusif · Donjon', el: 'lumiere', rar: 'L', npc: 1, djOnly: 1,
+        hp: 1440, atk: 146, def: 52, spd: 178, crit: 25, evade: 15,
+        look: { c: '#191438', c2: '#818cf8', c3: '#fde047', wc: '#27205c', eye: '#fde047', horn: 'crystal', wing: 'big', tip: 'star', spk: 'crystal', size: 1.26, neck: 1.22, tailL: 1.3, glow: 1 },
+        basic:   { n: 'Éclat Chronal', t: 'enemy', f: (u, t) => { if (hit(u, t, 1.12).ok) tm(t, -25); }, a: ['proj', { c: ['#818cf8', '#fde047'] }], d: 'Projectile temporel −25 % jauge.' },
+        special: { n: 'Distorsion', t: 'allEnemies', cd: 2, f: (u) => foes(u).forEach(x => { if (hit(u, x, 0.86).ok) { tm(x, -25); addEff(x, 'offDown', 2); } }), a: ['storm', { c: ['#6366f1', '#fde047'] }], d: 'Ralentit et affaiblit.' },
+        ult:     { n: 'Paradoxe Astral', t: 'allEnemies', f: ao(1.52, 'defDown', 2), a: ['beam', { c: ['#818cf8', '#ffffff'] }], d: 'Rayon hors du temps.' },
+        passive: { n: 'Maître du Temps', d: 'Ultra rapide · 3 Phases · 5 capacités.' }
+      },
+      {
+        id: 'dj_nyxaroth', name: 'Nyxaroth, Dévoreur d’Âmes', role: 'Boss de Palier · Donjon', el: 'ombre', rar: 'L', npc: 1, djOnly: 1,
+        hp: 1560, atk: 154, def: 56, spd: 174, crit: 26, evade: 14,
+        look: { c: '#120620', c2: '#c084fc', c3: '#f43f5e', wc: '#1e0a36', eye: '#f43f5e', horn: 'curved', wing: 'big', tip: 'spade', spk: 'cone', size: 1.36, neck: 1.25, tailL: 1.35, glow: 1 },
+        basic:   { n: 'Faux du Néant', t: 'enemy', f: st(1.2, 'scandal', 2), a: ['bite', { c: ['#c084fc', '#f43f5e'] }], d: 'Entaille spectrale.' },
+        special: { n: 'Moisson Noire', t: 'allEnemies', cd: 2, f: ao(0.94, 'defDown', 2), a: ['devour', { c: ['#a855f7', '#f43f5e'] }], d: 'Fauche toute l’équipe.' },
+        ult:     { n: 'Éclipse Dévoreuse', t: 'allEnemies', f: (u) => { foes(u).forEach(x => { if (hit(u, x, 1.65).ok) addEff(x, 'offDown', 2); }); heal(u, 0.15); }, a: ['devour', { c: ['#9333ea', '#ff3a6a'] }], d: 'Dévore l’énergie vitale.' },
+        passive: { n: 'Seigneur des Cryptes', d: 'Boss de Palier · 3 Phases · 5 capacités.' }
+      },
+      {
+        id: 'dj_sylvanok', name: 'Sylvanok, Cœur Maudit', role: 'Boss de Palier · Donjon', el: 'nature', rar: 'L', npc: 1, djOnly: 1,
+        hp: 1580, atk: 150, def: 60, spd: 172, crit: 22, evade: 12,
+        look: { c: '#102418', c2: '#22c55e', c3: '#a855f7', wc: '#163822', eye: '#c084fc', horn: 'branch', wing: 'leaf', tip: 'thorn', spk: 'thorn', size: 1.36, bulk: 1.2, tailL: 1.3, glow: 1 },
+        basic:   { n: 'Racine Broyeuse', t: 'enemy', f: st(1.18, 'scandal', 2), a: ['charge', { c: ['#22c55e', '#a855f7'] }], d: 'Coup de racine corrompue.' },
+        special: { n: 'Forêt Étouffante', t: 'allEnemies', cd: 2, f: ao(0.92, 'scandal', 2), a: ['storm', { c: ['#16a34a', '#a855f7'] }], d: 'Enserre l’équipe.' },
+        ult:     { n: 'Floraison Abyssale', t: 'allEnemies', f: (u) => { foes(u).forEach(x => { if (hit(u, x, 1.6).ok) addEff(x, 'defDown', 2); }); heal(u, 0.14); }, a: ['storm', { c: ['#4ade80', '#a855f7'] }], d: 'Explosion de ronces.' },
+        passive: { n: 'Cœur de l’Abîme', d: 'Boss de Palier · 3 Phases · 5 capacités.' }
+      },
+      {
+        id: 'dj_abysmalis', name: 'Abysmalis, Empereur du Donjon', role: 'Boss Ultime · Donjon', el: 'ombre', rar: 'L', npc: 1, djOnly: 1,
+        hp: 1650, atk: 162, def: 64, spd: 186, crit: 30, evade: 16,
+        look: { c: '#0d0416', c2: '#ff3a6a', c3: '#ffd166', wc: '#240826', eye: '#ffd166', horn: 'curved', wing: 'big', tip: 'star', spk: 'crystal', size: 1.44, neck: 1.3, tailL: 1.45, metal: 1, glow: 1 },
+        basic:   { n: 'Griffe Impériale', t: 'enemy', f: (u, t) => { dispel(t); if (hit(u, t, 1.25).ok) addEff(t, 'defDown', 2); }, a: ['bite', { c: ['#ff3a6a', '#ffd166'] }], d: 'Frappe souveraine purge-buff.' },
+        special: { n: 'Décret de l’Abîme', t: 'allEnemies', cd: 2, f: ao(1.0, 'defDown', 2), a: ['devour', { c: ['#ff3a6a', '#a855f7'] }], d: 'Brise les rangs.' },
+        ult:     { n: 'Fin des Étoiles', t: 'allEnemies', f: (u) => { foes(u).forEach(x => { if (hit(u, x, 1.8).ok) { addEff(x, 'offDown', 2); addEff(x, 'defDown', 2); } }); heal(u, 0.16); }, a: ['devour', { c: ['#ff3a6a', '#ffd166'] }], d: 'Cataclysme ultime de l’Empereur.' },
+        passive: { n: 'Empereur Suprême', d: 'Boss Ultime exclusif du Donjon · 3 Phases · 5 capacités.' }
+      }
+    ];
+  }
+  let EXCL_BOSSES = [];
 
-  const FLOORS = {
-    // PROFONDEUR I — LES CRYPTES SCELLÉES (1–10)
-    1:  { title: 'Krag’Or, Chef de Horde', col: '#ff7a3a', rule: 'Appel de la Horde',
-          ruleD: 'Tant que des renforts sont en vie, Krag’Or subit -40 % de dégâts.',
-          summons: ['gobelin', 'chamane'],
-          panel: [
-            { k: 'summon', n: 'Cor de guerre', d: 'Invoque 2 renforts (Gobelin & Chamane) en 3D sur le terrain.' },
-            { k: 'mark',   n: 'Défi du chef', d: 'Marque un dragon ; au prochain tour, frappe lourde sur la cible marquée.' },
-            { k: 'tempo',  n: 'Tambours de charge', d: 'Donne +45 % jauge de tour à tous ses alliés invoqués.' }
-          ]},
-    2:  { title: 'Boréas, Cœur de Givre', col: '#60a5fa', rule: 'Blizzard tactique',
-          ruleD: 'Brise son Bouclier de Givre pendant sa Charge pour l’interrompre et l’étourdir !',
-          summons: ['loup', 'givreux'],
-          panel: [
-            { k: 'freeze', n: 'Souffle polaire', d: 'Gèle ton dragon le plus rapide et retire 25 % de jauge à l’équipe.' },
-            { k: 'charge', n: 'Avalanche chargée', d: 'Charge 1 tour sous Bouclier : brise le bouclier pour l’interrompre !' },
-            { k: 'summon', n: 'Meute glacée', d: 'Invoque 2 bêtes de givre qui ralentissent ton équipe.' }
-          ]},
-    3:  { title: 'Gorgoroth, l’Insatiable', col: '#a3e635', rule: 'Festin tactique',
-          ruleD: 'Se soigne si tu laisses ses sbires survivre jusqu’à son tour de Festin.',
-          summons: ['bandit', 'sorciere'],
-          panel: [
-            { k: 'summon', n: 'Rappel des pillards', d: 'Invoque 2 sbires sur le terrain.' },
-            { k: 'drain',  n: 'Festin dévorant', d: 'Sacrifie 1 sbire blessé pour se soigner + gagner un bouclier.' },
-            { k: 'dispel', n: 'Écrasement', d: 'Brise les boucliers alliés et pose DÉF− (2 tours).' }
-          ]},
-    4:  { title: 'Sire Valérion, Serment Brisé', col: '#ffd166', rule: 'Posture de Duel',
-          ruleD: 'Quand il lève son Égide (Riposte), tape ses gardes ou soigne-toi au lieu de le frapper !',
-          summons: ['pretresse', 'chevalier'],
-          panel: [
-            { k: 'summon',  n: 'Garde du Temple', d: 'Invoque 1 Prêtresse et 1 Chevalier en renfort.' },
-            { k: 'counter', n: 'Posture d’Égide', d: 'Riposte pendant 1 tour si attaqué : focus les gardes ou buff ton équipe !' },
-            { k: 'steal',   n: 'Jugement sacré', d: 'Vole 1 buff à tes dragons et retarde leur compétence spéciale (+1 tour).' }
-          ]},
-    5:  { title: 'Marée, Léviathan des Catacombes', col: '#38bdf8', rule: 'Cycle des Marées (Géant)',
-          ruleD: 'Alterne Invocation de corsaires, Charge Tsunami interruptible et Purge des buffs.',
-          summons: ['harpon', 'crocodile'],
-          panel: [
-            { k: 'summon', n: 'Appel des abysses', d: 'Invoque 2 créatures abyssales sur les flancs.' },
-            { k: 'charge', n: 'Tsunami en préparation', d: 'Lève un Bouclier de Marée : brise-le avant son tour pour annuler le Tsunami !' },
-            { k: 'dispel', n: 'Ressac purificateur', d: 'Retire les buffs de ton équipe et pose DÉF−.' }
-          ]},
-    6:  { title: 'Vespera, Dard d’Émeraude', col: '#4ade80', rule: 'Alchimie Venimeuse',
-          ruleD: 'Ses détonations ne blessent que les dragons empoisonnés : purifie ou protège-les !',
-          summons: ['cobra', 'chauvesouris'],
-          panel: [
-            { k: 'comboA', n: 'Nuage de spores', d: 'Pose Poison sur 2 dragons aléatoires (sans gros dégâts directs).' },
-            { k: 'comboB', n: 'Détonation toxique', d: 'Fait exploser tous les Poisons actifs (étourdit les cibles touchées).' },
-            { k: 'summon', n: 'Nuée venimeuse', d: 'Invoque 2 bêtes venimeuses rapides.' }
-          ]},
-    7:  { title: 'Malakor, Maître des Os', col: '#c084fc', rule: 'Lien Nécromantique',
-          ruleD: 'Tant que ses Squelettes vivent, Malakor dévie -45 % des dégâts reçus.',
-          summons: ['squelette', 'assassin'],
-          panel: [
-            { k: 'summon', n: 'Relèvement des morts', d: 'Invoque 2 morts-vivants (Squelette & Assassin) en 3D.' },
-            { k: 'drain',  n: 'Siphon d’âmes', d: 'Vole 25 d’énergie à 2 dragons et soigne ses sbires.' },
-            { k: 'mark',   n: 'Doigt de mort', d: 'Marque un dragon fragile ; frappe lourde au tour suivant si non protégé.' }
-          ]},
-    8:  { title: 'Sarn, Corsaire des Abysses', col: '#38bdf8', rule: 'Sabotage Pirate',
-          ruleD: 'Vole l’énergie et retarde les compétences : joue vite tes ultimes avant sa bordée !',
-          summons: ['forban', 'corbeau'],
-          panel: [
-            { k: 'summon', n: 'Équipage à l’abordage', d: 'Invoque 2 pirates rapides sur le pont.' },
-            { k: 'steal',  n: 'Pillage d’énergie', d: 'Vole 30 d’énergie à tes dragons les plus chargés.' },
-            { k: 'tempo',  n: 'Manœuvre éclair', d: 'Accélère tout son équipage (+40 % jauge) et recule ton équipe.' }
-          ]},
-    9:  { title: 'Tusk’ar, Colosse de Givre', col: '#93c5fd', rule: 'Charge Sismique',
-          ruleD: 'Annonce ses charges 1 tour avant : brise son bouclier pour le faire tomber à genoux !',
-          summons: ['givreux', 'ours'],
-          panel: [
-            { k: 'charge',  n: 'Piétinement chargé', d: 'Bouclier de Charge : brise-le pour l’étourdir 1 tour !' },
-            { k: 'dispel',  n: 'Brise-rempart', d: 'Détruit tous les boucliers alliés et repousse la jauge de 25 %.' },
-            { k: 'counter', n: 'Peau de glacier', d: 'Posture de Riposte 1 tour : renvoie une onde de givre si frappé.' }
-          ]},
-    10: { title: 'Nihil, Ombre des Cryptes', col: '#a855f7', rule: 'Éclipse Tactique (Géant)',
-          ruleD: 'Enchaîne Invocation d’Échos, Surcharge d’énergie et Charge du Néant interruptible.',
-          summons: ['sentinelle', 'mage'],
-          panel: [
-            { k: 'summon', n: 'Échos du Néant', d: 'Invoque 2 gardiens du Néant qui le protègent (-40 % dégâts subis).' },
-            { k: 'steal',  n: 'Faille d’énergie', d: 'Vole 1 buff + 25 énergie et augmente les recharges (+1 tour).' },
-            { k: 'charge', n: 'Singularité chargée', d: 'Prépare l’Éclipse sous Bouclier : brise-le pour l’interrompre !' }
-          ]},
+  /* Rotation des 10 Boss Exclusifs sur les 30 étages (les Géants de Palier 5, 10, 15, 20, 25, 30 sont les plus iconiques !) */
+  const FLOOR_BOSS = [
+    'dj_valkor', 'dj_glaciaris', 'dj_mycora', 'dj_malefor', 'dj_thalassor',        // 1–5
+    'dj_mycora', 'dj_valkor', 'dj_chronovex', 'dj_glaciaris', 'dj_nyxaroth',       // 6–10
+    'dj_vulkrag', 'dj_mycora', 'dj_valkor', 'dj_chronovex', 'dj_vulkrag',          // 11–15
+    'dj_sylvanok', 'dj_chronovex', 'dj_malefor', 'dj_malefor', 'dj_abysmalis',     // 16–20
+    'dj_nyxaroth', 'dj_chronovex', 'dj_glaciaris', 'dj_nyxaroth', 'dj_sylvanok',   // 21–25
+    'dj_vulkrag', 'dj_chronovex', 'dj_nyxaroth', 'dj_malefor', 'dj_abysmalis'      // 26–30
+  ];
 
-    // PROFONDEUR II — LES FORGES ENGLOUTIES (11–20)
-    11: { title: 'Ignis-Fer, Golem d’Obsidienne', col: '#ff6a2a', rule: 'Fournaise Réactive',
-          ruleD: 'Alterne Posture de Magma (Riposte brûlante) et Charge volcanique à interrompre.',
-          summons: ['salamandre', 'forban'],
-          panel: [
-            { k: 'counter', n: 'Carapace en fusion', d: 'Posture de Riposte 1 tour : brûle tout attaquant.' },
-            { k: 'summon',  n: 'Éclats de magma', d: 'Invoque 2 créatures de feu sur le terrain.' },
-            { k: 'charge',  n: 'Marteau de lave', d: 'Bouclier de Charge : brise-le pour interrompre le séisme !' }
-          ]},
-    12: { title: 'Pyra-Sting, Manticore Cendrée', col: '#fb923c', rule: 'Double Détonation',
-          ruleD: 'Pose Brûlure + Poison puis détonne les statuts restants.',
-          summons: ['hyene', 'sorciere'],
-          panel: [
-            { k: 'comboA', n: 'Pluie de braises', d: 'Pose Brûlure et Poison sur 2 dragons.' },
-            { k: 'comboB', n: 'Ignition cendrée', d: 'Détonne tous les statuts actifs + étourdit.' },
-            { k: 'mark',   n: 'Traque aérienne', d: 'Marque ton dragon le plus rapide pour une frappe ciblée.' }
-          ]},
-    13: { title: 'Brimstone, Troll des Forges', col: '#f97316', rule: 'Forge Vivante',
-          ruleD: 'Invoque des Prêtresses qui le soignent : élimine-les en priorité !',
-          summons: ['pretresse', 'berserker'],
-          panel: [
-            { k: 'summon', n: 'Forgerons alliés', d: 'Invoque 1 Prêtresse et 1 Berserker en 3D.' },
-            { k: 'drain',  n: 'Souffle de forge', d: 'Transfère de la vitalité et pose Régénération.' },
-            { k: 'dispel', n: 'Coup de masse', d: 'Brise les boucliers et pose DÉF−.' }
-          ]},
-    14: { title: 'Aurélion, Griffon Solaire', col: '#fbbf24', rule: 'Maîtrise du Tempo',
-          ruleD: 'Manipule l’ordre des tours : contrôle sa vitesse ou utilise la riposte !',
-          summons: ['aigle', 'lancier'],
-          panel: [
-            { k: 'tempo',  n: 'Vent solaire', d: 'Retire 35 % de jauge à tes 2 dragons les plus rapides.' },
-            { k: 'summon', n: 'Escorte ailée', d: 'Invoque 2 gardes rapides sur les flancs.' },
-            { k: 'mark',   n: 'Piqué aveuglant', d: 'Marque un dragon puis plonge dessus au tour suivant.' }
-          ]},
-    15: { title: 'Kaldera, Cœur du Volcan', col: '#ef4444', rule: 'Éruption Contrôlée (Géant)',
-          ruleD: 'Alterne Renforts de lave, Combo Brûlure et Charge Éruptive interruptible !',
-          summons: ['salamandre', 'golem'],
-          panel: [
-            { k: 'summon', n: 'Enfants du cratère', d: 'Invoque 2 gardiens de lave qui le protègent (-40 % dégâts).' },
-            { k: 'comboA', n: 'Pluie de cendres', d: 'Embrase 3 dragons (Brûlure 2 tours).' },
-            { k: 'charge', n: 'Éruption chargée', d: 'Bouclier volcanique : brise-le pour étourdir Kaldera !' }
-          ]},
-    16: { title: 'Médusor, Basilic Pétrifiant', col: '#84cc16', rule: 'Regard Tactique',
-          ruleD: 'Pétrifie ton plus gros attaquant et détonne les poisons.',
-          summons: ['cobra', 'assassin'],
-          panel: [
-            { k: 'freeze', n: 'Regard de pierre', d: 'Pétrifie (étourdit) ton dragon le plus dangereux.' },
-            { k: 'comboA', n: 'Venin acide', d: 'Pose Poison + DÉF− sur 2 dragons.' },
-            { k: 'comboB', n: 'Morsure fatale', d: 'Détonne les statuts et vole 20 énergie.' }
-          ]},
-    17: { title: 'Sarn, Amiral de Braise', col: '#f97316', rule: 'Flotte de Guerre',
-          ruleD: 'Invoque son équipage et pille ton énergie pour bloquer tes ultimes.',
-          summons: ['harpon', 'sorciere'],
-          panel: [
-            { k: 'summon', n: 'Renforts du navire', d: 'Invoque 2 flibustiers en 3D.' },
-            { k: 'steal',  n: 'Sabotage total', d: 'Vole 30 énergie + retarde les spéciales (+1 tour).' },
-            { k: 'charge', n: 'Canon principal', d: 'Charge sa bordée sous Bouclier : brise-le pour annuler !' }
-          ]},
-    18: { title: 'Vulcanok, Ogre Forgeron', col: '#ef4444', rule: 'Briseur d’Armures',
-          ruleD: 'Punit les boucliers et alterne Posture de Riposte + Marque d’Enclume.',
-          summons: ['berserker', 'chamane'],
-          panel: [
-            { k: 'dispel',  n: 'Coup d’enclume', d: 'Détruit tous les boucliers alliés et inflige DÉF−.' },
-            { k: 'counter', n: 'Garde d’acier', d: 'Posture de Riposte 1 tour : ne le frappe pas directement !' },
-            { k: 'mark',    n: 'Fer rouge', d: 'Marque une cible pour une frappe écrasante au tour suivant.' }
-          ]},
-    19: { title: 'Aegis-Sol, Paladin d’Or Fondu', col: '#ffd166', rule: 'Phalange Sacrée',
-          ruleD: 'Vole tes buffs et protège ses alliés : disperse ses protections !',
-          summons: ['chevalier', 'pretresse'],
-          panel: [
-            { k: 'summon',  n: 'Ordre d’Or', d: 'Invoque 1 Chevalier et 1 Prêtresse.' },
-            { k: 'steal',   n: 'Confiscation divine', d: 'Vole jusqu’à 2 buffs à ton équipe.' },
-            { k: 'counter', n: 'Mur rayonnant', d: 'Posture de Riposte 1 tour + bouclier léger.' }
-          ]},
-    20: { title: 'Léviathan Bouillant', col: '#38bdf8', rule: 'Geyser Tactique (Géant)',
-          ruleD: 'Alterne Nuée abyssale, Purge de buffs et Charge Geyser interruptible !',
-          summons: ['crocodile', 'harpon'],
-          panel: [
-            { k: 'summon', n: 'Marée vivante', d: 'Invoque 2 créatures abyssales en renfort.' },
-            { k: 'dispel', n: 'Vapeur brûlante', d: 'Purge tous les buffs alliés et pose Brûlure.' },
-            { k: 'charge', n: 'Geyser colossal', d: 'Charge 1 tour sous Bouclier : brise-le pour l’étourdir !' }
-          ]},
+  const FLOOR_GUARDS = [
+    ['squelette', 'chauvesouris', 'sorciere'], ['givreux', 'loup', 'harpon'], ['cobra', 'moussu', 'sorciere'],
+    ['chevalier', 'pretresse', 'lancier'], ['harpon', 'crocodile', 'forban'], ['cobra', 'assassin', 'chauvesouris'],
+    ['squelette', 'necro', 'assassin'], ['mage', 'sentinelle', 'aigle'], ['givreux', 'ours', 'troll'],
+    ['sentinelle', 'necro', 'panthere']
+  ];
 
-    // PROFONDEUR III — L'ABÎME SANS ÉTOILES (21–30)
-    21: { title: 'Vex’Mor, Nécromancien Abyssal', col: '#a855f7', rule: 'Armée des Ombres',
-          ruleD: 'Invoque sans cesse des spectres qui réduisent ses dégâts subis de 45 %.',
-          summons: ['squelette', 'sorciere'],
-          panel: [
-            { k: 'summon', n: 'Légion spectrale', d: 'Invoque 2 morts-vivants en 3D.' },
-            { k: 'drain',  n: 'Moisson d’âmes', d: 'Absorbe la vie des sbires et pose Poison.' },
-            { k: 'steal',  n: 'Malédiction', d: 'Vole 1 buff et retarde les compétences spéciales.' }
-          ]},
-    22: { title: 'Krono-X, Sentinelle Astrale', col: '#818cf8', rule: 'Paradoxe Temporel',
-          ruleD: 'Manipule l’ordre des tours et charge une onde temporelle interruptible.',
-          summons: ['mage', 'chasseur'],
-          panel: [
-            { k: 'tempo',  n: 'Arrêt du temps', d: 'Met à 0 % la jauge de tes 2 dragons les plus rapides.' },
-            { k: 'charge', n: 'Faille chronale', d: 'Bouclier temporel : brise-le avant son tour pour l’étourdir !' },
-            { k: 'summon', n: 'Anomalies astrales', d: 'Invoque 2 gardiens temporels.' }
-          ]},
-    23: { title: 'Kryos, Yéti du Zéro Absolu', col: '#38bdf8', rule: 'Glaciation Tactique',
-          ruleD: 'Alterne Gel ciblé, Posture de Glace et Meute polaire.',
-          summons: ['givreux', 'loup'],
-          panel: [
-            { k: 'freeze',  n: 'Zéro absolu', d: 'Gèle ton dragon le plus rapide et retire 30 % de jauge.' },
-            { k: 'counter', n: 'Miroir de givre', d: 'Posture de Riposte 1 tour : gèle qui le frappe.' },
-            { k: 'summon',  n: 'Meute du blizzard', d: 'Invoque 2 créatures polaires.' }
-          ]},
-    24: { title: 'Umbra, Panthère du Néant', col: '#c084fc', rule: 'Chasse Prédatrice',
-          ruleD: 'Marque toujours ton dragon le plus blessé : garde un soin ou bouclier prêt !',
-          summons: ['assassin', 'corbeau'],
-          panel: [
-            { k: 'mark',   n: 'Marque du prédateur', d: 'Marque ton dragon le plus blessé (exécution au tour suivant).' },
-            { k: 'tempo',  n: 'Foulée d’ombre', d: 'Gagne +45 % jauge et vole 20 énergie.' },
-            { k: 'summon', n: 'Ombre jumelle', d: 'Invoque 2 assassins rapides.' }
-          ]},
-    25: { title: 'Gaïa Corrompue', col: '#22c55e', rule: 'Forêt Vivante (Géant)',
-          ruleD: 'Invoque des pousses soigneuses + Combo Poison + Charge de Ronces à briser !',
-          summons: ['moussu', 'pretresse'],
-          panel: [
-            { k: 'summon', n: 'Éveil des ronces', d: 'Invoque 2 gardiens végétaux qui la protègent (-40 % dégâts).' },
-            { k: 'comboA', n: 'Pollen corrompu', d: 'Pose Poison sur 3 dragons.' },
-            { k: 'charge', n: 'Floraison fatale', d: 'Bouclier de ronces : brise-le pour interrompre son soin/AoE !' }
-          ]},
-    26: { title: 'Krag’Void, Chef de Guerre Abyssal', col: '#e879f9', rule: 'Horde du Vide',
-          ruleD: 'Invoque des guerriers et accélère toute sa horde.',
-          summons: ['orque', 'berserker'],
-          panel: [
-            { k: 'summon', n: 'Portail de horde', d: 'Invoque 2 guerriers du Vide.' },
-            { k: 'tempo',  n: 'Cri abyssal', d: 'Donne +50 % jauge à tous ses alliés.' },
-            { k: 'mark',   n: 'Cible prioritaire', d: 'Marque un dragon pour un assaut concentré.' }
-          ]},
-    27: { title: 'Nyx-Aile, Griffon du Crépuscule', col: '#a855f7', rule: 'Tempête de Purge',
-          ruleD: 'Vole tes buffs, brise tes boucliers et contrôle la jauge de tour.',
-          summons: ['aigle', 'lancier'],
-          panel: [
-            { k: 'steal',  n: 'Vol crépusculaire', d: 'Vole 2 buffs à ton équipe + retarde les recharges.' },
-            { k: 'dispel', n: 'Rafale d’ombre', d: 'Brise les boucliers et pose ATQ−.' },
-            { k: 'tempo',  n: 'Envol nocturne', d: 'Réduit la jauge alliée de 30 % et s’accélère.' }
-          ]},
-    28: { title: 'Arcanus, Archimage du Néant', col: '#6366f1', rule: 'Surcharge Arcanique',
-          ruleD: 'Punit l’énergie stockée et charge des sorts massifs à interrompre !',
-          summons: ['necro', 'sorciere'],
-          panel: [
-            { k: 'steal',  n: 'Implosion de mana', d: 'Brûle 35 énergie à chaque dragon (dégâts selon l’énergie).' },
-            { k: 'charge', n: 'Nova arcanique', d: 'Charge sous Bouclier magique : brise-le pour l’étourdir !' },
-            { k: 'summon', n: 'Apprentis du Néant', d: 'Invoque 2 mages sombres.' }
-          ]},
-    29: { title: 'Séraphine Brisée, Céleste Déchue', col: '#fde047', rule: 'Jugement Alterné',
-          ruleD: 'Alterne Posture Céleste (Riposte), Garde d’Anges et Rayon chargé interruptible.',
-          summons: ['paladin', 'pretresse'],
-          panel: [
-            { k: 'summon',  n: 'Chœur déchu', d: 'Invoque 2 gardiens célestes.' },
-            { k: 'counter', n: 'Halo de riposte', d: 'Posture de Riposte 1 tour : ne la frappe pas directement !' },
-            { k: 'charge',  n: 'Supernova brisée', d: 'Bouclier stellaire : brise-le avant son tour pour l’interrompre !' }
-          ]},
-    30: { title: 'Érèbe, Souverain de l’Abîme', col: '#ff3a6a', rule: 'Maître de l’Abîme (Boss Final)',
-          ruleD: 'Combine TOUTES les tactiques : Invocation de gardes, Vol de buffs, Marque fatale et Charge du Néant !',
-          summons: ['necro', 'sentinelle'],
-          panel: [
-            { k: 'summon', n: 'Garde de l’Abîme', d: 'Invoque 2 gardiens d’élite (réduisent de 40 % les dégâts sur Érèbe).' },
-            { k: 'steal',  n: 'Couronne du Néant', d: 'Vole les buffs + 30 énergie et retarde les spéciales.' },
-            { k: 'charge', n: 'Cataclysme absolu', d: 'Bouclier du Néant : brise-le en 1 tour pour l’étourdir, sinon déchaînement !' }
-          ]}
+  /* ==================== 5 CAPACITÉS PROGRESSIVES PAR BOSS (3 PHASES : 2 -> 4 -> 5 CAPACITÉS !) ==================== */
+  const SKILL_POOL = {
+    summon:  { k: 'summon',  n: 'Appel des Gardes',     d: 'Invoque 2 renforts 3D qui protègent le Boss.' },
+    mark:    { k: 'mark',    n: 'Marque d’Exécution',   d: 'Marque un dragon : exécution au tour suivant si non protégé.' },
+    tempo:   { k: 'tempo',   n: 'Accélération Fatale',  d: 'Retire 45 % jauge aux plus rapides et accélère les ennemis.' },
+    freeze:  { k: 'freeze',  n: 'Prison de Givre',      d: 'Gèle ton dragon le plus rapide et repousse la jauge.' },
+    counter: { k: 'counter', n: 'Posture de Riposte',   d: 'Contre-attaque pendant 1 tour si frappé directement.' },
+    charge:  { k: 'charge',  n: 'Charge Interruptible', d: 'Lève un Bouclier : brise-le avant son tour pour l’étourdir !' },
+    steal:   { k: 'steal',   n: 'Vol & Sabotage',       d: 'Vole 2 buffs, draine 30 énergie et retarde les spéciales.' },
+    comboA:  { k: 'comboA',  n: 'Fléau de Salle',       d: 'Pose Poison & Brûlure sur 3 dragons.' },
+    comboB:  { k: 'comboB',  n: 'Détonation Totale',    d: 'Fait exploser tous les statuts actifs + étourdissement.' },
+    drain:   { k: 'drain',   n: 'Siphon d’Âmes',        d: 'Absorbe la vie des sbires ou draine l’équipe pour se soigner.' },
+    dispel:  { k: 'dispel',  n: 'Brise-Rempart',        d: 'Détruit tous les boucliers alliés, purge les buffs et pose DÉF−.' },
+    frenzy:  { k: 'frenzy',  n: 'Cataclysme Final',     d: 'Double action rapide + onde de choc imparable (Phase III).' }
   };
 
-  const info = f => FLOORS[f] || FLOORS[((f - 1) % 30) + 1] || FLOORS[1];
+  const BOSS_KITS = {
+    dj_valkor:    { col: '#c084fc', rule: 'Crypte Souveraine', summons: ['squelette', 'assassin'],    s: ['summon', 'mark', 'counter', 'drain', 'frenzy'] },
+    dj_glaciaris: { col: '#38bdf8', rule: 'Blizzard Éternel',  summons: ['givreux', 'loup'],          s: ['freeze', 'tempo', 'charge', 'counter', 'dispel'] },
+    dj_malefor:   { col: '#ffd166', rule: 'Tribunal de Fer',   summons: ['chevalier', 'pretresse'],   s: ['summon', 'steal', 'counter', 'charge', 'dispel'] },
+    dj_thalassor: { col: '#2dd4bf', rule: 'Abysses Vivants',   summons: ['harpon', 'crocodile'],      s: ['summon', 'dispel', 'charge', 'tempo', 'frenzy'] },
+    dj_mycora:    { col: '#4ade80', rule: 'Miasmes Mortels',   summons: ['cobra', 'moussu'],          s: ['comboA', 'summon', 'comboB', 'drain', 'steal'] },
+    dj_vulkrag:   { col: '#ff6a2a', rule: 'Fournaise Ultime',  summons: ['salamandre', 'golem'],      s: ['comboA', 'dispel', 'counter', 'charge', 'frenzy'] },
+    dj_chronovex: { col: '#818cf8', rule: 'Paradoxe Temporel', summons: ['mage', 'sentinelle'],       s: ['tempo', 'steal', 'charge', 'freeze', 'frenzy'] },
+    dj_nyxaroth:  { col: '#a855f7', rule: 'Moisson du Néant',  summons: ['necro', 'assassin'],        s: ['summon', 'mark', 'steal', 'charge', 'drain'] },
+    dj_sylvanok:  { col: '#22c55e', rule: 'Racines du Vide',   summons: ['moussu', 'pretresse'],      s: ['summon', 'comboA', 'drain', 'charge', 'comboB'] },
+    dj_abysmalis: { col: '#ff3a6a', rule: 'Trône de l’Abîme',  summons: ['sentinelle', 'necro'],      s: ['summon', 'steal', 'counter', 'charge', 'frenzy'] }
+  };
 
+  function registerBosses() {
+    try {
+      const R = _('R');
+      if (!Array.isArray(R)) return;
+      EXCL_BOSSES = buildExclusiveBosses();
+      EXCL_BOSSES.forEach(b => {
+        if (!R.some(x => x.id === b.id)) R.push(b);
+      });
+    } catch (e) { console.warn('DonjonBosses register:', e); }
+  }
+
+  /* ==================== COURBE DE PUISSANCE ENDGAME (CHAQUE PALIER MONTE FORTEMENT + GROSSES RÉCOMPENSES) ==================== */
+  function palierIndex(f) { return Math.floor((f - 1) / 5); } // 0..5 (paliers 1-5, 6-10, 11-15, 16-20, 21-25, 26-30)
+
+  function djDef(f) {
+    f = Math.max(1, Math.min(30, f | 0));
+    const pIdx = palierIndex(f);
+    const isPalier = f % 5 === 0;
+    const isMega = f === 10 || f === 20 || f === 30;
+    const bossId = FLOOR_BOSS[f - 1] || 'dj_valkor';
+    const bTpl = (_('byId') && _('byId')(bossId)) || EXCL_BOSSES[0];
+
+    // Gros saut de puissance à chaque palier de 5 étages (contenu le plus dur du jeu !)
+    const L = Math.round(38 + (f - 1) * 7.2 + pIdx * 12 + (isPalier ? 8 : 0));
+    const hx = +(1.6 + f * 0.16 + pIdx * 0.45).toFixed(2);
+    const ax = +(1.35 + f * 0.08 + pIdx * 0.22).toFixed(2);
+    const gh = +(4.4 + f * 0.18 + pIdx * 0.6).toFixed(2);
+
+    const gIds = FLOOR_GUARDS[(f - 1) % FLOOR_GUARDS.length];
+    const wave1 = gIds.map((id, k) => ({ id: (_('byId') && _('byId')(id)) ? id : 'orque', l: Math.max(20, L - 5), k: k + 1, hx, ax }));
+    const wave2 = [isPalier
+      ? { id: bossId, l: L, giant: true, gh, ax, k: 99 }
+      : { id: bossId, l: L, boss: true, eh: +(3.2 + pIdx * 0.35).toFixed(2), hx, ax, k: 98 }];
+
+    // Récompenses MASSIVES par étage + JACKPOT sur chaque palier (5, 10, 15, 20, 25, 30) !
+    const palMul = isMega ? 2.6 : isPalier ? 1.85 : 1.0;
+    const first = {
+      gold: Math.round((850 * f + pIdx * 1200) * palMul),
+      pearl: Math.round((45 + 18 * f) * palMul),
+      gems: Math.round((35 + 6 * f) * palMul),
+      fr: Math.round((12 + 2 * f) * (isPalier ? 1.5 : 1)),
+      sim: isPalier ? 5 : 3,
+      medal: Math.round((45 + 10 * f) * (isMega ? 2.5 : isPalier ? 1.8 : 1)),
+      chest: isMega ? 'legende' : isPalier ? 'or' : '',
+      craft: isMega ? 4 : isPalier ? 2 : 1
+    };
+    const again = {
+      gold: Math.round(180 * f),
+      pearl: Math.round(14 + 3 * f),
+      gems: isPalier ? 10 : 0,
+      fr: Math.round(5 + Math.floor(f / 3)),
+      sim: 1,
+      medal: isPalier ? 45 : 15
+    };
+
+    return {
+      f, L, boss: bossId, giant: isPalier, palier: pIdx + 1,
+      waves: [wave1, wave2],
+      caps: [`Gardiens · Palier ${pIdx + 1}`, bTpl.name],
+      first, again,
+      tier: Math.min(3, Math.ceil(f / 6))
+    };
+  }
+
+  function info(f) {
+    f = Math.max(1, Math.min(30, f | 0));
+    const bossId = FLOOR_BOSS[f - 1] || 'dj_valkor';
+    const bObj = EXCL_BOSSES.find(x => x.id === bossId) || EXCL_BOSSES[0];
+    const kit = BOSS_KITS[bossId] || BOSS_KITS.dj_valkor;
+    const pal = palierIndex(f) + 1;
+    const skills = kit.s.map(k => SKILL_POOL[k] || SKILL_POOL.summon);
+    return {
+      f, bossId, title: bObj.name, col: kit.col, palier: pal,
+      rule: `${kit.rule} · Palier ${pal}`,
+      ruleD: `Boss exclusif ultra-rapide (VIT ${bObj.spd}+) · 3 Phases débloquant 5 capacités tactiques !`,
+      summons: kit.summons,
+      skills,
+      p1: skills.slice(0, 2),
+      p2: skills.slice(2, 4),
+      p3: skills.slice(4, 5)
+    };
+  }
+
+  /* ==================== CSS ==================== */
   function injectCSS() {
     if (document.getElementById('djr-css')) return;
     const s = document.createElement('style');
     s.id = 'djr-css';
     s.textContent = `
 .djr-tags{display:flex;flex-direction:column;gap:4px;margin:7px 0 4px}
-.djr-tag{padding:5px 8px;border-radius:9px;font-size:11px;line-height:1.3;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05)}
-.djr-tag.rule{border-color:rgba(255,209,102,.48);background:rgba(255,209,102,.09)}
-.djr-tag.kit{border-color:color-mix(in srgb,var(--dc,#c084fc) 50%,transparent);background:color-mix(in srgb,var(--dc,#c084fc) 10%,transparent)}
+.djr-tag{padding:5px 8px;border-radius:9px;font-size:10.8px;line-height:1.3;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05)}
+.djr-tag.rule{border-color:rgba(255,209,102,.5);background:rgba(255,209,102,.1)}
+.djr-tag.kit{border-color:color-mix(in srgb,var(--dc,#c084fc) 55%,transparent);background:color-mix(in srgb,var(--dc,#c084fc) 10%,transparent)}
 .djr-tag b{color:#ffd166;margin-right:4px}
-.djr-kit-row{display:block;margin-top:2px;color:#ede7ff}
-.djr-kit-row em{font-style:normal;font-weight:800;color:var(--dc,#e9d5ff)}
-.djr-hud{position:fixed;bottom:calc(156px + var(--sb,0px));left:50%;transform:translateX(-50%);z-index:11;max-width:min(580px,calc(100vw - 24px));
-  padding:6px 14px;border-radius:999px;background:rgba(12,7,26,.88);border:1.5px solid color-mix(in srgb,var(--dc,#ffd166) 70%,transparent);
+.djr-ph{display:block;margin-top:2px;color:#eee8ff}
+.djr-ph em{font-style:normal;font-weight:800;color:var(--dc,#e9d5ff)}
+.djr-hud{position:fixed;bottom:calc(156px + var(--sb,0px));left:50%;transform:translateX(-50%);z-index:11;max-width:min(620px,calc(100vw - 24px));
+  padding:6px 14px;border-radius:999px;background:rgba(12,7,26,.9);border:1.5px solid color-mix(in srgb,var(--dc,#ffd166) 72%,transparent);
   color:#fff6ec;font:700 11.5px/1.25 Inter,system-ui,sans-serif;pointer-events:none;box-shadow:0 6px 20px rgba(0,0,0,.55);
   display:flex;align-items:center;gap:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.djr-hud.alert{border-color:#ff5a5f;background:rgba(56,12,24,.92);box-shadow:0 0 18px rgba(255,90,95,.45)}
+.djr-hud.alert{border-color:#ff5a5f;background:rgba(58,10,24,.94);box-shadow:0 0 18px rgba(255,90,95,.5)}
 .djr-hud b{color:var(--dc,#ffd166);font-weight:900}
+.djr-hud i{font-style:normal;padding:1px 7px;border-radius:999px;background:rgba(255,209,102,.2);color:#ffd166;font-size:10.5px;font-weight:900}
 .djr-hud span{color:#e6ddfa;overflow:hidden;text-overflow:ellipsis}
 `;
     document.head.appendChild(s);
@@ -297,9 +268,9 @@
     try {
       if (!_('V') || !u || !u.m) return;
       const p = _('wp')(u, 1.3);
-      _('ringFx')(p.clone().setY(0.2), col, u.giant ? 6.5 : 4.2, 650);
-      _('burstAt')(p, col, 14, 1);
-      _('shake')(200);
+      _('ringFx')(p.clone().setY(0.2), col, u.giant ? 6.8 : 4.4, 650);
+      _('burstAt')(p, col, 16, 1);
+      _('shake')(220);
     } catch (e) { }
   }
 
@@ -307,27 +278,22 @@
   function spawnAdds(G, boss, fi) {
     const byId = _('byId'), mkUnit = _('mkUnit'), buildChar = _('buildChar'), V = _('V');
     const existingAdds = G.units.filter(x => x.team === 1 && !x.dead && x !== boss);
-    if (existingAdds.length >= 2) return false; // max 2 sbires simultanés pour garder la lisibilité
+    if (existingAdds.length >= 2) return false;
     const usedSlots = new Set(G.units.filter(x => x.team === 1 && !x.dead).map(x => x.slot));
     const freeSlots = [0, 1, 2, 3, 4].filter(s => !usedSlots.has(s) && s !== boss.slot);
-    const pool = fi.summons || ['gobelin', 'sorciere'];
+    const pool = fi.summons || ['squelette', 'sorciere'];
     let spawned = 0;
 
     for (let i = 0; i < 2 && freeSlots.length && (existingAdds.length + spawned) < 2; i++) {
       const id = pool[i % pool.length];
       if (!byId(id)) continue;
       const slot = freeSlots.shift();
-      const lvl = Math.max(1, (boss.lvl | 0) - 4);
-      const spec = { id, l: lvl, mn: true, k: 700 + ((G.turn | 0) * 10) + i };
-      const nu = mkUnit(spec, 1, slot);
-      nu._djrAdd = 1;
-      nu.tm = 35;
+      const lvl = Math.max(10, (boss.lvl | 0) - 6);
+      const nu = mkUnit({ id, l: lvl, mn: true, k: 700 + ((G.turn | 0) * 10) + i }, 1, slot);
+      nu._djrAdd = 1; nu.tm = 40;
       G.units.push(nu);
       if (V && buildChar) {
-        try {
-          nu.m = buildChar(nu);
-          fxBurst(nu, fi.col || '#ffd166');
-        } catch (e) { }
+        try { nu.m = buildChar(nu); fxBurst(nu, fi.col || '#ffd166'); } catch (e) { }
       }
       spawned++;
     }
@@ -341,31 +307,32 @@
     return false;
   }
 
-  /* ==================== DÉMARRAGE (ZÉRO BOOST PV/ATQ !) ==================== */
+  /* ==================== DÉMARRAGE & PHASES PROGRESSIVES (2 -> 4 -> 5 CAPACITÉS) ==================== */
   function onStart(G) {
     if (!G || G.kind !== 'dj') return;
     const f = G.fl | 0, fi = info(f);
-    G.djr = { f, fi, idx: 0, charging: 0, counter: 0, markUid: '', alert: '' };
+    G.djr = { f, fi, phase: 1, idx: 0, charging: 0, counter: 0, markUid: '', alert: '' };
   }
 
-  /* ==================== EXÉCUTION DU PANEL DE CAPACITÉS DU BOSS ==================== */
+  function unlockedSkills(fi, phase) {
+    return phase >= 3 ? fi.skills : phase === 2 ? fi.skills.slice(0, 4) : fi.skills.slice(0, 2);
+  }
+
   function execSkill(G, boss, fi, sk) {
     const heroes = G.units.filter(u => u.team === 0 && !u.dead);
     if (!heroes.length || boss.dead) return;
     const dmg = _('dmg'), addEff = _('addEff'), heal = _('heal'), pop = _('pop'), log = _('log');
-    const col = fi.col || '#ffd166';
-    const st = G.djr;
+    const col = fi.col || '#ffd166', st = G.djr;
 
     fxBurst(boss, col);
     pop(boss, sk.n.toUpperCase(), 'debuff');
-    log(`<b style="color:${col}">✦ ${fi.title} utilise ${sk.n} !</b> ${sk.d}`);
+    log(`<b style="color:${col}">✦ [Phase ${st.phase}] ${fi.title} — ${sk.n} !</b> ${sk.d}`);
 
     switch (sk.k) {
       case 'summon': {
         if (!spawnAdds(G, boss, fi)) {
-          // Si les sbires sont déjà là, le boss les booste en jauge et bouclier !
           G.units.filter(x => x.team === 1 && !x.dead && x !== boss).forEach(a => {
-            a.tm = Math.min(95, (a.tm || 0) + 40);
+            a.tm = Math.min(95, (a.tm || 0) + 45);
             a.sh = (a.sh || 0) + Math.round(a.max * 0.25);
           });
         }
@@ -374,7 +341,7 @@
       case 'charge': {
         st.charging = 1;
         boss.sh = Math.max(boss.sh || 0, Math.round(boss.max * 0.14));
-        st.alert = `⚡ ${sk.n} — Brise le bouclier du Boss avant son tour pour l’interrompre !`;
+        st.alert = `⚡ ${sk.n} — Brise le bouclier du Boss avant son tour pour l’étourdir !`;
         pop(boss, 'CHARGE ! BRISE LE BOUCLIER', 'debuff');
         break;
       }
@@ -390,7 +357,7 @@
       case 'counter': {
         st.counter = 1;
         boss.sh = (boss.sh || 0) + Math.round(boss.max * 0.08);
-        st.alert = `🛡 Posture de RIPOSTE active — Ne frappe pas le Boss ce tour !`;
+        st.alert = `🛡 Posture de RIPOSTE active — Tape les sbires ou soigne-toi ce tour !`;
         pop(boss, 'POSTURE RIPOSTE', 'info');
         break;
       }
@@ -399,44 +366,38 @@
         heroes.forEach(h => {
           const buffs = (h.eff || []).filter(e => _('EFF')[e.k] && _('EFF')[e.k].buff);
           if (buffs.length && stolen < 2) {
-            const b = buffs[0];
-            h.eff = h.eff.filter(e => e !== b);
-            addEff(boss, b.k, 2);
-            stolen++;
+            const b = buffs[0]; h.eff = h.eff.filter(e => e !== b); addEff(boss, b.k, 2); stolen++;
             pop(h, 'BUFF VOLÉ', 'debuff');
           }
-          h.en = Math.max(0, (h.en || 0) - 25);
+          h.en = Math.max(0, (h.en || 0) - 30);
           if (h.cd > 0) h.cd++;
         });
-        boss.en = Math.min(100, (boss.en || 0) + 25);
+        boss.en = Math.min(100, (boss.en || 0) + 30);
         break;
       }
       case 'comboA': {
-        const pick = heroes.slice().sort(() => Math.random() - 0.5).slice(0, Math.min(3, heroes.length));
-        pick.forEach(h => {
-          addEff(h, G.fl === 15 || G.fl === 11 ? 'burn' : 'scandal', 2);
-          if (G.fl === 12) addEff(h, 'burn', 2);
+        heroes.slice().sort(() => Math.random() - 0.5).slice(0, Math.min(3, heroes.length)).forEach(h => {
+          addEff(h, 'scandal', 2); addEff(h, 'burn', 2);
         });
-        st.alert = `☠ Statuts posés ! Purifie tes dragons avant la Détonation !`;
+        st.alert = `☠ Fléau posé ! Purifie tes dragons avant la Détonation !`;
         break;
       }
       case 'comboB': {
         let hits = 0;
         heroes.forEach(h => {
-          const aff = (h.eff || []).some(e => e.k === 'scandal' || e.k === 'burn');
-          if (aff) {
-            hits++;
-            dmg(h, Math.round(boss.atk * 1.1), false, 'détonation');
+          if ((h.eff || []).some(e => e.k === 'scandal' || e.k === 'burn')) {
+            hits++; dmg(h, Math.round(boss.atk * 1.15), false, 'détonation');
             if (!h.dead) addEff(h, 'stun', 1);
           }
         });
-        if (!hits) { pop(boss, 'ESQUIVÉ (0 STATUT)', 'info'); log('Aucun dragon affaibli : la détonation échoue !'); }
+        if (!hits) pop(boss, '0 STATUT · ESQUIVÉ', 'info');
         break;
       }
       case 'tempo': {
-        const fast = heroes.slice().sort((a, b) => (b.tm || 0) - (a.tm || 0)).slice(0, 2);
-        fast.forEach(h => { h.tm = Math.max(0, (h.tm || 0) - 45); pop(h, 'TEMPO −45%', 'debuff'); });
-        G.units.filter(x => x.team === 1 && !x.dead).forEach(a => { a.tm = Math.min(95, (a.tm || 0) + 35); });
+        heroes.slice().sort((a, b) => (b.tm || 0) - (a.tm || 0)).slice(0, 2).forEach(h => {
+          h.tm = Math.max(0, (h.tm || 0) - 45); pop(h, 'TEMPO −45%', 'debuff');
+        });
+        G.units.filter(x => x.team === 1 && !x.dead).forEach(a => { a.tm = Math.min(95, (a.tm || 0) + 40); });
         break;
       }
       case 'freeze': {
@@ -448,11 +409,9 @@
       case 'drain': {
         const add = G.units.find(x => x.team === 1 && !x.dead && x !== boss);
         if (add) {
-          const take = Math.round(add.hp * 0.5);
-          add.hp = Math.max(1, add.hp - take);
-          heal(boss, 0.10);
-          boss.sh = (boss.sh || 0) + Math.round(boss.max * 0.10);
-          pop(boss, 'TRANSFERT', 'heal');
+          add.hp = Math.max(1, Math.round(add.hp * 0.5));
+          heal(boss, 0.10); boss.sh = (boss.sh || 0) + Math.round(boss.max * 0.10);
+          pop(boss, 'SIPHON', 'heal');
         } else {
           heroes.slice(0, 2).forEach(h => { h.en = Math.max(0, (h.en || 0) - 25); addEff(h, 'scandal', 2); });
         }
@@ -460,18 +419,22 @@
       }
       case 'dispel': {
         heroes.forEach(h => {
-          const hadSh = (h.sh || 0) > 0;
-          h.sh = 0;
+          const hadSh = (h.sh || 0) > 0; h.sh = 0;
           h.eff = (h.eff || []).filter(e => !(_('EFF')[e.k] && _('EFF')[e.k].buff));
           if (hadSh) pop(h, 'BOUCLIER BRISÉ', 'debuff');
           addEff(h, 'defDown', 2);
         });
         break;
       }
+      case 'frenzy': {
+        boss.tm = Math.min(95, (boss.tm || 0) + 55);
+        heroes.forEach(h => { dmg(h, Math.round(boss.atk * 0.85), false, 'cataclysme'); });
+        pop(boss, 'DOUBLE TEMPO !', 'debuff');
+        break;
+      }
     }
   }
 
-  /* ==================== HOOK DE FIN DE TOUR (CONTRE-JEU INTERACTIF !) ==================== */
   function onEndTurn(u) {
     const G = _('G');
     if (!G || G.kind !== 'dj' || G.over) return;
@@ -480,106 +443,130 @@
     const boss = G.units.find(x => x.team === 1 && !x.dead && (x.boss || x.giant));
     if (!boss) return;
 
-    // 1. Vérification Charge Interruptible : si un héros vient de briser le bouclier du boss en charge -> INTERROMPU !
-    if (st.charging && (boss.sh || 0) <= 0 && u && u.team === 0) {
-      st.charging = 0;
-      st.alert = '';
+    // Transitions de Phases (Phase II à 65 % PV : +2 capacités + 18 VIT ; Phase III à 30 % PV : 5ᵉ capacité + 20 VIT)
+    const ratio = boss.hp / boss.max;
+    if (st.phase === 1 && ratio <= 0.65) {
+      st.phase = 2;
+      boss.tpl = Object.assign(Object.create(boss.tpl), { spd: (boss.tpl.spd || 150) + 18 });
+      boss.eff = (boss.eff || []).filter(e => _('EFF')[e.k] && _('EFF')[e.k].buff);
+      boss.tm = Math.min(95, (boss.tm || 0) + 40);
+      fxBurst(boss, fi.col);
       try {
-        _('addEff')(boss, 'stun', 1);
-        _('addEff')(boss, 'defDown', 2);
+        _('pop')(boss, 'PHASE II · 4 CAPACITÉS !', 'debuff');
+        _('log')(`<b style="color:${fi.col}">⚡ ${fi.title} passe en PHASE II (+18 VIT · 2 nouvelles capacités débloquées) !</b>`);
+      } catch (e) { }
+    } else if (st.phase === 2 && ratio <= 0.30) {
+      st.phase = 3;
+      boss.tpl = Object.assign(Object.create(boss.tpl), { spd: (boss.tpl.spd || 168) + 20 });
+      boss.eff = (boss.eff || []).filter(e => _('EFF')[e.k] && _('EFF')[e.k].buff);
+      boss.tm = Math.min(95, (boss.tm || 0) + 50);
+      fxBurst(boss, '#ff3a6a');
+      try {
+        _('pop')(boss, 'PHASE III · 5 CAPACITÉS !', 'debuff');
+        _('log')(`<b style="color:#ff3a6a">🔥 ${fi.title} entre en PHASE III (+20 VIT · 5ᵉ capacité ultime débloquée) !</b>`);
+      } catch (e) { }
+    }
+
+    // 1. Charge interruptible
+    if (st.charging && (boss.sh || 0) <= 0 && u && u.team === 0) {
+      st.charging = 0; st.alert = '';
+      try {
+        _('addEff')(boss, 'stun', 1); _('addEff')(boss, 'defDown', 2);
         _('pop')(boss, 'CHARGE INTERROMPUE !', 'info');
         _('log')(`<b style="color:#7cf2a3">✦ Bouclier brisé ! ${fi.title} est interrompu et étourdi !</b>`);
       } catch (e) { }
       return;
     }
 
-    // 2. Posture de Riposte : si un héros attaque le Boss pendant sa Posture de Riposte -> contre-attaque !
+    // 2. Posture de Riposte
     if (st.counter && u && u.team === 0 && !u.dead && boss.hp < (st.bossHpSnap || boss.max)) {
       try {
         _('dmg')(u, Math.round(boss.atk * 0.72), false, 'riposte');
         _('pop')(u, 'RIPOSTE !', 'debuff');
-        if (G.fl === 11) _('addEff')(u, 'burn', 2);
-        if (G.fl === 23) _('addEff')(u, 'stun', 1);
       } catch (e) { }
     }
     st.bossHpSnap = boss.hp;
 
-    // 3. Protection par les sbires invoqués : si le Boss a des renforts vivants, il reçoit un léger bouclier tactique
+    // 3. Alerte sbires actifs
     const addsAlive = G.units.filter(x => x.team === 1 && !x.dead && x !== boss);
-    if (addsAlive.length && u && u.team === 0 && !st.charging) {
+    if (addsAlive.length && u && u.team === 0 && !st.charging && !st.counter) {
       st.alert = `🛡 ${addsAlive.length} renfort${addsAlive.length > 1 ? 's' : ''} actif${addsAlive.length > 1 ? 's' : ''} — Élimine-les pour exposer ${fi.title} !`;
     } else if (!st.charging && !st.counter && !st.markUid) {
       st.alert = '';
     }
 
-    // 4. Tour du Boss : résout d'abord Charge/Marque, puis exécute la prochaine compétence de son Panel !
+    // 4. Tour du Boss : exécute la prochaine compétence débloquée de son panel (2 -> 4 -> 5 capacités)
     if (u === boss && !boss.dead) {
       st.counter = 0;
-
-      // Résolution d'une Charge non interrompue
       if (st.charging) {
-        st.charging = 0;
-        st.alert = '';
+        st.charging = 0; st.alert = '';
         fxBurst(boss, '#ff3a6a');
         try {
           _('pop')(boss, 'DÉCHAÎNEMENT !', 'debuff');
-          _('log')(`<b style="color:#ff5a5f">🔥 ${fi.title} libère son attaque chargée (non interrompue) !</b>`);
-          G.units.filter(h => h.team === 0 && !h.dead).forEach(h => {
-            _('dmg')(h, Math.round(boss.atk * 1.15), false, 'charge');
-          });
+          G.units.filter(h => h.team === 0 && !h.dead).forEach(h => _('dmg')(h, Math.round(boss.atk * 1.18), false, 'charge'));
         } catch (e) { }
         return;
       }
-
-      // Résolution d'une Cible Marquée
       if (st.markUid) {
         const tgt = G.units.find(h => h.uid === st.markUid && !h.dead);
-        st.markUid = '';
-        st.alert = '';
+        st.markUid = ''; st.alert = '';
         if (tgt) {
           fxBurst(tgt, fi.col);
-          try {
-            _('dmg')(tgt, Math.round(boss.atk * 1.35), true, 'cible marquée');
-            _('pop')(tgt, 'EXÉCUTION MARQUÉE', 'debuff');
-          } catch (e) { }
+          try { _('dmg')(tgt, Math.round(boss.atk * 1.35), true, 'cible marquée'); _('pop')(tgt, 'EXÉCUTION MARQUÉE', 'debuff'); } catch (e) { }
         }
       }
-
-      // Exécute la compétence suivante du Panel (rotation variée de 3 capacités !)
-      const panel = fi.panel || [];
-      if (panel.length) {
-        const sk = panel[st.idx % panel.length];
-        st.idx++;
-        execSkill(G, boss, fi, sk);
-      }
+      const avail = unlockedSkills(fi, st.phase);
+      const sk = avail[st.idx % avail.length];
+      st.idx++;
+      execSkill(G, boss, fi, sk);
     }
   }
 
-  /* ==================== BANDEAU TACTIQUE EN COMBAT (TÉLÉGRAPHE LA PROCHAINE ATTAQUE) ==================== */
+  /* Récompenses bonus de Palier (Coffres d'or / Légendaires + Craft) appelées dans finishDj */
+  function grantBonus(G, rw, first) {
+    const SV = _('SV');
+    if (!first || !G || !G.xd || !G.xd.first) return;
+    const fr = G.xd.first;
+    if (fr.chest && SV.chests) {
+      SV.chests[fr.chest] = (SV.chests[fr.chest] | 0) + 1;
+      rw.djChest = fr.chest;
+    }
+    if (fr.craft && window.Rangs && Rangs.coffreLoot) {
+      for (let i = 0; i < fr.craft; i++) Rangs.coffreLoot(fr.chest === 'legende' ? 'legende' : 'or');
+    }
+  }
+
   function decoreCombat(html, G) {
     if (!G || G.kind !== 'dj' || G.over) return html;
     const fi = info(G.fl | 0);
-    const st = G.djr || { idx: 0, alert: '' };
-    const nextSk = (fi.panel || [])[st.idx % Math.max(1, (fi.panel || []).length)];
+    const st = G.djr || { phase: 1, idx: 0, alert: '' };
+    const avail = unlockedSkills(fi, st.phase);
+    const nextSk = avail[st.idx % avail.length];
     const hasAlert = !!st.alert;
-    const txt = hasAlert ? st.alert : `Prochaine capacité : ${nextSk ? nextSk.n : fi.rule}`;
-    return html + `<div class="djr-hud${hasAlert ? ' alert' : ''}" style="--dc:${fi.col}"><b>Étage ${G.fl} · ${fi.rule}</b><span>${txt}</span></div>`;
+    const txt = hasAlert ? st.alert : `Suivante : ${nextSk ? nextSk.n : fi.rule}`;
+    return html + `<div class="djr-hud${hasAlert ? ' alert' : ''}" style="--dc:${fi.col}"><i>Phase ${st.phase}/3 · ${avail.length}/5 cap.</i><b>${fi.title}</b><span>${txt}</span></div>`;
   }
 
-  /* Fiche complète des 3 capacités du Boss sur l'écran 3D du Donjon */
   function cardHtml(f) {
     const fi = info(f);
-    const kit = (fi.panel || []).map((sk, i) => `<span class="djr-kit-row"><em>${i + 1}. ${sk.n}</em> — ${sk.d}</span>`).join('');
+    const d = djDef(f);
+    const chestTxt = d.first.chest === 'legende' ? ' · 🌟 1 Coffre Légendaire' : d.first.chest === 'or' ? ' · 🎁 1 Coffre d’or' : '';
     return `<div class="djr-tags" style="--dc:${fi.col}">
-      <div class="djr-tag rule"><b>Salle · ${fi.rule} :</b>${fi.ruleD}</div>
-      <div class="djr-tag kit"><b>Panel du Boss :</b>${kit}</div>
+      <div class="djr-tag rule"><b>Palier ${fi.palier} · ${fi.rule}</b>${fi.ruleD}${chestTxt}</div>
+      <div class="djr-tag kit">
+        <b>5 Capacités évolutives :</b>
+        <span class="djr-ph"><em>Phase I :</em> ${fi.p1.map(s => s.n).join(' · ')}</span>
+        <span class="djr-ph"><em>Phase II (65 %) :</em> + ${fi.p2.map(s => s.n).join(' · ')}</span>
+        <span class="djr-ph"><em>Phase III (30 %) :</em> + ${fi.p3.map(s => s.n).join('')}</span>
+      </div>
     </div>`;
   }
 
   function init(ev) {
     EV = ev;
     injectCSS();
+    registerBosses();
   }
 
-  window.DonjonBosses = { init, info, cardHtml, onStart, onEndTurn, decoreCombat, FLOORS };
+  window.DonjonBosses = { init, djDef, info, cardHtml, onStart, onEndTurn, grantBonus, decoreCombat, get EXCL_BOSSES() { return EXCL_BOSSES }, FLOOR_BOSS };
 })();
