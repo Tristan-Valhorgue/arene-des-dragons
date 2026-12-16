@@ -1183,18 +1183,19 @@
     ${GLSL_NOISE}
     void main(){
      float ndv=abs(dot(normalize(vN),normalize(vV)));
-     float fresnel=pow(clamp(1.-ndv,0.,1.),2.15);
-     // Flammes Nen douces qui suivent le contour sans éblouir le corps du dragon
+     float fresnel=pow(clamp(1.-ndv,0.,1.),2.75);
+     // Flammes Nen fines qui soulignent le contour sans JAMAIS blanchir le corps du dragon
      float n1=fbm(vec2((vW.x+vW.z)*2.1,vW.y*2.4-uT*3.4));
      float n2=fbm(vec2((vW.x-vW.z)*3.5+uT*.8,vW.y*3.8-uT*5.2));
-     float wisp=smoothstep(.22,.80,n1*.62+n2*.38);
-     float edge=fresnel*(.9+1.1*wisp)+wisp*.2;
-     vec3 c=mix(uC1,uC2,pow(fresnel,1.45)*.55+wisp*.28)*.86;
-     float a=clamp(edge*uInt*1.42,0.,.95);/* aura plus visible (demande de Tristan, 13/12) : avant .62 / .58 */
+     float wisp=smoothstep(.28,.82,n1*.62+n2*.38);
+     float edge=fresnel*(.78+.92*wisp);
+     vec3 c=mix(uC1,uC2,pow(fresnel,1.4)*.5+wisp*.3)*.88;
+     float a=clamp(edge*uInt*1.05,0.,.72);
+     if(a<.02)discard;
      gl_FragColor=vec4(c,a);
     }
    `,
-   transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+   transparent:true,depthWrite:false,blending:THREE.NormalBlending,
    side:THREE.FrontSide,skinning:!!isSkinned
   });
   m._vfxOwned=1;
@@ -1259,19 +1260,20 @@
     ${GLSL_NOISE}
     void main(){
      float ndv=abs(dot(normalize(vN),normalize(vV)));
-     float softEdge=smoothstep(0.05,0.65,ndv);
-     // Panaches de fumée/vapeur qui montent et ondulent lentement
+     // Bords très adoucis pour ne jamais dessiner de boîte/cylindre rigide autour du dragon
+     float softEdge=pow(smoothstep(0.18,0.85,ndv),1.6);
      float s1=fbm(vec2(vU.x*6.283+sin(vU.y*4.-uT*1.8)*.35, vU.y*3.2-uT*1.65));
      float s2=fbm(vec2(vU.x*10.0-uT*.55, vU.y*5.2-uT*2.55));
-     float wisp=smoothstep(.26,.82,s1*.62+s2*.38);
-     float vFade=smoothstep(0.,.22,vU.y)*smoothstep(1.,.12,vU.y);
+     float wisp=smoothstep(.34,.86,s1*.62+s2*.38);
+     float vFade=smoothstep(0.,.26,vU.y)*smoothstep(1.,.22,vU.y);
      float colMix=clamp(vU.y*.45+wisp*.55,0.,1.);
-     vec3 c=mix(uC1,uC2,colMix)*.76;
-     float a=clamp(wisp*vFade*softEdge*.28*uInt,0.,.34);
+     vec3 c=mix(uC1,uC2,colMix)*.82;
+     float a=clamp(wisp*vFade*softEdge*.18*uInt,0.,.18);
+     if(a<.015)discard;
      gl_FragColor=vec4(c,a);
     }
    `,
-   transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide
+   transparent:true,depthWrite:false,blending:THREE.NormalBlending,side:THREE.DoubleSide
   });
   smokeMat._vfxOwned=1;
   mats.push(smokeMat);
@@ -1302,10 +1304,10 @@
  }
 
  const CHAR_AURA={
-  prisme:['#a855f7','#67e8f9'],aurore:['#f472b6','#fde68a'],celeste:['#93c5fd','#fef08a'],
-  fulgur:['#22d3ee','#facc15'],orfeo:['#eab308','#34d399'],solarion:['#f59e0b','#fef3c7'],
-  astrae:['#fbbf24','#7dd3fc'],aurea:['#f59e0b','#f9a8d4'],clairon:['#f59e0b','#38bdf8'],
-  gnomon:['#d97706','#67e8f9'],lueur:['#facc15','#86efac'],nacrelune:['#38bdf8','#f5d0fe'],
+  prisme:['#9333ea','#06b6d4'],aurore:['#ec4899','#f59e0b'],celeste:['#3b82f6','#eab308'],
+  fulgur:['#06b6d4','#eab308'],orfeo:['#d97706','#10b981'],solarion:['#d97706','#0284c7'],
+  astrae:['#d97706','#0ea5e9'],aurea:['#ea580c','#ec4899'],clairon:['#d97706','#2563eb'],
+  gnomon:['#b45309','#0891b2'],lueur:['#84cc16','#10b981'],nacrelune:['#0284c7','#c084fc'],
   brasero:['#ef4444','#fb923c'],kaldera:['#dc2626','#f97316'],ignis:['#f97316','#fde047'],
   cendrelys:['#fb7185','#fcd34d'],givrelame:['#38bdf8','#bae6fd'],corail:['#fb7185','#2dd4bf'],
   maelstrom:['#0284c7','#38bdf8'],bruine:['#38bdf8','#a7f3d0'],leviathan:['#1d4ed8','#38bdf8'],
@@ -1340,7 +1342,7 @@
   const wantUlt=alive&&!wantShield&&u.en>=100;
   if(wantShield||wantUlt){
    const [c1,c2]=charAuraCols(u,wantShield);
-   const inten=wantShield?.70:.54;
+   const inten=wantShield?.56:.44;
    // Compter les maillages actuels (si un GLB Blender vient de finir de charger, on met à jour l'aura Nen !)
    let nMesh=0;
    const root=u.m.fig||u.m.inner||u.m.outer;
@@ -1421,9 +1423,9 @@
     const p=C.upos(u),sc=(u.m.size||1)*(u.giant?1.55:1);
     const ang=Math.random()*6.283,rad=(.55+Math.random()*.75)*sc;
     const sp=V3().set(p.x+Math.cos(ang)*rad, (.35+Math.random()*1.15)*sc, p.z+Math.sin(ang)*rad);
-    // Volutes de fumée Nen lumineuse qui montent autour du corps
-    if(C.smoke)C.smoke(sp,1,fx.nen.c2,.62*sc,.28*sc);
-    C.pfx(sp,{n:1,col:fx.nen.c2,col2:fx.nen.c1,sp:.45,up:2.35,g:-.85,drag:1.35,life:1050,size:.15*sc});
+    // Volutes de fumée Nen colorée et légère autour du corps
+    if(C.smoke)C.smoke(sp,1,fx.nen.c1,.38*sc,.18*sc);
+    C.pfx(sp,{n:1,col:fx.nen.c1,col2:fx.nen.c2,sp:.45,up:2.1,g:-.8,drag:1.35,life:920,size:.12*sc});
    }
   }
 
