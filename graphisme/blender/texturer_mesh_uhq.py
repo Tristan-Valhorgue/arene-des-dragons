@@ -23,6 +23,9 @@ IN_GLB = args[0]
 REF_IMG = args[1]
 OUT_GLB = args[2]
 TARGET_H = float(args[3]) if len(args) > 3 else 2.85
+TARGET_POLYS = int(args[4]) if len(args) > 4 else 55000
+CUT_PED_FRAC = float(args[5]) if len(args) > 5 else 0.0
+AUTO_FLIP = (args[6] != "noflip") if len(args) > 6 else True
 WORK_DIR = os.path.dirname(IN_GLB)
 
 
@@ -170,10 +173,20 @@ def main():
         bpy.ops.object.join()
     ob = bpy.context.view_layer.objects.active
 
-    # 1. Remove tiny disconnected floating debris islands (< 4% of largest island)
+    # 1. Optional pedestal slice (when Hunyuan3D generated a round base disc)
     bm = bmesh.new()
     bm.from_mesh(ob.data)
     bm.verts.ensure_lookup_table()
+    if CUT_PED_FRAC > 0.0:
+        zs_all = [v.co.z for v in bm.verts]
+        z_cut = min(zs_all) + (max(zs_all) - min(zs_all)) * CUT_PED_FRAC
+        ped_verts = [v for v in bm.verts if v.co.z < z_cut]
+        if ped_verts:
+            print(f"[PEDESTAL] Slicing {len(ped_verts)} pedestal verts below z={z_cut:.3f}")
+            bmesh.ops.delete(bm, geom=ped_verts, context="VERTS")
+            bm.verts.ensure_lookup_table()
+
+    # Remove tiny disconnected floating debris islands (< 4% of largest island)
     visited = set()
     comps = []
     for v in bm.verts:
@@ -204,11 +217,11 @@ def main():
     bm.to_mesh(ob.data)
     bm.free()
 
-    # 2. Gentle Decimate to ~55k tris (ultra-sharp silhouette, fast WebGL load)
+    # 2. Gentle Decimate to TARGET_POLYS
     n_polys = len(ob.data.polygons)
-    if n_polys > 60000:
+    if n_polys > TARGET_POLYS * 1.08:
         dec = ob.modifiers.new("Decimate", "DECIMATE")
-        dec.ratio = 55000.0 / float(n_polys)
+        dec.ratio = float(TARGET_POLYS) / float(n_polys)
         bpy.context.view_layer.objects.active = ob
         bpy.ops.object.modifier_apply(modifier=dec.name)
         print(f"[DECIMATE] {n_polys} -> {len(ob.data.polygons)} polys")
@@ -275,7 +288,7 @@ def main():
     # In dj_valkor.jpg, the tall halberd is on the LEFT side of the image (u ~ 0.08)!
     # When facing +Z in glTF (= -Y in Blender), viewer's LEFT is -X!
     # So if right_z > left_z, the mesh is currently facing +Y in Blender and MUST be rotated by pi around Z!
-    if right_z > left_z:
+    if AUTO_FLIP and right_z > left_z:
         print("[ORIENT] Rotating mesh by 180 deg around Z so it faces -Y (glTF +Z) and matches ref image!")
         ob.rotation_euler = (0.0, 0.0, math.pi)
         bpy.ops.object.transform_apply(location=False, rotation=True, scale=False)
