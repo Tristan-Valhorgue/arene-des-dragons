@@ -42,10 +42,8 @@ def _nettoyer(now: float) -> None:
 
 
 def _trouver_sqlite(db_path: Optional[str]) -> Optional[str]:
-    if db_path and os.path.isfile(db_path):
-        return db_path
-    for cand in ("arene.db", "comptes.db", "data/arene.db", "db.sqlite3", "arene.sqlite"):
-        if os.path.isfile(cand):
+    for cand in (db_path, os.environ.get("ARENE_BASE"), "/donnees/arene.db", "arene.db", "comptes.db", "data/arene.db"):
+        if cand and os.path.isfile(cand):
             return cand
     return None
 
