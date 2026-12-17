@@ -250,6 +250,19 @@ def brancher_dashboard(app: FastAPI, db_path: Optional[str] = None) -> None:
         online_by_name = {p["nom"].lower(): p for p in en_ligne if p["compte"]}
 
         comptes = _lire_comptes_sqlite(db_path, set(online_by_name.keys()))
+        db_by_name = {c["nom"].lower(): c for c in comptes}
+        # Enrichir en_ligne avec les vrais niveaux SQLite (utile si l'onglet du jeu n'a pas encore été rechargé)
+        for p in en_ligne:
+            if p["compte"]:
+                db_c = db_by_name.get(p["nom"].lower())
+                if db_c:
+                    p["niveau"] = max(p["niveau"], db_c["niveau"])
+                    if not p.get("dragons") and db_c.get("dragons"):
+                        p["dragons"] = db_c["dragons"]
+                    if not p.get("donjon") and db_c.get("donjon"):
+                        p["donjon"] = db_c["donjon"]
+        en_ligne.sort(key=lambda x: (-x["niveau"], -x["vu"]))
+
         # Enrichir les comptes en ligne avec leurs stats temps réel (écran, puissance)
         seen_names = set()
         for c in comptes:
