@@ -762,11 +762,18 @@ body.onb-story-only [data-go="quests"] { display: none !important; pointer-event
             <span class="oh-arr">›</span>
           </button>` : ''}
           <div class="od-row">
+            <button id="onb-btn-evt"><span class="od-ico">📅</span> Événements${window.Evenements && Evenements.activeCount() ? `<span class="od-dot">${Evenements.activeCount()}</span>` : ''}</button>
             <button id="onb-btn-quests"><span class="od-ico">📜</span> Quêtes du jour${qr > 0 ? `<span class="od-dot">${qr}</span>` : ''}</button>
             <button id="onb-btn-daily"><span class="od-ico">🎁</span> Cadeau du jour${ds.ready ? '<span class="od-dot">!</span>' : ''}</button>
           </div>`;
         const bh = document.getElementById('onb-btn-hist');
         if (bh) bh.onclick = () => openStoryModal();
+        const be = document.getElementById('onb-btn-evt');
+        if (be) be.onclick = () => {
+          const S0 = J('S'), render = J('render'), sfx = J('sfx');
+          try { if (sfx) sfx('ui'); } catch (e) { }
+          if (S0) { S0.screen = 'evt'; if (render) render(); }
+        };
         const bq = document.getElementById('onb-btn-quests');
         if (bq) bq.onclick = () => {
           const S0 = J('S'), render = J('render'), sfx = J('sfx');
