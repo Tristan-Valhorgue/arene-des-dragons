@@ -2516,6 +2516,91 @@ const SHOP=[['bois',15],['argent',45],['or',120],['legende',320],['magique',900]
 const nChests=()=>Object.values(SV.chests).reduce((a,b)=>a+b,0);
 const lvlCost=l=>30+20*l+(l>=60?30*(l-59):0);
 const statMul=(c,l,s)=>RARS[c.rar].m*(1+.08*(l-1))*(1+.05*s);
+async function chestAllAnim(type,count,items){
+ if(!V){S.open.done=true;return render()}
+ const o=S.open;
+ try{
+  if(window.AAA&&AAA.charge&&!(AAA.ob&&AAA.ob.coffre&&AAA.ob.coffre.ok))await new Promise(r=>{let d=0;const f=()=>{if(!d){d=1;r()}};AAA.charge('coffre',f);setTimeout(f,2000)});
+  viewClear('nuit');
+  const showN=Math.min(count,16),cols=showN<=4?showN:showN<=9?Math.ceil(showN/2):Math.ceil(showN/3),rows=Math.ceil(showN/cols);
+  VW.r=Math.max(12.5,6.5+cols*2.3);VW.h=2.4+rows*.6;VW.a=.22;
+  const chs=[];
+  const best=items.reduce((a,it)=>Math.max(a,it.id&&byId(it.id)?'CREL'.indexOf(byId(it.id).rar):0),0),col=RARS['CREL'[best]].c;
+  const spX=2.85,spZ=2.65;
+  for(let i=0;i<showN;i++){
+   const r=Math.floor(i/cols),c=i%cols,inRow=Math.min(cols,showN-r*cols);
+   const x=(c-(inRow-1)/2)*spX,z=(r-(rows-1)/2)*spZ;
+   const ch=mkChest(type);
+   if(showN>4)ch.g.traverse(m=>{if(m.isMesh){m.castShadow=false;m.receiveShadow=false}});
+   ch.g.position.set(x,12+i*.4,z);ch.g.scale.setScalar(.78);
+   T3.view.add(ch.g);chs.push({ch,x,z});
+  }
+  VW.chest=chs[0]?chs[0].ch:null;
+  // Chute groupée en cascade de tous les coffres !
+  await tw(560,p=>{chs.forEach((it,i)=>{const q=Math.max(0,Math.min(1,(p*1.35)-(i/Math.max(1,showN))*.35));it.ch.g.position.y=(12+i*.3)*(1-q*q)})},lin);
+  shake(420);chs.forEach((it,i)=>{if(i%2===0)ringFx(new V3(it.x,0,it.z),'#c9bfa8',3.4,500)});
+  // Tremblement synchronisé de tous les coffres
+  await tw(480,p=>{chs.forEach((it,i)=>{it.ch.g.rotation.z=Math.sin(p*PI*8+i)*.09;it.ch.g.position.y=Math.abs(Math.sin(p*PI*4+i))*.18;it.ch.glow.scale.setScalar(p*2.6)})},lin);
+  chs.forEach(it=>{it.ch.g.rotation.z=0;it.ch.g.position.y=0});
+  // Ouverture simultanée de TOUS les coffres en un clic !
+  flash();shake(680);sfx('lvl');
+  chs.forEach((it,i)=>{
+   tw(420,p=>{it.ch.lid.rotation.x=-1.95*p;it.ch.glow.scale.setScalar(2.0+p*2.2)},back);
+   if(i<10){const p0=new V3(it.x,0,it.z);pillar(p0,col,12,.65,1250,.14);ringFx(p0,col,4.2,700);burstAt(new V3(it.x,1.2,it.z),i%2?'#ffd166':col,8,2)}
+  });
+  await wait(850);
+ }finally{
+  if(S.open===o&&S.screen==='open'&&!o.done){o.done=true;render()}
+ }
+}
+function openAllChests(type){
+ const count=SV.chests[type]|0;
+ if(count<=1)return openChest(type);
+ sfx('chest');SV.chests[type]=0;
+ const k=CH[type];
+ let totGold=0,totSteel=0,totPearl=0,totGems=0,gearCnt=0;
+ const dragonMap={},craftMap={},newList=[],starList=[];
+ const stMap={bois:[6,12],argent:[14,24],or:[28,45],legende:[45,70],magique:[80,120]};
+ const gearCh={bois:.25,argent:.55,or:1,legende:1,magique:1}[type]||.25;
+ const gearTier={bois:0,argent:1,or:2,legende:3,magique:3}[type]||0;
+ const pBonus=k.pearl||({argent:6,or:15,legende:25}[type]||0);
+ for(let n=0;n<count;n++){
+  if(window.Quetes)Quetes.ev('qj_coffre');
+  totGold+=k.gold[0]+Math.floor(Math.random()*(k.gold[1]-k.gold[0]));
+  const fc=SV.firstChests|0;SV.firstChests=fc+1;
+  for(let i=0;i<k.rolls;i++){
+   if(i===0&&fc<2){
+    const unowned=R.filter(c=>!c.x&&!SV.owned[c.id]&&(fc===0?(c.rar==='R'||c.rar==='C'):(c.rar==='R'||c.rar==='E')));
+    const pool=unowned.length?unowned:R.filter(c=>!c.x&&!SV.owned[c.id]);
+    if(pool.length){
+     const c=pool[Math.random()*pool.length|0];
+     SV.owned[c.id]={l:1,s:0};if(SV.team.length<5&&!SV.team.includes(c.id))SV.team.push(c.id);
+     newList.push({kind:'new',id:c.id,txt:'Nouveau dragon garanti !'});continue;
+    }
+   }
+   let x=Math.random()*100,rar='C';for(const r of['C','R','E','L']){if(x<k.w[r]){rar=r;break}x-=k.w[r]}if(!i&&k.gar)rar=k.gar;
+   const pool=R.filter(c=>c.rar===rar&&!c.x),c=pool[Math.random()*pool.length|0],o=SV.owned[c.id];
+   if(!o){addSh(c.id,DOUB);if(SV.owned[c.id])newList.push({kind:'new',id:c.id,txt:'Nouveau dragon débloqué !'});else dragonMap[c.id]=(dragonMap[c.id]||0)+DOUB}
+   else if(o.s<5){const s0=o.s;addSh(c.id,DOUB);if(o.s>s0)starList.push({kind:'star',id:c.id,txt:`Étoile ${o.s}/5 (+5% de stats)`});else dragonMap[c.id]=(dragonMap[c.id]||0)+DOUB}
+   else{totGems+=5*(['C','R','E','L'].indexOf(rar)+1)}
+  }
+  const stR=stMap[type]||[8,15];totSteel+=stR[0]+Math.floor(Math.random()*(stR[1]-stR[0]+1));
+  if(Math.random()<gearCh){rollGear(gearTier);gearCnt++}
+  if(window.Rangs&&Rangs.coffreLoot){const rgl=Rangs.coffreLoot(type);rgl.forEach(o=>{if(!craftMap[o.nom])craftMap[o.nom]={p:o.p,n:0};craftMap[o.nom].n+=o.n})}
+  totPearl+=pBonus;
+ }
+ SV.gold+=totGold;SV.steel+=totSteel;SV.pearl+=totPearl;SV.gems+=totGems;
+ const items=[{kind:'gold',txt:`+${totGold} or (${count} coffres)`}];
+ if(totGems)items.push({kind:'gem',txt:`+${totGems} gemmes`});
+ if(totSteel)items.push({kind:'steel',txt:`+${totSteel} acier de forge`});
+ if(totPearl)items.push({kind:'pearl',txt:`+${totPearl} perles`});
+ if(gearCnt)items.push({kind:'gear',txt:`+${gearCnt} équipement${gearCnt>1?'s':''} forgé${gearCnt>1?'s':''}`});
+ newList.forEach(it=>items.push(it));
+ starList.forEach(it=>items.push(it));
+ Object.entries(dragonMap).forEach(([id,sh])=>items.push({kind:'shard',id,txt:`+${sh} éclats (${SV.sh[id]||0}/${shNeed(id)})`}));
+ Object.entries(craftMap).forEach(([nom,o])=>items.push({kind:'craft',p:o.p,txt:`Craft : +${o.n} ${nom}`}));
+ save();S.open={type,count,items,done:false};S.screen='open';G=null;render();chestAllAnim(type,count,items);
+}
 function openChest(type){
  if(!SV.chests[type])return;sfx('chest');SV.chests[type]--;if(window.Quetes)Quetes.ev('qj_coffre');const k=CH[type],items=[],g=k.gold[0]+Math.floor(Math.random()*(k.gold[1]-k.gold[0]));SV.gold+=g;items.push({kind:'gold',txt:`+${g} or`});
  const fc=SV.firstChests|0;SV.firstChests=fc+1;
@@ -3180,7 +3265,7 @@ function vDragons(){
 function vChests(){
  return nav('Coffres')+`<div class="chests">${Object.entries(CH).map(([k,c])=>`<div class="chestc"><div class="chest${c.mg?' mg':''}" style="--c:${c.c}"><i></i></div><h3>${c.n}</h3><p class="sub">${c.gold[0]}–${c.gold[1]} or · ${c.rolls} tirage${c.rolls>1?'s':''} de dragon</p>
   <p class="odds">${c.shop?`Épique ${c.w.E}% · Légendaire ${c.w.L}%${c.gar?` · 1er tirage légendaire · +${c.pearl} perles`:''} · à la boutique`:`Commun ${c.w.C}% · Rare ${c.w.R}% · Épique ${c.w.E}% · Légendaire ${c.w.L}%`}</p>
-  <button class="btn big" data-chest="${k}"${SV.chests[k]?'':' disabled'}>Ouvrir (${SV.chests[k]})</button></div>`).join('')}</div>
+  <button class="btn big" data-chest="${k}"${SV.chests[k]?'':' disabled'}>Ouvrir (${SV.chests[k]})</button>${SV.chests[k]>1?`<button class="btn ghost" style="margin-top:6px" data-chestall="${k}">Ouvrir tous (${SV.chests[k]})</button>`:''}</div>`).join('')}</div>
  <p class="lead">Chaque tirage donne ${DOUB} éclats du dragon tiré. Pour le débloquer il en faut ${UNL.C} (commun), ${UNL.R} (rare), ${UNL.E} (épique) ou ${UNL.L} (légendaire). Ensuite les éclats servent aux étoiles, puis donnent des gemmes une fois à 5 étoiles. Chaque étoile (+5% de stats) coûte plus cher que la précédente : ${STCT} éclats. Les coffres se gagnent dans la campagne : en bois à chaque nouvelle étape, d’argent toutes les 3 étapes, d’or sur les boss. Le coffre magique (5 tirages, le premier toujours légendaire) s’achète à la boutique.</p>`;
 }
 function vDragon(){
@@ -3206,7 +3291,8 @@ function lootIco(it){
 function lootH(items){return `<div class="loot">${items.map((it,i)=>{const c=it.id&&byId(it.id);return `${c&&it.kind==='new'&&ART[c.id]?`<img class="ltart r${c.rar}" src="${ARTD}${c.id}-bd.webp" alt="" style="animation-delay:${i*.3}s">`:''}<div class="lt ${it.kind}" style="animation-delay:${i*.3}s">${c?pic(c):lootIco(it)}<span>${c?`<b>${c.name}</b>`:''}<small>${it.txt}</small></span></div>`}).join('')}</div>`}
 function vOpen(){
  const o=S.open,k=CH[o.type];
- return `<header class="top"><div class="tools"><b class="ttl2">${k.n}</b></div>${resH()}</header>`+(o.done?`<aside class="fiche"><h2>Butin</h2>${lootH(o.items)}<div class="rowb"><button class="btn big" data-go="chests">Continuer</button>${SV.chests[o.type]?`<button class="btn ghost" data-chest="${o.type}">Ouvrir le suivant (${SV.chests[o.type]})</button>`:''}</div></aside>`:'<p class="draghint">Ouverture du coffre…</p>');
+ const ttl=o.count>1?`${o.count}× ${k.n}`:k.n;
+ return `<header class="top"><div class="tools"><b class="ttl2">${ttl}</b></div>${resH()}</header>`+(o.done?`<aside class="fiche"><h2>Butin${o.count>1?` (${o.count} coffres)`:''}</h2>${lootH(o.items)}<div class="rowb"><button class="btn big" data-go="chests">Continuer</button>${SV.chests[o.type]?`<button class="btn ghost" data-chest="${o.type}">Ouvrir le suivant (${SV.chests[o.type]})</button>`:''}${SV.chests[o.type]>1?`<button class="btn ghost" data-chestall="${o.type}">Ouvrir tous (${SV.chests[o.type]})</button>`:''}</div></aside>`:`<p class="draghint">Ouverture ${o.count>1?`des ${o.count} coffres`:'du coffre'}…</p>`);
 }
 function vShop0(){
  return nav('Boutique')+`<p class="lead">Les gemmes se gagnent en campagne : 5 par nouvelle étape, 25 par boss, 1 par victoire rejouée. Rien ne s’achète avec de l’argent réel.</p>
@@ -3620,7 +3706,7 @@ app.addEventListener('submit',e=>{
 app.addEventListener('click',e=>{
  if(e.target.closest('summary'))return;
  if(bhTouche(e)){sfx('ui');return barTog()}
- const el=e.target.closest('[data-world],[data-node],[data-sort],[data-fel],[data-tps],[data-tpf],[data-dsize],[data-pvp],[data-go],[data-pick],[data-act],[data-ab],[data-uid],[data-env],[data-stage],[data-team],[data-lvl],[data-lvlmax],[data-chest],[data-view],[data-buy],[data-pack],[data-x]');if(!el||el.disabled)return;
+ const el=e.target.closest('[data-world],[data-node],[data-sort],[data-fel],[data-tps],[data-tpf],[data-dsize],[data-pvp],[data-go],[data-pick],[data-act],[data-ab],[data-uid],[data-env],[data-stage],[data-team],[data-lvl],[data-lvlmax],[data-chest],[data-chestall],[data-view],[data-buy],[data-pack],[data-x]');if(!el||el.disabled)return;
  const D=el.dataset;sfx('ui');
  if(D.x)return X(D.x);
  if(D.world!=null){const w=+D.world;S.stage=Math.max(w*6+1,Math.min(SV.stage+1,w*6+6));mapEnter();return render()}
@@ -3639,6 +3725,7 @@ app.addEventListener('click',e=>{
  if(D.team){teamSwap(D.team);save();if(S.screen==='camp')mapParty();return render()}
  if(D.lvl){if(lvlHold.skip){lvlHold.skip=0;return}lvlUp(D.lvl);return} if(D.lvlmax){const o=SV.owned[D.lvlmax];let n=0;while(o&&o.l<Math.min(MAXLVL,dPlaf())&&SV.gold>=lvlCost(o.l)){SV.gold-=lvlCost(o.l);o.l++;n++}if(n){save();S.bump=true;lvlFx();sfx('lvl');render()}return}
  if(D.chest)return openChest(D.chest);
+ if(D.chestall)return openAllChests(D.chestall);
  if(D.pick){if(e.target.closest('details'))return;return draftPick(D.pick)}
  const act=D.act;
  if(act==='pvp-create'||act==='pvp-join'){const nm=($('#pn').value||'').trim();if(nm!==SV.name){SV.name=nm;save()}
