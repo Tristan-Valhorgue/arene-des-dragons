@@ -3476,7 +3476,7 @@ function gearH(id){if(window.Equip)return Equip.resume(id);
  <p class="gsets">${sb||'<span class="gset">Trois modules d’une même série donnent un bonus.</span>'}</p><button class="btn ghost" data-x="gbest:${id}">Équiper le meilleur</button>${S.gs!=null?gearList(id,S.gs):''}</div>`;
 }
 /* boutiques */
-const shardOffer=()=>{const r=rng(Math.floor(Date.now()/864e5)*31+7);return R.filter(c=>!c.x&&c.rar!=='C').map(c=>[r(),c]).sort((a,b)=>a[0]-b[0]).slice(0,6).map(x=>x[1])};
+const shardOffer=()=>{const r=rng(Math.floor(Date.now()/864e5)*31+7),pool=R.filter(c=>!c.npc&&!c.djOnly&&!c.ql&&c.rar!=='C').map(c=>[r(),c]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);const un=pool.filter(c=>!SV.owned[c.id]),ow=pool.filter(c=>SV.owned[c.id]);return un.slice(0,5).concat(ow).slice(0,8)};
 function vShop(){
  const t=(S.tab||0)===5?0:(S.tab||0),note=S.note?`<p class="toast">${S.note}</p>`:'',
   head=nav('Boutique')+`<div class="wallet"><span class="st">${SV.steel} acier</span><span class="pe">${SV.pearl} perles</span><span class="md">${SV.medal} médailles</span><span class="sc">${SV.sim} cartes</span></div><div class="sortbar">${['Coffres','Forge','Éclats','Reliques','Fragments'].map((n,i)=>`<button class="chip${t===i?' on':''}" data-x="tab:${i}">${n}</button>`).join('')}</div>`,
@@ -3488,7 +3488,7 @@ function vShop(){
   ${card(`<span class="gic r1 xl">${IC.forge}</span><h3>Caisse de forge</h3>`,'Un module au hasard','Vert 35% · Violet 9% · Or 1%',B('forge:1',60,'acier',SV.steel))}
   ${card(`<span class="gic r3 xl">${IC.forge}</span><h3>Caisse de maître</h3>`,'Un module au hasard','Vert 35% · Violet 40% · Or 15%',B('forge:3',180,'acier',SV.steel))}
   ${card(`<span class="gic r0 xl">${IC.rec}</span><h3>Recyclage</h3>`,`${junk.length} module${junk.length>1?'s':''} gris en réserve`,'&nbsp;',`<button class="btn big" data-x="junk"${junk.length?'':' disabled'}>Recycler · +${jv} acier</button>`)}</div>`}
- if(t===2)return head+`<p class="lead">Les perles se gagnent dans l’expédition de la Côte des Naufrageurs. Dix éclats débloquent un dragon. Ensuite chaque étoile coûte plus cher : ${STCT} éclats. L’offre change chaque jour.</p>${note}<div class="chests">${shardOffer().map(c=>{const o=SV.owned[c.id];return card(pic(c)+`<h3>${c.name}</h3>`,`${o?(stars(o.s)||'aucune étoile'):'pas encore débloqué'} · éclats ${SV.sh[c.id]||0}/${shNeed(c.id)}`,'5 éclats',B('sh:'+c.id,SHP[c.rar],'perles',SV.pearl))}).join('')}</div>`;
+ if(t===2)return head+`<p class="lead">Les perles se gagnent dans l’expédition de la Côte des Naufrageurs et le Donjon. Les dragons que tu ne possèdes pas encore apparaissent en priorité ! L’offre change chaque jour.</p>${note}<div class="chests">${shardOffer().map(c=>{const o=SV.owned[c.id],pr=SHP[c.rar]||55;return card(pic(c)+`<h3>${c.name}${o?'':' <span style="font:800 11px Inter;color:#1c1004;background:#ffd166;padding:2px 7px;border-radius:99px;vertical-align:middle">NOUVEAU</span>'}</h3>`,`${o?(stars(o.s)||'aucune étoile'):'pas encore débloqué'} · éclats ${SV.sh[c.id]||0}/${shNeed(c.id)}`,'5 éclats',B('sh:'+c.id,pr,'perles',SV.pearl))}).join('')}</div>`;
  const ex=R.filter(c=>c.x&&!c.npc&&SV.owned[c.id]);
  return head+`<p class="lead">Les médailles se gagnent dans les Épreuves légendaires. Les éclats des dragons exclusifs ne se trouvent qu’ici, une fois le dragon débloqué.</p>${note}<div class="chests">
  ${card('<span class="coin xl"></span><h3>Bourse de 800 or</h3>','Pour monter les niveaux','&nbsp;',B('rel:gold',25,'médailles',SV.medal))}
