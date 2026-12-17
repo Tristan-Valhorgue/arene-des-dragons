@@ -710,7 +710,7 @@ html.short .chapin p{font-size:14px;line-height:1.5;margin-bottom:10px}
 <script src="donjon_audio.js?v=175"></script>
 <script src="donjon_reliques.js?v=175"></script>
 <script src="donjon_boss_3d.js?v=175"></script>
-<script src="donjon_rework.js?v=178"></script>
+<script src="donjon_rework.js?v=186"></script>
 <script src="caverne.js"></script>
 <script src="titans.js?v=136"></script>
 <script src="cote.js?v=144"></script>
@@ -2865,10 +2865,12 @@ function hit(u,t,m,bonus=1){
  if(window.Camps)Camps.apres(u,t,dealt,crit);if(window.Pouvoirs)Pouvoirs.apres(u,t,dealt,crit);return{ok:true,killed:t.dead,dealt};
 }
 function dmg(t,d,crit,src){
+ if(G&&G.kind==='dj'&&t&&t.team===0&&t.max>0){const cap=Math.round(t.max*(G.inUlt?.42:.52));if(d>cap)d=cap}
  const s=Math.min(t.sh,d);t.sh-=s;t.hp-=d-s;
  pop(t,(crit?'CRITIQUE −':'−')+d,crit?'crit':'dmg');t.hurt=1;
  log(`${N(t)} perd ${d} PV${s?` (${s} absorbés)`:''}${crit?' — critique':''}${src?` (${src})`:''}.`);
- if(t.hp<=0)die(t);return d;
+ if(t.hp<=0){die(t);if(G&&G.kind==='dj'&&t.tpl&&t.tpl.id==='dj_thalassor')G.units.forEach(h=>{if(h.team===1&&!h.dead&&h.tpl&&h.tpl.id==='dj_thalassor_tete')die(h)})}
+ return d;
 }
 function die(t){
  if(window.__god){t.hp=1;return}if(window.Pouvoirs&&Pouvoirs.sauve(t))return;if(window.Camps&&Camps.sauve(t))return;

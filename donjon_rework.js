@@ -18,7 +18,7 @@
     return [
       {
         id: 'dj_valkor', name: 'Valkor, Roi des Catacombes', role: 'Nécromancien · Boss Donjon', el: 'ombre', rar: 'L', npc: 1, djOnly: 1,
-        hp: 1380, atk: 136, def: 52, spd: 152, crit: 0.18, evade: 0.06,
+        hp: 1380, atk: 136, def: 52, spd: 192, crit: 0.18, evade: 0.06,
         look: { c: '#1f162b', c2: '#d4af37', c3: '#c084fc', wc: '#180c24', eye: '#ffd166', horn: 'bone', wing: 'bat', tip: 'spade', spk: 'cone', size: 1.24, neck: 1.15, tailL: 1.25, glow: 1 },
         basic:   { n: 'Trait Nécrotique', t: 'enemy', f: (u, t) => { if (hit(u, t, 1.15).ok) { addEff(t, 'defDown', 2); addEff(t, 'scandal', 2); } }, a: ['proj', { c: ['#c084fc', '#ffd166'] }], d: 'Magie nécrotique : 115 % dégâts + DÉF− & Poison.' },
         special: { n: 'Fauche Latérale', t: 'allEnemies', cd: 2, f: (u) => { foes(u).forEach(x => { if (hit(u, x, 1.05).ok) { addEff(x, 'defDown', 2); tm(x, -25); } }); }, a: ['aoeWave', { c: '#a855f7' }], d: 'Grand coup latéral de hallebarde sur toute l’équipe + DÉF− & −25 % jauge.' },
@@ -34,7 +34,7 @@
       },
       {
         id: 'dj_glaciaris', name: 'Glaciaris, Sentinelle du Puits', role: 'Boss exclusif · Donjon', el: 'eau', rar: 'L', npc: 1, djOnly: 1,
-        hp: 1460, atk: 130, def: 60, spd: 156, crit: 0.16, evade: 0.08,
+        hp: 1460, atk: 130, def: 60, spd: 196, crit: 0.16, evade: 0.08,
         look: { c: '#163554', c2: '#93e5ff', c3: '#e0f7ff', wc: '#0e2842', eye: '#38bdf8', horn: 'crystal', wing: 'crystal', tip: 'crystal', spk: 'crystal', size: 1.28, bulk: 1.18, tailL: 1.2, glow: 1 },
         basic:   { n: 'Épieu de Givre', t: 'enemy', f: (u, t) => { if (hit(u, t, 1.08).ok) tm(t, -20); }, a: ['proj', { c: ['#38bdf8', '#ffffff'] }], d: '108 % de dégâts et −20 % jauge.' },
         special: { n: 'Blizzard Scellé', t: 'allEnemies', cd: 2, f: ao(0.82, 'offDown', 2), a: ['storm', { c: ['#60a5fa', '#e0f7ff'] }], d: 'Tempête glaciale ATQ−.' },
@@ -43,7 +43,7 @@
       },
       {
         id: 'dj_malefor', name: 'Inquisiteur Maléfor', role: 'Boss exclusif · Donjon', el: 'lumiere', rar: 'L', npc: 1, djOnly: 1,
-        hp: 1420, atk: 144, def: 56, spd: 162, crit: 0.22, evade: 0.08,
+        hp: 1420, atk: 144, def: 56, spd: 202, crit: 0.22, evade: 0.08,
         look: { c: '#261e34', c2: '#ffd166', c3: '#fff5cc', wc: '#3d2c14', eye: '#fde047', horn: 'curved', wing: 'big', tip: 'blade', spk: 'ridge', size: 1.26, neck: 1.15, metal: 1, glow: 1 },
         basic:   { n: 'Lame d’Inquisition', t: 'enemy', f: (u, t) => { dispel(t); hit(u, t, 1.15); }, a: ['charge', { c: ['#ffd166', '#ffffff'] }], d: 'Disperse 1 buff et 115 % de dégâts.' },
         special: { n: 'Verdict d’Or', t: 'allEnemies', cd: 2, f: ao(0.88, 'defDown', 2), a: ['beam', { c: ['#ffd166', '#f59e0b'] }], d: 'Sentence lumineuse DÉF−.' },
@@ -52,16 +52,26 @@
       },
       {
         id: 'dj_thalassor', name: 'Thalassor, Hydre des Profondeurs', role: 'Boss de Palier · Donjon', el: 'eau', rar: 'L', npc: 1, djOnly: 1,
-        hp: 1520, atk: 146, def: 54, spd: 164, crit: 0.20, evade: 0.10,
+        hp: 1520, atk: 146, def: 54, spd: 204, crit: 0.20, evade: 0.10,
         look: { c: '#0b2b40', c2: '#2dd4bf', c3: '#38bdf8', wc: '#071e30', eye: '#5eead4', horn: 'fin', wing: 'fin', tip: 'fin', spk: 'fin', size: 1.35, neck: 1.3, tailL: 1.4, glow: 1 },
-        basic:   { n: 'Morsure Abyssale', t: 'enemy', f: st(1.15, 'defDown', 2), a: ['bite', { c: ['#2dd4bf', '#38bdf8'] }], d: '115 % de dégâts et DÉF−.' },
-        special: { n: 'Maelström', t: 'allEnemies', cd: 2, f: (u) => foes(u).forEach(x => { dispel(x); if (hit(u, x, 0.9).ok) addEff(x, 'defDown', 2); }), a: ['storm', { c: ['#0ea5e9', '#2dd4bf'] }], d: 'Tourbillon purge-buffs.' },
-        ult:     { n: 'Tsunami des Catacombes', t: 'allEnemies', f: ao(1.55, 'offDown', 2), a: ['storm', { c: ['#38bdf8', '#0284c7'] }], d: 'Raz-de-marée total.' },
-        passive: { n: 'Hydre du Donjon', d: 'Boss de Palier · 3 Phases · 5 capacités.' }
+        basic:   { n: 'Morsure Abyssale', t: 'enemy', f: st(1.0, 'defDown', 2), a: ['bite', { c: ['#2dd4bf', '#38bdf8'] }], d: '100 % de dégâts et DÉF−.' },
+        special: { n: 'Maelström', t: 'allEnemies', cd: 2, f: (u) => foes(u).forEach(x => { dispel(x); if (hit(u, x, 0.72).ok) addEff(x, 'defDown', 2); }), a: ['storm', { c: ['#0ea5e9', '#2dd4bf'] }], d: 'Tourbillon purge-buffs.' },
+        ult:     { n: 'Tsunami des Catacombes', t: 'allEnemies', f: ao(1.15, 'offDown', 2), a: ['storm', { c: ['#38bdf8', '#0284c7'] }], d: 'Raz-de-marée total.' },
+        passive: { n: 'Hydre à 3 Têtes', d: 'Ses 3 têtes PROVOQUENT et repoussent au tour suivant. Tue le Corps pour vaincre Thalassor !' }
+      },
+      {
+        id: 'dj_thalassor_tete', name: 'Tête de Thalassor', role: 'Tête d’Hydre · Provocation', el: 'eau', rar: 'E', npc: 1, mob: 1, x: 1, djOnly: 1,
+        hp: 460, atk: 88, def: 32, spd: 138, crit: 0.12, evade: 0.04,
+        look: { c: '#0d3b54', c2: '#2dd4bf', c3: '#7dd3fc', wc: '#072233', eye: '#5eead4', horn: 'fin', wing: 'none', tip: 'fin', spk: 'fin', size: 0.72, neck: 1.55, tailL: 0.5, glow: 1 },
+        basic:   { n: 'Croc Marin', t: 'enemy', f: st(0.85, 'defDown', 1), a: ['bite', { c: ['#2dd4bf', '#38bdf8'] }], d: 'Morsure rapide et DÉF−.' },
+        special: { n: 'Crachat Salin', t: 'enemy', cd: 2, f: st(1.0, 'offDown', 2), a: ['spit', { c: ['#38bdf8', '#2dd4bf'] }], d: 'Jet salin ATQ−.' },
+        ult:     { n: 'Gueule Béante', t: 'enemy', f: (u, t) => { addEff(u, 'taunt', 4); hit(u, t, 1.1); }, a: ['bite', { c: ['#5eead4', '#0284c7'] }], d: 'Renforce PROVOCATION et mord.' },
+        passive: { n: 'Provocation d’Hydre', d: 'Commence avec PROVOCATION. Repousse au tour suivant de Thalassor !' },
+        onStart: u => { addEff(u, 'taunt', 9); }
       },
       {
         id: 'dj_mycora', name: 'Mycora, Reine des Spores', role: 'Boss exclusif · Donjon', el: 'nature', rar: 'L', npc: 1, djOnly: 1,
-        hp: 1400, atk: 138, def: 50, spd: 160, crit: 0.18, evade: 0.12,
+        hp: 1400, atk: 138, def: 50, spd: 200, crit: 0.18, evade: 0.12,
         look: { c: '#153824', c2: '#84cc16', c3: '#c084fc', wc: '#1b472d', eye: '#a3e635', horn: 'branch', wing: 'leaf', tip: 'leaf', spk: 'thorn', size: 1.24, neck: 1.15, tailL: 1.3, glow: 1 },
         basic:   { n: 'Dard Mycélien', t: 'enemy', f: st(1.1, 'scandal', 2), a: ['proj', { c: ['#4ade80', '#a3e635'] }], d: 'Piqûre venimeuse.' },
         special: { n: 'Nuage de Spores', t: 'allEnemies', cd: 2, f: ao(0.8, 'scandal', 2), a: ['storm', { c: ['#22c55e', '#a3e635'] }], d: 'Empoisonne toute l’équipe.' },
@@ -70,7 +80,7 @@
       },
       {
         id: 'dj_vulkrag', name: 'Vulkrag, Titan de l’Enclume', role: 'Boss de Palier · Donjon', el: 'feu', rar: 'L', npc: 1, djOnly: 1,
-        hp: 1540, atk: 152, def: 58, spd: 168, crit: 0.22, evade: 0.06,
+        hp: 1540, atk: 152, def: 58, spd: 208, crit: 0.22, evade: 0.06,
         look: { c: '#220e0c', c2: '#ff6a2a', c3: '#fde047', wc: '#3a1408', eye: '#fbbf24', horn: 'curved', wing: 'bat', tip: 'club', spk: 'rock', size: 1.36, bulk: 1.24, tailL: 1.2, metal: 1, glow: 1 },
         basic:   { n: 'Marteau de Magma', t: 'enemy', f: st(1.2, 'burn', 2), a: ['charge', { c: ['#ff6a2a', '#fde047'] }], d: 'Coup incandescent.' },
         special: { n: 'Forge en Fusion', t: 'allEnemies', cd: 2, f: ao(0.92, 'burn', 2), a: ['storm', { c: ['#ef4444', '#ff6a2a'] }], d: 'Vague de lave.' },
@@ -79,7 +89,7 @@
       },
       {
         id: 'dj_chronovex', name: 'Chronovex, Maître des Sabliers', role: 'Boss exclusif · Donjon', el: 'lumiere', rar: 'L', npc: 1, djOnly: 1,
-        hp: 1440, atk: 146, def: 52, spd: 178, crit: 0.24, evade: 0.12,
+        hp: 1440, atk: 146, def: 52, spd: 218, crit: 0.24, evade: 0.12,
         look: { c: '#191438', c2: '#818cf8', c3: '#fde047', wc: '#27205c', eye: '#fde047', horn: 'crystal', wing: 'big', tip: 'star', spk: 'crystal', size: 1.26, neck: 1.22, tailL: 1.3, glow: 1 },
         basic:   { n: 'Éclat Chronal', t: 'enemy', f: (u, t) => { if (hit(u, t, 1.12).ok) tm(t, -25); }, a: ['proj', { c: ['#818cf8', '#fde047'] }], d: 'Projectile temporel −25 % jauge.' },
         special: { n: 'Distorsion', t: 'allEnemies', cd: 2, f: (u) => foes(u).forEach(x => { if (hit(u, x, 0.86).ok) { tm(x, -25); addEff(x, 'offDown', 2); } }), a: ['storm', { c: ['#6366f1', '#fde047'] }], d: 'Ralentit et affaiblit.' },
@@ -88,7 +98,7 @@
       },
       {
         id: 'dj_nyxaroth', name: 'Nyxaroth, Dévoreur d’Âmes', role: 'Boss de Palier · Donjon', el: 'ombre', rar: 'L', npc: 1, djOnly: 1,
-        hp: 1560, atk: 154, def: 56, spd: 174, crit: 0.24, evade: 0.12,
+        hp: 1560, atk: 154, def: 56, spd: 214, crit: 0.24, evade: 0.12,
         look: { c: '#120620', c2: '#c084fc', c3: '#f43f5e', wc: '#1e0a36', eye: '#f43f5e', horn: 'curved', wing: 'big', tip: 'spade', spk: 'cone', size: 1.36, neck: 1.25, tailL: 1.35, glow: 1 },
         basic:   { n: 'Faux du Néant', t: 'enemy', f: st(1.2, 'scandal', 2), a: ['bite', { c: ['#c084fc', '#f43f5e'] }], d: 'Entaille spectrale.' },
         special: { n: 'Moisson Noire', t: 'allEnemies', cd: 2, f: ao(0.94, 'defDown', 2), a: ['devour', { c: ['#a855f7', '#f43f5e'] }], d: 'Fauche toute l’équipe.' },
@@ -97,7 +107,7 @@
       },
       {
         id: 'dj_sylvanok', name: 'Sylvanok, Cœur Maudit', role: 'Boss de Palier · Donjon', el: 'nature', rar: 'L', npc: 1, djOnly: 1,
-        hp: 1580, atk: 150, def: 60, spd: 172, crit: 0.20, evade: 0.10,
+        hp: 1580, atk: 150, def: 60, spd: 212, crit: 0.20, evade: 0.10,
         look: { c: '#102418', c2: '#22c55e', c3: '#a855f7', wc: '#163822', eye: '#c084fc', horn: 'branch', wing: 'leaf', tip: 'thorn', spk: 'thorn', size: 1.36, bulk: 1.2, tailL: 1.3, glow: 1 },
         basic:   { n: 'Racine Broyeuse', t: 'enemy', f: st(1.18, 'scandal', 2), a: ['charge', { c: ['#22c55e', '#a855f7'] }], d: 'Coup de racine corrompue.' },
         special: { n: 'Forêt Étouffante', t: 'allEnemies', cd: 2, f: ao(0.92, 'scandal', 2), a: ['storm', { c: ['#16a34a', '#a855f7'] }], d: 'Enserre l’équipe.' },
@@ -106,7 +116,7 @@
       },
       {
         id: 'dj_abysmalis', name: 'Abysmalis, Empereur du Donjon', role: 'Boss Ultime · Donjon', el: 'ombre', rar: 'L', npc: 1, djOnly: 1,
-        hp: 1650, atk: 162, def: 64, spd: 186, crit: 0.28, evade: 0.14,
+        hp: 1650, atk: 162, def: 64, spd: 226, crit: 0.28, evade: 0.14,
         look: { c: '#0d0416', c2: '#ff3a6a', c3: '#ffd166', wc: '#240826', eye: '#ffd166', horn: 'curved', wing: 'big', tip: 'star', spk: 'crystal', size: 1.44, neck: 1.3, tailL: 1.45, metal: 1, glow: 1 },
         basic:   { n: 'Griffe Impériale', t: 'enemy', f: (u, t) => { dispel(t); if (hit(u, t, 1.25).ok) addEff(t, 'defDown', 2); }, a: ['bite', { c: ['#ff3a6a', '#ffd166'] }], d: 'Frappe souveraine purge-buff.' },
         special: { n: 'Décret de l’Abîme', t: 'allEnemies', cd: 2, f: ao(1.0, 'defDown', 2), a: ['devour', { c: ['#ff3a6a', '#a855f7'] }], d: 'Brise les rangs.' },
@@ -233,10 +243,10 @@
     const djTier = Math.floor((f - 1) / 10) + 1; // 1 (étages 1-10), 2 (11-20), 3 (21-30)
     const tierSuffix = djTier > 1 ? ` · Tier ${djTier === 2 ? 'II' : 'III'}` : '';
 
-    // Gros saut de puissance à chaque palier de 5 étages (contenu le plus dur du jeu !)
+    // Courbe tactique : les Boss jouent plus souvent mais ne one-shot plus 4 dragons d'un coup !
     const L = Math.round(38 + (f - 1) * 7.2 + pIdx * 12 + (isPalier ? 8 : 0));
     const hx = +(1.6 + f * 0.16 + pIdx * 0.45).toFixed(2);
-    const ax = +(1.35 + f * 0.08 + pIdx * 0.22).toFixed(2);
+    const ax = +(0.98 + f * 0.032 + pIdx * 0.08).toFixed(2);
     const gh = +(4.4 + f * 0.18 + pIdx * 0.6).toFixed(2);
 
     const gIds = FLOOR_GUARDS[(f - 1) % FLOOR_GUARDS.length];
@@ -244,15 +254,22 @@
     const bossEntry = isPalier
       ? { id: bossId, l: L, giant: true, gh, ax, k: 99 }
       : { id: bossId, l: L, boss: true, eh: +(3.2 + pIdx * 0.35).toFixed(2), hx, ax, k: 98 };
-    // Valkor combat entouré de 3 squelettes dès son apparition (et jusqu'à 4 via son Portail / Nécromancie) !
+    // Valkor combat entouré de 3 squelettes ; Thalassor combat avec ses 3 Têtes d'Hydre (PROVOC + repousse) !
     const wave2 = bossId === 'dj_valkor'
       ? [
           bossEntry,
-          { id: 'squelette', l: Math.max(18, L - 6), mn: true, hx: +(hx * 0.65).toFixed(2), ax: +(ax * 0.78).toFixed(2), k: 101 },
-          { id: 'squelette', l: Math.max(18, L - 6), mn: true, hx: +(hx * 0.65).toFixed(2), ax: +(ax * 0.78).toFixed(2), k: 102 },
-          { id: 'squelette', l: Math.max(18, L - 5), mn: true, hx: +(hx * 0.70).toFixed(2), ax: +(ax * 0.80).toFixed(2), k: 103 }
+          { id: 'squelette', l: Math.max(18, L - 6), mn: true, hx: +(hx * 0.65).toFixed(2), ax: +(ax * 0.72).toFixed(2), k: 101 },
+          { id: 'squelette', l: Math.max(18, L - 6), mn: true, hx: +(hx * 0.65).toFixed(2), ax: +(ax * 0.72).toFixed(2), k: 102 },
+          { id: 'squelette', l: Math.max(18, L - 5), mn: true, hx: +(hx * 0.70).toFixed(2), ax: +(ax * 0.75).toFixed(2), k: 103 }
         ]
-      : [bossEntry];
+      : bossId === 'dj_thalassor'
+        ? [
+            bossEntry,
+            { id: 'dj_thalassor_tete', l: Math.max(20, L - 8), mn: true, hx: +(hx * 0.38).toFixed(2), ax: +(ax * 0.58).toFixed(2), k: 201 },
+            { id: 'dj_thalassor_tete', l: Math.max(20, L - 8), mn: true, hx: +(hx * 0.38).toFixed(2), ax: +(ax * 0.58).toFixed(2), k: 202 },
+            { id: 'dj_thalassor_tete', l: Math.max(20, L - 8), mn: true, hx: +(hx * 0.38).toFixed(2), ax: +(ax * 0.58).toFixed(2), k: 203 }
+          ]
+        : [bossEntry];
 
     // Récompenses MASSIVES par étage + JACKPOT sur chaque palier (5, 10, 15, 20, 25, 30) !
     const palMul = isMega ? 2.6 : isPalier ? 1.85 : 1.0;
@@ -563,19 +580,21 @@
         break;
       }
       case 'hydraTriple': {
-        // 3 morsures distinctes (1 par tête) + régénération si pas empoisonnée/brûlée
+        // Chaque tête VIVANTE mord un dragon (tuer les têtes affaiblit la morsure et expose le Corps !)
+        const liveHeads = G.units.filter(x => x.team === 1 && !x.dead && x.tpl && x.tpl.id === 'dj_thalassor_tete');
+        const bites = Math.max(1, liveHeads.length);
         const hasDot = (boss.eff || []).some(e => e.k === 'scandal' || e.k === 'burn');
-        for (let i = 0; i < 3; i++) {
+        for (let i = 0; i < bites; i++) {
           const alive = G.units.filter(h => h.team === 0 && !h.dead);
           if (!alive.length) break;
           const t = alive[i % alive.length];
-          dmg(t, Math.round(boss.atk * 0.78), false, `tête ${i + 1}`);
+          dmg(t, Math.min(Math.round(t.max * 0.28), Math.round(boss.atk * 0.58)), false, `tête ${i + 1}`);
         }
-        if (!hasDot) {
-          heal(boss, 0.10);
+        if (!hasDot && liveHeads.length > 0) {
+          heal(boss, 0.08);
           pop(boss, 'RÉGÉNÉRATION DES TÊTES', 'heal');
-          st.alert = `🌊 Pose Poison ou Brûlure sur Thalassor pour bloquer sa régénération !`;
-        } else {
+          st.alert = `🐍 Tue les 3 Têtes (PROVOC) pour exposer le Corps de Thalassor !`;
+        } else if (hasDot) {
           pop(boss, 'RÉGÉNÉRATION BLOQUÉE !', 'info');
         }
         break;
@@ -732,7 +751,57 @@
     if (!G.djr) onStart(G);
     const st = G.djr, fi = st.fi;
     const boss = G.units.find(x => x.team === 1 && !x.dead && (x.boss || x.giant));
-    if (!boss) { try { if (window.DonjonAudio) DonjonAudio.stopMusic(); } catch (e) { } return; }
+    if (!boss) {
+      // Si le Corps de Thalassor vient de mourir, ses têtes s'effondrent immédiatement -> Victoire !
+      const heads = G.units.filter(x => x.team === 1 && !x.dead && x.tpl && x.tpl.id === 'dj_thalassor_tete');
+      heads.forEach(h => { try { _('die')(h); } catch (e) { h.hp = 0; h.dead = true; } });
+      try { if (window.DonjonAudio) DonjonAudio.stopMusic(); } catch (e) { }
+      return;
+    }
+
+    // Tous les Boss du Donjon jouent plus souvent : +14/+18/+22 % de jauge de tour après chaque tour d'un dragon joueur !
+    if (u && u.team === 0 && !boss.dead && !(boss.eff || []).some(e => e.k === 'stun')) {
+      const tmBoost = st.phase === 3 ? 22 : st.phase === 2 ? 18 : 14;
+      boss.tm = Math.min(98, (boss.tm || 0) + tmBoost);
+    }
+
+    // Mécanique spécifique Thalassor (3 Têtes avec PROVOC + repousse au tour suivant)
+    if (boss.tpl && boss.tpl.id === 'dj_thalassor') {
+      const allHeads = G.units.filter(x => x.team === 1 && x.tpl && x.tpl.id === 'dj_thalassor_tete');
+      const liveHeads = allHeads.filter(x => !x.dead);
+      allHeads.forEach(h => { if (h.dead && !h._regrow) h._regrow = 1; });
+      if (u && u.team === 0) {
+        if (liveHeads.length === 0 && allHeads.length > 0) {
+          if (!(boss.eff || []).some(e => e.k === 'defDown')) try { _('addEff')(boss, 'defDown', 1); } catch (e) { }
+          st.alert = `💥 Les 3 têtes sont tombées — FRAPPE LE CORPS DE THALASSOR avant qu’elles ne repoussent !`;
+        } else if (liveHeads.length > 0) {
+          liveHeads.forEach(h => { if (!(h.eff || []).some(e => e.k === 'taunt')) try { _('addEff')(h, 'taunt', 4); } catch (e) { } });
+          st.alert = `🐍 ${liveHeads.length}/3 Têtes actives (PROVOC) — Abats-les pour atteindre le Corps de Thalassor !`;
+        }
+      }
+      // Au tour du Boss : toute tête tuée repousse avec PROVOCATION !
+      if (u === boss && !boss.dead) {
+        let regrown = 0;
+        allHeads.forEach(h => {
+          if (h.dead && h._regrow) {
+            h.dead = false; h._regrow = 0; h.hp = h.max; h.sh = 0; h.tm = 30; h.en = 0; h.eff = [];
+            try { _('addEff')(h, 'taunt', 9); } catch (e) { }
+            if (h.m) {
+              h.m.outer.visible = true;
+              if (h.m.home) h.m.outer.position.copy(h.m.home);
+              h.m.outer.position.y = 0; h.m.outer.rotation.z = 0;
+              h.m.inner.scale.setScalar(1);
+            }
+            fxBurst(h, '#2dd4bf');
+            try { _('pop')(h, '🐍 REPOUSSE · PROVOC !', 'debuff'); } catch (e) { }
+            regrown++;
+          }
+        });
+        if (regrown > 0) {
+          try { _('log')(`<b style="color:#2dd4bf">🐍 ${regrown} tête${regrown > 1 ? 's' : ''} de Thalassor repousse${regrown > 1 ? 'nt' : ''} avec PROVOCATION !</b>`); } catch (e) { }
+        }
+      }
+    }
 
     // Transitions de Phases (Phase II à 65 % PV : +2 capacités + 18 VIT ; Phase III à 30 % PV : 5ᵉ capacité + 20 VIT)
     const ratio = boss.hp / boss.max;
