@@ -225,7 +225,7 @@
 .qjs{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:2px}
 .qjs i{width:14px;height:14px;border-radius:50%;border:1px solid var(--gold);background:rgba(255,255,255,.06);flex:none}
 .qjs i.on{background:var(--gold)}
-.qjs small{flex-basis:100%;font-size:14px!important}
+.qjs small{flex-basis:100%;font-size:12px!important;opacity:.88}
 .qjl .el{font-size:inherit}`;
     document.head.appendChild(st);
   }

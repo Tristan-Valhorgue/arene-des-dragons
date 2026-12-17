@@ -222,7 +222,8 @@
         spd: Math.round(gearPct * 0.35),
         def: Math.round(gearPct * 0.45)
       } : 0;
-      return { id: c.id, l: lv, s: stCount, g, k: 500 + i };
+      const ml = Math.max(1, Math.min(7, 1 + Math.floor(lv / 13)));
+      return { id: c.id, l: lv, s: stCount, g, m: [ml, ml, ml, ml], k: 500 + i };
     });
   }
 
@@ -243,9 +244,13 @@
     if (ar.bDay !== td) { ar.bDay = td; ar.bUsed = 0; }
     return Math.max(0, DAILY_BATTLES - (ar.bUsed | 0));
   }
+  function playedToday() {
+    const ar = ensureAR(), td = todayKey();
+    return ar.bDay === td && (ar.bUsed | 0) >= 1;
+  }
   function dailyReady() {
     const ar = ensureAR();
-    return ar.daily !== todayKey();
+    return ar.daily !== todayKey() && playedToday();
   }
 
   /* Génère 6 adversaires de TOUTES FORCES ancrés sur le rang réel (empêche le farm de bots bas niveau en haut rang) */
@@ -303,6 +308,7 @@
   function claimDailyRankReward() {
     const SV = _('SV'), ar = ensureAR(), today = todayKey();
     if (ar.daily === today) return;
+    if (!playedToday()) { st.msg = 'Joue au moins 1 combat classé aujourd’hui pour débloquer ta récompense quotidienne !'; _('render')(); return; }
     const rk = rankOf(ar.pts | 0);
     const rw = rk.rew;
     ar.daily = today;
@@ -476,7 +482,7 @@
           <div class="ar-card ar-daily">
             <div class="ar-daily-h"><b>🎁 Récompense quotidienne (${rk.ico} ${rk.n})</b></div>
             <div class="ar-daily-rew">${rewBadges(rk.rew)}</div>
-            <button type="button" class="ar-claim" data-ar="claim"${canClaim ? '' : ' disabled'}>${canClaim ? `Réclamer ma récompense (${rk.n})` : '✓ Déjà récupérée aujourd’hui — reviens demain !'}</button>
+            <button type="button" class="ar-claim" data-ar="claim"${canClaim && playedToday() ? '' : ' disabled'}>${!canClaim ? '✓ Déjà récupérée aujourd’hui — reviens demain !' : playedToday() ? `Réclamer ma récompense (${rk.n})` : 'Joue 1 combat classé pour débloquer'}</button>
           </div>
         </div>
         ${st.msg ? `<div class="ar-msg">${esc(st.msg)}</div>` : ''}

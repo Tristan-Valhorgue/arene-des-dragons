@@ -194,6 +194,7 @@ html.short #onb-qg-dock .oh-htxt small,html.short #onb-qg-dock .oh-arr{display:n
 html.short #onb-qg-dock .od-row{gap:5px}
 html.short #onb-qg-dock .od-ico{font-size:14px}
 @keyframes onbBounce{50%{transform:scale(1.2)}}
+@media(prefers-reduced-motion:reduce){#onb-hist-cta,#onb-qg-dock .od-dot{animation:none!important}#onb-qg-dock button{transition:none!important}}
 
 /* Modales Histoire & Cadeau du jour */
 #onb-hist-modal,#onb-daily-modal{position:fixed;inset:0;z-index:80;background:rgba(8,4,20,.88);backdrop-filter:blur(6px);

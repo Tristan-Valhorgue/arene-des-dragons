@@ -1,4 +1,4 @@
-/* Arène des Dragons — 2 Énergies (Campagne & Caverne, max 60→140, +1 / 6 min, coût 6→12/combat)
+/* Arène des Dragons — 2 Énergies (Campagne & Caverne, max 80→150, +1 / 6 min, coût 6→12/combat, remboursée en défaite)
    + 3 Reliques Spéciales de Maîtrise (Caverne, Côte, Volcan).
    Module autonome branché via EnergieReliques.init(__c => eval(__c)). */
 (function () {
@@ -11,17 +11,23 @@
   const REFILL_COST = 50;
   const REFILL_MAX_DAY = 4;
 
-  /* Vraies icônes SVG d'énergie (zéro emoji pioche !) */
+  /* Vraies icônes SVG sans IDs dupliqués */
   const EN_SVG = {
-    camp: `<svg class="en2-svg" viewBox="0 0 24 24" fill="none"><defs><linearGradient id="enG1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fff3a8"/><stop offset="55%" stop-color="#ffd166"/><stop offset="100%" stop-color="#ff8c1a"/></linearGradient></defs><path d="M13.6 2L4.5 13.4h6.3L9.8 22l9.7-11.8h-6.4L13.6 2z" fill="url(#enG1)" stroke="#fff7d6" stroke-width="1.3" stroke-linejoin="round"/></svg>`,
-    cav: `<svg class="en2-svg" viewBox="0 0 24 24" fill="none"><defs><linearGradient id="enG2" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ccfbf1"/><stop offset="50%" stop-color="#34d399"/><stop offset="100%" stop-color="#0ea5e9"/></linearGradient></defs><path d="M12 2.2l6.8 6.4-2.5 11.4L12 22l-4.3-2-2.5-11.4L12 2.2z" fill="url(#enG2)" stroke="#e0f2fe" stroke-width="1.25" stroke-linejoin="round"/><path d="M12.6 6.4L8.8 12h3.1l-.6 4.8 3.9-5.7h-3.1l.5-4.7z" fill="#06283d" opacity=".88"/></svg>`,
+    camp: `<svg class="en2-svg" viewBox="0 0 24 24" fill="none"><path d="M13.6 2L4.5 13.4h6.3L9.8 22l9.7-11.8h-6.4L13.6 2z" fill="#ffd166" stroke="#fff7d6" stroke-width="1.35" stroke-linejoin="round"/><path d="M12.7 4.6L7 12.2h4.4L10.8 18.6l6.2-7.5h-4.4l.1-6.5z" fill="#ff9f1c" opacity=".55"/></svg>`,
+    cav: `<svg class="en2-svg" viewBox="0 0 24 24" fill="none"><path d="M12 2.2l6.8 6.4-2.5 11.4L12 22l-4.3-2-2.5-11.4L12 2.2z" fill="#34d399" stroke="#d1fae5" stroke-width="1.3" stroke-linejoin="round"/><path d="M12 2.2l6.8 6.4-6.8 3.2-6.8-3.2L12 2.2z" fill="#6ee7b7" opacity=".65"/><path d="M12.6 6.4L8.8 12h3.1l-.6 4.8 3.9-5.7h-3.1l.5-4.7z" fill="#06283d" opacity=".9"/></svg>`,
     gem: `<svg class="en2-svg sm" viewBox="0 0 24 24" fill="none"><path d="M7 4h10l5 6-10 11L2 10l5-6z" fill="#38bdf8" stroke="#bae6fd" stroke-width="1.5" stroke-linejoin="round"/><path d="M2 10h20M7 4l2.5 6L12 21l2.5-11L17 4" stroke="#e0f2fe" stroke-width="1" opacity=".75"/></svg>`
   };
 
+  const REL_SVG = {
+    cav: `<svg class="en2-rsvg" viewBox="0 0 24 24" fill="none"><path d="M12 2l6 6-3 12-3 2-3-2-3-12 6-6z" fill="#4ade80" stroke="#dcfce7" stroke-width="1.4" stroke-linejoin="round"/><path d="M12 2v20M6 8l6 3 6-3" stroke="#bbf7d0" stroke-width="1.1" opacity=".75"/></svg>`,
+    cote: `<svg class="en2-rsvg" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.4"/><path d="M12 5.5c3 2.5 4.5 5 4.5 7.5a4.5 4.5 0 1 1-9 0c0-2.5 1.5-5 4.5-7.5z" fill="#e0f2fe" opacity=".78"/></svg>`,
+    vol: `<svg class="en2-rsvg" viewBox="0 0 24 24" fill="none"><path d="M12.5 2.5c2.2 3.4 6.5 6.4 6.5 11.2a7 7 0 1 1-14 0c0-3 1.8-5.8 3.6-7.6.2 1.8 1.2 2.8 2.1 3.1-.5-2.6.4-5 1.8-6.7z" fill="#ff7043" stroke="#ffedd5" stroke-width="1.35" stroke-linejoin="round"/><path d="M12 12c1.4 1.6 2.5 3 2.5 4.8a2.5 2.5 0 0 1-5 0c0-1.8 1.1-3.2 2.5-4.8z" fill="#ffd166"/></svg>`
+  };
+
   const RELIQUES = {
-    cav:  { n: 'Reliques des Cavernes', short: 'Rel. Cavernes', ico: '🔮', col: '#4ade80', where: 'Caverne des Gobelins (Ch. 1)', go: 'cav' },
-    cote: { n: 'Reliques de la Côte',   short: 'Rel. Côte',     ico: '🐚', col: '#38bdf8', where: 'La Côte (Ch. 2) & Expédition', go: 'cav' },
-    vol:  { n: 'Reliques du Volcan',    short: 'Rel. Volcan',   ico: '🔥', col: '#ff7043', where: 'Le Volcan (Ch. 3) & Terres de braise', go: 'cav' }
+    cav:  { n: 'Reliques des Cavernes', short: 'Rel. Cavernes', ico: REL_SVG.cav,  col: '#4ade80', where: 'Caverne des Gobelins (Ch. 1)', go: 'cav' },
+    cote: { n: 'Reliques de la Côte',   short: 'Rel. Côte',     ico: REL_SVG.cote, col: '#38bdf8', where: 'La Côte (Ch. 2) & Expédition', go: 'cav' },
+    vol:  { n: 'Reliques du Volcan',    short: 'Rel. Volcan',   ico: REL_SVG.vol,  col: '#ff7043', where: 'Le Volcan (Ch. 3) & Campagne avancée (ét. 42+)', go: 'cav' }
   };
 
   function maxEn() {
@@ -31,12 +37,15 @@
       if (window.Compte && Compte.niveau) niv = Math.max(SV.cn | 0, Compte.niveau(SV.cx || 0).n);
       else niv = SV.cn | 0 || 1;
     } catch (e) { }
-    // 60 au niveau 1 -> 140 au niveau 50+
-    return Math.min(140, 60 + Math.floor(Math.max(0, niv - 1) * 1.65));
+    // 80 au niveau 1 (8h de regen sans perte la nuit) -> 150 au niveau 50+
+    return Math.min(150, 80 + Math.floor(Math.max(0, niv - 1) * 1.45));
   }
 
+  /* Heure locale (cohérente avec quetes.js et arene_rework.js) */
   function todayStr() {
-    return new Date().toISOString().slice(0, 10);
+    const d = new Date();
+    const p2 = n => (n < 10 ? '0' : '') + n;
+    return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
   }
 
   function ensureSV() {
@@ -107,6 +116,13 @@
     return true;
   }
 
+  function refund(kind, cost) {
+    if (!cost || cost <= 0) return;
+    const SV = ensureSV(), e = SV.en2;
+    e[kind] = (e[kind] | 0) + cost;
+    try { _('save')(); } catch (er) { }
+  }
+
   function refill(kind) {
     const SV = ensureSV(), e = SV.en2;
     const rk = kind === 'camp' ? 'refCamp' : 'refCav';
@@ -146,6 +162,7 @@
     const col = isCamp ? '#ffd166' : '#34d399';
     const leftRef = REFILL_MAX_DAY - (e[isCamp ? 'refCamp' : 'refCav'] | 0);
     const canBuy = leftRef > 0 && (SV.gems | 0) >= REFILL_COST;
+    const afterVal = st.val + REFILL_AMT;
     const reason = leftRef <= 0
       ? `Limite atteinte (${REFILL_MAX_DAY} recharges max par jour).`
       : (SV.gems | 0) < REFILL_COST
@@ -154,6 +171,8 @@
 
     const ov = document.createElement('div');
     ov.className = 'en2-ov';
+    ov.setAttribute('role', 'dialog');
+    ov.setAttribute('aria-modal', 'true');
     ov.innerHTML = `<div class="en2-box" style="--ec:${col}">
       <div class="en2-bico">${EN_SVG[kind]}</div>
       <h3>${needCost ? `${lbl} insuffisante` : `Recharger ${lbl}`}</h3>
@@ -162,14 +181,14 @@
       <div class="en2-prev">
         <span><b>${st.val}</b> / ${st.max}</span>
         <span class="en2-arr">→</span>
-        <span style="color:${col}"><b>${st.val + REFILL_AMT}</b> / ${st.max}</span>
+        <span style="color:${col}"><b>${afterVal}</b> / ${st.max}</span>
       </div>
       <div class="en2-meta">
         <span>Tes gemmes : <b>${(SV.gems | 0).toLocaleString('fr-FR')}</b></span>
         <span>·</span>
         <span>Recharges du jour : <b>${leftRef}/${REFILL_MAX_DAY}</b></span>
       </div>
-      <small class="en2-reg">Régénération auto : +1 toutes les 6 min (${fmtMs(st.nextMs)})</small>
+      <small class="en2-reg">Régénération auto : +1 toutes les 6 min (${fmtMs(st.nextMs)})${afterVal > st.max ? ' · Le surplus est conservé' : ''}</small>
       ${reason ? `<p class="en2-warn">${reason}</p>` : ''}
       <div class="en2-row">
         <button type="button" class="btn en2-yes" id="en2Yes"${canBuy ? '' : ' disabled'}>Oui (+${REFILL_AMT} · ${REFILL_COST} gemmes)</button>
@@ -177,16 +196,20 @@
       </div>
     </div>`;
     document.body.appendChild(ov);
-    ov.querySelector('#en2No').onclick = () => ov.remove();
-    ov.onclick = ev => { if (ev.target === ov) ov.remove(); };
-    ov.querySelector('#en2Yes').onclick = () => {
+    const close = () => { document.removeEventListener('keydown', onKey); ov.remove(); };
+    const onKey = ev => { if (ev.key === 'Escape') close(); };
+    document.addEventListener('keydown', onKey);
+    ov.querySelector('#en2No').onclick = close;
+    ov.onclick = ev => { if (ev.target === ov) close(); };
+    const yesBtn = ov.querySelector('#en2Yes');
+    yesBtn.onclick = () => {
       const r = refill(kind);
-      ov.remove();
+      close();
       showToast(r.msg);
     };
+    setTimeout(() => { try { (canBuy ? yesBtn : ov.querySelector('#en2No')).focus(); } catch (er) { } }, 20);
   }
 
-  /* Alias conservé pour compatibilité */
   function showNoEnergy(kind, cost) {
     confirmRefill(kind, cost);
   }
@@ -206,8 +229,9 @@
     </div>`;
   }
 
-  /* Widget compact élégant pour l'écran principal (QG) */
+  /* Widget compact élégant pour l'écran principal (QG) — aligné à droite pour ne jamais croiser le dock gauche */
   function qgHtml() {
+    if (!EV) return '';
     const c1 = regen('camp'), c2 = regen('cav');
     return `<div class="en2-qg" id="en2Qg">
       ${pillHtml('camp', 'Campagne', c1, true, false)}
@@ -216,20 +240,20 @@
   }
 
   /* Barre d'énergie & reliques (injectée en haut de Campagne, Caverne, Recherche) */
-  function barHtml(focusKind) {
+  function barHtml(focusKind, compact) {
+    if (!EV) return '';
     const c1 = regen('camp'), c2 = regen('cav'), SV = ensureSV(), r = SV.mrel;
-    return `<div class="en2-bar" id="en2Bar">
-      ${pillHtml('camp', 'Campagne', c1, false, focusKind === 'camp')}
-      ${pillHtml('cav', 'Caverne', c2, false, focusKind === 'cav')}
+    return `<div class="en2-bar${compact ? ' fixed' : ''}" id="en2Bar">
+      ${pillHtml('camp', 'Campagne', c1, !!compact, focusKind === 'camp')}
+      ${pillHtml('cav', 'Caverne', c2, !!compact, focusKind === 'cav')}
       <div class="en2-rels" title="Reliques spéciales pour améliorer les capacités des dragons">
-        <span>🔮 ${r.cav | 0}</span>
-        <span>🐚 ${r.cote | 0}</span>
-        <span>🔥 ${r.vol | 0}</span>
+        <span>${REL_SVG.cav} ${r.cav | 0}</span>
+        <span>${REL_SVG.cote} ${r.cote | 0}</span>
+        <span>${REL_SVG.vol} ${r.vol | 0}</span>
       </div>
     </div>`;
   }
 
-  /* Mise à jour légère des compteurs d'énergie sans re-render complet */
   function refreshDom() {
     if (!EV) return;
     document.querySelectorAll('[data-en2-k]').forEach(el => {
@@ -248,9 +272,10 @@
 
   /* Guide clair des 3 Reliques pour l'écran Recherche */
   function guideReliquesHtml() {
+    if (!EV) return '';
     const SV = ensureSV(), r = SV.mrel;
     return `<div class="en2-guide">
-      <div class="en2-ghd"><b>✨ Reliques spéciales de Maîtrise des Capacités</b><small>Utilisées dès le niveau 3 de capacité (moins d’or requis !)</small></div>
+      <div class="en2-ghd"><b>Reliques spéciales de Maîtrise des Capacités</b><small>Utilisées dès le niveau 3 de capacité (moins d’or requis !)</small></div>
       <div class="en2-ggrid">
         ${Object.entries(RELIQUES).map(([k, m]) => `<div class="en2-gc" style="--rc:${m.col}">
           <span class="en2-gi">${m.ico}</span>
@@ -264,31 +289,37 @@
   const CSS = `
 .en2-svg{width:22px;height:22px;display:block;flex:none;filter:drop-shadow(0 2px 5px rgba(0,0,0,.55))}
 .en2-svg.sm{width:15px;height:15px;display:inline-block;vertical-align:-2px}
-.en2-qg{position:fixed;top:calc(52px + var(--st,0px));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;z-index:6;pointer-events:auto;max-width:calc(100vw - 16px)}
+.en2-rsvg{width:16px;height:16px;display:inline-block;vertical-align:-3px;flex:none;filter:drop-shadow(0 1px 3px rgba(0,0,0,.5))}
+.en2-gi .en2-rsvg{width:26px;height:26px;display:block}
+.en2-qg{position:fixed;top:calc(52px + var(--st,0px));right:calc(10px + var(--sr,0px));display:flex;align-items:center;gap:8px;z-index:6;pointer-events:auto;max-width:calc(100vw - 20px)}
 .short .en2-qg{top:calc(44px + var(--st,0px));gap:6px}
 .en2-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:center;padding:8px 14px;margin:8px auto 6px;max-width:1100px;border-radius:18px;background:linear-gradient(160deg,rgba(22,14,46,.9),rgba(12,8,28,.92));border:1px solid rgba(255,209,102,.32);backdrop-filter:blur(12px);box-shadow:0 8px 24px rgba(0,0,0,.45)}
-.en2-bar.fixed{position:fixed;top:calc(54px + var(--st,0px));left:50%;transform:translateX(-50%);z-index:9;margin:0;max-width:calc(100vw - 24px);pointer-events:auto}
+.en2-bar.fixed{position:fixed;bottom:calc(10px + var(--sb,0px));right:calc(10px + var(--sr,0px));top:auto;left:auto;transform:none;z-index:9;margin:0;padding:5px 9px;gap:6px;max-width:calc(100vw - 20px);pointer-events:auto;border-radius:999px}
+.short .en2-bar.fixed{bottom:calc(6px + var(--sb,0px));padding:4px 7px;gap:5px}
+.short .en2-bar.fixed .en2-rels{display:none}
 .en2-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:2100;padding:10px 18px;border-radius:12px;background:rgba(24,14,48,.96);border:1.5px solid #ffd166;color:#fff;font:700 13.5px Inter,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.6);pointer-events:none}
-.en2-pill{--ec:#ffd166;--eg:linear-gradient(90deg,#ff9f1c,#ffd166,#fff3a8);display:flex;align-items:center;gap:9px;padding:6px 10px 6px 9px;border-radius:14px;background:linear-gradient(160deg,rgba(20,14,42,.86),rgba(11,8,26,.9));border:1.25px solid rgba(255,209,102,.32);backdrop-filter:blur(10px);box-shadow:0 6px 18px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.12);min-width:186px}
-.en2-pill.t-cav{--ec:#34d399;--eg:linear-gradient(90deg,#0ea5e9,#34d399,#a7f3d0);border-color:rgba(52,211,153,.38)}
+.en2-pill{--ec:#ffd166;--eg:linear-gradient(90deg,#ff9f1c,#ffd166,#fff3a8);display:flex;align-items:center;gap:9px;padding:6px 10px 6px 9px;border-radius:14px;background:linear-gradient(160deg,rgba(20,14,42,.88),rgba(11,8,26,.92));border:1.25px solid rgba(255,209,102,.35);backdrop-filter:blur(10px);box-shadow:0 6px 18px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.12);min-width:184px}
+.en2-pill.t-cav{--ec:#34d399;--eg:linear-gradient(90deg,#0ea5e9,#34d399,#a7f3d0);border-color:rgba(52,211,153,.4)}
 .en2-pill.hi{border-color:var(--ec);box-shadow:0 6px 20px rgba(0,0,0,.45),0 0 14px color-mix(in srgb,var(--ec) 35%,transparent)}
-.en2-pill.sm{min-width:154px;padding:5px 8px 5px 7px;gap:7px;border-radius:999px}
-.short .en2-pill.sm{min-width:136px;padding:4px 7px;gap:5px}
+.en2-pill.sm{min-width:148px;padding:4px 8px 4px 6px;gap:6px;border-radius:999px}
+.short .en2-pill.sm{min-width:130px;padding:3px 7px;gap:5px}
 .en2-i{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;flex:none;background:radial-gradient(circle at 30% 25%,color-mix(in srgb,var(--ec) 36%,transparent),rgba(0,0,0,.35));border:1px solid color-mix(in srgb,var(--ec) 55%,transparent)}
-.en2-pill.sm .en2-i{width:26px;height:26px}
-.en2-pill.sm .en2-svg{width:17px;height:17px}
+.en2-pill.sm .en2-i{width:25px;height:25px}
+.en2-pill.sm .en2-svg{width:16px;height:16px}
 .en2-info{flex:1;min-width:0}
 .en2-toprow{display:flex;align-items:baseline;justify-content:space-between;gap:6px;line-height:1.1}
 .en2-toprow b{font-size:11.5px;color:#e9e2ff;font-weight:700;letter-spacing:.15px}
 .en2-val{font-size:13px;font-weight:900;color:var(--ec);font-variant-numeric:tabular-nums}
-.en2-val em{font-style:normal;font-size:10.5px;font-weight:700;color:rgba(255,255,255,.6)}
+.en2-val em{font-style:normal;font-size:10.5px;font-weight:700;color:rgba(255,255,255,.78)}
 .en2-track{height:5px;margin:3px 0 2px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden}
 .en2-track i{display:block;height:100%;border-radius:99px;background:var(--eg);box-shadow:0 0 8px color-mix(in srgb,var(--ec) 60%,transparent);transition:width .3s ease}
-.en2-tm{display:block;font-size:10px;color:#b8add8;line-height:1;white-space:nowrap}
-.en2-plus{width:26px;height:26px;border-radius:50%;border:1.5px solid color-mix(in srgb,var(--ec) 65%,transparent);background:color-mix(in srgb,var(--ec) 18%,rgba(12,8,28,.6));color:var(--ec);font-weight:900;font-size:16px;line-height:1;cursor:pointer;display:grid;place-items:center;flex:none;transition:transform .12s,background .15s,color .15s}
+.en2-tm{display:block;font-size:10px;color:#c7bce6;line-height:1;white-space:nowrap}
+.en2-plus{position:relative;width:28px;height:28px;border-radius:50%;border:1.5px solid color-mix(in srgb,var(--ec) 68%,transparent);background:color-mix(in srgb,var(--ec) 20%,rgba(12,8,28,.65));color:var(--ec);font-weight:900;font-size:16px;line-height:1;cursor:pointer;display:grid;place-items:center;flex:none;transition:transform .12s,background .15s,color .15s}
+.en2-plus::after{content:'';position:absolute;inset:-8px}
 .en2-plus:hover,.en2-plus:active{background:var(--ec);color:#120a1f;transform:scale(1.08)}
-.en2-pill.sm .en2-plus{width:24px;height:24px;font-size:15px}
-.en2-rels{display:flex;gap:8px;align-items:center;padding:6px 12px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);font:800 12.5px Inter,sans-serif;color:#ffe699}
+.en2-pill.sm .en2-plus{width:26px;height:26px;font-size:15px}
+.en2-rels{display:flex;gap:10px;align-items:center;padding:5px 12px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);font:800 12.5px Inter,sans-serif;color:#ffe699}
+.en2-rels span{display:inline-flex;align-items:center;gap:4px}
 .en2-ov{position:fixed;inset:0;z-index:1900;display:grid;place-items:center;padding:16px;background:rgba(6,4,16,.82);backdrop-filter:blur(7px);animation:en2In .16s ease-out}
 @keyframes en2In{from{opacity:0}to{opacity:1}}
 .en2-box{width:min(430px,92vw);padding:22px 24px;border-radius:20px;text-align:center;background:linear-gradient(160deg,rgba(36,24,72,.98),rgba(14,9,32,.98));border:2px solid var(--ec,#ffd166);box-shadow:0 22px 60px rgba(0,0,0,.72),0 0 30px color-mix(in srgb,var(--ec,#ffd166) 22%,transparent)}
@@ -302,7 +333,7 @@
 .en2-arr{color:#ffd166;font-weight:900}
 .en2-meta{display:flex;justify-content:center;gap:8px;font-size:12.5px;color:#c7bce6;margin-bottom:4px}
 .en2-meta b{color:#fff}
-.en2-reg{display:block;font-size:11.5px;color:#9d92c0;margin-bottom:14px}
+.en2-reg{display:block;font-size:11.5px;color:#bcb2db;margin-bottom:14px}
 .en2-warn{margin:-6px 0 12px;font-size:12.5px;font-weight:700;color:#ff8a8a}
 .en2-row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
 .en2-yes{min-width:170px}
@@ -312,11 +343,13 @@
 .en2-ghd b{font-size:15px;color:#ffd166}.en2-ghd small{font-size:12px;color:#c7bce6}
 .en2-ggrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px}
 .en2-gc{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:13px;background:rgba(255,255,255,.05);border:1px solid color-mix(in srgb,var(--rc,#ffd166) 40%,rgba(255,255,255,.12))}
-.en2-gi{font-size:24px;flex:none}
+.en2-gi{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:rgba(255,255,255,.06);border:1px solid color-mix(in srgb,var(--rc,#ffd166) 45%,transparent)}
 .en2-gc > div{flex:1;min-width:0}
 .en2-gc b{display:block;font-size:13px;color:#fff}
 .en2-gc small{display:block;font-size:11.5px;color:#c7bce6;line-height:1.3}
-.en2-gc .btn{min-height:34px;padding:5px 11px;font-size:12px;flex:none}
+.en2-gc .btn{min-height:36px;padding:5px 12px;font-size:12px;flex:none}
+@media (max-width:600px){.en2-qg{gap:5px}.en2-pill.sm{min-width:124px}.en2-pill.sm .en2-toprow b{display:none}}
+@media (prefers-reduced-motion:reduce){.en2-ov{animation:none}.en2-track i,.en2-plus{transition:none}}
 `;
 
   function init(ev) {
@@ -327,28 +360,41 @@
       const s = document.createElement('style'); s.id = 'en2-css'; s.textContent = CSS; document.head.appendChild(s);
     }
 
-    // 1. Envelopper beginBattle uniquement (pas de double dépense)
+    // 1. Envelopper beginBattle : retourne false si énergie insuffisante (évite tout crash TypeError chez les appelants !)
     try {
       const bb0 = ev('beginBattle');
       ev('f=>{beginBattle=f}')(function (mode, teams, env, names, extra) {
+        let spent = null;
         if (extra && extra.kind === 'cav') {
           const c = costCav(extra.cavC || 1, extra.cavI || 0);
-          if (!spend('cav', c)) { confirmRefill('cav', c); return; }
+          if (!spend('cav', c)) { confirmRefill('cav', c); return false; }
+          spent = { k: 'cav', c };
         } else if (mode === 'solo' && extra && !extra.kind && !extra.auto && extra.stage) {
           const c = costCamp(extra.stage);
-          if (!spend('camp', c)) { confirmRefill('camp', c); return; }
+          if (!spend('camp', c)) { confirmRefill('camp', c); return false; }
+          spent = { k: 'camp', c };
         }
-        return bb0.apply(this, arguments);
+        const res = bb0.apply(this, arguments);
+        if (spent) {
+          try { const G = _('G'); if (G) G._en2Spent = spent; } catch (er) { }
+        }
+        return res;
       });
     } catch (e) { console.warn('EnergieReliques beginBattle', e); }
 
-    // 2. Attribuer les Reliques Spéciales en fin de combat Caverne / Côte / Volcan / Campagne Volcan / Expédition
+    // 2. Fin de combat : remboursement d'énergie en cas de défaite + attribution des Reliques Spéciales en victoire
     try {
       const fin0 = ev('finish');
       ev('f=>{finish=f}')(function () {
         const r = fin0.apply(this, arguments);
         try {
           const G = _('G');
+          // Remboursement intégral de l'énergie en cas de défaite (confort pour les boss tactiques !)
+          if (G && G.winner !== 0 && G._en2Spent && !G._en2Ref) {
+            G._en2Ref = 1;
+            refund(G._en2Spent.k, G._en2Spent.c);
+            showToast(`Défaite : +${G._en2Spent.c} énergie remboursée !`);
+          }
           if (G && G.winner === 0 && !G._mrelGiven) {
             G._mrelGiven = 1;
             let rk = null, qty = 0;
@@ -358,10 +404,11 @@
               qty = 2 + Math.floor(ci / 8) + ((ci % 10 === 9) ? 2 : 0);
             } else if (G.kind === 'exp') {
               rk = 'cote';
-              qty = 2 + ((G.xd && G.xd.boss) ? 3 : 0);
-            } else if (G.mode === 'solo' && !G.kind && G.stage) {
+              qty = 1 + ((G.xd && G.xd.boss) ? 2 : 0);
+            } else if (G.mode === 'solo' && !G.kind && G.stage >= 42) {
+              // Reliques du Volcan en Campagne avancée (étapes 42+, plus de farm facile aux étapes 1-6 !)
               const d = _('stageDef')(G.stage);
-              if (d && d.w === 0) { rk = 'vol'; qty = 1 + (d.boss ? 2 : 0); }
+              if (d) { rk = 'vol'; qty = 1 + ((d.boss || d.giant) ? 2 : 0); }
             }
             if (rk && qty > 0) {
               addRelic(rk, qty);
@@ -374,7 +421,7 @@
       });
     } catch (e) { console.warn('EnergieReliques finish', e); }
 
-    // 3. Afficher la Relique gagnée dans la boîte de fin de combat (compatible Butin .bt-grid ET .loot !)
+    // 3. Afficher la Relique gagnée dans la boîte de fin de combat (.bt-g natif de butin.js !)
     try {
       const eb0 = ev('endBox');
       ev('f=>{endBox=f}')(function () {
@@ -384,10 +431,10 @@
           if (G && G._mrelLoot && h) {
             const m = RELIQUES[G._mrelLoot.k];
             if (h.includes('class="bt-grid"')) {
-              const card = `<div class="bt-it new" style="border-color:${m.col}"><span style="font-size:28px;line-height:1">${m.ico}</span><b>+${G._mrelLoot.n}</b><small>${m.short}</small></div>`;
+              const card = `<div class="bt-g" style="border:1.5px solid ${m.col};--d:60ms"><span style="width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:rgba(255,255,255,.07);flex:none">${m.ico}</span><span class="bt-t"><b>+${G._mrelLoot.n} ${m.short}</b><small>Relique de Maîtrise</small></span></div>`;
               h = h.replace(/<div class="bt-grid"[^>]*>/, match => match + card);
             } else if (h.includes('<div class="loot">')) {
-              const tag = `<div class="lt new"><span style="font-size:26px;width:44px;text-align:center;flex:none">${m.ico}</span><span><b>+${G._mrelLoot.n} ${m.n}</b><small>Pour améliorer les capacités</small></span></div>`;
+              const tag = `<div class="lt new"><span style="width:44px;display:grid;place-items:center;flex:none">${m.ico}</span><span><b>+${G._mrelLoot.n} ${m.n}</b><small>Pour améliorer les capacités</small></span></div>`;
               h = h.replace('<div class="loot">', '<div class="loot">' + tag);
             }
           }
@@ -407,11 +454,10 @@
             const app = document.getElementById('app');
             const top = app && app.querySelector('header.top, .top');
             if (top && !app.querySelector('#en2Bar')) {
+              const isViewer = document.body.classList.contains('viewer');
               const wrap = document.createElement('div');
-              wrap.innerHTML = barHtml(S.screen === 'cav' ? 'cav' : 'camp');
-              const bar = wrap.firstElementChild;
-              if (document.body.classList.contains('viewer')) bar.classList.add('fixed');
-              top.insertAdjacentElement('afterend', bar);
+              wrap.innerHTML = barHtml(S.screen === 'cav' ? 'cav' : 'camp', isViewer);
+              top.insertAdjacentElement('afterend', wrap.firstElementChild);
             }
             if (S.screen === 'recherche' && app && !app.querySelector('.en2-guide')) {
               const pg = app.querySelector('.rg-wrap, main, .pg');
@@ -436,12 +482,11 @@
       confirmRefill(btn.getAttribute('data-en2-ref'), 0);
     });
 
-    // Rafraîchit les compteurs et chronos d'énergie toutes les 15s
     setInterval(refreshDom, 15000);
   }
 
   window.EnergieReliques = {
-    init, maxEn, regen, costCamp, costCav, spend, refill, confirmRefill, showNoEnergy, showToast,
-    addRelic, getRelic, RELIQUES, EN_SVG, qgHtml, barHtml, guideReliquesHtml
+    init, maxEn, regen, costCamp, costCav, spend, refund, refill, confirmRefill, showNoEnergy, showToast,
+    addRelic, getRelic, RELIQUES, EN_SVG, REL_SVG, qgHtml, barHtml, guideReliquesHtml
   };
 })();

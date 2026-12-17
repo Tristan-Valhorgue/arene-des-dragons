@@ -415,7 +415,7 @@ function combat(i){
  const SV=J('SV'),c=lire();if(!ouvert()||!(i>=0&&i<NR)||i>c.n)return;
  const team=O().equipe().map(id=>({id,l:SV.owned[id].l,s:SV.owned[id].s,g:F('gearB')(id)}));if(!team.length)return;
  const d=xdef(i);ST.pend=null;O().E.ch=2;
- F('beginBattle')('solo',[team,d.waves[0]],'caverne',['Toi','La Côte'],{kind:'cav',cavC:2,cavI:i,waves:d.waves,wave:0,stage:0,xd:d,envv:0});
+ if(F('beginBattle')('solo',[team,d.waves[0]],'caverne',['Toi','La Côte'],{kind:'cav',cavC:2,cavI:i,waves:d.waves,wave:0,stage:0,xd:d,envv:0})===false)return;
  const G=J('G');if(d.amb)G.units.forEach(u=>{if(u.team)u.tm=60});
  G.log=[`<b>${d.t}</b> — <b>${d.regle.n}</b> : ${d.regle.d}`];
  if(V_()){const g=G;setTimeout(()=>{if(J('G')===g&&!d.boss)F('banner')(d.t,1,sousT(i))},500);setTimeout(()=>{if(J('G')===g&&!g.over&&!d.boss)F('banner')(d.regle.n,1,'Règle de la rencontre')},2600)}

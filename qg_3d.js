@@ -68,6 +68,7 @@
 .short .qg-ico{width:44px;height:44px;border-radius:12px}
 .short .qg-corner{gap:6px}
 .short .qg-hint{display:none}
+@media (max-width:640px){.qg-brand small{display:none}.qg-res{gap:5px;padding:4px 8px}.qg-res span{font-size:12px;padding:3px 7px;gap:4px}}
 `;
 
   /* ---------- icônes SVG sobres ---------- */
@@ -562,10 +563,8 @@
       const aveCol = qm.cobCol.clone(); aveCol.repeat.set(1.2, 4.2); aveCol.needsUpdate = true;
       const aveNrm = qm.cobNrm.clone(); aveNrm.repeat.set(1.2, 4.2); aveNrm.needsUpdate = true;
       const aveM = SM('#dfcfb4', { map: aveCol, normalMap: aveNrm, normalScale: new THREE.Vector2(0.8, 0.8), roughness: 0.88, envMapIntensity: 0.65 });
-      // Place centrale pavée HD + bordure de pierre sculptée + avenues pavées
+      // Place centrale pavée HD + avenues pavées (bordure de pierre taillée posée plus bas sans doublon)
       nod(cyl(base, pathM, 5.2, 5.6, 0.14, 0, 0.02, 0.5, 48));
-      const curb = nod(new THREE.Mesh(new THREE.TorusGeometry(5.36, 0.14, 12, 48), ST('#b4aa98')));
-      curb.rotation.x = Math.PI / 2; curb.position.set(0, 0.07, 0.5); curb.receiveShadow = curb.castShadow = true; base.add(curb);
       [[0, -7.2, 2.4, 14, 0], [-6.5, 0, 12.5, 2.1, 0], [6.8, 2.2, 12, 2.0, -0.25], [0, 5.5, 2.5, 9, 0], [-6.5, 5.0, 11, 1.9, 0.62], [6.5, -5.2, 12, 2.0, 0.65], [-7.2, -5.6, 12, 2.0, -0.68]].forEach(([x, z, w, d, ry]) => {
         nod(box(base, aveM, w, 0.1, d, x, 0.01, z, 0, ry, 0));
       });
@@ -657,11 +656,10 @@
       IM(pineGeo, SM('#ffffff', { map: qm.leafCol, normalMap: qm.leafNrm, normalScale: new THREE.Vector2(0.85, 0.85), roughness: 0.82 }), pin, true);
       IM(new THREE.CylinderGeometry(1, 0.92, 1, 24), SM('#ffffff', { map: qm.cobCol, normalMap: qm.cobNrm, roughness: 0.84 }), bac, true);
 
-      // Buissons, fleurs et rochers : entre les lieux et sur les bords du plateau
-      const bu = [], fl = [], ro = [];
+      // Buissons et rochers : entre les lieux et sur les bords du plateau
+      const bu = [], ro = [];
       const SPOT = [[-10.5, 14.5, 2], [10, 14.8, 2], [17.5, 15, 3], [-5.6, 17.5, 2], [5, 16.8, 2], [-24, 0, 3], [26.5, -4, 3], [-12, -7.5, 3],
         [13.5, -8.5, 2], [-5.5, -13.5, 2], [6, -13.8, 2], [-15, 4.5, 2], [14.5, 7.5, 2], [0, 19.5, 3], [16, 20, 3], [-28, 13.5, 2], [28, 14, 2], [-9, 22, 2], [9.5, 22.5, 2]];
-      const FLC = ['#ffd166', '#ff8fa3', '#fff4e0', '#c9a7ff', '#ff9f43', '#ffe08a'];
       SPOT.forEach(([cx, cz, n]) => {
         if (cx > coastX(cz) - 3.2 || nearMon(cx, cz, 0.4)) return;
         for (let i = 0; i < n; i++) {
@@ -669,11 +667,7 @@
           if (nearMon(x, z, 0.2)) continue;
           bu.push([x, y + 0.32 * s, z, s * 1.15, s * 0.8, s, 0, RR(0, 3), 0, pick(['#4e8a3a', '#5f9c43', '#3f7a34', '#6aa84c'])]);
         }
-        const fc = pick(FLC), y0 = gy(cx, cz);
-        for (let i = 0; i < 11; i++) {
-          const a = RR(0, 6.283), r = RR(1.2, 2.8), k = RR(0.12, 0.2);
-          fl.push([cx + Math.cos(a) * r, y0 + 0.14, cz + Math.sin(a) * r, k, k, k, 0, 0, 0, rnd() < 0.7 ? fc : pick(FLC)]);
-        }
+        const y0 = gy(cx, cz);
         if (rnd() < 0.6) {
           const rx = cx + RR(-2, 2), rz = cz + RR(-1.5, 1.5), k = RR(0.35, 0.8);
           if (!nearMon(rx, rz, 0.5)) ro.push([rx, y0 + k * 0.25, rz, k * 1.3, k * 0.7, k, RR(0, 0.4), RR(0, 3), 0, pick(['#8a8378', '#9d9484', '#77716a'])]);
@@ -687,7 +681,7 @@
         const gr = [];
         for (let k = 0; k < 220; k++) {
           const a = RR(0, 6.283), r = RR(6.8, 28.5), gx = Math.cos(a) * r, gz = Math.sin(a) * r;
-          if (gx > coastX(gz) - 2.6 || Math.hypot(gx + 0.5, gz - 11.2) < 6.8 || Math.hypot(gx, gz - 0.5) < 5.8 || nearMon(gx, gz, -0.5)) continue;
+          if (gx > coastX(gz) - 2.6 || Math.hypot(gx + 0.5, gz - 11.8) < 6.8 || Math.hypot(gx, gz - 0.5) < 5.8 || nearMon(gx, gz, -0.5)) continue;
           const s = RR(0.32, 0.62);
           gr.push([gx, gy(gx, gz) + s * 0.25, gz, s, s * RR(0.8, 1.35), s, 0, RR(0, 3.14), 0, pick(['#4e8d38', '#5fa242', '#6eb04c', '#457e32'])]);
         }
@@ -805,9 +799,9 @@
           sunDisc.scale.setScalar(22 + Math.sin(t * 1.2) * 0.7);
         });
 
-        // Ombres de contact douces (AO au sol) sous les bâtiments clés pour qu'ils se fondent dans l'herbe !
-        const aoMat = new THREE.MeshBasicMaterial({ map: glowT(), color: '#1a2012', transparent: true, opacity: 0.38, depthWrite: false });
-        [[-18.5, 13.8, 10.0], [13.8, 16.5, 10.5], [23.5, -18.5, 12.0], [-28.5, -13.0, 11.5], [0, -27.5, 12.5]].forEach(([ax, az, sc]) => {
+        // Ombres de contact douces (AO au sol) sous tous les monuments du village
+        const aoMat = new THREE.MeshBasicMaterial({ map: glowT(), color: '#1a2012', transparent: true, opacity: 0.36, depthWrite: false });
+        [[-18.5, 13.8, 10.0], [13.8, 16.5, 10.5], [23.5, -18.5, 12.0], [-28.5, -13.0, 11.5], [0, -27.5, 12.5], [0.5, -2.5, 8.5], [-24.0, 2.8, 9.5], [-0.5, 11.8, 13.5], [-16.5, -26.0, 9.5]].forEach(([ax, az, sc]) => {
           const ao = nod(new THREE.Mesh(new THREE.PlaneGeometry(sc, sc), aoMat));
           ao.rotation.x = -Math.PI / 2; ao.position.set(ax, gy(ax, az) + 0.04, az);
           base.add(ao);
@@ -1258,7 +1252,7 @@
       (SV.team || []).filter(id => SV.owned[id]).slice(0, 3).forEach((id, i) => {
         const c = byId(id), m = buildModel(c.look, 0, spots[i][4]);
         m.base.visible = false;
-        m.outer.position.set(-0.5 + spots[i][0], spots[i][1], 11.2 + spots[i][2]);
+        m.outer.position.set(-0.5 + spots[i][0], spots[i][1], 11.8 + spots[i][2]);
         m.outer.rotation.y = spots[i][3];
         m.outer.userData.go = 'sanctuaire';
         m.home = m.outer.position.clone();
@@ -1411,9 +1405,11 @@
     if (HUB.lay !== els || HUB.layK !== key) {
       HUB.lay = els; HUB.layK = key; HUB.snap = true;
       HUB.sz = els.map(e => [e.offsetWidth, e.offsetHeight]);
-      const tp = document.querySelector('.qg-top'), eq = document.getElementById('en2Qg'), co = document.querySelector('.qg-corner'), hi = document.querySelector('.qg-hint');
-      HUB.top = 8 + (tp ? tp.offsetHeight : 34) + (eq ? eq.offsetHeight + 10 : 6);
+      const tp = document.querySelector('.qg-top'), eq = document.getElementById('en2Qg'), dk = document.getElementById('onb-qg-dock'), co = document.querySelector('.qg-corner'), hi = document.querySelector('.qg-hint');
+      HUB.top = 8 + (tp ? tp.offsetHeight : 34) + 6;
       HUB.obs = [];
+      if (eq && eq.offsetWidth) { const r = eq.getBoundingClientRect(); HUB.obs.push([r.left - 6, r.top - 6, r.width + 12, r.height + 12]); }
+      if (dk && dk.offsetWidth) { const r = dk.getBoundingClientRect(); HUB.obs.push([r.left - 6, r.top - 6, r.width + 12, r.height + 12]); }
       if (co) HUB.obs.push([w - 16 - co.offsetWidth, h - 16 - co.offsetHeight, co.offsetWidth + 16, co.offsetHeight + 16]);
       if (hi && hi.offsetWidth) HUB.obs.push([4, h - 16 - hi.offsetHeight, hi.offsetWidth + 14, hi.offsetHeight + 16]);
     }
@@ -1646,7 +1642,7 @@
     const sc = dl.shadow.camera;
     if (!dl.userData.qg) dl.userData.qg = { p: dl.position.clone(), c: [sc.left, sc.right, sc.top, sc.bottom, sc.far] };
     dl.position.set(SOL[0], SOL[1], SOL[2]);
-    Object.assign(sc, { left: -31, right: 31, top: 27, bottom: -27, far: 95 }); sc.updateProjectionMatrix();
+    Object.assign(sc, { left: -36, right: 36, top: 32, bottom: -32, far: 105 }); sc.updateProjectionMatrix();
     if (dl.shadow.mapSize.width < 2048) {
       dl.shadow.mapSize.set(2048, 2048);
       if (dl.shadow.map) { dl.shadow.map.dispose(); dl.shadow.map = null; }

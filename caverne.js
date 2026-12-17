@@ -287,7 +287,7 @@ function combat(i){
  const SV=J('SV'),c=lire();if(!ouvert()||!(i>=0&&i<NR)||i>c.n)return;
  const team=equipe().map(id=>({id,l:SV.owned[id].l,s:SV.owned[id].s,g:F('gearB')(id)}));if(!team.length)return;
  const d=xdef(i,team);E.pend=null;
- F('beginBattle')('solo',[team,d.waves[0]],'caverne',['Toi','Les gobelins'],{kind:'cav',cavI:i,waves:d.waves,wave:0,stage:0,xd:d,envv:0});
+ if(F('beginBattle')('solo',[team,d.waves[0]],'caverne',['Toi','Les gobelins'],{kind:'cav',cavI:i,waves:d.waves,wave:0,stage:0,xd:d,envv:0})===false)return;
  const G=J('G');if(d.amb)G.units.forEach(u=>{if(u.team)u.tm=60});
  G.log=[`<b>${d.t}</b> — <b>${d.regle.n}</b> : ${d.regle.d}`];{const x=d.bt==='osse'&&lie();if(x)G.log.push(`Ossegrise lie son âme à <b>${x.tpl.name}</b> : abats-le d’abord.`)}
  if(J('V')){const g=G;setTimeout(()=>{if(J('G')===g)F('banner')(d.t,1,sousT(i))},500);setTimeout(()=>{if(J('G')===g&&!g.over)F('banner')(d.regle.n,1,d.boss?'Règle du boss':'Règle de la salle')},2600);

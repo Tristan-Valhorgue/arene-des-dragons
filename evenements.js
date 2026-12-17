@@ -481,7 +481,7 @@
 .evt-slot small{font-size:11px;color:var(--muted)}
 .evt-lead-tag{position:absolute;top:-9px;left:50%;transform:translateX(-50%);padding:2px 8px;border-radius:99px;font:800 10px/1.2 Inter,sans-serif;background:linear-gradient(90deg,#ffe28a,#ffae34);color:#1c1004;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.5)}
 .evt-slot-acts{display:flex;gap:4px;margin-top:2px}
-.evt-slot-btn{border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;border-radius:7px;padding:2px 6px;font-size:10.5px;font-weight:700;cursor:pointer}
+.evt-slot-btn{border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;border-radius:7px;padding:4px 8px;min-height:28px;font-size:11px;font-weight:700;cursor:pointer}
 .evt-slot-btn:hover{border-color:#ffd166;background:rgba(255,209,102,.2);color:#ffd166}
 .evt-slot-btn.rm:hover{border-color:#ff6b6b;background:rgba(255,107,107,.22);color:#ff9e9e}
 .evt-picks{display:flex;flex-wrap:wrap;gap:9px}
@@ -497,7 +497,8 @@
 .evt-simpanel small{display:block;font-size:13px;color:var(--muted);margin-top:2px}
 .evt-actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
 .evt-actions .btn{display:inline-flex;align-items:center;gap:8px}
-@media(max-width:860px){.evt-detail{grid-template-columns:1fr}.evt-nav-btn{display:none}.evt-card{flex:0 0 285px;min-height:445px}}
+@media(max-width:860px){.evt-detail{grid-template-columns:1fr}.evt-nav-btn{display:none}.evt-card{flex:0 0 285px;min-height:420px}}
+.short .evt-card{flex:0 0 265px;min-height:300px}.short .evt-hero{height:115px}.short .evt-body{padding:10px 12px 12px;gap:6px}
 `;
 
   /* ---------- rendu de l'écran Événements ---------- */
