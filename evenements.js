@@ -333,23 +333,36 @@
     </div>`;
   }
 
-  /* ---------- styles dédiés ---------- */
+  /* ---------- styles dédiés (carrousel horizontal de grandes affiches portrait) ---------- */
   const CSS = `
-.evt-pg{max-width:1180px;margin:0 auto;padding:14px 16px 48px}
-.evt-tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
-.evt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(275px,1fr));gap:14px}
-.evt-card{position:relative;display:grid;gap:8px;padding:16px;border-radius:18px;text-align:left;cursor:pointer;background:linear-gradient(160deg,rgba(32,22,64,.9),rgba(16,10,36,.94));border:1.5px solid rgba(255,255,255,.14);box-shadow:0 10px 26px rgba(0,0,0,.35);transition:transform .16s,border-color .16s,box-shadow .16s}
-.evt-card:hover{transform:translateY(-3px);border-color:var(--ec,#ffd166);box-shadow:0 14px 32px rgba(0,0,0,.46),0 0 22px color-mix(in srgb,var(--ec,#ffd166) 24%,transparent)}
-.evt-card.closed{opacity:.58;filter:saturate(.65)}
-.evt-hd{display:flex;align-items:center;gap:12px}
-.evt-ico{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;font-size:24px;flex:none;background:radial-gradient(circle at 30% 25%,rgba(255,255,255,.35),var(--ec,#ffd166) 72%);box-shadow:0 4px 14px rgba(0,0,0,.4)}
-.evt-hd b{display:block;font:400 20px/1.05 Anton,Impact,sans-serif;color:#fff}
-.evt-hd small{display:block;font-size:12.5px;color:var(--muted);margin-top:2px}
-.evt-meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;font-weight:700}
-.evt-pill{padding:3px 9px;border-radius:99px;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.14)}
-.evt-pill.open{background:rgba(56,229,140,.14);border-color:rgba(56,229,140,.5);color:#7cf2a3}
-.evt-pill.wait{background:rgba(255,255,255,.06);color:#b7add4}
-.evt-pill.req{background:color-mix(in srgb,var(--ec,#ffd166) 18%,transparent);border-color:var(--ec,#ffd166);color:#fff}
+.evt-pg{max-width:1360px;margin:0 auto;padding:12px 18px 34px}
+.evt-tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.evt-rail-wrap{position:relative;margin:0 -6px;padding:0 6px}
+.evt-rail{display:flex;flex-wrap:nowrap;gap:18px;overflow-x:auto;overflow-y:visible;padding:10px 6px 20px;scroll-snap-type:x mandatory;scroll-behavior:smooth;-webkit-overflow-scrolling:touch}
+.evt-rail::-webkit-scrollbar{height:8px}
+.evt-nav-btn{position:absolute;top:50%;transform:translateY(-50%);z-index:6;width:44px;height:44px;border-radius:50%;border:1.5px solid rgba(255,209,102,.6);background:rgba(14,9,30,.86);color:#ffd166;font-size:24px;line-height:1;display:grid;place-items:center;cursor:pointer;backdrop-filter:blur(8px);box-shadow:0 8px 24px rgba(0,0,0,.6);transition:transform .14s,background .14s,border-color .14s}
+.evt-nav-btn:hover{transform:translateY(-50%) scale(1.08);background:rgba(36,24,68,.95);border-color:#ffd166}
+.evt-nav-btn.l{left:4px}.evt-nav-btn.r{right:4px}
+.evt-card{position:relative;flex:0 0 clamp(265px,27vw,315px);min-height:430px;display:flex;flex-direction:column;justify-content:space-between;padding:0;border-radius:22px;overflow:hidden;text-align:left;cursor:pointer;scroll-snap-align:start;background:linear-gradient(175deg,rgba(36,24,72,.94),rgba(14,9,32,.98));border:1.5px solid color-mix(in srgb,var(--ec,#ffd166) 45%,rgba(255,255,255,.15));box-shadow:0 14px 34px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.18);transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
+.evt-card:hover{transform:translateY(-6px) scale(1.015);border-color:var(--ec,#ffd166);box-shadow:0 22px 44px rgba(0,0,0,.58),0 0 30px color-mix(in srgb,var(--ec,#ffd166) 32%,transparent)}
+.evt-card.closed{opacity:.66;filter:saturate(.6)}
+.evt-hero{position:relative;height:185px;display:grid;place-items:center;overflow:hidden;background:radial-gradient(circle at 50% 35%,color-mix(in srgb,var(--ec,#ffd166) 42%,transparent),rgba(14,9,32,.95) 78%)}
+.evt-hero::after{content:"";position:absolute;inset:auto 0 0 0;height:68px;background:linear-gradient(transparent,rgba(16,10,36,.98))}
+.evt-hero-top{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;gap:6px;z-index:2}
+.evt-hero-art{position:relative;z-index:1;width:112px;height:112px;display:grid;place-items:center;font-size:62px;border-radius:50%;background:radial-gradient(circle at 35% 28%,rgba(255,255,255,.32),color-mix(in srgb,var(--ec,#ffd166) 55%,rgba(12,8,24,.8)));box-shadow:0 0 34px color-mix(in srgb,var(--ec,#ffd166) 55%,transparent),0 8px 20px rgba(0,0,0,.5)}
+.evt-hero-art .por{width:112px;height:112px;box-shadow:0 0 0 3px var(--ec,#ffd166),0 0 28px color-mix(in srgb,var(--ec,#ffd166) 60%,transparent)}
+.evt-body{flex:1;display:flex;flex-direction:column;gap:10px;padding:12px 16px 16px}
+.evt-body h3{margin:0;font:400 24px/1.05 Anton,Impact,sans-serif;color:#fff;letter-spacing:.02em}
+.evt-body .evt-sub{margin:2px 0 0;font-size:13px;color:var(--muted)}
+.evt-meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:11.5px;font-weight:700}
+.evt-pill{padding:3px 9px;border-radius:99px;background:rgba(10,6,24,.72);border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(6px)}
+.evt-pill.open{background:rgba(20,68,42,.82);border-color:rgba(56,229,140,.65);color:#7cf2a3}
+.evt-pill.wait{background:rgba(16,12,30,.82);color:#c2b8de}
+.evt-pill.req{background:color-mix(in srgb,var(--ec,#ffd166) 22%,rgba(14,9,30,.75));border-color:var(--ec,#ffd166);color:#fff}
+.evt-prog{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700;color:#e5dcf8;padding:7px 10px;border-radius:11px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.09)}
+.evt-prog b{color:#ffd166}
+.evt-cta{margin-top:auto;width:100%;padding:11px 14px;border-radius:13px;text-align:center;font-weight:800;font-size:14px;background:linear-gradient(180deg,#ffe28a,#f2b233);color:#1c1004;box-shadow:0 6px 16px rgba(255,190,60,.25)}
+.evt-card.closed .evt-cta{background:rgba(255,255,255,.1);color:#e2d9f8;box-shadow:none}
 .evt-detail{display:grid;grid-template-columns:minmax(0,330px) minmax(0,1fr);gap:16px;align-items:start}
 .evt-tiers{display:grid;gap:8px}
 .evt-tier{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 14px;border-radius:14px;cursor:pointer;text-align:left;background:rgba(255,255,255,.06);border:1.5px solid rgba(255,255,255,.12);transition:.14s}
@@ -366,7 +379,7 @@
 .evt-pk.on{opacity:1;border-color:#ffd166;background:rgba(255,209,102,.14)}
 .evt-pk .por{width:48px;height:48px}
 .evt-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-@media(max-width:860px){.evt-detail{grid-template-columns:1fr}}
+@media(max-width:860px){.evt-detail{grid-template-columns:1fr}.evt-nav-btn{display:none}.evt-card{flex:0 0 265px;min-height:400px}}
 `;
 
   /* ---------- rendu de l'écran Événements ---------- */
@@ -383,25 +396,37 @@
       const foe = ev.foeEl !== 'mix' ? EL_META[ev.foeEl] : null;
       const tr = triesLeft(ev);
       const legC = ev.legId ? byId(ev.legId) : null;
+      let totStars = 0;
+      for (let i = 0; i < ev.tiers; i++) totStars += getStars(ev.id, i);
+      const maxStars = ev.tiers * 3;
       return `<button class="evt-card${ci.open ? '' : ' closed'}" style="--ec:${ev.col}" data-x="evt:open:${ev.id}">
-        <div class="evt-hd">
-          ${legC ? `<span style="width:48px;height:48px;flex:none">${pic(legC)}</span>` : `<span class="evt-ico">${ev.ico}</span>`}
-          <div><b>${ev.name}</b><small>${ev.sub}</small></div>
+        <div class="evt-hero">
+          <div class="evt-hero-top">
+            <span class="evt-pill ${ci.open ? 'open' : 'wait'}">${ci.open ? `● Actif · ${ci.remTxt}` : `⏳ ${ci.remTxt}`}</span>
+            ${ci.open ? `<span class="evt-pill">${tr}/${ev.tries} essais</span>` : `<span class="evt-pill">Cycle ${ev.cycle}j</span>`}
+          </div>
+          <div class="evt-hero-art">${legC ? pic(legC) : ev.ico}</div>
         </div>
-        <div class="evt-meta">
-          <span class="evt-pill ${ci.open ? 'open' : 'wait'}">${ci.open ? `● Actif · ${ci.remTxt}` : `⏳ Revient dans ${ci.remTxt}`}</span>
-          <span class="evt-pill">Cycle ${ev.cycle}j · ${ev.tiers} paliers</span>
-          ${ci.open ? `<span class="evt-pill">${tr}/${ev.tries} essais</span>` : ''}
-        </div>
-        <div class="evt-meta">
-          ${req ? `<span class="evt-pill req">Équipe : ${req.ico} ${req.n}</span>` : `<span class="evt-pill">Équipe libre</span>`}
-          ${foe ? `<span class="evt-pill">vs ${foe.ico} ${foe.n}</span>` : `<span class="evt-pill">vs Mixte</span>`}
+        <div class="evt-body">
+          <div>
+            <h3>${ev.name}</h3>
+            <p class="evt-sub">${ev.sub}</p>
+          </div>
+          <div class="evt-meta">
+            ${req ? `<span class="evt-pill req">Équipe : ${req.ico} ${req.n}</span>` : `<span class="evt-pill">Équipe libre</span>`}
+            ${foe ? `<span class="evt-pill">vs ${foe.ico} ${foe.n}</span>` : `<span class="evt-pill">vs Mixte</span>`}
+          </div>
+          <div class="evt-prog">
+            <span>${ev.tiers} paliers · Cycle ${ev.cycle}j</span>
+            <b>★ ${totStars}/${maxStars}</b>
+          </div>
+          <div class="evt-cta">${ci.open ? '⚔️ Ouvrir l’épreuve' : 'Voir les paliers'}</div>
         </div>
       </button>`;
     }).join('');
 
     return nav('Événements') + `<main class="evt-pg">
-      <p class="lead" style="margin:6px 0 14px">Épreuves cycliques renouvelées automatiquement tous les 5 à 12 jours. Finis un palier <b>★★★ sans perdre aucun dragon</b> pour débloquer la <b>⚡ Simulation</b> !</p>
+      <p class="lead" style="margin:4px 0 12px">Fais défiler de gauche à droite pour choisir ton épreuve. Finis un palier <b>★★★ sans perdre aucun dragon</b> pour débloquer la <b>⚡ Simulation</b> !</p>
       ${st.toast ? `<p class="note bad">${st.toast}</p>` : ''}
       <div class="evt-tabs">
         <button class="chip${st.tab === 'all' ? ' on' : ''}" data-x="evt:tab:all">Tous (${EVENTS.length})</button>
@@ -409,7 +434,11 @@
         <button class="chip${st.tab === 'el' ? ' on' : ''}" data-x="evt:tab:el">🔥 Éclats Élémentaires</button>
         <button class="chip${st.tab === 'leg' ? ' on' : ''}" data-x="evt:tab:leg">👑 Épreuves Légendaires</button>
       </div>
-      <div class="evt-grid">${cards}</div>
+      <div class="evt-rail-wrap">
+        <button class="evt-nav-btn l" data-x="evt:scroll:-1" aria-label="Défiler à gauche">‹</button>
+        <div id="evt-rail" class="evt-rail" onwheel="if(Math.abs(event.deltaY)>Math.abs(event.deltaX)){this.scrollLeft+=event.deltaY;event.preventDefault();}">${cards}</div>
+        <button class="evt-nav-btn r" data-x="evt:scroll:1" aria-label="Défiler à droite">›</button>
+      </div>
     </main>`;
   }
 
@@ -521,6 +550,11 @@
     if (a === 'go') return launch(p[1], parseInt(p[2], 10) || 0);
     if (a === 'sim') return simulate(p[1], parseInt(p[2], 10) || 0);
     if (a === 'closeSim') { st.simLoot = null; return _('render')(); }
+    if (a === 'scroll') {
+      const rail = document.getElementById('evt-rail');
+      if (rail) rail.scrollBy({ left: (parseInt(p[1], 10) || 1) * 320, behavior: 'smooth' });
+      return;
+    }
   }
 
   function init(ev) {
