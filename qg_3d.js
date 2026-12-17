@@ -89,24 +89,24 @@
     rules: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.8 2.1c-.9.5-1.3 1-1.3 1.9"/><circle cx="12" cy="17.2" r=".8" fill="currentColor"/></svg>'
   };
 
-  /* ---------- ligne de côte Est (océan pour x > coastX(z)) ---------- */
-  const coastX = z => 20.5 + Math.sin(z * 0.13) * 2.8 + Math.cos(z * 0.06) * 1.4;
+  /* ---------- ligne de côte Est élargie (océan pour x > coastX(z)) ---------- */
+  const coastX = z => 25.0 + Math.sin(z * 0.13) * 2.8 + Math.cos(z * 0.06) * 1.4;
 
-  /* ---------- liste des lieux 3D du QG ---------- */
+  /* ---------- liste des lieux 3D du QG (domaine royal aéré +22 %) ---------- */
   function lieux() {
     const SV = _('SV'), qr = _('qready')(), nc = _('nChests')();
     const list = [
-      { id: 'camp', label: 'Campagne', ico: 'camp', cls: 'main', pos: [0, 9.6, -22.0] },
-      { id: 'cav', label: 'Caverne', ico: 'cav', pos: [-23.5, 6.8, -10.5] },
-      { id: 'dj', label: 'Donjon', ico: 'dj', pos: [19.0, 11.2, -15.0] },
-      { id: 'shop', label: 'Boutique', ico: 'shop', pos: [0.5, 5.2, -1.5] },
-      { id: 'exp', label: 'Expédition', ico: 'exp', pos: [22.2, 6.2, 1.5] },
-      { id: 'tri', label: 'Épreuves', ico: 'tri', pos: [-19.5, 7.6, 2.5] },
-      { id: 'sanctuaire', label: 'Sanctuaire', ico: 'sanctuaire', cls: (qr || nc) ? 'hot' : '', badge: (qr + nc) || 0, pos: [-0.5, 5.4, 11.2] },
-      { id: 'guilde', label: 'Guilde', ico: 'guilde', cls: 'hot', pos: [-14.2, 6.8, 11.2] },
-      { id: 'pvp', label: 'Arène', ico: 'pvp', pos: [13.8, 5.8, 11.5] }
+      { id: 'camp', label: 'Campagne', ico: 'camp', cls: 'main', pos: [0, 9.6, -27.5] },
+      { id: 'cav', label: 'Caverne', ico: 'cav', pos: [-28.5, 6.8, -13.0] },
+      { id: 'dj', label: 'Donjon', ico: 'dj', pos: [23.5, 11.2, -18.5] },
+      { id: 'shop', label: 'Boutique', ico: 'shop', pos: [0.5, 5.2, -2.5] },
+      { id: 'exp', label: 'Expédition', ico: 'exp', pos: [27.0, 6.2, 2.0] },
+      { id: 'tri', label: 'Épreuves', ico: 'tri', pos: [-24.0, 7.6, 2.8] },
+      { id: 'sanctuaire', label: 'Sanctuaire', ico: 'sanctuaire', cls: (qr || nc) ? 'hot' : '', badge: (qr + nc) || 0, pos: [-0.5, 5.4, 11.8] },
+      { id: 'guilde', label: 'Guilde', ico: 'guilde', cls: 'hot', pos: [-18.5, 6.8, 13.8] },
+      { id: 'pvp', label: 'Arène', ico: 'pvp', pos: [17.8, 5.8, 14.0] }
     ];
-    if (window.Titans) list.push({ id: 'tit', label: 'Titans', ico: 'tit', pos: [-13.0, 6.0, -21.5] });
+    if (window.Titans) list.push({ id: 'tit', label: 'Titans', ico: 'tit', pos: [-16.5, 6.0, -26.0] });
     return list;
   }
 
@@ -491,10 +491,10 @@
     if (T3.renderer.setPixelRatio) T3.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     T3.renderer.setSize(w, h, false);
     c.aspect = w / h;
-    c.fov = 50;
+    c.fov = 48;
     c.clearViewOffset();
     c.updateProjectionMatrix();
-    HUB.r = 35 * Math.max(1, 1.35 / Math.max(1, c.aspect));
+    HUB.r = 42.5 * Math.max(1, 1.35 / Math.max(1, c.aspect));
   }
 
   /* ---------- construction du village QG 3D complet ---------- */
@@ -568,14 +568,14 @@
         nod(box(base, aveM, w, 0.1, d, x, 0.01, z, 0, ry, 0));
       });
 
-      // Taches d'herbe plus claires / plus sombres (sol moins uniforme)
+      // Taches d'herbe lumineuse & prairie dorée (plaine plus riche, moins uniforme)
       {
         const P = [], C = [], c = new THREE.Color();
-        const greens = ['#6f9c43', '#5a8a38', '#7fa84c', '#66923d', '#86a84e'];
-        for (let n = 0; n < 34; n++) {
-          const a = RR(0, 6.283), r = RR(14.5, 27), cx = Math.cos(a) * r, cz = Math.sin(a) * r + 1;
+        const greens = ['#6fa342', '#5b8f38', '#84b24e', '#68983e', '#93b654', '#79a646'];
+        for (let n = 0; n < 56; n++) {
+          const a = RR(0, 6.283), r = RR(13.5, 34.0), cx = Math.cos(a) * r, cz = Math.sin(a) * r + 1;
           if (cx > coastX(cz) - 3.5) continue;
-          const y = gy(cx, cz) + 0.05, rad = RR(1.6, 3.6);
+          const y = gy(cx, cz) + 0.05, rad = RR(1.8, 4.4);
           c.set(pick(greens));
           const seg = 18, rr = []; for (let i = 0; i < seg; i++) rr.push(rad * (0.85 + Math.sin(i * 0.9 + n) * 0.12 + RR(-0.05, 0.05)));
           for (let i = 0; i < seg; i++) {
@@ -753,18 +753,34 @@
         hillGeo.computeVertexNormals();
         const hillM1 = SM('#7d8b58', { map: rk.col, normalMap: rk.nrm, normalScale: new THREE.Vector2(0.45, 0.45), roughness: 0.94 });
         const hillM2 = SM('#8f886b', { map: rk.col, normalMap: rk.nrm, normalScale: new THREE.Vector2(0.4, 0.4), roughness: 0.92 });
+        // Passe les collines et rochers lointains dans racMat() pour qu'ils se fondent PARFAITEMENT dans le panorama 2D !
+        racMat(hillM1, false);
+        racMat(hillM2, false);
         const HILLS = [
-          [-74, -56, 36, 15, 26], [-36, -68, 42, 18, 28], [4, -72, 44, 19, 28], [40, -68, 36, 14, 24],
-          [-84, -18, 34, 13, 28], [-78, 26, 32, 12, 26]
+          [-78, -58, 38, 15, 28], [-38, -72, 44, 18, 30], [4, -76, 46, 19, 30], [44, -70, 38, 14, 26],
+          [-88, -18, 36, 13, 30], [-82, 28, 34, 12, 28]
         ];
         HILLS.forEach(([mx, mz, sx, sy, sz], i) => {
           const pk = nod(new THREE.Mesh(hillGeo, i % 2 ? hillM1 : hillM2));
-          pk.position.set(mx, -2.2, mz); pk.scale.set(sx, sy, sz); pk.rotation.y = i * 0.9;
+          pk.position.set(mx, -2.4, mz); pk.scale.set(sx, sy, sz); pk.rotation.y = i * 0.9;
           pk.receiveShadow = true; base.add(pk);
         });
-        // Îlots rocheux doux au large dans l'océan à l'Est
+        // Affleurements rocheux moussus naturels en bordure de plaine (fondus aussi via racMat !)
         const islGeo = mkRockGeo();
-        [[48, -22, 4.5, 3.6], [58, 14, 5.2, 4.2], [44, 28, 3.6, 2.8]].forEach(([ix, iz, r, h], i) => {
+        const mossRockM = SM('#6f7558', { map: rk.col, normalMap: rk.nrm, normalScale: new THREE.Vector2(0.75, 0.75), roughness: 0.92 });
+        racMat(mossRockM, false);
+        [[-36, -24, 3.6, 2.2], [-34, 14, 3.2, 1.9], [-24, 24, 2.8, 1.6], [10, -34, 3.8, 2.4], [22, 22, 3.0, 1.8]].forEach(([rx, rz, r, h], i) => {
+          const ry = gy(rx, rz);
+          for (let k = 0; k < 3; k++) {
+            const b = nod(new THREE.Mesh(islGeo, k === 0 ? mossRockM : hillM2));
+            const s = k === 0 ? 1 : (0.55 + k * 0.12);
+            b.position.set(rx + (k - 1) * r * 0.55, ry + h * 0.25 * s - 0.3, rz + (k === 2 ? 0.9 : -0.4));
+            b.scale.set(r * s, h * s, r * 0.85 * s); b.rotation.y = i * 1.3 + k;
+            b.castShadow = b.receiveShadow = true; base.add(b);
+          }
+        });
+        // Îlots rocheux doux au large dans l'océan à l'Est
+        [[54, -22, 4.5, 3.6], [64, 14, 5.2, 4.2], [50, 28, 3.6, 2.8]].forEach(([ix, iz, r, h], i) => {
           const isl = nod(new THREE.Mesh(islGeo, hillM2));
           isl.position.set(ix, h * 0.22 - 0.6, iz); isl.scale.set(r, h * 0.55, r * 0.85); isl.rotation.y = i * 1.4;
           base.add(isl);
@@ -802,7 +818,7 @@
 
         // Ombres de contact douces (AO au sol) sous les bâtiments clés pour qu'ils se fondent dans l'herbe !
         const aoMat = new THREE.MeshBasicMaterial({ map: glowT(), color: '#1a2012', transparent: true, opacity: 0.38, depthWrite: false });
-        [[-14.2, 11.2, 9.5], [13.8, 11.5, 9.8], [19.0, -15.0, 11.5], [-23.5, -10.5, 11.0], [0, -22.0, 12.0]].forEach(([ax, az, sc]) => {
+        [[-18.5, 13.8, 10.0], [17.8, 14.0, 10.2], [23.5, -18.5, 12.0], [-28.5, -13.0, 11.5], [0, -27.5, 12.5]].forEach(([ax, az, sc]) => {
           const ao = nod(new THREE.Mesh(new THREE.PlaneGeometry(sc, sc), aoMat));
           ao.rotation.x = -Math.PI / 2; ao.position.set(ax, gy(ax, az) + 0.04, az);
           base.add(ao);
@@ -958,7 +974,7 @@
 
     /* --- 1. OUVERTURE DANS LA FALAISE -> Campagne (Nord) --- */
     {
-      const g = grp(0, -22.0, 'camp'), rkM = ST('#6c645a'), dkM = ST('#4b453e'), archM = ST('#a49b88'), gd = SM('#eab84a', { metalness: 0.65, roughness: 0.28 });
+      const g = grp(0, -27.5, 'camp'), rkM = ST('#6c645a'), dkM = ST('#4b453e'), archM = ST('#a49b88'), gd = SM('#eab84a', { metalness: 0.65, roughness: 0.28 });
       // Massifs rocheux sculptés en strates (gauche & droite) + crêtes
       [[-5.6, 2.4, 0, 3.8, 3.2, 2.8], [-5.2, 5.8, -0.3, 3.2, 3.0, 2.4], [-4.5, 8.6, -0.5, 2.4, 2.5, 2.0],
        [5.6, 2.4, 0, 3.8, 3.2, 2.8], [5.2, 5.8, -0.3, 3.2, 3.0, 2.4], [4.5, 8.6, -0.5, 2.4, 2.5, 2.0],
@@ -997,7 +1013,7 @@
 
     /* --- 2. TROU DANS LA MONTAGNE -> Caverne des Gobelins (Nord-Ouest) --- */
     {
-      const g = grp(-23.5, -10.5, 'cav', 0.82), mtM = ST('#5e5854'), dkM = SM('#100c14', { roughness: 1 }), irM = SM('#3a3e48', { metalness: 0.75, roughness: 0.35 });
+      const g = grp(-28.5, -13.0, 'cav', 0.82), mtM = ST('#5e5854'), dkM = SM('#100c14', { roughness: 1 }), irM = SM('#3a3e48', { metalness: 0.75, roughness: 0.35 });
       // Montagne rocheuse sculptée en étages + pic central + rochers moussus
       [[0, 4.6, -1.8, 5.2, 5.4, 4.8, mtM], [-3.4, 2.8, -0.6, 3.2, 3.4, 3.0, ST('#4c4745')],
        [3.3, 2.6, -0.8, 3.0, 3.0, 2.8, ST('#6d6660')], [0.4, 7.6, -2.0, 2.6, 3.2, 2.4, ST('#524c48')]].forEach(([x, y, z, sx, sy, sz, m], i) => {
@@ -1042,7 +1058,7 @@
 
     /* --- 3. GRAND DONJON -> Donjon (Nord-Est) --- */
     {
-      const g = grp(19.0, -15.0, 'dj', -0.62), stD = ST('#3a354b'), stL = ST('#585070'), roofM = SM('#201734', { roughness: 0.62 }), gd = SM('#eab84a', { metalness: 0.72, roughness: 0.26 });
+      const g = grp(23.5, -18.5, 'dj', -0.62), stD = ST('#3a354b'), stL = ST('#585070'), roofM = SM('#201734', { roughness: 0.62 }), gd = SM('#eab84a', { metalness: 0.72, roughness: 0.26 });
       // Socle fortifié à degrés + corps principal crénelé
       box(g, stD, 6.8, 1.1, 6.8, 0, 0.55, 0);
       box(g, stD, 5.0, 7.2, 5.0, 0, 4.7, 0);
@@ -1083,7 +1099,7 @@
 
     /* --- 4. MARCHAND AU MILIEU DU VILLAGE -> Boutique (Centre) --- */
     {
-      const g = grp(0.5, -1.5, 'shop', -0.15), iron = SM('#2c2c34', { metalness: 0.78, roughness: 0.34 }), gd = SM('#eab84a', { metalness: 0.7, roughness: 0.28 });
+      const g = grp(0.5, -2.5, 'shop', -0.15), iron = SM('#2c2c34', { metalness: 0.78, roughness: 0.34 }), gd = SM('#eab84a', { metalness: 0.7, roughness: 0.28 });
       // Socle en bois planchéié + 4 poteaux sculptés avec équerres
       box(g, WD, 4.9, 0.16, 3.6, 0, 0.08, 0);
       [[-2.1, -1.4], [2.1, -1.4], [-2.1, 1.4], [2.1, 1.4]].forEach(([x, z]) => {
@@ -1125,7 +1141,7 @@
 
     /* --- 5. PORT D'EXPÉDITION SUR UN VRAI OCÉAN ANIMÉ -> Expédition (Est) --- */
     {
-      const g = grp(22.2, 1.5, 'exp', -0.18);
+      const g = grp(27.0, 2.0, 'exp', -0.18);
       // VRAI OCÉAN HD en coordonnées monde : houle 3D, reflets solaires scintillants, caustiques et double écume
       const ocMat = new THREE.ShaderMaterial({
         uniforms: { uT: { value: 0 } },
@@ -1133,7 +1149,7 @@
           uniform float uT; varying vec3 vW;
           void main(){
             vec4 w = modelMatrix * vec4(position, 1.0);
-            float cx = 20.5 + sin(w.z * 0.13) * 2.8 + cos(w.z * 0.06) * 1.4;
+            float cx = 25.0 + sin(w.z * 0.13) * 2.8 + cos(w.z * 0.06) * 1.4;
             float sh = max(0.0, w.x - cx);
             float swell = (sin(w.x * 0.34 + uT * 1.55 + cos(w.z * 0.22)) * 0.14 + cos(w.z * 0.42 - uT * 1.15) * 0.09) * smoothstep(1.5, 11.0, sh);
             w.y += swell;
@@ -1143,7 +1159,7 @@
         fragmentShader: `
           uniform float uT; varying vec3 vW;
           void main(){
-            float cx = 20.5 + sin(vW.z * 0.13) * 2.8 + cos(vW.z * 0.06) * 1.4;
+            float cx = 25.0 + sin(vW.z * 0.13) * 2.8 + cos(vW.z * 0.06) * 1.4;
             float shore = vW.x - cx;
             if (shore < -1.5) discard;
             float w1 = sin(vW.x * 0.56 + uT * 1.85 + sin(vW.z * 0.32)) * 0.5 + 0.5;
@@ -1212,7 +1228,7 @@
 
     /* --- 6. TEMPLE DANS LE VILLAGE -> Épreuves légendaires (Ouest) --- */
     {
-      const g = grp(-19.5, 2.5, 'tri', 0.55), mb = ST('#cfc6d8'), gd = SM('#eab84a', { metalness: 0.65, roughness: 0.28 });
+      const g = grp(-24.0, 2.8, 'tri', 0.55), mb = ST('#cfc6d8'), gd = SM('#eab84a', { metalness: 0.65, roughness: 0.28 });
       // Escalier + plateforme sacrée
       cyl(g, mb, 3.8, 4.2, 0.5, 0, 0.25, 0, 20);
       cyl(g, mb, 3.1, 3.4, 0.5, 0, 0.75, 0, 20);
@@ -1234,7 +1250,7 @@
 
     /* --- 7. GRAND MONUMENT OÙ VIVENT LES DRAGONS -> Sanctuaire (Mes dragons + Atelier + Quêtes) --- */
     {
-      const g = grp(-0.5, 11.2, 'sanctuaire', 0), st = ST('#9e9584'), gd = SM('#d9a74a', { metalness: 0.55, roughness: 0.35 });
+      const g = grp(-0.5, 11.8, 'sanctuaire', 0), st = ST('#9e9584'), gd = SM('#d9a74a', { metalness: 0.55, roughness: 0.35 });
       // Grand podium circulaire monumental + colonnade en demi-cercle derrière les dragons
       cyl(g, st, 6.0, 6.6, 0.65, 0, 0.32, 0, 28);
       cyl(g, ST('#b7ad9a'), 5.1, 5.4, 0.25, 0, 0.72, 0, 28);
@@ -1266,7 +1282,7 @@
 
     /* --- 8. HALLE DE GUILDE -> Guilde & Raid Coop (Sud-Ouest) --- */
     {
-      const g = grp(-14.2, 11.2, 'guilde', 0.65), st = ST('#8a8278'), wallM = SM('#e4dac4', { roughness: 0.88 }), roofM = SM('#1d4482', { roughness: 0.66 }), gd = SM('#f2c44d', { metalness: 0.68, roughness: 0.28 });
+      const g = grp(-18.5, 13.8, 'guilde', 0.65), st = ST('#8a8278'), wallM = SM('#e4dac4', { roughness: 0.88 }), roofM = SM('#1d4482', { roughness: 0.66 }), gd = SM('#f2c44d', { metalness: 0.68, roughness: 0.28 });
       // Soubassement en pierre + corps à colombages médiévaux
       box(g, st, 5.8, 0.85, 4.5, 0, 0.42, 0);
       box(g, wallM, 5.3, 3.0, 4.0, 0, 2.25, 0);
@@ -1314,7 +1330,7 @@
 
     /* --- 9. COLISÉE -> Arène en ligne (Sud-Est) --- */
     {
-      const g = grp(13.8, 11.5, 'pvp', -0.7), st = ST('#9e9484'), stD = ST('#756d62'), gd = SM('#eab84a', { metalness: 0.68, roughness: 0.28 });
+      const g = grp(17.8, 14.0, 'pvp', -0.7), st = ST('#9e9484'), stD = ST('#756d62'), gd = SM('#eab84a', { metalness: 0.68, roughness: 0.28 });
       // Socle sablonneux + gradins + colonnade extérieure façon Colisée
       cyl(g, SM('#c8a878', { roughness: 0.92 }), 3.7, 3.9, 0.35, 0, 0.18, 0, 24);
       const wall = new THREE.Mesh(new THREE.CylinderGeometry(3.6, 3.85, 2.25, 24, 1, true), st);
@@ -1345,7 +1361,7 @@
 
     /* --- 10. CRATÈRE DES TITANS (si module Titans présent) --- */
     if (window.Titans) {
-      const g = grp(-13.0, -21.5, 'tit', 0.35), rkM = ST('#34282b'), dkM = ST('#22181c'), irM = SM('#3a3236', { metalness: 0.72, roughness: 0.36 });
+      const g = grp(-16.5, -26.0, 'tit', 0.35), rkM = ST('#34282b'), dkM = ST('#22181c'), irM = SM('#3a3236', { metalness: 0.72, roughness: 0.36 });
       // Couronne volcanique escarpée + 6 pics d'obsidienne inclinés vers le centre
       const rim = new THREE.Mesh(new THREE.TorusGeometry(2.85, 0.92, 9, 18), rkM);
       rim.rotation.x = Math.PI / 2; rim.position.y = 0.58; g.add(rim);
@@ -1478,7 +1494,7 @@
         for (let q = 0; q < 3; q++) { v.fromBufferAttribute(P, A[i + q]).applyMatrix4(mw); x += v.x; z += v.z }
         x /= 3; z /= 3;
         const r = Math.hypot(x, z);
-        if (r < 26 || (z > 2 && r < 54) || x > coastX(z) - 3.0) { A[i] = A[i + 1] = A[i + 2] = 0; n++ }
+        if (r < 34 || (z > 2 && r < 58) || x > coastX(z) - 3.0) { A[i] = A[i + 1] = A[i + 2] = 0; n++ }
       }
       if (n) g.index.needsUpdate = true;
     });
@@ -1533,8 +1549,8 @@
     const T3 = _('T3'), E = T3.env, HUB = _('HUB'); if (!E || !window.THREE) return;
     if (!RAC) RAC = {
       uPm: { value: null }, uPT: { value: new THREE.Vector3(1, 1, 1) }, uPN: { value: new THREE.Vector2(1, 0) },
-      // fondu : début, fin (rayon en m), puis hauteur où le haut des collines commence / finit de se fondre
-      uPF: { value: new THREE.Vector4(60, 114, 3, 13) },
+      // fondu doux 3D -> 2D : commence dès 44 m et se dissout intégralement dans le panorama peint à 98 m !
+      uPF: { value: new THREE.Vector4(44, 98, 2.0, 10.5) },
       uPR: { value: 178 }, uPY: { value: 0 }, uPH: { value: 1 }, uRot: { value: 0 }, uOn: { value: 0 }
     };
     RAC.uOn.value = 0; RAC.uRot.value = E.rotation.y; RAC.fond = null;
@@ -1557,7 +1573,7 @@
       const cT = new THREE.Color('#8f8a4c'), cF = new THREE.Color('#a8965a'), cS = new THREE.Color('#dbc38c'), c = new THREE.Color();
       const csE = Math.cos(E.rotation.y), snE = Math.sin(E.rotation.y);
       for (let i = 0; i < n; i++) {
-        const x = P.getX(i), z = P.getZ(i), r = Math.hypot(x, z), w = smst(44, 64, r);
+        const x = P.getX(i), z = P.getZ(i), r = Math.hypot(x, z), w = smst(38, 60, r);
         // Coordonnées monde pour creuser le bassin océanique à l'Est + plage sableuse naturelle
         const wx = x * csE + z * snE, wz = -x * snE + z * csE;
         const sh = wx - coastX(wz);
