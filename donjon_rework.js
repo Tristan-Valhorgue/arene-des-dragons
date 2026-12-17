@@ -190,8 +190,33 @@
       if (!Array.isArray(R)) return;
       EXCL_BOSSES = buildExclusiveBosses();
       EXCL_BOSSES.forEach(b => {
+        b.x = 1; b.npc = 1; b.djOnly = 1; // Jamais tirables dans les coffres, boutique d'éclats ou campagne !
         if (!R.some(x => x.id === b.id)) R.push(b);
       });
+      // Nettoie les éventuels éclats / déblocages accidentels de boss dj_* déjà dans la sauvegarde
+      const SV = _('SV');
+      if (SV) {
+        let dirty = 0;
+        if (SV.sh) {
+          Object.keys(SV.sh).forEach(k => {
+            if (/^dj_/.test(k)) {
+              SV.gold = (SV.gold | 0) + (SV.sh[k] | 0) * 50;
+              delete SV.sh[k];
+              dirty = 1;
+            }
+          });
+        }
+        if (SV.owned) {
+          Object.keys(SV.owned).forEach(k => {
+            if (/^dj_/.test(k)) { delete SV.owned[k]; dirty = 1; }
+          });
+        }
+        if (Array.isArray(SV.team) && SV.team.some(k => /^dj_/.test(k))) {
+          SV.team = SV.team.filter(k => !/^dj_/.test(k));
+          dirty = 1;
+        }
+        if (dirty) try { _('save')(); } catch (e) { }
+      }
     } catch (e) { console.warn('DonjonBosses register:', e); }
   }
 
