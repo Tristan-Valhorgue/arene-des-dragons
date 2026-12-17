@@ -182,6 +182,32 @@
     _('render')();
   }
 
+  function makeLeader(ev, id) {
+    const k = ev.reqEl || 'any';
+    const cur = getTeam(ev).filter(x => x !== id);
+    cur.unshift(id);
+    db().teams[k] = cur.slice(0, 5);
+    try { _('sfx')('ui'); } catch (e) { }
+    _('save')();
+    _('render')();
+  }
+
+  function autoBest(ev) {
+    const k = ev.reqEl || 'any';
+    db().teams[k] = eligibleIds(ev.reqEl).slice(0, 5);
+    try { _('sfx')('ui'); } catch (e) { }
+    _('save')();
+    _('render')();
+  }
+
+  function clearTeam(ev) {
+    const k = ev.reqEl || 'any';
+    db().teams[k] = [];
+    try { _('sfx')('ui'); } catch (e) { }
+    _('save')();
+    _('render')();
+  }
+
   /* ---------- construction des ennemis & récompenses ---------- */
   function buildFoes(ev, tIdx) {
     const R = _('R'), byId = _('byId');
@@ -438,10 +464,28 @@
 .evt-rewcard b{display:block;font-size:17.5px;color:#ffe699;line-height:1.15}
 .evt-rewcard small{display:block;font-size:12.5px;color:var(--muted);margin-top:1px}
 .evt-first-tag{display:inline-block;margin-left:10px;padding:3px 11px;border-radius:99px;font-size:12px;font-weight:800;background:linear-gradient(90deg,#ffe28a,#ffae34);color:#1c1004;vertical-align:middle}
-.evt-picks{display:flex;flex-wrap:wrap;gap:10px}
-.evt-pk{display:grid;justify-items:center;gap:4px;width:96px;padding:9px 6px;border-radius:14px;border:1.5px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);cursor:pointer;opacity:.55;font-size:12.5px;transition:.14s}
-.evt-pk.on{opacity:1;border-color:#ffd166;background:rgba(255,209,102,.15);box-shadow:0 0 14px rgba(255,209,102,.2)}
-.evt-pk .por{width:58px;height:58px}
+.evt-team-hd{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.evt-team-tools{display:flex;gap:6px}
+.evt-team-tools .btn{min-height:34px;padding:5px 12px;font-size:12.5px}
+.evt-slots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.evt-slot{position:relative;display:grid;justify-items:center;gap:4px;padding:10px 6px 8px;border-radius:14px;background:rgba(255,255,255,.05);border:1.5px dashed rgba(255,255,255,.2);text-align:center}
+.evt-slot.filled{border-style:solid;border-color:rgba(255,209,102,.45);background:linear-gradient(165deg,rgba(42,28,78,.85),rgba(18,12,40,.9))}
+.evt-slot.lead{border-color:#ffd166;background:linear-gradient(165deg,rgba(255,209,102,.22),rgba(32,20,62,.95));box-shadow:0 0 18px rgba(255,209,102,.28)}
+.evt-slot .por{width:56px;height:56px}
+.evt-slot b{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.evt-slot small{font-size:11px;color:var(--muted)}
+.evt-lead-tag{position:absolute;top:-9px;left:50%;transform:translateX(-50%);padding:2px 8px;border-radius:99px;font:800 10px/1.2 Inter,sans-serif;background:linear-gradient(90deg,#ffe28a,#ffae34);color:#1c1004;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+.evt-slot-acts{display:flex;gap:4px;margin-top:2px}
+.evt-slot-btn{border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;border-radius:7px;padding:2px 6px;font-size:10.5px;font-weight:700;cursor:pointer}
+.evt-slot-btn:hover{border-color:#ffd166;background:rgba(255,209,102,.2);color:#ffd166}
+.evt-slot-btn.rm:hover{border-color:#ff6b6b;background:rgba(255,107,107,.22);color:#ff9e9e}
+.evt-picks{display:flex;flex-wrap:wrap;gap:9px}
+.evt-pk{position:relative;display:grid;justify-items:center;gap:4px;width:92px;padding:9px 5px;border-radius:14px;border:1.5px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);cursor:pointer;opacity:.62;font-size:12px;transition:.14s}
+.evt-pk:hover{opacity:1;border-color:rgba(255,209,102,.55)}
+.evt-pk.on{opacity:1;border-color:#ffd166;background:rgba(255,209,102,.14);box-shadow:0 0 14px rgba(255,209,102,.18)}
+.evt-pk .por{width:54px;height:54px}
+.evt-pk-ord{position:absolute;top:5px;right:5px;min-width:19px;height:19px;padding:0 5px;border-radius:99px;background:#ffd166;color:#1c1004;font:800 10.5px/19px Inter,sans-serif;text-align:center}
+@media(max-width:600px){.evt-slots{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .evt-simpanel{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;padding:16px 18px;border-radius:18px;background:rgba(255,255,255,.05);border:1.5px solid rgba(255,255,255,.14)}
 .evt-simpanel.rdy{background:linear-gradient(135deg,rgba(56,229,140,.16),rgba(255,209,102,.09));border-color:rgba(56,229,140,.55)}
 .evt-simpanel b{display:flex;align-items:center;gap:7px;font-size:16px;color:#fff}
@@ -585,9 +629,29 @@
       return c ? `<div class="foe${f.boss ? ' big' : ''}">${pic(c)}<b>${c.name}</b><small>Niv. ${f.l}</small></div>` : '';
     }).join('');
 
-    const picksHtml = elig.length ? elig.slice(0, 18).map(id => {
-      const c = byId(id), on = team.includes(id), o = SV.owned[id];
-      return `<button class="evt-pk${on ? ' on' : ''}" data-x="evt:pick:${id}">${pic(c)}<b>${c.name}</b><small>Niv. ${o.l}</small></button>`;
+    const slotsHtml = Array.from({ length: 5 }, (_, idx) => {
+      const id = team[idx];
+      if (!id) {
+        return `<div class="evt-slot${idx === 0 ? ' lead' : ''}">${idx === 0 ? '<span class="evt-lead-tag">👑 CHEF</span>' : ''}<div style="width:56px;height:56px;border-radius:50%;border:2px dashed rgba(255,255,255,.18);display:grid;place-items:center;color:rgba(255,255,255,.3);font-weight:800">#${idx + 1}</div><small>Vide</small></div>`;
+      }
+      const c = byId(id), o = SV.owned[id];
+      return `<div class="evt-slot filled${idx === 0 ? ' lead' : ''}">
+        ${idx === 0 ? '<span class="evt-lead-tag">👑 CHEF</span>' : ''}
+        ${pic(c)}
+        <b>${c.name}</b>
+        <small>Niv. ${o.l}</small>
+        <div class="evt-slot-acts">
+          ${idx > 0 ? `<button type="button" class="evt-slot-btn" data-x="evt:lead:${id}" title="Nommer Chef">👑 Chef</button>` : ''}
+          <button type="button" class="evt-slot-btn rm" data-x="evt:pick:${id}" title="Retirer">✕</button>
+        </div>
+      </div>`;
+    }).join('');
+
+    const campBar = (window.Camps && Camps.barre && team.length) ? Camps.barre('evt', team) : '';
+
+    const picksHtml = elig.length ? elig.slice(0, 24).map(id => {
+      const c = byId(id), pos = team.indexOf(id), on = pos >= 0, o = SV.owned[id];
+      return `<button class="evt-pk${on ? ' on' : ''}" data-x="evt:pick:${id}">${on ? `<span class="evt-pk-ord">${pos === 0 ? '👑' : (pos + 1)}</span>` : ''}${pic(c)}<b>${c.name}</b><small>Niv. ${o.l}</small></button>`;
     }).join('') : `<p class="note bad">Tu ne possèdes encore aucun dragon ${req ? req.n : ''}.</p>`;
 
     let simOverlay = '';
@@ -647,7 +711,15 @@
             <div class="foes">${foesHtml}</div>
           </div>
           <div>
-            <h3 style="margin:0 0 8px">Ton équipe ${req ? req.n : ''} (${team.length}/5 · puissance ${teamPwr.toLocaleString('fr-FR')})</h3>
+            <div class="evt-team-hd">
+              <h3 style="margin:0">Ton équipe ${req ? req.n : ''} (${team.length}/5 · puissance ${teamPwr.toLocaleString('fr-FR')})</h3>
+              <div class="evt-team-tools">
+                <button type="button" class="btn ghost" data-x="evt:best">⚡ Meilleurs</button>
+                <button type="button" class="btn ghost" data-x="evt:clear">🗑️ Vider</button>
+              </div>
+            </div>
+            ${campBar}
+            <div class="evt-slots">${slotsHtml}</div>
             <div class="evt-picks">${picksHtml}</div>
           </div>
           <div class="evt-actions">
@@ -667,6 +739,9 @@
     if (a === 'back') { st.sel = null; st.simLoot = null; return _('render')(); }
     if (a === 'tier') { st.tier = parseInt(p[1], 10) || 0; return _('render')(); }
     if (a === 'pick') { const ev = EVENTS.find(e => e.id === st.sel); if (ev) toggleMember(ev, p[1]); return; }
+    if (a === 'lead') { const ev = EVENTS.find(e => e.id === st.sel); if (ev) makeLeader(ev, p[1]); return; }
+    if (a === 'best') { const ev = EVENTS.find(e => e.id === st.sel); if (ev) autoBest(ev); return; }
+    if (a === 'clear') { const ev = EVENTS.find(e => e.id === st.sel); if (ev) clearTeam(ev); return; }
     if (a === 'go') return launch(p[1], parseInt(p[2], 10) || 0);
     if (a === 'sim') return simulate(p[1], parseInt(p[2], 10) || 0, parseInt(p[3], 10) || 1);
     if (a === 'closeSim') { st.simLoot = null; return _('render')(); }
