@@ -1414,10 +1414,38 @@
     }).join('');
   }
 
+  function appliquerEquipe(chosen) {
+    const gm = ensureSave();
+    const SV = _('SV'), byId = _('byId');
+    const clean = (chosen || []).filter(id => SV.owned[id] && byId(id)).slice(0, 5);
+    if (!clean.length) return;
+    gm.t = clean;
+    st.hubSig = '';
+    _('save')();
+    if (GC.on) gcSend({ fx: mySpecsStr() });
+    try { _('sfx')('ui'); } catch (e) { }
+    _('render')();
+  }
+
+  function ouvrirEquipe() {
+    const gm = ensureSave();
+    if (window.TeamUI) {
+      TeamUI.ouvrir({
+        title: 'Mon équipe de Guilde',
+        list: gm.t,
+        max: 5,
+        onApply: appliquerEquipe
+      });
+    }
+  }
+
   function salonCardHtml() {
-    const esc = _('esc'), pair = gcPair(), D = duelEtat();
+    const esc = _('esc'), pair = gcPair(), D = duelEtat(), gm = ensureSave();
     const errTxt = GC.err || (D && D.bad && D.msg ? D.msg : '');
     const err = errTxt ? `<p class="gld-warn">${esc(errTxt)}</p>` : '';
+    const myTeamBar = window.TeamUI
+      ? TeamUI.barre(gm.t, 5, { key: 'guilde' })
+      : '';
 
     if (GC.connecting) {
       return `<div class="gld-salon-float">
@@ -1437,6 +1465,7 @@
         <p class="gld-sf-sub">${connected
           ? (GC.host ? 'Salon complet (10 dragons en 3D sur le Bastion) ! Ouvre <b>Raid 3D</b> ou <b>Campagne Coop</b> ci-dessous pour lancer.' : `Connecté au salon de <b>${esc(pair.n || 'l’hôte')}</b>. En attente du lancement…`)
           : 'Partage ce code à 5 lettres à un membre de la guilde pour qu’il rejoigne le Bastion en direct.'}</p>
+        ${myTeamBar}
         ${connected ? `<div class="gld-duo">
           <div class="gld-sq"><b>Tes 5 dragons</b><div class="gld-sq-list">${miniSquadHtml(mySpecs)}</div></div>
           <div class="gld-sq"><b>5 dragons de ${esc(pair.n || 'l’allié')}</b><div class="gld-sq-list">${miniSquadHtml(pairSpecs)}</div></div>
@@ -1453,6 +1482,7 @@
         <span class="gld-pill">2 joueurs requis</span>
       </div>
       <p class="gld-sf-sub">Crée un salon ou entre le code à 5 lettres d’un membre de la guilde pour combattre ensemble en Raid 3D et en Campagne Coop.</p>
+      ${myTeamBar}
       <div class="gld-sf-bar">
         <button class="btn" data-x="gld:createLive">Créer un salon</button>
         <input id="gld-live-code" class="gld-inp code" maxlength="5" autocomplete="off" placeholder="CODE (5)" value="${esc(st.f['gld-live-code'] || '')}">
@@ -1789,6 +1819,7 @@
   window.Guilde = {
     init, vue, x, actif, frame, apres, fin, finBox,
     isAI, attend, publie, pump, onJoin, onNet, decoreCombat, onBossEndTurn,
+    ouvrirEquipe, appliquerEquipe,
     _etat: () => st, _gc: () => GC, TIERS, RAIDS, CAMP_COOP
   };
 })();
