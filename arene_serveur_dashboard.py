@@ -65,8 +65,8 @@ def _lire_comptes_sqlite(db_path: Optional[str], online_names: set) -> List[Dict
             return []
         cols = {r[1] for r in cur.execute(f"PRAGMA table_info({table})").fetchall()}
         col_nom = next((c for c in ("nom", "pseudo", "name") if c in cols), None)
-        col_partie = next((c for c in ("partie", "save", "data") if c in cols), None)
-        col_vu = next((c for c in ("vu", "maj", "updated_at", "derniere_visite") if c in cols), None)
+        col_partie = next((c for c in ("partie", "partie_json", "sauvegarde", "save", "data", "json") if c in cols), None)
+        col_vu = next((c for c in ("vu", "maj", "updated_at", "modifie", "derniere_visite") if c in cols), None)
         if not col_nom:
             con.close()
             return []
@@ -81,15 +81,20 @@ def _lire_comptes_sqlite(db_path: Optional[str], online_names: set) -> List[Dict
             nom = str(row[col_nom] or "").strip()
             if not nom:
                 continue
-            xp = 0
+            cx = 0
+            cn = 1
             dragons = None
             donjon = 0
             etape = 0
             if col_partie and row[col_partie]:
                 try:
-                    p = json.loads(row[col_partie]) if isinstance(row[col_partie], str) else row[col_partie]
+                    raw_p = row[col_partie]
+                    if isinstance(raw_p, (bytes, bytearray)):
+                        raw_p = raw_p.decode("utf-8", errors="ignore")
+                    p = json.loads(raw_p) if isinstance(raw_p, str) else raw_p
                     if isinstance(p, dict):
-                        xp = int(p.get("xp") or 0)
+                        cx = int(p.get("cx") or p.get("xp") or 0)
+                        cn = int(p.get("cn") or 1)
                         owned = p.get("owned")
                         if isinstance(owned, dict):
                             dragons = len(owned)
@@ -103,7 +108,7 @@ def _lire_comptes_sqlite(db_path: Optional[str], online_names: set) -> List[Dict
             out.append({
                 "nom": nom,
                 "compte": True,
-                "niveau": _niveau_depuis_xp(xp),
+                "niveau": max(cn, _niveau_depuis_xp(cx)),
                 "dragons": dragons,
                 "donjon": donjon,
                 "etape": etape,

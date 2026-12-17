@@ -56,8 +56,8 @@
     let SV = null, S = null, pOwn = null;
     try { SV = _('SV'); S = _('S'); pOwn = _('pOwn'); } catch (e) { }
     const ses = (window.Compte && Compte.session) ? Compte.session() : null;
-    const xp = SV ? (SV.xp || 0) : 0;
-    const niv = (window.Compte && Compte.niveau) ? Compte.niveau(xp).n : 1;
+    const cx = SV ? (SV.cx || SV.xp || 0) : 0;
+    const niv = Math.max(SV ? (SV.cn | 0) : 1, (window.Compte && Compte.niveau) ? Compte.niveau(cx).n : 1);
     const owned = SV && SV.owned ? Object.keys(SV.owned) : [];
     const team = SV && Array.isArray(SV.team) ? SV.team.filter(id => SV.owned && SV.owned[id]).slice(0, 5) : [];
     let power = 0;
@@ -71,7 +71,7 @@
       nom: String(nom).slice(0, 24),
       compte: !!(ses && ses.nom),
       niveau: niv | 0,
-      xp: xp | 0,
+      xp: cx | 0,
       dragons: owned.length,
       etape: SV ? (SV.stage | 0) : 0,
       donjon: SV ? (SV.dj | 0) : 0,
