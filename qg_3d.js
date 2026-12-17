@@ -92,22 +92,16 @@
   /* ---------- ligne de côte Est élargie (océan pour x > coastX(z)) ---------- */
   const coastX = z => 25.0 + Math.sin(z * 0.13) * 2.8 + Math.cos(z * 0.06) * 1.4;
 
-  /* ---------- liste des lieux 3D du QG (domaine royal aéré +22 %) ---------- */
+  /* ---------- 5 pôles clairs et lisibles sur le QG (fini la surcharge de 10 boutons flottants !) ---------- */
   function lieux() {
-    const SV = _('SV'), qr = _('qready')(), nc = _('nChests')();
-    const list = [
-      { id: 'camp', label: 'Campagne', ico: 'camp', cls: 'main', pos: [0, 9.6, -27.5] },
-      { id: 'cav', label: 'Caverne', ico: 'cav', pos: [-28.5, 6.8, -13.0] },
-      { id: 'dj', label: 'Donjon', ico: 'dj', pos: [23.5, 11.2, -18.5] },
-      { id: 'shop', label: 'Boutique', ico: 'shop', pos: [0.5, 5.2, -2.5] },
-      { id: 'exp', label: 'Expédition', ico: 'exp', pos: [29.5, 6.2, -1.5] },
-      { id: 'tri', label: 'Épreuves', ico: 'tri', pos: [-24.0, 7.6, 2.8] },
-      { id: 'sanctuaire', label: 'Sanctuaire', ico: 'sanctuaire', cls: (qr || nc) ? 'hot' : '', badge: (qr + nc) || 0, pos: [-0.5, 5.4, 11.8] },
+    const qr = _('qready')(), nc = _('nChests')();
+    return [
+      { id: 'aventures', label: 'Aventures', ico: 'camp', cls: 'main', modal: 1, pos: [0, 9.6, -27.5] },
+      { id: 'boss', label: 'Donjon & Boss', ico: 'dj', modal: 1, pos: [23.5, 11.2, -18.5] },
+      { id: 'sanctuaire', label: 'Sanctuaire', ico: 'sanctuaire', cls: (qr || nc) ? 'hot' : '', badge: (qr + nc) || 0, modal: 1, pos: [-0.5, 5.4, 11.8] },
       { id: 'guilde', label: 'Guilde', ico: 'guilde', cls: 'hot', pos: [-18.5, 6.8, 13.8] },
-      { id: 'pvp', label: 'Arène', ico: 'pvp', pos: [13.8, 5.8, 16.5] }
+      { id: 'pvp', label: 'Arène 5v5', ico: 'pvp', pos: [13.8, 5.8, 16.5] }
     ];
-    if (window.Titans) list.push({ id: 'tit', label: 'Titans', ico: 'tit', pos: [-16.5, 6.0, -26.0] });
-    return list;
   }
 
   /* ---------- chargeur GLB UHQ (models/qg_uhq/*.glb + textures PBR 1024x1024 partagées) ---------- */
@@ -1699,7 +1693,7 @@
     const sndLbl = ['Son coupé', 'Effets seuls', 'Son + musique'][snd];
     const fsl = _('fsEl')() ? 'Quitter le plein écran' : 'Plein écran';
     const pins = lieux().map((L, i) => {
-      const act = L.id === 'sanctuaire' ? 'data-x="qg:sanctuaire"' : `data-go="${L.id}"`;
+      const act = L.modal ? `data-x="qg:${L.id}"` : `data-go="${L.id}"`;
       return `<button class="qg-pin t-${L.id} ${L.cls || ''}" ${act} data-h="${i}"><span class="qgi">${I[L.ico] || ''}</span><span>${L.label}</span>${L.badge ? `<span class="qgb">${L.badge}</span>` : ''}</button>`;
     }).join('');
 
@@ -1710,9 +1704,31 @@
           <div class="qg-mh"><h2>Sanctuaire des Dragons</h2><button class="qg-close" data-x="qg:close" aria-label="Fermer">✕</button></div>
           <div class="qg-grid">
             <button class="qg-card" data-go="dragons"><span class="ci">${I.sanctuaire}</span><span><b>Mes Dragons</b><small>${own} sur ${tot} dragons · équipes & niveaux</small></span></button>
-            <button class="qg-card" data-go="atelier"><span class="ci">${I.atelier}</span><span><b>Atelier</b><small>${SV.gear.length} équipements · inventaire illimité ∞</small></span></button>
-            <button class="qg-card" data-go="quests"><span class="ci">${I.quests}</span><span><b>Quêtes ${qr ? `(${qr})` : ''}</b><small>Paliers de perles & dragons légendaires</small></span></button>
             <button class="qg-card" data-go="chests"><span class="ci">${I.chests}</span><span><b>Coffres ${nc ? `(${nc})` : ''}</b><small>${nc ? nc + ' coffre' + (nc > 1 ? 's' : '') + ' à ouvrir' : 'Aucun coffre en attente'}</small></span></button>
+            <button class="qg-card" data-go="shop"><span class="ci">${I.shop}</span><span><b>Boutique</b><small>Coffres magiques, éclats & or</small></span></button>
+            <button class="qg-card" data-go="atelier"><span class="ci">${I.atelier}</span><span><b>Atelier</b><small>${SV.gear.length} équipements · inventaire illimité ∞</small></span></button>
+          </div>
+        </div>
+      </div>`;
+    } else if (st.modal === 'aventures') {
+      modalHtml = `<div class="qg-modal-bg"><div class="qg-backdrop" data-x="qg:close"></div>
+        <div class="qg-modal">
+          <div class="qg-mh"><h2>Campagne & Aventures</h2><button class="qg-close" data-x="qg:close" aria-label="Fermer">✕</button></div>
+          <div class="qg-grid">
+            <button class="qg-card" data-go="camp"><span class="ci">${I.camp}</span><span><b>Campagne</b><small>Progression principale & boss de chapitres</small></span></button>
+            <button class="qg-card" data-go="exp"><span class="ci">${I.exp}</span><span><b>Expédition</b><small>Butin de ressources & simulation rapide</small></span></button>
+            <button class="qg-card" data-go="tri"><span class="ci">${I.tri}</span><span><b>Épreuves Légendaires</b><small>Recrute les champions de chaque camp</small></span></button>
+          </div>
+        </div>
+      </div>`;
+    } else if (st.modal === 'boss') {
+      modalHtml = `<div class="qg-modal-bg"><div class="qg-backdrop" data-x="qg:close"></div>
+        <div class="qg-modal">
+          <div class="qg-mh"><h2>Donjon & Boss</h2><button class="qg-close" data-x="qg:close" aria-label="Fermer">✕</button></div>
+          <div class="qg-grid">
+            <button class="qg-card" data-go="dj"><span class="ci">${I.dj}</span><span><b>Donjon (30 étages)</b><small>10 Boss exclusifs, 3 Tiers & Reliques</small></span></button>
+            <button class="qg-card" data-go="cav"><span class="ci">${I.cav}</span><span><b>Caverne des Gobelins</b><small>Vagues d’or, d’acier & de craft</small></span></button>
+            ${window.Titans ? `<button class="qg-card" data-go="tit"><span class="ci">${I.tit}</span><span><b>Titans</b><small>Affronte les colosses élémentaires</small></span></button>` : ''}
           </div>
         </div>
       </div>`;
@@ -1746,8 +1762,7 @@
   }
 
   function x(a) {
-    if (a === 'sanctuaire') st.modal = 'sanctuaire';
-    else if (a === 'rules') st.modal = 'rules';
+    if (a === 'sanctuaire' || a === 'aventures' || a === 'boss' || a === 'rules') st.modal = a;
     else if (a === 'close') st.modal = null;
     _('render')();
   }
