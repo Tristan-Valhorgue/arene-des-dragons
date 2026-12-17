@@ -232,7 +232,7 @@ def build_dj_aaa():
     mk_box("dj_keep_c", 4.35, 4.35, 0.45, m_st3, loc=(0, 0, 10.3), bevel=0.08)
     mk_cone("dj_keep_rf", 2.95, 4.2, m_rf, loc=(0, 0, 12.6), seg=8, flare=0.12)
     mk_cyl("dj_keep_fin", 0.09, 0.18, 1.2, m_gd, loc=(0, 0, 15.1), seg=8)
-    mk_arch("dj_halo", 2.05, 0.12, m_em, loc=(0, 0, 11.4), arc=math.pi * 2, seg_a=32, seg_t=10)
+    mk_arch("dj_halo", 2.05, 0.12, m_em, loc=(0, 0, 11.4), rot=(math.pi * 0.5, 0, 0), arc=math.pi * 2, seg_a=32, seg_t=10)
 
     # Portail monumental avec escalier, double arche ogivale et vraie herse en fer forgé (-Y)
     mk_box("dj_stps", 3.2, 1.6, 0.55, m_st1, loc=(0, -3.9, 0.28), bevel=0.06)
@@ -268,41 +268,36 @@ def build_pvp_aaa():
     m_b   = mat("bn_b", "#266be0", 0.66)
     m_em  = mat("em",  "#ffd966", 0.14, 0.0, "#ffae2b", 2.6)
 
-    # Grande piste de sable doré en contrebas + cercle de combat rouge/or au centre !
+    # Grande piste de sable doré en contrebas + cercle de combat rouge/or au centre (à plat en XY : rot_x = pi/2) !
     mk_cyl("p_sand", 4.5, 4.7, 0.36, m_snd, loc=(0, 0, 0.18), seg=36)
-    mk_arch("p_ring_o", 2.55, 0.12, m_lin, loc=(0, 0, 0.37), arc=math.pi * 2, seg_a=36, seg_t=8)
-    mk_arch("p_ring_i", 1.35, 0.09, m_em,  loc=(0, 0, 0.38), arc=math.pi * 2, seg_a=32, seg_t=8)
+    mk_arch("p_ring_o", 2.55, 0.12, m_lin, loc=(0, 0, 0.37), rot=(math.pi * 0.5, 0, 0), arc=math.pi * 2, seg_a=36, seg_t=8)
+    mk_arch("p_ring_i", 1.35, 0.09, m_em,  loc=(0, 0, 0.38), rot=(math.pi * 0.5, 0, 0), arc=math.pi * 2, seg_a=32, seg_t=8)
 
-    # 4 Rangs de gradins en amphithéâtre bien marqués (qui montent vers l'enceinte !)
+    # 4 Rangs de gradins en amphithéâtre bien marqués (à plat horizontalement !)
     for k, (r_in, r_out, z0, h) in enumerate([
         (3.55, 4.05, 0.36, 0.52),
         (3.98, 4.50, 0.88, 0.55),
         (4.42, 4.96, 1.43, 0.58),
         (4.86, 5.45, 2.01, 0.62)
     ]):
-        # Anneau plein de gradin (tore aplati/épais)
         mk_arch(f"p_st_{k}", (r_in + r_out) * 0.5, (r_out - r_in) * 0.55, m_st2 if k % 2 else m_st1,
-                loc=(0, 0, z0 + h * 0.45), arc=math.pi * 2, seg_a=36, seg_t=8)
+                loc=(0, 0, z0 + h * 0.45), rot=(math.pi * 0.5, 0, 0), arc=math.pi * 2, seg_a=36, seg_t=8)
 
     # Mur d'enceinte massif du Colisée (R = 5.35, épais, 16 piliers + 16 arcs + 2 niveaux)
     R = 5.35
     N = 16
-    # Couronne inférieure + intermédiaire + supérieure épaisses
-    mk_arch("p_wall_b", R, 0.48, m_st2, loc=(0, 0, 0.48), arc=math.pi * 2, seg_a=36, seg_t=10)
-    mk_arch("p_wall_m", R, 0.34, m_st3, loc=(0, 0, 2.25), arc=math.pi * 2, seg_a=36, seg_t=10)
-    mk_arch("p_wall_t", R, 0.38, m_st3, loc=(0, 0, 3.85), arc=math.pi * 2, seg_a=36, seg_t=10)
+    mk_arch("p_wall_b", R, 0.48, m_st2, loc=(0, 0, 0.48), rot=(math.pi * 0.5, 0, 0), arc=math.pi * 2, seg_a=36, seg_t=10)
+    mk_arch("p_wall_m", R, 0.34, m_st3, loc=(0, 0, 2.25), rot=(math.pi * 0.5, 0, 0), arc=math.pi * 2, seg_a=36, seg_t=10)
+    mk_arch("p_wall_t", R, 0.38, m_st3, loc=(0, 0, 3.85), rot=(math.pi * 0.5, 0, 0), arc=math.pi * 2, seg_a=36, seg_t=10)
     for i in range(N):
         a = (i / N) * math.pi * 2
         cx, cy = math.cos(a) * R, math.sin(a) * R
-        # Gros contrefort / pilier de Colisée (pas une fine tige !)
         mk_box(f"p_pil_{i}", 0.68, 0.72, 3.85, m_st1, loc=(cx, cy, 1.92), rot=(0, 0, a), bevel=0.06)
-        # Demi-colonne sculptée sur la face extérieure
         mk_column(f"p_col_{i}", cx * 1.05, cy * 1.05, 0.35, 3.45, 0.22, m_st3, m_gd)
-        # Arche entre deux piliers + mur de parapet inférieur
         am = a + math.pi / N
         ax, ay = math.cos(am) * R, math.sin(am) * R
         mk_box(f"p_par_{i}", 0.46, 1.45, 1.35, m_st2, loc=(ax, ay, 0.95), rot=(0, 0, am), bevel=0.04)
-        mk_arch(f"p_arc_{i}", 0.85, 0.18, m_st3, loc=(ax, ay, 2.35), rot=(math.pi * 0.5, 0, am + math.pi * 0.5), seg_a=12, seg_t=6)
+        mk_arch(f"p_arc_{i}", 0.85, 0.18, m_st3, loc=(ax, ay, 2.35), rot=(0, 0, am + math.pi * 0.5), seg_a=12, seg_t=6)
         mk_box(f"p_cr_{i}", 0.62, 0.58, 0.48, m_st3, loc=(cx, cy, 4.30), rot=(0, 0, a), bevel=0.05)
 
     # 2 Loges Impériales couvertes opposées (Est = Rouge, Ouest = Bleu) comme dans un vrai tournoi !

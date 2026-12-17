@@ -302,7 +302,7 @@
   function loadUHQ(id, cb) {
     if (UHQ_CACHE[id]) { cb(UHQ_CACHE[id]); return; }
     if (!UHQ_PROM[id]) {
-      UHQ_PROM[id] = fetch('models/qg_uhq/' + id + '.glb?v=199')
+      UHQ_PROM[id] = fetch('models/qg_uhq/' + id + '.glb?v=201')
         .then(r => r.ok ? r.arrayBuffer() : null)
         .then(ab => { const sc = ab ? parseGLB(ab) : null; if (sc) UHQ_CACHE[id] = sc; return sc; })
         .catch(e => { console.error('UHQ_ERR', id, e); return null; });
@@ -1282,7 +1282,7 @@
 
     /* --- 8. HALLE DE GUILDE -> Guilde & Raid Coop (Sud-Ouest) --- */
     {
-      const g = grp(-18.5, 13.8, 'guilde', 0.65), st = ST('#8a8278'), wallM = SM('#e4dac4', { roughness: 0.88 }), roofM = SM('#1d4482', { roughness: 0.66 }), gd = SM('#f2c44d', { metalness: 0.68, roughness: 0.28 });
+      const g = grp(-18.5, 13.8, 'guilde', 0.65 + Math.PI), st = ST('#8a8278'), wallM = SM('#e4dac4', { roughness: 0.88 }), roofM = SM('#1d4482', { roughness: 0.66 }), gd = SM('#f2c44d', { metalness: 0.68, roughness: 0.28 });
       // Soubassement en pierre + corps à colombages médiévaux
       box(g, st, 5.8, 0.85, 4.5, 0, 0.42, 0);
       box(g, wallM, 5.3, 3.0, 4.0, 0, 2.25, 0);
