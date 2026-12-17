@@ -117,15 +117,24 @@
   }
   let EXCL_BOSSES = [];
 
-  /* Rotation des 10 Boss Exclusifs sur les 30 étages (les Géants de Palier 5, 10, 15, 20, 25, 30 sont les plus iconiques !) */
-  const FLOOR_BOSS = [
-    'dj_valkor', 'dj_glaciaris', 'dj_mycora', 'dj_malefor', 'dj_thalassor',        // 1–5
-    'dj_mycora', 'dj_valkor', 'dj_chronovex', 'dj_glaciaris', 'dj_nyxaroth',       // 6–10
-    'dj_vulkrag', 'dj_mycora', 'dj_valkor', 'dj_chronovex', 'dj_vulkrag',          // 11–15
-    'dj_sylvanok', 'dj_chronovex', 'dj_malefor', 'dj_malefor', 'dj_abysmalis',     // 16–20
-    'dj_nyxaroth', 'dj_chronovex', 'dj_glaciaris', 'dj_nyxaroth', 'dj_sylvanok',   // 21–25
-    'dj_vulkrag', 'dj_chronovex', 'dj_nyxaroth', 'dj_malefor', 'dj_abysmalis'      // 26–30
+  /* Ordre propre et progressif des 10 Boss uniques :
+     - Étages  1–10 : Tier I   (les 10 Boss différents, de Valkor à Abysmalis)
+     - Étages 11–20 : Tier II  (les 10 mêmes Boss en version Tier II · Éveillés)
+     - Étages 21–30 : Tier III (les 10 mêmes Boss en version Tier III · Cauchemar) */
+  const TEN_BOSSES = [
+    'dj_valkor',    // 1. Roi-Liche Nécromancien
+    'dj_glaciaris', // 2. Scolopendre de Glace
+    'dj_mycora',    // 3. Reine Araignée-Fongique
+    'dj_malefor',   // 4. Maître Épéiste Gothique
+    'dj_thalassor', // 5. Hydre Marine à 3 Têtes
+    'dj_vulkrag',   // 6. Titan Forgeron de Magma
+    'dj_chronovex', // 7. Archonte Horloger du Temps
+    'dj_nyxaroth',  // 8. Assassin Spectral du Néant
+    'dj_sylvanok',  // 9. Tréant Corrompu Géant
+    'dj_abysmalis'  // 10. Empereur Dragonoïde Suprême
   ];
+  const FLOOR_BOSS = [...TEN_BOSSES, ...TEN_BOSSES, ...TEN_BOSSES];
+  const TIER_LABELS = ['', 'Tier I', 'Tier II · Éveillé', 'Tier III · Cauchemar'];
 
   const FLOOR_GUARDS = [
     ['squelette', 'chauvesouris', 'sorciere'], ['givreux', 'loup', 'harpon'], ['cobra', 'moussu', 'sorciere'],
@@ -187,6 +196,8 @@
     const isMega = f === 10 || f === 20 || f === 30;
     const bossId = FLOOR_BOSS[f - 1] || 'dj_valkor';
     const bTpl = (_('byId') && _('byId')(bossId)) || EXCL_BOSSES[0];
+    const djTier = Math.floor((f - 1) / 10) + 1; // 1 (étages 1-10), 2 (11-20), 3 (21-30)
+    const tierSuffix = djTier > 1 ? ` · Tier ${djTier === 2 ? 'II' : 'III'}` : '';
 
     // Gros saut de puissance à chaque palier de 5 étages (contenu le plus dur du jeu !)
     const L = Math.round(38 + (f - 1) * 7.2 + pIdx * 12 + (isPalier ? 8 : 0));
@@ -231,11 +242,11 @@
     };
 
     return {
-      f, L, boss: bossId, giant: isPalier, palier: pIdx + 1,
+      f, L, boss: bossId, giant: isPalier, palier: pIdx + 1, djTier,
       waves: [wave1, wave2],
-      caps: [`Gardiens · Palier ${pIdx + 1}`, bTpl.name],
+      caps: [`Gardiens · ${TIER_LABELS[djTier]}`, bTpl.name + tierSuffix],
       first, again,
-      tier: Math.min(3, Math.ceil(f / 6))
+      tier: djTier
     };
   }
 
@@ -245,10 +256,13 @@
     const bObj = EXCL_BOSSES.find(x => x.id === bossId) || EXCL_BOSSES[0];
     const kit = BOSS_KITS[bossId] || BOSS_KITS.dj_valkor;
     const pal = palierIndex(f) + 1;
+    const djTier = Math.floor((f - 1) / 10) + 1;
+    const bossNum = ((f - 1) % 10) + 1;
+    const tierSuffix = djTier > 1 ? ` (${TIER_LABELS[djTier]})` : '';
     const skills = kit.s.map(k => SKILL_POOL[k] || SKILL_POOL.summon);
     return {
-      f, bossId, title: bObj.name, col: kit.col, palier: pal,
-      rule: `${kit.rule} · Palier ${pal}`,
+      f, bossId, bossNum, djTier, title: bObj.name + tierSuffix, col: kit.col, palier: pal,
+      rule: `${TIER_LABELS[djTier]} · Boss ${bossNum}/10 · ${kit.rule}`,
       ruleD: `Boss exclusif ultra-rapide (VIT ${bObj.spd}+) · 3 Phases débloquant 5 capacités tactiques !`,
       summons: kit.summons,
       maxAdds: kit.maxAdds || 2,
@@ -683,7 +697,7 @@
     const d = djDef(f);
     const chestTxt = d.first.chest === 'legende' ? ' · 🌟 1 Coffre Légendaire' : d.first.chest === 'or' ? ' · 🎁 1 Coffre d’or' : '';
     return `<div class="djr-tags" style="--dc:${fi.col}">
-      <div class="djr-tag rule"><b>Palier ${fi.palier} · ${fi.rule}</b>${fi.ruleD}${chestTxt}</div>
+      <div class="djr-tag rule"><b>${fi.rule}</b>${fi.ruleD}${chestTxt}</div>
       <div class="djr-tag kit">
         <b>5 Capacités évolutives :</b>
         <span class="djr-ph"><em>Phase I :</em> ${fi.p1.map(s => s.n).join(' · ')}</span>
