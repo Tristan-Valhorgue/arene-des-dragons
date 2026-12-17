@@ -234,11 +234,12 @@
   /* ==================== SALON DE GUILDE EN DIRECT (FIABILISÉ SUR /api/duel) ==================== */
   const L2K = { b: 'basic', s: 'special', d: 'special2', u: 'ult' };
   const K2L = { basic: 'b', special: 's', special2: 'd', ult: 'u' };
-  const RX = /^(\d+)([bsdu])(\d+)~([0-9a-z]{3})$/;
+  const RX = /^(\d+)([bsdu])(\d+)~([0-9a-z-]+)$/i;
 
   const GC = {
     on: 0, connecting: 0, host: 0, moi: 0, code: '', seul: 0, pp: null,
-    runId: 0, lastEt: '', a: [], ai: [], err: '', lastSig: ''
+    runId: 0, lastEt: '', a: [], ai: [], err: '', lastSig: '',
+    waitSince: 0, watchT: 0
   };
 
   function duelEtat() { return window.Duel ? Duel.etat : null; }
@@ -411,14 +412,24 @@
   function publie(u, k, t) {
     const G = _('G');
     if (!G || !G.gcoop || gcLocal()) return;
-    const entry = G.units.indexOf(u) + K2L[k] + G.units.indexOf(t || u) + '~' + _('chk')();
+    const codeK = K2L[k] || 'b';
+    const uIdx = Math.max(0, G.units.indexOf(u));
+    const tIdx = Math.max(0, G.units.indexOf(t || u));
+    const entry = uIdx + codeK + tIdx + '~' + _('chk')();
     if (u.team === 1) {
       if (!GC.host) return;
       GC.ai.push(entry);
-      gcSend({ ai: GC.runId + '#' + GC.ai.join('.') });
+      const payload = { ai: GC.runId + '#' + GC.ai.join('.') };
+      gcSend(payload);
+      // Ré-émission idempotente de sécurité après 900 ms si un paquet WS est perdu
+      const rid = GC.runId;
+      setTimeout(() => { if (GC.on && GC.host && GC.runId === rid && !GC.seul) gcSend({ ai: GC.runId + '#' + GC.ai.join('.') }); }, 900);
     } else {
       GC.a.push(entry);
-      gcSend({ a: GC.runId + '#' + GC.a.join('.') });
+      const payload = { a: GC.runId + '#' + GC.a.join('.') };
+      gcSend(payload);
+      const rid = GC.runId;
+      setTimeout(() => { if (GC.on && GC.runId === rid && !GC.seul) gcSend({ a: GC.runId + '#' + GC.a.join('.') }); }, 900);
     }
   }
   function readActList(s, runId) {
@@ -427,22 +438,57 @@
     if (i < 0 || +s.slice(0, i) !== runId) return [];
     return s.slice(i + 1).split('.').filter(Boolean);
   }
+  function armWatchdog() {
+    if (GC.watchT) return;
+    GC.watchT = setInterval(() => {
+      const G = _('G');
+      if (!G || !G.gcoop || !G.waitNet || G.over) {
+        clearInterval(GC.watchT); GC.watchT = 0; GC.waitSince = 0;
+        return;
+      }
+      pump();
+    }, 500);
+  }
   function pump() {
     const G = _('G');
-    if (!G || !G.gcoop || !G.waitNet || G.over) return;
+    if (!G || !G.gcoop || !G.waitNet || G.over) { GC.waitSince = 0; return; }
     const u = G.active; if (!u) return;
-    if (!attend(u)) { G.waitNet = false; return _('aiTurn')(u) }
-    const p = gcPair() || GC.pp; if (!p) return;
+    if (!attend(u)) { GC.waitSince = 0; G.waitNet = false; return _('aiTurn')(u); }
+    if (!GC.waitSince) GC.waitSince = Date.now();
+    armWatchdog();
+    const p = gcPair() || GC.pp;
     const isFoe = u.team === 1;
-    const list = readActList(isFoe ? p.ai : p.a, GC.runId);
+    const list = p ? readActList(isFoe ? p.ai : p.a, GC.runId) : [];
     const idx = isFoe ? (G.grcai | 0) : (G.grc | 0);
     const a = list[idx];
-    if (!a) return;
+    if (!a) {
+      // Garde-fou anti-freeze : si le tour du Boss n'arrive pas de l'hôte au bout de 5,5 s, on joue l'IA du Boss localement !
+      if (isFoe && Date.now() - GC.waitSince > 5500) {
+        GC.waitSince = 0;
+        G.waitNet = false;
+        G.grcai = idx + 1;
+        return _('aiTurn')(u);
+      }
+      return;
+    }
     const m = RX.exec(a);
-    const k = m && L2K[m[2]], t = m && G.units[+m[3]];
-    if (!m || !k || +m[1] !== G.units.indexOf(u) || !t || t.dead) {
+    const k = m && L2K[m[2]];
+    let t = m && G.units[+m[3]];
+    if (!m || !k || +m[1] !== G.units.indexOf(u)) {
+      GC.waitSince = 0;
+      if (isFoe) { G.grcai = idx + 1; G.waitNet = false; return _('aiTurn')(u); }
       GC.seul = 1; G.waitNet = false; _('render')(); return _('aiTurn')(u);
     }
+    // Si la cible encodée est déjà morte (ex. AoE ou micro-désync), on rabat proprement sur une cible vivante valide
+    if (!t || t.dead) {
+      const ab = u.tpl && u.tpl[k];
+      if (ab && (ab.t === 'allEnemies' || ab.t === 'allAllies' || ab.t === 'self')) t = u;
+      else {
+        const pool = G.units.filter(x => !x.dead && x.team !== u.team);
+        t = pool[0] || u;
+      }
+    }
+    GC.waitSince = 0;
     if (isFoe) G.grcai = idx + 1; else G.grc = idx + 1;
     G.waitNet = false;
     _('use')(k, t);
@@ -741,8 +787,9 @@
       return {
         id: spec.id, spec, tpl: c, side, idx, owner, gOwn: spec.gOwn | 0,
         lv: spec.l, s: spec.s || 0, hp: maxHp, max: maxHp, atk,
-        cd: 0.35 + rng() * 0.85, dead: false, m: null,
-        pos: new THREE.Vector3(), en: 0
+        cd: 0.75 + rng() * 1.9, dead: false, m: null,
+        pos: new THREE.Vector3(), en: Math.floor(rng() * 35),
+        animT: 0, hitT: 0
       };
     };
 
@@ -813,13 +860,114 @@
     _('render')();
   }
 
-  function spawnProj(from, to, col) {
-    const T3 = _('T3'), V = _('V');
+  /* ---- Attaques 3D élémentaires & Ultimes pour la Phase 1 (Guerre de Guilde) ---- */
+  function spawnWarAttack(u, tgt, isUlt) {
+    const T3 = _('T3'), V = _('V'), ELS = _('ELS');
     if (!V || !st.raid) return;
-    const sp = new THREE.Mesh(new THREE.SphereGeometry(0.62, 10, 10), new THREE.MeshBasicMaterial({ toneMapped: false, color: col }));
-    sp.position.copy(from).add(new THREE.Vector3(0, 2.2, 0));
-    T3.view.add(sp);
-    st.raid.projs.push({ m: sp, a: sp.position.clone(), b: to.clone().add(new THREE.Vector3(0, 2.0, 0)), p: 0, col });
+    const el = (u.tpl && u.tpl.el) || 'feu';
+    const col = (ELS[el] && ELS[el].c) || '#ffd166';
+    const from = u.pos.clone().add(new THREE.Vector3(0, 2.5, 0));
+    const to = tgt.pos.clone().add(new THREE.Vector3(0, 2.0, 0));
+    const dir = to.clone().sub(from);
+    const dist = Math.max(0.5, dir.length());
+
+    // Animation corporelle du lanceur (gueule ouverte + cabrage / envol sur Ultime)
+    u.animT = isUlt ? 0.85 : 0.45;
+    if (u.m) {
+      if (isUlt) u.m.fly = 1;
+      if (u.m.jaw) u.m.jaw.rotation.x = 0.55;
+      u.m.outer.position.lerp(tgt.pos, isUlt ? 0.14 : 0.20);
+    }
+
+    // Son léger + cercle d'incantation sous le lanceur
+    try { _('ringFx')(u.pos.clone(), col, isUlt ? 6.5 : 3.2, isUlt ? 750 : 420); } catch (e) { }
+    if (isUlt) {
+      try { _('sfx')('ult', el); _('shake')(320); } catch (e) { }
+      try { _('pillar')(u.pos.clone(), col, 10, 1.0, 700, 0.18); } catch (e) { }
+    } else if (Math.random() < 0.35) {
+      try { _('sfx')('cast', el); } catch (e) { }
+    }
+
+    // 1) LUMIÈRE (ou faisceau) : vrai rayon laser 3D doré instantané + explosion d'impact
+    if (el === 'lumiere' && !isUlt) {
+      const grp = new THREE.Group();
+      const beamGeo = new THREE.CylinderGeometry(0.22, 0.34, dist, 10, 1, true);
+      beamGeo.rotateX(Math.PI / 2);
+      const beam = new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({ toneMapped: false, color: '#ffd166', transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }));
+      const coreGeo = new THREE.CylinderGeometry(0.08, 0.12, dist, 8, 1, true);
+      coreGeo.rotateX(Math.PI / 2);
+      const core = new THREE.Mesh(coreGeo, new THREE.MeshBasicMaterial({ toneMapped: false, color: '#fff8d6', transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false }));
+      grp.add(beam, core);
+      grp.position.copy(from).lerp(to, 0.5);
+      grp.lookAt(to);
+      T3.view.add(grp);
+      st.raid.projs.push({ kind: 'beam', m: grp, a: from, b: to, p: 0, dur: 0.42, col, el, isUlt: false, tgt });
+      try { _('burstAt')(to, '#ffd166', 14, 1.8); _('ringFx')(tgt.pos.clone(), '#ffd166', 4.2, 520); } catch (e) { }
+      return;
+    }
+
+    // 2) ULTIME MÉTÉORE / PILIER CÉLESTE / GEYSER / FAILLE (descend ou jaillit sur la cible + zone)
+    if (isUlt) {
+      const grp = new THREE.Group();
+      if (el === 'feu' || el === 'lumiere') {
+        // Météore enflammé ou Épée/Orbe Solaire qui plonge du ciel !
+        const startSky = to.clone().add(new THREE.Vector3((u.side === 0 ? -6 : 6), 18, 0));
+        const orb = new THREE.Mesh(
+          el === 'feu' ? new THREE.DodecahedronGeometry(1.55, 1) : new THREE.OctahedronGeometry(1.45, 0),
+          new THREE.MeshBasicMaterial({ toneMapped: false, color: col })
+        );
+        const halo = new THREE.Mesh(
+          new THREE.RingGeometry(1.7, 2.2, 24),
+          new THREE.MeshBasicMaterial({ toneMapped: false, color: el === 'feu' ? '#ffd166' : '#fff5c0', side: THREE.DoubleSide, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false })
+        );
+        grp.add(orb, halo);
+        grp.position.copy(startSky);
+        T3.view.add(grp);
+        st.raid.projs.push({ kind: 'meteor', m: grp, a: startSky, b: to, p: 0, dur: 0.62, col, el, isUlt: true, tgt });
+        return;
+      }
+      // Eau / Nature / Ombre Ultime : énorme sphère vortex / cristal géant + anneau orbital
+      const core = new THREE.Mesh(
+        el === 'eau' ? new THREE.OctahedronGeometry(1.35, 0) : el === 'nature' ? new THREE.TorusKnotGeometry(0.95, 0.28, 36, 8) : new THREE.IcosahedronGeometry(1.3, 1),
+        new THREE.MeshBasicMaterial({ toneMapped: false, color: el === 'ombre' ? '#2e1065' : col })
+      );
+      const ring = new THREE.Mesh(
+        new THREE.TorusGeometry(1.85, 0.16, 8, 28),
+        new THREE.MeshBasicMaterial({ toneMapped: false, color: col, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false })
+      );
+      grp.add(core, ring);
+      grp.position.copy(from);
+      T3.view.add(grp);
+      st.raid.projs.push({ kind: 'ultOrb', m: grp, a: from, b: to, p: 0, dur: 0.72, col, el, isUlt: true, tgt });
+      return;
+    }
+
+    // 3) ATTAQUES ÉLÉMENTAIRES STANDARDS 3D (boule de feu + fumée, lances de glace, orbe sylvestre, sphère du néant)
+    const grp = new THREE.Group();
+    if (el === 'feu') {
+      const core = new THREE.Mesh(new THREE.SphereGeometry(0.85, 12, 12), new THREE.MeshBasicMaterial({ toneMapped: false, color: '#fff0a8' }));
+      const shell = new THREE.Mesh(new THREE.DodecahedronGeometry(1.18, 0), new THREE.MeshBasicMaterial({ toneMapped: false, color: '#ff5a1f', transparent: true, opacity: 0.78, blending: THREE.AdditiveBlending, depthWrite: false }));
+      grp.add(core, shell);
+    } else if (el === 'eau') {
+      const spearGeo = new THREE.ConeGeometry(0.36, 2.2, 6);
+      spearGeo.rotateX(Math.PI / 2);
+      const spear = new THREE.Mesh(spearGeo, new THREE.MeshBasicMaterial({ toneMapped: false, color: '#7dd3fc' }));
+      const fin = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.08, 6, 16), new THREE.MeshBasicMaterial({ toneMapped: false, color: '#38bdf8', transparent: true, opacity: 0.85 }));
+      grp.add(spear, fin);
+    } else if (el === 'nature') {
+      const orb = new THREE.Mesh(new THREE.IcosahedronGeometry(0.88, 0), new THREE.MeshBasicMaterial({ toneMapped: false, color: '#4ade80' }));
+      const vine = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.12, 6, 20), new THREE.MeshBasicMaterial({ toneMapped: false, color: '#bef264', transparent: true, opacity: 0.88 }));
+      grp.add(orb, vine);
+    } else {
+      // Ombre
+      const core = new THREE.Mesh(new THREE.SphereGeometry(0.82, 12, 12), new THREE.MeshBasicMaterial({ color: '#1b0736' }));
+      const halo = new THREE.Mesh(new THREE.TorusGeometry(1.25, 0.14, 8, 22), new THREE.MeshBasicMaterial({ toneMapped: false, color: '#c084fc', transparent: true, opacity: 0.92, blending: THREE.AdditiveBlending, depthWrite: false }));
+      grp.add(core, halo);
+    }
+    grp.position.copy(from);
+    grp.lookAt(to);
+    T3.view.add(grp);
+    st.raid.projs.push({ kind: 'proj', m: grp, a: from, b: to, p: 0, dur: 0.56, col, el, isUlt: false, tgt });
   }
 
   function frame(t, dt) {
@@ -833,25 +981,37 @@
 
     if (V) {
       _('stepFx')(t, dt);
-      const ang = Math.sin(t * 0.14) * 0.22;
-      const dist = st.camWide ? 72 : 42, height = st.camWide ? 38 : 21;
+      const ang = Math.sin(t * 0.12) * 0.24;
+      const dist = st.camWide ? 70 : 40, height = st.camWide ? 36 : 20;
       c.position.set(Math.sin(ang) * dist, height, Math.cos(ang) * dist + 6);
-      c.lookAt(0, 2.0, 0);
+      c.lookAt(0, 2.2, 0);
 
       R.allies.concat(R.foes).forEach((u, i) => {
         if (!u.m) return;
         if (u.dead) {
-          u.m.outer.position.y = Math.max(-2.6, u.m.outer.position.y - step * 3.2);
-          u.m.outer.rotation.z = Math.min(Math.PI / 2, u.m.outer.rotation.z + step * 3.5);
+          u.m.outer.position.y = Math.max(-2.6, u.m.outer.position.y - step * 2.8);
+          u.m.outer.rotation.z = Math.min(Math.PI / 2, u.m.outer.rotation.z + step * 3.0);
           return;
+        }
+        if (u.animT > 0) {
+          u.animT = Math.max(0, u.animT - step);
+          if (u.animT === 0) {
+            u.m.fly = 0;
+            if (u.m.jaw) u.m.jaw.rotation.x = 0;
+          }
+        }
+        if (u.hitT > 0) {
+          u.hitT = Math.max(0, u.hitT - step);
+          u.m.inner.position.x = Math.sin(u.hitT * 48) * 0.35;
+          if (u.hitT === 0) u.m.inner.position.x = 0;
         }
         const pool = u.side === 0 ? aliveF : aliveA;
         if (pool.length) {
           let best = pool[0], bd = 1e9;
           for (const e of pool) { const d = u.pos.distanceToSquared(e.pos); if (d < bd) { bd = d; best = e; } }
           const dir = best.pos.clone().sub(u.pos);
-          if (dir.length() > 9.5) {
-            dir.normalize().multiplyScalar(step * 12.5);
+          if (dir.length() > 11.5) {
+            dir.normalize().multiplyScalar(step * 7.8);
             u.pos.add(dir);
             u.pos.x = Math.max(-54, Math.min(54, u.pos.x));
             u.pos.z = Math.max(-29, Math.min(29, u.pos.z));
@@ -859,15 +1019,43 @@
           u.m.outer.rotation.y = Math.atan2(best.pos.x - u.pos.x, best.pos.z - u.pos.z);
         }
         _('idleAnim')(u.m, t + i * 0.7, c.position);
-        u.m.outer.position.lerp(u.pos, Math.min(1, step * 7));
+        u.m.outer.position.lerp(u.pos, Math.min(1, step * 5.5));
       });
 
       for (let i = R.projs.length - 1; i >= 0; i--) {
         const pr = R.projs[i];
-        pr.p += step * 2.5;
-        pr.m.position.lerpVectors(pr.a, pr.b, Math.min(1, pr.p));
-        pr.m.position.y += Math.sin(Math.min(1, pr.p) * Math.PI) * 3.5;
-        if (pr.p >= 1) { _('burstAt')(pr.b, pr.col, 10, 1); T3.view.remove(pr.m); R.projs.splice(i, 1); }
+        pr.p += step / (pr.dur || 0.55);
+        const q = Math.min(1, pr.p);
+        if (pr.kind === 'beam') {
+          pr.m.children.forEach(ch => { if (ch.material) ch.material.opacity = (1 - q) * 0.92; });
+          pr.m.scale.set(1 + q * 0.5, 1 + q * 0.5, 1);
+        } else {
+          pr.m.position.lerpVectors(pr.a, pr.b, q);
+          if (pr.kind === 'proj' || pr.kind === 'ultOrb') pr.m.position.y += Math.sin(q * Math.PI) * (pr.isUlt ? 5.0 : 3.2);
+          pr.m.rotation.z += step * 8;
+          pr.m.rotation.x += step * 5;
+          // Traînée de particules pendant le vol
+          if (Math.random() < (pr.isUlt ? 0.75 : 0.4)) {
+            if (pr.el === 'feu' || pr.el === 'ombre') try { _('smoke')(pr.m.position.clone(), pr.col, pr.isUlt ? 1.5 : 0.9); } catch (e) { }
+            else try { _('burstAt')(pr.m.position.clone(), pr.col, pr.isUlt ? 4 : 2, 0.5); } catch (e) { }
+          }
+        }
+        if (pr.p >= 1) {
+          if (pr.kind !== 'beam') {
+            try {
+              _('burstAt')(pr.b, pr.col, pr.isUlt ? 24 : 14, pr.isUlt ? 2.6 : 1.5);
+              _('ringFx')(new THREE.Vector3(pr.b.x, 0.08, pr.b.z), pr.col, pr.isUlt ? 9.5 : 4.2, pr.isUlt ? 850 : 480);
+              if (pr.isUlt) {
+                _('pillar')(new THREE.Vector3(pr.b.x, 0, pr.b.z), pr.col, 14, 1.5, 950, 0.22);
+                _('shake')(280);
+                if (pr.el === 'feu' || pr.el === 'ombre') _('smoke')(pr.b, pr.col, 2.2);
+              }
+            } catch (e) { }
+          }
+          if (pr.tgt && !pr.tgt.dead) pr.tgt.hitT = pr.isUlt ? 0.35 : 0.2;
+          T3.view.remove(pr.m);
+          R.projs.splice(i, 1);
+        }
       }
       _('draw')(c);
     }
@@ -876,28 +1064,55 @@
 
     if (!aliveF.length || !aliveA.length) {
       R.done = true;
-      if (GC.host || gcLocal()) setTimeout(() => hostSyncPhase2(), 900);
+      if (GC.host || gcLocal()) setTimeout(() => hostSyncPhase2(), 1100);
       return;
     }
 
-    const ELS = _('ELS');
     let dirty = false;
     aliveA.concat(aliveF).forEach(u => {
       u.cd -= step;
       if (u.cd > 0) return;
-      u.cd = 0.7 + R.rng() * 0.6;
+      // Cadence plus lente et lisible pour savourer les vraies attaques 3D
+      u.cd = 1.65 + R.rng() * 1.15;
       const pool = u.side === 0 ? aliveF.filter(x => !x.dead) : aliveA.filter(x => !x.dead);
       if (!pool.length) return;
       let tgt = pool[0], bd = 1e9;
       for (const e of pool) { const d = u.pos.distanceToSquared(e.pos); if (d < bd) { bd = d; tgt = e; } }
-      const dmg = Math.max(15, Math.round(u.atk * (0.85 + R.rng() * 0.35)));
+
+      const isUlt = u.en >= 100;
+      if (isUlt) u.en = 0; else u.en = Math.min(100, u.en + 34);
+
+      const dmg = Math.max(18, Math.round(u.atk * (isUlt ? 1.85 : 0.95) * (0.85 + R.rng() * 0.32)));
       tgt.hp = Math.max(0, tgt.hp - dmg);
-      u.en = Math.min(100, u.en + 18);
-      if (u.m) u.m.outer.position.lerp(tgt.pos, 0.22);
-      spawnProj(u.pos, tgt.pos, (ELS[u.tpl.el] && ELS[u.tpl.el].c) || '#ffd166');
+      spawnWarAttack(u, tgt, isUlt);
+
+      if (isUlt) {
+        const uName = (u.tpl.ult && u.tpl.ult.n) || 'Ultime';
+        R.log = `⚡ ULTIME — ${u.tpl.name} déchaîne « ${uName} » sur ${tgt.tpl.name} (-${dmg}) !`;
+        // Dégâts de zone sur les ennemis proches autour de la cible !
+        const splash = Math.round(dmg * 0.45);
+        pool.forEach(e => {
+          if (e !== tgt && !e.dead && e.pos.distanceTo(tgt.pos) < 16) {
+            e.hp = Math.max(0, e.hp - splash);
+            e.hitT = 0.25;
+            if (e.hp <= 0 && !e.dead) {
+              e.dead = true;
+              try { _('burstAt')(e.pos.clone().add(new THREE.Vector3(0, 1.5, 0)), '#ffd166', 18, 2); } catch (er) { }
+              if (e.side === 1) prog('m3', 1);
+            }
+          }
+        });
+        dirty = true;
+      }
+
       if (tgt.hp <= 0 && !tgt.dead) {
         tgt.dead = true;
-        if (tgt.side === 1) { prog('m3', 1); R.log = `${u.tpl.name} terrasse ${tgt.tpl.name} !` }
+        try {
+          _('burstAt')(tgt.pos.clone().add(new THREE.Vector3(0, 1.8, 0)), '#ff8c42', 20, 2.2);
+          _('ringFx')(tgt.pos.clone(), '#ff5a1f', 6.0, 650);
+          _('smoke')(tgt.pos.clone().add(new THREE.Vector3(0, 1.2, 0)), '#2b1b3d', 2.0);
+        } catch (e) { }
+        if (tgt.side === 1) { prog('m3', 1); R.log = `💥 ${u.tpl.name} terrasse ${tgt.tpl.name} !`; }
         else R.log = `💀 ${tgt.tpl.name} (${tgt.owner === 'p0' ? R.p0Name : R.p1Name}) est tombé !`;
         dirty = true;
       }
@@ -1161,10 +1376,14 @@
         <div class="gld-bb-marks">${marks}</div>
       </div>`;
     }
-    if (G.gcoop && !gcLocal() && G.active && G.active.team === 0) {
-      const isMine = (G.active.gOwn | 0) === GC.moi;
-      const who = (G.active.gOwn | 0) === 0 ? G.gcoop.p0Name : G.gcoop.p1Name;
-      extra += `<div class="gld-turn-banner">${isMine ? `✦ À toi : ${G.active.tpl.name}` : `⏳ Tour de ${who} (${G.active.tpl.name})…`}${!isMine ? '<button class="btn ghost" style="padding:3px 9px;font-size:11px" data-x="gld:seul">Finir seul</button>' : ''}</div>`;
+    if (G.gcoop && !gcLocal() && G.active && !G.over) {
+      if (G.active.team === 0) {
+        const isMine = (G.active.gOwn | 0) === GC.moi;
+        const who = (G.active.gOwn | 0) === 0 ? G.gcoop.p0Name : G.gcoop.p1Name;
+        extra += `<div class="gld-turn-banner">${isMine ? `✦ À toi : ${G.active.tpl.name}` : `⏳ Tour de ${who} (${G.active.tpl.name})…`}${!isMine ? '<button class="btn ghost" style="padding:3px 9px;font-size:11px" data-x="gld:seul">Finir seul</button>' : ''}</div>`;
+      } else if (G.waitNet) {
+        extra += `<div class="gld-turn-banner">⏳ Tour de ${G.active.tpl.name}… <button class="btn ghost" style="padding:3px 9px;font-size:11px" data-x="gld:seul">Finir seul</button></div>`;
+      }
     }
     return html + extra;
   }
