@@ -115,13 +115,15 @@
   function cycleInfo(ev) {
     const dayMs = 86400000;
     const now = Date.now();
+    // Journée spéciale d'ouverture : tous les événements ouverts aujourd'hui pour tester !
+    const isLaunchDay = new Date(now).toISOString().slice(0, 10) === '2026-12-17';
     // Ancre fixe pour synchroniser les rotations de façon stable
     const epochDay = Math.floor(now / dayMs) - 20790 + (ev.offset || 0);
     const mod = ((epochDay % ev.cycle) + ev.cycle) % ev.cycle;
     const cycleId = Math.floor((epochDay - mod) / ev.cycle);
-    const open = mod < ev.active;
+    const open = isLaunchDay || (mod < ev.active);
     const dayFrac = (now % dayMs) / dayMs;
-    const remDays = open ? (ev.active - mod - dayFrac) : (ev.cycle - mod - dayFrac);
+    const remDays = isLaunchDay && mod >= ev.active ? (1 - dayFrac) : (open ? (ev.active - mod - dayFrac) : (ev.cycle - mod - dayFrac));
     const remSec = Math.max(60, Math.floor(remDays * 86400));
     const d = Math.floor(remSec / 86400), h = Math.floor((remSec % 86400) / 3600);
     const remTxt = d > 0 ? `${d}j ${h}h` : `${Math.max(1, h)}h`;
