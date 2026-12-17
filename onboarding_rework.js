@@ -861,6 +861,10 @@ html.short #onb-qg-dock .od-ico{font-size:14px}
     }
   }
 
+  function bootBlocking() {
+    return !!(document.getElementById('ad-boot') || document.querySelector('.cpov'));
+  }
+
   let pollId = 0;
   function startWatcher() {
     if (pollId) return;
@@ -870,7 +874,7 @@ html.short #onb-qg-dock .od-ico{font-size:14px}
         if (st.inPrologue && S && S.screen === 'battle' && G && G.kind === 'prologue' && !G.over && !st.proCrushing) {
           if ((G.turn | 0) >= 4) triggerNihilCrush();
           else if (st.ptrTarget) positionPointer(st.ptrTarget);
-        } else if (S && S.screen === 'home' && isFreshSave(SV) && !st.inPrologue) {
+        } else if (S && S.screen === 'home' && isFreshSave(SV) && !st.inPrologue && !bootBlocking()) {
           startPrologue();
         } else {
           if (S && S.screen === 'home') updateOverlays();
@@ -896,12 +900,12 @@ html.short #onb-qg-dock .od-ico{font-size:14px}
 
     setTimeout(() => {
       const SV = J('SV'), S = J('S');
-      if (SV && S && S.screen === 'home' && isFreshSave(SV)) {
+      if (SV && S && S.screen === 'home' && isFreshSave(SV) && !bootBlocking()) {
         startPrologue();
       } else {
         updateOverlays();
       }
-    }, 120);
+    }, 180);
   }
 
   window.Onboarding = {
