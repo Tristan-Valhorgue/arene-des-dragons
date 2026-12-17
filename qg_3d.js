@@ -106,7 +106,7 @@
       { id: 'exp', label: 'Expédition', ico: 'exp', pos: [29.5, 7.4, -1.5] },
       { id: 'tri', label: 'Épreuves', ico: 'tri', pos: [-24.0, 6.4, 2.8] },
       { id: 'sanctuaire', label: 'Sanctuaire', ico: 'sanctuaire', cls: (qr || nc) ? 'hot' : '', badge: (qr + nc) || 0, modal: 1, pos: [-0.5, 5.2, 11.8] },
-      { id: 'guilde', label: 'Guilde', ico: 'guilde', cls: 'hot', pos: [-18.5, 6.8, 13.8] },
+      { id: 'guilde', label: 'Guilde', ico: 'guilde', cls: 'hot', badge: (window.Guilde && Guilde.ready && Guilde.ready()) || 0, pos: [-18.5, 6.8, 13.8] },
       { id: 'pvp', label: 'Arène', ico: 'pvp', badge: (window.AreneRework && AreneRework.dailyReady && AreneRework.dailyReady()) ? '!' : 0, pos: [13.8, 5.6, 16.5] }
     ];
     if (window.Titans) L.push({ id: 'tit', label: 'Titans', ico: 'tit', pos: [-16.5, 7.8, -26.0] });

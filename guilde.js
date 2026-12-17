@@ -69,10 +69,30 @@
 .gld-tbtn{padding:10px;border-radius:12px;border:1.5px solid rgba(255,255,255,.14);background:rgba(18,12,34,.75);color:#fff;text-align:left;cursor:pointer}
 .gld-tbtn.on{border-color:var(--tc,#ffd166);background:color-mix(in srgb,var(--tc,#ffd166) 16%,rgba(18,12,34,.88));box-shadow:0 0 14px color-mix(in srgb,var(--tc,#ffd166) 28%,transparent)}
 .gld-tbtn b{display:block;font-size:13px;color:var(--tc,#ffd166)}.gld-tbtn small{display:block;font-size:11px;color:rgba(235,228,255,.8);margin-top:2px;line-height:1.3}
-.gld-bosses{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;margin-bottom:10px}
-.gld-bcard{padding:10px;border-radius:13px;border:1.5px solid rgba(255,255,255,.14);background:rgba(20,14,38,.78);cursor:pointer;text-align:left;color:#fff}
-.gld-bcard.on{border-color:#ffd166;background:rgba(255,209,102,.15)}
-.gld-bcard b{display:block;font-size:13.5px;color:#ffd166}.gld-bcard small{display:block;font-size:11px;color:rgba(235,228,255,.8);margin-top:2px}
+.gld-bosses{display:grid;grid-template-columns:repeat(auto-fit,minmax(235px,1fr));gap:9px;margin-bottom:10px}
+.gld-bcard{display:flex;align-items:center;gap:10px;padding:10px;border-radius:13px;border:1.5px solid rgba(255,255,255,.14);background:rgba(20,14,38,.78);cursor:pointer;text-align:left;color:#fff;transition:border-color .15s,background .15s}
+.gld-bcard:hover{border-color:rgba(255,209,102,.55)}
+.gld-bcard.on{border-color:#ffd166;background:rgba(255,209,102,.15);box-shadow:0 0 16px rgba(255,209,102,.2)}
+.gld-bcard .por{width:52px;height:52px;flex:none;margin:0}
+.gld-bcard > div{min-width:0;flex:1}
+.gld-bcard b{display:block;font-size:13.5px;color:#ffd166}.gld-bcard small{display:block;font-size:11px;color:rgba(235,228,255,.8);margin-top:2px;line-height:1.3}
+.gld-ico{width:15px;height:15px;display:inline-block;vertical-align:-2px;flex:none}
+.gld-tab{position:relative;display:inline-flex;align-items:center;gap:6px;padding:9px 15px;border-radius:999px;border:1.5px solid rgba(255,255,255,.22);background:rgba(20,13,40,.82);color:#eee8ff;font:800 12.5px Inter,sans-serif;cursor:pointer;backdrop-filter:blur(8px);transition:transform .15s,border-color .15s}
+.gld-tab .gbdg{position:absolute;top:-5px;right:-4px;min-width:17px;height:17px;padding:0 4px;border-radius:99px;background:#ff4d5a;color:#fff;font:800 10px/17px Inter,sans-serif;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.5)}
+.gld-shop-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:9px;margin-top:8px}
+.gld-sitem{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 10px;border-radius:14px;background:rgba(255,255,255,.05);border:1.5px solid rgba(255,255,255,.12);text-align:center;position:relative}
+.gld-sitem.done{opacity:.5}
+.gld-sitem .por{width:54px;height:54px;margin:0}
+.gld-sitem b{font-size:13px;color:#fff7e6;line-height:1.2}
+.gld-sitem small{font-size:11px;color:#c7bce6;line-height:1.25}
+.gld-sitem .btn{width:100%;margin-top:auto;min-height:36px;padding:6px 10px;font-size:12px}
+.gld-new{position:absolute;top:7px;right:7px;padding:2px 6px;border-radius:99px;background:linear-gradient(90deg,#38bdf8,#6366f1);color:#fff;font:800 9.5px/1.2 Inter,sans-serif;letter-spacing:.3px}
+.gld-don{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:9px;margin-bottom:12px}
+.gld-dcard{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 13px;border-radius:14px;background:linear-gradient(155deg,rgba(255,209,102,.12),rgba(20,12,42,.82));border:1.5px solid rgba(255,209,102,.35)}
+.gld-dcard b{display:block;font-size:13.5px;color:#ffd166}.gld-dcard small{display:block;font-size:11px;color:#dfd7f7;margin-top:2px}
+.gld-lvlbar{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:13px;background:rgba(255,255,255,.05);border:1px solid rgba(255,209,102,.25);margin-bottom:10px;flex-wrap:wrap}
+.gld-lvlbar b{color:#ffd166;font-size:13px}.gld-lvlbar small{color:#cfc5eb;font-size:11.5px}
+.short .gld-top{padding:4px 10px}.short .gld-dock{padding:6px 10px;gap:5px}.short .gld-tab{padding:6px 11px;font-size:11.5px}
 .gld-best{display:inline-block;margin-top:4px;padding:2px 8px;border-radius:999px;background:rgba(124,242,163,.16);border:1px solid rgba(124,242,163,.42);color:#9bf7be;font:800 10.5px Inter,sans-serif}
 .gld-milestones{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 12px}
 .gld-ms{flex:1 1 88px;padding:6px 7px;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.12);text-align:center;font-size:10.5px}
@@ -711,20 +731,44 @@
   }
 
   /* ==================== SAUVEGARDE LOCALE ==================== */
+  const GICO = {
+    hub: '<svg class="gld-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10l9-6 9 6"/><path d="M5 10v9M9 10v9M15 10v9M19 10v9M3 19h18"/></svg>',
+    raid: '<svg class="gld-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19L19 5M14 5h5v5M5 5l14 14"/></svg>',
+    camp: '<svg class="gld-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20l6-12 4 7 3-4 5 9z"/></svg>',
+    shop: '<svg class="gld-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l2-4h14l2 4"/><path d="M4 9v11h16V9"/><path d="M9 14h6"/></svg>',
+    guild: '<svg class="gld-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/></svg>',
+    tok: '<svg class="gld-ico" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9.5" fill="#c084fc" stroke="#f3e8ff" stroke-width="1.6"/><path d="M12 5.8l5 3v4.4c0 2.9-2 5.2-5 6.4-3-1.2-5-3.5-5-6.4V8.8l5-3z" fill="#3b0764"/></svg>'
+  };
+  function gldToday() {
+    const d = new Date(), p2 = n => (n < 10 ? '0' : '') + n;
+    return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
+  }
+  function gldLvlInfo(gxp) {
+    const x = Math.max(0, gxp | 0);
+    const lv = Math.min(20, 1 + Math.floor(Math.sqrt(x / 80)));
+    const curReq = (lv - 1) * (lv - 1) * 80, nxtReq = lv >= 20 ? curReq : lv * lv * 80;
+    const pct = lv >= 20 ? 100 : Math.min(100, Math.round(((x - curReq) / Math.max(1, nxtReq - curReq)) * 100));
+    return { lv, x, nxtReq, pct, statPct: (lv - 1) * 2, goldPct: (lv - 1) * 3 };
+  }
   function ensureSave() {
     const SV = _('SV'), byId = _('byId'), pOwn = _('pOwn');
     if (SV.guild) {
       const m = (SV.guild.m && typeof SV.guild.m === 'object') ? SV.guild.m : {};
-      SV.guildM = { m1: m.m1 | 0, m2: m.m2 | 0, m3: m.m3 | 0, m4: 0, cl: Object.assign({}, m.cl || {}), t: [], best: {}, camp: 0 };
+      SV.guildM = { m1: m.m1 | 0, m2: m.m2 | 0, m3: m.m3 | 0, m4: 0, cl: Object.assign({}, m.cl || {}), t: [], best: {}, camp: 0, tokens: 0, gxp: 0, donDay: '', donGoldDay: '', shopDay: '', shopBought: {} };
       SV.guild = null;
       try { _('save')() } catch (e) { }
     }
-    if (!SV.guildM || typeof SV.guildM !== 'object') SV.guildM = { m1: 0, m2: 0, m3: 0, m4: 0, cl: {}, t: [], best: {}, camp: 0 };
+    if (!SV.guildM || typeof SV.guildM !== 'object') SV.guildM = { m1: 0, m2: 0, m3: 0, m4: 0, cl: {}, t: [], best: {}, camp: 0, tokens: 0, gxp: 0, donDay: '', donGoldDay: '', shopDay: '', shopBought: {} };
     const gm = SV.guildM;
     if (!gm.cl || typeof gm.cl !== 'object') gm.cl = {};
     if (!Array.isArray(gm.t)) gm.t = [];
     if (!gm.best || typeof gm.best !== 'object') gm.best = {};
     if (typeof gm.camp !== 'number') gm.camp = 0;
+    if (typeof gm.tokens !== 'number') gm.tokens = 0;
+    if (typeof gm.gxp !== 'number') gm.gxp = 0;
+    const td = gldToday();
+    if (gm.shopDay !== td) { gm.shopDay = td; gm.shopBought = {}; }
+    if (!gm.shopBought || typeof gm.shopBought !== 'object') gm.shopBought = {};
     gm.t = gm.t.filter(id => SV.owned && SV.owned[id] && byId(id)).slice(0, 5);
     if (gm.t.length < 5 && SV.owned) {
       (SV.team || []).forEach(id => { if (gm.t.length < 5 && SV.owned[id] && byId(id) && !gm.t.includes(id)) gm.t.push(id) });
@@ -732,6 +776,53 @@
         .forEach(id => { if (gm.t.length < 5) gm.t.push(id) });
     }
     return gm;
+  }
+  function ready() {
+    if (!EV) return 0;
+    try {
+      const gm = ensureSave(), td = gldToday();
+      let n = gm.donDay !== td ? 1 : 0;
+      MISSIONS.forEach(ms => { if ((gm[ms.id] || 0) >= ms.goal && !(gm.cl && gm.cl[ms.id])) n++; });
+      return n;
+    } catch (e) { return 0; }
+  }
+  /* Escouade IA d'un allié de la guilde (pour jouer en Raid 3D / Campagne Coop même quand aucun ami n'est connecté) */
+  function buildAiAllySpecsStr() {
+    const SV = _('SV'), R = _('R'), gm = ensureSave(), byId = _('byId');
+    const mySpecs = parseSpecsStr(mySpecsStr(), 0);
+    const avgLv = mySpecs.length ? Math.max(8, Math.round(mySpecs.reduce((a, x) => a + x.l, 0) / mySpecs.length)) : 15;
+    const avgSt = mySpecs.length ? Math.min(5, Math.round(mySpecs.reduce((a, x) => a + (x.s || 0), 0) / mySpecs.length)) : 1;
+    const ml = Math.max(1, Math.min(7, 1 + Math.floor(avgLv / 14)));
+    const pool = R.filter(c => !c.npc && !c.x && !gm.t.includes(c.id));
+    const src = pool.length >= 5 ? pool : R.filter(c => !c.npc && !c.x);
+    const picked = src.slice().sort(() => Math.random() - 0.5).slice(0, 5);
+    const str = picked.map(c => [c.id, avgLv, avgSt, 12, 12, 4, 6, `${ml}${ml}${ml}${ml}`].join('~')).join(',');
+    const otherMb = membres().find(m => !memeNom(m.nom, moi().nom));
+    return { str, name: (otherMb ? otherMb.nom : 'Renfort Guilde').slice(0, 16) };
+  }
+  function gldShopItems() {
+    const R = _('R'), SV = _('SV'), td = gldToday();
+    let h = 2166136261; for (let i = 0; i < td.length; i++) { h ^= td.charCodeAt(i); h = Math.imul(h, 16777619); }
+    const rnd = () => { h = (h + 0x6D2B79F5) | 0; let t = Math.imul(h ^ h >>> 15, 1 | h); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+    const pool = R.filter(c => !c.npc && !c.x && c.rar !== 'C');
+    const unowned = pool.filter(c => !SV.owned[c.id]).sort(() => rnd() - 0.5);
+    const owned = pool.filter(c => SV.owned[c.id]).sort(() => rnd() - 0.5);
+    const picks = unowned.slice(0, 3).concat(owned).slice(0, 4);
+    const items = picks.map(c => ({
+      key: 'sh_' + c.id, kind: 'shard', id: c.id, qty: 10,
+      name: c.name, sub: '+10 éclats', isNew: !SV.owned[c.id],
+      cost: c.rar === 'L' ? 420 : c.rar === 'E' ? 280 : 200
+    }));
+    items.push(
+      { key: 'rel_cav', kind: 'rel', rel: 'cav', qty: 8, name: 'Reliques Cavernes ×8', sub: 'Maîtrise de capacités', cost: 180 },
+      { key: 'rel_cote', kind: 'rel', rel: 'cote', qty: 8, name: 'Reliques Côte ×8', sub: 'Maîtrise de capacités', cost: 220 },
+      { key: 'rel_vol', kind: 'rel', rel: 'vol', qty: 8, name: 'Reliques Volcan ×8', sub: 'Maîtrise de capacités', cost: 260 },
+      { key: 'steel100', kind: 'steel', qty: 100, name: '100 Acier de forge', sub: 'Améliorer tes modules', cost: 140 },
+      { key: 'sim10', kind: 'sim', qty: 10, name: '10 Cartes de sim.', sub: 'Simuler plus vite', cost: 120 },
+      { key: 'ch_or', kind: 'chest', ch: 'or', name: 'Coffre d’or ×1', sub: '3 tirages + équipements', cost: 320 },
+      { key: 'ch_leg', kind: 'chest', ch: 'legende', name: 'Coffre légendaire ×1', sub: 'Épique/Lég. + dragon direct', cost: 650 }
+    );
+    return items;
   }
   const dansGuilde = () => !!(st.srv.v && st.srv.v.guilde);
   function prog(k, n = 1) {
@@ -819,9 +910,9 @@
     return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
   }
 
-  function startRaidAuto(remote) {
-    if (!remote && (!gcDeux() || !GC.host)) {
-      st.note = 'Connecte-toi en direct avec un membre de la guilde dans le Salon Coop pour lancer le Raid !';
+  function startRaidAuto(remote, soloAi) {
+    if (!remote && !soloAi && (!gcDeux() || !GC.host)) {
+      st.note = 'Connecte un allié dans le Salon Coop, ou lance avec un Allié de Guilde (IA) !';
       st.noteBad = 1;
       return _('render')();
     }
@@ -830,13 +921,14 @@
     const SV = _('SV'), pair = gcPair();
     const seed = remote ? remote.seed : ((Math.random() * 1e9) | 0);
     const p0Str = remote ? remote.p0Str : mySpecsStr();
-    const p1Str = remote ? remote.p1Str : (pair ? pair.fx : '');
+    const aiAlly = soloAi ? buildAiAllySpecsStr() : null;
+    const p1Str = remote ? remote.p1Str : (aiAlly ? aiAlly.str : (pair ? pair.fx : ''));
     const p0Name = remote ? remote.n0 : (SV.name || monNom() || 'Hôte').slice(0, 16);
-    const p1Name = remote ? remote.n1 : (pair && pair.n ? pair.n : 'Allié').slice(0, 16);
+    const p1Name = remote ? remote.n1 : (aiAlly ? aiAlly.name : (pair && pair.n ? pair.n : 'Allié')).slice(0, 16);
     const p0 = parseSpecsStr(p0Str, 0), p1 = parseSpecsStr(p1Str, 1);
-    if (!p0.length || !p1.length) { st.note = 'Les deux joueurs doivent avoir au moins 1 dragon.'; st.noteBad = 1; return _('render')(); }
+    if (!p0.length || !p1.length) { st.note = 'Les deux équipes doivent avoir au moins 1 dragon.'; st.noteBad = 1; return _('render')(); }
 
-    if (!remote && GC.host) {
+    if (!remote && !soloAi && GC.host) {
       GC.runId = ((Date.now() % 900000) + 100) | 0;
       GC.a = []; GC.ai = []; GC.seul = 0;
       const etStr = `${GC.runId}:raid:${st.raidIdx}.${st.tierIdx}:${seed}`;
@@ -1343,9 +1435,9 @@
     return null;
   }
 
-  function startCampStage(stageId, remote) {
-    if (!remote && (!gcDeux() || !GC.host)) {
-      st.note = 'Connecte-toi en direct avec un membre de la guilde dans le Salon Coop pour lancer !';
+  function startCampStage(stageId, remote, soloAi) {
+    if (!remote && !soloAi && (!gcDeux() || !GC.host)) {
+      st.note = 'Connecte un allié dans le Salon Coop, ou lance avec un Allié de Guilde (IA) !';
       st.noteBad = 1;
       return _('render')();
     }
@@ -1355,13 +1447,14 @@
     const SV = _('SV'), pair = gcPair(), byId = _('byId');
     const seed = remote ? remote.seed : ((Math.random() * 1e9) | 0);
     const p0Str = remote ? remote.p0Str : mySpecsStr();
-    const p1Str = remote ? remote.p1Str : (pair ? pair.fx : '');
+    const aiAlly = soloAi ? buildAiAllySpecsStr() : null;
+    const p1Str = remote ? remote.p1Str : (aiAlly ? aiAlly.str : (pair ? pair.fx : ''));
     const p0Name = remote ? remote.n0 : (SV.name || monNom() || 'Hôte').slice(0, 16);
-    const p1Name = remote ? remote.n1 : (pair && pair.n ? pair.n : 'Allié').slice(0, 16);
+    const p1Name = remote ? remote.n1 : (aiAlly ? aiAlly.name : (pair && pair.n ? pair.n : 'Allié')).slice(0, 16);
     const combinedSpecs = parseSpecsStr(p0Str, 0).concat(parseSpecsStr(p1Str, 1)).slice(0, 10);
     if (!combinedSpecs.length) return;
 
-    if (!remote && GC.host) {
+    if (!remote && !soloAi && GC.host) {
       GC.runId = ((Date.now() % 900000) + 100) | 0;
       GC.a = []; GC.ai = []; GC.seul = 0;
       const etStr = `${GC.runId}:camp:${stageId}:${seed}`;
@@ -1412,18 +1505,23 @@
       gcSend({ et: winEt });
       setTimeout(() => { if (GC.on && GC.host && !GC.seul) gcSend({ et: winEt }); }, 800);
     }
+    const coopMul = G.gcoop && !GC.seul ? 1.3 : 1.0;
+    const glv = gldLvlInfo(gm.gxp);
+    const goldMul = 1 + glv.goldPct / 100;
     if (G.kind === 'gcamp') {
       const { stg } = G.xd;
       if (win) {
         const first = (gm.camp | 0) < stg.id;
-        const k = first ? 1 : 0.45;
+        const k = (first ? 1 : 0.45) * coopMul;
+        const toks = Math.round((first ? 95 : 45) * coopMul);
         const rw = {
-          gcamp: 1, first, stageId: stg.id, title: stg.n,
-          gold: Math.round((stg.rew.gold || 0) * k), pearl: Math.round((stg.rew.pearl || 0) * k),
+          gcamp: 1, first, stageId: stg.id, title: stg.n, coopBonus: coopMul > 1,
+          gold: Math.round((stg.rew.gold || 0) * k * goldMul), pearl: Math.round((stg.rew.pearl || 0) * k),
           steel: Math.round((stg.rew.steel || 0) * k), medal: Math.round((stg.rew.medal || 0) * k),
-          chest: first && stg.rew.chest ? 1 : 0
+          tokens: toks, chest: first && stg.rew.chest ? 1 : 0
         };
         SV.gold += rw.gold; SV.pearl += rw.pearl; SV.steel += rw.steel; SV.medal = (SV.medal | 0) + rw.medal;
+        gm.tokens = (gm.tokens | 0) + toks; gm.gxp = (gm.gxp | 0) + (first ? 65 : 25);
         if (rw.chest) SV.chests.or = (SV.chests.or | 0) + 1;
         if (first) gm.camp = stg.id;
         prog('m4', 1);
@@ -1446,16 +1544,19 @@
     if (pct >= 25) prog('m2', 1);
 
     if (pal) {
-      const m = tier.rewMul * pal.mul;
+      const m = tier.rewMul * pal.mul * coopMul;
+      const toks = Math.round(110 * tier.rewMul * pal.mul * coopMul);
       const rw = {
-        raid: 1, win: !!win, pct, prevBest, newRec: pct > prevBest,
+        raid: 1, win: !!win, pct, prevBest, newRec: pct > prevBest, coopBonus: coopMul > 1,
         pal, deadNow, totalInit, tierName: tier.name, bossName: def.bossName,
-        gold: Math.round(def.rew.gold * m), pearl: Math.round(def.rew.pearl * m),
+        gold: Math.round(def.rew.gold * m * goldMul), pearl: Math.round(def.rew.pearl * m),
         medal: Math.round(def.rew.medal * m), steel: Math.round(def.rew.steel * m),
+        tokens: toks,
         gear: pal.gear ? _('rollGear')(tier.gearTier, [11, 10]) : null,
         chest: pal.chest ? 1 : 0
       };
       SV.gold += rw.gold; SV.pearl += rw.pearl; SV.medal = (SV.medal | 0) + rw.medal; SV.steel += rw.steel;
+      gm.tokens = (gm.tokens | 0) + toks; gm.gxp = (gm.gxp | 0) + Math.round(50 * tier.rewMul * pal.mul);
       if (rw.chest) SV.chests.or = (SV.chests.or | 0) + 1;
       if (pal.craft && window.Rangs && Rangs.coffreLoot) {
         for (let i = 0; i < pal.craft; i++) Rangs.coffreLoot(pct >= 75 ? 'legende' : 'or');
@@ -1473,18 +1574,18 @@
       if (r.lost) {
         return `<div class="endbox t1"><h2>Étape ${r.stageId} échouée</h2><p>${esc(r.title)} a repoussé votre escouade de guilde. Renforcez vos dragons puis réessayez !</p><div class="rowb"><button class="btn big" data-go="guilde">Retour Bastion</button><button class="btn ghost" data-go="home">QG</button></div></div>`;
       }
-      return `<div class="endbox t0"><h2>Étape ${r.stageId} réussie !</h2><p class="story">${esc(r.title)} ${r.first ? '— Première victoire coopérative !' : '— Victoire (rejouée)'}</p>
-        <div class="loot">${r.gold ? _('curLt')(r.gold, '', 'or') : ''}${r.pearl ? _('curLt')(r.pearl, 'pe', 'perles', .1) : ''}${r.medal ? _('curLt')(r.medal, 'md', 'médailles', .15) : ''}${r.steel ? _('curLt')(r.steel, 'st', 'acier', .2) : ''}${r.chest ? `<div class="lt new"><span class="chest sm" style="--c:#ffd166"><i></i></span><span><b>1 Coffre d’or</b><small>Boss de Chapitre Coop</small></span></div>` : ''}</div>
+      return `<div class="endbox t0"><h2>Étape ${r.stageId} réussie !</h2><p class="story">${esc(r.title)} ${r.first ? '— Première victoire !' : '— Victoire (rejouée)'}${r.coopBonus ? ' · <b style="color:#7cf2a3">Bonus Coop +30 %</b>' : ''}</p>
+        <div class="loot">${r.tokens ? `<div class="lt new"><span style="width:36px;display:grid;place-items:center">${GICO.tok}</span><span><b>+${r.tokens} Jetons de Guilde</b><small>À dépenser en Boutique de Guilde</small></span></div>` : ''}${r.gold ? _('curLt')(r.gold, '', 'or') : ''}${r.pearl ? _('curLt')(r.pearl, 'pe', 'perles', .1) : ''}${r.medal ? _('curLt')(r.medal, 'md', 'médailles', .15) : ''}${r.steel ? _('curLt')(r.steel, 'st', 'acier', .2) : ''}${r.chest ? `<div class="lt new"><span class="chest sm" style="--c:#ffd166"><i></i></span><span><b>1 Coffre d’or</b><small>Boss de Chapitre Coop</small></span></div>` : ''}</div>
         <div class="rowb"><button class="btn big" data-go="guilde">Suite de la Campagne Coop</button><button class="btn ghost" data-go="home">QG</button></div></div>`;
     }
 
     const head = r.win ? 'Boss de Raid Vaincu (100 %) !' : r.pal ? `Raid terminé · ${r.pct} % infligés` : `Écrasés par le Boss (${r.pct} %)`;
     const cls = r.win ? 't0' : r.pal ? 't0' : 't1';
     const palLine = r.pal
-      ? `<p class="story"><b style="color:${r.pal.col}">${r.pal.name}</b> · ${esc(r.tierName)} · ${r.deadNow}/${r.totalInit} dragons perdus${r.newRec ? ' · <b>Nouveau record !</b>' : ''}</p>`
+      ? `<p class="story"><b style="color:${r.pal.col}">${r.pal.name}</b> · ${esc(r.tierName)} · ${r.deadNow}/${r.totalInit} dragons perdus${r.newRec ? ' · <b>Nouveau record !</b>' : ''}${r.coopBonus ? ' · <b style="color:#7cf2a3">Bonus Coop +30 %</b>' : ''}</p>`
       : `<p>${esc(r.bossName)} (${esc(r.tierName)}) vous a écrasés avant les 10 %. Il faut au moins <b>10 %</b> de dégâts pour décrocher le palier Bronze (${r.deadNow}/${r.totalInit} dragons perdus).</p>`;
     const lootHtml = r.pal
-      ? `<div class="loot">${_('curLt')(r.gold, '', 'or')}${_('curLt')(r.pearl, 'pe', 'perles', .1)}${_('curLt')(r.medal, 'md', 'médailles', .15)}${_('curLt')(r.steel, 'st', 'acier', .2)}${r.gear ? _('gearLt')(r.gear, .25) : ''}${r.chest ? `<div class="lt new"><span class="chest sm" style="--c:#ffd166"><i></i></span><span><b>1 Coffre d’or</b><small>Bonus Boss 100 %</small></span></div>` : ''}</div>`
+      ? `<div class="loot">${r.tokens ? `<div class="lt new"><span style="width:36px;display:grid;place-items:center">${GICO.tok}</span><span><b>+${r.tokens} Jetons de Guilde</b><small>Boutique de Guilde</small></span></div>` : ''}${_('curLt')(r.gold, '', 'or')}${_('curLt')(r.pearl, 'pe', 'perles', .1)}${_('curLt')(r.medal, 'md', 'médailles', .15)}${_('curLt')(r.steel, 'st', 'acier', .2)}${r.gear ? _('gearLt')(r.gear, .25) : ''}${r.chest ? `<div class="lt new"><span class="chest sm" style="--c:#ffd166"><i></i></span><span><b>1 Coffre d’or</b><small>Bonus Boss 100 %</small></span></div>` : ''}</div>`
       : '';
     return `<div class="endbox ${cls}"><h2>${head}</h2>${palLine}${lootHtml}<div class="rowb"><button class="btn big" data-go="guilde">Retour Bastion de Guilde</button><button class="btn ghost" data-go="home">QG</button></div></div>`;
   }
@@ -1688,27 +1789,30 @@
     const isGuestWait = GC.on && !GC.host;
     const pair = gcPair();
 
+    const glv = gldLvlInfo(gm.gxp), rdyN = ready(), td = gldToday();
     const topHtml = `<div class="gld-top">
       <div class="gld-top-l">
         <button class="btn ghost" data-go="home">← QG</button>
         <div class="gld-crest">${esc(g.sigle)}</div>
         <div class="gld-title">
-          <b>${esc(g.nom)}</b>
+          <b>${esc(g.nom)} <small style="display:inline;color:#ffd166;font-weight:800">Niv. ${glv.lv}</small></b>
           <small>Code : <span class="gld-code">${esc(g.code)}</span> · ${mb.length}/${(g.max | 0) || 20} membres</small>
         </div>
       </div>
       <div class="gld-top-r">
-        <span class="gld-pill${gcDeux() ? ' ok' : ''}">${gcDeux() ? `✓ Salon : ${esc(pair.n || 'Allié')}` : GC.on ? `Salon ${esc(GC.code)} · attente…` : 'Salon hors ligne'}</span>
+        <span class="gld-pill" title="Jetons de Guilde (à dépenser en Boutique de Guilde)">${GICO.tok} ${(gm.tokens | 0).toLocaleString('fr-FR')} jetons</span>
+        <span class="gld-pill${gcDeux() ? ' ok' : ''}">${gcDeux() ? `✓ Salon : ${esc(pair.n || 'Allié')}` : GC.on ? `Salon ${esc(GC.code)} · attente…` : 'Solo / Salon libre'}</span>
         <button class="btn ghost" data-x="gld:copy">Copier code</button>
         <button class="btn ghost" data-x="gld:refresh"${st.srv.busy ? ' disabled' : ''}>↻</button>
       </div>
     </div>`;
 
     const dockHtml = `<div class="gld-dock">
-      <button class="gld-tab${st.tab === 'hub' ? ' on' : ''}" data-x="gld:tab:hub">🏛 Bastion 3D</button>
-      <button class="gld-tab${st.tab === 'raid' ? ' on' : ''}" data-x="gld:tab:raid">⚔ Raid 3D (3 Tiers)</button>
-      <button class="gld-tab${st.tab === 'camp' ? ' on' : ''}" data-x="gld:tab:camp">🗺 Campagne Coop (${gm.camp | 0}/15)</button>
-      <button class="gld-tab${st.tab === 'guild' ? ' on' : ''}" data-x="gld:tab:guild">👥 Guilde & Missions</button>
+      <button class="gld-tab${st.tab === 'hub' ? ' on' : ''}" data-x="gld:tab:hub">${GICO.hub} Bastion 3D</button>
+      <button class="gld-tab${st.tab === 'raid' ? ' on' : ''}" data-x="gld:tab:raid">${GICO.raid} Raid 3D</button>
+      <button class="gld-tab${st.tab === 'camp' ? ' on' : ''}" data-x="gld:tab:camp">${GICO.camp} Campagne (${gm.camp | 0}/15)</button>
+      <button class="gld-tab${st.tab === 'shop' ? ' on' : ''}" data-x="gld:tab:shop">${GICO.shop} Boutique</button>
+      <button class="gld-tab${st.tab === 'guild' ? ' on' : ''}" data-x="gld:tab:guild">${GICO.guild} Guilde & Trésor${rdyN ? `<span class="gbdg">${rdyN}</span>` : ''}</button>
     </div>`;
 
     if (st.tab === 'hub') {
@@ -1722,18 +1826,19 @@
       const bestPct = gm.best[curRaid.id + '_t' + curTier.id] | 0;
       const launchLabel = isGuestWait
         ? 'En attente que l’hôte lance le Raid…'
-        : !gcDeux()
-          ? '🔒 Connecte un allié dans le Salon de Guilde pour lancer'
-          : `⚔ Lancer le Raid en Direct · ${curTier.name}${bestPct ? ` (Record ${bestPct}%)` : ''}`;
+        : canLaunch
+          ? `Lancer en Coop Direct (+30 % butin) · ${curTier.name}${bestPct ? ` (Record ${bestPct}%)` : ''}`
+          : `Connecte un allié dans le Salon pour le Bonus Coop (+30 %)`;
       panelHtml = `<div class="gld-panel">
-        <div class="gld-panel-h"><h3>⚔ Raid Coop 3D (Map 10× · Boss au %)</h3><button class="btn ghost" data-x="gld:tab:hub">Voir Bastion 3D</button></div>
+        <div class="gld-panel-h"><h3>${GICO.raid} Raid 3D (Map 10× · Boss au %)</h3><button class="btn ghost" data-x="gld:tab:hub">Bastion 3D</button></div>
         ${salonCardHtml()}
         <h4 style="margin:12px 0 6px;color:#ffd166">1. Tier de difficulté</h4>
         <div class="gld-tiers">${TIERS.map((t, i) => `<button class="gld-tbtn${st.tierIdx === i ? ' on' : ''}" style="--tc:${t.col}" data-x="gld:tier:${i}"><b>${t.name}</b><small>${t.sub}</small><small>Butin ×${t.rewMul}</small></button>`).join('')}</div>
         <h4 style="margin:8px 0 6px;color:#ffd166">2. Boss de Raid</h4>
         <div class="gld-bosses">${RAIDS.map((r, i) => {
           const bp = gm.best[r.id + '_t' + curTier.id] | 0;
-          return `<button class="gld-bcard${st.raidIdx === i ? ' on' : ''}" data-x="gld:rb:${i}"><b>${r.name}</b><small>${r.sub}</small><small>Base 100 % : ${Math.round(r.rew.gold * curTier.rewMul)} or · ${Math.round(r.rew.pearl * curTier.rewMul)} perles</small>${bp ? `<span class="gld-best">Record T${curTier.id} : ${bp} %</span>` : ''}</button>`;
+          const bc = byId(r.boss);
+          return `<button class="gld-bcard${st.raidIdx === i ? ' on' : ''}" data-x="gld:rb:${i}">${bc ? pic(bc) : ''}<div><b>${r.name}</b><small>${r.sub}</small><small>100 % : ${Math.round(r.rew.gold * curTier.rewMul)} or · ${Math.round(110 * curTier.rewMul)} jetons</small>${bp ? `<span class="gld-best">Record T${curTier.id} : ${bp} %</span>` : ''}</div></button>`;
         }).join('')}</div>
         <div class="gld-milestones">
           <div class="gld-ms"><b>10 %+</b>Bronze (22 %)</div>
@@ -1742,25 +1847,19 @@
           <div class="gld-ms"><b>75 %+</b>Platine (88 % + Mod)</div>
           <div class="gld-ms"><b>100 %</b>Vaincu (+ Coffre d’or)</div>
         </div>
-        <h4 style="margin:8px 0 6px;color:#ffd166">3. Tes 5 dragons (${myTeam.length}/5)</h4>
-        <div class="pick">${Object.keys(SV.owned).filter(id => !!byId(id)).sort((a, b) => pOwn(b) - pOwn(a)).map(id => {
-          const c = byId(id), on = myTeam.includes(id);
-          return `<button class="pk${on ? ' on' : ''}" data-x="gld:pk:${id}"${!on && myTeam.length >= 5 ? ' disabled' : ''}>${pic(c)}<b>${c.name}</b><small>Niv. ${SV.owned[id].l} · ${SV.owned[id].s}★</small></button>`;
-        }).join('')}</div>
-        <div class="rowb" style="margin-top:12px"><button class="btn big" data-x="gld:goRaid"${canLaunch ? '' : ' disabled'}>${launchLabel}</button></div>
+        <div class="rowb" style="margin-top:12px;gap:8px;flex-wrap:wrap">
+          ${canLaunch ? `<button class="btn big" data-x="gld:goRaid">${launchLabel}</button>` : ''}
+          ${!isGuestWait && myTeam.length > 0 ? `<button class="btn ${canLaunch ? 'ghost' : 'big'}" data-x="gld:goRaidAi">Lancer avec Allié Guilde (IA) · ${curTier.name}</button>` : ''}
+          ${isGuestWait ? `<button class="btn big" disabled>${launchLabel}</button>` : ''}
+        </div>
       </div>`;
     } else if (st.tab === 'camp') {
       const doneN = gm.camp | 0;
       const maxUnlocked = Math.min(15, doneN + 1);
       if (!st.campSel || st.campSel > maxUnlocked) st.campSel = maxUnlocked;
       const selStg = (findCampStage(st.campSel) || findCampStage(1)).stg;
-      const campBtnLabel = isGuestWait
-        ? 'En attente que l’hôte lance l’étape…'
-        : !gcDeux()
-          ? `🔒 Connecte un allié dans le Salon pour lancer l’Étape ${selStg.id}`
-          : `⚔ Lancer l’Étape ${selStg.id} — ${selStg.n} (en Direct)`;
       panelHtml = `<div class="gld-panel">
-        <div class="gld-panel-h"><h3>🗺 Campagne Coop de Guilde (${doneN}/15)</h3><button class="btn ghost" data-x="gld:tab:hub">Voir Bastion 3D</button></div>
+        <div class="gld-panel-h"><h3>${GICO.camp} Campagne Coop de Guilde (${doneN}/15)</h3><button class="btn ghost" data-x="gld:tab:hub">Bastion 3D</button></div>
         ${salonCardHtml()}
         <div style="margin-top:10px">${CAMP_COOP.map(ch => `<div class="gld-ch">
           <div class="gld-ch-h"><b>${ch.title}</b><small>${ch.desc}</small></div>
@@ -1774,27 +1873,63 @@
             </button>`;
           }).join('')}</div>
         </div>`).join('')}</div>
-        <h4 style="margin:8px 0 6px;color:#ffd166">Tes 5 dragons (${myTeam.length}/5)</h4>
-        <div class="pick">${Object.keys(SV.owned).filter(id => !!byId(id)).sort((a, b) => pOwn(b) - pOwn(a)).map(id => {
-          const c = byId(id), on = myTeam.includes(id);
-          return `<button class="pk${on ? ' on' : ''}" data-x="gld:pk:${id}"${!on && myTeam.length >= 5 ? ' disabled' : ''}>${pic(c)}<b>${c.name}</b><small>Niv. ${SV.owned[id].l} · ${SV.owned[id].s}★</small></button>`;
+        <div class="rowb" style="margin-top:12px;gap:8px;flex-wrap:wrap">
+          ${canLaunch ? `<button class="btn big" data-x="gld:goCamp">Lancer Étape ${selStg.id} en Coop (+30 % butin)</button>` : ''}
+          ${!isGuestWait && myTeam.length > 0 ? `<button class="btn ${canLaunch ? 'ghost' : 'big'}" data-x="gld:goCampAi">Lancer Étape ${selStg.id} avec Allié Guilde (IA)</button>` : ''}
+          ${isGuestWait ? `<button class="btn big" disabled>En attente que l’hôte lance l’étape…</button>` : ''}
+        </div>
+      </div>`;
+    } else if (st.tab === 'shop') {
+      const items = gldShopItems(), bought = gm.shopBought || {};
+      const relSvg = k => (window.EnergieReliques && EnergieReliques.REL_SVG && EnergieReliques.REL_SVG[k]) || '✦';
+      panelHtml = `<div class="gld-panel">
+        <div class="gld-panel-h"><h3>${GICO.shop} Boutique de Guilde · <span style="color:#d8b4fe">${(gm.tokens | 0).toLocaleString('fr-FR')} jetons</span></h3><button class="btn ghost" data-x="gld:tab:hub">Bastion 3D</button></div>
+        <p style="margin:0 0 8px;font-size:12.5px;color:#d6ccf0">Gagne des <b>Jetons de Guilde</b> chaque jour via le Trésor de Guilde, les Raids 3D, la Campagne Coop et les Missions. Rotation des dragons tous les jours !</p>
+        <div class="gld-shop-grid">${items.map(it => {
+          const ok = !bought[it.key] && (gm.tokens | 0) >= it.cost;
+          const vis = it.kind === 'shard' ? (byId(it.id) ? pic(byId(it.id)) : '')
+            : it.kind === 'rel' ? `<div style="width:52px;height:52px;border-radius:14px;display:grid;place-items:center;background:rgba(255,255,255,.07)">${relSvg(it.rel)}</div>`
+            : it.kind === 'chest' ? `<div class="chest sm" style="--c:${it.ch === 'legende' ? '#c77dff' : '#ffd166'}"><i></i></div>`
+            : `<div style="width:52px;height:52px;border-radius:14px;display:grid;place-items:center;background:rgba(255,209,102,.14);color:#ffd166;font-size:22px;font-weight:900">${it.kind === 'sim' ? '⚡' : '⚙'}</div>`;
+          return `<div class="gld-sitem${bought[it.key] ? ' done' : ''}">
+            ${it.isNew ? '<span class="gld-new">NOUVEAU</span>' : ''}
+            ${vis}
+            <b>${esc(it.name)}</b>
+            <small>${esc(it.sub)}</small>
+            <button class="btn${ok ? '' : ' ghost'}" data-x="gld:buy:${it.key}"${ok ? '' : ' disabled'}>${bought[it.key] ? 'Acheté ✓' : `${it.cost} jetons`}</button>
+          </div>`;
         }).join('')}</div>
-        <div class="rowb" style="margin-top:12px"><button class="btn big" data-x="gld:goCamp"${canLaunch ? '' : ' disabled'}>${campBtnLabel}</button></div>
       </div>`;
     } else {
       const tri = mb.slice().sort((a, b) => (memeNom(b.nom, me.nom) ? 1 : 0) - (memeNom(a.nom, me.nom) ? 1 : 0));
+      const freeDone = gm.donDay === td, goldDone = gm.donGoldDay === td;
       panelHtml = `<div class="gld-panel">
-        <div class="gld-panel-h"><h3>👥 Membres (${mb.length}) & Missions Coop</h3><button class="btn ghost" data-x="gld:tab:hub">Voir Bastion 3D</button></div>
+        <div class="gld-panel-h"><h3>${GICO.guild} ${esc(g.nom)} · Trésor, Missions & Membres (${mb.length})</h3><button class="btn ghost" data-x="gld:tab:hub">Bastion 3D</button></div>
+        <div class="gld-lvlbar">
+          <b>Niveau de Guilde ${glv.lv}</b>
+          <div class="gld-mbar" style="flex:1;min-width:120px;margin:0"><i style="width:${glv.pct}%"></i></div>
+          <small>${glv.lv >= 20 ? 'Max' : `${glv.x} / ${glv.nxtReq} XP`} · Bonus : <b>+${glv.goldPct} % Or</b> en Guilde</small>
+        </div>
+        <div class="gld-don">
+          <div class="gld-dcard">
+            <div><b>Offrande quotidienne (Gratuite)</b><small>+120 jetons · +60 XP Guilde · +600 or</small></div>
+            <button class="btn${freeDone ? ' ghost' : ''}" data-x="gld:don:free"${freeDone ? ' disabled' : ''}>${freeDone ? 'Fait ✓' : 'Réclamer'}</button>
+          </div>
+          <div class="gld-dcard">
+            <div><b>Contribution d’or (2 000 or)</b><small>+220 jetons · +120 XP Guilde · +3 Reliques</small></div>
+            <button class="btn${goldDone || SV.gold < 2000 ? ' ghost' : ''}" data-x="gld:don:gold"${goldDone || SV.gold < 2000 ? ' disabled' : ''}>${goldDone ? 'Fait ✓' : 'Donner'}</button>
+          </div>
+        </div>
         <div class="gld-grid">
           <div class="gld-card">
             <h4>Missions Coop</h4>
             ${MISSIONS.map(ms => {
               const cur = Math.min(ms.goal, gm[ms.id] || 0), done = cur >= ms.goal, cl = !!(gm.cl && gm.cl[ms.id]);
-              const rTxt = Object.entries(ms.rew).map(([k, v]) => `+${v} ${k === 'gold' ? 'or' : k === 'pearl' ? 'perles' : k === 'gems' ? 'gemmes' : k === 'steel' ? 'acier' : 'médailles'}`).join(' · ');
+              const rTxt = Object.entries(ms.rew).map(([k, v]) => `+${v} ${k === 'gold' ? 'or' : k === 'pearl' ? 'perles' : k === 'gems' ? 'gemmes' : k === 'steel' ? 'acier' : 'médailles'}`).join(' · ') + ' · +100 jetons';
               return `<div style="margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid rgba(255,255,255,.08)">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
                   <div><b style="font-size:12.5px">${ms.t}</b><small style="display:block;font-size:11px;color:#cfc5eb">${cur}/${ms.goal} · ${rTxt}</small></div>
-                  <button class="btn${done && !cl ? '' : ' ghost'}" style="padding:5px 10px;font-size:11.5px" data-x="gld:claim:${ms.id}"${done && !cl ? '' : ' disabled'}>${cl ? '✓' : done ? 'Prendre' : 'En cours'}</button>
+                  <button class="btn${done && !cl ? '' : ' ghost'}" style="padding:5px 10px;font-size:11.5px" data-x="gld:claim:${ms.id}"${done && !cl ? '' : ' disabled'}>${cl ? '✓' : done ? 'Réclamer' : 'En cours'}</button>
                 </div>
                 <div class="gld-mbar"><i style="width:${Math.round(cur / ms.goal * 100)}%"></i></div>
               </div>`;
@@ -1876,8 +2011,37 @@
       if (GC.on) gcSend({ fx: mySpecsStr() });
       _('save')(); return _('render')();
     }
-    if (a === 'goRaid') return startRaidAuto();
-    if (a === 'goCamp') return startCampStage(st.campSel || 1);
+    if (a === 'goRaid') return startRaidAuto(null, false);
+    if (a === 'goRaidAi') return startRaidAuto(null, true);
+    if (a === 'goCamp') return startCampStage(st.campSel || 1, null, false);
+    if (a === 'goCampAi') return startCampStage(st.campSel || 1, null, true);
+    if (a === 'don') {
+      const gm = ensureSave(), td = gldToday();
+      if (b === 'free') {
+        if (gm.donDay === td) return;
+        gm.donDay = td; gm.tokens = (gm.tokens | 0) + 120; gm.gxp = (gm.gxp | 0) + 60; SV.gold += 600;
+        st.note = 'Offrande reçue : +120 jetons de guilde, +60 XP Guilde et +600 or !';
+      } else if (b === 'gold') {
+        if (gm.donGoldDay === td || SV.gold < 2000) return;
+        SV.gold -= 2000; gm.donGoldDay = td; gm.tokens = (gm.tokens | 0) + 220; gm.gxp = (gm.gxp | 0) + 120;
+        const rk = ['cav', 'cote', 'vol'][Math.floor(Math.random() * 3)];
+        if (window.EnergieReliques) EnergieReliques.addRelic(rk, 3);
+        const rn = rk === 'cav' ? 'Reliques Cavernes' : rk === 'cote' ? 'Reliques Côte' : 'Reliques Volcan';
+        st.note = `Contribution validée : +220 jetons, +120 XP Guilde et +3 ${rn} !`;
+      }
+      _('sfx')('lvl'); _('save')(); return _('render')();
+    }
+    if (a === 'buy') {
+      const gm = ensureSave(), it = gldShopItems().find(x => x.key === b);
+      if (!it || gm.shopBought[it.key] || (gm.tokens | 0) < it.cost) return;
+      gm.tokens -= it.cost; gm.shopBought[it.key] = 1;
+      if (it.kind === 'shard') { const m = _('addSh')(it.id, it.qty); st.note = m || `+${it.qty} éclats de ${it.name} !`; }
+      else if (it.kind === 'rel') { if (window.EnergieReliques) EnergieReliques.addRelic(it.rel, it.qty); st.note = `+${it.qty} ${it.name} !`; }
+      else if (it.kind === 'steel') { SV.steel += it.qty; st.note = `+${it.qty} acier de forge !`; }
+      else if (it.kind === 'sim') { SV.sim += it.qty; st.note = `+${it.qty} cartes de simulation !`; }
+      else if (it.kind === 'chest') { SV.chests[it.ch] = (SV.chests[it.ch] | 0) + 1; st.note = `${it.name} ajouté à tes coffres !`; }
+      _('sfx')('chest'); _('save')(); return _('render')();
+    }
     if (a === 'camp') return startCampStage(+b || 1);
     if (a === 'cam') { st.camWide = !st.camWide; return updateHud(); }
     if (a === 'spd' && st.raid) {
@@ -1912,7 +2076,8 @@
       if (ms.rew.gems) SV.gems += ms.rew.gems;
       if (ms.rew.steel) SV.steel += ms.rew.steel;
       if (ms.rew.medal) SV.medal = (SV.medal | 0) + ms.rew.medal;
-      st.note = 'Récompense de mission récupérée !';
+      gm.tokens = (gm.tokens | 0) + 100; gm.gxp = (gm.gxp | 0) + 40;
+      st.note = 'Récompense de mission + 100 jetons de guilde récupérés !';
       _('sfx')('lvl'); _('save')(); return _('render')();
     }
   }
@@ -1956,7 +2121,7 @@
   }
 
   window.Guilde = {
-    init, vue, x, actif, frame, apres, fin, finBox,
+    init, vue, x, actif, frame, apres, fin, finBox, ready,
     isAI, attend, publie, pump, onJoin, onNet, decoreCombat, onBossEndTurn,
     ouvrirEquipe, appliquerEquipe, isSpeedLocked, syncSpeed,
     _etat: () => st, _gc: () => GC, TIERS, RAIDS, CAMP_COOP

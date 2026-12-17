@@ -220,11 +220,17 @@
     const bossPool = src.filter(c => c.rar === 'L' || c.rar === 'E');
     const boss = bossPool[tIdx % Math.max(1, bossPool.length)] || src[0];
     const count = tIdx === 0 ? 3 : tIdx <= 2 ? 4 : 5;
-    const list = [];
+    const list = [], used = new Set();
     for (let i = 0; i < count; i++) {
-      const c = i === 0 ? boss : src[(tIdx * 3 + i * 2) % src.length];
+      let c = i === 0 ? boss : src[(tIdx * 3 + i * 2) % src.length];
+      if (used.has(c.id)) {
+        const alt = src.find(x => !used.has(x.id));
+        if (alt) c = alt;
+      }
+      used.add(c.id);
       list.push({
         id: c.id,
+        k: i + 1,
         l: i === 0 ? Math.min(98, Math.round(L * 1.05)) : L,
         s: Math.min(5, Math.floor(tIdx / 1.4) + (i === 0 ? 1 : 0)),
         boss: i === 0 && tIdx >= 2 ? 1 : 0,
