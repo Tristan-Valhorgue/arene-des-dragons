@@ -154,25 +154,52 @@
 
   const RAIDS = [
     {
-      id: 'r_volcan', name: 'Bastion du Magma', sub: 'Armée de cendres · Boss Géant Kaldera', env: 'volcan',
-      waves: [['orque', 'gobelin', 'hyene', 'bandit', 'orque'], ['troll', 'berserker', 'forban', 'sorciere', 'troll']],
-      extraFoes: ['berserker', 'troll', 'sorciere', 'orque'],
+      id: 'r_volcan', name: 'Bastion du Magma', sub: 'Armée de cendres · Boss Géant Kaldera + 2 Gardes', env: 'volcan',
+      waves: [['orque', 'gobelin', 'hyene', 'bandit', 'orque', 'salamandre'], ['troll', 'berserker', 'forban', 'sorciere', 'troll', 'ogre']],
+      extraFoes: ['berserker', 'troll', 'sorciere', 'ogre', 'orquechef'],
       boss: 'kaldera', bossName: 'Kaldera · Colosse du Magma',
-      rew: { gold: 1200, pearl: 30, medal: 40, steel: 36 }
+      bossGuards: ['berserker', 'sorciere'],
+      rew: { gold: 1350, pearl: 34, medal: 44, steel: 40 }
     },
     {
-      id: 'r_abysse', name: 'Citadelle des Abysses', sub: 'Garde abyssale · Boss Géant Léviathan', env: 'plage',
-      waves: [['forban', 'harpon', 'crocodile', 'forban', 'corbeau'], ['givreux', 'troll', 'harpon', 'mage', 'givreux']],
-      extraFoes: ['givreux', 'mage', 'crocodile', 'troll'],
+      id: 'r_abysse', name: 'Citadelle des Abysses', sub: 'Garde abyssale · Boss Géant Léviathan + 2 Gardes', env: 'plage',
+      waves: [['forban', 'harpon', 'crocodile', 'forban', 'corbeau', 'sarn'], ['givreux', 'troll', 'harpon', 'mage', 'givreux', 'crocodile']],
+      extraFoes: ['givreux', 'mage', 'crocodile', 'troll', 'harpon'],
       boss: 'leviathan', bossName: 'Léviathan · Souverain des Abysses',
-      rew: { gold: 1650, pearl: 42, medal: 55, steel: 48 }
+      bossGuards: ['givreux', 'mage'],
+      rew: { gold: 1750, pearl: 45, medal: 58, steel: 50 }
     },
     {
-      id: 'r_neant', name: 'Trône du Néant', sub: 'Légion d’ombres · Boss Géant Nihil', env: 'nuit',
-      waves: [['squelette', 'assassin', 'chauvesouris', 'mage', 'squelette'], ['chevalier', 'sentinelle', 'necro', 'panthere', 'chevalier']],
-      extraFoes: ['chevalier', 'necro', 'sentinelle', 'assassin'],
+      id: 'r_valkor', name: 'Catacombes de Valkor', sub: 'Légion squelettique · Roi Nécromancien Valkor + 3 Gardes', env: 'nuit',
+      waves: [['squelette', 'squelette', 'necro', 'chauvesouris', 'assassin', 'squelette'], ['necro', 'chevalier', 'squelette', 'sorciere', 'assassin', 'sentinelle']],
+      extraFoes: ['necro', 'chevalier', 'squelette', 'assassin', 'sentinelle'],
+      boss: 'dj_valkor', bossName: 'Valkor · Roi Nécromancien',
+      bossGuards: ['squelette', 'necro', 'squelette'],
+      rew: { gold: 2100, pearl: 54, medal: 70, steel: 58 }
+    },
+    {
+      id: 'r_glaciaris', name: 'Banquise de Glaciaris', sub: 'Meute glaciale · Scolopendre de Givre + 2 Gardes', env: 'glacier',
+      waves: [['givreux', 'loup', 'yeti', 'harpon', 'givreux', 'ours'], ['yeti', 'givreux', 'mage', 'mammouth', 'givreux', 'troll']],
+      extraFoes: ['yeti', 'mammouth', 'givreux', 'mage', 'troll'],
+      boss: 'dj_glaciaris', bossName: 'Glaciaris · Scolopendre de Givre',
+      bossGuards: ['yeti', 'givreux'],
+      rew: { gold: 2350, pearl: 60, medal: 78, steel: 64 }
+    },
+    {
+      id: 'r_neant', name: 'Trône du Néant', sub: 'Légion d’ombres · Boss Géant Nihil + 3 Gardes', env: 'nuit',
+      waves: [['squelette', 'assassin', 'chauvesouris', 'mage', 'squelette', 'panthere'], ['chevalier', 'sentinelle', 'necro', 'panthere', 'chevalier', 'assassin']],
+      extraFoes: ['chevalier', 'necro', 'sentinelle', 'assassin', 'paladin'],
       boss: 'nihil', bossName: 'Nihil · Seigneur du Néant',
-      rew: { gold: 2300, pearl: 60, medal: 80, steel: 64 }
+      bossGuards: ['chevalier', 'necro', 'assassin'],
+      rew: { gold: 2650, pearl: 68, medal: 88, steel: 72 }
+    },
+    {
+      id: 'r_abysmalis', name: 'Abîme d’Abysmalis', sub: 'Garde Impériale · Empereur Abysmalis + 3 Gardes', env: 'nuit',
+      waves: [['paladin', 'assassin', 'necro', 'sentinelle', 'chevalier', 'mage'], ['sentinelle', 'paladin', 'necro', 'manticore', 'chevalier', 'assassin']],
+      extraFoes: ['paladin', 'sentinelle', 'necro', 'manticore', 'chevalier'],
+      boss: 'dj_abysmalis', bossName: 'Abysmalis · Empereur du Néant',
+      bossGuards: ['sentinelle', 'necro', 'paladin'],
+      rew: { gold: 3200, pearl: 84, medal: 110, steel: 88 }
     }
   ];
 
@@ -383,6 +410,15 @@
           GC.a = []; GC.ai = []; GC.seul = 0;
           gcSend({ a: runId + '#' });
           startCampStage(stageId, { runId, seed, p0Str: p.fx, p1Str: mySpecsStr(), n0: p.n || 'Hôte', n1: (_('SV').name || monNom() || 'Allié').slice(0, 16) });
+          return;
+        }
+        if (kind === 'win' && runId === GC.runId) {
+          GC.lastEt = p.et;
+          const G = _('G');
+          if (G && G.gcoop && !G.over) {
+            G.units.forEach(e => { if (e.team === 1 && !e.dead) { try { _('die')(e); } catch (er) { e.hp = 0; e.dead = true; } } });
+            try { _('checkEnd')(); } catch (er) { }
+          }
           return;
         }
       }
@@ -1277,7 +1313,12 @@
       return _('render')();
     }
 
-    const bossWave = [{ id: raidDef.boss, l: lv + 2, giant: true, gh: tierDef.bossGh, ax: tierDef.bossAtk, k: 999 }];
+    const bossGuards = (raidDef.bossGuards || ['chevalier', 'mage']).filter(id => !!byId(id)).map((id, i) => ({
+      id, l: Math.max(8, lv - 1), ch: true, hx: +(1.25 + tierDef.id * 0.3).toFixed(2), ax: +(tierDef.bossAtk * 0.72).toFixed(2), k: 950 + i
+    }));
+    const bossWave = [
+      { id: raidDef.boss, l: lv + 3, giant: true, gh: Math.round(tierDef.bossGh * 1.25), ax: +(tierDef.bossAtk * 1.08).toFixed(2), k: 999 }
+    ].concat(bossGuards);
     _('beginBattle')('solo', [playerSpecs, bossWave], raidDef.env, [`${p0Name} & ${p1Name}`, raidDef.bossName], {
       kind: 'raid',
       gcoop: GC.on ? { runId: GC.runId, p0Name, p1Name } : null,
@@ -1365,6 +1406,12 @@
 
   function fin(win) {
     const G = _('G'), SV = _('SV'), gm = ensureSave();
+    if (win && GC.on && GC.host && !GC.seul && GC.runId) {
+      const winEt = `${GC.runId}:win:1:0`;
+      GC.lastEt = winEt;
+      gcSend({ et: winEt });
+      setTimeout(() => { if (GC.on && GC.host && !GC.seul) gcSend({ et: winEt }); }, 800);
+    }
     if (G.kind === 'gcamp') {
       const { stg } = G.xd;
       if (win) {
@@ -1469,7 +1516,15 @@
 
   function onBossEndTurn(u) {
     const G = _('G');
-    if (!G || G.kind !== 'raid' || !u || u.team !== 1 || !u.giant || u.dead || G.over) return;
+    if (!G || G.kind !== 'raid' || !u || G.over) return;
+    const boss = G.units.find(x => x.team === 1 && x.giant && !x.dead);
+    if (!boss) return;
+    // Le Boss de Raid gagne +10 % de jauge de tour après chaque dragon joueur pour maintenir une vraie pression contre 10 dragons !
+    if (u.team === 0 && !(boss.eff || []).some(e => e.k === 'stun')) {
+      boss.tm = Math.min(98, (boss.tm || 0) + 10);
+      return;
+    }
+    if (u !== boss) return;
     G.xd.bossTurns = (G.xd.bossTurns | 0) + 1;
     if (G.xd.bossTurns % 4 === 0) {
       const step = (G.xd.tier && G.xd.tier.rageStep) || 0.15;
