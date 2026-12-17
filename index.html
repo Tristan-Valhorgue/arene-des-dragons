@@ -731,7 +731,7 @@ html.short .chapin p{font-size:14px;line-height:1.5;margin-bottom:10px}
 <script src="qg_3d.js?v=140"></script>
 <script src="debloc.js?v=148"></script>
 <script src="onboarding_rework.js?v=179"></script>
-<script src="guilde.js?v=183"></script>
+<script src="guilde.js?v=184"></script>
 <script src="capacites3.js"></script>
 <script src="brasero_feu.js"></script>
 <script src="feu_dragons.js"></script>
@@ -2936,10 +2936,11 @@ function nextWave(){
   alive(0).forEach(u=>{u.eff=u.eff.filter(e=>EFF[e.k].buff);heal(u,WAVE_HEAL)});
   const sl=specs.length===1&&specs[0].giant?[5]:slotsFor(specs.length),nu=specs.map((x,i)=>mkUnit(x,1,sl[i]));
   nu.forEach(u=>{if(d.amb)u.tm=60;G.units.push(u);if(V)u.m=buildChar(u)});
-  log(`<b>Phase ${w+1}/${G.waves.length}</b> — ${d.caps[w]}`);if(nu[0].giant&&d.quote)log(`${N(nu[0])} : ${d.quote}`);
-  if(V){banner(d.caps[w],1,`Phase ${w+1} / ${G.waves.length}`);waveIntro(nu)}
+  const cap=(d&&d.caps&&d.caps[w])||(`Vague ${w+1}`);
+  log(`<b>Phase ${w+1}/${G.waves.length}</b> — ${cap}`);if(nu[0]&&nu[0].giant&&d&&d.quote)log(`${N(nu[0])} : ${d.quote}`);
+  if(V){banner(cap,1,`Phase ${w+1} / ${G.waves.length}`);waveIntro(nu)}
   render();
-  later(()=>{G.waving=false;nu.forEach(u=>u.tpl.onStart&&u.tpl.onStart(u));next()},V?1800:200);
+  later(()=>{G.waving=false;nu.forEach(u=>{try{u.tpl.onStart&&u.tpl.onStart(u)}catch(e){}});next()},V?1800:200);
  },V?2500:200);
 }
 function checkEnd(){

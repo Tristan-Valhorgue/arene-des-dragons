@@ -353,9 +353,9 @@
       const parts = String(p.et).split(':');
       const runId = +parts[0] || 0, kind = parts[1], param = parts[2] || '', seed = +parts[3] || 12345;
       if (runId && kind) {
-        GC.lastEt = p.et;
-        GC.runId = runId;
         if (kind === 'raid') {
+          GC.lastEt = p.et;
+          GC.runId = runId;
           const [ri, ti] = param.split('.').map(x => +x || 0);
           st.raidIdx = ri; st.tierIdx = ti;
           GC.a = []; GC.ai = []; GC.seul = 0;
@@ -363,14 +363,19 @@
           startRaidAuto({ runId, raidIdx: ri, tierIdx: ti, seed, p0Str: p.fx, p1Str: mySpecsStr(), n0: p.n || 'Hôte', n1: (_('SV').name || monNom() || 'Allié').slice(0, 16) });
           return;
         }
-        if (kind === 'boss' && p.dx) {
+        if (kind === 'boss') {
+          if (!p.dx) return; // Attend que dx soit présent avant de consommer p.et !
+          GC.lastEt = p.et;
+          GC.runId = runId;
           const [ri, ti] = param.split('.').map(x => +x || 0);
           GC.a = []; GC.ai = []; GC.seul = 0;
           gcSend({ a: runId + '#' });
-          launchManualPhaseFromSync(ri, ti, seed, p.dx, p.n || 'Hôte', (_('SV').name || monNom() || 'Allié').slice(0, 16));
+          launchManualPhaseFromSync(ri, ti, seed, p.dx, p.n || 'Hôte', (_('SV').name || monNom() || 'Allié').slice(0, 16), p.fx, mySpecsStr());
           return;
         }
         if (kind === 'camp') {
+          GC.lastEt = p.et;
+          GC.runId = runId;
           const stageId = +param || 1;
           GC.a = []; GC.ai = []; GC.seul = 0;
           gcSend({ a: runId + '#' });
@@ -451,7 +456,7 @@
   }
   function pump() {
     const G = _('G');
-    if (!G || !G.gcoop || !G.waitNet || G.over) { GC.waitSince = 0; return; }
+    if (!G || !G.gcoop || !G.waitNet || G.over || G.waving) { GC.waitSince = 0; return; }
     const u = G.active; if (!u) return;
     if (!attend(u)) { GC.waitSince = 0; G.waitNet = false; return _('aiTurn')(u); }
     if (!GC.waitSince) GC.waitSince = Date.now();
@@ -800,7 +805,7 @@
 
     st.raid = {
       def: raidDef, tier: tierDef, raidIdx: st.raidIdx, tierIdx: st.tierIdx,
-      seed, p0Name, p1Name, lv: foeLv, speed: 1, rng,
+      seed, p0Name, p1Name, p0Str, p1Str, lv: foeLv, speed: 1, rng,
       p0Units, p1Units,
       allies: p0Units.concat(p1Units),
       foes: foeUnits,
@@ -1064,7 +1069,22 @@
 
     if (!aliveF.length || !aliveA.length) {
       R.done = true;
-      if (GC.host || gcLocal()) setTimeout(() => hostSyncPhase2(), 1100);
+      if (GC.host || gcLocal()) {
+        setTimeout(() => hostSyncPhase2(), 1100);
+      } else {
+        // Garde-fou côté allié : si le paquet "boss" de l'hôte tarde > 4,5 s, on passe automatiquement à la Phase Boss !
+        const raidRef = R;
+        setTimeout(() => {
+          if (st.active && st.raid === raidRef) {
+            const dx = encodeSurvivors(raidRef);
+            const seed = (raidRef.seed ^ 0x5a5a5a) >>> 0;
+            GC.runId = (GC.runId + 1) | 0;
+            GC.a = []; GC.ai = [];
+            gcSend({ a: GC.runId + '#' });
+            launchManualPhaseFromSync(raidRef.raidIdx, raidRef.tierIdx, seed, dx, raidRef.p0Name, raidRef.p1Name, raidRef.p0Str, raidRef.p1Str);
+          }
+        }, 4500);
+      }
       return;
     }
 
@@ -1149,39 +1169,64 @@
   }
 
   /* ==================== PHASE 2 SYNCHRONISÉE : BOSS GÉANT 10 DRAGONS ==================== */
+  // Format ultra-compact (< 90 caractères pour 10 dragons) : "lv|total|idx~hpPct~en,..."
   function encodeSurvivors(R) {
-    const r1 = x => Math.round((+x || 0) * 10) / 10;
-    const surv = R.allies.filter(u => !u.dead);
-    const list = surv.map(u => {
-      const g = u.spec.g || {};
-      return [u.id, u.lv, u.s, r1(g.atk), r1(g.hp), r1(g.spd), r1(g.def), u.gOwn | 0, Math.max(15, Math.round(u.hp / u.max * 100)), Math.min(100, Math.round(u.en))].join('~');
-    }).join(',');
-    return `${R.lv}|${R.allies.length}|${list}`;
+    const list = [];
+    R.allies.forEach((u, idx) => {
+      if (!u.dead) list.push(`${idx}~${Math.max(15, Math.round(u.hp / u.max * 100))}~${Math.min(100, Math.round(u.en))}`);
+    });
+    return `${R.lv}|${R.allies.length}|${list.join(',')}`;
   }
 
   function hostSyncPhase2() {
     const R = st.raid; if (!R) return;
     const dx = encodeSurvivors(R);
     const seed = (R.seed ^ 0x5a5a5a) >>> 0;
+    const p0Str = R.p0Str, p1Str = R.p1Str;
     if (GC.on && GC.host) {
       GC.runId = (GC.runId + 1) | 0;
       GC.a = []; GC.ai = [];
       const etStr = `${GC.runId}:boss:${R.raidIdx}.${R.tierIdx}:${seed}`;
       GC.lastEt = etStr;
-      gcSend({ et: etStr, dx, a: GC.runId + '#', ai: GC.runId + '#' });
+      const payload = { et: etStr, dx, a: GC.runId + '#', ai: GC.runId + '#' };
+      gcSend(payload);
+      // Ré-émissions idempotentes de sécurité pour que l'allié ne reste jamais bloqué en Phase 1
+      const rid = GC.runId;
+      setTimeout(() => { if (GC.on && GC.host && GC.runId === rid && !GC.seul) gcSend({ et: etStr, dx }); }, 1200);
+      setTimeout(() => { if (GC.on && GC.host && GC.runId === rid && !GC.seul) gcSend({ et: etStr, dx }); }, 2600);
     }
-    launchManualPhaseFromSync(R.raidIdx, R.tierIdx, seed, dx, R.p0Name, R.p1Name);
+    launchManualPhaseFromSync(R.raidIdx, R.tierIdx, seed, dx, R.p0Name, R.p1Name, p0Str, p1Str);
   }
 
-  function launchManualPhaseFromSync(raidIdx, tierIdx, seed, dx, p0Name, p1Name) {
+  function launchManualPhaseFromSync(raidIdx, tierIdx, seed, dx, p0Name, p1Name, p0Str, p1Str) {
+    const prevRaid = st.raid;
     st.active = false; st.raid = null; st.hubBuilt = false;
     const raidDef = RAIDS[raidIdx] || RAIDS[0];
     const tierDef = TIERS[tierIdx] || TIERS[0];
     const [lvStr, totStr, listStr] = String(dx || '').split('|');
     const lv = Math.max(5, +lvStr || 10), totalInit = Math.max(1, +totStr || 10);
     const byId = _('byId'), esc = _('esc');
+
+    // Reconstruit la liste de base des 10 dragons (hôte + allié)
+    const pair = gcPair();
+    const s0 = p0Str || (prevRaid && prevRaid.p0Str) || (GC.host ? mySpecsStr() : (pair ? pair.fx : ''));
+    const s1 = p1Str || (prevRaid && prevRaid.p1Str) || (GC.host ? (pair ? pair.fx : '') : mySpecsStr());
+    const baseAll = parseSpecsStr(s0, 0).concat(parseSpecsStr(s1, 1));
+
     const playerSpecs = String(listStr || '').split(',').filter(Boolean).map((e, i) => {
-      const a = e.split('~'), id = a[0];
+      const a = e.split('~');
+      // Nouveau format compact : "idx~hpPct~en"
+      if (a.length <= 3 && /^\d+$/.test(a[0])) {
+        const base = baseAll[+a[0]];
+        if (!base || !byId(base.id)) return null;
+        return Object.assign({}, base, {
+          hp0: Math.max(0.15, (+a[1] || 100) / 100),
+          en0: Math.min(100, +a[2] || 0),
+          k: (base.gOwn | 0) * 100 + i
+        });
+      }
+      // Rétro-compatibilité ancien format long
+      const id = a[0];
       if (!byId(id)) return null;
       const g = { atk: +a[3] || 0, hp: +a[4] || 0, spd: +a[5] || 0, def: +a[6] || 0 };
       return {
