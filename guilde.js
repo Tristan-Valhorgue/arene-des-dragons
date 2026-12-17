@@ -385,6 +385,19 @@
       }
     }
 
+    if (!GC.host && p && p.sp) {
+      const sp = +p.sp === 3 ? 3 : +p.sp === 2 ? 2 : 1;
+      if (st.active && st.raid && st.raid.speed !== sp) {
+        st.raid.speed = sp;
+        updateHud();
+      }
+      const G = _('G');
+      if (G && G.gcoop && _('speed') !== sp) {
+        _('speed = ' + sp);
+        _('render')();
+      }
+    }
+
     pump();
 
     const S = _('S');
@@ -508,6 +521,14 @@
     G.waitNet = false;
     _('use')(k, t);
   }
+  function isSpeedLocked() {
+    return !!(GC.on && !GC.seul && !GC.host);
+  }
+  function syncSpeed(v) {
+    const sp = +v === 3 ? 3 : +v === 2 ? 2 : 1;
+    if (GC.on && GC.host && !GC.seul) gcSend({ sp });
+  }
+
   function finirSeul() {
     GC.seul = 1;
     const G = _('G');
@@ -1164,7 +1185,7 @@
       <div class="raid-pill">GRANDE ARÈNE 10× · ${R.def.name} · <span style="color:${R.tier.col}">${R.tier.name}</span> <small>${aliveA}/${R.allies.length} alliés · ${aliveF} ennemis</small></div>
       <div class="raid-tools">
         <button class="btn ghost" data-x="gld:cam">${st.camWide ? 'Caméra Proche' : 'Caméra Géante'}</button>
-        <button class="btn ghost" data-x="gld:spd">×${R.speed}</button>
+        ${(GC.host || gcLocal()) ? `<button class="btn ghost" data-x="gld:spd">Vitesse ×${R.speed}</button>` : `<span class="raid-pill">Vitesse ×${R.speed} (Chef)</span>`}
         ${GC.host ? '<button class="btn" data-x="gld:skip">Phase Boss →</button>' : ''}
         <button class="btn ghost" data-x="gld:abort">Quitter</button>
       </div>
@@ -1801,7 +1822,12 @@
     if (a === 'goCamp') return startCampStage(st.campSel || 1);
     if (a === 'camp') return startCampStage(+b || 1);
     if (a === 'cam') { st.camWide = !st.camWide; return updateHud(); }
-    if (a === 'spd' && st.raid) { st.raid.speed = st.raid.speed === 1 ? 2 : st.raid.speed === 2 ? 3 : 1; return updateHud(); }
+    if (a === 'spd' && st.raid) {
+      if (isSpeedLocked()) return;
+      st.raid.speed = st.raid.speed === 1 ? 2 : st.raid.speed === 2 ? 3 : 1;
+      syncSpeed(st.raid.speed);
+      return updateHud();
+    }
     if (a === 'skip' && st.raid && (GC.host || gcLocal())) {
       const R = st.raid;
       R.foes.forEach(f => {
@@ -1874,7 +1900,7 @@
   window.Guilde = {
     init, vue, x, actif, frame, apres, fin, finBox,
     isAI, attend, publie, pump, onJoin, onNet, decoreCombat, onBossEndTurn,
-    ouvrirEquipe, appliquerEquipe,
+    ouvrirEquipe, appliquerEquipe, isSpeedLocked, syncSpeed,
     _etat: () => st, _gc: () => GC, TIERS, RAIDS, CAMP_COOP
   };
 })();

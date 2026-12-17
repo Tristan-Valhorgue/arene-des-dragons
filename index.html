@@ -731,7 +731,7 @@ html.short .chapin p{font-size:14px;line-height:1.5;margin-bottom:10px}
 <script src="qg_3d.js?v=140"></script>
 <script src="debloc.js?v=148"></script>
 <script src="onboarding_rework.js?v=179"></script>
-<script src="guilde.js?v=187"></script>
+<script src="guilde.js?v=188"></script>
 <script src="capacites3.js"></script>
 <script src="brasero_feu.js"></script>
 <script src="feu_dragons.js"></script>
@@ -3386,7 +3386,7 @@ function vBattle0(){
  const u=G.active,mine=u&&!G.busy&&!G.over&&!isAI(u),valid=!mine?[]:targets(u,G.sel||'basic'),selU=mine&&!G.sel&&G.tg?G.tg[u.team]:null;
  const phz=G.waves&&G.waves.length>1?`<span class="phz">Phase ${G.wave+1}/${G.waves.length}</span>`:'';const banner=G.over?'Fin du combat':u?`Au tour de <b class="c${u.team}">${esc(G.names[u.team])}</b> · ${u.tpl.name}`:'Le combat commence…';
  return `<header class="top"><div class="turn${u?' t'+u.team:''}${SHORT()&&!G.over?' bhk':''}">${stgTag()}${phz}${banner}</div>
- <div class="tools">${G.mode==='solo'?`<button class="btn ${SV.auto?'':'ghost'}" data-act="auto" title="L’ordinateur joue ton équipe à ta place">${SHORT()?'Auto':'Auto : '+(SV.auto?'activé':'désactivé')}</button>`:''}<button class="btn ghost" data-act="cine" title="Séquences longues des ultimes et ralentis des spéciales">${SHORT()?'Ciné':'Cinématiques :'} ${SV.cine!==false?'longues':'courtes'}</button><button class="btn ghost" data-act="speed">${SHORT()?'':'Vitesse '}×${speed}</button><button class="btn ghost" data-act="quit">${G.quit?(SHORT()?'Sûr ?':'Confirmer : quitter ?'):'Quitter'}</button><button class="btn ghost fsb ico" data-x="snd" aria-label="Son : ${['coupé','sans musique','tout'][SV.snd||0]}" title="Son : ${['coupé','sans musique','tout'][SV.snd||0]}">${SV.snd?SPK:SPK0}</button><button class="btn ghost fsb ico" data-x="fs" aria-label="Plein écran" title="Plein écran">${FSI}</button></div></header>
+ <div class="tools">${G.mode==='solo'?`<button class="btn ${SV.auto?'':'ghost'}" data-act="auto" title="L’ordinateur joue ton équipe à ta place">${SHORT()?'Auto':'Auto : '+(SV.auto?'activé':'désactivé')}</button>`:''}<button class="btn ghost" data-act="cine" title="Séquences longues des ultimes et ralentis des spéciales">${SHORT()?'Ciné':'Cinématiques :'} ${SV.cine!==false?'longues':'courtes'}</button>${G&&G.gcoop&&window.Guilde&&Guilde.isSpeedLocked()?`<button class="btn ghost" disabled title="Seul le chef du salon choisit la vitesse">${SHORT()?'':'Vitesse '}×${speed} (Chef)</button>`:`<button class="btn ghost" data-act="speed">${SHORT()?'':'Vitesse '}×${speed}</button>`}<button class="btn ghost" data-act="quit">${G.quit?(SHORT()?'Sûr ?':'Confirmer : quitter ?'):'Quitter'}</button><button class="btn ghost fsb ico" data-x="snd" aria-label="Son : ${['coupé','sans musique','tout'][SV.snd||0]}" title="Son : ${['coupé','sans musique','tout'][SV.snd||0]}">${SV.snd?SPK:SPK0}</button><button class="btn ghost fsb ico" data-x="fs" aria-label="Plein écran" title="Plein écran">${FSI}</button></div></header>
  <button class="bhp${u?' t'+u.team:''}" data-x="bh" aria-label="Montrer la barre" title="Montrer la barre">${BHI(1)}<i></i><span>${G.over?'':u?esc(G.names[u.team]):'…'}</span></button>
  <ol class="logbox">${G.log.slice(0,3).map(l=>`<li>${l}</li>`).join('')}</ol>
  <div id="hud"${V?'':' class="flat"'}>${G.units.map(x=>label(x,valid.includes(x),x.uid===selU)).join('')}</div>
@@ -3754,7 +3754,7 @@ app.addEventListener('click',e=>{
  if(act==='retry')return startSolo(G.stage);
  if(act==='nextstage'){S.stage=Math.min(NSTAGE,G.stage+1);return leave('camp')}
  if(act==='rand'){const free=R.filter(c=>!c.npc).map(c=>c.id).filter(id=>!S.picks[0].includes(id)&&!S.picks[1].includes(id)).sort(()=>Math.random()-.5);while(S.pi<(S.dsize||5)*2)S.picks[ORDER[S.pi++]].push(free.pop());return startDuel()}
- if(act==='speed'){speed=speed===1?2:speed===2?3:1;return render()}
+ if(act==='speed'){if(G&&G.gcoop&&window.Guilde&&Guilde.isSpeedLocked())return;speed=speed===1?2:speed===2?3:1;if(G&&G.gcoop&&window.Guilde)Guilde.syncSpeed(speed);return render()}
  if(act==='cine'){SV.cine=SV.cine===false;save();return render()}
  if(act==='auto'){if(G&&G.kind==='h2'&&window.Histoire2)return Histoire2.auto();SV.auto=!SV.auto;save();if(SV.auto&&G&&G.mode==='solo'&&!G.busy&&!G.over&&G.active&&G.active.team===0){G.busy=true;G.sel=null;render();const u=G.active;return later(()=>aiTurn(u),300)}return render()}
  if(act==='quit'){if(!G.quit){G.quit=true;render();const g=G;setTimeout(()=>{if(G===g&&g.quit){g.quit=false;render()}},3000);return}return leave(G.kind==='hist'?'home':(G.kind==='raid'||G.kind==='gcamp')?'guilde':G.kind==='exp'?'exp':G.kind==='tri'?'tri':G.kind==='cav'?'cav':G.kind==='tit'?'tit':G.kind==='dj'?'dj':G.mode==='solo'?'camp':G.mode==='pvp'?'pvp':'home')}
