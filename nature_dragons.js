@@ -2042,10 +2042,10 @@
     // branches : tiges d'écorce qui partent du haut du tronc
     [[-1,.55],[1,.6],[-.55,.85],[.6,.9],[0,1]].forEach(([d,hh],i)=>{
      vivs.push(c.ronce({x:T.x+ax*d*.3,y:H*.62,z:T.z+az*d*.3},{lisse:1,pal:'ecorce',haut:2.3*sc*hh+.6,larg:.75,courbe:-d*.5,dir:[ax*d*1.2,1,az*d*1.2],vite:300,reel:1,life:1e7,age:-140-i*40}))});
-    vivs.push(...couronne(c,{x:T.x,y:H+1,z:T.z},3.6*sc,1.6*sc,c.n2(20,40),{sc:1.45,vite:320,etal:380,fleurs:c.n2(4,8)}));
+    vivs.push(...couronne(c,{x:T.x,y:H+1,z:T.z},3.4*sc,1.5*sc,c.n2(10,18),{sc:1.22,vite:320,etal:360,fleurs:c.n2(3,5)}));
     await J.pose(u,{r:-.5,l:-.5,b:-.25},200);
     // lumière dorée qui descend doucement de la couronne vers chaque allié (lueurs lentes, jamais un tir)
-    let lt=0;vivs.push(c.emettre(1e7,()=>{const now=performance.now();if(now-lt<(c.low()?90:40))return;lt=now;
+    let lt=0;vivs.push(c.emettre(1e7,()=>{const now=performance.now();if(now-lt<(c.low()?140:75))return;lt=now;
      const x=al[Math.floor(Math.random()*al.length)];if(!x||x.dead)return;const P=J.wp(x,1.5),A={x:T.x+rs()*3,y:H+.6,z:T.z+rs()*.6},k=R(.25,.6);
      c.add({opt:1,k:6,pal:'pollen',x:A.x+(P.x-A.x)*k,y:A.y+(P.y-A.y)*k,z:A.z+(P.z-A.z)*k,vx:(P.x-A.x)*.35,vy:(P.y-A.y)*.35,vz:(P.z-A.z)*.35,w:.34,h:.34,life:R(700,900),fin:.25,fout:.45,a:.95})}));
     await J.tw(640,p=>{
@@ -2080,7 +2080,7 @@
   /* Arbre-monde (cinématique longue, final) : pluie de pétales roses et blancs sur son camp (700 ms de départs + 420) */
   fin:async(u,t,ap,c)=>{
    const J=c.jeu,al=J.allies(u).filter(x=>!x.dead),Z=c.zone(al.length?al:[u]);
-   if(Z){let lt=0;c.emettre(700,()=>{const now=performance.now();if(now-lt<(c.low()?50:22))return;lt=now;
+   if(Z){let lt=0;c.emettre(700,()=>{const now=performance.now();if(now-lt<(c.low()?95:48))return;lt=now;
     c.add({opt:1,k:Math.random()<.75?4:3,pal:Math.random()<.6?'sylveRose':(Math.random()<.5?'sylveLys':'feuille'),x:Z.cx+rs()*Z.rx*2,y:R(5,7),z:Z.cz+rs()*Z.rz*2,vy:-4.5,vx:rs()*.6,vz:rs()*.4,sway:1.6,
      w:.85,h:1.05,an:R(0,6),rot:R(-5,5),flip:R(3,6),life:R(1100,1400),fin:.05,fout:.25,a:1,sol:1})})}
    await J.wait(1120);
@@ -2100,7 +2100,7 @@
     let lt=0,n=0;
     // une colonne de brise : un trait vert toutes les 25 ms (50 en graphismes bas), chacun suivi d'une feuille ou d'un
     // pétale, qui montent en tournant du sol jusqu'au-dessus de la tête (deux tours, rayon 1,3 qui se resserre)
-    vivs.push(c.emettre(1000,()=>{const now=performance.now();if(now-lt<(c.low()?50:25))return;lt=now;n++;
+    vivs.push(c.emettre(1000,()=>{const now=performance.now();if(now-lt<(c.low()?95:48))return;lt=now;n++;
      const a0=n*.9+R(-.25,.25),vie=R(850,1000);
      c.add({opt:n%3?1:0,k:17,pal:'sylveSpirale',w:1.1,h:2.4,life:vie,fin:.12,fout:.35,a:1,
       f:(q,ph)=>{const C=C0(),a=a0+ph*2*6.283,r=1.3*(1-ph*.3);q.x=C.x+Math.cos(a)*r;q.z=C.z+Math.sin(a)*r*.75;q.y=.1+ph*HT;q.dx=-Math.sin(a);q.dz=Math.cos(a)*.75;q.dy=.5}});
@@ -2760,7 +2760,7 @@
   /* Forêt éternelle (cinématique longue, final) : pluie de feuilles sur son camp (700 ms de départs + 420) */
   fin:async(u,t,ap,c)=>{
    const J=c.jeu,al=J.allies(u).filter(x=>!x.dead),Z=c.zone(al.length?al:[u]);
-   if(Z){let lt=0;c.emettre(700,()=>{const now=performance.now();if(now-lt<(c.low()?50:22))return;lt=now;
+   if(Z){let lt=0;c.emettre(700,()=>{const now=performance.now();if(now-lt<(c.low()?95:48))return;lt=now;
     c.add({opt:1,k:3,pal:Math.random()<.5?'seqFeuille':(Math.random()<.5?'seqFeuilleClaire':'automne'),x:Z.cx+rs()*Z.rx*2,y:R(5,7),z:Z.cz+rs()*Z.rz*2,vy:-4.5,vx:rs()*.6,vz:rs()*.4,sway:1.6,
      w:.6,h:.8,an:R(0,6),rot:R(-5,5),flip:R(3,6),life:R(1100,1400),fin:.05,fout:.25,a:1,sol:1})})}
    await J.wait(1120);

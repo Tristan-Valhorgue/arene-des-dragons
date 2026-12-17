@@ -733,8 +733,8 @@ html.short .chapin p{font-size:14px;line-height:1.5;margin-bottom:10px}
 <script src="capacites3.js"></script>
 <script src="brasero_feu.js"></script>
 <script src="feu_dragons.js"></script>
-<script src="eau_dragons.js"></script>
-<script src="nature_dragons.js?v=144"></script>
+<script src="eau_dragons.js?v=176"></script>
+<script src="nature_dragons.js?v=176"></script>
 <script src="ombre_dragons.js?v=150"></script>
 <script src="lumiere_attaques_3d.js?v=146"></script>
 <script src="ennemis_nouveaux.js"></script>
@@ -1385,6 +1385,8 @@ function init3D(){
  if(typeof THREE==='undefined')return;
  let renderer;
  try{renderer=new THREE.WebGLRenderer({canvas,antialias:true})}catch(e){return}
+ canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();console.warn('WebGL context lost — récupération…')},false);
+ canvas.addEventListener('webglcontextrestored',()=>{try{renderer.setSize(ZW,ZH,false)}catch(e){}},false);
  renderer.setPixelRatio(Math.min(1.6,devicePixelRatio||1));
  if(!THREE.Color.prototype._lin){const CP=THREE.Color.prototype;let dp=0;['setHex','setStyle'].forEach(k=>{const f=CP[k];CP[k]=function(){dp++;const r=f.apply(this,arguments);if(!--dp)this.convertSRGBToLinear();return r}});CP._lin=1}
  ANISO=Math.min(8,renderer.capabilities.getMaxAnisotropy());renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=EXPO;

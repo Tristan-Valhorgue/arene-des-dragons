@@ -1039,12 +1039,12 @@
       c.add({k:5,pal:3,x:P.x+Math.cos(a)*r,y:.25,z:P.z+Math.sin(a)*r,dx:-Math.sin(a),dy:0,dz:Math.cos(a),w:.13,h:.5,life:300,fin:.1,fout:.5,a:.9,opt:1})}
      if(Math.random()<.2)c.bulles({x:P.x,y:.1,z:P.z},1,{etale:rad*p});
     },J.easeOut);
-    // éruption : six trombes bleu vif qui tournent autour du gouffre
+    // éruption : trombes bleu vif qui tournent autour du gouffre (plafonnées anti-surcharge GPU/TDR)
     c.onde(P,rad*.6,rad*1.3,{life:480});
-    const H6=big?8.2:6.6;
-    for(let i=0;i<6;i++){const a0=i*Math.PI/3,r=rad*.56;
-     T.push(c.add({k:9,pal:8,x:P.x,y:0,z:P.z,w:big?1.8:1.45,h:.2,life:860,fin:.04,fout:.3,a:.92,L:i?0:.6,f:(q,ph)=>{const tt=q.age/580,a=a0+Math.min(1,tt)*1.6;q.x=P.x+Math.cos(a)*r;q.z=P.z+Math.sin(a)*r;q.h=H6*Math.min(1,tt*3.2)*(q.age>580?Math.max(.05,1-(q.age-580)/280):1)}}));
-     T.push(c.add({k:2,pal:8,x:P.x,y:.02,z:P.z,w:2.2,h:1.2,life:860,fin:.05,fout:.3,a:.85,f:(q)=>{const tt=q.age/580,a=a0+Math.min(1,tt)*1.6;q.x=P.x+Math.cos(a)*r;q.z=P.z+Math.sin(a)*r}}));
+    const H6=big?7.4:6.0,nTr=c.low()?4:5;
+    for(let i=0;i<nTr;i++){const a0=i*(6.283/nTr),r=rad*.56;
+     T.push(c.add({k:9,pal:8,x:P.x,y:0,z:P.z,w:big?1.55:1.3,h:.2,life:820,fin:.04,fout:.3,a:.9,L:i?0:.5,f:(q,ph)=>{const tt=q.age/560,a=a0+Math.min(1,tt)*1.6;q.x=P.x+Math.cos(a)*r;q.z=P.z+Math.sin(a)*r;q.h=H6*Math.min(1,tt*3.2)*(q.age>560?Math.max(.05,1-(q.age-560)/260):1)}}));
+     T.push(c.add({k:2,pal:8,x:P.x,y:.02,z:P.z,w:2.0,h:1.1,life:820,fin:.05,fout:.3,a:.82,f:(q)=>{const tt=q.age/560,a=a0+Math.min(1,tt)*1.6;q.x=P.x+Math.cos(a)*r;q.z=P.z+Math.sin(a)*r}}));
     }
     await J.tw(580,p=>{
      if(Math.random()<(c.low()?.2:.4)){const i=Math.floor(R(0,6)),a=i*Math.PI/3+p*1.6,r=rad*.56;c.gouttes({x:P.x+Math.cos(a)*r,y:H6*.85,z:P.z+Math.sin(a)*r},1,{pal:8,sp:3,up:3,grav:12,taille:1.1,life:650})}
@@ -1056,7 +1056,7 @@
        c.add({k:2,pal:8,x:S.x,y:.02,z:S.z,w:2.8,h:1.7,life:600,fin:.01,fout:.45,a:.92});
        c.add({k:9,gr:1,pal:8,x:S.x,y:0,z:S.z,w:2.2,h:Hg,life:700,fin:.02,fout:.35,a:.95,L:.4});
        c.add({k:10,pal:3,x:S.x,y:Hg*.86,z:S.z,w:1.9,h:1.5,vy:.3,life:700,fin:.03,fout:.4,a:1});
-       for(let i=0,ng=c.n2(4,6);i<ng;i++){const a=i/ng*6.283+R(-.3,.3),v=R(1.6,2.6);
+       for(let i=0,ng=c.n2(2,4);i<ng;i++){const a=i/ng*6.283+R(-.3,.3),v=R(1.6,2.6);
         c.add({k:1,pal:8,x:S.x+Math.cos(a)*.4,y:Hg*.9,z:S.z+Math.sin(a)*.3,vx:Math.cos(a)*v,vy:R(2.5,4),vz:Math.sin(a)*v*.6,up:-12,w:R(.3,.42),h:R(.3,.42),life:R(650,800),fin:.03,fout:.3,a:1,sol:1})}
        c.add({k:4,pal:1,x:S.x,y:.036,z:S.z,w:2.6,h:2.3,dx:rs(),dz:rs(),life:1000,fin:.03,fout:.5,a:.7});
       });
@@ -1064,7 +1064,7 @@
     },J.lin);
     // le gouffre se referme, l'eau retombe
     for(const q of T)if(q)q.life=Math.min(q.life,q.age+300);
-    c.pluie({cx:P.x,cz:P.z,rx:rad*.9,rz:rad*.7},280,{pal:8,dens:c.n2(25,45),vit:14,haut:6,taille:1.1});
+    c.pluie({cx:P.x,cz:P.z,rx:rad*.9,rz:rad*.7},280,{pal:8,dens:c.n2(16,28),vit:14,haut:6,taille:1.05});
     await J.tw(280,p=>{if(gouffre)gouffre.a=1-p},J.easeIn);
     if(gouffre)gouffre.life=gouffre.age+1;
    }finally{doHit();J.jaw(u,0);m.fly=0;m.inner.position.y=0;restore()}
@@ -1087,7 +1087,7 @@
   fin:async(u,t,ap,c)=>{
    const J=c.jeu,fs=J.foes(u),Z=c.zone(fs);
    fs.forEach(x=>{const S=c.sol(x);c.onde(S,.5,1.8,{life:700});c.flaque(S,1.4,{life:1300})});
-   if(Z)c.pluie({cx:Z.cx,cz:Z.cz,rx:Z.rx*1.3,rz:Z.rz*1.2},1000,{dens:110,vit:17,haut:9,vent:[J.side(u)*-2,0]});
+   if(Z)c.pluie({cx:Z.cx,cz:Z.cz,rx:Z.rx*1.3,rz:Z.rz*1.2},950,{dens:c.n2(28,54),vit:17,haut:9,vent:[J.side(u)*-2,0]});
    c.emettre(1100,()=>{if(Math.random()<(c.low()?.1:.2)){const x=fs[Math.floor(Math.random()*fs.length)];if(x){const S=c.sol(x);c.eclabousse({x:S.x+rs()*1.5,z:S.z+rs()*1.5},.5,{n:3,flaque:false,onde:false})}}});
    await J.wait(1120);
   },
