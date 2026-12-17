@@ -52,7 +52,7 @@
     { or: 7000, acier: 90, perles: 25, relCav: 8, niv: 35, et: 2 },
     { or: 18000, acier: 180, perles: 60, medailles: 12, relCote: 8, niv: 50, et: 4 },
     { or: 35000, acier: 320, perles: 110, medailles: 30, relCote: 10, relVol: 8, niv: 65, et: 5 },
-    { or: 65000, acier: 500, perles: 180, medailles: 55, gemmes: 10, relVol: 16, niv: 80, et: 6 }];
+    { or: 65000, acier: 500, perles: 180, medailles: 55, gemmes: 10, relVol: 16, niv: 80, et: 5 }];
   const RES = {
     or: ['gold', 'or'],
     acier: ['steel', 'acier'],
@@ -359,20 +359,26 @@
       const T3 = B.T3(), g = B.grp(), d = pA.distanceTo(pB);
       if (d < .1) { B.rm(g); return; }
       const mat = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: .9, blending: THREE.AdditiveBlending, depthWrite: false });
-      const cyl = new THREE.Mesh(new THREE.CylinderGeometry(r * .65, r, d, 8, 1, true), mat);
+      const cylGeo = new THREE.CylinderGeometry(r * .65, r, d, 8, 1, true);
+      const cyl = new THREE.Mesh(cylGeo, mat);
       cyl.position.copy(pA).lerp(pB, .5);
       cyl.lookAt(pB); cyl.rotateX(Math.PI / 2);
       g.add(cyl);
-      let sp = null;
+      let sp = null, spGeo = null, spMat = null;
       if (orb) {
-        sp = new THREE.Mesh(new THREE.SphereGeometry(r * 2.4, 10, 8), mat.clone());
+        spGeo = new THREE.SphereGeometry(r * 2.4, 10, 8);
+        spMat = mat.clone();
+        sp = new THREE.Mesh(spGeo, spMat);
         sp.position.copy(pA); g.add(sp);
       }
       B.tw(dur, p => {
         mat.opacity = Math.sin(p * Math.PI) * .95;
         cyl.scale.set(1 + p * .6, 1, 1 + p * .6);
-        if (sp) { sp.position.lerpVectors(pA, pB, p); sp.material.opacity = 1 - p * .6; sp.scale.setScalar(1.2 - p * .4); }
-      }).then(() => B.rm(g));
+        if (sp) { sp.position.lerpVectors(pA, pB, p); spMat.opacity = 1 - p * .6; sp.scale.setScalar(1.2 - p * .4); }
+      }).then(() => {
+        B.rm(g);
+        try { cylGeo.dispose(); mat.dispose(); if (spGeo) spGeo.dispose(); if (spMat) spMat.dispose(); } catch (e) { }
+      });
     } catch (e) { }
   }
   function fxNiveau(u, t, niv, isUlt) {

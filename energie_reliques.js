@@ -120,6 +120,15 @@
     return ensureSV().mrel[kind] | 0;
   }
 
+  function showToast(msg) {
+    document.querySelectorAll('.en2-toast').forEach(x => x.remove());
+    const d = document.createElement('div');
+    d.className = 'en2-toast';
+    d.textContent = msg;
+    document.body.appendChild(d);
+    setTimeout(() => d.remove(), 2800);
+  }
+
   /* Popup claire si énergie insuffisante */
   function showNoEnergy(kind, cost) {
     document.querySelectorAll('.en2-ov').forEach(x => x.remove());
@@ -143,7 +152,7 @@
     ov.querySelector('#en2Ref').onclick = () => {
       const r = refill(kind);
       ov.remove();
-      if (!r.ok) { try { _('S').toast = r.msg; _('render')(); } catch (er) { } }
+      showToast(r.msg);
     };
   }
 
@@ -182,7 +191,9 @@
   }
 
   const CSS = `
-.en2-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:center;padding:8px 12px;margin:8px auto 6px;max-width:1100px;border-radius:16px;background:rgba(16,10,34,.82);border:1px solid rgba(255,209,102,.24);backdrop-filter:blur(10px);box-shadow:0 6px 20px rgba(0,0,0,.35)}
+.en2-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:center;padding:7px 12px;margin:8px auto 6px;max-width:1100px;border-radius:16px;background:rgba(16,10,34,.86);border:1px solid rgba(255,209,102,.28);backdrop-filter:blur(10px);box-shadow:0 6px 20px rgba(0,0,0,.4)}
+.en2-bar.fixed{position:fixed;top:calc(54px + var(--st,0px));left:50%;transform:translateX(-50%);z-index:9;margin:0;max-width:calc(100vw - 24px);pointer-events:auto}
+.en2-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:2100;padding:10px 18px;border-radius:12px;background:rgba(24,14,48,.96);border:1.5px solid #ffd166;color:#fff;font:700 13.5px Inter,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.6);pointer-events:none}
 .en2-pill{display:flex;align-items:center;gap:8px;padding:5px 10px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12)}
 .en2-pill.hi{border-color:rgba(255,209,102,.65);background:rgba(255,209,102,.12)}
 .en2-i{font-size:18px;line-height:1}
@@ -215,25 +226,16 @@
       const s = document.createElement('style'); s.id = 'en2-css'; s.textContent = CSS; document.head.appendChild(s);
     }
 
-    // 1. Envelopper startSolo (Campagne : coûte 6..12 Énergie Campagne)
-    try {
-      const startSolo0 = ev('startSolo');
-      ev('f=>{startSolo=f}')(function (s, A, auto) {
-        if (!auto) {
-          const c = costCamp(s);
-          if (!spend('camp', c)) { showNoEnergy('camp', c); return; }
-        }
-        return startSolo0.apply(this, arguments);
-      });
-    } catch (e) { console.warn('EnergieReliques startSolo', e); }
-
-    // 2. Envelopper beginBattle pour Caverne / Côte / Volcan (coûte 6..12 Énergie Caverne)
+    // 1 & 2. Envelopper beginBattle uniquement (là où le combat démarre vraiment : fini la double dépense sur dialogues/préchargements !)
     try {
       const bb0 = ev('beginBattle');
       ev('f=>{beginBattle=f}')(function (mode, teams, env, names, extra) {
         if (extra && extra.kind === 'cav') {
           const c = costCav(extra.cavC || 1, extra.cavI || 0);
           if (!spend('cav', c)) { showNoEnergy('cav', c); return; }
+        } else if (mode === 'solo' && extra && !extra.kind && !extra.auto && extra.stage) {
+          const c = costCamp(extra.stage);
+          if (!spend('camp', c)) { showNoEnergy('camp', c); return; }
         }
         return bb0.apply(this, arguments);
       });
@@ -272,24 +274,29 @@
       });
     } catch (e) { console.warn('EnergieReliques finish', e); }
 
-    // 4. Afficher la Relique gagnée dans la boîte de fin de combat (endBox)
+    // 4. Afficher la Relique gagnée dans la boîte de fin de combat (compatible Butin .bt-grid ET .loot !)
     try {
       const eb0 = ev('endBox');
       ev('f=>{endBox=f}')(function () {
         let h = eb0.apply(this, arguments);
         try {
           const G = _('G');
-          if (G && G._mrelLoot && h && h.includes('<div class="loot">')) {
+          if (G && G._mrelLoot && h) {
             const m = RELIQUES[G._mrelLoot.k];
-            const tag = `<div class="lt new"><span style="font-size:26px;width:44px;text-align:center;flex:none">${m.ico}</span><span><b>+${G._mrelLoot.n} ${m.n}</b><small>Pour améliorer les capacités</small></span></div>`;
-            h = h.replace('<div class="loot">', '<div class="loot">' + tag);
+            if (h.includes('class="bt-grid"')) {
+              const card = `<div class="bt-it new" style="border-color:${m.col}"><span style="font-size:28px;line-height:1">${m.ico}</span><b>+${G._mrelLoot.n}</b><small>${m.short}</small></div>`;
+              h = h.replace(/<div class="bt-grid"[^>]*>/, match => match + card);
+            } else if (h.includes('<div class="loot">')) {
+              const tag = `<div class="lt new"><span style="font-size:26px;width:44px;text-align:center;flex:none">${m.ico}</span><span><b>+${G._mrelLoot.n} ${m.n}</b><small>Pour améliorer les capacités</small></span></div>`;
+              h = h.replace('<div class="loot">', '<div class="loot">' + tag);
+            }
           }
         } catch (er) { }
         return h;
       });
     } catch (e) { console.warn('EnergieReliques endBox', e); }
 
-    // 5. Injecter la barre d'énergie sur Campagne / Caverne / Recherche + clic sur bouton '+'
+    // 5. Injecter la barre d'énergie sur Campagne / Caverne / Recherche (position fixe en mode 3D viewer !)
     try {
       const ren0 = ev('render');
       ev('f=>{render=f}')(function () {
@@ -302,7 +309,9 @@
             if (top && !app.querySelector('#en2Bar')) {
               const wrap = document.createElement('div');
               wrap.innerHTML = barHtml(S.screen === 'cav' ? 'cav' : 'camp');
-              top.insertAdjacentElement('afterend', wrap.firstElementChild);
+              const bar = wrap.firstElementChild;
+              if (document.body.classList.contains('viewer')) bar.classList.add('fixed');
+              top.insertAdjacentElement('afterend', bar);
             }
             if (S.screen === 'recherche' && app && !app.querySelector('.en2-guide')) {
               const pg = app.querySelector('.rg-wrap, main, .pg');
@@ -325,12 +334,12 @@
       e.stopPropagation();
       const k = btn.getAttribute('data-en2-ref');
       const r = refill(k);
-      if (!r.ok) { try { _('S').toast = r.msg; _('render')(); } catch (er) { } }
+      showToast(r.msg);
     });
   }
 
   window.EnergieReliques = {
-    init, maxEn, regen, costCamp, costCav, spend, refill,
+    init, maxEn, regen, costCamp, costCav, spend, refill, showNoEnergy, showToast,
     addRelic, getRelic, RELIQUES, barHtml, guideReliquesHtml
   };
 })();

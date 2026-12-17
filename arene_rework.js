@@ -11,15 +11,16 @@
   const _ = c => { try { return EV ? EV(c) : null; } catch (e) { return null; } };
   let cssDone = false;
 
+  const DAILY_BATTLES = 5;
   const RANKS = [
-    { id: 'bronze',   n: 'Bronze',       ico: '🥉', col: '#cd7f32', min: 0,    rew: { gold: 400,  gems: 10, pearl: 8,  medal: 20,  chest: '' } },
-    { id: 'argent',   n: 'Argent',       ico: '🥈', col: '#cbd5e1', min: 1100, rew: { gold: 700,  gems: 18, pearl: 14, medal: 35,  chest: '' } },
-    { id: 'or',       n: 'Or',           ico: '🥇', col: '#fbbf24', min: 1300, rew: { gold: 1100, gems: 28, pearl: 22, medal: 55,  chest: 'bois' } },
-    { id: 'platine',  n: 'Platine',      ico: '💠', col: '#38bdf8', min: 1550, rew: { gold: 1600, gems: 42, pearl: 32, medal: 80,  chest: 'argent' } },
-    { id: 'diamant',  n: 'Diamant',      ico: '💎', col: '#818cf8', min: 1850, rew: { gold: 2400, gems: 60, pearl: 45, medal: 115, chest: 'argent' } },
-    { id: 'maitre',   n: 'Maître',       ico: '👑', col: '#c084fc', min: 2200, rew: { gold: 3400, gems: 85, pearl: 65, medal: 160, chest: 'or' } },
-    { id: 'grand',    n: 'Grand Maître', ico: '🔥', col: '#f97316', min: 2600, rew: { gold: 4800, gems: 120, pearl: 90, medal: 220, chest: 'or' } },
-    { id: 'legende',  n: 'Légende',      ico: '🌟', col: '#fde047', min: 3100, rew: { gold: 7000, gems: 175, pearl: 130, medal: 300, chest: 'legende' } }
+    { id: 'bronze',   n: 'Bronze',       ico: '🥉', col: '#cd7f32', min: 0,    lv: 14, rew: { gold: 500,  gems: 10, pearl: 8,  medal: 18,  chest: '' } },
+    { id: 'argent',   n: 'Argent',       ico: '🥈', col: '#cbd5e1', min: 1100, lv: 24, rew: { gold: 800,  gems: 15, pearl: 12, medal: 28,  chest: '' } },
+    { id: 'or',       n: 'Or',           ico: '🥇', col: '#fbbf24', min: 1300, lv: 36, rew: { gold: 1200, gems: 22, pearl: 18, medal: 42,  chest: 'bois' } },
+    { id: 'platine',  n: 'Platine',      ico: '💠', col: '#38bdf8', min: 1550, lv: 48, rew: { gold: 1800, gems: 30, pearl: 25, medal: 60,  chest: 'bois' } },
+    { id: 'diamant',  n: 'Diamant',      ico: '💎', col: '#818cf8', min: 1850, lv: 60, rew: { gold: 2500, gems: 42, pearl: 34, medal: 80,  chest: 'argent' } },
+    { id: 'maitre',   n: 'Maître',       ico: '👑', col: '#c084fc', min: 2200, lv: 72, rew: { gold: 3400, gems: 55, pearl: 45, medal: 100, chest: 'argent' } },
+    { id: 'grand',    n: 'Grand Maître', ico: '🔥', col: '#f97316', min: 2600, lv: 82, rew: { gold: 4400, gems: 68, pearl: 55, medal: 120, chest: 'or' } },
+    { id: 'legende',  n: 'Légende',      ico: '🌟', col: '#fde047', min: 3100, lv: 90, rew: { gold: 5500, gems: 85, pearl: 68, medal: 145, chest: 'or' } }
   ];
 
   // Pool de 36 dresseurs de toutes forces (aucun tag "robot" !)
@@ -237,23 +238,34 @@
     }, 0);
   }
 
-  /* Génère 6 adversaires de TOUTES FORCES (du débutant accessible au redoutable haut rang) */
+  function battlesLeft() {
+    const ar = ensureAR(), td = todayKey();
+    if (ar.bDay !== td) { ar.bDay = td; ar.bUsed = 0; }
+    return Math.max(0, DAILY_BATTLES - (ar.bUsed | 0));
+  }
+  function dailyReady() {
+    const ar = ensureAR();
+    return ar.daily !== todayKey();
+  }
+
+  /* Génère 6 adversaires de TOUTES FORCES ancrés sur le rang réel (empêche le farm de bots bas niveau en haut rang) */
   function genOpponents() {
     const SV = _('SV'), ar = ensureAR(), team = myTeam5();
     const myAvgLv = team.length
       ? Math.round(team.reduce((a, id) => a + (SV.owned[id] ? SV.owned[id].l : 10), 0) / team.length)
       : 15;
     const myPts = ar.pts | 0;
+    const myRk = rankOf(myPts);
+    const baseLv = Math.max(myRk.lv || 14, Math.round((myAvgLv + (myRk.lv || 14)) / 2));
     const names = ROSTER_NAMES.slice().sort(() => Math.random() - 0.5);
 
-    // 6 profils variés : 2 accessibles, 2 équilibrés, 2 forts/haut-rang (de toutes forces !)
     const profiles = [
-      { tag: 'Accessible', lv: Math.max(6, Math.round(myAvgLv * 0.62)), st: 0, gear: 4,  ptsOff: -140, win: 18, lose: -22 },
-      { tag: 'Modéré',     lv: Math.max(8, Math.round(myAvgLv * 0.82)), st: 1, gear: 10, ptsOff: -50,  win: 22, lose: -18 },
-      { tag: 'Équilibré',  lv: Math.max(10, myAvgLv),                   st: 2, gear: 18, ptsOff: 15,   win: 28, lose: -15 },
-      { tag: 'Sérieux',    lv: Math.min(90, Math.round(myAvgLv * 1.12) + 2), st: 2, gear: 26, ptsOff: 95,   win: 34, lose: -12 },
-      { tag: 'Coriace',    lv: Math.min(90, Math.round(myAvgLv * 1.28) + 5), st: 3, gear: 38, ptsOff: 220,  win: 44, lose: -10 },
-      { tag: 'Élite',      lv: Math.min(90, Math.max(myAvgLv + 12, 65)),     st: 4, gear: 52, ptsOff: 420,  win: 58, lose: -8  }
+      { tag: 'Accessible', lv: Math.max(8, Math.round(baseLv * 0.80)), st: 1, gear: 8,  ptsOff: -120, win: 14, lose: -22 },
+      { tag: 'Modéré',     lv: Math.max(10, Math.round(baseLv * 0.90)), st: 1, gear: 14, ptsOff: -45,  win: 20, lose: -18 },
+      { tag: 'Équilibré',  lv: Math.min(90, baseLv),                    st: 2, gear: 20, ptsOff: 15,   win: 26, lose: -15 },
+      { tag: 'Sérieux',    lv: Math.min(90, Math.round(baseLv * 1.08) + 2), st: 3, gear: 28, ptsOff: 95,   win: 34, lose: -12 },
+      { tag: 'Coriace',    lv: Math.min(90, Math.round(baseLv * 1.18) + 4), st: 4, gear: 38, ptsOff: 210,  win: 44, lose: -10 },
+      { tag: 'Élite',      lv: Math.min(90, Math.max(baseLv + 10, 68)),     st: 5, gear: 50, ptsOff: 380,  win: 56, lose: -8  }
     ];
 
     st.opps = profiles.map((pr, i) => {
@@ -310,6 +322,13 @@
     const opp = st.opps && st.opps[oppIdx];
     const teamIds = myTeam5();
     if (!opp || !teamIds.length) return;
+    if (battlesLeft() <= 0) {
+      st.msg = `Tu as utilisé tes ${DAILY_BATTLES} combats classés aujourd’hui ! Reviens demain.`;
+      return _('render')();
+    }
+    const ar = ensureAR();
+    ar.bUsed = (ar.bUsed | 0) + 1;
+    _('save')();
     const SV = _('SV'), gearB = _('gearB'), envs = Object.keys(_('ENVS') || { plaine: 1 });
     const mySpecs = teamIds.map((id, i) => ({
       id, l: SV.owned[id].l, s: SV.owned[id].s || 0, g: gearB(id), k: i
@@ -407,7 +426,11 @@
     if (st.mode === 'classee') {
       let inner = '';
       if (st.sub === 'defis') {
-        inner = `<div class="ar-grid">${st.opps.map((o, i) => `
+        const bLeft = battlesLeft();
+        inner = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:13px;font-weight:700;color:#d9d0f2">
+          <span>⚔️ Combats classés restants aujourd’hui : <b style="color:${bLeft > 0 ? '#ffd166' : '#ff6b6b'}">${bLeft} / ${DAILY_BATTLES}</b></span>
+          <span style="opacity:.78">Réinitialisation chaque jour à minuit</span>
+        </div><div class="ar-grid">${st.opps.map((o, i) => `
           <div class="ar-opp">
             <div class="ar-opp-top">
               <div class="ar-opp-name"><b>${esc(o.name)}</b></div>
@@ -549,5 +572,5 @@
     bindEvents();
   }
 
-  window.AreneRework = { init, vue, fin, finBox, openTeamEditor, applyTeam5, RANKS };
+  window.AreneRework = { init, vue, fin, finBox, openTeamEditor, applyTeam5, dailyReady, battlesLeft, RANKS };
 })();

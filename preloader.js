@@ -76,7 +76,7 @@
     const SV = _('SV');
     const teamIds = (SV && Array.isArray(SV.team) ? SV.team : ['brasero', 'maelstrom', 'sylve'])
       .filter(Boolean).slice(0, 5);
-    const dragonGlbs = teamIds.map(id => `models/creatures2/${id}.glb`);
+    const dragonGlbs = teamIds.map(id => `models/creatures2/${id}.glb?v=147`);
 
     const allUrls = PBR_TEX.concat(QG_GLBS, dragonGlbs);
     const total = allUrls.length;

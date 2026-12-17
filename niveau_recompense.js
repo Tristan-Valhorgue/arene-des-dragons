@@ -194,7 +194,7 @@
       const SV = _('SV');
       if (!SV || !window.Compte || !Compte.niveau) return;
       const nowLvl = Math.max(SV.cn | 0, Compte.niveau(SV.cx || 0).n);
-      if (SV.cnGold == null) { SV.cnGold = Math.max(prevLvl || 1, nowLvl); return; }
+      if (SV.cnGold == null) SV.cnGold = prevLvl || 1;
       const from = Math.max(prevLvl || 1, SV.cnGold | 0);
       if (nowLvl <= from) return;
 
@@ -279,6 +279,7 @@
     if (tot.gold) items.push({ cls: 'gold', ico: '🪙', id: 'exGold', val: tot.gold, lbl: 'Pièces d’or' });
     if (tot.steel) items.push({ cls: 'steel', ico: '⚙️', id: 'exSteel', val: tot.steel, lbl: 'Acier' });
     if (tot.frN) items.push({ cls: '', ico: '🔷', val: tot.frN, lbl: 'Fragments' });
+    if (tot.relCote) items.push({ cls: 'pearl', ico: '🐚', val: tot.relCote, lbl: 'Rel. Côte' });
     if (tot.gears) items.push({ cls: '', ico: '🛡️', val: tot.gears, lbl: tot.gears > 1 ? 'Modules' : 'Module' });
     if (tot.rgN) items.push({ cls: '', ico: '📦', val: tot.rgN, lbl: 'Craft' });
     if (tot.chest) items.push({ cls: 'boss', ico: '🎁', val: tot.chest, lbl: 'Coffre d’or !' });

@@ -105,7 +105,7 @@
       { id: 'tri', label: 'Épreuves', ico: 'tri', pos: [-24.0, 6.4, 2.8] },
       { id: 'sanctuaire', label: 'Sanctuaire', ico: 'sanctuaire', cls: (qr || nc) ? 'hot' : '', badge: (qr + nc) || 0, modal: 1, pos: [-0.5, 5.2, 11.8] },
       { id: 'guilde', label: 'Guilde', ico: 'guilde', cls: 'hot', pos: [-18.5, 6.8, 13.8] },
-      { id: 'pvp', label: 'Arène', ico: 'pvp', pos: [13.8, 5.6, 16.5] }
+      { id: 'pvp', label: 'Arène', ico: 'pvp', badge: (window.AreneRework && AreneRework.dailyReady && AreneRework.dailyReady()) ? '!' : 0, pos: [13.8, 5.6, 16.5] }
     ];
     if (window.Titans) L.push({ id: 'tit', label: 'Titans', ico: 'tit', pos: [-16.5, 7.8, -26.0] });
     return L;
@@ -1759,7 +1759,6 @@
       <nav class="qg-pins" aria-label="Lieux du QG">${pins}</nav>
       <div class="qg-hint">Glisse pour tourner · touche un lieu du village</div>
       <div class="qg-corner">
-        <button class="qg-ico" data-go="quests" aria-label="Quêtes" title="Quêtes">${I.quests}${qr ? `<span class="qbdg">${qr}</span>` : ''}</button>
         <button class="qg-ico" data-x="snd" aria-label="${sndLbl}" title="${sndLbl}">${sndIco}</button>
         <button class="qg-ico" data-x="qg:rules" aria-label="Règles" title="Règles">${I.rules}</button>
         <button class="qg-ico" data-x="fs" aria-label="${fsl}" title="${fsl}">${_('FSI')}</button>

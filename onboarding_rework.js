@@ -164,27 +164,35 @@ body.onb-story-only [data-go="quests"] { display: none !important; pointer-event
 /* Masque l'ancien bouton flottant Histoire à deux sur le QG */
 .h2flot{display:none!important}
 /* Barre permanente sur le QG : Mode Histoire (grand visuel doré) + Quêtes du jour + Cadeau du jour */
-#onb-qg-dock{position:fixed;left:14px;top:66px;z-index:50;display:flex;flex-direction:column;gap:9px;font-family:Inter,system-ui,sans-serif}
+#onb-qg-dock{position:fixed;left:calc(12px + var(--sl,0px));top:calc(62px + var(--st,0px));z-index:50;display:flex;flex-direction:column;gap:8px;font-family:Inter,system-ui,sans-serif}
 #onb-qg-dock button{position:relative;display:flex;align-items:center;gap:10px;padding:10px 16px;border-radius:14px;
   border:1.5px solid rgba(255,209,102,.65);background:linear-gradient(155deg,rgba(32,18,64,.93),rgba(14,8,32,.95));
   color:#fff6ec;font:800 13.5px Inter,system-ui,sans-serif;cursor:pointer;box-shadow:0 5px 18px rgba(0,0,0,.55);
   transition:transform .14s,border-color .14s,box-shadow .14s;text-align:left}
 #onb-qg-dock button:hover{border-color:#ffd166;transform:translateY(-1px) scale(1.02)}
-#onb-qg-dock button.oh-hero{min-width:236px;padding:14px 18px;border-radius:18px;border:2px solid #ffd166;
+#onb-qg-dock button.oh-hero{min-width:220px;padding:13px 16px;border-radius:18px;border:2px solid #ffd166;
   background:linear-gradient(145deg,rgba(72,32,126,.95),rgba(24,11,48,.96));
   box-shadow:0 10px 30px rgba(0,0,0,.62),0 0 24px rgba(255,209,102,.32)}
 #onb-qg-dock button.oh-hero:hover{box-shadow:0 12px 34px rgba(0,0,0,.68),0 0 32px rgba(255,209,102,.52)}
-#onb-qg-dock .oh-hico{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:24px;flex:none;
+#onb-qg-dock .oh-hico{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:22px;flex:none;
   background:radial-gradient(circle,rgba(255,209,102,.35),rgba(255,179,71,.08));border:1.5px solid rgba(255,209,102,.7);
   color:#ffd166;text-shadow:0 0 12px rgba(255,209,102,.7)}
 #onb-qg-dock .oh-htxt{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
-#onb-qg-dock .oh-htxt b{font:400 20px/1.05 Anton,Impact,sans-serif;color:#ffd166;letter-spacing:.5px;text-shadow:0 2px 6px rgba(0,0,0,.45)}
-#onb-qg-dock .oh-htxt small{font:700 11.5px Inter,sans-serif;color:#e5dcf8}
-#onb-qg-dock .oh-arr{font-size:20px;font-weight:900;color:#ffd166;opacity:.85}
-#onb-qg-dock .od-row{display:flex;flex-direction:column;gap:8px}
-#onb-qg-dock .od-ico{font-size:17px;line-height:1}
+#onb-qg-dock .oh-htxt b{font:400 19px/1.05 Anton,Impact,sans-serif;color:#ffd166;letter-spacing:.5px;text-shadow:0 2px 6px rgba(0,0,0,.45)}
+#onb-qg-dock .oh-htxt small{font:700 11px Inter,sans-serif;color:#e5dcf8}
+#onb-qg-dock .oh-arr{font-size:19px;font-weight:900;color:#ffd166;opacity:.85}
+#onb-qg-dock .od-row{display:flex;flex-direction:column;gap:7px}
+#onb-qg-dock .od-ico{font-size:16px;line-height:1}
 #onb-qg-dock .od-dot{position:absolute;top:-6px;right:-6px;min-width:19px;height:19px;padding:0 5px;border-radius:99px;background:#ff3b5c;
   color:#fff;font:900 11px/19px Inter,sans-serif;text-align:center;box-shadow:0 0 0 2px #140b26;animation:onbBounce 1.2s infinite}
+html.short #onb-qg-dock{left:calc(8px + var(--sl,0px));top:calc(46px + var(--st,0px));gap:5px}
+html.short #onb-qg-dock button{padding:6px 10px;border-radius:11px;font-size:11.5px;gap:6px}
+html.short #onb-qg-dock button.oh-hero{min-width:0;padding:7px 10px;border-radius:12px}
+html.short #onb-qg-dock .oh-hico{width:26px;height:26px;font-size:15px;border-radius:8px}
+html.short #onb-qg-dock .oh-htxt b{font-size:14px}
+html.short #onb-qg-dock .oh-htxt small,html.short #onb-qg-dock .oh-arr{display:none}
+html.short #onb-qg-dock .od-row{gap:5px}
+html.short #onb-qg-dock .od-ico{font-size:14px}
 @keyframes onbBounce{50%{transform:scale(1.2)}}
 
 /* Modales Histoire & Cadeau du jour */

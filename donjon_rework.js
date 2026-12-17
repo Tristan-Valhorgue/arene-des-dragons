@@ -1014,8 +1014,7 @@
     EV = ev;
     injectCSS();
     registerBosses();
-    setTimeout(checkPlayerGifts, 1800);
-    setInterval(checkPlayerGifts, 5000);
+    setTimeout(checkPlayerGifts, 2200);
   }
 
   window.DonjonBosses = { init, djDef, info, cardHtml, onStart, onEndTurn, grantBonus, decoreCombat, get EXCL_BOSSES() { return EXCL_BOSSES }, FLOOR_BOSS };

@@ -104,12 +104,12 @@
   ];
 
   const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
-  // Niveaux ennemis exponentiels par palier (0..6)
-  const TIER_LVL = [14, 28, 48, 76, 114, 165, 230];
-  const TIER_GOLD = [3500, 9000, 21000, 45000, 92000, 180000, 320000];
-  const TIER_STEEL = [60, 140, 280, 520, 900, 1500, 2400];
-  const TIER_SHARDS = [6, 10, 15, 22, 30, 42, 56];
-  const TIER_LEG = [4, 7, 11, 16, 23, 32, 45];
+  // Niveaux ennemis exponentiels réalistes (calibrés sur MAXLVL = 90)
+  const TIER_LVL = [12, 24, 38, 54, 70, 82, 92];
+  const TIER_GOLD = [2500, 6000, 14000, 30000, 60000, 110000, 180000];
+  const TIER_STEEL = [60, 130, 250, 450, 750, 1200, 1900];
+  const TIER_SHARDS = [6, 10, 15, 22, 30, 40, 52];
+  const TIER_LEG = [4, 7, 10, 15, 21, 28, 38];
 
   /* ---------- calendrier & cycles ---------- */
   function cycleInfo(ev) {
@@ -225,11 +225,11 @@
       const c = i === 0 ? boss : src[(tIdx * 3 + i * 2) % src.length];
       list.push({
         id: c.id,
-        l: i === 0 ? Math.round(L * 1.08) : L,
-        s: Math.min(6, Math.floor(tIdx / 1.3) + (i === 0 ? 1 : 0)),
+        l: i === 0 ? Math.min(98, Math.round(L * 1.05)) : L,
+        s: Math.min(5, Math.floor(tIdx / 1.4) + (i === 0 ? 1 : 0)),
         boss: i === 0 && tIdx >= 2 ? 1 : 0,
-        hm: i === 0 ? (1.15 + tIdx * 0.12) : (0.92 + tIdx * 0.05),
-        am: 0.85 + tIdx * 0.08
+        hm: i === 0 ? (1.05 + tIdx * 0.09) : (0.90 + tIdx * 0.04),
+        am: 0.85 + tIdx * 0.06
       });
     }
     return list;
@@ -335,9 +335,12 @@
         if (ex) ex.n += s.n; else agg.shList.push({ id: s.id, n: s.n });
       });
     }
+    st.sel = ev.id;
+    st.tier = tIdx;
     st.simLoot = { ev, tIdx, loot: agg, count };
     try { _('sfx')('chest'); } catch (e) { }
     _('save')();
+    if (_('S').screen === 'battle') return _('leave')('evt');
     _('render')();
   }
 
@@ -386,7 +389,7 @@
       <p>${ev ? ev.name : ''} — Palier ${ROMAN[r.tIdx | 0]}${r.new3 ? ' · <b style="color:#ffd166">Simulation débloquée !</b>' : ''}</p>
       <div class="loot">${lootHtml(r.loot || {})}</div>
       <div class="rowb">
-        ${ev && triesLeft(ev) > 0 && r.stars === 3 ? `<button class="btn" data-x="evt:sim:${ev.id}:${r.tIdx | 0}">⚡ Simuler (${triesLeft(ev)})</button>` : ''}
+        ${ev && triesLeft(ev) > 0 && r.stars === 3 ? `<button class="btn" data-x="evt:sim:${ev.id}:${r.tIdx | 0}:1">⚡ Simuler ×1 (${triesLeft(ev)})</button>` : ''}
         ${ev && r.tIdx + 1 < ev.tiers && triesLeft(ev) > 0 ? `<button class="btn big" data-x="evt:go:${ev.id}:${r.tIdx + 1}">Palier ${ROMAN[r.tIdx + 1]}</button>` : ''}
         <button class="btn ghost" data-go="evt">Événements</button>
       </div>
@@ -651,7 +654,7 @@
 
     const campBar = (window.Camps && Camps.barre && team.length) ? Camps.barre('evt', team) : '';
 
-    const picksHtml = elig.length ? elig.slice(0, 24).map(id => {
+    const picksHtml = elig.length ? elig.map(id => {
       const c = byId(id), pos = team.indexOf(id), on = pos >= 0, o = SV.owned[id];
       return `<button class="evt-pk${on ? ' on' : ''}" data-x="evt:pick:${id}">${on ? `<span class="evt-pk-ord">${pos === 0 ? '👑' : (pos + 1)}</span>` : ''}${pic(c)}<b>${c.name}</b><small>Niv. ${o.l}</small></button>`;
     }).join('') : `<p class="note bad">Tu ne possèdes encore aucun dragon ${req ? req.n : ''}.</p>`;

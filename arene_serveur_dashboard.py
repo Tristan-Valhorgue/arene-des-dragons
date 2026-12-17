@@ -10,7 +10,9 @@ Optionnel (sécurité) :
     Si DASHBOARD_KEY est définie, dashboard.html demandera cette clé (?cle=...).
 """
 
+import asyncio
 import gzip
+import hmac
 import json
 import os
 import sqlite3
@@ -22,8 +24,11 @@ from fastapi import FastAPI, HTTPException, Query, Request
 
 PRESENCE_TTL = 120          # secondes avant qu'un joueur soit considéré hors ligne
 ACTIFS_24H_TTL = 86400      # 24 heures
+MAX_PRESENCE = 2000         # plafond mémoire anti-DoS
+SQLITE_CACHE_TTL = 20.0     # cache SQLite 20 s pour ne jamais bloquer l'event loop
 _PRESENCE: Dict[str, Dict[str, Any]] = {}
 _SEEN_24H: Dict[str, float] = {}
+_SQLITE_CACHE: Dict[str, Any] = {"ts": 0.0, "rows": []}
 
 
 def _niveau_depuis_xp(xp: int) -> int:
@@ -223,9 +228,13 @@ def brancher_dashboard(app: FastAPI, db_path: Optional[str] = None) -> None:
             "ecran": str(body.get("ecran") or "QG")[:32],
             "vu": int(now),
         }
-        _PRESENCE[sid] = entry
-        _SEEN_24H[(nom.lower() if compte else sid)] = now
         _nettoyer(now)
+        if sid not in _PRESENCE and len(_PRESENCE) >= MAX_PRESENCE:
+            oldest = min(_PRESENCE, key=lambda k: _PRESENCE[k].get("vu", 0))
+            _PRESENCE.pop(oldest, None)
+        _PRESENCE[sid] = entry
+        if len(_SEEN_24H) < MAX_PRESENCE * 4:
+            _SEEN_24H[(nom.lower() if compte else sid)] = now
         return {"ok": True, "nb_en_ligne": len(_PRESENCE)}
 
     @app.get("/api/dashboard")
@@ -233,7 +242,7 @@ def brancher_dashboard(app: FastAPI, db_path: Optional[str] = None) -> None:
         secret = os.environ.get("DASHBOARD_KEY", "").strip()
         if not secret:
             raise HTTPException(status_code=403, detail="DASHBOARD_KEY non configurée sur le serveur")
-        if cle != secret:
+        if not cle or not hmac.compare_digest(cle, secret):
             raise HTTPException(status_code=403, detail="Clé admin invalide")
 
         now = time.time()
@@ -249,7 +258,11 @@ def brancher_dashboard(app: FastAPI, db_path: Optional[str] = None) -> None:
         en_ligne = sorted(by_key.values(), key=lambda x: (-x["niveau"], -x["vu"]))
         online_by_name = {p["nom"].lower(): p for p in en_ligne if p["compte"]}
 
-        comptes = _lire_comptes_sqlite(db_path, set(online_by_name.keys()))
+        if now - _SQLITE_CACHE["ts"] > SQLITE_CACHE_TTL:
+            raw_rows = await asyncio.to_thread(_lire_comptes_sqlite, db_path, set())
+            _SQLITE_CACHE["rows"] = raw_rows
+            _SQLITE_CACHE["ts"] = now
+        comptes = [dict(r, online=(r["nom"].lower() in online_by_name)) for r in _SQLITE_CACHE["rows"]]
         db_by_name = {c["nom"].lower(): c for c in comptes}
         # Enrichir en_ligne avec les vrais niveaux SQLite (utile si l'onglet du jeu n'a pas encore été rechargé)
         for p in en_ligne:

@@ -311,7 +311,7 @@
       if (!c) return;
       const g = { atk: +a[3] || 0, hp: +a[4] || 0, spd: +a[5] || 0, def: +a[6] || 0 };
       const ms = String(a[7] || '1111');
-      const m = [0, 1, 2, 3].map(j => Math.max(1, Math.min(5, +ms[j] || 1)));
+      const m = [0, 1, 2, 3].map(j => Math.max(1, Math.min(7, +ms[j] || 1)));
       out.push({ id, l: Math.max(1, +a[1] || 1), s: Math.max(0, +a[2] || 0), g: (g.atk || g.hp || g.spd || g.def) ? g : 0, m, k: ownFlag * 100 + i, gOwn: ownFlag });
     });
     return out;
