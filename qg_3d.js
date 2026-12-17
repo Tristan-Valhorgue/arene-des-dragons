@@ -13,9 +13,10 @@
 .qg-brand{display:flex;align-items:center;gap:6px;padding:4px 10px;border-radius:99px;background:rgba(12,8,24,.68);border:1px solid rgba(255,209,102,.28);backdrop-filter:blur(6px);pointer-events:auto}
 .qg-brand b{font-size:13px;letter-spacing:.2px;color:#fff6dc;white-space:nowrap}
 .qg-brand small{font-size:10px;color:#ffd166;opacity:.85;font-weight:700}
-.qg-res{display:flex;align-items:center;gap:5px;flex-wrap:nowrap;overflow-x:auto;padding:3px 8px;border-radius:99px;background:rgba(12,8,24,.68);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(6px);pointer-events:auto;scrollbar-width:none}
+.qg-res{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;overflow-x:auto;padding:6px 12px;border-radius:99px;background:rgba(12,8,24,.78);border:1.5px solid rgba(255,209,102,.28);backdrop-filter:blur(8px);pointer-events:auto;scrollbar-width:none;box-shadow:0 4px 18px rgba(0,0,0,.45)}
 .qg-res::-webkit-scrollbar{display:none}
-.qg-res span{font-size:11px;font-weight:700;white-space:nowrap;padding:1px 6px;border-radius:99px;background:rgba(255,255,255,.06);color:#f4eeff}
+.qg-res span{display:inline-flex;align-items:center;gap:5px;font-size:14px;font-weight:800;white-space:nowrap;padding:4px 10px;border-radius:99px;background:rgba(255,255,255,.08);color:#f4eeff;font-variant-numeric:tabular-nums}
+.qg-res span i{font-style:normal;font-size:17px;line-height:1}
 .qg-res .gold{color:#ffd166}.qg-res .gem{color:#7fd8ff}.qg-res .st{color:#cbd5e1}.qg-res .pe{color:#f5e6c8}.qg-res .md{color:#d8b4fe}
 .qg-acct{pointer-events:auto}
 .qg-pins{position:fixed;inset:0;pointer-events:none;z-index:5}
@@ -58,7 +59,7 @@
 .qg-card small{display:block;font-size:11px;color:rgba(235,228,255,.72);line-height:1.25}
 .qg-rules{margin:0;padding-left:18px;display:grid;gap:6px;font-size:12.5px;line-height:1.4;color:#e9e2ff}
 .short .qg-brand b{font-size:12px}
-.short .qg-res span{font-size:10.5px;padding:1px 5px}
+.short .qg-res span{font-size:12px;padding:3px 7px}.short .qg-res span i{font-size:14px}
 .short .qg-pin{min-height:34px;padding:3px 10px 3px 4px;gap:6px;font-size:12px;border-radius:12px}
 .short .qg-pin .qgi{width:24px;height:24px;border-radius:8px}
 .short .qg-pin .qgi svg{width:15px;height:15px}
@@ -1537,7 +1538,7 @@
     return `<div class="qg-wrap">
       <header class="qg-top">
         <div class="qg-brand"><b>Arène des Dragons</b><small>QG</small></div>
-        <div class="qg-res"><span class="gold">${SV.gold} or</span><span class="gem">${SV.gems} gemmes</span><span class="st">${SV.steel} acier</span><span class="pe">${SV.pearl} perles</span><span class="md">${SV.medal} méd.</span></div>
+        <div class="qg-res"><span class="gold"><i>🪙</i>${(SV.gold|0).toLocaleString('fr-FR')} or</span><span class="gem"><i>💎</i>${(SV.gems|0).toLocaleString('fr-FR')} gemmes</span><span class="st"><i>⚙️</i>${(SV.steel|0).toLocaleString('fr-FR')} acier</span><span class="pe"><i>🫧</i>${(SV.pearl|0).toLocaleString('fr-FR')} perles</span><span class="md"><i>🏅</i>${(SV.medal|0).toLocaleString('fr-FR')} méd.</span></div>
         <div class="qg-acct">${window.Compte ? Compte.puce() : '<button class="btn ghost" data-go="acct">Compte</button>'}</div>
       </header>
       ${S.toast ? `<p class="toast hubtoast">${S.toast}</p>` : ''}

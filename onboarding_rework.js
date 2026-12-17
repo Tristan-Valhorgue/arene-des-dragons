@@ -161,11 +161,11 @@ body.onb-story-only [data-go="quests"] { display: none !important; pointer-event
 #onb-hist-cta b{font:400 22px/1.1 Anton,Impact,sans-serif;color:#ffd166;letter-spacing:.03em}
 #onb-hist-cta small{font:700 12.5px Inter,system-ui,sans-serif;color:#e9dcff}
 
-/* Barre permanente sur le QG (Cadeau du jour + Mode Histoire toujours accessible même après la Campagne !) */
-#onb-qg-dock{position:fixed;left:14px;top:66px;z-index:50;display:flex;flex-direction:column;gap:8px;font-family:Inter,system-ui,sans-serif}
-#onb-qg-dock button{position:relative;display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;
-  border:2px solid rgba(255,209,102,.7);background:linear-gradient(155deg,rgba(36,20,70,.94),rgba(16,9,36,.95));
-  color:#fff6ec;font:800 13px Inter,system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.5)}
+/* Barre permanente sur le QG (Cadeau du jour + Mode Histoire toujours accessible, jamais superposée à Histoire à deux !) */
+#onb-qg-dock{position:fixed;left:14px;top:138px;z-index:50;display:flex;flex-direction:column;gap:9px;font-family:Inter,system-ui,sans-serif}
+#onb-qg-dock button{position:relative;display:flex;align-items:center;gap:9px;padding:10px 16px;border-radius:999px;
+  border:2px solid rgba(255,209,102,.75);background:linear-gradient(155deg,rgba(36,20,70,.94),rgba(16,9,36,.95));
+  color:#fff6ec;font:800 14px Inter,system-ui,sans-serif;cursor:pointer;box-shadow:0 5px 18px rgba(0,0,0,.55);transition:transform .14s,border-color .14s}
 #onb-qg-dock button:hover{border-color:#ffd166;transform:scale(1.03)}
 #onb-qg-dock .od-dot{position:absolute;top:-5px;right:-5px;width:16px;height:16px;border-radius:50%;background:#ff3b5c;
   color:#fff;font:900 11px/16px Inter,sans-serif;text-align:center;box-shadow:0 0 0 2px #140b26;animation:onbBounce 1.2s infinite}
