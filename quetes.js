@@ -9,24 +9,24 @@
   /* =================== RÉCOMPENSES (à régler ici) =================== */
   /* « or » = OR_BASE + OR_PAR_ETAPE × étape atteinte (arrondi à 10), fixé au tirage du matin.
      Pour comparer : rejouer une étape gagnée rapporte 24 + 12 × étape en or (× 1,6 sur un géant) et 1 gemme. */
-  const OR_BASE = 180, OR_PAR_ETAPE = 15;
-  /* récompense de chaque modèle : or, gemmes, acier, perles, sim (cartes), coffre */
+  const OR_BASE = 300, OR_PAR_ETAPE = 24;
+  /* récompense de chaque modèle : TOUTES les quêtes du jour donnent de l'or (+ ressources) */
   const RECOMP = {
-    win3:  { or: 1, acier: 12, sim: 2 },
-    win6:  { or: 1.4, gemmes: 20, coffre: 'bois' },
-    elem:  { gemmes: 20, perles: 8 },
-    ult:   { or: .8, gemmes: 15, acier: 10 },
-    boss:  { perles: 16, coffre: 'bois' },
-    sim:   { acier: 28, or: .8 },
-    coffre:{ gemmes: 18, perles: 10 },
-    up:    { or: .8, acier: 25, gemmes: 10 },
-    forge: { perles: 15, gemmes: 15 },
-    exp:   { perles: 14, acier: 15 },
-    dj:    { or: 1, perles: 16, sim: 2 },
-    lvl:   { or: 1.2, acier: 15 }
+    win3:  { or: 1.1, acier: 12, sim: 2 },
+    win6:  { or: 1.6, gemmes: 20, coffre: 'bois' },
+    elem:  { or: 1.0, gemmes: 20, perles: 8 },
+    ult:   { or: 1.0, gemmes: 15, acier: 10 },
+    boss:  { or: 1.4, perles: 16, coffre: 'bois' },
+    sim:   { or: 1.0, acier: 28 },
+    coffre:{ or: 1.0, gemmes: 18, perles: 10 },
+    up:    { or: 1.1, acier: 25, gemmes: 10 },
+    forge: { or: 1.2, perles: 15, gemmes: 15 },
+    exp:   { or: 1.1, perles: 14, acier: 15 },
+    dj:    { or: 1.3, perles: 16, sim: 2 },
+    lvl:   { or: 1.4, acier: 15 }
   };
-  const BONUS = { coffre: 'argent', gemmes: 25, acier: 20, perles: 12 }; // les 3 quêtes du jour faites
-  const SERIE = { jours: 7, coffre: 'legende', gemmes: 50 };             // tous les 7 jours « 3 sur 3 »
+  const BONUS = { coffre: 'legende', or: 2.0, gemmes: 30, acier: 25, perles: 15 }; // les 3 quêtes du jour faites -> Coffre Légendaire + or !
+  const SERIE = { jours: 7, coffre: 'magique', gemmes: 60 };                      // tous les 7 jours « 3 sur 3 » -> Coffre Magique !
   /* XP de compte : comme un palier de quête (Compte.quete, 15 XP) par quête, et une fois pour le bonus */
 
   /* =================== MODÈLES DE QUÊTES =================== */
@@ -102,6 +102,14 @@
       q.j = t; q.l = tirer(t); q.bo = 0;
       if (gain) B.toast('Quêtes du jour d’hier non réclamées, ajoutées : ' + gain + '.');
       B.save();
+    } else if (Array.isArray(q.l)) {
+      // Garantit que même les quêtes déjà tirées aujourd'hui donnent de l'or
+      q.l.forEach(it => {
+        if (it && it.r && !it.r.gold) {
+          const mul = (RECOMP[it.k] && RECOMP[it.k].or) || 1;
+          it.r.gold = Math.round(orDu(sv) * mul / 10) * 10;
+        }
+      });
     }
     return q;
   }
@@ -117,7 +125,10 @@
     if (o.pearl) sv.pearl += o.pearl; if (o.sim) sv.sim += o.sim;
     if (o.chest) { sv.chests = sv.chests || {}; sv.chests[o.chest] = (sv.chests[o.chest] | 0) + 1 }
   }
-  const CHN = { bois: 'coffre en bois', argent: 'coffre d’argent', or: 'coffre d’or', legende: 'coffre légendaire' };
+  const CHN = { bois: 'coffre en bois', argent: 'coffre d’argent', or: 'coffre d’or', legende: 'coffre légendaire', magique: 'coffre magique' };
+  function bonusObj(sv) {
+    return { gold: Math.round(orDu(sv) * BONUS.or / 10) * 10, gems: BONUS.gemmes, steel: BONUS.acier, pearl: BONUS.perles, chest: BONUS.coffre };
+  }
   function txt(o) {
     const a = [];
     if (o.gold) a.push(o.gold + ' or'); if (o.gems) a.push(o.gems + ' gemmes'); if (o.steel) a.push(o.steel + ' acier');
@@ -127,10 +138,11 @@
   }
   const xp = () => { if (window.Compte && Compte.quete) Compte.quete('jour') };
   function bonusVerse(st) {
-    verser({ gems: BONUS.gemmes, chest: BONUS.coffre }); st.bo = 1; xp();
+    const bo = bonusObj(B.SV);
+    verser(bo); st.bo = 1; xp();
     st.tot = (st.tot | 0) + 1; st.sr = (st.sr | 0) + 1;
-    let s = txt({ gems: BONUS.gemmes, chest: BONUS.coffre });
-    if (st.sr >= SERIE.jours) { st.sr = 0; verser({ chest: SERIE.coffre }); s += ' + série de ' + SERIE.jours + ' jours : 1 ' + CHN[SERIE.coffre] }
+    let s = txt(bo);
+    if (st.sr >= SERIE.jours) { st.sr = 0; verser({ chest: SERIE.coffre, gems: SERIE.gemmes }); s += ' + série de ' + SERIE.jours + ' jours : 1 ' + CHN[SERIE.coffre] + ' + ' + SERIE.gemmes + ' gemmes' }
     return s;
   }
   /* choix : ce qui était fait mais pas réclamé la veille est versé au changement de jour (rien n'est perdu) */
@@ -176,7 +188,7 @@
   function vue() {
     if (!B) return '';
     const m0 = msg; msg = '';
-    const st = etat(), t = jour(), avance = st.j > t, all = tousFaits(st), allc = all, bo = { gems: BONUS.gemmes, chest: BONUS.coffre };
+    const st = etat(), t = jour(), avance = st.j > t, all = tousFaits(st), allc = all, bo = bonusObj(B.SV);
     const ligne = (q, i) => {
       const m = def(q.k), v = prog(q), ok = v >= q.n && !q.c, w = Math.round(v / q.n * 100);
       const tt = (m ? m.t : q.k).replace('%e', `<span class="el" style="--e:${elc(q.el)}">${ELN[q.el] || q.el}</span>`);

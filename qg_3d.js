@@ -1411,8 +1411,8 @@
     if (HUB.lay !== els || HUB.layK !== key) {
       HUB.lay = els; HUB.layK = key; HUB.snap = true;
       HUB.sz = els.map(e => [e.offsetWidth, e.offsetHeight]);
-      const tp = document.querySelector('.qg-top'), co = document.querySelector('.qg-corner'), hi = document.querySelector('.qg-hint');
-      HUB.top = 8 + (tp ? tp.offsetHeight : 34) + 6;
+      const tp = document.querySelector('.qg-top'), eq = document.getElementById('en2Qg'), co = document.querySelector('.qg-corner'), hi = document.querySelector('.qg-hint');
+      HUB.top = 8 + (tp ? tp.offsetHeight : 34) + (eq ? eq.offsetHeight + 10 : 6);
       HUB.obs = [];
       if (co) HUB.obs.push([w - 16 - co.offsetWidth, h - 16 - co.offsetHeight, co.offsetWidth + 16, co.offsetHeight + 16]);
       if (hi && hi.offsetWidth) HUB.obs.push([4, h - 16 - hi.offsetHeight, hi.offsetWidth + 14, hi.offsetHeight + 16]);
@@ -1743,6 +1743,7 @@
         <div class="qg-res"><span class="gold"><svg class="wico" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9.5" fill="#ffd166" stroke="#fff3b0" stroke-width="1.6"/><path d="M12 6.5l1.6 3.3 3.6.5-2.6 2.5.6 3.6-3.2-1.7-3.2 1.7.6-3.6-2.6-2.5 3.6-.5z" fill="#b45309"/></svg>${(SV.gold|0).toLocaleString('fr-FR')} or</span><span class="gem"><svg class="wico" viewBox="0 0 24 24" fill="none"><path d="M7 4h10l5 6-10 11L2 10l5-6z" fill="#38bdf8" stroke="#bae6fd" stroke-width="1.5" stroke-linejoin="round"/><path d="M2 10h20M7 4l2.5 6L12 21l2.5-11L17 4" stroke="#e0f2fe" stroke-width="1" opacity=".75"/></svg>${(SV.gems|0).toLocaleString('fr-FR')} gemmes</span><span class="st"><svg class="wico" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="7" fill="#94a3b8" stroke="#e2e8f0" stroke-width="1.8"/><circle cx="12" cy="12" r="3" fill="#0f172a"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2" stroke="#e2e8f0" stroke-width="2" stroke-linecap="round"/></svg>${(SV.steel|0).toLocaleString('fr-FR')} acier</span><span class="pe"><svg class="wico" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" fill="#7ee8ff" stroke="#e0f7ff" stroke-width="1.6"/><circle cx="9" cy="8.5" r="2.2" fill="#fff" opacity=".85"/></svg>${(SV.pearl|0).toLocaleString('fr-FR')} perles</span><span class="md"><svg class="wico" viewBox="0 0 24 24" fill="none"><path d="M8 2h8l-2 7h-4L8 2z" fill="#a855f7" stroke="#e9d5ff" stroke-width="1.3"/><circle cx="12" cy="15" r="6.5" fill="#ffd166" stroke="#fff3b0" stroke-width="1.6"/></svg>${(SV.medal|0).toLocaleString('fr-FR')} méd.</span></div>
         <div class="qg-acct">${window.Compte ? Compte.puce() : '<button class="btn ghost" data-go="acct">Compte</button>'}</div>
       </header>
+      ${window.EnergieReliques && EnergieReliques.qgHtml ? EnergieReliques.qgHtml() : ''}
       ${S.toast ? `<p class="toast hubtoast">${S.toast}</p>` : ''}
       <nav class="qg-pins" aria-label="Lieux du QG">${pins}</nav>
       <div class="qg-hint">Glisse pour tourner · touche un lieu du village</div>
