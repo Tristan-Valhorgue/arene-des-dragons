@@ -525,7 +525,13 @@
         [-21.5, -13.5, 0.95, 'p', 0], [22.5, -15.0, 0.9, 'p', 0]
       ];
       const trk = [], can = [], pin = [], bac = [];
-      const leafs = [['#4f8f3e', '#62a347', '#78b553'], ['#5a9a42', '#6fae4c', '#8cc25c'], ['#c98a2e', '#dca23f', '#e9bc56'], ['#3f7f3a', '#56953f', '#6aa94a']];
+      const leafs = [
+        ['#3e8e41', '#56ab48', '#74c356'],   // Vert émeraude vif
+        ['#4f9a3e', '#6cb64c', '#8ed162'],   // Vert printanier
+        ['#d98b2b', '#eba63f', '#f7c55c'],   // Érable doré
+        ['#e88db4', '#f5aacb', '#ffd0e4'],   // Cerisier en fleurs !
+        ['#2f7a44', '#459454', '#63b068']    // Pin/chêne profond
+      ];
       TR.forEach(([x, z, s, k, b], i) => {
         if (!b && x > coastX(z) - 2.5) return;
         const y = gy(x, z) + (b ? 0.36 : 0);
@@ -671,26 +677,52 @@
           base.add(isl);
         });
 
-        // Nuages 3D dorés dérivant lentement dans le ciel de fin d'après-midi
-        const clM = new THREE.MeshBasicMaterial({ color: '#fff0d8', transparent: true, opacity: 0.52, depthWrite: false });
+        // Nuages 3D volumétriques dorés dérivant lentement dans le ciel de fin d'après-midi
+        const clM = new THREE.MeshBasicMaterial({ color: '#fff3de', transparent: true, opacity: 0.68, depthWrite: false });
         const clG = new THREE.IcosahedronGeometry(1, 1);
         const clouds = [];
-        for (let i = 0; i < 12; i++) {
+        for (let i = 0; i < 14; i++) {
           const cg = new THREE.Group();
-          for (let j = 0; j < 4; j++) {
+          for (let j = 0; j < 5; j++) {
             const puff = nod(new THREE.Mesh(clG, clM));
-            puff.position.set((j - 1.5) * 3.6, Math.sin(j * 1.4) * 0.9, (j % 2) * 1.4);
-            puff.scale.set(3.8 + (j % 2) * 1.6, 1.45, 2.6);
+            puff.position.set((j - 2) * 3.4, Math.sin(j * 1.3) * 1.0, (j % 2) * 1.5);
+            puff.scale.set(4.0 + (j % 2) * 1.8, 1.6, 2.8);
             cg.add(puff);
           }
-          cg.position.set(-75 + i * 15, 28 + (i % 4) * 3.5, -45 - (i % 3) * 18);
+          cg.position.set(-80 + i * 14, 27 + (i % 4) * 3.8, -46 - (i % 3) * 18);
           base.add(cg); clouds.push(cg);
         }
         HUB.an.push(() => {
           for (let i = 0; i < clouds.length; i++) {
-            clouds[i].position.x += 0.014 * (1 + (i % 3) * 0.25);
-            if (clouds[i].position.x > 105) clouds[i].position.x = -85;
+            clouds[i].position.x += 0.016 * (1 + (i % 3) * 0.25);
+            if (clouds[i].position.x > 108) clouds[i].position.x = -88;
           }
+        });
+
+        // Soleil couchant doré à l'horizon + reflet scintillant sur l'océan à l'Est !
+        const sunDisc = nod(glo(base, '#fff3c4', 24, -46, 34, -76, 0.92));
+        const sunHalo = nod(glo(base, '#ffb85c', 52, -46, 34, -78, 0.42));
+        const seaShimmer = nod(new THREE.Mesh(
+          new THREE.PlaneGeometry(58, 96, 18, 24),
+          new THREE.MeshStandardMaterial({ color: '#1b88b8', emissive: '#0c3b59', emissiveIntensity: 0.35, metalness: 0.55, roughness: 0.14, envMapIntensity: 1.9, transparent: true, opacity: 0.88 })
+        ));
+        seaShimmer.rotation.x = -Math.PI / 2;
+        seaShimmer.position.set(49, -0.32, 0);
+        base.add(seaShimmer);
+        // Bande d'écume animée le long du rivage
+        const foam = nod(new THREE.Mesh(
+          new THREE.PlaneGeometry(2.6, 86, 4, 24),
+          new THREE.MeshBasicMaterial({ color: '#e6f7ff', transparent: true, opacity: 0.48, depthWrite: false })
+        ));
+        foam.rotation.x = -Math.PI / 2;
+        foam.position.set(21.4, -0.22, 0);
+        base.add(foam);
+        HUB.an.push(t => {
+          seaShimmer.position.y = -0.32 + Math.sin(t * 1.4) * 0.06;
+          foam.position.x = 21.4 + Math.sin(t * 1.8) * 0.45;
+          foam.material.opacity = 0.34 + 0.18 * Math.sin(t * 1.8);
+          sunHalo.scale.setScalar(52 + Math.sin(t * 0.9) * 3.0);
+          sunDisc.scale.setScalar(24 + Math.sin(t * 1.2) * 0.8);
         });
 
         // 5 Dragons / Oiseaux 3D en vol circulaire majestueux au-dessus de la citadelle
@@ -780,8 +812,53 @@
           curb.push([Math.cos(a) * 5.45, 0.12, 0.5 + Math.sin(a) * 5.45, 1.05, 0.22, 0.42, 0, -a + Math.PI / 2, 0, pick(['#9d9484', '#8e8678', '#aca392'])]);
         }
         IM(new THREE.BoxGeometry(1, 1, 1), SM('#ffffff', { map: rk.col, roughness: 0.86 }), curb, true);
-        const ring = nod(new THREE.Mesh(new THREE.RingGeometry(4.75, 4.95, 48), SM('#d8b25a', { roughness: 0.32, metalness: 0.72 })));
+        const ring = nod(new THREE.Mesh(new THREE.RingGeometry(4.75, 4.98, 56), SM('#e8c15a', { roughness: 0.24, metalness: 0.82, emissive: '#7a5812', emissiveIntensity: 0.28 })));
         ring.rotation.x = -Math.PI / 2; ring.position.set(0, 0.105, 0.5); base.add(ring);
+        const innerRing = nod(new THREE.Mesh(new THREE.RingGeometry(2.85, 3.02, 48), new THREE.MeshBasicMaterial({ color: '#ffe38a', transparent: true, opacity: 0.65, depthWrite: false })));
+        innerRing.rotation.x = -Math.PI / 2; innerRing.position.set(0, 0.11, 0.5); base.add(innerRing);
+
+        // 4 Braseros royaux sculptés + flammes dansantes + 2 Bannières impériales + 3 Cristaux flottants autour de la place
+        const brazSt = ST('#7f7870'), goldM = SM('#e6b94c', { metalness: 0.8, roughness: 0.25 });
+        [[4.3, -3.2], [-4.3, -3.2], [4.3, 4.2], [-4.3, 4.2]].forEach(([bx, bz]) => {
+          const y = gy(bx, bz);
+          nod(cyl(base, brazSt, 0.34, 0.44, 0.95, bx, y + 0.48, bz, 8));
+          nod(cyl(base, goldM, 0.48, 0.32, 0.28, bx, y + 1.05, bz, 8));
+          fire(base, bx, y + 1.32, bz, 0.92);
+        });
+        // Bannières draconiques flottant doucement au vent
+        const banMeshes = [];
+        [[-5.8, -2.0, '#c93434'], [5.8, -2.0, '#2a6fd4']].forEach(([bx, bz, col], idx) => {
+          const y = gy(bx, bz);
+          nod(cyl(base, goldM, 0.06, 0.08, 4.4, bx, y + 2.2, bz, 8));
+          const bm = nod(new THREE.Mesh(new THREE.PlaneGeometry(0.95, 2.2, 4, 8), SM(col, { side: THREE.DoubleSide, roughness: 0.72 })));
+          bm.position.set(bx + (idx ? -0.52 : 0.52), y + 3.1, bz);
+          base.add(bm); banMeshes.push({ m: bm, idx });
+        });
+        // Lumières locales chaleureuses (Place Centrale + Port)
+        const plazaLight = new THREE.PointLight('#ffd584', 1.45, 28, 1.5);
+        plazaLight.position.set(0, 6.5, 0.5);
+        base.add(plazaLight);
+        const seaLight = new THREE.PointLight('#64d2ff', 0.85, 26, 1.5);
+        seaLight.position.set(22, 5.5, 4);
+        base.add(seaLight);
+
+        // Massifs de fleurs vives autour de la place et des sentiers
+        const flr = [];
+        const fCols = ['#ff6b9d', '#ffd166', '#a78bfa', '#ff8a5b', '#ffffff', '#7dd3fc'];
+        for (let i = 0; i < 65; i++) {
+          const a = RR(0, 6.283), r = RR(5.8, 16.5);
+          const fx = Math.cos(a) * r, fz = Math.sin(a) * r + 0.5;
+          if (fx > coastX(fz) - 2.8) continue;
+          const fy = gy(fx, fz) + 0.14, sc = RR(0.14, 0.26);
+          flr.push([fx, fy, fz, sc, sc, sc, 0, RR(0, 3), 0, pick(fCols)]);
+        }
+        IM(new THREE.DodecahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.65, emissive: '#332211', emissiveIntensity: 0.15 }), flr, false);
+
+        HUB.an.push(t => {
+          innerRing.material.opacity = 0.45 + 0.25 * Math.sin(t * 2.2);
+          plazaLight.intensity = 1.35 + 0.2 * Math.sin(t * 4.5);
+          banMeshes.forEach(b => { b.m.rotation.y = Math.sin(t * 2.4 + b.idx * 2) * 0.24; });
+        });
         const bf = [];
         for (let i = 0; i < 8; i++) {
           const s = nod(glo(base, i % 2 ? '#ffe680' : '#ffb8d8', 0.55, 0, 1.5, 0, 0.82));
@@ -1484,15 +1561,26 @@
     }
     dl.shadow.bias = -0.0004;
     dl.shadow.normalBias = 0.045;
-    dl.color.set('#ffe2b4');
-    dl.intensity = (T3.lb ? T3.lb.d : dl.intensity) * 1.22;
-    if (T3.hemi) T3.hemi.intensity = (T3.lb ? T3.lb.h : T3.hemi.intensity) * 1.06;
+    dl.color.set('#ffe8be');
+    dl.intensity = (T3.lb ? T3.lb.d : dl.intensity) * 1.48;
+    if (T3.hemi) {
+      if (!dl.userData.qgHemi) dl.userData.qgHemi = [T3.hemi.color.getHex(), T3.hemi.groundColor.getHex(), T3.hemi.intensity];
+      T3.hemi.color.set('#b0e0ff');
+      T3.hemi.groundColor.set('#5e6d40');
+      T3.hemi.intensity = (T3.lb ? T3.lb.h : T3.hemi.intensity) * 1.32;
+    }
+    if (T3.scene) {
+      if (!dl.userData.qgFogSaved) { dl.userData.qgFogSaved = true; dl.userData.qgFog = T3.scene.fog; }
+      T3.scene.fog = new THREE.FogExp2('#cfa982', 0.0034);
+    }
     clearInterval(veille);
     veille = setInterval(() => {
       if (_('HUB').live) return;
       clearInterval(veille); veille = 0;
       if (RAC) { RAC.uOn.value = 0; RAC.fond = null }   // hors du QG : plus de fondu vers le tableau du QG
       const u = dl.userData.qg; if (!u) return; dl.userData.qg = null;
+      if (dl.userData.qgHemi && T3.hemi) { T3.hemi.color.setHex(dl.userData.qgHemi[0]); T3.hemi.groundColor.setHex(dl.userData.qgHemi[1]); T3.hemi.intensity = dl.userData.qgHemi[2]; dl.userData.qgHemi = null; }
+      if (dl.userData.qgFogSaved && T3.scene) { T3.scene.fog = dl.userData.qgFog; dl.userData.qgFogSaved = false; }
       if (dl.position.x === SOL[0] && dl.position.y === SOL[1] && dl.position.z === SOL[2]) dl.position.copy(u.p);
       if (sc.left === -31 && sc.top === 27) { [sc.left, sc.right, sc.top, sc.bottom, sc.far] = u.c; sc.updateProjectionMatrix() }
     }, 200);
