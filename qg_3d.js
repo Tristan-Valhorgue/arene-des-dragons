@@ -100,11 +100,11 @@
       { id: 'cav', label: 'Caverne', ico: 'cav', pos: [-28.5, 6.8, -13.0] },
       { id: 'dj', label: 'Donjon', ico: 'dj', pos: [23.5, 11.2, -18.5] },
       { id: 'shop', label: 'Boutique', ico: 'shop', pos: [0.5, 5.2, -2.5] },
-      { id: 'exp', label: 'Expédition', ico: 'exp', pos: [27.0, 6.2, 2.0] },
+      { id: 'exp', label: 'Expédition', ico: 'exp', pos: [29.5, 6.2, -1.5] },
       { id: 'tri', label: 'Épreuves', ico: 'tri', pos: [-24.0, 7.6, 2.8] },
       { id: 'sanctuaire', label: 'Sanctuaire', ico: 'sanctuaire', cls: (qr || nc) ? 'hot' : '', badge: (qr + nc) || 0, pos: [-0.5, 5.4, 11.8] },
       { id: 'guilde', label: 'Guilde', ico: 'guilde', cls: 'hot', pos: [-18.5, 6.8, 13.8] },
-      { id: 'pvp', label: 'Arène', ico: 'pvp', pos: [17.8, 5.8, 14.0] }
+      { id: 'pvp', label: 'Arène', ico: 'pvp', pos: [13.8, 5.8, 16.5] }
     ];
     if (window.Titans) list.push({ id: 'tit', label: 'Titans', ico: 'tit', pos: [-16.5, 6.0, -26.0] });
     return list;
@@ -818,7 +818,7 @@
 
         // Ombres de contact douces (AO au sol) sous les bâtiments clés pour qu'ils se fondent dans l'herbe !
         const aoMat = new THREE.MeshBasicMaterial({ map: glowT(), color: '#1a2012', transparent: true, opacity: 0.38, depthWrite: false });
-        [[-18.5, 13.8, 10.0], [17.8, 14.0, 10.2], [23.5, -18.5, 12.0], [-28.5, -13.0, 11.5], [0, -27.5, 12.5]].forEach(([ax, az, sc]) => {
+        [[-18.5, 13.8, 10.0], [13.8, 16.5, 10.5], [23.5, -18.5, 12.0], [-28.5, -13.0, 11.5], [0, -27.5, 12.5]].forEach(([ax, az, sc]) => {
           const ao = nod(new THREE.Mesh(new THREE.PlaneGeometry(sc, sc), aoMat));
           ao.rotation.x = -Math.PI / 2; ao.position.set(ax, gy(ax, az) + 0.04, az);
           base.add(ao);
@@ -1141,7 +1141,7 @@
 
     /* --- 5. PORT D'EXPÉDITION SUR UN VRAI OCÉAN ANIMÉ -> Expédition (Est) --- */
     {
-      const g = grp(27.0, 2.0, 'exp', -0.18);
+      const g = grp(29.5, -1.5, 'exp', -0.18);
       // VRAI OCÉAN HD en coordonnées monde : houle 3D, reflets solaires scintillants, caustiques et double écume
       const ocMat = new THREE.ShaderMaterial({
         uniforms: { uT: { value: 0 } },
@@ -1330,7 +1330,8 @@
 
     /* --- 9. COLISÉE -> Arène en ligne (Sud-Est) --- */
     {
-      const g = grp(17.8, 14.0, 'pvp', -0.7), st = ST('#9e9484'), stD = ST('#756d62'), gd = SM('#eab84a', { metalness: 0.68, roughness: 0.28 });
+      const g = grp(13.8, 16.5, 'pvp', -0.7), st = ST('#9e9484'), stD = ST('#756d62'), gd = SM('#eab84a', { metalness: 0.68, roughness: 0.28 });
+      g.scale.setScalar(0.90);
       // Socle sablonneux + gradins + colonnade extérieure façon Colisée
       cyl(g, SM('#c8a878', { roughness: 0.92 }), 3.7, 3.9, 0.35, 0, 0.18, 0, 24);
       const wall = new THREE.Mesh(new THREE.CylinderGeometry(3.6, 3.85, 2.25, 24, 1, true), st);
