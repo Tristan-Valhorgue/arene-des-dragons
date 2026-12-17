@@ -161,14 +161,30 @@ body.onb-story-only [data-go="quests"] { display: none !important; pointer-event
 #onb-hist-cta b{font:400 22px/1.1 Anton,Impact,sans-serif;color:#ffd166;letter-spacing:.03em}
 #onb-hist-cta small{font:700 12.5px Inter,system-ui,sans-serif;color:#e9dcff}
 
-/* Barre permanente sur le QG (Cadeau du jour + Mode Histoire toujours accessible, jamais superposée à Histoire à deux !) */
-#onb-qg-dock{position:fixed;left:14px;top:138px;z-index:50;display:flex;flex-direction:column;gap:9px;font-family:Inter,system-ui,sans-serif}
-#onb-qg-dock button{position:relative;display:flex;align-items:center;gap:9px;padding:10px 16px;border-radius:999px;
-  border:2px solid rgba(255,209,102,.75);background:linear-gradient(155deg,rgba(36,20,70,.94),rgba(16,9,36,.95));
-  color:#fff6ec;font:800 14px Inter,system-ui,sans-serif;cursor:pointer;box-shadow:0 5px 18px rgba(0,0,0,.55);transition:transform .14s,border-color .14s}
-#onb-qg-dock button:hover{border-color:#ffd166;transform:scale(1.03)}
-#onb-qg-dock .od-dot{position:absolute;top:-5px;right:-5px;width:16px;height:16px;border-radius:50%;background:#ff3b5c;
-  color:#fff;font:900 11px/16px Inter,sans-serif;text-align:center;box-shadow:0 0 0 2px #140b26;animation:onbBounce 1.2s infinite}
+/* Masque l'ancien bouton flottant Histoire à deux sur le QG */
+.h2flot{display:none!important}
+/* Barre permanente sur le QG : Mode Histoire (grand visuel doré) + Quêtes du jour + Cadeau du jour */
+#onb-qg-dock{position:fixed;left:14px;top:66px;z-index:50;display:flex;flex-direction:column;gap:9px;font-family:Inter,system-ui,sans-serif}
+#onb-qg-dock button{position:relative;display:flex;align-items:center;gap:10px;padding:10px 16px;border-radius:14px;
+  border:1.5px solid rgba(255,209,102,.65);background:linear-gradient(155deg,rgba(32,18,64,.93),rgba(14,8,32,.95));
+  color:#fff6ec;font:800 13.5px Inter,system-ui,sans-serif;cursor:pointer;box-shadow:0 5px 18px rgba(0,0,0,.55);
+  transition:transform .14s,border-color .14s,box-shadow .14s;text-align:left}
+#onb-qg-dock button:hover{border-color:#ffd166;transform:translateY(-1px) scale(1.02)}
+#onb-qg-dock button.oh-hero{min-width:236px;padding:14px 18px;border-radius:18px;border:2px solid #ffd166;
+  background:linear-gradient(145deg,rgba(72,32,126,.95),rgba(24,11,48,.96));
+  box-shadow:0 10px 30px rgba(0,0,0,.62),0 0 24px rgba(255,209,102,.32)}
+#onb-qg-dock button.oh-hero:hover{box-shadow:0 12px 34px rgba(0,0,0,.68),0 0 32px rgba(255,209,102,.52)}
+#onb-qg-dock .oh-hico{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:24px;flex:none;
+  background:radial-gradient(circle,rgba(255,209,102,.35),rgba(255,179,71,.08));border:1.5px solid rgba(255,209,102,.7);
+  color:#ffd166;text-shadow:0 0 12px rgba(255,209,102,.7)}
+#onb-qg-dock .oh-htxt{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+#onb-qg-dock .oh-htxt b{font:400 20px/1.05 Anton,Impact,sans-serif;color:#ffd166;letter-spacing:.5px;text-shadow:0 2px 6px rgba(0,0,0,.45)}
+#onb-qg-dock .oh-htxt small{font:700 11.5px Inter,sans-serif;color:#e5dcf8}
+#onb-qg-dock .oh-arr{font-size:20px;font-weight:900;color:#ffd166;opacity:.85}
+#onb-qg-dock .od-row{display:flex;flex-direction:column;gap:8px}
+#onb-qg-dock .od-ico{font-size:17px;line-height:1}
+#onb-qg-dock .od-dot{position:absolute;top:-6px;right:-6px;min-width:19px;height:19px;padding:0 5px;border-radius:99px;background:#ff3b5c;
+  color:#fff;font:900 11px/19px Inter,sans-serif;text-align:center;box-shadow:0 0 0 2px #140b26;animation:onbBounce 1.2s infinite}
 @keyframes onbBounce{50%{transform:scale(1.2)}}
 
 /* Modales Histoire & Cadeau du jour */
@@ -715,13 +731,19 @@ body.onb-story-only [data-go="quests"] { display: none !important; pointer-event
       removeEl('onb-pro-banner');
     }
 
-    // 2. Sur le QG : Dock permanent (Cadeau du jour + Mode Histoire toujours gardé même après la Campagne !)
+    // 2. Sur le QG : Dock permanent (Grand Mode Histoire + Quêtes du jour + Cadeau du jour)
     const histActif = !!(window.Histoire && Histoire.actif && Histoire.actif());
     if (S.screen === 'home' && !isFreshSave(SV) && !histActif) {
       let dock = document.getElementById('onb-qg-dock');
       const ds = dailyState(SV);
+      const qrFn = J('qready');
+      const qr = qrFn ? (qrFn() | 0) : 0;
+      const hsNow = getHistStage(SV);
+      const chIdx = Math.min(5, Math.floor(hsNow / 6) + 1);
+      const stInCh = Math.min(6, (hsNow % 6) + 1);
+      const histSub = hsNow >= 30 ? '5/5 Chapitres terminés ✓' : `Chapitre ${chIdx} · Étape ${stInCh}/6`;
       const showHistBtn = !storyOnly;
-      const dockKey = `${ds.ready ? 1 : 0}:${showHistBtn ? 1 : 0}`;
+      const dockKey = `${ds.ready ? 1 : 0}:${showHistBtn ? 1 : 0}:${qr}:${hsNow}`;
       if (!dock) {
         dock = document.createElement('div');
         dock.id = 'onb-qg-dock';
@@ -730,11 +752,24 @@ body.onb-story-only [data-go="quests"] { display: none !important; pointer-event
       if (dock.dataset.k !== dockKey) {
         dock.dataset.k = dockKey;
         dock.innerHTML = `
-          <button id="onb-btn-daily">🎁 Cadeau du jour${ds.ready ? '<span class="od-dot">!</span>' : ''}</button>
-          ${showHistBtn ? '<button id="onb-btn-hist">✦ Mode Histoire</button>' : ''}`;
-        document.getElementById('onb-btn-daily').onclick = () => openDailyModal();
+          ${showHistBtn ? `<button id="onb-btn-hist" class="oh-hero">
+            <span class="oh-hico">✦</span>
+            <span class="oh-htxt"><b>MODE HISTOIRE</b><small>${histSub}</small></span>
+            <span class="oh-arr">›</span>
+          </button>` : ''}
+          <div class="od-row">
+            <button id="onb-btn-quests"><span class="od-ico">📜</span> Quêtes du jour${qr > 0 ? `<span class="od-dot">${qr}</span>` : ''}</button>
+            <button id="onb-btn-daily"><span class="od-ico">🎁</span> Cadeau du jour${ds.ready ? '<span class="od-dot">!</span>' : ''}</button>
+          </div>`;
         const bh = document.getElementById('onb-btn-hist');
         if (bh) bh.onclick = () => openStoryModal();
+        const bq = document.getElementById('onb-btn-quests');
+        if (bq) bq.onclick = () => {
+          const S0 = J('S'), render = J('render'), sfx = J('sfx');
+          try { if (sfx) sfx('ui'); } catch (e) { }
+          if (S0) { S0.screen = 'quests'; if (render) render(); }
+        };
+        document.getElementById('onb-btn-daily').onclick = () => openDailyModal();
       }
     } else {
       removeEl('onb-qg-dock');

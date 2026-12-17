@@ -1130,7 +1130,6 @@
       if (S.screen === 'home' && (ouvert() || ((_('SV').h2 || {}).w || {})['1.1']) && !app.querySelector('.h2home')) {
         const flat = app.querySelector('.menu [data-go="camp"]');
         if (flat) flat.insertAdjacentHTML('afterend', `<button class="mbtn h2home" data-go="h2"><b>Histoire à deux</b><span>La Voleuse de Voix · à deux ou seul</span></button>`);
-        else if (app.querySelector('.qg-wrap')) app.insertAdjacentHTML('beforeend', `<button class="h2home h2flot" data-go="h2"><b>Histoire à deux</b><small>La Voleuse de Voix</small></button>`);
       }
     } catch (e) { console.warn('Histoire2 :', e) }
   }
