@@ -254,13 +254,16 @@
     if (!team.length) { st.toast = `Il te faut au moins 1 dragon ${ev.reqEl ? EL_META[ev.reqEl].n : ''} !`; return _('render')(); }
 
     const foes = buildFoes(ev, tIdx);
-    const SV = _('SV'), ownSpec = _('ownSpec'), beginBattle = _('beginBattle'), G = () => _('G');
-    beginBattle('solo', [team.map(ownSpec), foes], ev.env || 'cieux', [SV.name || 'Toi', ev.name], {
+    const SV = _('SV'), gearB = _('gearB'), beginBattle = _('beginBattle'), G = () => _('G');
+    const myTeam = team.map(id => ({ id, l: SV.owned[id].l, s: SV.owned[id].s, g: gearB(id) }));
+    beginBattle('solo', [myTeam, foes], ev.env || 'cieux', [SV.name || 'Toi', ev.name], {
       kind: 'evt', evtId: ev.id, evtTier: tIdx,
+      waves: [foes], wave: 0, stage: 0,
       title: `${ev.name} · Palier ${ROMAN[tIdx]}`
     });
     const g = G();
     if (g) g.log = [`<b>${ev.name} — Palier ${ROMAN[tIdx]}</b> (niv. ${TIER_LVL[tIdx]})`];
+    _('render')();
   }
 
   function simulate(evId, tIdx) {
