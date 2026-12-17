@@ -145,34 +145,43 @@
 
   /* ==================== 5 CAPACITÉS PROGRESSIVES PAR BOSS (3 PHASES : 2 -> 4 -> 5 CAPACITÉS !) ==================== */
   const SKILL_POOL = {
-    summon:       { k: 'summon',       n: 'Appel des Gardes',       d: 'Invoque 2 renforts 3D qui protègent le Boss.' },
-    necroRevive:  { k: 'necroRevive',  n: 'Nécromancie Souveraine', d: 'Fait renaître les morts : réanime ses squelettes OU tes dragons tombés dans son camp !' },
-    portalSpawn:  { k: 'portalSpawn',  n: 'Portail des Catacombes', d: 'Ouvre un portail nécrotique 3D et invoque de nouveaux squelettes (jusqu’à 4).' },
-    halberdSweep: { k: 'halberdSweep', n: 'Fauche Latérale',        d: 'Coup de hallebarde latéral sur 180° frappant toute l’équipe + DÉF−.' },
-    mark:         { k: 'mark',         n: 'Marque d’Exécution',     d: 'Marque un dragon : exécution au tour suivant si non protégé.' },
-    tempo:        { k: 'tempo',        n: 'Accélération Fatale',    d: 'Retire 45 % jauge aux plus rapides et accélère les ennemis.' },
-    freeze:       { k: 'freeze',       n: 'Prison de Givre',        d: 'Gèle ton dragon le plus rapide et repousse la jauge.' },
-    counter:      { k: 'counter',      n: 'Posture de Riposte',     d: 'Contre-attaque pendant 1 tour si frappé directement.' },
-    charge:       { k: 'charge',       n: 'Charge Interruptible',   d: 'Lève un Bouclier : brise-le avant son tour pour l’étourdir !' },
-    steal:        { k: 'steal',        n: 'Vol & Sabotage',         d: 'Vole 2 buffs, draine 30 énergie et retarde les spéciales.' },
-    comboA:       { k: 'comboA',       n: 'Fléau de Salle',         d: 'Pose Poison & Brûlure sur 3 dragons.' },
-    comboB:       { k: 'comboB',       n: 'Détonation Totale',      d: 'Fait exploser tous les statuts actifs + étourdissement.' },
-    drain:        { k: 'drain',        n: 'Siphon d’Âmes',          d: 'Absorbe la vie des sbires ou draine l’équipe pour se soigner.' },
-    dispel:       { k: 'dispel',       n: 'Brise-Rempart',          d: 'Détruit tous les boucliers alliés, purge les buffs et pose DÉF−.' },
-    frenzy:       { k: 'frenzy',       n: 'Cataclysme Final',       d: 'Double action rapide + onde de choc imparable (Phase III).' }
+    summon:        { k: 'summon',        n: 'Appel des Gardes',         d: 'Invoque 2 renforts 3D qui protègent le Boss.' },
+    necroRevive:   { k: 'necroRevive',   n: 'Nécromancie Souveraine',   d: 'Fait renaître les morts : réanime ses squelettes OU tes dragons tombés dans son camp !' },
+    portalSpawn:   { k: 'portalSpawn',   n: 'Portail des Catacombes',   d: 'Ouvre un portail nécrotique 3D et invoque de nouveaux squelettes (jusqu’à 4).' },
+    halberdSweep:  { k: 'halberdSweep',  n: 'Fauche Latérale',          d: 'Coup de hallebarde latéral sur 180° frappant toute l’équipe + DÉF−.' },
+    iceReflect:    { k: 'iceReflect',    n: 'Carapace Réfléchissante',  d: 'Bouclier de givre : renvoie les dégâts et ralentit tant qu’il n’est pas brisé !' },
+    sporeEggs:     { k: 'sporeEggs',     n: 'Ponte de Spores',          d: 'Invoque des bourgeons toxiques : détruis-les avant qu’ils n’explosent et la soignent !' },
+    duelLock:      { k: 'duelLock',      n: 'Duel d’Inquisition',       d: 'Défie ton dragon le plus fort : les autres qui frappent Maléfor subissent une parade-riposte !' },
+    hydraTriple:   { k: 'hydraTriple',   n: 'Triple Morsure',           d: 'Les 3 têtes frappent 3 dragons ; régénère 10 % PV si elle n’est ni brûlée ni empoisonnée !' },
+    lavaAura:      { k: 'lavaAura',      n: 'Sol en Fusion',            d: 'Embrase toute la salle : chaque attaque contre Vulkrag brûle l’attaquant pendant 1 tour !' },
+    timeRewind:    { k: 'timeRewind',    n: 'Rembobinage Temporel',     d: 'Remonte ses PV de +12 % et vole 35 % de jauge de tour à ton équipe !' },
+    shadowVeil:    { k: 'shadowVeil',    n: 'Voile d’Assassin',         d: 'Furtivité + riposte mortelle pendant 1 tour et pose une Marque d’Exécution !' },
+    rootLink:      { k: 'rootLink',      n: 'Racines Parasites',        d: 'Enserre 2 dragons de ronces maudites, draine 10 % de leurs PV et soigne Sylvanok !' },
+    imperialBlades:{ k: 'imperialBlades',n: 'Jugement des 4 Lames',     d: '4 frappes impériales perforant les boucliers + brise-défense !' },
+    mark:          { k: 'mark',          n: 'Marque d’Exécution',       d: 'Marque un dragon : exécution au tour suivant si non protégé.' },
+    tempo:         { k: 'tempo',         n: 'Accélération Fatale',      d: 'Retire 45 % jauge aux plus rapides et accélère les ennemis.' },
+    freeze:        { k: 'freeze',        n: 'Prison de Givre',          d: 'Gèle ton dragon le plus rapide et repousse la jauge.' },
+    counter:       { k: 'counter',       n: 'Posture de Riposte',       d: 'Contre-attaque pendant 1 tour si frappé directement.' },
+    charge:        { k: 'charge',        n: 'Charge Interruptible',     d: 'Lève un Bouclier : brise-le avant son tour pour l’étourdir !' },
+    steal:         { k: 'steal',         n: 'Vol & Sabotage',           d: 'Vole 2 buffs, draine 30 énergie et retarde les spéciales.' },
+    comboA:        { k: 'comboA',        n: 'Fléau de Salle',           d: 'Pose Poison & Brûlure sur 3 dragons.' },
+    comboB:        { k: 'comboB',        n: 'Détonation Totale',        d: 'Fait exploser tous les statuts actifs + étourdissement.' },
+    drain:         { k: 'drain',         n: 'Siphon d’Âmes',            d: 'Absorbe la vie des sbires ou draine l’équipe pour se soigner.' },
+    dispel:        { k: 'dispel',        n: 'Brise-Rempart',            d: 'Détruit tous les boucliers alliés, purge les buffs et pose DÉF−.' },
+    frenzy:        { k: 'frenzy',        n: 'Cataclysme Final',         d: 'Double action rapide + onde de choc imparable (Phase III).' }
   };
 
   const BOSS_KITS = {
     dj_valkor:    { col: '#c084fc', rule: 'Nécromancien des Cryptes', summons: ['squelette', 'squelette', 'necro', 'assassin'], maxAdds: 4, s: ['necroRevive', 'portalSpawn', 'halberdSweep', 'drain', 'frenzy'] },
-    dj_glaciaris: { col: '#38bdf8', rule: 'Blizzard Éternel',  summons: ['givreux', 'loup'],          s: ['freeze', 'tempo', 'charge', 'counter', 'dispel'] },
-    dj_malefor:   { col: '#ffd166', rule: 'Tribunal de Fer',   summons: ['chevalier', 'pretresse'],   s: ['summon', 'steal', 'counter', 'charge', 'dispel'] },
-    dj_thalassor: { col: '#2dd4bf', rule: 'Abysses Vivants',   summons: ['harpon', 'crocodile'],      s: ['summon', 'dispel', 'charge', 'tempo', 'frenzy'] },
-    dj_mycora:    { col: '#4ade80', rule: 'Miasmes Mortels',   summons: ['cobra', 'moussu'],          s: ['comboA', 'summon', 'comboB', 'drain', 'steal'] },
-    dj_vulkrag:   { col: '#ff6a2a', rule: 'Fournaise Ultime',  summons: ['salamandre', 'golem'],      s: ['comboA', 'dispel', 'counter', 'charge', 'frenzy'] },
-    dj_chronovex: { col: '#818cf8', rule: 'Paradoxe Temporel', summons: ['mage', 'sentinelle'],       s: ['tempo', 'steal', 'charge', 'freeze', 'frenzy'] },
-    dj_nyxaroth:  { col: '#a855f7', rule: 'Moisson du Néant',  summons: ['necro', 'assassin'],        s: ['summon', 'mark', 'steal', 'charge', 'drain'] },
-    dj_sylvanok:  { col: '#22c55e', rule: 'Racines du Vide',   summons: ['moussu', 'pretresse'],      s: ['summon', 'comboA', 'drain', 'charge', 'comboB'] },
-    dj_abysmalis: { col: '#ff3a6a', rule: 'Trône de l’Abîme',  summons: ['sentinelle', 'necro'],      s: ['summon', 'steal', 'counter', 'charge', 'frenzy'] }
+    dj_glaciaris: { col: '#38bdf8', rule: 'Carapace de Givre',        summons: ['givreux', 'loup'],                             maxAdds: 2, s: ['iceReflect', 'freeze', 'tempo', 'charge', 'dispel'] },
+    dj_mycora:    { col: '#4ade80', rule: 'Essaim Fongique',          summons: ['moussu', 'cobra'],                             maxAdds: 2, s: ['sporeEggs', 'comboA', 'comboB', 'drain', 'steal'] },
+    dj_malefor:   { col: '#ffd166', rule: 'Duel d’Inquisition',       summons: ['chevalier', 'pretresse'],                      maxAdds: 2, s: ['duelLock', 'steal', 'charge', 'counter', 'dispel'] },
+    dj_thalassor: { col: '#2dd4bf', rule: 'Hydre à 3 Têtes',          summons: ['harpon', 'crocodile'],                         maxAdds: 2, s: ['hydraTriple', 'summon', 'dispel', 'charge', 'frenzy'] },
+    dj_vulkrag:   { col: '#ff6a2a', rule: 'Fournaise en Fusion',      summons: ['salamandre', 'golem'],                         maxAdds: 2, s: ['lavaAura', 'dispel', 'counter', 'charge', 'frenzy'] },
+    dj_chronovex: { col: '#818cf8', rule: 'Rembobinage Temporel',     summons: ['mage', 'sentinelle'],                          maxAdds: 2, s: ['timeRewind', 'tempo', 'steal', 'freeze', 'frenzy'] },
+    dj_nyxaroth:  { col: '#a855f7', rule: 'Assassin du Néant',        summons: ['assassin', 'necro'],                           maxAdds: 2, s: ['shadowVeil', 'mark', 'steal', 'charge', 'drain'] },
+    dj_sylvanok:  { col: '#22c55e', rule: 'Racines Parasites',        summons: ['moussu', 'pretresse'],                         maxAdds: 2, s: ['rootLink', 'summon', 'comboA', 'charge', 'comboB'] },
+    dj_abysmalis: { col: '#ff3a6a', rule: 'Empereur des 4 Lames',     summons: ['sentinelle', 'necro'],                         maxAdds: 3, s: ['imperialBlades', 'summon', 'counter', 'charge', 'frenzy'] }
   };
 
   function registerBosses() {
@@ -294,6 +303,16 @@
 .djr-hud b{color:var(--dc,#ffd166);font-weight:900}
 .djr-hud i{font-style:normal;padding:1px 7px;border-radius:999px;background:rgba(255,209,102,.2);color:#ffd166;font-size:10.5px;font-weight:900}
 .djr-hud span{color:#e6ddfa;overflow:hidden;text-overflow:ellipsis}
+.djr-bbar{position:fixed;top:calc(54px + var(--st,0px));left:50%;transform:translateX(-50%);z-index:11;width:min(520px,calc(100vw - 24px));
+  padding:7px 12px 9px;border-radius:14px;background:rgba(12,7,26,.88);border:1.5px solid color-mix(in srgb,var(--dc,#ffd166) 65%,transparent);
+  box-shadow:0 8px 24px rgba(0,0,0,.6);pointer-events:none;font-family:Inter,system-ui,sans-serif}
+.djr-btop{display:flex;justify-content:space-between;align-items:center;font-size:11.5px;font-weight:800;color:#fff;margin-bottom:5px}
+.djr-btop em{font-style:normal;color:var(--dc,#ffd166)}
+.djr-btrack{position:relative;height:12px;border-radius:999px;background:rgba(255,255,255,.12);overflow:hidden;border:1px solid rgba(255,255,255,.16)}
+.djr-bfill{height:100%;background:linear-gradient(90deg,var(--dc,#ff3a6a),#ffd166);transition:width .25s ease}
+.djr-bsh{position:absolute;top:0;left:0;height:100%;background:rgba(125,211,252,.55);pointer-events:none}
+.djr-bmk{position:absolute;top:0;bottom:0;width:2px;background:#fff;box-shadow:0 0 6px #ffd166;z-index:2}
+.djr-bmk::after{content:attr(data-p);position:absolute;top:-1px;left:3px;font-size:8px;font-weight:900;color:#ffe58f;text-shadow:0 1px 2px #000}
 .nini-gift-bg{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:rgba(8,4,18,.72);backdrop-filter:blur(6px);animation:niniFade .35s ease-out}
 .nini-gift-card{position:relative;max-width:390px;width:calc(100vw - 32px);padding:26px 24px 22px;border-radius:22px;text-align:center;color:#fff8ec;
   background:radial-gradient(circle at 50% 0%,rgba(255,209,102,.26),rgba(20,11,42,.97) 68%);
@@ -426,7 +445,9 @@
   function onStart(G) {
     if (!G || G.kind !== 'dj') return;
     const f = G.fl | 0, fi = info(f);
-    G.djr = { f, fi, phase: 1, idx: 0, charging: 0, counter: 0, markUid: '', alert: '' };
+    G.djr = { f, fi, phase: 1, idx: 0, charging: 0, counter: 0, markUid: '', duelUid: '', lava: 0, reflect: 0, alert: '' };
+    try { if (window.DonjonReliques) DonjonReliques.onBattleStart(G); } catch (e) { }
+    try { if (window.DonjonAudio) DonjonAudio.startMusic(1); } catch (e) { }
   }
 
   function unlockedSkills(fi, phase) {
@@ -456,8 +477,8 @@
         break;
       }
       case 'necroRevive': {
+        try { if (window.DonjonAudio) DonjonAudio.sfx('revive'); } catch (e) { }
         if (!necroRevive(G, boss, fi)) {
-          // Si personne n'est mort, dope ses squelettes vivants
           G.units.filter(x => x.team === 1 && !x.dead && x !== boss).forEach(a => {
             a.tm = Math.min(95, (a.tm || 0) + 50);
             addEff(a, 'offUp', 2);
@@ -467,6 +488,7 @@
         break;
       }
       case 'portalSpawn': {
+        try { if (window.DonjonAudio) DonjonAudio.sfx('portal'); } catch (e) { }
         if (!spawnAdds(G, boss, fi, 2)) {
           G.units.filter(x => x.team === 1 && !x.dead && x !== boss).forEach(a => {
             a.tm = Math.min(95, (a.tm || 0) + 45);
@@ -477,10 +499,107 @@
         break;
       }
       case 'halberdSweep': {
+        try { if (window.DonjonAudio) DonjonAudio.sfx('sweep'); } catch (e) { }
         heroes.forEach(h => {
           dmg(h, Math.round(boss.atk * 1.02), false, 'fauche latérale');
           if (!h.dead) { addEff(h, 'defDown', 2); h.tm = Math.max(0, (h.tm || 0) - 20); }
         });
+        break;
+      }
+      case 'iceReflect': {
+        try { if (window.DonjonAudio) DonjonAudio.sfx('freeze'); } catch (e) { }
+        st.reflect = 1;
+        boss.sh = Math.max(boss.sh || 0, Math.round(boss.max * 0.14));
+        st.alert = `❄️ Carapace Réfléchissante active — Brise son bouclier de glace !`;
+        pop(boss, 'CARAPACE MIROIR', 'buff');
+        break;
+      }
+      case 'sporeEggs': {
+        const adds = G.units.filter(x => x.team === 1 && !x.dead && x !== boss);
+        if (adds.length) {
+          // Les bourgeons survivants explosent en AoE empoisonné + soignent Mycora !
+          heroes.forEach(h => { dmg(h, Math.round(boss.atk * 0.72 * adds.length), false, 'spores'); if (!h.dead) addEff(h, 'scandal', 2); });
+          heal(boss, 0.08 * adds.length);
+          pop(boss, 'ÉCLOSION TOXIQUE !', 'debuff');
+        } else {
+          spawnAdds(G, boss, fi, 2);
+          st.alert = `🍄 Bourgeons fongiques posés ! Détruis-les avant le prochain tour de Mycora !`;
+        }
+        break;
+      }
+      case 'duelLock': {
+        try { if (window.DonjonAudio) DonjonAudio.sfx('sweep'); } catch (e) { }
+        const champ = heroes.slice().sort((a, b) => (b.atk || 0) - (a.atk || 0))[0];
+        if (champ) {
+          st.duelUid = champ.uid;
+          st.alert = `⚔️ Duel d’Inquisition sur ${champ.tpl.name} — les autres déclenchent sa Parade !`;
+          pop(champ, '⚔️ DUELLISTE', 'debuff');
+        }
+        break;
+      }
+      case 'hydraTriple': {
+        // 3 morsures distinctes (1 par tête) + régénération si pas empoisonnée/brûlée
+        const hasDot = (boss.eff || []).some(e => e.k === 'scandal' || e.k === 'burn');
+        for (let i = 0; i < 3; i++) {
+          const alive = G.units.filter(h => h.team === 0 && !h.dead);
+          if (!alive.length) break;
+          const t = alive[i % alive.length];
+          dmg(t, Math.round(boss.atk * 0.78), false, `tête ${i + 1}`);
+        }
+        if (!hasDot) {
+          heal(boss, 0.10);
+          pop(boss, 'RÉGÉNÉRATION DES TÊTES', 'heal');
+          st.alert = `🌊 Pose Poison ou Brûlure sur Thalassor pour bloquer sa régénération !`;
+        } else {
+          pop(boss, 'RÉGÉNÉRATION BLOQUÉE !', 'info');
+        }
+        break;
+      }
+      case 'lavaAura': {
+        st.lava = 1;
+        heroes.forEach(h => { if (!h.dead) addEff(h, 'burn', 2); });
+        st.alert = `🔥 Sol en Fusion actif — chaque attaque directe sur Vulkrag brûle l’attaquant !`;
+        pop(boss, 'SOL EN FUSION', 'debuff');
+        break;
+      }
+      case 'timeRewind': {
+        try { if (window.DonjonAudio) DonjonAudio.sfx('rewind'); } catch (e) { }
+        heal(boss, 0.12);
+        heroes.forEach(h => { h.tm = Math.max(0, (h.tm || 0) - 35); });
+        boss.tm = Math.min(95, (boss.tm || 0) + 35);
+        pop(boss, '⏳ REMBOBINAGE !', 'heal');
+        break;
+      }
+      case 'shadowVeil': {
+        st.counter = 1;
+        const tgt = heroes.slice().sort((a, b) => (a.hp / a.max) - (b.hp / b.max))[0];
+        if (tgt) { st.markUid = tgt.uid; pop(tgt, '🗡️ CIBLE D’ASSASSIN', 'debuff'); }
+        st.alert = `🗡️ Voile d’Assassin : Nyxaroth riposte et marque ${tgt ? tgt.tpl.name : 'une cible'} !`;
+        break;
+      }
+      case 'rootLink': {
+        const linked = heroes.slice(0, 2);
+        let totalDrain = 0;
+        linked.forEach(h => {
+          const d = Math.round(h.max * 0.10);
+          dmg(h, d, false, 'racines');
+          if (!h.dead) addEff(h, 'scandal', 2);
+          totalDrain += d;
+        });
+        if (totalDrain > 0) heal(boss, 0.09);
+        pop(boss, '🌿 RACINES PARASITES', 'heal');
+        break;
+      }
+      case 'imperialBlades': {
+        try { if (window.DonjonAudio) DonjonAudio.sfx('sweep'); } catch (e) { }
+        for (let i = 0; i < 4; i++) {
+          const alive = G.units.filter(h => h.team === 0 && !h.dead);
+          if (!alive.length) break;
+          const t = alive[i % alive.length];
+          t.sh = 0; // Perforation des boucliers !
+          dmg(t, Math.round(boss.atk * 0.62), i === 3, `lame ${i + 1}`);
+          if (!t.dead && i === 3) addEff(t, 'defDown', 2);
+        }
         break;
       }
       case 'charge': {
@@ -582,11 +701,13 @@
 
   function onEndTurn(u) {
     const G = _('G');
-    if (!G || G.kind !== 'dj' || G.over) return;
+    try { if (window.DonjonReliques) DonjonReliques.onEndTurn(u); } catch (e) { }
+    if (!G || G.kind !== 'dj') return;
+    if (G.over) { try { if (window.DonjonAudio) DonjonAudio.stopMusic(); } catch (e) { } return; }
     if (!G.djr) onStart(G);
     const st = G.djr, fi = st.fi;
     const boss = G.units.find(x => x.team === 1 && !x.dead && (x.boss || x.giant));
-    if (!boss) return;
+    if (!boss) { try { if (window.DonjonAudio) DonjonAudio.stopMusic(); } catch (e) { } return; }
 
     // Transitions de Phases (Phase II à 65 % PV : +2 capacités + 18 VIT ; Phase III à 30 % PV : 5ᵉ capacité + 20 VIT)
     const ratio = boss.hp / boss.max;
@@ -596,6 +717,7 @@
       boss.eff = (boss.eff || []).filter(e => _('EFF')[e.k] && _('EFF')[e.k].buff);
       boss.tm = Math.min(95, (boss.tm || 0) + 40);
       fxBurst(boss, fi.col);
+      try { if (window.DonjonAudio) DonjonAudio.setPhase(2); } catch (e) { }
       try {
         _('pop')(boss, 'PHASE II · 4 CAPACITÉS !', 'debuff');
         _('log')(`<b style="color:${fi.col}">⚡ ${fi.title} passe en PHASE II (+18 VIT · 2 nouvelles capacités débloquées) !</b>`);
@@ -606,6 +728,7 @@
       boss.eff = (boss.eff || []).filter(e => _('EFF')[e.k] && _('EFF')[e.k].buff);
       boss.tm = Math.min(95, (boss.tm || 0) + 50);
       fxBurst(boss, '#ff3a6a');
+      try { if (window.DonjonAudio) DonjonAudio.setPhase(3); } catch (e) { }
       try {
         _('pop')(boss, 'PHASE III · 5 CAPACITÉS !', 'debuff');
         _('log')(`<b style="color:#ff3a6a">🔥 ${fi.title} entre en PHASE III (+20 VIT · 5ᵉ capacité ultime débloquée) !</b>`);
@@ -623,12 +746,32 @@
       return;
     }
 
-    // 2. Posture de Riposte
-    if (st.counter && u && u.team === 0 && !u.dead && boss.hp < (st.bossHpSnap || boss.max)) {
+    // 2. Posture de Riposte / Carapace Réfléchissante / Duel d'Inquisition / Sol en Fusion
+    const bossDamaged = u && u.team === 0 && !u.dead && boss.hp < (st.bossHpSnap || boss.max);
+    if (st.counter && bossDamaged) {
       try {
         _('dmg')(u, Math.round(boss.atk * 0.72), false, 'riposte');
         _('pop')(u, 'RIPOSTE !', 'debuff');
       } catch (e) { }
+    }
+    if (st.reflect && (boss.sh || 0) > 0 && bossDamaged) {
+      try {
+        _('dmg')(u, Math.round(boss.atk * 0.55), false, 'carapace miroir');
+        u.tm = Math.max(0, (u.tm || 0) - 20);
+        _('pop')(u, '❄️ RENVOI !', 'debuff');
+      } catch (e) { }
+    } else if (st.reflect && (boss.sh || 0) <= 0) {
+      st.reflect = 0; st.alert = '';
+      try { _('pop')(boss, 'CARAPACE BRISÉE !', 'info'); } catch (e) { }
+    }
+    if (st.duelUid && bossDamaged && u.uid !== st.duelUid) {
+      try {
+        _('dmg')(u, Math.round(boss.atk * 0.65), false, 'parade duelliste');
+        _('pop')(u, '⚔️ PARADE !', 'debuff');
+      } catch (e) { }
+    }
+    if (st.lava && bossDamaged) {
+      try { _('addEff')(u, 'burn', 2); } catch (e) { }
     }
     st.bossHpSnap = boss.hp;
 
@@ -642,7 +785,7 @@
 
     // 4. Tour du Boss : exécute la prochaine compétence débloquée de son panel (2 -> 4 -> 5 capacités)
     if (u === boss && !boss.dead) {
-      st.counter = 0;
+      st.counter = 0; st.duelUid = ''; st.lava = 0;
       if (st.charging) {
         st.charging = 0; st.alert = '';
         fxBurst(boss, '#ff3a6a');
@@ -667,9 +810,13 @@
     }
   }
 
-  /* Récompenses bonus de Palier (Coffres d'or / Légendaires + Craft) appelées dans finishDj */
+  /* Récompenses bonus de Palier (Coffres d'or / Légendaires + Craft + Relique du Boss !) appelées dans finishDj */
   function grantBonus(G, rw, first) {
     const SV = _('SV');
+    if (G && G.xd && window.DonjonReliques) {
+      const got = DonjonReliques.grantFromBoss(G.xd.boss, G.xd.djTier || 1, first);
+      if (got) rw.djRelic = `${got.rel.ico} ${got.rel.n} (Tier ${'I'.repeat(got.tier)})`;
+    }
     if (!first || !G || !G.xd || !G.xd.first) return;
     const fr = G.xd.first;
     if (fr.chest && SV.chests) {
@@ -689,13 +836,30 @@
     const nextSk = avail[st.idx % avail.length];
     const hasAlert = !!st.alert;
     const txt = hasAlert ? st.alert : `Suivante : ${nextSk ? nextSk.n : fi.rule}`;
-    return html + `<div class="djr-hud${hasAlert ? ' alert' : ''}" style="--dc:${fi.col}"><i>Phase ${st.phase}/3 · ${avail.length}/5 cap.</i><b>${fi.title}</b><span>${txt}</span></div>`;
+    const boss = (G.units || []).find(x => x.team === 1 && !x.dead && (x.boss || x.giant));
+    let bossBar = '';
+    if (boss) {
+      const pct = Math.max(0, Math.min(100, Math.round((boss.hp / Math.max(1, boss.max)) * 100)));
+      const shPct = Math.max(0, Math.min(100, Math.round(((boss.sh || 0) / Math.max(1, boss.max)) * 100)));
+      bossBar = `<div class="djr-bbar" style="--dc:${fi.col}">
+        <div class="djr-btop"><span>${fi.title}</span><em>Phase ${st.phase}/3 · ${boss.hp} / ${boss.max} PV (${pct}%)</em></div>
+        <div class="djr-btrack">
+          <div class="djr-bfill" style="width:${pct}%"></div>
+          ${shPct > 0 ? `<div class="djr-bsh" style="width:${shPct}%"></div>` : ''}
+          <div class="djr-bmk" style="left:65%" data-p="II"></div>
+          <div class="djr-bmk" style="left:30%" data-p="III"></div>
+        </div>
+      </div>`;
+    }
+    return html + bossBar + `<div class="djr-hud${hasAlert ? ' alert' : ''}" style="--dc:${fi.col}"><i>Phase ${st.phase}/3 · ${avail.length}/5 cap.</i><b>${fi.title}</b><span>${txt}</span></div>`;
   }
 
   function cardHtml(f) {
     const fi = info(f);
     const d = djDef(f);
     const chestTxt = d.first.chest === 'legende' ? ' · 🌟 1 Coffre Légendaire' : d.first.chest === 'or' ? ' · 🎁 1 Coffre d’or' : '';
+    const relBadge = (window.DonjonReliques && DonjonReliques.badgeHtml) ? DonjonReliques.badgeHtml(fi.bossId) : '';
+    const relBtn = (window.DonjonReliques && DonjonReliques.buttonHtml) ? `<div style="margin-top:5px">${DonjonReliques.buttonHtml()}</div>` : '';
     return `<div class="djr-tags" style="--dc:${fi.col}">
       <div class="djr-tag rule"><b>${fi.rule}</b>${fi.ruleD}${chestTxt}</div>
       <div class="djr-tag kit">
@@ -704,6 +868,7 @@
         <span class="djr-ph"><em>Phase II (65 %) :</em> + ${fi.p2.map(s => s.n).join(' · ')}</span>
         <span class="djr-ph"><em>Phase III (30 %) :</em> + ${fi.p3.map(s => s.n).join('')}</span>
       </div>
+      ${relBadge}${relBtn}
     </div>`;
   }
 
