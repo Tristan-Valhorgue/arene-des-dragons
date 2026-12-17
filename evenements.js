@@ -41,64 +41,64 @@
     // --- RESSOURCES ---
     {
       id: 'or', cat: 'res', name: 'Trésor Draconique', sub: 'Pluie d’or exponentielle',
-      ico: 'gold', col: '#ffd166', cycle: 5, active: 2, offset: 0, tries: 3, tiers: 6,
+      ico: 'gold', art: 'img/evt_or.jpg', col: '#ffd166', cycle: 5, active: 2, offset: 0, tries: 3, tiers: 6,
       reqEl: null, foeEl: 'mix', env: 'cieux', kind: 'gold'
     },
     {
       id: 'equip', cat: 'res', name: 'Forge Ancestrale', sub: 'Équipements rares & acier',
-      ico: 'gear', col: '#94a3b8', cycle: 7, active: 3, offset: 1, tries: 3, tiers: 6,
+      ico: 'gear', art: 'img/evt_forge.jpg', col: '#ff9f43', cycle: 7, active: 3, offset: 1, tries: 3, tiers: 6,
       reqEl: null, foeEl: 'feu', env: 'volcan', kind: 'gear'
     },
     // --- ÉCLATS ÉLÉMENTAIRES (1 par élément, 6 paliers) ---
     {
       id: 'sh_feu', cat: 'el', name: 'Creuset de Flammes', sub: 'Éclats de dragons Feu',
-      ico: 'feu', col: '#ff7043', cycle: 5, active: 2, offset: 0, tries: 3, tiers: 6,
+      ico: 'feu', art: 'img/dragons/pyroclaste-bd.webp', col: '#ff7043', cycle: 5, active: 2, offset: 0, tries: 3, tiers: 6,
       reqEl: 'feu', foeEl: 'nature', env: 'volcan', kind: 'el_shards'
     },
     {
       id: 'sh_eau', cat: 'el', name: 'Marées Abyssales', sub: 'Éclats de dragons Eau',
-      ico: 'eau', col: '#38bdf8', cycle: 5, active: 2, offset: 2, tries: 3, tiers: 6,
+      ico: 'eau', art: 'img/dragons/givrelame-bd.webp', col: '#38bdf8', cycle: 5, active: 2, offset: 2, tries: 3, tiers: 6,
       reqEl: 'eau', foeEl: 'feu', env: 'glacier', kind: 'el_shards'
     },
     {
       id: 'sh_nat', cat: 'el', name: 'Sanctuaire Sauvage', sub: 'Éclats de dragons Nature',
-      ico: 'nature', col: '#4ade80', cycle: 6, active: 2, offset: 1, tries: 3, tiers: 6,
+      ico: 'nature', art: 'img/dragons/sylve-bd.webp', col: '#4ade80', cycle: 6, active: 2, offset: 1, tries: 3, tiers: 6,
       reqEl: 'nature', foeEl: 'eau', env: 'foret', kind: 'el_shards'
     },
     {
       id: 'sh_lum', cat: 'el', name: 'Zénith Solaire', sub: 'Éclats de dragons Lumière',
-      ico: 'lumiere', col: '#ffd166', cycle: 6, active: 2, offset: 3, tries: 3, tiers: 6,
+      ico: 'lumiere', art: 'img/dragons/prisme-bd.webp', col: '#ffd166', cycle: 6, active: 2, offset: 3, tries: 3, tiers: 6,
       reqEl: 'lumiere', foeEl: 'ombre', env: 'cieux', kind: 'el_shards'
     },
     {
       id: 'sh_omb', cat: 'el', name: 'Faille du Néant', sub: 'Éclats de dragons Ombre',
-      ico: 'ombre', col: '#c084fc', cycle: 7, active: 3, offset: 0, tries: 3, tiers: 6,
+      ico: 'ombre', art: 'img/dragons/nocturne-bd.webp', col: '#c084fc', cycle: 7, active: 3, offset: 0, tries: 3, tiers: 6,
       reqEl: 'ombre', foeEl: 'lumiere', env: 'nuit', kind: 'el_shards'
     },
     // --- ÉPREUVES LÉGENDAIRES ÉLÉMENTAIRES (1 par élément, 7 paliers exponentiels) ---
     {
       id: 'leg_feu', cat: 'leg', name: 'Éveil de Kaldera', sub: 'Éclats Légendaire Feu · Kaldera',
-      ico: 'feu', col: '#ff5722', cycle: 10, active: 3, offset: 0, tries: 3, tiers: 7,
+      ico: 'feu', art: 'img/dragons/kaldera-bd.webp', col: '#ff5722', cycle: 10, active: 3, offset: 0, tries: 3, tiers: 7,
       reqEl: 'feu', foeEl: 'nature', env: 'volcan', kind: 'leg_shards', legId: 'kaldera'
     },
     {
       id: 'leg_eau', cat: 'leg', name: 'Appel du Léviathan', sub: 'Éclats Légendaire Eau · Léviathan',
-      ico: 'eau', col: '#0ea5e9', cycle: 10, active: 3, offset: 2, tries: 3, tiers: 7,
+      ico: 'eau', art: 'img/dragons/leviathan-bd.webp', col: '#0ea5e9', cycle: 10, active: 3, offset: 2, tries: 3, tiers: 7,
       reqEl: 'eau', foeEl: 'feu', env: 'glacier', kind: 'leg_shards', legId: 'leviathan'
     },
     {
       id: 'leg_nat', cat: 'leg', name: 'Cœur de Gaïa', sub: 'Éclats Légendaire Nature · Gaïa',
-      ico: 'nature', col: '#22c55e', cycle: 10, active: 3, offset: 4, tries: 3, tiers: 7,
+      ico: 'nature', art: 'img/dragons/gaia-bd.webp', col: '#22c55e', cycle: 10, active: 3, offset: 4, tries: 3, tiers: 7,
       reqEl: 'nature', foeEl: 'eau', env: 'foret', kind: 'leg_shards', legId: 'gaia'
     },
     {
       id: 'leg_lum', cat: 'leg', name: 'Couronne de Céleste', sub: 'Éclats Légendaire Lumière · Céleste',
-      ico: 'lumiere', col: '#facc15', cycle: 12, active: 3, offset: 6, tries: 3, tiers: 7,
+      ico: 'lumiere', art: 'img/dragons/celeste-bd.webp', col: '#facc15', cycle: 12, active: 3, offset: 6, tries: 3, tiers: 7,
       reqEl: 'lumiere', foeEl: 'ombre', env: 'cieux', kind: 'leg_shards', legId: 'celeste'
     },
     {
       id: 'leg_omb', cat: 'leg', name: 'Trône d’Érèbe', sub: 'Éclats Légendaire Ombre · Érèbe',
-      ico: 'ombre', col: '#a855f7', cycle: 12, active: 3, offset: 8, tries: 3, tiers: 7,
+      ico: 'ombre', art: 'img/dragons/erebe-bd.webp', col: '#a855f7', cycle: 12, active: 3, offset: 8, tries: 3, tiers: 7,
       reqEl: 'ombre', foeEl: 'lumiere', env: 'nuit', kind: 'leg_shards', legId: 'erebe'
     }
   ];
@@ -384,11 +384,12 @@
 .evt-card{position:relative;flex:0 0 clamp(300px,31vw,360px);min-height:495px;display:flex;flex-direction:column;justify-content:space-between;padding:0;border-radius:24px;overflow:hidden;text-align:left;cursor:pointer;scroll-snap-align:start;background:linear-gradient(175deg,rgba(36,24,72,.94),rgba(14,9,32,.98));border:2px solid color-mix(in srgb,var(--ec,#ffd166) 48%,rgba(255,255,255,.16));box-shadow:0 16px 38px rgba(0,0,0,.52),inset 0 1px 0 rgba(255,255,255,.2);transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
 .evt-card:hover{transform:translateY(-7px) scale(1.015);border-color:var(--ec,#ffd166);box-shadow:0 24px 48px rgba(0,0,0,.62),0 0 34px color-mix(in srgb,var(--ec,#ffd166) 36%,transparent)}
 .evt-card.closed{opacity:.66;filter:saturate(.6)}
-.evt-hero{position:relative;height:215px;display:grid;place-items:center;overflow:hidden;background:radial-gradient(circle at 50% 35%,color-mix(in srgb,var(--ec,#ffd166) 46%,transparent),rgba(14,9,32,.95) 78%)}
-.evt-hero::after{content:"";position:absolute;inset:auto 0 0 0;height:74px;background:linear-gradient(transparent,rgba(16,10,36,.98))}
-.evt-hero-top{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;gap:8px;z-index:2}
-.evt-hero-art{position:relative;z-index:1;width:136px;height:136px;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle at 35% 28%,rgba(255,255,255,.32),color-mix(in srgb,var(--ec,#ffd166) 55%,rgba(12,8,24,.82)));box-shadow:0 0 0 3px color-mix(in srgb,var(--ec,#ffd166) 55%,transparent),0 0 42px color-mix(in srgb,var(--ec,#ffd166) 58%,transparent),0 10px 24px rgba(0,0,0,.55)}
-.evt-hero-art .por{width:136px;height:136px;box-shadow:0 0 0 3.5px var(--ec,#ffd166),0 0 32px color-mix(in srgb,var(--ec,#ffd166) 65%,transparent)}
+.evt-hero{position:relative;height:230px;overflow:hidden;background:radial-gradient(circle at 50% 35%,color-mix(in srgb,var(--ec,#ffd166) 46%,transparent),rgba(14,9,32,.95) 78%)}
+.evt-hero-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 24%;transition:transform .35s ease;filter:saturate(1.12) contrast(1.04)}
+.evt-card:hover .evt-hero-img{transform:scale(1.07)}
+.evt-hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,6,22,.36) 0%,transparent 35%,rgba(16,10,36,.65) 76%,rgba(16,10,36,1) 100%);pointer-events:none;z-index:1}
+.evt-hero-top{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;gap:8px;z-index:3}
+.evt-hero-emblem{position:absolute;right:12px;bottom:10px;z-index:3;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:rgba(12,8,28,.82);border:1.5px solid var(--ec,#ffd166);backdrop-filter:blur(8px);box-shadow:0 6px 16px rgba(0,0,0,.55),0 0 16px color-mix(in srgb,var(--ec,#ffd166) 45%,transparent)}
 .evt-body{flex:1;display:flex;flex-direction:column;gap:12px;padding:14px 18px 18px}
 .evt-body h3{margin:0;font:400 28px/1.05 Anton,Impact,sans-serif;color:#fff;letter-spacing:.02em}
 .evt-body .evt-sub{margin:3px 0 0;font-size:14px;color:var(--muted)}
@@ -403,8 +404,8 @@
 .evt-pbar{height:6px;border-radius:99px;background:rgba(0,0,0,.48);overflow:hidden}
 .evt-pbar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--ec,#ffd166),#ffe694)}
 .evt-card-rew{display:flex;flex-wrap:wrap;gap:6px}
-.evt-card-rew span{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:800;padding:6px 10px;border-radius:10px;background:rgba(255,209,102,.13);border:1px solid rgba(255,209,102,.36);color:#ffe79e}
-.evt-card-rew span.sim{background:rgba(56,229,140,.15);border-color:rgba(56,229,140,.48);color:#7cf2a3}
+.evt-card-rew > span{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:800;padding:6px 10px;border-radius:10px;background:rgba(255,209,102,.13);border:1px solid rgba(255,209,102,.36);color:#ffe79e}
+.evt-card-rew > span.sim{background:rgba(56,229,140,.15);border-color:rgba(56,229,140,.48);color:#7cf2a3}
 .evt-dots{display:inline-flex;gap:5px;align-items:center;margin-right:4px}
 .evt-dots i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.22)}
 .evt-dots i.on{background:#7cf2a3;box-shadow:0 0 8px #7cf2a3}
@@ -412,8 +413,8 @@
 .evt-card.closed .evt-cta{background:rgba(255,255,255,.1);color:#e2d9f8;box-shadow:none}
 .evt-banner{display:flex;flex-wrap:wrap;align-items:center;gap:16px;justify-content:space-between;padding:20px 22px;border-radius:22px;margin-bottom:18px;background:linear-gradient(135deg,color-mix(in srgb,var(--ec,#ffd166) 26%,rgba(28,18,58,.94)),rgba(14,9,32,.96));border:1.5px solid color-mix(in srgb,var(--ec,#ffd166) 55%,rgba(255,255,255,.16));box-shadow:0 14px 36px rgba(0,0,0,.44)}
 .evt-b-left{display:flex;align-items:center;gap:16px}
-.evt-b-art{width:80px;height:80px;border-radius:20px;display:grid;place-items:center;flex:none;background:radial-gradient(circle at 30% 25%,rgba(255,255,255,.35),var(--ec,#ffd166) 72%);box-shadow:0 8px 24px rgba(0,0,0,.48)}
-.evt-b-art .por{width:80px;height:80px;box-shadow:0 0 0 3px var(--ec,#ffd166)}
+.evt-b-art{width:84px;height:84px;border-radius:20px;overflow:hidden;display:grid;place-items:center;flex:none;background:radial-gradient(circle at 30% 25%,rgba(255,255,255,.35),var(--ec,#ffd166) 72%);border:2px solid var(--ec,#ffd166);box-shadow:0 8px 24px rgba(0,0,0,.48)}
+.evt-b-art img{width:100%;height:100%;object-fit:cover;object-position:50% 24%;display:block}
 .evt-b-left h2{margin:0;font:400 34px/1.05 Anton,Impact,sans-serif;color:#fff}
 .evt-b-left p{margin:4px 0 0;font-size:14.5px;color:var(--muted)}
 .evt-tries-box{display:flex;align-items:center;gap:12px;padding:12px 18px;border-radius:16px;background:rgba(10,6,24,.7);border:1.5px solid rgba(255,209,102,.32)}
@@ -479,11 +480,12 @@
             : `${ico('crown')} ${TIER_LEG[0]} → ${TIER_LEG[maxIdx]} éclats ${legC ? legC.name : 'Légendaire'}`;
       return `<button class="evt-card${ci.open ? '' : ' closed'}" style="--ec:${ev.col}" data-x="evt:open:${ev.id}">
         <div class="evt-hero">
+          <img class="evt-hero-img" src="${ev.art}" alt="" loading="lazy">
           <div class="evt-hero-top">
             <span class="evt-pill ${ci.open ? 'open' : 'wait'}">${ci.open ? `● Actif · ${ci.remTxt}` : `⏳ ${ci.remTxt}`}</span>
             ${ci.open ? `<span class="evt-pill"><span class="evt-dots">${dots}</span>${tr}/${ev.tries}</span>` : `<span class="evt-pill">Cycle ${ev.cycle}j</span>`}
           </div>
-          <div class="evt-hero-art">${legC ? pic(legC) : ico(ev.ico, 'eico xl')}</div>
+          <div class="evt-hero-emblem">${ico(ev.cat === 'leg' ? 'crown' : ev.ico, 'eico md')}</div>
         </div>
         <div class="evt-body">
           <div>
@@ -606,7 +608,7 @@
       <div style="margin-bottom:12px"><button class="btn ghost" data-x="evt:back">← Toutes les épreuves</button></div>
       <div class="evt-banner" style="--ec:${ev.col}">
         <div class="evt-b-left">
-          <div class="evt-b-art">${legC ? pic(legC) : ico(ev.ico, 'eico lg')}</div>
+          <div class="evt-b-art"><img src="${ev.art}" alt=""></div>
           <div>
             <h2>${ev.name}</h2>
             <p>${ev.sub}</p>
