@@ -363,10 +363,12 @@ ${modOk ? '<button class="btn ghost" data-x="atlo">Où trouver les modules</butt
       const L = ou(o.id), st = SV.stage | 0, rapide = (L.filter(e => e.s <= st).reduce((m, e) => !m || e.n >= m.n ? e : m, null) || {}).s;   /* le plus de morceaux, puis la plus haute */
       corps = `<div class="rg-ets">${L.map(e => {
         const won = e.s <= st, next = e.s === st + 1, w = Math.floor((e.s - 1) / 6), W = J('WORLDS'), wn = W && W[w] ? W[w][1] : 'Monde ' + (w + 1);
-        const bt = won ? `<button class="btn" data-x="rgo:${e.s}">Y aller</button><button class="btn ghost" data-x="sim:${e.s}:1"${SV.sim < 1 ? ' disabled' : ''}>Simuler ×1</button>`
-          : next ? `<button class="btn" data-x="rgo:${e.s}">Y aller</button>` : `<button class="btn ghost" disabled>Y aller</button>`;
-        return `<div class="rg-st${won ? ' won' : next ? ' nx' : ' lock'}"><span class="rg-sx"><b>Étape ${e.s}</b> · ${esc(wn)}${e.s === rapide ? ' <em>La plus rapide</em>' : ''}<small>${e.n} ${pl(e.n, 'morceau')} (${e.n + 1} à la 1re victoire)${!won && !next ? (e.s === st + 2 ? ` · Gagne d’abord l’étape ${st + 1}` : ` · Gagne d’abord les étapes ${st + 1} à ${e.s - 1}`) : next ? ' · prochaine étape' : ''}</small></span><span class="rg-sb">${bt}</span></div>`;
-      }).join('')}<p class="rg-ptx">Toutes les étapes du palier ${PALN[o.p - 1]} peuvent aussi en donner 1 par chance. Il faut ${MP[o.p - 1]} morceaux pour fabriquer cette pièce.</p></div>`;
+        const enCost = window.EnergieReliques ? EnergieReliques.costCamp(e.s) : 6;
+        const gainTxt = `🎁 Gain : +${e.n} ${pl(e.n, 'morceau')} (+${e.n + 1} 1re fois) · or · acier${w === 0 ? ' · 🔥 Relique Volcan' : ''} · ⚡ ${enCost} énergie`;
+        const bt = won ? `<button class="btn" data-x="rgo:${e.s}">⚔️ Y aller (⚡${enCost})</button><button class="btn ghost" data-x="sim:${e.s}:1"${SV.sim < 1 ? ' disabled' : ''}>⚡ Sim ×1</button>`
+          : next ? `<button class="btn" data-x="rgo:${e.s}">⚔️ Y aller (⚡${enCost})</button>` : `<button class="btn ghost" disabled>Verrouillé</button>`;
+        return `<div class="rg-st${won ? ' won' : next ? ' nx' : ' lock'}"><span class="rg-sx"><b>Étape ${e.s}</b> · ${esc(wn)}${e.s === rapide ? ' <em>★ Recommandée</em>' : ''}<small>${gainTxt}${!won && !next ? ` · Débloque d’abord l’étape ${e.s - 1}` : ''}</small></span><span class="rg-sb">${bt}</span></div>`;
+      }).join('')}<p class="rg-ptx">💡 <b>Guide simple :</b> il faut <b>${MP[o.p - 1]} morceaux</b> pour forger cette pièce (${x >= MP[o.p - 1] ? '<b style="color:#7cf2a3">prêt !</b>' : `il t’en manque <b>${Math.max(0, MP[o.p - 1] - x)}</b>`}). Clique sur <b>⚔️ Y aller</b> ou <b>⚡ Sim ×1</b> pour farmer directement.</p></div>`;
     }
     return `<div class="rg-row${ok ? ' ok' : ''}${open ? ' on' : ''}" data-n="${esc(n)}" data-in="${dedans ? 1 : 0}"${hid ? ' hidden' : ''}>${head}${corps}</div>`;
   }

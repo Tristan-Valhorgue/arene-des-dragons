@@ -45,15 +45,37 @@
     chargeur: { n: 'Cœur surchargé', d: 'commence avec +1 charge bonus et +20 d’énergie' },
     aucun: { n: 'Ascension draconique', d: 'commence avec +15 % de jauge, ATQ+ (1 tour) et +8 % de Protection' }
   };
-  /* coût pour ATTEINDRE le niveau n (index = niveau) et conditions sur le dragon (niveau, étoiles) */
+  /* coût pour ATTEINDRE le niveau n (index = niveau) : moins d'or + Reliques spéciales (Caverne / Côte / Volcan) */
   const COUT = [null, null,
-    { or: 2000, acier: 20, niv: 10, et: 0 },
-    { or: 6000, acier: 60, niv: 20, et: 1 },
-    { or: 15000, acier: 150, perles: 40, niv: 35, et: 2 },
-    { or: 40000, acier: 300, perles: 100, medailles: 20, niv: 50, et: 4 },
-    { or: 75000, acier: 500, perles: 180, medailles: 45, niv: 65, et: 5 },
-    { or: 130000, acier: 850, perles: 300, medailles: 90, gemmes: 15, niv: 80, et: 6 }];
-  const RES = { or: ['gold', 'or'], acier: ['steel', 'acier'], perles: ['pearl', 'perles'], medailles: ['medal', 'médailles'], gemmes: ['gems', 'gemmes'] };
+    { or: 1000, acier: 15, niv: 10, et: 0 },
+    { or: 2800, acier: 40, relCav: 4, niv: 20, et: 1 },
+    { or: 7000, acier: 90, perles: 25, relCav: 8, niv: 35, et: 2 },
+    { or: 18000, acier: 180, perles: 60, medailles: 12, relCote: 8, niv: 50, et: 4 },
+    { or: 35000, acier: 320, perles: 110, medailles: 30, relCote: 10, relVol: 8, niv: 65, et: 5 },
+    { or: 65000, acier: 500, perles: 180, medailles: 55, gemmes: 10, relVol: 16, niv: 80, et: 6 }];
+  const RES = {
+    or: ['gold', 'or'],
+    acier: ['steel', 'acier'],
+    perles: ['pearl', 'perles'],
+    medailles: ['medal', 'médailles'],
+    gemmes: ['gems', 'gemmes'],
+    relCav: ['mrel.cav', '🔮 Rel. Cavernes'],
+    relCote: ['mrel.cote', '🐚 Rel. Côte'],
+    relVol: ['mrel.vol', '🔥 Rel. Volcan']
+  };
+  const getRes = (sv, key) => {
+    if (key.indexOf('mrel.') === 0) return (sv.mrel && sv.mrel[key.slice(5)]) | 0;
+    return sv[key] | 0;
+  };
+  const addRes = (sv, key, delta) => {
+    if (key.indexOf('mrel.') === 0) {
+      if (!sv.mrel || typeof sv.mrel !== 'object') sv.mrel = { cav: 0, cote: 0, vol: 0 };
+      const k = key.slice(5);
+      sv.mrel[k] = (sv.mrel[k] | 0) + delta;
+    } else {
+      sv[key] = (sv[key] | 0) + delta;
+    }
+  };
 
   /* ======================= LES ÉVOLUTIONS =======================
      Boîte à outils (op) — chaque évolution est une liste d'op :
@@ -613,14 +635,15 @@
     if ((o.l | 0) < C.niv) manque.push(`dragon niveau ${C.niv} (il est niveau ${o.l | 0})`);
     if ((o.s | 0) < C.et) manque.push(`${C.et}★ (il en a ${o.s | 0})`);
     const res = [];
-    for (const r in RES) if (C[r]) { const v = sv[RES[r][0]] | 0; res.push({ r, v: C[r], a: v, ok: v >= C[r] }) }
+    for (const r in RES) if (C[r]) { const v = getRes(sv, RES[r][0]); res.push({ r, v: C[r], a: v, ok: v >= C[r] }) }
     const pauvre = res.filter(x => !x.ok);
-    return { n, max: false, C, res, manque, ok: !manque.length && !pauvre.length, pourquoi: manque.length ? 'Il faut : ' + manque.join(' et ') + '.' : pauvre.length ? 'Il te manque ' + pauvre.map(x => `${x.v - x.a} ${RES[x.r][1]}`).join(', ') + '.' : '' };
+    const missRel = pauvre.find(x => x.r === 'relCav' || x.r === 'relCote' || x.r === 'relVol');
+    return { n, max: false, C, res, manque, missRel: missRel ? missRel.r : null, ok: !manque.length && !pauvre.length, pourquoi: manque.length ? 'Il faut : ' + manque.join(' et ') + '.' : pauvre.length ? 'Il te manque ' + pauvre.map(x => `${x.v - x.a} ${RES[x.r][1]}`).join(', ') + '.' : '' };
   }
   function ameliorer(id, k) {
     const i = KS.indexOf(k) >= 0 ? KS.indexOf(k) : k === 'passive' ? 3 : -1; if (i < 0 || !B) return;
     const sv = B.SV(), c = B.byId(id), e = etat(id, i); if (!c || !e.ok) return;
-    for (const r of e.res) sv[RES[r.r][0]] -= r.v;
+    for (const r of e.res) addRes(sv, RES[r.r][0], -r.v);
     sv.cap = sv.cap && typeof sv.cap === 'object' ? sv.cap : {};
     const l = niveaux(id); l[i] = e.n + 1; sv.cap[id] = l;
     const evo = NIV_EVO.includes(e.n + 1);
@@ -679,7 +702,7 @@
       const C = e.C;
       suite = `<div class="mai-next"><span class="mai-aa">Niv. ${n + 1} : ${ligneAvantApres(c, k, n)}</span>
        <div class="mai-cost">${e.res.map(x => `<span class="${x.ok ? '' : 'no'}">${x.v} ${RES[x.r][1]}</span>`).join('')}<span class="${(B.SV().owned[c.id] || {}).l >= C.niv ? '' : 'no'}">niv. ${C.niv}</span>${C.et ? `<span class="${((B.SV().owned[c.id] || {}).s | 0) >= C.et ? '' : 'no'}">${C.et}★</span>` : ''}</div>
-       <button class="btn mai-btn${NIV_EVO.includes(n + 1) ? ' evo' : ''}" data-x="mai:${c.id}:${k}"${e.ok ? '' : ' disabled'}>${NIV_EVO.includes(n + 1) ? 'Améliorer et faire évoluer' : 'Améliorer'} → niv. ${n + 1}</button>
+       <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center"><button class="btn mai-btn${NIV_EVO.includes(n + 1) ? ' evo' : ''}" data-x="mai:${c.id}:${k}"${e.ok ? '' : ' disabled'}>${NIV_EVO.includes(n + 1) ? 'Améliorer et faire évoluer' : 'Améliorer'} → niv. ${n + 1}</button>${e.missRel ? `<button class="btn ghost mai-btn" data-go="cav">📍 Trouver des reliques</button>` : ''}</div>
        ${e.pourquoi ? `<small class="mai-why">${esc(e.pourquoi)}</small>` : ''}</div>`;
     }
     return `<div class="mai-c${A}" data-mai="${k}"><div class="mai-h">${ico}<b>${esc(nom)}</b><em>${KN[k]}${k === 'special' ? ` · recharge ${cdDe(c.special.cd, n)}` : ''}</em>${pips(n)}<i class="mai-n">${n}/${NIV_MAX}</i></div>
