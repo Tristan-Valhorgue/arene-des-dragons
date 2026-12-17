@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dashboard — Arène des Dragons</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0c0918;
+    --bg2: #15102a;
+    --card: rgba(28, 21, 54, 0.88);
+    --card2: rgba(38, 28, 72, 0.72);
+    --line: rgba(255, 255, 255, 0.12);
+    --gold: #ffd166;
+    --gold2: #ff9f43;
+    --ink: #f6f3ff;
+    --muted: #a99ec8;
+    --green: #38e58c;
+    --red: #ff6b6b;
+    --blue: #5b95ff;
+    --purple: #c77dff;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; min-height: 100%;
+    background:
+      radial-gradient(ellipse 80% 50% at 50% -10%, rgba(124, 77, 255, 0.25), transparent 65%),
+      radial-gradient(ellipse 60% 40% at 90% 100%, rgba(255, 179, 71, 0.14), transparent 60%),
+      var(--bg);
+    color: var(--ink);
+    font-family: Inter, system-ui, -apple-system, sans-serif;
+  }
+  a { color: inherit; text-decoration: none; }
+
+  .wrap { max-width: 1260px; margin: 0 auto; padding: 20px 18px 56px; }
+
+  /* Header */
+  .topbar {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px;
+    padding: 14px 18px; border-radius: 18px;
+    background: var(--card); border: 1px solid var(--line);
+    backdrop-filter: blur(12px);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    margin-bottom: 18px;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; margin-right: auto; }
+  .brand-ico {
+    width: 42px; height: 42px; border-radius: 12px;
+    display: grid; place-items: center; font-size: 22px;
+    background: linear-gradient(135deg, #ffd166, #ff7b39);
+    color: #1a0f08; box-shadow: 0 4px 16px rgba(255, 179, 71, 0.35);
+  }
+  .brand h1 {
+    margin: 0; font: 400 24px/1 Anton, Impact, sans-serif;
+    letter-spacing: 0.03em; color: var(--gold);
+  }
+  .brand small { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  .pill-live {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 7px 13px; border-radius: 99px; font-size: 13px; font-weight: 700;
+    background: rgba(56, 229, 140, 0.12); border: 1px solid rgba(56, 229, 140, 0.4);
+    color: var(--green);
+  }
+  .pill-live.off { background: rgba(255, 107, 107, 0.12); border-color: rgba(255, 107, 107, 0.45); color: var(--red); }
+  .pill-live.demo { background: rgba(255, 209, 102, 0.14); border-color: rgba(255, 209, 102, 0.45); color: var(--gold); }
+  .dot-live {
+    width: 9px; height: 9px; border-radius: 50%; background: currentColor;
+    box-shadow: 0 0 10px currentColor; animation: pulse 1.6s ease-in-out infinite;
+  }
+  .pill-live.off .dot-live { animation: none; }
+  @keyframes pulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.35); opacity: 0.55; } }
+
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .ctrl, .btn {
+    height: 36px; border-radius: 10px; font: 600 13px Inter, sans-serif;
+    border: 1px solid var(--line); background: rgba(255, 255, 255, 0.06);
+    color: var(--ink); padding: 0 12px; outline: none;
+  }
+  .ctrl:focus { border-color: var(--gold); }
+  select.ctrl option { background: #1a1233; color: #fff; }
+  .btn { cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: .15s; }
+  .btn:hover { border-color: var(--gold); background: rgba(255, 209, 102, 0.12); }
+  .btn.gold {
+    background: linear-gradient(135deg, #ffd166, #ff9f43); color: #1a1004;
+    border-color: transparent; font-weight: 800;
+  }
+  .btn.gold:hover { filter: brightness(1.07); }
+
+  /* Alert banner */
+  .banner {
+    display: none; margin-bottom: 18px; padding: 14px 18px; border-radius: 14px;
+    background: rgba(255, 179, 71, 0.1); border: 1px solid rgba(255, 209, 102, 0.4);
+    font-size: 13.5px; line-height: 1.5;
+  }
+  .banner.show { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; justify-content: space-between; }
+  .banner b { color: var(--gold); }
+  .banner code { background: rgba(0,0,0,0.35); padding: 2px 6px; border-radius: 6px; font-size: 12.5px; }
+
+  /* KPI grid */
+  .kpis {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px;
+    margin-bottom: 18px;
+  }
+  .kpi {
+    padding: 18px 20px; border-radius: 18px;
+    background: var(--card); border: 1px solid var(--line);
+    position: relative; overflow: hidden;
+  }
+  .kpi::after {
+    content: ""; position: absolute; right: -20px; top: -20px;
+    width: 84px; height: 84px; border-radius: 50%;
+    background: radial-gradient(circle, var(--glow, rgba(255, 209, 102, 0.22)), transparent 70%);
+    pointer-events: none;
+  }
+  .kpi-lbl { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+  .kpi-val {
+    font: 400 40px/1.1 Anton, Impact, sans-serif; margin: 8px 0 4px;
+    color: var(--accent, var(--ink));
+  }
+  .kpi-sub { font-size: 12.5px; color: var(--muted); }
+
+  /* Main layout */
+  .grid { display: grid; grid-template-columns: minmax(0, 1.85fr) minmax(300px, 1fr); gap: 16px; align-items: start; }
+
+  .panel {
+    background: var(--card); border: 1px solid var(--line); border-radius: 18px;
+    padding: 18px; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+  }
+  .panel + .panel { margin-top: 16px; }
+  .panel-hd {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+    justify-content: space-between; margin-bottom: 14px;
+  }
+  .panel-hd h2 {
+    margin: 0; font: 400 20px/1 Anton, Impact, sans-serif;
+    letter-spacing: 0.03em; color: var(--gold);
+  }
+  .tabs { display: flex; gap: 6px; }
+  .tab {
+    padding: 6px 12px; border-radius: 9px; font-size: 12.5px; font-weight: 700;
+    background: rgba(255,255,255,0.05); border: 1px solid var(--line);
+    color: var(--muted); cursor: pointer;
+  }
+  .tab.on { background: rgba(255, 209, 102, 0.16); border-color: var(--gold); color: var(--gold); }
+
+  .filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .filters .ctrl { flex: 1 1 180px; }
+
+  /* Table */
+  .tbl-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th {
+    text-align: left; font-size: 11.5px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.05em; color: var(--muted); padding: 9px 10px;
+    border-bottom: 1px solid var(--line); white-space: nowrap;
+  }
+  td {
+    padding: 11px 10px; border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    vertical-align: middle;
+  }
+  tr:hover td { background: rgba(255, 255, 255, 0.03); }
+  .empty { text-align: center; padding: 34px 12px; color: var(--muted); font-size: 14px; }
+
+  .player-cell { display: flex; align-items: center; gap: 9px; font-weight: 700; }
+  .st-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--green); box-shadow: 0 0 8px var(--green); }
+  .st-dot.off { background: #645c82; box-shadow: none; }
+  .tag-guest {
+    font-size: 10.5px; font-weight: 700; padding: 2px 6px; border-radius: 6px;
+    background: rgba(255,255,255,0.09); color: var(--muted);
+  }
+
+  .lvl-badge {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 58px; padding: 3px 9px; border-radius: 99px;
+    font-weight: 800; font-size: 12.5px;
+    background: rgba(184, 192, 204, 0.14); border: 1px solid rgba(184, 192, 204, 0.35); color: #dce3ee;
+  }
+  .lvl-badge.t2 { background: rgba(91, 149, 255, 0.16); border-color: rgba(91, 149, 255, 0.5); color: #8cb7ff; }
+  .lvl-badge.t3 { background: rgba(199, 125, 255, 0.16); border-color: rgba(199, 125, 255, 0.55); color: #dfb3ff; }
+  .lvl-badge.t4 { background: rgba(255, 179, 71, 0.18); border-color: rgba(255, 209, 102, 0.65); color: var(--gold); }
+
+  .scr-pill {
+    display: inline-block; padding: 3px 9px; border-radius: 8px;
+    font-size: 12px; font-weight: 700;
+    background: rgba(124, 77, 255, 0.18); border: 1px solid rgba(199, 125, 255, 0.3); color: #e2d4ff;
+    white-space: nowrap;
+  }
+  .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .muted { color: var(--muted); }
+
+  /* Bar charts */
+  .bars { display: grid; gap: 11px; }
+  .bar-row { display: grid; grid-template-columns: 76px 1fr 38px; align-items: center; gap: 10px; font-size: 12.5px; }
+  .bar-lbl { color: var(--muted); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar-track { height: 11px; border-radius: 99px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+  .bar-fill {
+    height: 100%; border-radius: 99px; width: 0%;
+    background: linear-gradient(90deg, var(--blue), var(--purple));
+    transition: width 0.4s ease;
+  }
+  .bar-fill.gold { background: linear-gradient(90deg, var(--gold2), var(--gold)); }
+  .bar-cnt { text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; }
+
+  .foot {
+    margin-top: 18px; display: flex; flex-wrap: wrap; justify-content: space-between;
+    gap: 8px; font-size: 12px; color: var(--muted);
+  }
+
+  @media (max-width: 960px) {
+    .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 520px) {
+    .kpis { grid-template-columns: 1fr 1fr; gap: 10px; }
+    .kpi { padding: 14px; }
+    .kpi-val { font-size: 32px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-ico">🐉</div>
+      <div>
+        <h1>DASHBOARD JOUEURS</h1>
+        <small>Arène des Dragons · Suivi en direct</small>
+      </div>
+    </div>
+
+    <span id="livePill" class="pill-live off"><i class="dot-live"></i><span id="liveTxt">Connexion…</span></span>
+
+    <div class="controls">
+      <input id="keyInput" class="ctrl" type="password" placeholder="Mot de passe admin" style="width:170px">
+      <select id="freqSel" class="ctrl" title="Fréquence de rafraîchissement">
+        <option value="5000">Auto 5 s</option>
+        <option value="10000" selected>Auto 10 s</option>
+        <option value="30000">Auto 30 s</option>
+        <option value="0">Pause</option>
+      </select>
+      <button id="refreshBtn" class="btn gold">↻ Actualiser</button>
+      <a class="btn" href="index.html">← Jeu</a>
+    </div>
+  </header>
+
+  <div id="infoBanner" class="banner">
+    <div id="bannerText"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button id="demoBtn" class="btn gold">Activer l’aperçu démo</button>
+      <button id="retryBtn" class="btn">Réessayer</button>
+    </div>
+  </div>
+
+  <section class="kpis">
+    <div class="kpi" style="--accent:var(--green);--glow:rgba(56,229,140,0.28)">
+      <div class="kpi-lbl">En ligne maintenant</div>
+      <div class="kpi-val" id="kOnline">—</div>
+      <div class="kpi-sub" id="kOnlineSub">Comptes : — · Invités : —</div>
+    </div>
+    <div class="kpi" style="--accent:var(--gold);--glow:rgba(255,209,102,0.28)">
+      <div class="kpi-lbl">Niveau moyen (en ligne)</div>
+      <div class="kpi-val" id="kAvgLvl">—</div>
+      <div class="kpi-sub" id="kMaxLvl">Niveau max : —</div>
+    </div>
+    <div class="kpi" style="--accent:var(--blue);--glow:rgba(91,149,255,0.28)">
+      <div class="kpi-lbl">Actifs (24 h)</div>
+      <div class="kpi-val" id="k24h">—</div>
+      <div class="kpi-sub" id="kPeak">Pic session : —</div>
+    </div>
+    <div class="kpi" style="--accent:var(--purple);--glow:rgba(199,125,255,0.28)">
+      <div class="kpi-lbl">Comptes inscrits</div>
+      <div class="kpi-val" id="kTotal">—</div>
+      <div class="kpi-sub" id="kTotalSub">Base serveur</div>
+    </div>
+  </section>
+
+  <div class="grid">
+    <main class="panel">
+      <div class="panel-hd">
+        <h2 id="listTitle">Joueurs en ligne</h2>
+        <div class="tabs">
+          <button class="tab on" data-tab="online">En ligne (<span id="cntOnline">0</span>)</button>
+          <button class="tab" data-tab="all">Tous les comptes (<span id="cntAll">0</span>)</button>
+        </div>
+      </div>
+
+      <div class="filters">
+        <input id="searchIn" class="ctrl" type="search" placeholder="Rechercher un pseudo ou un écran…">
+        <select id="sortSel" class="ctrl" style="flex:0 0 auto">
+          <option value="lvl_desc">Tri : Niveau ↓</option>
+          <option value="lvl_asc">Tri : Niveau ↑</option>
+          <option value="seen_desc">Tri : Activité récente</option>
+          <option value="pwr_desc">Tri : Puissance ↓</option>
+          <option value="name_asc">Tri : Pseudo A → Z</option>
+        </select>
+      </div>
+
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Joueur</th>
+              <th>Niveau</th>
+              <th>Activité</th>
+              <th>Dragons</th>
+              <th>Donjon</th>
+              <th>Puissance</th>
+              <th>Vu</th>
+            </tr>
+          </thead>
+          <tbody id="tbody">
+            <tr><td colspan="7" class="empty">Chargement des données…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </main>
+
+    <aside>
+      <div class="panel">
+        <div class="panel-hd"><h2>Répartition des niveaux</h2></div>
+        <div id="lvlBars" class="bars"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-hd"><h2>Activité en direct</h2></div>
+        <div id="scrBars" class="bars"></div>
+      </div>
+    </aside>
+  </div>
+
+  <footer class="foot">
+    <span id="srvLabel">Serveur : https://arene.tcnrenov.fr</span>
+    <span id="lastUpdate">Dernière mise à jour : —</span>
+  </footer>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  const DEFAULT_SRV = 'https://arene.tcnrenov.fr';
+  const K_KEY = 'arene-dash-key';
+  const params = new URLSearchParams(location.search);
+  const SRV = (params.get('srv') || DEFAULT_SRV).replace(/\/+$/, '');
+
+  const $ = id => document.getElementById(id);
+  const state = {
+    tab: 'online',
+    demo: false,
+    peak: 0,
+    timer: 0,
+    data: { en_ligne: [], comptes: [], actifs_24h: null, total_comptes: null }
+  };
+
+  $('srvLabel').textContent = 'Serveur : ' + SRV;
+
+  // Clé admin depuis URL (?cle=...) ou localStorage
+  const initKey = params.get('cle') || localStorage.getItem(K_KEY) || '';
+  $('keyInput').value = initKey;
+  $('keyInput').addEventListener('change', () => {
+    try { localStorage.setItem(K_KEY, $('keyInput').value.trim()); } catch (e) { }
+    fetchData();
+  });
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  function ago(ts) {
+    if (!ts) return '—';
+    const sec = Math.max(0, Math.floor(Date.now() / 1000 - ts));
+    if (sec < 10) return 'à l’instant';
+    if (sec < 60) return sec + ' s';
+    if (sec < 3600) return Math.floor(sec / 60) + ' min';
+    if (sec < 86400) return Math.floor(sec / 3600) + ' h';
+    return Math.floor(sec / 86400) + ' j';
+  }
+
+  function lvlClass(n) {
+    if (n >= 50) return 't4';
+    if (n >= 25) return 't3';
+    if (n >= 10) return 't2';
+    return '';
+  }
+
+  function makeDemoData() {
+    const now = Math.floor(Date.now() / 1000);
+    const en_ligne = [
+      { nom: 'Tospiic', compte: true, niveau: 51, dragons: 24, etape: 48, donjon: 30, puissance: 42180, ecran: 'Donjon', vu: now - 4 },
+      { nom: 'Nini', compte: true, niveau: 34, dragons: 18, etape: 35, donjon: 19, puissance: 26450, ecran: 'Guilde', vu: now - 11 },
+      { nom: 'Drako92', compte: true, niveau: 22, dragons: 13, etape: 24, donjon: 10, puissance: 15800, ecran: 'Arène 5v5', vu: now - 19 },
+      { nom: 'Lumina', compte: true, niveau: 14, dragons: 9, etape: 16, donjon: 4, puissance: 8920, ecran: 'Mode Histoire', vu: now - 27 },
+      { nom: 'Invité', compte: false, niveau: 3, dragons: 4, etape: 4, donjon: 0, puissance: 2150, ecran: 'QG', vu: now - 35 }
+    ];
+    const comptes = [
+      ...en_ligne.filter(x => x.compte).map(x => ({ ...x, online: true })),
+      { nom: 'Kaelen', compte: true, niveau: 42, dragons: 20, etape: 41, donjon: 24, puissance: 33100, ecran: '—', vu: now - 5400, online: false },
+      { nom: 'Soraia', compte: true, niveau: 19, dragons: 11, etape: 20, donjon: 8, puissance: 12400, ecran: '—', vu: now - 18200, online: false },
+      { nom: 'Valkyr', compte: true, niveau: 8, dragons: 6, etape: 9, donjon: 1, puissance: 4600, ecran: '—', vu: now - 92000, online: false }
+    ];
+    return { en_ligne, comptes, actifs_24h: 7, total_comptes: 8 };
+  }
+
+  function setStatus(mode, text) {
+    const p = $('livePill');
+    p.className = 'pill-live' + (mode === 'live' ? '' : mode === 'demo' ? ' demo' : ' off');
+    $('liveTxt').textContent = text;
+  }
+
+  function showBanner(html, showDemo) {
+    $('bannerText').innerHTML = html;
+    $('demoBtn').style.display = showDemo ? '' : 'none';
+    $('infoBanner').classList.add('show');
+  }
+  function hideBanner() { $('infoBanner').classList.remove('show'); }
+
+  async function fetchData() {
+    if (state.demo) {
+      state.data = makeDemoData();
+      setStatus('demo', 'Mode aperçu (démo)');
+      render();
+      return;
+    }
+    const cle = $('keyInput').value.trim();
+    const url = SRV + '/api/dashboard' + (cle ? '?cle=' + encodeURIComponent(cle) : '');
+    try {
+      const r = await fetch(url, { cache: 'no-store', mode: 'cors', credentials: 'omit' });
+      if (r.status === 401 || r.status === 403) {
+        setStatus('off', 'Clé admin requise');
+        showBanner('<b>Accès protégé :</b> entre la clé admin dans le champ en haut à droite puis clique sur Actualiser.', false);
+        return;
+      }
+      if (r.status === 404) {
+        setStatus('off', 'Route serveur à ajouter');
+        showBanner(
+          '<b>Route <code>/api/dashboard</code> pas encore activée sur ' + esc(SRV) + '.</b> ' +
+          'Colle le bloc du fichier <code>arene_serveur_dashboard.py</code> dans <code>arene-serveur/app.py</code> et redémarre le serveur pour voir les vrais joueurs en temps réel.',
+          true
+        );
+        return;
+      }
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const d = await r.json();
+      state.data = {
+        en_ligne: Array.isArray(d.en_ligne) ? d.en_ligne : [],
+        comptes: Array.isArray(d.comptes) ? d.comptes : [],
+        actifs_24h: d.actifs_24h ?? null,
+        total_comptes: d.total_comptes ?? (Array.isArray(d.comptes) ? d.comptes.length : null)
+      };
+      hideBanner();
+      setStatus('live', 'En direct');
+      render();
+    } catch (e) {
+      setStatus('off', 'Serveur injoignable');
+      showBanner(
+        '<b>Impossible de joindre ' + esc(SRV) + '/api/dashboard</b> (' + esc(e.message || 'erreur réseau') + '). Vérifie que le serveur tourne et que la route est déployée.',
+        true
+      );
+    }
+  }
+
+  function render() {
+    const online = state.data.en_ligne || [];
+    const all = state.data.comptes || [];
+    if (online.length > state.peak) state.peak = online.length;
+
+    const nbAcc = online.filter(x => x.compte).length;
+    const nbGuest = online.length - nbAcc;
+    $('kOnline').textContent = online.length;
+    $('kOnlineSub').textContent = `Comptes : ${nbAcc} · Invités : ${nbGuest}`;
+
+    if (online.length) {
+      const avg = online.reduce((s, x) => s + (x.niveau || 1), 0) / online.length;
+      const max = Math.max(...online.map(x => x.niveau || 1));
+      $('kAvgLvl').textContent = 'Niv. ' + avg.toFixed(1);
+      $('kMaxLvl').textContent = 'Niveau max en ligne : ' + max;
+    } else {
+      $('kAvgLvl').textContent = '—';
+      $('kMaxLvl').textContent = 'Aucun joueur en ligne';
+    }
+
+    $('k24h').textContent = state.data.actifs_24h != null ? state.data.actifs_24h : '—';
+    $('kPeak').textContent = 'Pic cette session : ' + state.peak;
+    $('kTotal').textContent = state.data.total_comptes != null ? state.data.total_comptes : '—';
+    $('kTotalSub').textContent = all.length ? all.length + ' profils chargés' : 'Base serveur';
+
+    $('cntOnline').textContent = online.length;
+    $('cntAll').textContent = all.length;
+    $('listTitle').textContent = state.tab === 'online' ? 'Joueurs en ligne' : 'Tous les comptes';
+
+    // Filtrage & tri
+    const q = $('searchIn').value.trim().toLowerCase();
+    const sort = $('sortSel').value;
+    let rows = (state.tab === 'online' ? online.map(x => ({ ...x, online: true })) : all).slice();
+    if (q) {
+      rows = rows.filter(x =>
+        (x.nom || '').toLowerCase().includes(q) ||
+        (x.ecran || '').toLowerCase().includes(q)
+      );
+    }
+    rows.sort((a, b) => {
+      if (sort === 'lvl_desc') return (b.niveau || 0) - (a.niveau || 0) || (b.vu || 0) - (a.vu || 0);
+      if (sort === 'lvl_asc') return (a.niveau || 0) - (b.niveau || 0);
+      if (sort === 'seen_desc') return (b.vu || 0) - (a.vu || 0);
+      if (sort === 'pwr_desc') return (b.puissance || 0) - (a.puissance || 0);
+      return String(a.nom || '').localeCompare(String(b.nom || ''));
+    });
+
+    const tb = $('tbody');
+    if (!rows.length) {
+      tb.innerHTML = `<tr><td colspan="7" class="empty">${state.tab === 'online' ? 'Aucun joueur en ligne pour le moment.' : 'Aucun compte à afficher.'}</td></tr>`;
+    } else {
+      tb.innerHTML = rows.map(p => `
+        <tr>
+          <td>
+            <div class="player-cell">
+              <i class="st-dot${p.online ? '' : ' off'}"></i>
+              <span>${esc(p.nom || 'Invité')}</span>
+              ${p.compte === false ? '<span class="tag-guest">Invité</span>' : ''}
+            </div>
+          </td>
+          <td><span class="lvl-badge ${lvlClass(p.niveau || 1)}">Niv. ${p.niveau || 1}</span></td>
+          <td>${p.ecran && p.ecran !== '—' ? `<span class="scr-pill">${esc(p.ecran)}</span>` : '<span class="muted">Hors ligne</span>'}</td>
+          <td class="num">${p.dragons != null ? p.dragons : '—'}</td>
+          <td class="num">${p.donjon ? 'Ét. ' + p.donjon : '—'}</td>
+          <td class="num">${p.puissance ? Number(p.puissance).toLocaleString('fr-FR') : '—'}</td>
+          <td class="num muted">${ago(p.vu)}</td>
+        </tr>
+      `).join('');
+    }
+
+    // Répartition des niveaux (sur la vue active)
+    const src = state.tab === 'online' ? online : all;
+    const buckets = [
+      ['Niv. 1–10', x => (x.niveau || 1) <= 10],
+      ['Niv. 11–25', x => (x.niveau || 1) >= 11 && (x.niveau || 1) <= 25],
+      ['Niv. 26–50', x => (x.niveau || 1) >= 26 && (x.niveau || 1) <= 50],
+      ['Niv. 51–75', x => (x.niveau || 1) >= 51 && (x.niveau || 1) <= 75],
+      ['Niv. 76–100', x => (x.niveau || 1) >= 76]
+    ];
+    const maxB = Math.max(1, ...buckets.map(([, fn]) => src.filter(fn).length));
+    $('lvlBars').innerHTML = buckets.map(([lbl, fn]) => {
+      const c = src.filter(fn).length;
+      const pct = Math.round((c / maxB) * 100);
+      return `<div class="bar-row"><span class="bar-lbl">${lbl}</span><div class="bar-track"><div class="bar-fill gold" style="width:${pct}%"></div></div><span class="bar-cnt">${c}</span></div>`;
+    }).join('');
+
+    // Répartition par activité en ligne
+    const scrMap = {};
+    for (const p of online) {
+      const k = p.ecran || 'QG';
+      scrMap[k] = (scrMap[k] || 0) + 1;
+    }
+    const scrArr = Object.entries(scrMap).sort((a, b) => b[1] - a[1]);
+    if (!scrArr.length) {
+      $('scrBars').innerHTML = '<div class="muted" style="font-size:13px">En attente de joueurs en ligne…</div>';
+    } else {
+      const maxS = Math.max(1, scrArr[0][1]);
+      $('scrBars').innerHTML = scrArr.map(([lbl, c]) => {
+        const pct = Math.round((c / maxS) * 100);
+        return `<div class="bar-row"><span class="bar-lbl" title="${esc(lbl)}">${esc(lbl)}</span><div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div><span class="bar-cnt">${c}</span></div>`;
+      }).join('');
+    }
+
+    $('lastUpdate').textContent = 'Dernière mise à jour : ' + new Date().toLocaleTimeString('fr-FR');
+  }
+
+  function schedule() {
+    clearInterval(state.timer);
+    const ms = parseInt($('freqSel').value, 10) || 0;
+    if (ms > 0) state.timer = setInterval(fetchData, ms);
+  }
+
+  document.querySelectorAll('.tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(b => b.classList.remove('on'));
+      btn.classList.add('on');
+      state.tab = btn.dataset.tab;
+      render();
+    });
+  });
+
+  $('searchIn').addEventListener('input', render);
+  $('sortSel').addEventListener('change', render);
+  $('freqSel').addEventListener('change', schedule);
+  $('refreshBtn').addEventListener('click', () => { state.demo = false; fetchData(); });
+  $('retryBtn').addEventListener('click', () => { state.demo = false; fetchData(); });
+  $('demoBtn').addEventListener('click', () => { state.demo = true; hideBanner(); fetchData(); });
+
+  fetchData();
+  schedule();
+})();
+</script>
+</body>
+</html>
