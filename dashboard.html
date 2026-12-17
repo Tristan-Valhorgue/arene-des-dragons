@@ -210,6 +210,34 @@
     gap: 8px; font-size: 12px; color: var(--muted);
   }
 
+  /* Écran de verrouillage par mot de passe */
+  .lock-ov {
+    position: fixed; inset: 0; z-index: 100;
+    display: none; place-items: center; padding: 18px;
+    background: rgba(8, 5, 18, 0.88); backdrop-filter: blur(14px);
+  }
+  .lock-ov.show { display: grid; }
+  .lock-card {
+    width: min(400px, 100%); padding: 26px 24px; border-radius: 20px;
+    background: linear-gradient(160deg, rgba(36, 26, 70, 0.98), rgba(20, 14, 42, 0.98));
+    border: 1.5px solid rgba(255, 209, 102, 0.45);
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6); text-align: center;
+  }
+  .lock-card .brand-ico { margin: 0 auto 12px; width: 54px; height: 54px; font-size: 28px; }
+  .lock-card h2 { margin: 0 0 6px; font: 400 26px/1.1 Anton, Impact, sans-serif; color: var(--gold); letter-spacing: 0.03em; }
+  .lock-card p { margin: 0 0 18px; font-size: 13.5px; color: var(--muted); }
+  .lock-form { display: grid; gap: 10px; }
+  .pw-wrap { position: relative; display: flex; }
+  .pw-wrap input { width: 100%; height: 44px; padding: 0 42px 0 14px; font-size: 15px; border-radius: 12px; }
+  .pw-eye {
+    position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+    background: transparent; border: 0; color: var(--muted); cursor: pointer;
+    font-size: 16px; width: 32px; height: 32px; border-radius: 8px;
+  }
+  .pw-eye:hover { color: var(--ink); background: rgba(255,255,255,0.08); }
+  .lock-btn { height: 44px; justify-content: center; font-size: 15px; border-radius: 12px; }
+  .lock-err { min-height: 18px; font-size: 13px; font-weight: 700; color: var(--red); margin-top: 2px; }
+
   @media (max-width: 960px) {
     .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .grid { grid-template-columns: 1fr; }
@@ -235,7 +263,6 @@
     <span id="livePill" class="pill-live off"><i class="dot-live"></i><span id="liveTxt">Connexion…</span></span>
 
     <div class="controls">
-      <input id="keyInput" class="ctrl" type="password" placeholder="Mot de passe admin" style="width:170px">
       <select id="freqSel" class="ctrl" title="Fréquence de rafraîchissement">
         <option value="5000">Auto 5 s</option>
         <option value="10000" selected>Auto 10 s</option>
@@ -243,9 +270,26 @@
         <option value="0">Pause</option>
       </select>
       <button id="refreshBtn" class="btn gold">↻ Actualiser</button>
+      <button id="lockBtn" class="btn" title="Verrouiller et changer de mot de passe">🔒 Verrouiller</button>
       <a class="btn" href="index.html">← Jeu</a>
     </div>
   </header>
+
+  <div id="lockOv" class="lock-ov">
+    <div class="lock-card">
+      <div class="brand-ico">🔐</div>
+      <h2>ACCÈS ADMIN</h2>
+      <p>Entre ton mot de passe pour consulter le dashboard en direct.</p>
+      <form id="lockForm" class="lock-form">
+        <div class="pw-wrap">
+          <input id="keyInput" class="ctrl" type="password" placeholder="Mot de passe admin" autocomplete="current-password">
+          <button type="button" id="eyeBtn" class="pw-eye" title="Afficher / masquer">👁️</button>
+        </div>
+        <button type="submit" id="unlockBtn" class="btn gold lock-btn">Déverrouiller</button>
+        <div id="lockErr" class="lock-err"></div>
+      </form>
+    </div>
+  </div>
 
   <div id="infoBanner" class="banner">
     <div id="bannerText"></div>
@@ -358,11 +402,43 @@
   $('srvLabel').textContent = 'Serveur : ' + SRV;
 
   // Clé admin depuis URL (?cle=...) ou localStorage
-  const initKey = params.get('cle') || localStorage.getItem(K_KEY) || '';
-  $('keyInput').value = initKey;
-  $('keyInput').addEventListener('change', () => {
-    try { localStorage.setItem(K_KEY, $('keyInput').value.trim()); } catch (e) { }
-    fetchData();
+  let currentKey = (params.get('cle') || localStorage.getItem(K_KEY) || '').trim();
+  $('keyInput').value = currentKey;
+
+  function showLock(errMsg) {
+    $('lockOv').classList.add('show');
+    $('lockErr').textContent = errMsg || '';
+    setTimeout(() => { try { $('keyInput').focus(); $('keyInput').select(); } catch (e) { } }, 50);
+  }
+  function hideLock() {
+    $('lockOv').classList.remove('show');
+    $('lockErr').textContent = '';
+  }
+
+  $('eyeBtn').addEventListener('click', () => {
+    const inp = $('keyInput');
+    inp.type = inp.type === 'password' ? 'text' : 'password';
+    inp.focus();
+  });
+
+  $('lockForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const val = $('keyInput').value.trim();
+    if (!val) { $('lockErr').textContent = 'Entre ton mot de passe.'; return; }
+    currentKey = val;
+    $('lockErr').textContent = 'Vérification…';
+    state.demo = false;
+    fetchData(true);
+  });
+
+  $('lockBtn').addEventListener('click', () => {
+    currentKey = '';
+    $('keyInput').value = '';
+    try { localStorage.removeItem(K_KEY); } catch (e) { }
+    state.data = { en_ligne: [], comptes: [], actifs_24h: null, total_comptes: null };
+    render();
+    setStatus('off', 'Verrouillé');
+    showLock('');
   });
 
   function esc(s) {
@@ -417,23 +493,31 @@
   }
   function hideBanner() { $('infoBanner').classList.remove('show'); }
 
-  async function fetchData() {
+  async function fetchData(fromLogin) {
     if (state.demo) {
+      hideLock();
       state.data = makeDemoData();
       setStatus('demo', 'Mode aperçu (démo)');
       render();
       return;
     }
-    const cle = $('keyInput').value.trim();
-    const url = SRV + '/api/dashboard' + (cle ? '?cle=' + encodeURIComponent(cle) : '');
+    const cle = currentKey;
+    if (!cle) {
+      setStatus('off', 'Mot de passe requis');
+      showLock('');
+      return;
+    }
+    const url = SRV + '/api/dashboard?cle=' + encodeURIComponent(cle);
     try {
       const r = await fetch(url, { cache: 'no-store', mode: 'cors', credentials: 'omit' });
       if (r.status === 401 || r.status === 403) {
-        setStatus('off', 'Clé admin requise');
-        showBanner('<b>Accès protégé :</b> entre la clé admin dans le champ en haut à droite puis clique sur Actualiser.', false);
+        setStatus('off', 'Mot de passe requis');
+        try { localStorage.removeItem(K_KEY); } catch (e) { }
+        showLock(fromLogin ? 'Mot de passe incorrect.' : 'Session verrouillée : entre ton mot de passe.');
         return;
       }
       if (r.status === 404) {
+        hideLock();
         setStatus('off', 'Route serveur à ajouter');
         showBanner(
           '<b>Route <code>/api/dashboard</code> pas encore activée sur ' + esc(SRV) + '.</b> ' +
@@ -444,6 +528,8 @@
       }
       if (!r.ok) throw new Error('HTTP ' + r.status);
       const d = await r.json();
+      try { localStorage.setItem(K_KEY, cle); } catch (e) { }
+      hideLock();
       state.data = {
         en_ligne: Array.isArray(d.en_ligne) ? d.en_ligne : [],
         comptes: Array.isArray(d.comptes) ? d.comptes : [],
@@ -455,10 +541,15 @@
       render();
     } catch (e) {
       setStatus('off', 'Serveur injoignable');
-      showBanner(
-        '<b>Impossible de joindre ' + esc(SRV) + '/api/dashboard</b> (' + esc(e.message || 'erreur réseau') + '). Vérifie que le serveur tourne et que la route est déployée.',
-        true
-      );
+      if (fromLogin) {
+        $('lockErr').textContent = 'Serveur injoignable (' + (e.message || 'erreur réseau') + ').';
+      } else {
+        hideLock();
+        showBanner(
+          '<b>Impossible de joindre ' + esc(SRV) + '/api/dashboard</b> (' + esc(e.message || 'erreur réseau') + '). Vérifie que le serveur tourne et que la route est déployée.',
+          true
+        );
+      }
     }
   }
 
