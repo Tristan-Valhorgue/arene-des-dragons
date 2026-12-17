@@ -688,7 +688,7 @@ html.short .chapin p{font-size:14px;line-height:1.5;margin-bottom:10px}
 #ad-boot .ab-skip{margin-top:6px;padding:6px 14px;border-radius:99px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.07);
   color:#d6cef0;font:700 12px Inter,sans-serif;cursor:pointer;opacity:0;transition:opacity .35s}
 </style>
-<link rel="stylesheet" href="ui_polish.css?v=210">
+<link rel="stylesheet" href="ui_polish.css?v=225">
 </head>
 <body>
 <div id="ad-boot">
@@ -762,7 +762,7 @@ html.short .chapin p{font-size:14px;line-height:1.5;margin-bottom:10px}
 <script src="histoire2_scenes.js?v=h2b"></script>
 <script src="boutons.js"></script>
 <script src="barres.js"></script>
-<script src="qg_3d.js?v=224"></script>
+<script src="qg_3d.js?v=225"></script>
 <script src="debloc.js?v=148"></script>
 <script src="onboarding_rework.js?v=224"></script>
 <script src="guilde.js?v=224"></script>
@@ -3478,9 +3478,15 @@ function gearH(id){if(window.Equip)return Equip.resume(id);
 }
 /* boutiques */
 const shardOffer=()=>{const r=rng(Math.floor(Date.now()/864e5)*31+7),pool=R.filter(c=>!c.npc&&!c.djOnly&&!c.ql&&c.rar!=='C').map(c=>[r(),c]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);const un=pool.filter(c=>!SV.owned[c.id]),ow=pool.filter(c=>SV.owned[c.id]);return un.slice(0,5).concat(ow).slice(0,8)};
+const WICO={
+ st:'<svg class="wico" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="7" fill="#94a3b8" stroke="#e2e8f0" stroke-width="1.8"/><circle cx="12" cy="12" r="3" fill="#0f172a"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2" stroke="#e2e8f0" stroke-width="2" stroke-linecap="round"/></svg>',
+ pe:'<svg class="wico" viewBox="0 0 24 24" fill="none"><defs><radialGradient id="wpe" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#ffffff"/><stop offset="48%" stop-color="#9beeff"/><stop offset="100%" stop-color="#38bdf8"/></radialGradient></defs><circle cx="12" cy="12" r="9" fill="url(#wpe)" stroke="#e0f7ff" stroke-width="1.6"/><circle cx="9" cy="8.5" r="2.2" fill="#fff" opacity=".85"/></svg>',
+ md:'<svg class="wico" viewBox="0 0 24 24" fill="none"><path d="M8 2h8l-2 7h-4L8 2z" fill="#a855f7" stroke="#e9d5ff" stroke-width="1.3"/><circle cx="12" cy="15" r="6.5" fill="#ffd166" stroke="#fff3b0" stroke-width="1.6"/><path d="M12 11.2l1.2 2.4 2.6.4-1.9 1.8.4 2.6-2.3-1.2-2.3 1.2.4-2.6-1.9-1.8 2.6-.4z" fill="#b45309"/></svg>',
+ sc:'<svg class="wico" viewBox="0 0 24 24" fill="none"><rect x="4" y="3" width="16" height="18" rx="3" fill="#1e3a5f" stroke="#7fd8ff" stroke-width="1.6"/><path d="M13 6l-5 7h4l-1 5 5-7h-4l1-5z" fill="#ffd166" stroke="#fff4b8" stroke-width=".8" stroke-linejoin="round"/></svg>'
+};
 function vShop(){
  const t=(S.tab||0)===5?0:(S.tab||0),note=S.note?`<p class="toast">${S.note}</p>`:'',
-  head=nav('Boutique')+`<div class="wallet"><span class="st">${SV.steel} acier</span><span class="pe">${SV.pearl} perles</span><span class="md">${SV.medal} médailles</span><span class="sc">${SV.sim} cartes</span></div><div class="sortbar">${['Coffres','Forge','Éclats','Reliques','Fragments'].map((n,i)=>`<button class="chip${t===i?' on':''}" data-x="tab:${i}">${n}</button>`).join('')}</div>`,
+  head=nav('Boutique')+`<div class="wallet"><span class="st">${WICO.st}<b>${(SV.steel|0).toLocaleString('fr-FR')}</b> acier</span><span class="pe">${WICO.pe}<b>${(SV.pearl|0).toLocaleString('fr-FR')}</b> perles</span><span class="md">${WICO.md}<b>${(SV.medal|0).toLocaleString('fr-FR')}</b> médailles</span><span class="sc">${WICO.sc}<b>${(SV.sim|0).toLocaleString('fr-FR')}</b> cartes</span></div><div class="sortbar">${['Coffres','Forge','Éclats','Reliques','Fragments'].map((n,i)=>`<button class="chip${t===i?' on':''}" data-x="tab:${i}">${n}</button>`).join('')}</div>`,
   card=(h,sub,odds,btn)=>`<div class="chestc">${h}<p class="sub">${sub}</p><p class="odds">${odds}</p>${btn}</div>`,B=(cmd,p,cur,have)=>`<button class="btn big" data-x="${cmd}"${have<p?' disabled':''}>${p} ${cur}</button>`;
  if(t===0)return head+vShop0().replace(nav('Boutique'),'');
  if(t===4)return head+`<p class="lead">Les fragments de série viennent de l’Expédition (Chasseur, Corail), du Donjon et des épreuves (Ancien), ou de la fonte des modules à l’Atelier. Dix fragments forgent un module de cette série (couleur au hasard). Ils font aussi monter un module de couleur, sur la fiche d’un dragon ou à l’Atelier : Gris → Vert ${FRC[0]}, Vert → Violet ${FRC[1]}, Violet → Or ${FRC[2]}.</p>${note}<div class="chests">${SETS.map((T,i)=>{const n=SV.fr[i]||0,src=i===10||i===8?'Expédition':i===11?'Donjon et épreuves':'fonte des modules (Atelier)';return card(`<span class="gic r2 xl">${IC.frag}</span><h3>Série ${setN(i)}</h3>`,`${n} fragment${n>1?'s':''} · ${src}`,`Trois modules : ${Object.entries(T[2]).map(([k,v])=>fmt(k,v)).join(', ')}`,`<button class="btn big" data-x="gcraft:${i}"${n<10?' disabled':''}>Forger un module · 10</button>`)}).join('')}</div>`;

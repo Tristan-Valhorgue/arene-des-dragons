@@ -188,6 +188,21 @@
   background: linear-gradient(180deg, rgba(63, 174, 90, 0.38), rgba(38, 120, 60, 0.3));
 }
 
+/* ---------- Barre Wallet Boutique & Icônes SVG ---------- */
+.wallet {
+  display: flex; flex-wrap: wrap; gap: 10px; justify-content: center;
+  margin: 10px auto 12px; padding: 0 12px;
+}
+.wallet span {
+  display: inline-flex; align-items: center; gap: 7px; white-space: nowrap;
+  padding: 7px 14px; border-radius: 999px; font-size: 14px; font-weight: 700;
+  background: linear-gradient(180deg, rgba(32, 22, 62, 0.88), rgba(16, 10, 34, 0.92));
+  border: 1.5px solid rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 4px 14px rgba(0, 0, 0, 0.3);
+}
+.wallet span b { font-weight: 800; color: #fff; font-variant-numeric: tabular-nums; }
+.wico { width: 20px; height: 20px; flex: none; display: block; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.45)); }
+
 /* ---------- Modales & Popups ---------- */
 .fsbox {
   background: linear-gradient(165deg, rgba(42, 26, 84, 0.97), rgba(18, 11, 40, 0.98));
