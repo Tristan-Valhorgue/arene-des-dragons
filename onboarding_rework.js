@@ -275,6 +275,10 @@ body.onb-story-only [data-go="quests"] { display: none !important; pointer-event
 
   function isStoryOnlyPhase(SV) {
     if (!SV) return false;
+    // Un joueur déjà avancé (campagne commencée, 4+ dragons, ou XP > 300) ne doit JAMAIS avoir les boutons du QG masqués !
+    if ((SV.stage | 0) >= 1) return false;
+    if (SV.owned && Object.keys(SV.owned).length >= 4) return false;
+    if ((SV.xp | 0) >= 300) return false;
     if (SV.histCh1Done || getHistStage(SV) >= 6) return false;
     if (SV.debl && SV.debl.acq && SV.debl.acq.camp) return false;
     return true;

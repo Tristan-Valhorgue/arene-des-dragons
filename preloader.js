@@ -26,7 +26,7 @@
   const QG_GLBS = [
     'sanctuaire', 'guilde', 'dj', 'pvp', 'exp', 'cav', 'camp', 'shop', 'tri',
     'maison_a', 'maison_b', 'tour_garde', 'fontaine'
-  ].map(id => `models/qg_uhq/${id}.glb?v=196`);
+  ].map(id => `models/qg_uhq/${id}.glb?v=199`);
 
   let done = false;
   let curPct = 8;

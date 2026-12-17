@@ -302,7 +302,7 @@
   function loadUHQ(id, cb) {
     if (UHQ_CACHE[id]) { cb(UHQ_CACHE[id]); return; }
     if (!UHQ_PROM[id]) {
-      UHQ_PROM[id] = fetch('models/qg_uhq/' + id + '.glb?v=196')
+      UHQ_PROM[id] = fetch('models/qg_uhq/' + id + '.glb?v=199')
         .then(r => r.ok ? r.arrayBuffer() : null)
         .then(ab => { const sc = ab ? parseGLB(ab) : null; if (sc) UHQ_CACHE[id] = sc; return sc; })
         .catch(e => { console.error('UHQ_ERR', id, e); return null; });

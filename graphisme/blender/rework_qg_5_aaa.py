@@ -253,55 +253,81 @@ def build_dj_aaa():
     export_uhq("dj.glb")
 
 
-# ==================== 3. GRAND COLISÉE DRACONIQUE AAA (pvp.glb) ====================
+# ==================== 3. VRAI GRAND COLISÉE D'ARÈNE AAA (pvp.glb) ====================
 def build_pvp_aaa():
     clear_scene()
-    m_st1 = mat("st1", "#b5a892", 0.78)
-    m_st2 = mat("st2", "#968a76", 0.84)
-    m_st3 = mat("st3", "#d4c8b0", 0.74)
-    m_snd = mat("st_snd", "#d6b47c", 0.94)
-    m_gd  = mat("gd",  "#f0c048", 0.24, 0.62)
-    m_ir  = mat("ir",  "#dce4f2", 0.20, 0.82)
+    m_st1 = mat("st1", "#b8aa92", 0.78)
+    m_st2 = mat("st2", "#8e826e", 0.84)
+    m_st3 = mat("st3", "#d8ccb4", 0.72)
+    m_snd = mat("st_snd", "#e0bc7e", 0.94)
+    m_lin = mat("em_lin", "#d94e34", 0.55)
+    m_gd  = mat("gd",  "#f2c249", 0.22, 0.65)
+    m_ir  = mat("ir",  "#e2eaf6", 0.18, 0.85)
     m_wd  = mat("wd",  "#5a3b26", 0.82)
-    m_r   = mat("bn_r", "#d93c36", 0.68)
-    m_b   = mat("bn_b", "#2d6fe0", 0.68)
-    m_em  = mat("em",  "#ffd966", 0.15, 0.0, "#ffbe3b", 2.2)
+    m_r   = mat("bn_r", "#d9342e", 0.66)
+    m_b   = mat("bn_b", "#266be0", 0.66)
+    m_em  = mat("em",  "#ffd966", 0.14, 0.0, "#ffae2b", 2.6)
 
-    # Piste sablonneuse + cercle runique doré + 3 rangs de gradins intérieurs
-    mk_cyl("p_sand", 3.9, 4.15, 0.42, m_snd, loc=(0, 0, 0.21), seg=32)
-    mk_arch("p_rune", 1.75, 0.10, m_em, loc=(0, 0, 0.44), arc=math.pi * 2, seg_a=32, seg_t=8)
-    for k, (r_in, z_g) in enumerate([(3.65, 0.65), (3.88, 1.15), (4.08, 1.65)]):
-        mk_arch(f"p_tier_{k}", r_in, 0.26, m_st2, loc=(0, 0, z_g), arc=math.pi * 2, seg_a=32, seg_t=8)
+    # Grande piste de sable doré en contrebas + cercle de combat rouge/or au centre !
+    mk_cyl("p_sand", 4.5, 4.7, 0.36, m_snd, loc=(0, 0, 0.18), seg=36)
+    mk_arch("p_ring_o", 2.55, 0.12, m_lin, loc=(0, 0, 0.37), arc=math.pi * 2, seg_a=36, seg_t=8)
+    mk_arch("p_ring_i", 1.35, 0.09, m_em,  loc=(0, 0, 0.38), arc=math.pi * 2, seg_a=32, seg_t=8)
 
-    # Colisée à 16 arches sculptées (colonnes cannelées + arcs en plein cintre + corniche crénelée)
-    R = 4.25
+    # 4 Rangs de gradins en amphithéâtre bien marqués (qui montent vers l'enceinte !)
+    for k, (r_in, r_out, z0, h) in enumerate([
+        (3.55, 4.05, 0.36, 0.52),
+        (3.98, 4.50, 0.88, 0.55),
+        (4.42, 4.96, 1.43, 0.58),
+        (4.86, 5.45, 2.01, 0.62)
+    ]):
+        # Anneau plein de gradin (tore aplati/épais)
+        mk_arch(f"p_st_{k}", (r_in + r_out) * 0.5, (r_out - r_in) * 0.55, m_st2 if k % 2 else m_st1,
+                loc=(0, 0, z0 + h * 0.45), arc=math.pi * 2, seg_a=36, seg_t=8)
+
+    # Mur d'enceinte massif du Colisée (R = 5.35, épais, 16 piliers + 16 arcs + 2 niveaux)
+    R = 5.35
     N = 16
-    mk_arch("p_base_r", R + 0.05, 0.36, m_st2, loc=(0, 0, 0.36), arc=math.pi * 2, seg_a=32, seg_t=10)
-    mk_arch("p_mid_r",  R,        0.22, m_st3, loc=(0, 0, 2.25), arc=math.pi * 2, seg_a=32, seg_t=8)
-    mk_arch("p_top_r",  R + 0.05, 0.30, m_st1, loc=(0, 0, 3.65), arc=math.pi * 2, seg_a=32, seg_t=10)
+    # Couronne inférieure + intermédiaire + supérieure épaisses
+    mk_arch("p_wall_b", R, 0.48, m_st2, loc=(0, 0, 0.48), arc=math.pi * 2, seg_a=36, seg_t=10)
+    mk_arch("p_wall_m", R, 0.34, m_st3, loc=(0, 0, 2.25), arc=math.pi * 2, seg_a=36, seg_t=10)
+    mk_arch("p_wall_t", R, 0.38, m_st3, loc=(0, 0, 3.85), arc=math.pi * 2, seg_a=36, seg_t=10)
     for i in range(N):
         a = (i / N) * math.pi * 2
         cx, cy = math.cos(a) * R, math.sin(a) * R
-        mk_column(f"p_col_{i}", cx, cy, 0.36, 3.25, 0.24, m_st3, m_gd)
-        # Arche entre deux colonnes + bouclier blasonné un pilier sur deux
+        # Gros contrefort / pilier de Colisée (pas une fine tige !)
+        mk_box(f"p_pil_{i}", 0.68, 0.72, 3.85, m_st1, loc=(cx, cy, 1.92), rot=(0, 0, a), bevel=0.06)
+        # Demi-colonne sculptée sur la face extérieure
+        mk_column(f"p_col_{i}", cx * 1.05, cy * 1.05, 0.35, 3.45, 0.22, m_st3, m_gd)
+        # Arche entre deux piliers + mur de parapet inférieur
         am = a + math.pi / N
         ax, ay = math.cos(am) * R, math.sin(am) * R
-        mk_arch(f"p_arc_{i}", 0.72, 0.14, m_st1, loc=(ax, ay, 2.15), rot=(math.pi * 0.5, 0, am + math.pi * 0.5), seg_a=12, seg_t=6)
-        if i % 2 == 0:
-            mk_cyl(f"p_sh_{i}", 0.36, 0.24, 0.12, m_gd, loc=(cx * 1.07, cy * 1.07, 2.75), rot=(math.pi * 0.5, 0, a + math.pi * 0.5), seg=6)
-            mk_box(f"p_merl_{i}", 0.55, 0.42, 0.45, m_st3, loc=(cx, cy, 4.02), rot=(0, 0, a), bevel=0.05)
+        mk_box(f"p_par_{i}", 0.46, 1.45, 1.35, m_st2, loc=(ax, ay, 0.95), rot=(0, 0, am), bevel=0.04)
+        mk_arch(f"p_arc_{i}", 0.85, 0.18, m_st3, loc=(ax, ay, 2.35), rot=(math.pi * 0.5, 0, am + math.pi * 0.5), seg_a=12, seg_t=6)
+        mk_box(f"p_cr_{i}", 0.62, 0.58, 0.48, m_st3, loc=(cx, cy, 4.30), rot=(0, 0, a), bevel=0.05)
 
-    # Arche d'entrée monumentale (-Y) avec 2 épées géantes croisées et blason doré
-    for sx in (-1.15, 1.15):
-        mk_column(f"p_gate_{sx}", sx, -R - 0.35, 0.0, 4.2, 0.34, m_st3, m_gd)
-    mk_arch("p_garch", 1.15, 0.28, m_gd, loc=(0, -R - 0.35, 3.95), rot=(math.pi * 0.5, 0, 0))
+    # 2 Loges Impériales couvertes opposées (Est = Rouge, Ouest = Bleu) comme dans un vrai tournoi !
+    for sx, mc in [(-R - 0.1, m_b), (R + 0.1, m_r)]:
+        mk_box(f"p_logb_{sx}", 1.6, 2.8, 1.4, m_st3, loc=(sx, 0, 3.2), bevel=0.06)
+        mk_gable_roof(f"p_logr_{sx}", 2.0, 3.2, 1.25, mc, m_gd, loc=(sx, 0, 4.45), rot_z=math.pi * 0.5)
+        mk_banner(f"p_lban_{sx}", sx * 1.12, -1.5, 1.8, 0.95, 2.3, m_wd, mc, m_gd)
+        mk_banner(f"p_lban2_{sx}", sx * 1.12, 1.5, 1.8, 0.95, 2.3, m_wd, mc, m_gd)
+
+    # Portail monumental d'entrée (-Y) avec fronton, bouclier géant & 2 épées croisées !
+    for sx in (-1.45, 1.45):
+        mk_box(f"p_gp_{sx}", 0.85, 0.95, 4.6, m_st3, loc=(sx, -R - 0.35, 2.3), bevel=0.07)
+    mk_box("p_glint", 4.1, 1.05, 0.65, m_st3, loc=(0, -R - 0.35, 4.65), bevel=0.06)
+    mk_gable_roof("p_gped", 4.3, 1.2, 1.35, m_st1, m_gd, loc=(0, -R - 0.35, 4.95))
+    mk_cyl("p_gsh", 0.82, 0.55, 0.24, m_gd, loc=(0, -R - 0.92, 5.25), rot=(math.pi * 0.5, 0, 0), seg=6)
     for s in (-1, 1):
-        mk_box(f"p_sw_{s}", 0.24, 0.10, 2.9, m_ir, loc=(s * 0.35, -R - 0.55, 5.1), rot=(0, s * 0.52, 0), bevel=0.03)
-        mk_box(f"p_gd_{s}", 0.72, 0.16, 0.16, m_gd, loc=(s * 0.95, -R - 0.55, 4.05), rot=(0, s * 0.52, 0), bevel=0.03)
+        mk_box(f"p_sw_{s}", 0.26, 0.10, 3.3, m_ir, loc=(s * 0.38, -R - 0.85, 5.45), rot=(0, s * 0.55, 0), bevel=0.03)
+        mk_box(f"p_gd_{s}", 0.78, 0.16, 0.16, m_gd, loc=(s * 1.08, -R - 0.85, 4.30), rot=(0, s * 0.55, 0), bevel=0.03)
 
-    # 4 Hauts mâts à bannières (Rouge vs Bleu) autour du Colisée
-    for x, y, mc in [(-2.6, -2.6, m_b), (-2.6, 2.6, m_b), (2.6, -2.6, m_r), (2.6, 2.6, m_r)]:
-        mk_banner(f"p_ban_{x}_{y}", x, y, 2.1, 1.05, 2.35, m_wd, mc, m_gd)
+    # 4 Braseros enflammés sur le sommet du Colisée
+    for a_deg in (45, 135, 225, 315):
+        a = math.radians(a_deg)
+        bx, by = math.cos(a) * R, math.sin(a) * R
+        mk_cyl(f"p_br_{a_deg}", 0.42, 0.30, 0.55, m_gd, loc=(bx, by, 4.42), seg=8)
+        mk_cone(f"p_fl_{a_deg}", 0.34, 0.85, m_em, loc=(bx, by, 5.02), seg=8)
 
     export_uhq("pvp.glb")
 
