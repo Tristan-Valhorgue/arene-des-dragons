@@ -15,8 +15,9 @@
 .qg-brand small{font-size:10px;color:#ffd166;opacity:.85;font-weight:700}
 .qg-res{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;overflow-x:auto;padding:6px 12px;border-radius:99px;background:rgba(12,8,24,.78);border:1.5px solid rgba(255,209,102,.28);backdrop-filter:blur(8px);pointer-events:auto;scrollbar-width:none;box-shadow:0 4px 18px rgba(0,0,0,.45)}
 .qg-res::-webkit-scrollbar{display:none}
-.qg-res span{display:inline-flex;align-items:center;gap:5px;font-size:14px;font-weight:800;white-space:nowrap;padding:4px 10px;border-radius:99px;background:rgba(255,255,255,.08);color:#f4eeff;font-variant-numeric:tabular-nums}
+.qg-res span{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:800;white-space:nowrap;padding:4px 10px;border-radius:99px;background:rgba(255,255,255,.08);color:#f4eeff;font-variant-numeric:tabular-nums}
 .qg-res span i{font-style:normal;font-size:17px;line-height:1}
+.qg-res .wico{width:18px;height:18px;flex:none;display:inline-block;vertical-align:middle;filter:drop-shadow(0 1px 3px rgba(0,0,0,.55))}
 .qg-res .gold{color:#ffd166}.qg-res .gem{color:#7fd8ff}.qg-res .st{color:#cbd5e1}.qg-res .pe{color:#f5e6c8}.qg-res .md{color:#d8b4fe}
 .qg-acct{pointer-events:auto}
 .qg-pins{position:fixed;inset:0;pointer-events:none;z-index:5}
@@ -60,7 +61,7 @@
 .qg-card small{display:block;font-size:11px;color:rgba(235,228,255,.72);line-height:1.25}
 .qg-rules{margin:0;padding-left:18px;display:grid;gap:6px;font-size:12.5px;line-height:1.4;color:#e9e2ff}
 .short .qg-brand b{font-size:12px}
-.short .qg-res span{font-size:12px;padding:3px 7px}.short .qg-res span i{font-size:14px}
+.short .qg-res span{font-size:12px;padding:3px 7px}.short .qg-res span i{font-size:14px}.short .qg-res .wico{width:15px;height:15px}
 .short .qg-pin{min-height:28px;padding:2px 9px 2px 3px;gap:5px;font-size:11px}
 .short .qg-pin .qgi{width:20px;height:20px}
 .short .qg-pin .qgi svg{width:12px;height:12px}
@@ -615,12 +616,16 @@
       IM(new THREE.BoxGeometry(1, 0.06, 1), SM('#ffffff', { map: qm.cobCol, normalMap: qm.cobNrm, normalScale: new THREE.Vector2(0.7, 0.7), roughness: 0.92 }), seg, false);
       IM(rockGeo, SM('#ffffff', { map: rk.col, normalMap: rk.nrm, roughness: 0.88 }), peb, false);
 
+      // Zone d'exclusion autour de chaque monument pour éviter tout chevauchement d'arbres/rochers/herbe
+      const MONS = lieux().map(L => [L.pos[0], L.pos[2], L.id === 'guilde' || L.id === 'sanctuaire' ? 6.6 : 5.6]);
+      const nearMon = (x, z, pad = 0) => MONS.some(([mx, mz, mr]) => Math.hypot(x - mx, z - mz) < mr + pad);
+
       // Arbres : quelques beaux arbres au milieu du village (dans des bacs de pierre), d'autres au bord, petits sapins
       const TR = [ // x, z, taille, sorte (f = feuillu, p = sapin), bac
         [-9.6, -4.2, 1.15, 'f', 1], [9.8, -4.6, 1.1, 'f', 1], [-8.4, 8.2, 0.98, 'f', 1], [7.9, 6.9, 0.95, 'f', 1],
         [-4.7, -10.1, 0.75, 'p', 0], [4.8, -10.0, 0.72, 'p', 0],
         [-23.5, -5.0, 1.15, 'f', 0], [24.0, -7.0, 1.1, 'f', 0], [-12.5, -21.5, 1.05, 'p', 0], [12.0, -21.5, 1.05, 'f', 0],
-        [-25.5, 7.0, 0.95, 'p', 0], [26.0, 8.5, 0.95, 'f', 0], [-20.0, 17.5, 0.62, 'p', 0], [20.5, 18.5, 0.62, 'p', 0],
+        [-28.5, 8.5, 0.95, 'p', 0], [26.0, 8.5, 0.95, 'f', 0], [-11.5, 20.5, 0.68, 'p', 0], [20.5, 18.5, 0.62, 'p', 0],
         [-21.5, -13.5, 0.95, 'p', 0], [22.5, -15.0, 0.9, 'p', 0]
       ];
       const trk = [], can = [], pin = [], bac = [];
@@ -654,13 +659,14 @@
 
       // Buissons, fleurs et rochers : entre les lieux et sur les bords du plateau
       const bu = [], fl = [], ro = [];
-      const SPOT = [[-21, 10, 3], [-10.5, 14.5, 2], [10, 14.8, 2], [17.5, 15, 3], [-5.6, 17.5, 2], [5, 16.8, 2], [-24, 0, 3], [26.5, -4, 3], [-12, -7.5, 3],
-        [13.5, -8.5, 2], [-5.5, -13.5, 2], [6, -13.8, 2], [-15, 4.5, 2], [14.5, 7.5, 2], [0, 19.5, 3], [-16, 19, 3], [16, 20, 3], [-27, 13, 2], [28, 14, 2], [-9, 22, 2], [9.5, 22.5, 2]];
+      const SPOT = [[-10.5, 14.5, 2], [10, 14.8, 2], [17.5, 15, 3], [-5.6, 17.5, 2], [5, 16.8, 2], [-24, 0, 3], [26.5, -4, 3], [-12, -7.5, 3],
+        [13.5, -8.5, 2], [-5.5, -13.5, 2], [6, -13.8, 2], [-15, 4.5, 2], [14.5, 7.5, 2], [0, 19.5, 3], [16, 20, 3], [-28, 13.5, 2], [28, 14, 2], [-9, 22, 2], [9.5, 22.5, 2]];
       const FLC = ['#ffd166', '#ff8fa3', '#fff4e0', '#c9a7ff', '#ff9f43', '#ffe08a'];
       SPOT.forEach(([cx, cz, n]) => {
-        if (cx > coastX(cz) - 3.2) return;
+        if (cx > coastX(cz) - 3.2 || nearMon(cx, cz, 0.4)) return;
         for (let i = 0; i < n; i++) {
           const x = cx + RR(-1.3, 1.3), z = cz + RR(-1, 1), y = gy(x, z), s = RR(0.42, 0.78);
+          if (nearMon(x, z, 0.2)) continue;
           bu.push([x, y + 0.32 * s, z, s * 1.15, s * 0.8, s, 0, RR(0, 3), 0, pick(['#4e8a3a', '#5f9c43', '#3f7a34', '#6aa84c'])]);
         }
         const fc = pick(FLC), y0 = gy(cx, cz);
@@ -668,7 +674,10 @@
           const a = RR(0, 6.283), r = RR(1.2, 2.8), k = RR(0.12, 0.2);
           fl.push([cx + Math.cos(a) * r, y0 + 0.14, cz + Math.sin(a) * r, k, k, k, 0, 0, 0, rnd() < 0.7 ? fc : pick(FLC)]);
         }
-        if (rnd() < 0.6) { const k = RR(0.35, 0.8); ro.push([cx + RR(-2, 2), y0 + k * 0.25, cz + RR(-1.5, 1.5), k * 1.3, k * 0.7, k, RR(0, 0.4), RR(0, 3), 0, pick(['#8a8378', '#9d9484', '#77716a'])]) }
+        if (rnd() < 0.6) {
+          const rx = cx + RR(-2, 2), rz = cz + RR(-1.5, 1.5), k = RR(0.35, 0.8);
+          if (!nearMon(rx, rz, 0.5)) ro.push([rx, y0 + k * 0.25, rz, k * 1.3, k * 0.7, k, RR(0, 0.4), RR(0, 3), 0, pick(['#8a8378', '#9d9484', '#77716a'])]);
+        }
       });
       IM(canGeo, SM('#ffffff', { map: qm.leafCol, normalMap: qm.leafNrm, normalScale: new THREE.Vector2(0.85, 0.85), roughness: 0.84 }), bu, true);
       IM(rockGeo, SM('#ffffff', { map: rk.col, normalMap: rk.nrm, normalScale: new THREE.Vector2(0.9, 0.9), roughness: 0.88 }), ro, true);
@@ -678,7 +687,7 @@
         const gr = [];
         for (let k = 0; k < 220; k++) {
           const a = RR(0, 6.283), r = RR(6.8, 28.5), gx = Math.cos(a) * r, gz = Math.sin(a) * r;
-          if (gx > coastX(gz) - 2.6 || Math.hypot(gx + 0.5, gz - 11.2) < 6.8 || Math.hypot(gx, gz - 0.5) < 5.8) continue;
+          if (gx > coastX(gz) - 2.6 || Math.hypot(gx + 0.5, gz - 11.2) < 6.8 || Math.hypot(gx, gz - 0.5) < 5.8 || nearMon(gx, gz, -0.5)) continue;
           const s = RR(0.32, 0.62);
           gr.push([gx, gy(gx, gz) + s * 0.25, gz, s, s * RR(0.8, 1.35), s, 0, RR(0, 3.14), 0, pick(['#4e8d38', '#5fa242', '#6eb04c', '#457e32'])]);
         }
@@ -713,7 +722,7 @@
           ['maison_b', 10.4, -3.4, -1.28, 0.94],
           ['maison_b', -10.8, -11.4, 0.62, 0.95],
           ['maison_a', 10.8, -12.6, -0.72, 0.92],
-          ['maison_a', -21.2, 10.8, 1.05, 0.96],
+          ['maison_a', -11.6, 10.6, 0.85, 0.92],
           ['maison_b', 10.6, 4.6, -1.55, 0.88]
         ];
         const smokeP = [], smokeBase = [];
@@ -734,43 +743,22 @@
           }
         });
 
-        // 4 Tours de garde médiévales aux angles stratégiques de la citadelle
-        [[-27.5, -2.5, 1.2, 1.05], [-18.5, -18.5, 0.55, 1.0], [25.5, -10.5, -1.1, 1.0], [-23.0, 17.0, 0.85, 0.95]].forEach(([tx, tz, ry, sc]) => {
+        // 4 Tours de garde médiévales aux angles stratégiques de la citadelle (dégagées de la Guilde)
+        [[-27.5, -2.5, 1.2, 1.05], [-18.5, -18.5, 0.55, 1.0], [25.5, -10.5, -1.1, 1.0], [-26.2, 18.2, 0.85, 0.95]].forEach(([tx, tz, ry, sc]) => {
           if (tx > coastX(tz) + 1.5) return;
           placeDecoUHQ(base, 'tour_garde', tx, gy(tx, tz), tz, ry, sc);
         });
       }
 
-      // === PAYSAGE FULL 3D FONDU : COLLINES DOUCES & BRUME DORÉE (ZÉRO POLYÈDRES ANGULEUX) ===
+      // === PAYSAGE FULL 3D FONDU : TRANSITION NATURELLE VERS LE PANORAMA DORÉ (SANS DÔMES GRIS) ===
       {
-        // Collines douces à l'arrière-plan fondues dans la brume dorée (transitions organiques herbe -> colline -> horizon)
-        const hillGeo = new THREE.SphereGeometry(1, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.52);
-        const hp = hillGeo.attributes.position;
-        for (let i = 0; i < hp.count; i++) {
-          const x = hp.getX(i), y = hp.getY(i), z = hp.getZ(i);
-          const w = 1 + 0.08 * Math.sin(x * 4.2 + z * 3.1) + 0.05 * Math.cos(x * 7.1 - z * 5.4);
-          hp.setXYZ(i, x * w, y * w, z * w);
-        }
-        hillGeo.computeVertexNormals();
-        const hillM1 = SM('#7d8b58', { map: rk.col, normalMap: rk.nrm, normalScale: new THREE.Vector2(0.45, 0.45), roughness: 0.94 });
         const hillM2 = SM('#8f886b', { map: rk.col, normalMap: rk.nrm, normalScale: new THREE.Vector2(0.4, 0.4), roughness: 0.92 });
-        // Passe les collines et rochers lointains dans racMat() pour qu'ils se fondent PARFAITEMENT dans le panorama 2D !
-        racMat(hillM1, false);
         racMat(hillM2, false);
-        const HILLS = [
-          [-78, -58, 38, 15, 28], [-38, -72, 44, 18, 30], [4, -76, 46, 19, 30], [44, -70, 38, 14, 26],
-          [-88, -18, 36, 13, 30], [-82, 28, 34, 12, 28]
-        ];
-        HILLS.forEach(([mx, mz, sx, sy, sz], i) => {
-          const pk = nod(new THREE.Mesh(hillGeo, i % 2 ? hillM1 : hillM2));
-          pk.position.set(mx, -2.4, mz); pk.scale.set(sx, sy, sz); pk.rotation.y = i * 0.9;
-          pk.receiveShadow = true; base.add(pk);
-        });
-        // Affleurements rocheux moussus naturels en bordure de plaine (fondus aussi via racMat !)
+        // Affleurements rocheux moussus discrets en bordure de plaine (loin de Campagne pour ne pas casser l'horizon)
         const islGeo = mkRockGeo();
         const mossRockM = SM('#6f7558', { map: rk.col, normalMap: rk.nrm, normalScale: new THREE.Vector2(0.75, 0.75), roughness: 0.92 });
         racMat(mossRockM, false);
-        [[-36, -24, 3.6, 2.2], [-34, 14, 3.2, 1.9], [-24, 24, 2.8, 1.6], [10, -34, 3.8, 2.4], [22, 22, 3.0, 1.8]].forEach(([rx, rz, r, h], i) => {
+        [[-36, -24, 3.2, 1.7], [-34, 14, 2.8, 1.5], [-24, 24, 2.4, 1.3], [22, 22, 2.8, 1.5]].forEach(([rx, rz, r, h], i) => {
           const ry = gy(rx, rz);
           for (let k = 0; k < 3; k++) {
             const b = nod(new THREE.Mesh(islGeo, k === 0 ? mossRockM : hillM2));
@@ -1551,8 +1539,8 @@
     const T3 = _('T3'), E = T3.env, HUB = _('HUB'); if (!E || !window.THREE) return;
     if (!RAC) RAC = {
       uPm: { value: null }, uPT: { value: new THREE.Vector3(1, 1, 1) }, uPN: { value: new THREE.Vector2(1, 0) },
-      // fondu doux 3D -> 2D : commence dès 44 m et se dissout intégralement dans le panorama peint à 98 m !
-      uPF: { value: new THREE.Vector4(44, 98, 2.0, 10.5) },
+      // fondu doux 3D -> 2D : commence dès 34 m (juste après les monuments) et se dissout intégralement dans le panorama peint à 66 m !
+      uPF: { value: new THREE.Vector4(34, 66, 1.2, 7.2) },
       uPR: { value: 178 }, uPY: { value: 0 }, uPH: { value: 1 }, uRot: { value: 0 }, uOn: { value: 0 }
     };
     RAC.uOn.value = 0; RAC.uRot.value = E.rotation.y; RAC.fond = null;
@@ -1572,21 +1560,21 @@
         return b;
       };
       const hb = flou(flou(h0, 3), 3), dl = new Float32Array(n);
-      const cT = new THREE.Color('#8f8a4c'), cF = new THREE.Color('#a8965a'), cS = new THREE.Color('#dbc38c'), c = new THREE.Color();
+      const cT = new THREE.Color('#9a9452'), cF = new THREE.Color('#b89e62'), cS = new THREE.Color('#dbc38c'), c = new THREE.Color();
       const csE = Math.cos(E.rotation.y), snE = Math.sin(E.rotation.y);
       for (let i = 0; i < n; i++) {
-        const x = P.getX(i), z = P.getZ(i), r = Math.hypot(x, z), w = smst(38, 60, r);
+        const x = P.getX(i), z = P.getZ(i), r = Math.hypot(x, z), w = smst(32, 52, r);
         // Coordonnées monde pour creuser le bassin océanique à l'Est + plage sableuse naturelle
         const wx = x * csE + z * snE, wz = -x * snE + z * csE;
         const sh = wx - coastX(wz);
         let h = h0[i];
         if (w > 0) {
-          let t = hb[i] * (1 - 0.55 * smst(56, 118, r));
-          t = t + (Math.min(t, 1.2) - t) * smst(112, 150, r);
+          let t = hb[i] * (1 - 0.78 * smst(38, 76, r));
+          t = t + (Math.min(t, 0.8) - t) * smst(72, 115, r);
           h = h0[i] + (t - h0[i]) * w;
         }
         c.setRGB(Co.getX(i), Co.getY(i), Co.getZ(i));
-        if (w > 0) c.lerp(cT, 0.6 * w * smst(48, 90, r)).lerp(cF, 0.5 * smst(95, 140, r));
+        if (w > 0) c.lerp(cT, 0.65 * w * smst(34, 62, r)).lerp(cF, 0.6 * smst(56, 92, r));
         if (sh > -5.5) {
           const sandK = smst(-5.5, -0.2, sh);
           c.lerp(cS, sandK * 0.92);
