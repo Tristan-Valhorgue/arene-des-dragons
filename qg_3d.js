@@ -20,24 +20,25 @@
 .qg-res .gold{color:#ffd166}.qg-res .gem{color:#7fd8ff}.qg-res .st{color:#cbd5e1}.qg-res .pe{color:#f5e6c8}.qg-res .md{color:#d8b4fe}
 .qg-acct{pointer-events:auto}
 .qg-pins{position:fixed;inset:0;pointer-events:none;z-index:5}
-.qg-pin{position:absolute;left:0;top:0;display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:4px 13px 4px 5px;border-radius:14px;background:linear-gradient(180deg,rgba(36,24,58,.94),rgba(14,10,28,.96));border:1.5px solid var(--pc,rgba(255,209,102,.78));color:#fff8ea;font:800 13px/1.05 Inter,system-ui,sans-serif;letter-spacing:.25px;text-shadow:0 1px 3px rgba(0,0,0,.85);cursor:pointer;pointer-events:auto;box-shadow:0 7px 18px rgba(0,0,0,.55),0 0 12px var(--pg,rgba(255,209,102,.22)),inset 0 1px 0 rgba(255,255,255,.26),inset 0 -2px 0 rgba(0,0,0,.35);transition:border-color .15s,background .15s,filter .15s,box-shadow .15s;white-space:nowrap;will-change:transform;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
-.qg-pin::after{content:'';position:absolute;left:50%;bottom:-5px;width:9px;height:9px;margin-left:-4.5px;background:rgba(16,11,30,.96);border-right:1.5px solid var(--pc,rgba(255,209,102,.78));border-bottom:1.5px solid var(--pc,rgba(255,209,102,.78));transform:rotate(45deg);pointer-events:none}
-.qg-pin:hover,.qg-pin:active{background:linear-gradient(180deg,rgba(56,38,88,.98),rgba(24,16,44,.98));filter:brightness(1.14);box-shadow:0 9px 22px rgba(0,0,0,.62),0 0 18px var(--pg,rgba(255,209,102,.45)),inset 0 1px 0 rgba(255,255,255,.35)}
-.qg-pin.t-camp{--pc:#ffad42;--pg:rgba(255,155,48,.35);background:linear-gradient(135deg,rgba(82,36,14,.95),rgba(26,13,34,.95))}
-.qg-pin.t-cav{--pc:#4bf59b;--pg:rgba(75,245,155,.3)}
-.qg-pin.t-dj{--pc:#c084fc;--pg:rgba(192,132,252,.35)}
-.qg-pin.t-shop{--pc:#ffd166;--pg:rgba(255,209,102,.32)}
-.qg-pin.t-exp{--pc:#4fd8ff;--pg:rgba(79,216,255,.3)}
-.qg-pin.t-tri{--pc:#e0b0ff;--pg:rgba(224,176,255,.32)}
-.qg-pin.t-sanctuaire{--pc:#ffe074;--pg:rgba(255,224,116,.38);background:linear-gradient(135deg,rgba(52,38,16,.95),rgba(20,14,36,.95))}
-.qg-pin.t-guilde{--pc:#5ca8ff;--pg:rgba(92,168,255,.34)}
-.qg-pin.t-pvp{--pc:#ff6b6b;--pg:rgba(255,107,107,.34)}
-.qg-pin.t-tit{--pc:#ff6a28;--pg:rgba(255,106,40,.4)}
-.qg-pin.hot{--pc:#7cf2a3;--pg:rgba(124,242,163,.38)}
-.qg-pin .qgi{width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;border-radius:10px;background:radial-gradient(circle at 30% 25%,#fff7d6,var(--pc,#ffc94d) 62%,rgba(0,0,0,.35));color:#1c1006;flex:none;box-shadow:0 2px 6px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 0 rgba(0,0,0,.28)}
+.qg-pin{position:absolute;left:0;top:0;display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:3px 11px 3px 4px;border-radius:999px;background:rgba(15,11,28,.64);border:1px solid rgba(255,255,255,.22);color:#fff9ee;font:700 12.5px/1 Inter,system-ui,sans-serif;letter-spacing:.2px;text-shadow:0 1px 3px rgba(0,0,0,.9);cursor:pointer;pointer-events:auto;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 6px 16px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.22);transition:border-color .16s ease,background .16s ease,box-shadow .16s ease,filter .16s ease;white-space:nowrap;will-change:transform;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.qg-pin::before{content:'';position:absolute;left:50%;bottom:-7px;width:1px;height:6px;background:linear-gradient(180deg,var(--pc,rgba(255,209,102,.85)),transparent);pointer-events:none;opacity:.85}
+.qg-pin::after{content:'';position:absolute;left:50%;bottom:-9px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--pc,#ffd166);box-shadow:0 0 8px var(--pc,#ffd166);pointer-events:none}
+.qg-pin:hover,.qg-pin:active{background:rgba(28,20,52,.86);border-color:var(--pc,#ffd166);filter:brightness(1.1);box-shadow:0 8px 22px rgba(0,0,0,.5),0 0 18px var(--pg,rgba(255,209,102,.42)),inset 0 1px 0 rgba(255,255,255,.32)}
+.qg-pin.t-camp{--pc:#ffad42;--pg:rgba(255,155,48,.38)}
+.qg-pin.t-cav{--pc:#4bf59b;--pg:rgba(75,245,155,.32)}
+.qg-pin.t-dj{--pc:#c084fc;--pg:rgba(192,132,252,.38)}
+.qg-pin.t-shop{--pc:#ffd166;--pg:rgba(255,209,102,.35)}
+.qg-pin.t-exp{--pc:#4fd8ff;--pg:rgba(79,216,255,.34)}
+.qg-pin.t-tri{--pc:#e0b0ff;--pg:rgba(224,176,255,.34)}
+.qg-pin.t-sanctuaire{--pc:#ffe074;--pg:rgba(255,224,116,.42);border-color:rgba(255,224,116,.48)}
+.qg-pin.t-guilde{--pc:#5ca8ff;--pg:rgba(92,168,255,.36)}
+.qg-pin.t-pvp{--pc:#ff6b6b;--pg:rgba(255,107,107,.38)}
+.qg-pin.t-tit{--pc:#ff6a28;--pg:rgba(255,106,40,.42)}
+.qg-pin.hot{border-color:rgba(124,242,163,.62)}
+.qg-pin .qgi{width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:radial-gradient(circle at 30% 25%,rgba(255,255,255,.45),var(--pc,#ffc94d) 70%);color:#190f05;flex:none;box-shadow:0 2px 6px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.5)}
 .qg-pin.t-dj .qgi,.qg-pin.t-guilde .qgi,.qg-pin.t-pvp .qgi,.qg-pin.t-tit .qgi{color:#fff}
-.qg-pin .qgi svg{width:17px;height:17px;display:block;filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}
-.qg-pin .qgb{position:absolute;top:-7px;right:-7px;min-width:20px;height:20px;padding:0 5px;border-radius:99px;background:linear-gradient(180deg,#ff5e6c,#d92638);color:#fff;font:800 11px/20px Inter,sans-serif;text-align:center;border:1.5px solid rgba(255,255,255,.65);box-shadow:0 2px 8px rgba(0,0,0,.6)}
+.qg-pin .qgi svg{width:14px;height:14px;display:block;filter:drop-shadow(0 1px 1px rgba(0,0,0,.22))}
+.qg-pin .qgb{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 4px;border-radius:99px;background:linear-gradient(180deg,#ff5e6c,#d92638);color:#fff;font:800 10px/18px Inter,sans-serif;text-align:center;border:1.5px solid rgba(255,255,255,.75);box-shadow:0 2px 8px rgba(0,0,0,.55)}
 .qg-corner{position:fixed;right:calc(10px + var(--sr,0px));bottom:calc(10px + var(--sb,0px));display:flex;align-items:center;gap:8px;z-index:7;pointer-events:auto}
 .qg-ico{position:relative;width:46px;height:46px;border-radius:14px;border:1.5px solid rgba(255,209,102,.45);background:rgba(14,10,28,.8);color:#fff3d6;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.45);backdrop-filter:blur(6px);transition:transform .12s,border-color .15s;-webkit-tap-highlight-color:transparent}
 .qg-ico:hover,.qg-ico:active{border-color:#ffd166;transform:scale(1.06)}
@@ -60,9 +61,9 @@
 .qg-rules{margin:0;padding-left:18px;display:grid;gap:6px;font-size:12.5px;line-height:1.4;color:#e9e2ff}
 .short .qg-brand b{font-size:12px}
 .short .qg-res span{font-size:12px;padding:3px 7px}.short .qg-res span i{font-size:14px}
-.short .qg-pin{min-height:34px;padding:3px 10px 3px 4px;gap:6px;font-size:12px;border-radius:12px}
-.short .qg-pin .qgi{width:24px;height:24px;border-radius:8px}
-.short .qg-pin .qgi svg{width:15px;height:15px}
+.short .qg-pin{min-height:28px;padding:2px 9px 2px 3px;gap:5px;font-size:11px}
+.short .qg-pin .qgi{width:20px;height:20px}
+.short .qg-pin .qgi svg{width:12px;height:12px}
 .short .qg-ico{width:44px;height:44px;border-radius:12px}
 .short .qg-corner{gap:6px}
 .short .qg-hint{display:none}
@@ -92,16 +93,22 @@
   /* ---------- ligne de côte Est élargie (océan pour x > coastX(z)) ---------- */
   const coastX = z => 25.0 + Math.sin(z * 0.13) * 2.8 + Math.cos(z * 0.06) * 1.4;
 
-  /* ---------- 5 pôles clairs et lisibles sur le QG (fini la surcharge de 10 boutons flottants !) ---------- */
+  /* ---------- 1 badge discret et moderne par monument 3D du QG ---------- */
   function lieux() {
     const qr = _('qready')(), nc = _('nChests')();
-    return [
-      { id: 'aventures', label: 'Aventures', ico: 'camp', cls: 'main', modal: 1, pos: [0, 9.6, -27.5] },
-      { id: 'boss', label: 'Donjon & Boss', ico: 'dj', modal: 1, pos: [23.5, 11.2, -18.5] },
-      { id: 'sanctuaire', label: 'Sanctuaire', ico: 'sanctuaire', cls: (qr || nc) ? 'hot' : '', badge: (qr + nc) || 0, modal: 1, pos: [-0.5, 5.4, 11.8] },
+    const L = [
+      { id: 'camp', label: 'Campagne', ico: 'camp', cls: 'main', pos: [0, 9.6, -27.5] },
+      { id: 'cav', label: 'Caverne', ico: 'cav', pos: [-28.5, 7.4, -13.0] },
+      { id: 'dj', label: 'Donjon', ico: 'dj', pos: [23.5, 11.4, -18.5] },
+      { id: 'shop', label: 'Boutique', ico: 'shop', pos: [0.5, 5.8, -2.5] },
+      { id: 'exp', label: 'Expédition', ico: 'exp', pos: [29.5, 7.4, -1.5] },
+      { id: 'tri', label: 'Épreuves', ico: 'tri', pos: [-24.0, 6.4, 2.8] },
+      { id: 'sanctuaire', label: 'Sanctuaire', ico: 'sanctuaire', cls: (qr || nc) ? 'hot' : '', badge: (qr + nc) || 0, modal: 1, pos: [-0.5, 5.2, 11.8] },
       { id: 'guilde', label: 'Guilde', ico: 'guilde', cls: 'hot', pos: [-18.5, 6.8, 13.8] },
-      { id: 'pvp', label: 'Arène 5v5', ico: 'pvp', pos: [13.8, 5.8, 16.5] }
+      { id: 'pvp', label: 'Arène', ico: 'pvp', pos: [13.8, 5.6, 16.5] }
     ];
+    if (window.Titans) L.push({ id: 'tit', label: 'Titans', ico: 'tit', pos: [-16.5, 7.8, -26.0] });
+    return L;
   }
 
   /* ---------- chargeur GLB UHQ (models/qg_uhq/*.glb + textures PBR 1024x1024 partagées) ---------- */
