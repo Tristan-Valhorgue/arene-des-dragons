@@ -2792,10 +2792,10 @@
  function placeAstre(c,sg,Z,rpx){
   try{const J=c.jeu,T3=J.T3(),cam=T3.camera;cam.updateMatrixWorld();const cv=T3.renderer.domElement.getBoundingClientRect(),r=rpx*cv.width/1280;
    const labs=[...document.querySelectorAll('.lb[data-uid]')].filter(e=>e.offsetParent).map(e=>e.getBoundingClientRect()).filter(b=>b.width>2);
-   const libre=(nx,ny)=>{const X=cv.left+(nx+1)/2*cv.width,Y=cv.top+(1-ny)/2*cv.height;if(X-r<cv.left||X+r>cv.right||Y-r<cv.top+cv.height*.04||Y+r>cv.bottom-cv.height*.18)return false;
+   const libre=(nx,ny)=>{const X=cv.left+(nx+1)/2*cv.width,Y=cv.top+(1-ny)/2*cv.height,mg=r*1.15;if(X-mg<cv.left||X+mg>cv.right||Y-mg<cv.top+cv.height*.07||Y+mg>cv.bottom-cv.height*.20)return false;
     for(const b of labs){const m=10;if(X+r>b.left-m&&X-r<b.right+m&&Y+r>b.top-m&&Y-r<b.bottom+m)return false}return true};
    const V=new THREE.Vector3(),Cz=new THREE.Vector3(Z.cx,1,Z.cz),dz=Cz.distanceTo(cam.position)+2.2;
-   for(const ny of [.18,.3,.06,.42,-.06])for(const nx of [.6,.72,.48,.82,.36]){const X=sg*nx;if(!libre(X,ny))continue;
+   for(const ny of [.20,.30,.12,.36,.04])for(const nx of [.54,.64,.44,.70,.34]){const X=sg*nx;if(!libre(X,ny))continue;
     V.set(X,ny,.5).unproject(cam).sub(cam.position).normalize();const P={x:cam.position.x+V.x*dz,y:cam.position.y+V.y*dz,z:cam.position.z+V.z*dz};
     const rw=r*.88*(dz*2*Math.tan(cam.fov*Math.PI/360))/cv.height;if(P.y-rw<.15)continue;return{P,r:rw}}
   }catch(e){console.error('OmbreMoteur nihil astre',e)}
@@ -3188,10 +3188,10 @@
  function placeLibre(c,sg,Z,rpx){
   try{const J=c.jeu,T3=J.T3(),cam=T3.camera;cam.updateMatrixWorld();const cv=T3.renderer.domElement.getBoundingClientRect(),r=rpx*cv.width/1280;
    const labs=[...document.querySelectorAll('.lb[data-uid]')].filter(e=>e.offsetParent).map(e=>e.getBoundingClientRect()).filter(b=>b.width>2);
-   const libre=(nx,ny)=>{const X=cv.left+(nx+1)/2*cv.width,Y=cv.top+(1-ny)/2*cv.height;if(X-r<cv.left||X+r>cv.right||Y-r<cv.top+cv.height*.04||Y+r>cv.bottom-cv.height*.18)return false;
+   const libre=(nx,ny)=>{const X=cv.left+(nx+1)/2*cv.width,Y=cv.top+(1-ny)/2*cv.height,mg=r*1.15;if(X-mg<cv.left||X+mg>cv.right||Y-mg<cv.top+cv.height*.07||Y+mg>cv.bottom-cv.height*.20)return false;
     for(const b of labs){const m=10;if(X+r>b.left-m&&X-r<b.right+m&&Y+r>b.top-m&&Y-r<b.bottom+m)return false}return true};
    const V=new THREE.Vector3(),Cz=new THREE.Vector3(Z.cx,1,Z.cz),dz=Cz.distanceTo(cam.position)+2.5;
-   for(const ny of [.42,.3,.18,.55,.06])for(const nx of [.7,.6,.8,.5,.4]){const X=sg*nx;if(!libre(X,ny))continue;
+   for(const ny of [.34,.24,.16,.40,.08])for(const nx of [.60,.52,.68,.44,.36]){const X=sg*nx;if(!libre(X,ny))continue;
     V.set(X,ny,.5).unproject(cam).sub(cam.position).normalize();const P={x:cam.position.x+V.x*dz,y:cam.position.y+V.y*dz,z:cam.position.z+V.z*dz};
     const rw=r*.88*(dz*2*Math.tan(cam.fov*Math.PI/360))/cv.height;if(P.y-rw<.15)continue;return{P,r:rw}}
   }catch(e){console.error('OmbreMoteur noxar lune',e)}

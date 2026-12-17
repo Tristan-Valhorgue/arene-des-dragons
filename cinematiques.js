@@ -4570,7 +4570,7 @@ async function luneDeSang(u,t,ap,ab,big){
  try{
   await B.faceTo(u,cPos);
   m.fly=1;
-  const hSky=big?5.2:4.1;
+  const hSky=big?4.2:3.4;
 
   // Lune Rouge Sang géante derrière l'arène + halo cramoisi
   const mMoon=mkSh(`${GLSL_N}uniform float uT,uA;void main(){
@@ -4595,7 +4595,7 @@ async function luneDeSang(u,t,ap,ab,big){
   B.jaw(u,1);
   await B.tw(560,p=>{
    m.inner.position.y=hSky*p;
-   const my=-2.2+p*(big?9.0:8.0);
+   const my=-1.8+p*(big?7.4:6.6);
    moon.position.y=my;halo.position.set(mx,my,mz+.2);
    if(B.T3&&B.T3.camera)halo.lookAt(B.T3.camera.position);
    mMoon.uniforms.uT.value=p*2;mMoon.uniforms.uA.value=Math.min(1,p*1.4);

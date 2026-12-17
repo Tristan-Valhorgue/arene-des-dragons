@@ -327,6 +327,105 @@
     const g = B.G();
     return B.foes(u).filter(x => !x.dead && x !== sauf).sort((a, b) => a.hp / a.max - b.hp / b.max || g.units.indexOf(a) - g.units.indexOf(b))[0];
   }
+  /* ======================= VFX 3D DE MAÎTRISE (amplification niv. 3→7 + 11 spécificités) ======================= */
+  function elCol(u) {
+    try { return (B.ELS && u && u.tpl && B.ELS[u.tpl.el] && B.ELS[u.tpl.el].c) || '#ffd166'; } catch (e) { return '#ffd166'; }
+  }
+  function beam3D(pA, pB, col, dur = 360, r = .11, orb = true) {
+    try {
+      if (!B.V || !B.V() || !B.T3 || !B.T3() || !window.THREE) return;
+      const T3 = B.T3(), g = B.grp(), d = pA.distanceTo(pB);
+      if (d < .1) { B.rm(g); return; }
+      const mat = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: .9, blending: THREE.AdditiveBlending, depthWrite: false });
+      const cyl = new THREE.Mesh(new THREE.CylinderGeometry(r * .65, r, d, 8, 1, true), mat);
+      cyl.position.copy(pA).lerp(pB, .5);
+      cyl.lookAt(pB); cyl.rotateX(Math.PI / 2);
+      g.add(cyl);
+      let sp = null;
+      if (orb) {
+        sp = new THREE.Mesh(new THREE.SphereGeometry(r * 2.4, 10, 8), mat.clone());
+        sp.position.copy(pA); g.add(sp);
+      }
+      B.tw(dur, p => {
+        mat.opacity = Math.sin(p * Math.PI) * .95;
+        cyl.scale.set(1 + p * .6, 1, 1 + p * .6);
+        if (sp) { sp.position.lerpVectors(pA, pB, p); sp.material.opacity = 1 - p * .6; sp.scale.setScalar(1.2 - p * .4); }
+      }).then(() => B.rm(g));
+    } catch (e) { }
+  }
+  function fxNiveau(u, t, niv, isUlt) {
+    try {
+      if (!B.V || !B.V() || !u || !u.m || niv < 3) return;
+      const col = elCol(u), pU = B.wp(u, .2), pT = (t && !t.dead && t.m && t.team !== u.team) ? B.wp(t, .8) : null;
+      if (niv >= 7) {
+        if (B.pillar) B.pillar(pU, '#c77dff', 1.25, 560);
+        if (B.ringFx) { B.ringFx(pU, col, 2.8, 460); B.ringFx(pU, '#ffd166', 4.2, 580); }
+        if (B.burstAt) B.burstAt(B.wp(u, 1.1), '#ffd166', isUlt ? 24 : 14);
+        if (pT && window.Vfx && Vfx.ring) Vfx.ring(pT, '#c77dff', isUlt ? 6.5 : 4.2, 520);
+        if (B.shake) B.shake(isUlt ? 340 : 210);
+        if (isUlt && B.flash) B.flash('#c77dff');
+      } else if (niv >= 5) {
+        if (B.ringFx) B.ringFx(pU, col, 2.5, 420);
+        if (B.pillar) B.pillar(pU, col, .85, 380);
+        if (B.burstAt) B.burstAt(B.wp(u, 1.0), col, isUlt ? 16 : 10);
+        if (B.shake) B.shake(isUlt ? 200 : 120);
+      } else {
+        if (B.ringFx) B.ringFx(pU, col, 1.8, 340);
+        if (B.burstAt) B.burstAt(B.wp(u, .9), col, 7);
+      }
+    } catch (e) { }
+  }
+  function fxSpec(kind, u, t, list) {
+    try {
+      if (!B.V || !B.V() || !u || !u.m) return;
+      const pU = B.wp(u, 1.0), pT = (t && t.m) ? B.wp(t, 1.0) : null, col = elCol(u);
+      if (kind === 'volvie' && pT) {
+        beam3D(pT, pU, '#ff3366', 420, .13, true);
+        if (B.ringFx) B.ringFx(B.wp(u, .15), '#38e58c', 2.0, 420);
+      } else if (kind === 'voljauge' && pT) {
+        beam3D(pT, pU, '#38e8ff', 380, .11, true);
+        if (B.ringFx) B.ringFx(B.wp(u, .2), '#ffd166', 2.3, 400);
+      } else if (kind === 'volen' && pT) {
+        beam3D(pT, pU, '#c77dff', 400, .13, true);
+        if (B.burstAt) B.burstAt(pU, '#c77dff', 12);
+      } else if (kind === 'volbuff' && pT) {
+        beam3D(pT, pU, '#ffd166', 440, .15, true);
+        if (B.ringFx) B.ringFx(pT, '#ffd166', 2.2, 340);
+        if (B.pillar) B.pillar(B.wp(u, .1), '#ffd166', .9, 400);
+      } else if (kind === 'execute' && pT) {
+        if (window.Vfx && Vfx.slash) { Vfx.slash(t, '#ff2244'); setTimeout(() => { try { Vfx.slash(t, '#ffd166') } catch (e) { } }, 90); }
+        if (B.pillar) B.pillar(B.wp(t, .1), '#ff2244', 1.1, 460);
+        if (B.burstAt) B.burstAt(pT, '#ff2244', 20);
+        if (B.flash) B.flash('#ff2244');
+        if (B.shake) B.shake(280);
+      } else if (kind === 'perce' && pT) {
+        beam3D(pU, pT, '#7df9ff', 340, .16, true);
+        if (B.ringFx) B.ringFx(pT, '#ffffff', 2.6, 360);
+        if (B.burstAt) B.burstAt(pT, '#7df9ff', 14);
+        if (B.shake) B.shake(170);
+      } else if (kind === 'propage' && pT && Array.isArray(list)) {
+        list.forEach(x => { if (x && x.m) { beam3D(pT, B.wp(x, 1.0), '#a855f7', 420, .10, true); if (B.ringFx) B.ringFx(B.wp(x, .2), '#a855f7', 1.8, 380); } });
+      } else if (kind === 'assist' && pT && list) {
+        const pA = list.m ? B.wp(list, 1.0) : pU;
+        beam3D(pU, pA, '#ffd166', 320, .11, false);
+        beam3D(pA, pT, elCol(list), 360, .14, true);
+        if (B.hopU) B.hopU(list, .85, 280);
+        if (window.Vfx && Vfx.slash) Vfx.slash(t, '#ffd166');
+      } else if (kind === 'eclat' && Array.isArray(list)) {
+        const cPos = list.length && list[0].m ? B.wp(list[0], .2) : pU;
+        if (window.Vfx && Vfx.ring) Vfx.ring(cPos, col, 8.5, 580);
+        list.forEach(x => { if (x && x.m && B.burstAt) B.burstAt(B.wp(x, .9), col, 10); });
+        if (B.shake) B.shake(230);
+      } else if (kind === 'cdreduit' && Array.isArray(list)) {
+        list.forEach(x => { if (x && x.m && B.ringFx) { B.ringFx(B.wp(x, .2), '#38e8ff', 2.1, 440); if (B.burstAt) B.burstAt(B.wp(x, 1.0), '#38e8ff', 8); } });
+      } else if (kind === 'rage_bas') {
+        if (B.pillar) B.pillar(B.wp(u, .1), '#ffd166', 1.3, 520);
+        if (B.ringFx) B.ringFx(B.wp(u, .2), '#ffd166', 3.4, 520);
+        if (B.burstAt) B.burstAt(pU, '#ffd166', 18);
+      }
+    } catch (e) { }
+  }
+
   function op(u, t, o, info) {
     const [k, a, b, c, d] = o;
     switch (k) {
@@ -343,15 +442,15 @@
       case 'relance': if (info && info.morts > 0) B.tm(u, a); return;
       case 'brise': if (t && !t.dead && t.team !== u.team && t.sh > 0) { t.sh = 0; B.pop(t, 'PROTECTION BRISÉE', 'debuff') } return;
       case 'dissipe': if (t && !t.dead && t.team !== u.team) B.dispel(t); return;
-      case 'volvie': if (!u.dead) B.heal(u, a); return;
+      case 'volvie': if (!u.dead) { B.heal(u, a); fxSpec('volvie', u, (t && t.team !== u.team) ? t : plusFaible(u, null)); } return;
       case 'voljauge': {
         const tgt = (t && !t.dead && t.team !== u.team) ? t : plusFaible(u, null);
-        if (tgt) { B.tm(tgt, -a); B.tm(u, a); B.pop(u, `+${a}% JAUGE`, 'buff'); }
+        if (tgt) { B.tm(tgt, -a); B.tm(u, a); B.pop(u, `+${a}% JAUGE`, 'buff'); fxSpec('voljauge', u, tgt); }
         return;
       }
       case 'volen': {
         const tgt = (t && !t.dead && t.team !== u.team) ? t : plusFaible(u, null);
-        if (tgt) { const pris = Math.min(a, tgt.en || 0); tgt.en = Math.max(0, (tgt.en || 0) - a); B.en(u, Math.max(Math.round(a * .6), pris)); B.pop(tgt, `−${a} ÉN`, 'debuff'); }
+        if (tgt) { const pris = Math.min(a, tgt.en || 0); tgt.en = Math.max(0, (tgt.en || 0) - a); B.en(u, Math.max(Math.round(a * .6), pris)); B.pop(tgt, `−${a} ÉN`, 'debuff'); fxSpec('volen', u, tgt); }
         return;
       }
       case 'volbuff': {
@@ -362,6 +461,7 @@
             const ef = tgt.eff.splice(idx, 1)[0];
             B.addEff(u, ef.k, Math.max(2, ef.n || 1));
             B.pop(u, 'BONUS VOLÉ !', 'buff');
+            fxSpec('volbuff', u, tgt);
           }
         }
         return;
@@ -371,7 +471,7 @@
         if (tgt && !tgt.dead && tgt.max > 0) {
           const miss = clamp(1 - tgt.hp / tgt.max, 0, 1);
           const part = a * (0.35 + 0.65 * miss);
-          if (part > 0.05) { B.hit(u, tgt, part); B.pop(tgt, 'EXÉCUTION !', 'debuff'); }
+          if (part > 0.05) { B.hit(u, tgt, part); B.pop(tgt, 'EXÉCUTION !', 'debuff'); fxSpec('execute', u, tgt); }
         }
         return;
       }
@@ -379,7 +479,7 @@
         const tgt = (t && !t.dead && t.team !== u.team) ? t : plusFaible(u, null);
         if (tgt && !tgt.dead) {
           const sh0 = tgt.sh || 0; tgt.sh = 0;
-          try { B.hit(u, tgt, a); B.pop(tgt, 'PERFORANT', 'debuff'); } finally { if (!tgt.dead && sh0 > 0) tgt.sh = sh0; }
+          try { B.hit(u, tgt, a); B.pop(tgt, 'PERFORANT', 'debuff'); fxSpec('perce', u, tgt); } finally { if (!tgt.dead && sh0 > 0) tgt.sh = sh0; }
         }
         return;
       }
@@ -390,7 +490,7 @@
           if (deb) {
             const autres = B.foes(u).filter(x => !x.dead && x !== tgt);
             autres.forEach(x => B.addEff(x, deb.k, Math.max(1, Math.min(2, deb.n || 1))));
-            if (autres.length) B.pop(u, 'CONTAGION !', 'debuff');
+            if (autres.length) { B.pop(u, 'CONTAGION !', 'debuff'); fxSpec('propage', u, tgt, autres); }
           }
         }
         return;
@@ -398,23 +498,26 @@
       case 'assist': {
         const tgt = (t && !t.dead && t.team !== u.team) ? t : plusFaible(u, null);
         const aide = B.allies(u).filter(x => !x.dead && x !== u).sort((x, y) => (y.atk || 0) - (x.atk || 0))[0];
-        if (tgt && aide) { B.hit(aide, tgt, a); B.pop(aide, 'ASSIST !', 'buff'); }
+        if (tgt && aide) { B.hit(aide, tgt, a); B.pop(aide, 'ASSIST !', 'buff'); fxSpec('assist', u, tgt, aide); }
         return;
       }
       case 'eclat': {
         const foes = B.foes(u).filter(x => !x.dead);
         foes.forEach(x => B.hit(u, x, a));
+        if (foes.length) fxSpec('eclat', u, t, foes);
         return;
       }
       case 'cdreduit': {
+        const touched = [];
         cibles(u, t, b).forEach(x => {
-          if (x.cd && x.cd > 0) { x.cd = Math.max(0, x.cd - a); B.pop(x, `−${a} RECHARGE`, 'buff'); }
+          if (x.cd && x.cd > 0) { x.cd = Math.max(0, x.cd - a); B.pop(x, `−${a} RECHARGE`, 'buff'); touched.push(x); }
         });
+        if (touched.length) fxSpec('cdreduit', u, t, touched);
         return;
       }
       case 'rage_bas': {
         if (!u.dead && u.max > 0 && u.hp <= u.max * a) {
-          B.shield(u, b); B.en(u, 15); B.pop(u, 'DERNIER BASTION', 'buff');
+          B.shield(u, b); B.en(u, 15); B.pop(u, 'DERNIER BASTION', 'buff'); fxSpec('rage_bas', u, t);
         }
         return;
       }
@@ -429,10 +532,11 @@
   }
   /* la capacité jouée : chiffres × mul pendant qu'elle agit, puis ses évolutions (seulement quand le dragon agit lui-même,
      pas quand il assiste un allié) */
-  function lancer(self, u, t, a0, f0, mul, ev, niv) {
+  function lancer(self, u, t, a0, f0, mul, ev, niv, capKey) {
     const g = B.G(), act = !!g && g.active === u && !u.pvOff, ops = act && !(window.Maitrise && Maitrise.sans && Maitrise.sans.evo) ? ev : [];
     const d = Math.max(0, (niv || 1) - 1), v = varieDe(u.tpl.id);
     const effMul = mul + (v.dmg ? v.dmg * d : 0) + (v.heal ? v.heal * d : 0);
+    if (act && niv >= 3 && !u.dead) fxNiveau(u, t, niv, capKey === 'ult');
     if (ops.length) ops.forEach(e => e.ops.forEach(o => { if (PRE[o[0]]) op(u, t, o, null) }));
     const vivants = act ? B.foes(u).filter(x => !x.dead) : [], tVif = !!(t && !t.dead && t.team !== u.team);
     const c0 = CTX; CTX = { u, mul: effMul }; const s = u.atk; u.atk = s * effMul; let r;
@@ -462,7 +566,7 @@
       const SA = window.Maitrise && Maitrise.sans || {}, a = Object.create(a0), f0 = a0.f, mul = SA.num ? 1 : MUL[k][n - 1], ev = evos(c, k, n);
       a.d = `Niv. ${n} · ` + desc(c, k, n); a.mt = n;
       if (k === 'special' && !SA.num) { const cd = cdDe(a0.cd, n); if (cd !== a0.cd) a.cd = cd }
-      a.f = function (uu, tt) { return lancer(this, uu, tt, a0, f0, mul, ev, n) };
+      a.f = function (uu, tt) { return lancer(this, uu, tt, a0, f0, mul, ev, n, k) };
       T[k] = a;
     });
     const maxCapD = Math.max(0, Math.max(nv[0], nv[1], nv[2]) - 1), vr = varieDe(c.id);
@@ -630,9 +734,11 @@ html.short .mai-btn{min-height:32px;font-size:12px;padding:3px 10px}html.short .
     if (EV) return; EV = ev;
     const f = n => ev(`(...a)=>${n}(...a)`);
     B = {
-      G: ev('()=>G'), SV: ev('()=>SV'), S: ev('()=>S'), R: ev('()=>R'), rnd: ev('()=>RND()'), EFF: ev('EFF'), ELS: ev('ELS'),
+      G: ev('()=>G'), SV: ev('()=>SV'), S: ev('()=>S'), R: ev('()=>R'), V: ev('()=>V'), T3: ev('()=>T3'), rnd: ev('()=>RND()'), EFF: ev('EFF'), ELS: ev('ELS'),
       byId: f('byId'), hit: f('hit'), heal: f('heal'), shield: f('shield'), addEff: f('addEff'), cleanse: f('cleanse'), dispel: f('dispel'),
       tm: f('tm'), en: f('en'), allies: f('allies'), foes: f('foes'), pop: f('pop'), log: f('log'), N: f('N'),
+      wp: f('wp'), grp: f('grp'), rm: f('rm'), tw: f('tw'), hopU: f('hopU'),
+      burstAt: f('burstAt'), ringFx: f('ringFx'), pillar: f('pillar'), flash: f('flash'), shake: f('shake'),
       save: f('save'), render: f('render'), sfx: f('sfx'), lvlFx: f('lvlFx')
     };
     /* soins et protections donnés par une capacité améliorée */
