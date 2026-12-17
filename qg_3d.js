@@ -138,6 +138,91 @@
     if (/bn|cl|sl|c1|c2|rd|aw|fg|tn|vl/.test(n)) return 'cloth';
     return 'stone';
   }
+  /* ---------- textures de détail Albedo HD procédurales (multiplient la couleur de chaque .glb UHQ !) ---------- */
+  let DETAIL_MAPS = null;
+  function getDetailMaps() {
+    if (DETAIL_MAPS) return DETAIL_MAPS;
+    const mk = (N, fn) => {
+      const c = document.createElement('canvas'); c.width = c.height = N;
+      const ctx = c.getContext('2d'); fn(ctx, N);
+      const t = new THREE.CanvasTexture(c);
+      t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
+      t.repeat.set(3, 3);
+      return t;
+    };
+    let s = 9001; const rn = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    // 1. Pierre de taille / briques médiévales (Donjon, Arène, Caverne, Campagne, Guilde)
+    const stone = mk(512, (ctx, N) => {
+      ctx.fillStyle = '#c8c4bc'; ctx.fillRect(0, 0, N, N);
+      const rows = 10, rh = N / rows;
+      for (let r = 0; r < rows; r++) {
+        const cols = 6 + (r % 2), cw = N / cols, off = (r & 1) ? cw * 0.5 : 0;
+        for (let k = -1; k <= cols; k++) {
+          const v = 212 + (rn() * 38 | 0);
+          const g = ctx.createLinearGradient(0, r * rh, 0, (r + 1) * rh);
+          g.addColorStop(0, `rgb(${Math.min(255, v + 10)},${Math.min(255, v + 8)},${Math.min(255, v + 5)})`);
+          g.addColorStop(1, `rgb(${v - 22},${v - 24},${v - 26})`);
+          ctx.fillStyle = g;
+          ctx.fillRect(k * cw + off + 3, r * rh + 3, cw - 6, rh - 6);
+        }
+      }
+      for (let i = 0; i < 3600; i++) {
+        const v = rn() < 0.5 ? 255 : 110;
+        ctx.fillStyle = `rgba(${v},${v},${v},${0.06 + rn() * 0.1})`;
+        ctx.fillRect(rn() * N, rn() * N, 1.5 + rn() * 3, 1.5 + rn() * 3);
+      }
+    });
+    // 2. Planches de bois sculptées (Navire Expédition, colombages Guilde, pontons)
+    const wood = mk(512, (ctx, N) => {
+      ctx.fillStyle = '#b4a696'; ctx.fillRect(0, 0, N, N);
+      const planks = 8, ph = N / planks;
+      for (let p = 0; p < planks; p++) {
+        const v = 215 + (rn() * 34 | 0);
+        ctx.fillStyle = `rgb(${v},${v - 4},${v - 10})`;
+        ctx.fillRect(0, p * ph + 2, N, ph - 4);
+        for (let g = 0; g < 18; g++) {
+          ctx.fillStyle = `rgba(90,70,50,${0.05 + rn() * 0.08})`;
+          ctx.fillRect(0, p * ph + 3 + rn() * (ph - 6), N, 1 + rn() * 2.2);
+        }
+        // Joint vertical entre planches
+        const jx = (rn() * N) | 0;
+        ctx.fillStyle = 'rgba(70,55,40,0.45)';
+        ctx.fillRect(jx, p * ph, 3, ph);
+      }
+    });
+    // 3. Tuiles d'ardoise / tissu tramé (Toit bleu Guilde, flèches Donjon, voiles Navire, bannières)
+    const cloth = mk(512, (ctx, N) => {
+      ctx.fillStyle = '#c2c2cc'; ctx.fillRect(0, 0, N, N);
+      const rows = 12, rh = N / rows;
+      for (let r = 0; r < rows; r++) {
+        const cols = 10, cw = N / cols, off = (r & 1) ? cw * 0.5 : 0;
+        for (let k = -1; k <= cols; k++) {
+          const v = 218 + (rn() * 32 | 0);
+          const g = ctx.createLinearGradient(0, r * rh, 0, (r + 1) * rh);
+          g.addColorStop(0, `rgb(${v},${v},${Math.min(255, v + 6)})`);
+          g.addColorStop(1, `rgb(${v - 30},${v - 30},${v - 24})`);
+          ctx.fillStyle = g;
+          ctx.fillRect(k * cw + off + 2, r * rh + 2, cw - 4, rh - 3);
+        }
+      }
+      for (let i = 0; i < 1800; i++) {
+        ctx.fillStyle = `rgba(255,255,255,${0.05 + rn() * 0.08})`;
+        ctx.fillRect(rn() * N, rn() * N, 2, 2);
+      }
+    });
+    // 4. Métal brossé (or, fer forgé, anneaux)
+    const metal = mk(256, (ctx, N) => {
+      ctx.fillStyle = '#ececec'; ctx.fillRect(0, 0, N, N);
+      for (let i = 0; i < 600; i++) {
+        const v = rn() < 0.5 ? 255 : 180;
+        ctx.fillStyle = `rgba(${v},${v},${v},0.12)`;
+        ctx.fillRect(0, rn() * N, N, 1 + rn() * 1.5);
+      }
+    });
+    DETAIL_MAPS = { stone, wood, cloth, metal };
+    return DETAIL_MAPS;
+  }
+
   function parseGLB(ab) {
     const dv = new DataView(ab);
     if (dv.getUint32(0, true) !== 0x46546C67) return null;
@@ -156,6 +241,7 @@
       return { arr: new T(ab.slice(start, start + a.count * n * T.BYTES_PER_ELEMENT)), n, norm: a.componentType === 5121 || a.componentType === 5123 };
     };
     const shared = getSharedPBR();
+    const details = getDetailMaps();
     const mats = (json.materials || []).map(m => {
       const p = m.pbrMetallicRoughness || {}, c = p.baseColorFactor || [0.8, 0.8, 0.8, 1];
       const ef = m.emissiveFactor || [0, 0, 0], es = (m.extensions && m.extensions.KHR_materials_emissive_strength && m.extensions.KHR_materials_emissive_strength.emissiveStrength) || 1;
@@ -167,12 +253,13 @@
         metalness: met,
         emissive: new THREE.Color(ef[0], ef[1], ef[2]),
         emissiveIntensity: isEm ? es * 0.78 : 0,
-        envMapIntensity: 0.85, side: THREE.DoubleSide
+        envMapIntensity: 0.92, side: THREE.DoubleSide
       };
       const kind = inferPBRKind(m.name, met, isEm);
       if (kind && shared[kind]) {
+        opt.map = details[kind] || details.stone;
         opt.normalMap = shared[kind].nrm;
-        opt.normalScale = new THREE.Vector2(shared[kind].s, shared[kind].s);
+        opt.normalScale = new THREE.Vector2(shared[kind].s * 1.25, shared[kind].s * 1.25);
         opt.roughnessMap = shared[kind].rgh;
       }
       return new THREE.MeshStandardMaterial(opt);
@@ -185,6 +272,17 @@
         if (pr.attributes.NORMAL != null) { const nor = acc(pr.attributes.NORMAL); g.setAttribute('normal', new THREE.BufferAttribute(nor.arr, 3)); }
         else g.computeVertexNormals();
         if (pr.attributes.TEXCOORD_0 != null) { const uv = acc(pr.attributes.TEXCOORD_0); g.setAttribute('uv', new THREE.BufferAttribute(uv.arr, 2)); }
+        else {
+          // Projection UV triplanaire automatique pour les meshes sans UV (garantit le détail brique/bois/tuile partout !)
+          const pa = pos.arr, nrm = g.attributes.normal.array, uvs = new Float32Array((pa.length / 3) * 2);
+          for (let i = 0, j = 0; i < pa.length; i += 3, j += 2) {
+            const nx = Math.abs(nrm[i]), ny = Math.abs(nrm[i + 1]), nz = Math.abs(nrm[i + 2]);
+            if (ny >= nx && ny >= nz) { uvs[j] = pa[i] * 0.28; uvs[j + 1] = pa[i + 2] * 0.28; }
+            else if (nx >= nz) { uvs[j] = pa[i + 2] * 0.28; uvs[j + 1] = pa[i + 1] * 0.28; }
+            else { uvs[j] = pa[i] * 0.28; uvs[j + 1] = pa[i + 1] * 0.28; }
+          }
+          g.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+        }
         let hasVC = false;
         if (pr.attributes.COLOR_0 != null) {
           const col = acc(pr.attributes.COLOR_0);
@@ -642,87 +740,72 @@
         });
       }
 
-      // === PAYSAGE FULL 3D : CHAÎNE DE MONTAGNES 3D LOINTAINE, ÎLOTS OCÉANIQUES, NUAGES VOLUMÉTRIQUES & DRAGONS EN VOL ===
+      // === PAYSAGE FULL 3D FONDU : COLLINES DOUCES & BRUME DORÉE (ZÉRO POLYÈDRES ANGULEUX) ===
       {
-        const mtnGeo = new THREE.IcosahedronGeometry(1, 3);
-        const mp = mtnGeo.attributes.position;
-        for (let i = 0; i < mp.count; i++) {
-          const x = mp.getX(i), y = mp.getY(i), z = mp.getZ(i);
-          const ridge = 1 + 0.24 * Math.abs(Math.sin(x * 3.8 + z * 2.7)) + 0.12 * Math.sin(x * 7.5 - z * 6.2) * Math.cos(y * 4.5);
-          mp.setXYZ(i, x * ridge, y * (y > 0 ? ridge * 1.15 : 0.7), z * ridge);
+        // Collines douces à l'arrière-plan fondues dans la brume dorée (transitions organiques herbe -> colline -> horizon)
+        const hillGeo = new THREE.SphereGeometry(1, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.52);
+        const hp = hillGeo.attributes.position;
+        for (let i = 0; i < hp.count; i++) {
+          const x = hp.getX(i), y = hp.getY(i), z = hp.getZ(i);
+          const w = 1 + 0.08 * Math.sin(x * 4.2 + z * 3.1) + 0.05 * Math.cos(x * 7.1 - z * 5.4);
+          hp.setXYZ(i, x * w, y * w, z * w);
         }
-        mtnGeo.computeVertexNormals();
-        const mtnM1 = SM('#6f7460', { map: rk.col, normalMap: rk.nrm, normalScale: new THREE.Vector2(1.2, 1.2), roughness: 0.94 });
-        const mtnM2 = SM('#827868', { map: rk.col, normalMap: rk.nrm, normalScale: new THREE.Vector2(1.2, 1.2), roughness: 0.92 });
-        const snowM = SM('#f2ece0', { roughness: 0.78 });
-        // Couronne de sommets 3D lointains au Nord/Ouest (dégage le ciel doré et l'océan à l'Est !)
-        const PEAKS = [
-          [-78, -58, 22, 16, 18], [-46, -78, 26, 20, 20], [-10, -86, 28, 22, 20], [22, -82, 24, 17, 18],
-          [-88, -20, 22, 15, 20], [-84, 24, 20, 14, 18], [-64, 62, 22, 14, 18]
+        hillGeo.computeVertexNormals();
+        const hillM1 = SM('#7d8b58', { map: rk.col, normalMap: rk.nrm, normalScale: new THREE.Vector2(0.45, 0.45), roughness: 0.94 });
+        const hillM2 = SM('#8f886b', { map: rk.col, normalMap: rk.nrm, normalScale: new THREE.Vector2(0.4, 0.4), roughness: 0.92 });
+        const HILLS = [
+          [-74, -56, 36, 15, 26], [-36, -68, 42, 18, 28], [4, -72, 44, 19, 28], [40, -68, 36, 14, 24],
+          [-84, -18, 34, 13, 28], [-78, 26, 32, 12, 26]
         ];
-        PEAKS.forEach(([mx, mz, sx, sy, sz], i) => {
-          const pk = nod(new THREE.Mesh(mtnGeo, i % 2 ? mtnM1 : mtnM2));
-          pk.position.set(mx, sy * 0.28 - 2.0, mz); pk.scale.set(sx, sy * 0.62, sz); pk.rotation.y = i * 1.1;
+        HILLS.forEach(([mx, mz, sx, sy, sz], i) => {
+          const pk = nod(new THREE.Mesh(hillGeo, i % 2 ? hillM1 : hillM2));
+          pk.position.set(mx, -2.2, mz); pk.scale.set(sx, sy, sz); pk.rotation.y = i * 0.9;
           pk.receiveShadow = true; base.add(pk);
-          if (sy >= 18) {
-            const cap = nod(new THREE.Mesh(new THREE.ConeGeometry(sx * 0.30, sy * 0.24, 9), snowM));
-            cap.position.set(mx, sy * 0.78 - 2.0, mz); cap.rotation.y = i * 0.7; base.add(cap);
-          }
         });
-        // Îlots rocheux au large dans l'océan à l'Est
+        // Îlots rocheux doux au large dans l'océan à l'Est
         const islGeo = mkRockGeo();
-        [[48, -22, 4.5, 4.2], [58, 14, 5.5, 5.2], [44, 28, 3.8, 3.2]].forEach(([ix, iz, r, h], i) => {
-          const isl = nod(new THREE.Mesh(islGeo, mtnM2));
-          isl.position.set(ix, h * 0.25 - 0.6, iz); isl.scale.set(r, h * 0.65, r * 0.85); isl.rotation.y = i * 1.4;
+        [[48, -22, 4.5, 3.6], [58, 14, 5.2, 4.2], [44, 28, 3.6, 2.8]].forEach(([ix, iz, r, h], i) => {
+          const isl = nod(new THREE.Mesh(islGeo, hillM2));
+          isl.position.set(ix, h * 0.22 - 0.6, iz); isl.scale.set(r, h * 0.55, r * 0.85); isl.rotation.y = i * 1.4;
           base.add(isl);
         });
 
         // Nuages 3D volumétriques dorés dérivant lentement dans le ciel de fin d'après-midi
-        const clM = new THREE.MeshBasicMaterial({ color: '#fff3de', transparent: true, opacity: 0.68, depthWrite: false });
-        const clG = new THREE.IcosahedronGeometry(1, 1);
+        const clM = new THREE.MeshBasicMaterial({ color: '#fff3de', transparent: true, opacity: 0.62, depthWrite: false });
+        const clG = new THREE.IcosahedronGeometry(1, 2);
         const clouds = [];
-        for (let i = 0; i < 14; i++) {
+        for (let i = 0; i < 12; i++) {
           const cg = new THREE.Group();
           for (let j = 0; j < 5; j++) {
             const puff = nod(new THREE.Mesh(clG, clM));
-            puff.position.set((j - 2) * 3.4, Math.sin(j * 1.3) * 1.0, (j % 2) * 1.5);
-            puff.scale.set(4.0 + (j % 2) * 1.8, 1.6, 2.8);
+            puff.position.set((j - 2) * 3.4, Math.sin(j * 1.3) * 0.9, (j % 2) * 1.4);
+            puff.scale.set(4.0 + (j % 2) * 1.6, 1.5, 2.7);
             cg.add(puff);
           }
-          cg.position.set(-80 + i * 14, 27 + (i % 4) * 3.8, -46 - (i % 3) * 18);
+          cg.position.set(-78 + i * 14, 28 + (i % 4) * 3.8, -48 - (i % 3) * 18);
           base.add(cg); clouds.push(cg);
         }
         HUB.an.push(() => {
           for (let i = 0; i < clouds.length; i++) {
-            clouds[i].position.x += 0.016 * (1 + (i % 3) * 0.25);
+            clouds[i].position.x += 0.015 * (1 + (i % 3) * 0.25);
             if (clouds[i].position.x > 108) clouds[i].position.x = -88;
           }
         });
 
-        // Soleil couchant doré à l'horizon + reflet scintillant sur l'océan à l'Est !
-        const sunDisc = nod(glo(base, '#fff3c4', 24, -46, 34, -76, 0.92));
-        const sunHalo = nod(glo(base, '#ffb85c', 52, -46, 34, -78, 0.42));
-        const seaShimmer = nod(new THREE.Mesh(
-          new THREE.PlaneGeometry(58, 96, 18, 24),
-          new THREE.MeshStandardMaterial({ color: '#1b88b8', emissive: '#0c3b59', emissiveIntensity: 0.35, metalness: 0.55, roughness: 0.14, envMapIntensity: 1.9, transparent: true, opacity: 0.88 })
-        ));
-        seaShimmer.rotation.x = -Math.PI / 2;
-        seaShimmer.position.set(49, -0.32, 0);
-        base.add(seaShimmer);
-        // Bande d'écume animée le long du rivage
-        const foam = nod(new THREE.Mesh(
-          new THREE.PlaneGeometry(2.6, 86, 4, 24),
-          new THREE.MeshBasicMaterial({ color: '#e6f7ff', transparent: true, opacity: 0.48, depthWrite: false })
-        ));
-        foam.rotation.x = -Math.PI / 2;
-        foam.position.set(21.4, -0.22, 0);
-        base.add(foam);
+        // Soleil couchant doré doux à l'horizon
+        const sunDisc = nod(glo(base, '#fff3c4', 22, -46, 35, -78, 0.88));
+        const sunHalo = nod(glo(base, '#ffb85c', 48, -46, 35, -80, 0.38));
         HUB.an.push(t => {
-          seaShimmer.position.y = -0.32 + Math.sin(t * 1.4) * 0.06;
-          foam.position.x = 21.4 + Math.sin(t * 1.8) * 0.45;
-          foam.material.opacity = 0.34 + 0.18 * Math.sin(t * 1.8);
-          sunHalo.scale.setScalar(52 + Math.sin(t * 0.9) * 3.0);
-          sunDisc.scale.setScalar(24 + Math.sin(t * 1.2) * 0.8);
+          sunHalo.scale.setScalar(48 + Math.sin(t * 0.9) * 2.5);
+          sunDisc.scale.setScalar(22 + Math.sin(t * 1.2) * 0.7);
+        });
+
+        // Ombres de contact douces (AO au sol) sous les bâtiments clés pour qu'ils se fondent dans l'herbe !
+        const aoMat = new THREE.MeshBasicMaterial({ map: glowT(), color: '#1a2012', transparent: true, opacity: 0.38, depthWrite: false });
+        [[-14.2, 11.2, 9.5], [13.8, 11.5, 9.8], [19.0, -15.0, 11.5], [-23.5, -10.5, 11.0], [0, -22.0, 12.0]].forEach(([ax, az, sc]) => {
+          const ao = nod(new THREE.Mesh(new THREE.PlaneGeometry(sc, sc), aoMat));
+          ao.rotation.x = -Math.PI / 2; ao.position.set(ax, gy(ax, az) + 0.04, az);
+          base.add(ao);
         });
 
         // 5 Dragons / Oiseaux 3D en vol circulaire majestueux au-dessus de la citadelle
@@ -1096,14 +1179,17 @@
             float foam = foamMask * smoothstep(0.32, 0.82, max(waveLine1, waveLine2 * 0.88));
             float surfEdge = (1.0 - smoothstep(-0.2, 1.1, shore)) * smoothstep(-0.9, 0.2, shore);
             col = mix(col, vec3(0.95, 0.99, 1.0), clamp(foam * 0.85 + surfEdge * 0.55, 0.0, 0.95));
-            float distFade = 1.0 - smoothstep(62.0, 118.0, length(vW.xz));
+            // Fondu progressif dans la brume dorée de l'horizon (zéro ligne droite coupée !)
+            float hor = smoothstep(38.0, 128.0, length(vW.xz));
+            col = mix(col, vec3(0.81, 0.70, 0.54), hor * 0.88);
+            float distFade = 1.0 - smoothstep(82.0, 155.0, length(vW.xz));
             float edgeA = smoothstep(-1.0, 1.1, shore);
             gl_FragColor = vec4(col, edgeA * distFade * 0.96);
           }`,
         transparent: true, depthWrite: false
       });
-      const ocean = new THREE.Mesh(new THREE.PlaneGeometry(125, 210, 48, 64), ocMat);
-      ocean.rotation.x = -Math.PI / 2; ocean.position.set(78, 0.08, 0); ocean.raycast = () => {}; T3.view.add(ocean);
+      const ocean = new THREE.Mesh(new THREE.PlaneGeometry(220, 300, 56, 72), ocMat);
+      ocean.rotation.x = -Math.PI / 2; ocean.position.set(118, 0.08, 0); ocean.raycast = () => {}; T3.view.add(ocean);
       // Faisceau lumineux tournant du phare du port
       const lBeam = new THREE.Mesh(new THREE.ConeGeometry(2.0, 16, 12, 1, true), faisceau('#ffe89c', 0.22));
       lBeam.rotation.z = Math.PI / 2; lBeam.position.set(8, 0, 0);
