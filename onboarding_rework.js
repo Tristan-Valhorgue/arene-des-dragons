@@ -359,17 +359,24 @@ body.onb-story-only [data-go="quests"] { display: none !important; pointer-event
   }
 
   /* ==================== 2. ÉCRAN DÉDIÉ « HISTOIRE » (PROGRESSION PROPRE SV.histStage, INDÉPENDANTE DE LA CAMPAGNE) ==================== */
-  function startStoryStage(sNum) {
+  function startStoryStage(sNum, skipCine) {
     const SV = J('SV'), stageDef = J('stageDef'), beginBattle = J('beginBattle'), gearB = J('gearB');
     const STV = J('STV') || [], banner = J('banner'), render = J('render'), V = J('V');
     if (!SV || !stageDef || !beginBattle) return;
     sNum = Math.max(1, Math.min(30, sNum | 0));
-    // Joue la cinématique pré-boss si c'est l'étape 6/12/18/24/30 de l'Histoire (première fois)
-    if (window.Histoire && (sNum - 1) % 6 === 5) {
-      const w = ((sNum - 1) / 6) | 0, cid = 'boss-' + w, he = Histoire._etat ? Histoire._etat() : null;
-      if (he && !he.off && he.v[cid] !== 1 && sNum === getHistStage(SV) + 1) {
-        Histoire.jouer(cid, { ensuite: () => startStoryStage(sNum) });
-        return;
+    // Force les cinématiques du Mode Histoire MÊME quand on enchaîne les niveaux (et indépendamment de la Campagne) :
+    // - Début de chapitre (étapes 1, 7, 13, 19, 25) -> scène 'monde-w'
+    // - Avant le boss de chapitre (étapes 6, 12, 18, 24, 30) -> scène 'boss-w'
+    if (!skipCine && window.Histoire && Histoire.jouer) {
+      const w = ((sNum - 1) / 6) | 0;
+      const stepInCh0 = (sNum - 1) % 6;
+      const cid = stepInCh0 === 0 ? ('monde-' + w) : stepInCh0 === 5 ? ('boss-' + w) : '';
+      if (cid) {
+        const he = Histoire._etat ? Histoire._etat() : null;
+        if (!he || !he.off) {
+          Histoire.jouer(cid, { ensuite: () => startStoryStage(sNum, true) });
+          return;
+        }
       }
     }
     const d = stageDef(sNum);
@@ -432,15 +439,39 @@ body.onb-story-only [data-go="quests"] { display: none !important; pointer-event
     }
   }
 
+  function nextFromStoryVictory(prevStage) {
+    const nextNum = (prevStage | 0) + 1;
+    // Si on vient de vaincre le Boss d'un chapitre (6, 12, 18, 24, 30), force la cinématique de fin de chapitre ('fin-w')
+    // (et 'epilogue' après le chapitre 5) AVANT d'enchaîner sur le chapitre suivant !
+    if (prevStage % 6 === 0 && window.Histoire && Histoire.jouer) {
+      const w = ((prevStage / 6) | 0) - 1;
+      const he = Histoire._etat ? Histoire._etat() : null;
+      if (!he || !he.off) {
+        const afterFin = () => {
+          if (prevStage >= 30) {
+            Histoire.jouer('epilogue', { ensuite: () => leaveToStory() });
+          } else {
+            startStoryStage(nextNum);
+          }
+        };
+        Histoire.jouer('fin-' + w, { ensuite: afterFin });
+        return;
+      }
+    }
+    if (nextNum <= 30) startStoryStage(nextNum);
+    else leaveToStory();
+  }
+
   function finHistBox() {
     const G = J('G'), r = (G && G.rew) || {}, curLt = J('curLt'), gearLt = J('gearLt'), frLt = J('frLt'), simLt = J('simLt');
     const sNum = r.histStage | 0;
     const chNum = Math.floor((sNum - 1) / 6) + 1;
     const stepInCh = ((sNum - 1) % 6) + 1;
     if (r.lost) {
-      return `<div class="endbox t1"><h2>Défaite · Histoire Ch. ${chNum} (${stepInCh}/6)</h2><p>Améliore tes dragons, ouvre tes coffres ou forge de l’équipement puis réessaie cette étape d’Histoire.</p><div class="rowb"><button class="btn big" onclick="Onboarding.startStoryStage(${sNum})">Réessayer</button><button class="btn ghost" data-go="home">QG</button></div></div>`;
+      return `<div class="endbox t1"><h2>Défaite · Histoire Ch. ${chNum} (${stepInCh}/6)</h2><p>Améliore tes dragons, ouvre tes coffres ou forge de l’équipement puis réessaie cette étape d’Histoire.</p><div class="rowb"><button class="btn big" onclick="Onboarding.startStoryStage(${sNum},true)">Réessayer</button><button class="btn ghost" data-go="home">QG</button></div></div>`;
     }
-    const nextBtn = sNum < 30 ? `<button class="btn big" onclick="Onboarding.startStoryStage(${sNum + 1})">Étape suivante (${sNum + 1}/30)</button>` : '';
+    const nextLabel = sNum >= 30 ? 'Voir l’Épilogue ✨' : sNum % 6 === 0 ? `Cinématique & Chapitre ${chNum + 1} ▶` : `Étape suivante (${sNum + 1}/30)`;
+    const nextBtn = `<button class="btn big" onclick="Onboarding.nextFromStoryVictory(${sNum})">${nextLabel}</button>`;
     const extraBanner = r.campUnlocked
       ? `<p class="story" style="color:#7cf2a3"><b>✦ Chapitre 1 terminé !</b> +1 Coffre d’or · La <b>Campagne</b> est maintenant débloquée (et repart à son propre niveau 1) !</p>`
       : r.histChest
@@ -827,6 +858,7 @@ body.onb-story-only [data-go="quests"] { display: none !important; pointer-event
     claimDailyGift,
     startStoryChapter,
     startStoryStage,
+    nextFromStoryVictory,
     finHist,
     finHistBox,
     leaveToStory,
