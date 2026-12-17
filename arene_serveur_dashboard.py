@@ -10,10 +10,12 @@ Optionnel (sécurité) :
     Si DASHBOARD_KEY est définie, dashboard.html demandera cette clé (?cle=...).
 """
 
+import gzip
 import json
 import os
 import sqlite3
 import time
+import zlib
 from typing import Any, Dict, List, Optional
 
 from fastapi import FastAPI, HTTPException, Query, Request
@@ -48,6 +50,59 @@ def _trouver_sqlite(db_path: Optional[str]) -> Optional[str]:
     return None
 
 
+def _decoder_partie(raw_p: Any) -> Optional[Dict[str, Any]]:
+    """Décode une sauvegarde (JSON texte, bytes, gzip ou zlib)."""
+    if not raw_p:
+        return None
+    if isinstance(raw_p, dict):
+        return raw_p
+    if isinstance(raw_p, memoryview):
+        raw_p = raw_p.tobytes()
+    if isinstance(raw_p, (bytes, bytearray)):
+        b = bytes(raw_p)
+        if b[:2] == b"\x1f\x8b":
+            try:
+                b = gzip.decompress(b)
+            except Exception:
+                pass
+        else:
+            try:
+                b = zlib.decompress(b)
+            except Exception:
+                try:
+                    b = zlib.decompress(b, -zlib.MAX_WBITS)
+                except Exception:
+                    pass
+        raw_p = b.decode("utf-8", errors="ignore")
+    if isinstance(raw_p, str):
+        s = raw_p.strip()
+        if not s:
+            return None
+        try:
+            obj = json.loads(s)
+            if isinstance(obj, dict) and isinstance(obj.get("partie"), dict):
+                return obj["partie"]
+            return obj if isinstance(obj, dict) else None
+        except Exception:
+            return None
+    return None
+
+
+def _retro_xp(p: Dict[str, Any]) -> int:
+    """Fallback si un vieux compte n'a pas encore cx/cn (même calcul que compte.js)."""
+    st = int(p.get("stage") or 0)
+    dj = int(p.get("dj") or 0)
+    x = sum(20 + s // 2 for s in range(1, st + 1))
+    x += sum(30 + f * 5 for f in range(1, dj + 1))
+    tr = p.get("tr")
+    if isinstance(tr, dict):
+        x += sum(int(v or 0) for v in tr.values()) * 25
+    owned = p.get("owned")
+    if isinstance(owned, dict):
+        x += max(0, len(owned) - 3) * 15
+    return x
+
+
 def _lire_comptes_sqlite(db_path: Optional[str], online_names: set) -> List[Dict[str, Any]]:
     """Lit automatiquement les comptes enregistrés dans SQLite si la base est présente."""
     path = _trouver_sqlite(db_path)
@@ -63,46 +118,57 @@ def _lire_comptes_sqlite(db_path: Optional[str], online_names: set) -> List[Dict
         if not table:
             con.close()
             return []
+
+        # Niveaux déjà connus dans membres_guilde (si la table existe)
+        gld_niv: Dict[Any, int] = {}
+        if "membres_guilde" in tables:
+            try:
+                for r in cur.execute("SELECT compte, niveau FROM membres_guilde").fetchall():
+                    if r["niveau"]:
+                        gld_niv[r["compte"]] = max(gld_niv.get(r["compte"], 1), int(r["niveau"]))
+            except Exception:
+                pass
+
         cols = {r[1] for r in cur.execute(f"PRAGMA table_info({table})").fetchall()}
+        col_id = "id" if "id" in cols else None
         col_nom = next((c for c in ("nom", "pseudo", "name") if c in cols), None)
         col_partie = next((c for c in ("partie", "partie_json", "sauvegarde", "save", "data", "json") if c in cols), None)
-        col_vu = next((c for c in ("vu", "maj", "updated_at", "modifie", "derniere_visite") if c in cols), None)
+        col_vu = next((c for c in ("vu", "partie_maj", "maj", "updated_at", "modifie", "derniere_visite") if c in cols), None)
         if not col_nom:
             con.close()
             return []
 
         sel = [col_nom]
+        if col_id:
+            sel.append(col_id)
         if col_partie:
             sel.append(col_partie)
         if col_vu:
             sel.append(col_vu)
+        if "partie_maj" in cols and "partie_maj" not in sel:
+            sel.append("partie_maj")
 
         for row in cur.execute(f"SELECT {', '.join(sel)} FROM {table}").fetchall():
             nom = str(row[col_nom] or "").strip()
             if not nom:
                 continue
             cx = 0
-            cn = 1
+            cn = gld_niv.get(row[col_id], 1) if col_id else 1
             dragons = None
             donjon = 0
             etape = 0
-            if col_partie and row[col_partie]:
-                try:
-                    raw_p = row[col_partie]
-                    if isinstance(raw_p, (bytes, bytearray)):
-                        raw_p = raw_p.decode("utf-8", errors="ignore")
-                    p = json.loads(raw_p) if isinstance(raw_p, str) else raw_p
-                    if isinstance(p, dict):
-                        cx = int(p.get("cx") or p.get("xp") or 0)
-                        cn = int(p.get("cn") or 1)
-                        owned = p.get("owned")
-                        if isinstance(owned, dict):
-                            dragons = len(owned)
-                        donjon = int(p.get("dj") or 0)
-                        etape = int(p.get("stage") or 0)
-                except Exception:
-                    pass
-            vu_raw = row[col_vu] if col_vu else 0
+            p = _decoder_partie(row[col_partie]) if col_partie else None
+            if isinstance(p, dict):
+                cx = int(p.get("cx") or p.get("xp") or 0)
+                if cx == 0 and not p.get("cn"):
+                    cx = _retro_xp(p)
+                cn = max(cn, int(p.get("cn") or 1))
+                owned = p.get("owned")
+                if isinstance(owned, dict):
+                    dragons = len(owned)
+                donjon = int(p.get("dj") or 0)
+                etape = int(p.get("stage") or 0)
+            vu_raw = (row[col_vu] if col_vu else 0) or (row["partie_maj"] if "partie_maj" in sel else 0)
             vu = int(vu_raw / 1000) if isinstance(vu_raw, (int, float)) and vu_raw > 1e12 else int(vu_raw or 0)
             is_on = nom.lower() in online_names
             out.append({
