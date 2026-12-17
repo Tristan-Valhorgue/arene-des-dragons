@@ -1,0 +1,204 @@
+/* Arène des Dragons — UI Polish AAA (v210)
+   Sublime boutons, cartes, HUD de combat, modales, onglets et scrollbars
+   sans modifier aucune structure HTML ni logique existante. */
+
+/* ---------- Scrollbars fines & assorties ---------- */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 209, 102, 0.35) rgba(12, 8, 26, 0.35);
+}
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: rgba(12, 8, 26, 0.4); border-radius: 99px; }
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgba(255, 209, 102, 0.45), rgba(199, 125, 255, 0.38));
+  border-radius: 99px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, rgba(255, 209, 102, 0.8), rgba(255, 159, 67, 0.7));
+  background-clip: content-box;
+}
+
+/* ---------- Boutons premium ---------- */
+.btn {
+  background: linear-gradient(180deg, #ffe28a 0%, #f5b93d 55%, #e59d26 100%);
+  color: #1c1004;
+  border: 1px solid rgba(255, 238, 178, 0.65);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    0 4px 14px rgba(0, 0, 0, 0.34),
+    0 1px 0 rgba(120, 68, 8, 0.5);
+  transition: transform 0.14s ease, filter 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+}
+.btn:hover:not(:disabled) {
+  filter: brightness(1.07);
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.68),
+    0 7px 20px rgba(255, 185, 60, 0.28),
+    0 2px 6px rgba(0, 0, 0, 0.38);
+}
+.btn:active:not(:disabled) {
+  transform: translateY(1px) scale(0.99);
+  filter: brightness(0.97);
+}
+.btn.ghost {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0.05));
+  color: var(--ink);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 3px 10px rgba(0, 0, 0, 0.25);
+  backdrop-filter: blur(8px);
+}
+.btn.ghost:hover:not(:disabled) {
+  background: linear-gradient(180deg, rgba(255, 209, 102, 0.2), rgba(255, 209, 102, 0.08));
+  border-color: rgba(255, 209, 102, 0.6);
+  box-shadow: 0 5px 16px rgba(0, 0, 0, 0.32);
+}
+
+/* ---------- Chips & Sélecteurs ---------- */
+.chip {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.04));
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  transition: transform 0.13s ease, border-color 0.13s ease, background 0.13s ease;
+}
+.chip:hover { border-color: rgba(255, 209, 102, 0.55); transform: translateY(-1px); }
+.chip.on {
+  background: linear-gradient(180deg, #ffe28a, #f4b63a);
+  color: #1c1004;
+  border-color: rgba(255, 238, 178, 0.8);
+  box-shadow: 0 4px 14px rgba(255, 195, 70, 0.28);
+}
+
+/* ---------- Barre supérieure & Ressources ---------- */
+.top {
+  background: linear-gradient(180deg, rgba(16, 10, 34, 0.92), rgba(12, 8, 28, 0.82));
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid rgba(255, 209, 102, 0.18);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.36);
+}
+.res span {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+.turn {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+}
+
+/* ---------- Cartes de Dragons, Coffres & Panneaux ---------- */
+.dcard, .chestc, .stagebox, .simr {
+  background: linear-gradient(160deg, rgba(30, 20, 58, 0.88), rgba(16, 10, 34, 0.92));
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 10px 26px rgba(0, 0, 0, 0.34);
+}
+.dcard {
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+.dcard:hover:not(.taken) {
+  transform: translateY(-4px);
+  border-color: rgba(255, 209, 102, 0.7);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15), 0 14px 32px rgba(0, 0, 0, 0.45), 0 0 22px rgba(255, 209, 102, 0.16);
+}
+.dcard.rR { border-color: rgba(91, 149, 255, 0.5); box-shadow: inset 0 1px 0 rgba(91, 149, 255, 0.2), 0 10px 26px rgba(0, 0, 0, 0.36); }
+.dcard.rE { border-color: rgba(199, 125, 255, 0.55); box-shadow: inset 0 1px 0 rgba(199, 125, 255, 0.22), 0 10px 26px rgba(0, 0, 0, 0.36); }
+.dcard.rL {
+  border-color: rgba(255, 195, 75, 0.72);
+  box-shadow: inset 0 1px 0 rgba(255, 224, 138, 0.28), 0 10px 28px rgba(0, 0, 0, 0.4), 0 0 22px rgba(255, 179, 71, 0.2);
+}
+.st i { background: rgba(0, 0, 0, 0.38); border: 1px solid rgba(255, 255, 255, 0.06); }
+.st u { background: linear-gradient(90deg, #ffb347, #ffe28a); border-radius: 9px; }
+
+.chestc {
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+.chestc:hover {
+  transform: translateY(-3px);
+  border-color: rgba(255, 209, 102, 0.55);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 14px 30px rgba(0, 0, 0, 0.42);
+}
+
+/* ---------- Boîtes de fin de combat & Butin ---------- */
+.endbox {
+  background: linear-gradient(165deg, rgba(42, 26, 84, 0.96), rgba(18, 11, 40, 0.98));
+  border: 2px solid rgba(255, 209, 102, 0.78);
+  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.65), 0 0 40px rgba(255, 195, 70, 0.18);
+  animation: uiPopIn 0.26s cubic-bezier(0.2, 1.15, 0.35, 1);
+}
+.lt {
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+.lt.new {
+  background: linear-gradient(90deg, rgba(255, 209, 102, 0.16), rgba(255, 255, 255, 0.06));
+  box-shadow: inset 0 0 0 1.5px rgba(255, 209, 102, 0.75);
+}
+
+/* ---------- HUD de Combat 3D ---------- */
+.act {
+  background: linear-gradient(180deg, rgba(20, 13, 44, 0.93), rgba(10, 6, 24, 0.98));
+  backdrop-filter: blur(14px);
+  box-shadow: 0 -10px 34px rgba(0, 0, 0, 0.5);
+}
+.ab {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.04));
+  border: 1.5px solid rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 4px 12px rgba(0, 0, 0, 0.28);
+  transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease, box-shadow 0.14s ease;
+}
+.ab:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: rgba(255, 209, 102, 0.65);
+  background: linear-gradient(180deg, rgba(255, 209, 102, 0.16), rgba(255, 209, 102, 0.06));
+}
+.ab.on {
+  border-color: var(--gold);
+  background: linear-gradient(180deg, rgba(255, 209, 102, 0.24), rgba(255, 165, 65, 0.12));
+  box-shadow: 0 0 18px rgba(255, 209, 102, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+.lb {
+  background: linear-gradient(180deg, rgba(18, 12, 36, 0.88), rgba(10, 6, 22, 0.9));
+  backdrop-filter: blur(6px);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+}
+.hp i {
+  background: linear-gradient(180deg, #86f7b0 0%, #2fc46c 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+.logbox {
+  background: linear-gradient(180deg, rgba(16, 10, 34, 0.78), rgba(10, 6, 22, 0.68));
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.32);
+}
+
+/* ---------- Boutons d'étapes Campagne ---------- */
+.stg {
+  background: linear-gradient(180deg, rgba(32, 22, 62, 0.85), rgba(18, 12, 38, 0.9));
+  transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+.stg:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: rgba(255, 209, 102, 0.7);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+}
+.stg.done {
+  background: linear-gradient(180deg, rgba(63, 174, 90, 0.38), rgba(38, 120, 60, 0.3));
+}
+
+/* ---------- Modales & Popups ---------- */
+.fsbox {
+  background: linear-gradient(165deg, rgba(42, 26, 84, 0.97), rgba(18, 11, 40, 0.98));
+  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.65);
+  animation: uiPopIn 0.22s ease-out;
+}
+@keyframes uiPopIn {
+  from { opacity: 0; transform: translateY(10px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .endbox, .fsbox { animation: none; }
+  .btn, .dcard, .chestc, .ab, .stg, .chip { transition: none; }
+}

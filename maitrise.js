@@ -671,8 +671,8 @@
     const e = etat(c.id, i), n = e.n, A = E.anim && E.anim.id === c.id && E.anim.k === k ? (E.anim.evo ? ' evo' : ' up') : '';
     const ico = k !== 'passive' && window.Att ? Att.ico(c.id, k, 0, 's') : '';
     const nom = k === 'passive' ? c.passive.n : c[k].n;
-    const evl = NIV_EVO.map(nv => { const t = evoTxt(c, k, nv); if (!t) return ''; const has = n >= nv, next = n + 1 === nv;
-      return `<div class="mai-evo${has ? ' has' : next ? ' next' : ''}"><b>${has ? '✦' : '✧'} Niv. ${nv} — ${esc(t[0])}${has ? ' <small>acquise</small>' : next ? ' <small>au prochain niveau</small>' : ''}</b><span>${esc(t[1])}</span></div>` }).join('');
+    const evl = NIV_EVO.map(nv => { const t = evoTxt(c, k, nv); if (!t) return ''; const has = n >= nv, next = n + 1 === nv, apo = nv === 7;
+      return `<div class="mai-evo${has ? ' has' : next ? ' next' : ''}${apo ? ' apo' : ''}"><b>${has ? '✦' : '✧'} Niv. ${nv}${apo ? ' · Apothéose' : ''} — ${esc(t[0])}${has ? ' <small>acquise</small>' : next ? ' <small>au prochain niveau</small>' : ''}</b><span>${esc(t[1])}</span></div>` }).join('');
     let suite = '';
     if (e.max) suite = `<p class="mai-max">Maîtrise complète.</p>`;
     else {
@@ -693,15 +693,16 @@
       ${KS.map((k, i) => bloc(c, k, i)).join('')}${bloc(c, 'passive', 3)}</div>`;
   }
   const CSS = `.mai{display:grid;gap:8px;margin:8px 0}.mai-t{margin:4px 0 0;font-size:16px}.mai-t small{display:block;font-size:11.5px;font-weight:500;opacity:.75}
-.mai-c{border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:7px 9px;background:rgba(255,255,255,.04);position:relative}
-.mai-h{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.mai-h b{font-size:14px}.mai-h em{font-style:normal;font-size:11px;opacity:.7;flex:1}
+.mai-c{border:1px solid rgba(255,255,255,.15);border-radius:14px;padding:9px 11px;background:linear-gradient(160deg,rgba(32,22,64,.62),rgba(16,10,34,.72));box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 6px 18px rgba(0,0,0,.25);position:relative}
+.mai-h{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.mai-h b{font-size:14px}.mai-h em{font-style:normal;font-size:11px;opacity:.72;flex:1}
 .mai-n{font-style:normal;font-weight:800;font-size:12px;color:#ffd166}
-.mai-pips{display:inline-flex;gap:3px}.mai-pips i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.25)}
-.mai-pips i.ev{border-radius:2px;transform:rotate(45deg) scale(.9)}.mai-pips i.on{background:#ffd166;border-color:#ffd166}.mai-pips i.on.ev{background:#ff8a3c;border-color:#ffb37a;box-shadow:0 0 6px #ff8a3c}.mai-pips i.on.apo{background:#c77dff;border-color:#f0c6ff;box-shadow:0 0 8px #c77dff}
-.mai-d{margin:4px 0;font-size:12.5px;line-height:1.35}
-.mai-evo{display:grid;gap:1px;font-size:12px;line-height:1.3;padding:3px 7px;margin:3px 0;border-left:3px solid rgba(255,255,255,.2);opacity:.6}
-.mai-evo b{font-size:12px}.mai-evo small{font-weight:600;opacity:.8}.mai-evo.has{opacity:1;border-color:#ff8a3c;background:rgba(255,138,60,.08)}
-.mai-evo.next{opacity:1;border-color:#ffd166;background:rgba(255,209,102,.12);animation:maiPulse 2.2s ease-in-out infinite}
+.mai-pips{display:inline-flex;gap:3.5px;align-items:center}.mai-pips i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.25)}
+.mai-pips i.ev{border-radius:2px;transform:rotate(45deg) scale(.92)}.mai-pips i.on{background:#ffd166;border-color:#ffd166}.mai-pips i.on.ev{background:#ff8a3c;border-color:#ffb37a;box-shadow:0 0 6px #ff8a3c}.mai-pips i.on.apo{background:#c77dff;border-color:#f0c6ff;box-shadow:0 0 8px #c77dff}
+.mai-d{margin:5px 0;font-size:12.5px;line-height:1.38}
+.mai-evo{display:grid;gap:2px;font-size:12px;line-height:1.32;padding:5px 9px;margin:4px 0;border-radius:0 8px 8px 0;border-left:3px solid rgba(255,255,255,.2);background:rgba(255,255,255,.03);opacity:.66}
+.mai-evo b{font-size:12px}.mai-evo small{font-weight:600;opacity:.85}.mai-evo.has{opacity:1;border-color:#ff8a3c;background:rgba(255,138,60,.11)}
+.mai-evo.apo{border-color:rgba(199,125,255,.55);background:rgba(199,125,255,.07)}.mai-evo.apo.has{opacity:1;border-color:#c77dff;background:linear-gradient(90deg,rgba(199,125,255,.2),rgba(255,209,102,.08))}.mai-evo.apo b{color:#e9c7ff}
+.mai-evo.next{opacity:1;border-color:#ffd166;background:rgba(255,209,102,.13);animation:maiPulse 2.2s ease-in-out infinite}
 .mai-next{display:grid;gap:4px;margin-top:4px}.mai-aa{font-size:12px}.mai-cost{display:flex;flex-wrap:wrap;gap:4px}
 .mai-cost span{font-size:11px;font-weight:700;padding:1px 7px;border-radius:9px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18)}.mai-cost span.no{color:#ff8a8a;border-color:rgba(255,120,120,.5)}
 .mai-btn{justify-self:start;min-height:36px;padding:5px 14px;font-size:13px}.mai-btn.evo:not([disabled]){background:linear-gradient(90deg,#ff8a3c,#ffd166);color:#2a1408;font-weight:800}
