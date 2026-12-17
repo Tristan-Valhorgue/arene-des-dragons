@@ -273,7 +273,8 @@
     const r1 = x => Math.round((+x || 0) * 10) / 10;
     return ids.map(id => {
       const o = SV.owned[id]; let g = null; try { g = gearB(id) } catch (e) { } g = g || {};
-      return [id, o.l | 0 || 1, o.s | 0, r1(g.atk), r1(g.hp), r1(g.spd), r1(g.def)].join('~');
+      const mArr = (window.Maitrise && Maitrise.niveaux) ? Maitrise.niveaux(id) : [1, 1, 1, 1];
+      return [id, o.l | 0 || 1, o.s | 0, r1(g.atk), r1(g.hp), r1(g.spd), r1(g.def), mArr.join('')].join('~');
     }).join(',');
   }
   function parseSpecsStr(str, ownFlag) {
@@ -282,7 +283,9 @@
       const a = e.split('~'), id = a[0], c = byId(id);
       if (!c) return;
       const g = { atk: +a[3] || 0, hp: +a[4] || 0, spd: +a[5] || 0, def: +a[6] || 0 };
-      out.push({ id, l: Math.max(1, +a[1] || 1), s: Math.max(0, +a[2] || 0), g: (g.atk || g.hp || g.spd || g.def) ? g : 0, k: ownFlag * 100 + i, gOwn: ownFlag });
+      const ms = String(a[7] || '1111');
+      const m = [0, 1, 2, 3].map(j => Math.max(1, Math.min(5, +ms[j] || 1)));
+      out.push({ id, l: Math.max(1, +a[1] || 1), s: Math.max(0, +a[2] || 0), g: (g.atk || g.hp || g.spd || g.def) ? g : 0, m, k: ownFlag * 100 + i, gOwn: ownFlag });
     });
     return out;
   }
