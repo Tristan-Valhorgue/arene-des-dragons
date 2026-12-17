@@ -708,7 +708,7 @@ html.short .chapin p{font-size:14px;line-height:1.5;margin-bottom:10px}
 <script src="quetes.js?v=152"></script>
 <script src="donjon.js?v=162"></script>
 <script src="donjon_audio.js?v=175"></script>
-<script src="donjon_reliques.js?v=175"></script>
+<script src="donjon_reliques.js?v=187"></script>
 <script src="donjon_boss_3d.js?v=175"></script>
 <script src="donjon_rework.js?v=186"></script>
 <script src="caverne.js"></script>
@@ -731,7 +731,7 @@ html.short .chapin p{font-size:14px;line-height:1.5;margin-bottom:10px}
 <script src="qg_3d.js?v=140"></script>
 <script src="debloc.js?v=148"></script>
 <script src="onboarding_rework.js?v=179"></script>
-<script src="guilde.js?v=184"></script>
+<script src="guilde.js?v=187"></script>
 <script src="capacites3.js"></script>
 <script src="brasero_feu.js"></script>
 <script src="feu_dragons.js"></script>
@@ -2985,11 +2985,11 @@ function next(){
  G.busy=false;G.sel=null;autoTarget(u);render();
 }
 function aiTurn(u){if(window.Campagne2&&Campagne2.ia(u))return;if(window.Titans&&Titans.ia(u))return;if(window.Caverne&&Caverne.ia(u))return;
- let k=u.en>=100?'ult':u.cd===0&&Math.random()<.65?'special':u.tpl.special2&&!(u.cd2>0)&&Math.random()<.75?'special2':u.cd===0?'special':'basic';
+ let k=u.en>=100?'ult':u.cd===0&&RND()<.65?'special':u.tpl.special2&&!(u.cd2>0)&&RND()<.75?'special2':u.cd===0?'special':'basic';
  const al=allies(u),hurt=al.some(a=>a.hp/a.max<.8);
  if(k!=='basic'&&u.tpl[k].t==='allAllies'&&!hurt&&/Soigne/.test(u.tpl[k].d)&&!/Protection|jauge|ATQ/.test(u.tpl[k].d))k='basic';
  const ty=u.tpl[k].t;let t=u;
- if(ty==='enemy'){const sc=x=>elemMul(u.tpl.el,x.tpl.el)*1.5-x.hp/x.max+Math.random()*.6;t=targets(u,k).slice().sort((a,b)=>sc(b)-sc(a))[0]}
+ if(ty==='enemy'){const sc=x=>elemMul(u.tpl.el,x.tpl.el)*1.5-x.hp/x.max+RND()*.6;t=targets(u,k).slice().sort((a,b)=>sc(b)-sc(a))[0]}
  else if(ty==='ally')t=al.slice().sort((a,b)=>b.atk-a.atk)[0];
  if(window.Pouvoirs){const z=Pouvoirs.ia(u,k,t);k=z[0];t=z[1]}if((G.kind==='raid'||G.kind==='gcamp')&&G.gcoop&&window.Guilde)Guilde.publie(u,k,t);use(k,t);
 }

@@ -132,9 +132,9 @@
     },
     {
       id: 2, name: 'Tier II — Cataclysme', col: '#f97316',
-      sub: 'Boss brutal · normal de tomber entre 30 % et 65 %',
-      lvOff: 7, p1Hp: 1.4, p1Atk: 1.42, p1Extra: 2,
-      bossGh: 28, bossAtk: 1.85, rageStep: 0.18, rewMul: 1.75, gearTier: 3
+      sub: 'Boss coriace · vrai défi tactique à 2 joueurs',
+      lvOff: 5, p1Hp: 1.2, p1Atk: 1.2, p1Extra: 1,
+      bossGh: 20, bossAtk: 1.58, rageStep: 0.15, rewMul: 1.75, gearTier: 3
     },
     {
       id: 3, name: 'Tier III — Cauchemar', col: '#ef4444',
@@ -464,11 +464,12 @@
     const p = gcPair() || GC.pp;
     const isFoe = u.team === 1;
     const list = p ? readActList(isFoe ? p.ai : p.a, GC.runId) : [];
-    const idx = isFoe ? (G.grcai | 0) : (G.grc | 0);
-    const a = list[idx];
+    let idx = isFoe ? (G.grcai | 0) : (G.grc | 0);
+    const uIdx = G.units.indexOf(u);
+    let a = list[idx];
     if (!a) {
-      // Garde-fou anti-freeze : si le tour du Boss n'arrive pas de l'hôte au bout de 5,5 s, on joue l'IA du Boss localement !
-      if (isFoe && Date.now() - GC.waitSince > 5500) {
+      // Garde-fou anti-freeze (18 s pour ne jamais couper une longue cinématique Ultime chez l'hôte)
+      if (isFoe && Date.now() - GC.waitSince > 18000) {
         GC.waitSince = 0;
         G.waitNet = false;
         G.grcai = idx + 1;
@@ -476,13 +477,22 @@
       }
       return;
     }
-    const m = RX.exec(a);
+    let m = RX.exec(a);
+    // Si l'entrée courante est en retard d'un coup, cherche une correspondance exacte sur uIdx dans la suite de la file
+    if (!m || +m[1] !== uIdx) {
+      for (let j = idx + 1; j < Math.min(list.length, idx + 4); j++) {
+        const mj = RX.exec(list[j]);
+        if (mj && +mj[1] === uIdx) { idx = j; a = list[j]; m = mj; break; }
+      }
+    }
     const k = m && L2K[m[2]];
     let t = m && G.units[+m[3]];
-    if (!m || !k || +m[1] !== G.units.indexOf(u)) {
+    if (!m || !k || +m[1] !== uIdx) {
+      // Ne bascule plus brutalement en solo (GC.seul = 1) : résout proprement ce tour sans prendre la main sur les dragons de l'allié !
       GC.waitSince = 0;
-      if (isFoe) { G.grcai = idx + 1; G.waitNet = false; return _('aiTurn')(u); }
-      GC.seul = 1; G.waitNet = false; _('render')(); return _('aiTurn')(u);
+      if (isFoe) G.grcai = idx + 1; else G.grc = idx + 1;
+      G.waitNet = false;
+      return _('aiTurn')(u);
     }
     // Si la cible encodée est déjà morte (ex. AoE ou micro-désync), on rabat proprement sur une cible vivante valide
     if (!t || t.dead) {

@@ -55,7 +55,7 @@
 
   /* Application des stats + effets de départ en combat sur tous les dragons alliés */
   function onBattleStart(G) {
-    if (!G || !G.units) return;
+    if (!G || !G.units || G.mode === 'pvp' || G.gcoop) return;
     const st = ensureSV();
     G.units.filter(u => u.team === 0 && !u.dead).forEach(u => {
       if (u._rel) return;
@@ -87,7 +87,7 @@
   /* Effets passifs en fin de tour (régénération Thalassor, résurrection Valkor, vol de vie Sylvanok, poison/brûlure, etc.) */
   function onEndTurn(actor) {
     const G = _('G');
-    if (!G || G.over || !G.units) return;
+    if (!G || G.over || !G.units || G.mode === 'pvp' || G.gcoop) return;
     const heal = _('heal'), addEff = _('addEff'), pop = _('pop'), log = _('log'), dmg = _('dmg'), dispel = _('dispel');
 
     // 1. Vérifier résurrection du Phylactère de Valkor si un porteur vient de tomber !
