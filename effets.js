@@ -333,7 +333,7 @@
     // 1) les fiches de vie, là où le jeu vient de les poser (une seule lecture de la page par image)
     const fiches = [], fu = new Map();
     for (const u of g.units) {
-      const el = u.el; if (!el || u.dead || !el.isConnected) continue;
+      const el = u.el; if (!el || u.dead || !el.isConnected || el.style.visibility === 'hidden') continue;
       const q = boiteFiche(el); if (!q) continue;
       if (el.classList.contains('sel')) q.t -= 12;                 // l'étiquette « CIBLE » dépasse au-dessus
       fiches.push({ q, uid: u.uid }); fu.set(u.uid, q);
@@ -347,7 +347,7 @@
       const p = B.upos(u), iy = m.inner ? m.inner.position.y : 0, hk = m.hk || 1;
       const lab = u.el && !u.giant && !m.front && fu.has(u.uid);
       const it = { u, r, n: r.n };
-      if (lab) { it.q = fu.get(u.uid); v3.set(p.x, p.y + 3.45 * m.size * hk + iy, p.z); v3.project(T3.camera); it.z = v3.z; fond.push(it); continue }
+      if (lab) { it.q = fu.get(u.uid); v3.set(p.x, p.y + 3.45 * m.size * hk + iy, p.z); v3.project(T3.camera); if (v3.z >= 1 || v3.z <= -1) { cacheRang(r); continue } it.z = v3.z; fond.push(it); continue }
       const ti = maintenant(); if (r.m !== m || ti - (r.tt || 0) > 2500) { r.m = m; r.tt = ti; r.top = hauteur(m, hk) }
       v3.set(p.x, p.y + r.top + iy, p.z); v3.project(T3.camera);
       it.x = (v3.x + 1) / 2 * w; it.y = (1 - v3.y) / 2 * h; it.z = v3.z;

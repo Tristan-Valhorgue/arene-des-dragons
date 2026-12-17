@@ -755,7 +755,7 @@ html.short .chapin p{font-size:14px;line-height:1.5;margin-bottom:10px}
 <script src="histoire_coop_son.js"></script>
 <script src="histoire_coop_fx.js"></script>
 <script src="volcan_cinematiques.js"></script>
-<script src="effets.js"></script>
+<script src="effets.js?v=229"></script>
 <script src="duel.js?v=3"></script>
 <script src="coop.js?v=h2b"></script>
 <script src="histoire2.js?v=h2b"></script>
@@ -2481,7 +2481,11 @@ function placeLabels0(){
  if(!V||!G)return;const w=ZW,h=ZH;bhLb(h);titLb(h);
  for(const u of G.units){const el=u.el;if(!el||!u.m)continue;
   const m=u.m;v3.copy(upos(u));v3.y+=2.3*m.size+m.inner.position.y;v3.project(T3.camera);u.hx=(v3.x+1)/2*w;u.hy=(1-v3.y)/2*h;
+  if(el.classList.contains('giant')){el.style.visibility='';continue}
   if(m.front){v3.copy(m.home);v3.z+=1.1;v3.project(T3.camera)}else{v3.copy(u.dead?m.home:upos(u));v3.y+=u.dead?1.2:3.45*m.size*(m.hk||1)+m.inner.position.y;v3.project(T3.camera)}
+  const off=v3.z>=1||v3.z<=-1||Math.abs(v3.x)>1.12||Math.abs(v3.y)>1.16;
+  if(off){el.style.visibility='hidden';continue}
+  el.style.visibility='';
   el.style.transform=`translate(${((v3.x+1)/2*w+(BHA&&!m.front?el._bhx||0:0)).toFixed(1)}px,${titLy(el,m,(BHA?bhY(el,m,(1-v3.y)/2*h,(v3.x+1)/2*w):m.front||G.units.length<=6||h>480?(1-v3.y)/2*h:Math.max((1-v3.y)/2*h,92))).toFixed(1)}px) translate(-50%,${m.front?'0':'-100%'})${G.units.length>6&&h<=480?' scale(.8)':''}`;
   el.style.zIndex=Math.round((1-v3.z)*100000);
  }
@@ -2970,6 +2974,22 @@ function advance(list){
 }
 const later=(fn,ms)=>{const g=G;setTimeout(()=>{if(G===g)fn()},V?ms/speed:ms/4)};
 const slotsFor=n=>n===1?[1]:n===2?[0,1]:[0,1,2,3,4,5,6,7,8,9].slice(0,Math.min(n,10));
+function unitVisSize(x){
+ const c=byId(x.id);
+ const base=(c&&c.look&&c.look.s)||1;
+ const mul=x.giant?2:x.sc||(x.boss?1.4:x.mn?.74:x.ch?1.18:1);
+ return base*mul;
+}
+function slotsBySize(list){
+ if(list.length===1&&list[0]&&list[0].giant)return [5];
+ const base=slotsFor(list.length);
+ if(list.length<=3)return base;
+ // Petits dragons devant (slots 0,1,2), gros dragons / boss derrière (slots 3,4+) pour ne jamais cacher le combat
+ const ord=list.map((x,i)=>({i,sz:unitVisSize(x)})).sort((a,b)=>a.sz-b.sz||a.i-b.i);
+ const out=new Array(list.length);
+ ord.forEach((o,rk)=>{out[o.i]=base[rk]});
+ return out;
+}
 function mkUnit(x,team,slot){
  const c=byId(x.id),m=statMul(c,x.l,x.s||0),g=x.giant,hm=g?(x.gh||GIANT_HP):x.boss?(x.eh||2.6):x.ch?CH_HP:x.mn?MN_HP:1,am=g?1.2:x.boss?1.15:x.ch?1.1:x.mn?.75:1,gb=x.g||0,hp=Math.round(c.hp*m*hm*(x.hx||1)*(1+(gb?gb.hp:0)/100)*eqPv());
  return{uid:team+'-'+x.id+(x.k!=null?'-'+x.k:''),tpl:gb&&(gb.spd||gb.def)?Object.assign(Object.create(c),{spd:c.spd+gb.spd,def:c.def+gb.def}):c,team,lvl:x.l,slot,boss:!!(x.boss||g),giant:!!g,sc:x.mn?.74:x.ch?1.18:0,hp:x.hp0!=null?Math.max(1,Math.round(hp*x.hp0)):hp,max:hp,atk:c.atk*m*am*(x.ax||1)*(1+(gb?gb.atk:0)/100),tm:(c.startTm||0)+RND()*2,en:x.en0||0,cd:0,eff:[],sh:0,dead:false,st:x.s|0};
@@ -2978,7 +2998,7 @@ function beginBattle(mode,teams,env,names,extra){
  ENVV=(extra&&extra.envv)||0;
  RND=extra&&extra.rnd?extra.rnd:Math.random;
  G=Object.assign({mode,units:[],log:[],active:null,sel:null,busy:true,turn:0,over:false,winner:-1,quit:false,env,names},extra||{});
- teams.forEach((list,t)=>{const sl=list.length===1&&list[0]&&list[0].giant?[5]:slotsFor(list.length);list.forEach((x,i)=>G.units.push(mkUnit(x,t,sl[i])))});if(window.Camps)Camps.depart(G);if(window.DonjonReliques&&mode==='solo')DonjonReliques.onBattleStart(G);
+ teams.forEach((list,t)=>{const sl=slotsBySize(list);list.forEach((x,i)=>G.units.push(mkUnit(x,t,sl[i])))});if(window.Camps)Camps.depart(G);if(window.DonjonReliques&&mode==='solo')DonjonReliques.onBattleStart(G);
  if(window.Creat)Creat.pre(G.units.map(x=>x.tpl.id));if(window.Campagne2)Campagne2.depart(G);if(window.Caverne)Caverne.depart(G);if(window.Titans)Titans.depart(G);build3D();if(window.Titans)Titans.monte(G);if(window.Att)Att.pre(G.units.map(x=>x.tpl));
  log('Le combat commence.');
  S.screen='battle';render();introAnim();later(()=>{G.units.forEach(u=>u.tpl.onStart&&u.tpl.onStart(u));next()},V?2200:300);
@@ -3006,7 +3026,7 @@ function nextWave(){
  later(()=>{
   G.units.forEach(u=>{if(u.team===1&&u.m)rm(u.m.outer)});G.units=G.units.filter(u=>u.team===0);
   alive(0).forEach(u=>{u.eff=u.eff.filter(e=>EFF[e.k].buff);heal(u,WAVE_HEAL)});
-  const sl=specs.length===1&&specs[0].giant?[5]:slotsFor(specs.length),nu=specs.map((x,i)=>mkUnit(x,1,sl[i]));
+  const sl=slotsBySize(specs),nu=specs.map((x,i)=>mkUnit(x,1,sl[i]));
   nu.forEach(u=>{if(d.amb)u.tm=60;G.units.push(u);if(V)u.m=buildChar(u)});
   const cap=(d&&d.caps&&d.caps[w])||(`Vague ${w+1}`);
   log(`<b>Phase ${w+1}/${G.waves.length}</b> — ${cap}`);if(nu[0]&&nu[0].giant&&d&&d.quote)log(`${N(nu[0])} : ${d.quote}`);
