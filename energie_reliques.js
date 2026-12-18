@@ -240,10 +240,10 @@
   }
 
   /* Barre d'énergie & reliques (injectée en haut de Campagne, Caverne, Recherche) */
-  function barHtml(focusKind, compact) {
+  function barHtml(focusKind, compact, posCls) {
     if (!EV) return '';
     const c1 = regen('camp'), c2 = regen('cav'), SV = ensureSV(), r = SV.mrel;
-    return `<div class="en2-bar${compact ? ' fixed' : ''}" id="en2Bar">
+    return `<div class="en2-bar${compact ? ' fixed' + (posCls ? ' ' + posCls : '') : ''}" id="en2Bar">
       ${pillHtml('camp', 'Campagne', c1, !!compact, focusKind === 'camp')}
       ${pillHtml('cav', 'Caverne', c2, !!compact, focusKind === 'cav')}
       <div class="en2-rels" title="Reliques spéciales pour améliorer les capacités des dragons">
@@ -294,8 +294,10 @@
 .en2-qg{position:fixed;top:calc(52px + var(--st,0px));right:calc(10px + var(--sr,0px));display:flex;align-items:center;gap:8px;z-index:6;pointer-events:auto;max-width:calc(100vw - 20px)}
 .short .en2-qg{top:calc(44px + var(--st,0px));gap:6px}
 .en2-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:center;padding:8px 14px;margin:8px auto 6px;max-width:1100px;border-radius:18px;background:linear-gradient(160deg,rgba(22,14,46,.9),rgba(12,8,28,.92));border:1px solid rgba(255,209,102,.32);backdrop-filter:blur(12px);box-shadow:0 8px 24px rgba(0,0,0,.45)}
-.en2-bar.fixed{position:fixed;bottom:calc(10px + var(--sb,0px));right:calc(10px + var(--sr,0px));top:auto;left:auto;transform:none;z-index:9;margin:0;padding:5px 9px;gap:6px;max-width:calc(100vw - 20px);pointer-events:auto;border-radius:999px}
+.en2-bar.fixed{position:fixed;bottom:calc(10px + var(--sb,0px));left:calc(10px + var(--sl,0px));top:auto;right:auto;transform:none;z-index:9;margin:0;padding:5px 9px;gap:6px;max-width:calc(100vw - 20px);pointer-events:auto;border-radius:999px}
+.en2-bar.fixed.pos-tr{top:calc(52px + var(--st,0px));right:calc(10px + var(--sr,0px));bottom:auto;left:auto}
 .short .en2-bar.fixed{bottom:calc(6px + var(--sb,0px));padding:4px 7px;gap:5px}
+.short .en2-bar.fixed.pos-tr{top:calc(44px + var(--st,0px));bottom:auto}
 .short .en2-bar.fixed .en2-rels{display:none}
 .en2-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:2100;padding:10px 18px;border-radius:12px;background:rgba(24,14,48,.96);border:1.5px solid #ffd166;color:#fff;font:700 13.5px Inter,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.6);pointer-events:none}
 .en2-pill{--ec:#ffd166;--eg:linear-gradient(90deg,#ff9f1c,#ffd166,#fff3a8);display:flex;align-items:center;gap:9px;padding:6px 10px 6px 9px;border-radius:14px;background:linear-gradient(160deg,rgba(20,14,42,.88),rgba(11,8,26,.92));border:1.25px solid rgba(255,209,102,.35);backdrop-filter:blur(10px);box-shadow:0 6px 18px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.12);min-width:184px}
@@ -456,7 +458,7 @@
             if (top && !app.querySelector('#en2Bar')) {
               const isViewer = document.body.classList.contains('viewer');
               const wrap = document.createElement('div');
-              wrap.innerHTML = barHtml(S.screen === 'cav' ? 'cav' : 'camp', isViewer);
+              wrap.innerHTML = barHtml(S.screen === 'cav' ? 'cav' : 'camp', isViewer, S.screen === 'cav' ? 'pos-tr' : 'pos-bl');
               top.insertAdjacentElement('afterend', wrap.firstElementChild);
             }
             if (S.screen === 'recherche' && app && !app.querySelector('.en2-guide')) {
