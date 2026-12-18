@@ -24,7 +24,19 @@
     steel: `<svg viewBox="0 0 48 48" fill="none"><defs><linearGradient id="est" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f1f5f9"/><stop offset="55%" stop-color="#94a3b8"/><stop offset="100%" stop-color="#334155"/></linearGradient></defs><circle cx="24" cy="24" r="14" fill="url(#est)" stroke="#e2e8f0" stroke-width="2.5"/><circle cx="24" cy="24" r="6" fill="#0f172a" stroke="#cbd5e1" stroke-width="2"/><path d="M24 4v6M24 38v6M4 24h6M38 24h6M10 10l4 4M34 34l4 4M38 10l-4 4M14 34l-4 4" stroke="#e2e8f0" stroke-width="3.6" stroke-linecap="round"/></svg>`,
     shield: `<svg viewBox="0 0 48 48" fill="none"><defs><linearGradient id="esh" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#e9d5ff"/><stop offset="50%" stop-color="#8b5cf6"/><stop offset="100%" stop-color="#312e81"/></linearGradient></defs><path d="M24 5l16 6v12c0 10.5-6.8 17.5-16 20-9.2-2.5-16-9.5-16-20V11l16-6z" fill="url(#esh)" stroke="#ffd166" stroke-width="2.4"/><path d="M24 13v20M16 21h16" stroke="#fff3c4" stroke-width="2.4" stroke-linecap="round"/></svg>`,
     sim: `<svg viewBox="0 0 48 48" fill="none"><defs><linearGradient id="esm" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#bbf7d0"/><stop offset="50%" stop-color="#38e58c"/><stop offset="100%" stop-color="#059669"/></linearGradient></defs><path d="M27 5L10 27h12l-3 16 19-23H26l1-15z" fill="url(#esm)" stroke="#ecfdf5" stroke-width="2" stroke-linejoin="round"/></svg>`,
-    sword: `<svg viewBox="0 0 48 48" fill="none"><path d="M10 38L36 12l4-4-4 4M12 12l26 26" stroke="#ffe28a" stroke-width="3.4" stroke-linecap="round"/><path d="M33 8h7v7M15 8H8v7" stroke="#ffd166" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 31l5 5M36 31l-5 5" stroke="#ff9f43" stroke-width="3" stroke-linecap="round"/></svg>`
+    sword: `<svg viewBox="0 0 48 48" fill="none"><path d="M10 38L36 12l4-4-4 4M12 12l26 26" stroke="#ffe28a" stroke-width="3.4" stroke-linecap="round"/><path d="M33 8h7v7M15 8H8v7" stroke="#ffd166" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 31l5 5M36 31l-5 5" stroke="#ff9f43" stroke-width="3" stroke-linecap="round"/></svg>`,
+    shards_all: `<svg viewBox="0 0 48 48" fill="none"><path d="M24 4l9 14-5 24-4 2-4-2-5-24 9-14z" fill="#ffd166" stroke="#fff7d6" stroke-width="2" stroke-linejoin="round"/><path d="M12 14l6 10-3 16-6-2-2-14 5-10z" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.8" stroke-linejoin="round"/><path d="M36 14l5 10-2 14-6 2-3-16 6-10z" fill="#ff7043" stroke="#ffedd5" stroke-width="1.8" stroke-linejoin="round"/><path d="M24 8v32" stroke="#fff" stroke-width="1.5" opacity=".65"/></svg>`
+  };
+  const SHARD_PAL = {
+    feu:     ['#ff7043', '#ffd166', '#9a1c1c', '#ffedd5'],
+    eau:     ['#38bdf8', '#a5f3fc', '#075985', '#e0f2fe'],
+    nature:  ['#4ade80', '#bbf7d0', '#166534', '#dcfce7'],
+    lumiere: ['#ffd166', '#fff7cc', '#b45309', '#fef9c3'],
+    ombre:   ['#c084fc', '#f5d0fe', '#581c87', '#f3e8ff']
+  };
+  const shardIco = (el, cls = 'eico') => {
+    const p = SHARD_PAL[el] || SHARD_PAL.lumiere;
+    return `<span class="${cls}"><svg viewBox="0 0 48 48" fill="none"><path d="M12 16l5 9-2 15-6-2-2-13 5-9z" fill="${p[2]}" stroke="${p[3]}" stroke-width="1.6" stroke-linejoin="round"/><path d="M36 16l5 9-2 13-6 2-2-15 5-9z" fill="${p[2]}" stroke="${p[3]}" stroke-width="1.6" stroke-linejoin="round"/><path d="M24 4l10 14-5 24-5 2-5-2-5-24 10-14z" fill="${p[0]}" stroke="${p[3]}" stroke-width="2" stroke-linejoin="round"/><path d="M24 4l10 14-10 6-10-6 10-14z" fill="${p[1]}" opacity=".75"/><path d="M24 8v34" stroke="#fff" stroke-width="1.5" opacity=".6"/></svg></span>`;
   };
   const ico = (k, cls = 'eico') => `<span class="${cls}">${SVG_ICO[k] || SVG_ICO.crown}</span>`;
 
@@ -532,7 +544,7 @@
         : ev.kind === 'gear'
           ? `${ico('shield')} 1–3 équipements · ${ico('steel')} ${TIER_STEEL[maxIdx]}`
           : ev.kind === 'el_shards'
-            ? `${ico(ev.ico)} ${TIER_SHARDS[0]} → ${TIER_SHARDS[maxIdx]} éclats ${req ? req.n : ''}`
+            ? `${shardIco(ev.reqEl)} ${TIER_SHARDS[0]} → ${TIER_SHARDS[maxIdx]} éclats ${req ? req.n : ''}`
             : `${ico('crown')} ${TIER_LEG[0]} → ${TIER_LEG[maxIdx]} éclats ${legC ? legC.name : 'Légendaire'}`;
       return `<button class="evt-card${ci.open ? '' : ' closed'}" style="--ec:${ev.col}" data-x="evt:open:${ev.id}">
         <div class="evt-hero">
@@ -541,7 +553,7 @@
             <span class="evt-pill ${ci.open ? 'open' : 'wait'}">${ci.open ? `● Actif · ${ci.remTxt}` : `⏳ ${ci.remTxt}`}</span>
             ${ci.open ? `<span class="evt-pill"><span class="evt-dots">${dots}</span>${tr}/${ev.tries}</span>` : `<span class="evt-pill">Cycle ${ev.cycle}j</span>`}
           </div>
-          <div class="evt-hero-emblem">${ico(ev.cat === 'leg' ? 'crown' : ev.ico, 'eico md')}</div>
+          <div class="evt-hero-emblem">${ev.cat === 'leg' ? ico('crown', 'eico md') : ev.cat === 'el' ? shardIco(ev.reqEl, 'eico md') : ico(ev.ico, 'eico md')}</div>
         </div>
         <div class="evt-body">
           <div>
@@ -571,7 +583,7 @@
       <div class="evt-tabs">
         <button class="chip${st.tab === 'all' ? ' on' : ''}" data-x="evt:tab:all">Tous (${EVENTS.length})</button>
         <button class="chip${st.tab === 'res' ? ' on' : ''}" data-x="evt:tab:res">${ico('gold')} Or & Équipements</button>
-        <button class="chip${st.tab === 'el' ? ' on' : ''}" data-x="evt:tab:el">${ico('feu')} Éclats Élémentaires</button>
+        <button class="chip${st.tab === 'el' ? ' on' : ''}" data-x="evt:tab:el">${ico('shards_all')} Éclats Élémentaires</button>
         <button class="chip${st.tab === 'leg' ? ' on' : ''}" data-x="evt:tab:leg">${ico('crown')} Épreuves Légendaires</button>
       </div>
       <div class="evt-rail-wrap">
@@ -621,7 +633,7 @@
       rewCards.push(`<div class="evt-rewcard">${legC ? pic(legC) : `<span class="ri-box">${ico('crown', 'eico md')}</span>`}<div><b>+${pv.legShards} éclats</b><small>${legC ? legC.name + ' (Lég.)' : 'Légendaire'}</small></div></div>`);
     }
     if (pv.shards) {
-      rewCards.push(`<div class="evt-rewcard"><span class="ri-box">${ico(req ? req.ico : 'lumiere', 'eico md')}</span><div><b>+${pv.shards} éclats</b><small>Dragons ${req ? req.n : ''}</small></div></div>`);
+      rewCards.push(`<div class="evt-rewcard"><span class="ri-box">${shardIco(ev.reqEl, 'eico md')}</span><div><b>+${pv.shards} éclats</b><small>Dragons ${req ? req.n : ''}</small></div></div>`);
     }
     if (pv.gearN) {
       rewCards.push(`<div class="evt-rewcard"><span class="ri-box">${ico('shield', 'eico md')}</span><div><b>+${pv.gearN} équipement${pv.gearN > 1 ? 's' : ''}</b><small>Rareté palier ${ROMAN[tIdx]}</small></div></div>`);
