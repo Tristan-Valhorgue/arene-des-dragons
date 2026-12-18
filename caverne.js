@@ -870,6 +870,27 @@ function ecoute(){
   if(E.cine){if(k==='Escape'||k===' '||k==='Enter'){E.skip=1;e.preventDefault()}return}
   if(k==='ArrowDown'||k==='ArrowRight'||k==='PageDown'){aller(E.f+1);e.preventDefault()}else if(k==='ArrowUp'||k==='ArrowLeft'||k==='PageUp'){aller(E.f-1);e.preventDefault()}});
 }
+function simuler(n){
+ const c=lire(),i=clamp(E.f|0,0,NR-1);n=Math.max(1,Math.min(10,+n||1));
+ if(i>=c.n||!equipe().length)return;
+ if(window.EnergieReliques){const ec=EnergieReliques.costCav(1,i)*n;if(!EnergieReliques.spend('cav',ec)){EnergieReliques.showNoEnergy('cav',ec);return}}
+ const SV=J('SV'),L=niv(i),CH=J('CH');SV.chests=SV.chests||{};
+ let gold=0,gems=0,steel=0,gears=0,chests=0,rels=0;
+ for(let k=0;k<n;k++){
+  const r=REG.rec(i,L,false);
+  gold+=r.gold;gems+=r.gems;steel+=r.steel;
+  const gr=window.Rangs?F('modTire')(RENC[i].boss?'cavB':'cav',false,r.tier):F('rollGear')(r.tier);if(gr)gears++;
+  const ch=r.chest&&CH[r.chest]?r.chest:r.chest?'or':null;if(ch){SV.chests[ch]=(SV.chests[ch]|0)+1;chests++}
+  const rq=2+Math.floor(i/8)+((i%10===9)?2:0);if(window.EnergieReliques){EnergieReliques.addRelic('cav',rq);rels+=rq}
+ }
+ SV.gold+=gold;SV.gems+=gems;SV.steel+=steel;
+ F('qct')('sim',n);F('qct')('win',n);if(RENC[i].boss)F('qct')('boss',n);
+ const txt=`Sim ×${n} : +${gold} or · +${steel} acier${gems?` · +${gems} gemmes`:''}${rels?` · +${rels} Rel. Cavernes`:''}${gears?` · +${gears} module${gears>1?'s':''}`:''}${chests?` · +${chests} coffre${chests>1?'s':''}`:''}`;
+ E.recap={i,t:txt};
+ try{F('sfx')('chest')}catch(e){}
+ if(window.EnergieReliques)EnergieReliques.showToast(txt);
+ F('save')();F('render')();
+}
 /* boutons data-x="cav:…" */
 function x(a,b){
  if(a==='ch'){const n=+b||1;if(n>1&&!(CHX[n]&&CHX[n].ouvert()))return;if(n===(E.ch||1)&&E.live)return;if(E.live)sortir();E.ch=n;E.pend=null;return F('render')()}
@@ -877,6 +898,7 @@ function x(a,b){
  if(a==='skip'){E.skip=1;return}
  {const K=KE();if(K)return K.x(a,b)}
  if(a==='f'){E.pend=null;return combat(+b)}
+ if(a==='sim')return simuler(+b||1);
  if(a==='to')return aller(+b);if(a==='et')return aller(versEtage(clamp(+b|0,0,2)));if(a==='go')return J('V')&&E.live?lancer():combat(E.f);if(a==='skip'){E.skip=1;return}
  if(a==='eq'){if(E.cine)return;E.eq=b==='1'?1:0;return F('render')()}
  if(a==='sortie'){if(!lire().fin&&lire().n<NE)return;if(E.live){E.plage=0;if(!E.root){sortir();E.revoir=1;return F('render')()}if(E.et)refaire(0);E.f=BOSSI[0];E.s=E.sT=LO(BOSSI[0]);return sortie()}return}
@@ -897,7 +919,7 @@ function vue(){
  if(E.plage)return nav('Aventure')+`<div class="cv"><aside class="cv-p"><div class="cv-h"><span class="cv-n">Chapitre 2 : la Côte</span><span class="cv-s ${CHX[2]?'cur':'lock'}">${CHX[2]?'Ouvert':'Bientôt'}</span></div><p class="cv-t">${CHX[2]&&CHX[2].annonce?CHX[2].annonce:CHAPITRES[1].txt}</p><p class="cv-r"><span class="cv-ok">Étage 1 de la Caverne terminé.</span> ${c.n>=NR?'Toute la Caverne est à toi.':'Sous la montagne, les Puits noyés et la Cité de fonte t’attendent encore.'}</p><div class="cv-a">${CHX[2]&&CHX[2].ouvert()?'<button class="btn big" data-x="cav:ch:2">Partir sur la Côte</button><button class="btn ghost" data-x="cav:retour">Retour dans la caverne</button>':'<button class="btn big" data-x="cav:retour">Retour dans la caverne</button>'}<button class="btn ghost" data-go="home">Accueil</button></div></aside><div class="cv-msg" aria-live="polite"></div><div class="cv-fade"></div><button class="btn ghost cv-skip" data-x="cav:skip">Passer ›</button></div>`;
  const i=clamp(E.f|0,0,NR-1),et=ET(i),Z=ETAGES[et],e=RENC[i],k=i<c.n?'done':i===c.n?'cur':'lock',L=niv(i),r=REG.rec(i,L,k!=='done'),team=equipe(),tp=team.reduce((a,id)=>a+F('pOwn')(id),0),sh=SHORT();
  const ids=[];e.v.forEach(w=>w.forEach(s=>{if(!ids.includes(s.id))ids.push(s.id)}));
- const btn=k==='lock'?'<button class="btn big" disabled>Verrouillée</button>':!team.length?'<button class="btn big" disabled>Aucune équipe</button>':`<button class="btn big" data-x="cav:go">${k==='done'?'Rejouer':'Combattre'}</button>`;
+ const btn=k==='lock'?'<button class="btn big" disabled>Verrouillée</button>':!team.length?'<button class="btn big" disabled>Aucune équipe</button>':k==='done'?`<button class="btn big" data-x="cav:sim:1">Simuler ×1</button><button class="btn ghost" data-x="cav:sim:5">×5</button><button class="btn ghost" data-x="cav:go">Rejouer</button>`:`<button class="btn big" data-x="cav:go">Combattre</button>`;
  const pr=e.boss&&k!=='done'?REG.prime[et]:null;
  const rec=E.recap&&E.recap.i===i?(E.recap.c?`<span class="cv-ko">Conseil : ${E.recap.c}</span>`:`<span class="cv-ok">Reçu : ${E.recap.t}</span>`):`${k==='done'?'Rejouer':'1re victoire'} : <b>${r.gold+(pr?pr.gold:0)} or</b> · <b>${r.gems+(pr?pr.gems:0)} gemme${r.gems>1?'s':''}</b> · ${r.steel} acier${r.chest?' · '+J('CH')[r.chest].n.toLowerCase():''}${pr&&!sh?' (prime d’étage comprise)':''}${modTx(e.boss?'cavB':'cav',k!=='done')}`;
  const ets=`<div class="cv-ets">${ETAGES.map((z,n)=>`<button class="${n===et?'on':''}${etOuvert(n)?'':' lk'}" data-x="cav:et:${n}" title="${z.nom} · niveau conseillé ${z.conseil}">${sh?'Ét. '+(n+1)+' · '+z.conseil.replace(' à ','-'):'Étage '+(n+1)+' · '+z.court}${etOuvert(n)?'':' 🔒'}</button>`).join('')}</div>`;

@@ -699,9 +699,31 @@ function frame(t,dt){
  F('draw')(c);
 }
 function aller(i){const E=O().E;i=O().clamp(Math.round(i),0,NR-1);if(E.cine||ST.vue)return;if(i!==ST.f){ST.f=i;E.sT=i;F('sfx')('swipe');F('render')()}}
+function simuler(n){
+ const c=lire(),i=O().clamp(ST.f|0,0,NR-1);n=Math.max(1,Math.min(10,+n||1));
+ if(i>=c.n||!O().equipe().length)return;
+ if(window.EnergieReliques){const ec=EnergieReliques.costCav(3,i)*n;if(!EnergieReliques.spend('cav',ec)){EnergieReliques.showNoEnergy('cav',ec);return}}
+ const SV=J('SV'),L=niv(i),CH=J('CH');SV.chests=SV.chests||{};
+ let gold=0,gems=0,steel=0,gears=0,chests=0,rels=0;
+ for(let k=0;k<n;k++){
+  const r=REG.rec(i,L,false);
+  gold+=r.gold;gems+=r.gems;steel+=r.steel;
+  const gr=window.Rangs?F('modTire')(RENC[i].boss?'volcB':'volc',false,r.tier):F('rollGear')(r.tier);if(gr)gears++;
+  const ch=r.chest&&CH[r.chest]?r.chest:r.chest?'or':null;if(ch){SV.chests[ch]=(SV.chests[ch]|0)+1;chests++}
+  const rq=2+Math.floor(i/8)+((i%10===9)?2:0);if(window.EnergieReliques){EnergieReliques.addRelic('vol',rq);rels+=rq}
+ }
+ SV.gold+=gold;SV.gems+=gems;SV.steel+=steel;
+ F('qct')('sim',n);F('qct')('win',n);if(BOSSI.includes(i))F('qct')('boss',n);
+ const txt=`Sim ×${n} : +${gold} or · +${steel} acier${gems?` · +${gems} gemmes`:''}${rels?` · +${rels} Rel. Volcan`:''}${gears?` · +${gears} module${gears>1?'s':''}`:''}${chests?` · +${chests} coffre${chests>1?'s':''}`:''}`;
+ ST.recap={i,t:txt};
+ try{F('sfx')('chest')}catch(e){}
+ if(window.EnergieReliques)EnergieReliques.showToast(txt);
+ F('save')();F('render')();
+}
 function x(a,b){
  const E=O().E;
  if(a==='f'){ST.pend=null;return combat(+b)}
+ if(a==='sim')return simuler(+b||1);
  if(a==='to')return aller(+b);if(a==='go')return V_()&&E.live?lancer():combat(ST.f);
  if(a==='sortie'){if(!lire().fin&&lire().n<NR)return;if(E.live){if(ST.vue)return;return finale()}return}
  if(a==='retour'){ST.vue=0;ST.fin=0;ST.f=NR-1;E.s=E.sT=NR-1;return F('render')()}
@@ -714,7 +736,7 @@ function vue(){
  if(ST.vue)return nav('Aventure')+`<div class="cv vc"><aside class="cv-p">${O().onglets()}<div class="cv-h"><span class="cv-n">Chapitre 4</span><span class="cv-s lock">Bientôt</span></div><p class="cv-t">Le volcan s’est endormi. Du haut du cratère, on voit au loin une lueur nouvelle. La suite de l’aventure arrive bientôt.</p><p class="cv-r"><span class="cv-ok">Chapitre 3 terminé : Vulcanor, Igniferra et Cataclysme sont tombés.</span></p><div class="cv-a"><button class="btn big" data-x="cav:retour">Revoir le Volcan</button><button class="btn ghost" data-go="home">Accueil</button></div></aside>${bas}</div>`;
  const i=O().clamp(ST.f|0,0,NR-1),e=RENC[i],z=zo(i),k=i<c.n?'done':i===c.n?'cur':'lock',L=niv(i),r=REG.rec(i,L,k!=='done'),team=O().equipe(),tp=team.reduce((a,id)=>a+F('pOwn')(id),0);
  const ids=[];e.v.forEach(w=>w.forEach(s=>{if(!ids.includes(s.id))ids.push(s.id)}));
- const btn=k==='lock'?'<button class="btn big" disabled>Verrouillée</button>':!team.length?'<button class="btn big" disabled>Aucune équipe</button>':`<button class="btn big" data-x="cav:go">${k==='done'?'Rejouer':'Combattre'}</button>`;
+ const btn=k==='lock'?'<button class="btn big" disabled>Verrouillée</button>':!team.length?'<button class="btn big" disabled>Aucune équipe</button>':k==='done'?`<button class="btn big" data-x="cav:sim:1">Simuler ×1</button><button class="btn ghost" data-x="cav:sim:5">×5</button><button class="btn ghost" data-x="cav:go">Rejouer</button>`:`<button class="btn big" data-x="cav:go">Combattre</button>`;
  const rec=ST.recap&&ST.recap.i===i?(ST.recap.c?`<span class="cv-ko">Conseil : ${ST.recap.c}</span>`:`<span class="cv-ok">Reçu : ${ST.recap.t}</span>`):`${k==='done'?'Rejouer':'1re victoire'} : <b>${r.gold} or</b> · <b>${r.gems} gemmes</b> · ${r.steel} acier${r.chest?' · '+J('CH')[r.chest].n.toLowerCase():''}${modTx(e.boss?'volcB':'volc',k!=='done')}`;
  const zl=`<p class="vc-z">${ZONES[z].nom}${e.waves||e.v.length>1?` · ${e.v.length} vagues`:''}</p>`;
  return nav('Les Terres Volcaniques')+`<div class="cv vc"><aside class="cv-p ${k}" aria-live="polite">${O().onglets()}${zl}<div class="cv-h"><span class="cv-n">${e.boss?'Boss':'Rencontre '+(i+1)}<small> / ${NR}</small></span><span class="cv-s ${k}">${{done:'Vaincue',cur:'À affronter',lock:'Plus loin'}[k]}</span></div>

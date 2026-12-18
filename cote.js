@@ -960,9 +960,32 @@ function aller(i){const E=O().E;i=O().clamp(Math.round(i),0,NR-1);if(E.cine||ST.
  ST.f=i;E.sT=LO(i);F('sfx')('swipe');F('render')()}
 /* onglet d'étage : la rencontre en cours de cet étage (ou sa première, ou son boss s'il est fini) */
 const versEtage=k=>{const n=lire().n;return k*NE+(n>=k*NE&&n<(k+1)*NE?n-k*NE:n>=(k+1)*NE?NE-1:0)};
+function simuler(n){
+ const c=lire(),i=O().clamp(ST.f|0,0,NR-1);n=Math.max(1,Math.min(10,+n||1));
+ if(i>=c.n||!O().equipe().length)return;
+ if(window.EnergieReliques){const ec=EnergieReliques.costCav(2,i)*n;if(!EnergieReliques.spend('cav',ec)){EnergieReliques.showNoEnergy('cav',ec);return}}
+ const SV=J('SV'),L=niv(i),CH=J('CH'),pr=BOSS[i];SV.chests=SV.chests||{};
+ let gold=0,gems=0,steel=0,gears=0,chests=0,rels=0,ecl=0;
+ for(let k=0;k<n;k++){
+  const r=recom(i,L,false);
+  gold+=r.gold;gems+=r.gems;steel+=r.steel;
+  const gr=window.Rangs?F('modTire')(RENC[i].boss?'coteB':'cote',false,r.tier):F('rollGear')(r.tier);if(gr)gears++;
+  const ch=r.chest&&CH[r.chest]?r.chest:r.chest?'or':null;if(ch){SV.chests[ch]=(SV.chests[ch]|0)+1;chests++}
+  if(pr&&SV.owned[pr]&&SV.owned[pr].s<5){F('addSh')(pr,REG.eclats);ecl+=REG.eclats}
+  const rq=2+Math.floor(i/8)+((i%10===9)?2:0);if(window.EnergieReliques){EnergieReliques.addRelic('cote',rq);rels+=rq}
+ }
+ SV.gold+=gold;SV.gems+=gems;SV.steel+=steel;
+ F('qct')('sim',n);F('qct')('win',n);if(RENC[i].boss)F('qct')('boss',n);
+ const txt=`Sim ×${n} : +${gold} or · +${steel} acier${gems?` · +${gems} gemmes`:''}${rels?` · +${rels} Rel. Côte`:''}${ecl?` · +${ecl} éclats ${F('byId')(pr).name}`:''}${gears?` · +${gears} module${gears>1?'s':''}`:''}${chests?` · +${chests} coffre${chests>1?'s':''}`:''}`;
+ ST.recap={i,t:txt};
+ try{F('sfx')('chest')}catch(e){}
+ if(window.EnergieReliques)EnergieReliques.showToast(txt);
+ F('save')();F('render')();
+}
 function x(a,b){
  const E=O().E;
  if(a==='f'){ST.pend=null;return combat(+b)}
+ if(a==='sim')return simuler(+b||1);
  if(a==='to')return aller(+b);if(a==='go')return V_()&&E.live?lancer():combat(ST.f);
  if(a==='et'){const k=O().clamp(+b|0,0,2),i=versEtage(k);if(ST.vue){ST.vue=0;ambiance(k);ST.f=i;E.s=E.sT=LO(i);return F('render')()}return aller(i)}
  if(a==='sortie'){if(!lire().fin&&lire().n<NE)return;if(E.live){if(ST.vue)return;return finale()}return}
@@ -980,7 +1003,7 @@ function vue(){
   return nav('Aventure')+`<div class="cv"><aside class="cv-p">${O().onglets()}<div class="cv-h"><span class="cv-n">Chapitre 3 : l’Archipel des Brumes</span><span class="cv-s lock">Bientôt</span></div><p class="cv-t">Au large de la Côte des Brisants, une île fume sous la brume. La suite de l’aventure arrive bientôt.</p><p class="cv-r"><span class="cv-ok">Étage 1 de la Côte terminé : Cendrelys, Mordesève et Nacrelune sont libres.</span></p>${c.n<NR?`<p class="cv-r">La Côte continue : <b>étage ${ke+1}, ${Ze.nom}</b> (niveau conseillé ${Ze.conseil}) <button class="btn ghost ct-va" data-x="cav:et:${ke}">Y aller</button></p>`:'<p class="cv-r"><span class="cv-ok">Toute la Côte des Brisants est à toi : l’Amiral Corail et Ombrelle sont vaincus.</span></p>'}<div class="cv-a"><button class="btn big" data-x="cav:retour">Revoir la Côte</button><button class="btn ghost" data-go="home">Accueil</button></div></aside>${bas}</div>`}
  const i=O().clamp(ST.f|0,0,NR-1),et=ET(i),Z=ETAGES[et],e=RENC[i],k=i<c.n?'done':i===c.n?'cur':'lock',L=niv(i),r=recom(i,L,k!=='done'),team=O().equipe(),tp=team.reduce((a,id)=>a+F('pOwn')(id),0);
  const ids=[];e.v.forEach(w=>w.forEach(s=>{if(!ids.includes(s.id))ids.push(s.id)}));
- const btn=k==='lock'?'<button class="btn big" disabled>Verrouillée</button>':!team.length?'<button class="btn big" disabled>Aucune équipe</button>':`<button class="btn big" data-x="cav:go">${k==='done'?'Rejouer':'Combattre'}</button>`;
+ const btn=k==='lock'?'<button class="btn big" disabled>Verrouillée</button>':!team.length?'<button class="btn big" disabled>Aucune équipe</button>':k==='done'?`<button class="btn big" data-x="cav:sim:1">Simuler ×1</button><button class="btn ghost" data-x="cav:sim:5">×5</button><button class="btn ghost" data-x="cav:go">Rejouer</button>`:`<button class="btn big" data-x="cav:go">Combattre</button>`;
  const pr=BOSS[i]?byId(BOSS[i]):null,prl=pr?`<p class="cv-r ct-pr">${pic(pr)}<span>${SV.owned[pr.id]?`<b>${pr.name}</b> est libre${k==='done'?' · rejouer : +'+REG.eclats+' éclats':''}`:(sh?`Prisonnier : <b>${pr.name}</b> · libère-${['cendrelys','nacrelune'].includes(pr.id)?'la':'le'}`:`Prisonnier : <b>${pr.name}</b>, ${pr.role.toLowerCase()} — libère-${['cendrelys','nacrelune'].includes(pr.id)?'la':'le'} en battant ce geôlier`)}</span></p>`:'';
  const rec=ST.recap&&ST.recap.i===i?(ST.recap.c?`<span class="cv-ko">Conseil : ${ST.recap.c}</span>`:`<span class="cv-ok">Reçu : ${ST.recap.t}</span>`):`${k==='done'?'Rejouer':'1re victoire'} : <b>${r.gold} or</b> · <b>${r.gems} gemmes</b> · ${r.steel} acier${r.chest?' · '+J('CH')[r.chest].n.toLowerCase():''}${e.boss&&et&&k!=='done'&&!sh?' (prime d’étage comprise)':''}${modTx(e.boss?'coteB':'cote',k!=='done')}`;
  const ets=`<div class="cv-ets">${ETAGES.map((z,n)=>`<button class="${n===et?'on':''}${etOuvert(n)?'':' lk'}" data-x="cav:et:${n}" title="${z.nom}${n?' · niveau conseillé '+z.conseil:''}">${sh?'Ét. '+(n+1)+(n?' · '+z.conseil.replace(' à ','-'):''):'Étage '+(n+1)+' · '+z.court}${etOuvert(n)?'':' 🔒'}</button>`).join('')}</div>`;
