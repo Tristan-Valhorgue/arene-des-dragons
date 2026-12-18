@@ -363,8 +363,8 @@
       return t;
     };
 
-    // 1. Pavés médiévaux 1024x1024 (Albedo + Normal)
-    const CN = 1024, cc = mkC(CN), cctx = cc.getContext('2d');
+    // 1. Pavés médiévaux 512x512 (Albedo + Normal — 4x plus rapide au démarrage, même netteté avec anisotropy 8)
+    const CN = 512, cc = mkC(CN), cctx = cc.getContext('2d');
     cctx.fillStyle = '#5a5042'; cctx.fillRect(0, 0, CN, CN);
     const ch = new Float32Array(CN * CN).fill(0.15);
     let s = 1337; const rn = () => (s = (s * 16807) % 2147483647) / 2147483647;
@@ -403,7 +403,7 @@
       }
     }
     // Micro-grain & mousse discrète dans les joints
-    for (let i = 0; i < 4200; i++) {
+    for (let i = 0; i < 1600; i++) {
       const px = rn() * CN, py = rn() * CN, rad = 1 + rn() * 2.4;
       cctx.fillStyle = rn() < 0.18 ? 'rgba(92,126,64,0.22)' : (rn() < 0.5 ? 'rgba(255,246,228,0.12)' : 'rgba(55,46,36,0.16)');
       cctx.fillRect(px, py, rad, rad);
@@ -1771,5 +1771,9 @@
     }
   }
 
-  window.QG3D = { init, cam, build, frame, vue, x, open };
+  function whenReady() {
+    const ps = Object.values(UHQ_PROM);
+    return ps.length ? Promise.all(ps) : Promise.resolve();
+  }
+  window.QG3D = { init, cam, build, frame, vue, x, open, whenReady };
 })();

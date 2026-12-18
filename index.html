@@ -746,7 +746,7 @@ html.short .chapin p{font-size:14px;line-height:1.5;margin-bottom:10px}
 <script src="debloc_dragon.js?v=181"></script>
 <script src="team_ui.js?v=183"></script>
 <script src="arene_rework.js?v=237"></script>
-<script src="preloader.js?v=224"></script>
+<script src="preloader.js?v=242"></script>
 <script src="butin.js"></script>
 <script src="tirage.js"></script>
 <script src="equip.js"></script>
@@ -775,7 +775,7 @@ html.short .chapin p{font-size:14px;line-height:1.5;margin-bottom:10px}
 <script src="histoire2_scenes.js?v=h2b"></script>
 <script src="boutons.js"></script>
 <script src="barres.js"></script>
-<script src="qg_3d.js?v=230"></script>
+<script src="qg_3d.js?v=242"></script>
 <script src="debloc.js?v=148"></script>
 <script src="onboarding_rework.js?v=239"></script>
 <script src="guilde.js?v=237"></script>
@@ -1718,7 +1718,7 @@ function makePics(ids){
   const c=byId(q.shift());B3NO=1;let m;try{m=buildModel(c.look,0,1)}finally{B3NO=0}if(ids&&m.mats&&m.mats.some(x=>x.map&&!x.map.image)&&(q.nt=(q.nt|0)+1)<=20){q.push(c.id);try{clr(m.outer)}catch(e){}return setTimeout(step,400)}m.base.visible=false;m.outer.rotation.y=-.8;m.wingR.rotation.set(-.25,-.6,.9);m.wingL.rotation.set(-.25,.6,-.9);m.wh.forEach(h=>h.rotation.z=-.8);m.blob.visible=false;sc.add(m.outer);
   sc.background=new THREE.Color(ELS[c.el].bg).convertLinearToSRGB();const k=m.size*(c.look.neck||1);
   cam.position.set(2.4*k,2.95*k,5.5*k);cam.lookAt(.3*k,2.25*k,.62*k);cam.clearViewOffset&&cam.clearViewOffset();
-  T3.renderer.setRenderTarget(rt);T3.renderer.render(sc,cam);T3.renderer.readRenderTargetPixels(rt,0,0,320,320,buf);T3.renderer.setRenderTarget(null);for(let y=0;y<320;y++)im.data.set(buf.subarray((319-y)*1280,(320-y)*1280),y*1280);x1.putImageData(im,0,0);x2.drawImage(c1,0,0,160,160);PIC[c.id]=c2.toDataURL('image/jpeg',.86);sc.remove(m.outer);clr(m.outer);setTimeout(step,30);
+  T3.renderer.setRenderTarget(rt);T3.renderer.render(sc,cam);T3.renderer.readRenderTargetPixels(rt,0,0,320,320,buf);T3.renderer.setRenderTarget(null);for(let y=0;y<320;y++)im.data.set(buf.subarray((319-y)*1280,(320-y)*1280),y*1280);x1.putImageData(im,0,0);x2.drawImage(c1,0,0,160,160);PIC[c.id]=c2.toDataURL('image/jpeg',.86);sc.remove(m.outer);clr(m.outer);setTimeout(step,90);
  };
  step();
 }
@@ -4113,7 +4113,7 @@ try{const qc=(new URLSearchParams(location.search).get('c')||'').toUpperCase().r
 if(window.Effets)Effets.init({get G(){return G},get S(){return S},get V(){return V},get T3(){return T3},get ZW(){return ZW},get ZH(){return ZH},upos:u=>upos(u),EFF});if(window.Tirage)Tirage.init({get S(){return S},get V(){return V},get T3(){return T3},get VW(){return VW},get ART(){return ART},ARTD,RARS,ELS,byId,pic:c=>pic(c),sfx:(n,o)=>sfx(n,o),burstAt,ringFx,pillar,shake,flash});if(window.Butin)Butin.init({get G(){return G},get S(){return S},get SV(){return SV},pic:c=>pic(c),byId,IC,GI,GS,GN,SETS,CH,TRI,setN,gtxt,stageDef,sfx,render,X});if(window.Classement)Classement.init({get SV(){return SV},get G(){return G},get S(){return S},save,render,beginBattle,byId,pic,teamPick,nav,esc,elChip,pOwn,gearB,power,sfx,leave,scTop,qct,envs:()=>Object.keys(ENVS),MAXLVL,R,PVPLV});if(window.DonjonAudio)DonjonAudio.init(__c=>eval(__c));if(window.DonjonReliques)DonjonReliques.init(__c=>eval(__c));if(window.DonjonBoss3D)DonjonBoss3D.init(__c=>eval(__c));if(window.DonjonBosses)DonjonBosses.init(__c=>eval(__c));if(window.Donjon)Donjon.init({get T3(){return T3},get SV(){return SV},get S(){return S},get G(){return G},get V(){return V},get QL(){return QL},get DET(){return DET},get ZW(){return ZW},get ZH(){return ZH},clr,tex,glowT,rockMaps,heightMaps,mergeGeo,TG,ptUpload,WIND,FX,stepFx,draw,buildModel,idleAnim,roar,byId,djDef,startDj,save,render,sfx,leave,pic,pOwn,nav,burstAt,smoke,emit,flash,shake,PX,ndc,SHORT,teamPick,teamTools,vide:()=>{[T3.units,T3.fx,T3.view].forEach(clr);tweens.length=0;parts.forEach(p=>{p.life=0;p.m.visible=false;p.d=p.tb=p.bn=p.gr=0;p.c2=null});ts=1;T3.shake=0;T3.ring.visible=false;T3.tring.visible=false;T3.zk=1;T3.camera.fov=58},canvas:()=>canvas});if(window.Caverne)Caverne.init(__c=>eval(__c));if(window.Titans)Titans.init(__c=>eval(__c));if(window.Histoire)Histoire.init(__c=>eval(__c));if(window.QG3D)QG3D.init(__c=>eval(__c));if(window.Rangs)Rangs.init(__c=>eval(__c));if(window.DeblocUI)DeblocUI.init(__c=>eval(__c));if(window.Guilde)Guilde.init(__c=>eval(__c));if(window.Histoire2)Histoire2.init(__c=>eval(__c));if(window.Capacites3)Capacites3.init(__c=>eval(__c));if(window.BraseroFeu)BraseroFeu.init(__c=>eval(__c));if(window.FeuMoteur)FeuMoteur.init(__c=>eval(__c));if(window.EauMoteur)EauMoteur.init(__c=>eval(__c));if(window.NatureMoteur)NatureMoteur.init(__c=>eval(__c));if(window.OmbreMoteur)OmbreMoteur.init(__c=>eval(__c));if(window.LumiereMoteur)LumiereMoteur.init(__c=>eval(__c));if(window.Onboarding)Onboarding.init(__c=>eval(__c));if(window.DeblocDragon)DeblocDragon.init(__c=>eval(__c));if(window.TeamUI)TeamUI.init(__c=>eval(__c));if(window.AreneRework)AreneRework.init(__c=>eval(__c));if(window.Presence)Presence.init(__c=>eval(__c));if(window.NiveauRecompense)NiveauRecompense.init(__c=>eval(__c));if(window.Evenements)Evenements.init(__c=>eval(__c));if(window.EnergieReliques)EnergieReliques.init(__c=>eval(__c));init3D();applyQ();if(window.Preloader)Preloader.run(__c=>eval(__c));if(window.Vfx)Vfx.init({get T3(){return T3},get G(){return G},get V(){return V},get FXU(){return FXU},get PT(){return PT},EFX,tw,rm,mk,grp,wp,upos,mouthP,pfx,smoke,lin,easeOut,easeIn});if(window.Arene3D)Arene3D.init({get T3(){return T3},get S(){return S},get SV(){return SV},get V(){return V},clr,buildModel,idleAnim,byId,R,glowT});if(window.Cine)Cine.init({get T3(){return T3},get V(){return V},get G(){return G},side,center,foes,allies,faceTo,pose,jaw,hopU,squash,shake,flash,tw,wait,rm,grp,wp,upos,mouthP,pfx,smoke,lin,easeOut,easeIn});if(window.Ennemis3D)Ennemis3D.init({get T3(){return T3},rockMaps,TG,mergeGeo,sph,lumpy,BM,TEAMC});if(window.Boss3D)Boss3D.init({get T3(){return T3},TG,mergeGeo,sph,lumpy,BM,TEAMC});if(window.EnvHD)EnvHD.init({TG,mergeGeo});if(window.HistoireCoopFX)HistoireCoopFX.init({get T3(){return T3}});if(window.MobsCampagne)MobsCampagne.register(R,{hit,heal,shield,addEff:(t,k,n)=>EFF[k]?addEff(t,k,n):window.Campagne2&&Campagne2.effMob(t,k,n),allies,foes});if(window.EnnemisNouveaux)EnnemisNouveaux.register(R,CRE,{hit,heal,shield,addEff,allies,foes,tm});if(window.HistoireBossPack)HistoireBossPack.register(R,CRE,ELI,{hit,heal,shield,addEff,allies,foes,tm,dispel});if(window.CampagneBoss10)CampagneBoss10.init({WORLDS,WEL,WSET,STORY});R.forEach(c=>{if(c.mob)c.npc=1});if(window.Campagne2&&Campagne2.mobs)Campagne2.mobs(R);cineFixe();
 if(window.Barres)Barres.init(__c=>eval(__c));
 render();
-loadArt();setTimeout(makePics,7000);setTimeout(()=>{if(R.some(c=>b3K(c)==='lum'&&SV.owned[c.id]))b3Pre('lum');if(SV.stage>=18)b3Pre('ti');if(SV.stage>=54)b3Pre('mob')},2500);
+setTimeout(loadArt,1800);setTimeout(makePics,14000);setTimeout(()=>{if(R.some(c=>b3K(c)==='lum'&&SV.owned[c.id]))b3Pre('lum');if(SV.stage>=18)b3Pre('ti');if(SV.stage>=54)b3Pre('mob')},4500);
 initCloud();
 netInit();
 }

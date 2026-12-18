@@ -72,10 +72,12 @@
 
     setProgress(14, 'Chargement des textures PBR & décors 3D…');
 
-    // Récupère la liste des dragons de l'équipe active pour les précharger aussi
+    // Récupère la liste des dragons à précharger (Prologue pour les nouveaux joueurs, équipe active sinon)
     const SV = _('SV');
-    const teamIds = (SV && Array.isArray(SV.team) ? SV.team : ['brasero', 'maelstrom', 'sylve'])
-      .filter(Boolean).slice(0, 5);
+    const isFresh = SV && !SV.prologueDone && !(SV.stage | 0) && !(SV.cx | 0);
+    const teamIds = isFresh
+      ? ['solarion', 'astrae', 'gaia', 'leviathan', 'kaldera', 'nihil']
+      : (SV && Array.isArray(SV.team) ? SV.team : ['brasero', 'maelstrom', 'sylve']).filter(Boolean).slice(0, 5);
     const dragonGlbs = teamIds.map(id => `models/creatures2/${id}.glb?v=147`);
 
     const allUrls = PBR_TEX.concat(QG_GLBS, dragonGlbs);
@@ -106,15 +108,24 @@
     await Promise.all(workers);
     if (done) return;
 
+    // Attend que tous les bâtiments 3D du QG soient parsés & montés (max 3 s) pour éviter tout pop-in / freeze après le rideau
+    setProgress(88, 'Assemblage de la Citadelle 3D…');
+    try {
+      if (window.QG3D && QG3D.whenReady) {
+        await Promise.race([QG3D.whenReady(), new Promise(r => setTimeout(r, 3000))]);
+      }
+    } catch (e) { }
+    if (done) return;
+
     // Précharge les dragons dans Creat + le coffre 3D AAA
-    setProgress(90, 'Compilation des shaders WebGL…');
+    setProgress(91, 'Compilation des shaders WebGL…');
     try { if (window.Creat && Creat.pre) Creat.pre(teamIds); } catch (e) { }
     try { if (window.AAA && AAA.charge) AAA.charge('coffre', () => {}); } catch (e) { }
 
-    // Laisse 4 frames WebGL s'exécuter pour chauffer les shaders avant d'ouvrir le rideau
-    for (let f = 0; f < 4; f++) {
+    // Laisse 6 frames WebGL s'exécuter pour chauffer les shaders avant d'ouvrir le rideau
+    for (let f = 0; f < 6; f++) {
       await new Promise(r => requestAnimationFrame(r));
-      setProgress(92 + f * 2, 'Finalisation du rendu 3D…');
+      setProgress(92 + f * 1.3, 'Finalisation du rendu 3D…');
     }
     finish();
   }
