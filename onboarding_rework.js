@@ -30,10 +30,10 @@
     { day: 1, title: 'Jour 1', desc: '400 or + 1 Coffre en bois', col: '#d4a373', ico: DAILY_SVG.d1, give: (SV) => { SV.gold += 400; SV.chests.bois = (SV.chests.bois | 0) + 1; } },
     { day: 2, title: 'Jour 2', desc: '20 acier + 12 perles', col: '#94a3b8', ico: DAILY_SVG.d2, give: (SV) => { SV.steel += 20; SV.pearl += 12; } },
     { day: 3, title: 'Jour 3', desc: '1 Coffre d’argent + 3 craft', col: '#cbd5e1', ico: DAILY_SVG.d3, give: (SV) => { SV.chests.argent = (SV.chests.argent | 0) + 1; if (window.Rangs && Rangs.coffreLoot) Rangs.coffreLoot('or'); } },
-    { day: 4, title: 'Jour 4', desc: '35 gemmes + 800 or', col: '#38bdf8', ico: DAILY_SVG.d4, give: (SV) => { SV.gems += 35; SV.gold += 800; } },
+    { day: 4, title: 'Jour 4', desc: '12 gemmes + 800 or', col: '#38bdf8', ico: DAILY_SVG.d4, give: (SV) => { SV.gems += 12; SV.gold += 800; } },
     { day: 5, title: 'Jour 5', desc: '1 Module Rare + 25 acier', col: '#818cf8', ico: DAILY_SVG.d5, give: (SV) => { SV.steel += 25; try { J('rollGear')(2); } catch (e) { } } },
     { day: 6, title: 'Jour 6', desc: '1 Coffre d’or + 20 perles', col: '#ffd166', ico: DAILY_SVG.d6, give: (SV) => { SV.chests.or = (SV.chests.or | 0) + 1; SV.pearl += 20; } },
-    { day: 7, title: 'Jour 7 · Grand Prix', desc: '1 Coffre Légendaire + 60 gemmes', col: '#c084fc', grand: 1, ico: DAILY_SVG.d7, give: (SV) => { SV.chests.legende = (SV.chests.legende | 0) + 1; SV.gems += 60; } }
+    { day: 7, title: 'Jour 7 · Grand Prix', desc: '1 Coffre Légendaire + 25 gemmes', col: '#c084fc', grand: 1, ico: DAILY_SVG.d7, give: (SV) => { SV.chests.legende = (SV.chests.legende | 0) + 1; SV.gems += 25; } }
   ];
 
   function todayStr() {

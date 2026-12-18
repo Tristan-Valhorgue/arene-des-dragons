@@ -40,10 +40,10 @@ const REG={
  /* récompenses : 1re victoire / rejouer (L = niveau des gobelins) — même ordre que la campagne (stageDef → first / again).
     Repères : Côte max(600, 120+55L) or et 15-28 gemmes par rencontre ; Volcan ~4 100-4 850 or et 20-28 gemmes ; boss 260+90L or. */
  rec:(i,L,first)=>{const e=ET(i),b=!!RENC[i].boss,k=i%10;
-  if(first)return{gold:b?300+80*L:Math.max(300,60+40*L),gems:b?[60,90,150][e]:[10,16,22][e]+(k>>2)*2,
+  if(first)return{gold:b?300+80*L:Math.max(300,60+40*L),gems:b?[15,22,30][e]:[3,4,5][e],
    chest:b?['or','legende','magique'][e]:[k%3===2?'argent':'bois',k%3===2?'or':'argent','or'][e],steel:4+Math.floor(L/3)+(b?10+10*e:0),tier:Math.min(3,e+1+(b?1:0))};
-  return{gold:Math.min([140,220,320][e],Math.round((24+12*L)*(b?1.6:1))),gems:b?[3,4,5][e]:[1,2,2][e],chest:null,steel:2+Math.floor(L/5),tier:Math.min(3,Math.floor(L/22))}},
- prime:[{gold:500,gems:10},{gold:1000,gems:20},{gold:1500,gems:30}]   // prime d'étage : en plus, à la 1re victoire sur le boss de l'étage
+  return{gold:Math.min([140,220,320][e],Math.round((24+12*L)*(b?1.6:1))),gems:0,chest:null,steel:2+Math.floor(L/5),tier:Math.min(3,Math.floor(L/22))}},
+ prime:[{gold:500,gems:5},{gold:1000,gems:8},{gold:1500,gems:12}]   // prime d'étage : en plus, à la 1re victoire sur le boss de l'étage
 };
 const NR=30,NE=10,ET=i=>Math.max(0,Math.min(2,Math.floor(i/NE))),LO=i=>i-ET(i)*NE,PA=()=>Math.round((1-REG.boss.armure)*100);
 const ETAGES=[

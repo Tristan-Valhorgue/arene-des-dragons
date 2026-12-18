@@ -13,20 +13,20 @@
   /* récompense de chaque modèle : TOUTES les quêtes du jour donnent de l'or (+ ressources) */
   const RECOMP = {
     win3:  { or: 1.1, acier: 12, sim: 2 },
-    win6:  { or: 1.6, gemmes: 20, coffre: 'bois' },
-    elem:  { or: 1.0, gemmes: 20, perles: 8 },
-    ult:   { or: 1.0, gemmes: 15, acier: 10 },
+    win6:  { or: 1.6, gemmes: 6, coffre: 'bois' },
+    elem:  { or: 1.0, gemmes: 6, perles: 8 },
+    ult:   { or: 1.0, gemmes: 5, acier: 10 },
     boss:  { or: 1.4, perles: 16, coffre: 'bois' },
     sim:   { or: 1.0, acier: 28 },
-    coffre:{ or: 1.0, gemmes: 18, perles: 10 },
-    up:    { or: 1.1, acier: 25, gemmes: 10 },
-    forge: { or: 1.2, perles: 15, gemmes: 15 },
+    coffre:{ or: 1.0, gemmes: 6, perles: 10 },
+    up:    { or: 1.1, acier: 25, gemmes: 4 },
+    forge: { or: 1.2, perles: 15, gemmes: 5 },
     exp:   { or: 1.1, perles: 14, acier: 15 },
     dj:    { or: 1.3, perles: 16, sim: 2 },
     lvl:   { or: 1.4, acier: 15 }
   };
-  const BONUS = { coffre: 'legende', or: 2.0, gemmes: 30, acier: 25, perles: 15 }; // les 3 quêtes du jour faites -> Coffre Légendaire + or !
-  const SERIE = { jours: 7, coffre: 'magique', gemmes: 60 };                      // tous les 7 jours « 3 sur 3 » -> Coffre Magique !
+  const BONUS = { coffre: 'legende', or: 2.0, gemmes: 12, acier: 25, perles: 15 }; // les 3 quêtes du jour faites -> Coffre Légendaire + or !
+  const SERIE = { jours: 7, coffre: 'magique', gemmes: 25 };                      // tous les 7 jours « 3 sur 3 » -> Coffre Magique !
   /* XP de compte : comme un palier de quête (Compte.quete, 15 XP) par quête, et une fois pour le bonus */
 
   /* =================== MODÈLES DE QUÊTES =================== */

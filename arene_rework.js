@@ -13,14 +13,14 @@
 
   const DAILY_BATTLES = 5;
   const RANKS = [
-    { id: 'bronze',   n: 'Bronze',       ico: '🥉', col: '#cd7f32', min: 0,    lv: 14, rew: { gold: 500,  gems: 10, pearl: 8,  medal: 18,  chest: '' } },
-    { id: 'argent',   n: 'Argent',       ico: '🥈', col: '#cbd5e1', min: 1100, lv: 24, rew: { gold: 800,  gems: 15, pearl: 12, medal: 28,  chest: '' } },
-    { id: 'or',       n: 'Or',           ico: '🥇', col: '#fbbf24', min: 1300, lv: 36, rew: { gold: 1200, gems: 22, pearl: 18, medal: 42,  chest: 'bois' } },
-    { id: 'platine',  n: 'Platine',      ico: '💠', col: '#38bdf8', min: 1550, lv: 48, rew: { gold: 1800, gems: 30, pearl: 25, medal: 60,  chest: 'bois' } },
-    { id: 'diamant',  n: 'Diamant',      ico: '💎', col: '#818cf8', min: 1850, lv: 60, rew: { gold: 2500, gems: 42, pearl: 34, medal: 80,  chest: 'argent' } },
-    { id: 'maitre',   n: 'Maître',       ico: '👑', col: '#c084fc', min: 2200, lv: 72, rew: { gold: 3400, gems: 55, pearl: 45, medal: 100, chest: 'argent' } },
-    { id: 'grand',    n: 'Grand Maître', ico: '🔥', col: '#f97316', min: 2600, lv: 82, rew: { gold: 4400, gems: 68, pearl: 55, medal: 120, chest: 'or' } },
-    { id: 'legende',  n: 'Légende',      ico: '🌟', col: '#fde047', min: 3100, lv: 90, rew: { gold: 5500, gems: 85, pearl: 68, medal: 145, chest: 'or' } }
+    { id: 'bronze',   n: 'Bronze',       ico: '🥉', col: '#cd7f32', min: 0,    lv: 14, rew: { gold: 500,  gems: 4,  pearl: 8,  medal: 18,  chest: '' } },
+    { id: 'argent',   n: 'Argent',       ico: '🥈', col: '#cbd5e1', min: 1100, lv: 24, rew: { gold: 800,  gems: 6,  pearl: 12, medal: 28,  chest: '' } },
+    { id: 'or',       n: 'Or',           ico: '🥇', col: '#fbbf24', min: 1300, lv: 36, rew: { gold: 1200, gems: 9,  pearl: 18, medal: 42,  chest: 'bois' } },
+    { id: 'platine',  n: 'Platine',      ico: '💠', col: '#38bdf8', min: 1550, lv: 48, rew: { gold: 1800, gems: 12, pearl: 25, medal: 60,  chest: 'bois' } },
+    { id: 'diamant',  n: 'Diamant',      ico: '💎', col: '#818cf8', min: 1850, lv: 60, rew: { gold: 2500, gems: 16, pearl: 34, medal: 80,  chest: 'argent' } },
+    { id: 'maitre',   n: 'Maître',       ico: '👑', col: '#c084fc', min: 2200, lv: 72, rew: { gold: 3400, gems: 22, pearl: 45, medal: 100, chest: 'argent' } },
+    { id: 'grand',    n: 'Grand Maître', ico: '🔥', col: '#f97316', min: 2600, lv: 82, rew: { gold: 4400, gems: 28, pearl: 55, medal: 120, chest: 'or' } },
+    { id: 'legende',  n: 'Légende',      ico: '🌟', col: '#fde047', min: 3100, lv: 90, rew: { gold: 5500, gems: 35, pearl: 68, medal: 145, chest: 'or' } }
   ];
 
   // Pool de 36 dresseurs de toutes forces (aucun tag "robot" !)

@@ -36,8 +36,8 @@ const REG={
  b3:{eh:10,flots:.15,flots1:.5,maree:5,raz:3,repousse:3,etreinte:4,encre:3,p2:.6,p3:.3,gouffre:.45,rage:15},   // Abyssombre
  eclats:3,                         // rejouer un geôlier : éclats de son ancien prisonnier
  rec:(i,L,first)=>{const boss=BOSS[i],fin=i===9;
-  if(first)return{gold:boss?260+90*L:Math.max(600,120+55*L),gems:boss?(fin?150:90):[15,18,0,20,22,0,25,25,28][i]||20,chest:fin?'magique':boss?'legende':i>=6?'or':i>=3?'or':'argent',steel:10+Math.floor(L/2)+(boss?25:0),tier:3};
-  return{gold:Math.min(320,Math.round((32+16*L)*(boss?1.6:1))),gems:boss?5:2,chest:null,steel:3+Math.floor(L/4),tier:Math.min(3,Math.floor(L/18))}},
+  if(first)return{gold:boss?260+90*L:Math.max(600,120+55*L),gems:boss?(fin?35:22):4,chest:fin?'magique':boss?'legende':i>=6?'or':i>=3?'or':'argent',steel:10+Math.floor(L/2)+(boss?25:0),tier:3};
+  return{gold:Math.min(320,Math.round((32+16*L)*(boss?1.6:1))),gems:0,chest:null,steel:3+Math.floor(L/4),tier:Math.min(3,Math.floor(L/18))}},
  /* ---------- étages 2 et 3 (rangs 10 à 29) : tout ce qui suit ne touche pas l'étage 1 ---------- */
  /* niveau FIXE des ennemis, rang par rang (comme la Caverne à 30 et le Volcan) : il ne suit plus tes dragons */
  niv2:[47,48,49,50,51,52,54,55,57,59],               // étage 2, la Baie des Épaves (niveau conseillé 45 à 60)
@@ -59,11 +59,11 @@ const REG={
  teinte:['#9b30ff','#5a10b0'],      // Ombrelle : couleur et lueur violettes posées sur le modèle de la méduse abyssale
  b5:{eh:4.5,max:10,max3:7,coup:.22,jauge:30,p2:.6,p3:.3,fureur:1.15,rage:16,rageDeg:.1,rageAjout:.04},   // Ombrelle : 1 charge par coup reçu, à 10 (7 en phase 3) décharge (22 % des PV max, −30 % de jauge) ; phase 2 sous 60 % (2 méduses abyssales), phase 3 sous 30 % ; au 16e tour la fosse se referme (10 % des PV max, +4 % par tour)
  /* récompenses des étages 2 et 3 (L = niveau des ennemis) : même formule d'or que l'étage 1 et le Volcan aux mêmes niveaux */
- gems:[0,20,24],                   // gemmes d'une 1re victoire normale (+2 tous les 4 rangs)
- prime:[null,{gold:1000,gems:100},{gold:1500,gems:150}],   // boss de l'étage : or EN PLUS de 260+90×niveau, et gemmes du boss (1re victoire)
+ gems:[0,4,5],                    // gemmes d'une 1re victoire normale
+ prime:[null,{gold:1000,gems:20},{gold:1500,gems:30}],   // boss de l'étage : or EN PLUS de 260+90×niveau, et gemmes du boss (1re victoire)
  rec2:(i,L,first)=>{const e=ET(i),b=!!RENC[i].boss,k=LO(i),P=REG.prime[e];
-  if(first)return{gold:b?260+90*L+P.gold:Math.max(600,120+55*L),gems:b?P.gems:REG.gems[e]+(k>>2)*2,chest:b?(e===2?'magique':'legende'):'or',steel:10+Math.floor(L/2)+(b?15+10*e:0),tier:3};
-  return{gold:Math.min(320,Math.round((32+16*L)*(b?1.6:1))),gems:b?[5,6,8][e]:[2,2,3][e],chest:null,steel:3+Math.floor(L/4),tier:3}}
+  if(first)return{gold:b?260+90*L+P.gold:Math.max(600,120+55*L),gems:b?P.gems:REG.gems[e],chest:b?(e===2?'magique':'legende'):'or',steel:10+Math.floor(L/2)+(b?15+10*e:0),tier:3};
+  return{gold:Math.min(320,Math.round((32+16*L)*(b?1.6:1))),gems:0,chest:null,steel:3+Math.floor(L/4),tier:3}}
 };
 const NE=10,ET=i=>Math.max(0,Math.min(2,Math.floor(i/NE))),LO=i=>i-ET(i)*NE;
 const ETAGES=[

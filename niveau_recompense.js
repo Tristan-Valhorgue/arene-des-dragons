@@ -201,7 +201,7 @@
       let gold = 0, gems = 0, chests = 0;
       for (let l = from + 1; l <= nowLvl; l++) {
         gold += goldForLevel(l);
-        gems += 10;
+        gems += 3;
         if (l % 5 === 0) chests += 1;
       }
       SV.gold = (SV.gold | 0) + gold;

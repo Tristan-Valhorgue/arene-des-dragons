@@ -28,8 +28,8 @@ const REG={
  b2:{eh:8,garde2:.4,garde1:.7,fonte:.06,fonteMax:8,repousse:4,chaines:3,pluie:4,pluieP:1.1,p2:.5,renvoi:.2,rage:16},  // Igniferra
  b3:{eh:11,ailes2:.25,ailes1:.55,coeur:1.2,sur:6,erup:1.6,repG:3,p2:.66,p3:.33,foudre:.38,apoc:1.4,rage:20},  // Cataclysme
  rec:(i,L,first)=>{const boss=BOSSI.includes(i),fin=i===NR-1,z=zo(i);
-  if(first)return{gold:boss?260+90*L:Math.max(600,120+55*L),gems:boss?(fin?150:100):20+z*4,chest:fin?'magique':boss?'legende':z===2?'or':i%3===2?'or':'argent',steel:10+Math.floor(L/2)+(boss?25:0),tier:3};
-  return{gold:Math.min(320,Math.round((32+16*L)*(boss?1.6:1))),gems:boss?5:2,chest:null,steel:3+Math.floor(L/4),tier:3}}
+  if(first)return{gold:boss?260+90*L:Math.max(600,120+55*L),gems:boss?(fin?38:25):4+z,chest:fin?'magique':boss?'legende':z===2?'or':i%3===2?'or':'argent',steel:10+Math.floor(L/2)+(boss?25:0),tier:3};
+  return{gold:Math.min(320,Math.round((32+16*L)*(boss?1.6:1))),gems:0,chest:null,steel:3+Math.floor(L/4),tier:3}}
 };
 const NR=30,BOSSI=[9,19,29];
 const zo=i=>i<10?0:i<20?1:2;
