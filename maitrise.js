@@ -386,7 +386,7 @@
       if (!B.V || !B.V() || !u || !u.m || niv < 3) return;
       const col = elCol(u), pU = B.wp(u, .2), pT = (t && !t.dead && t.m && t.team !== u.team) ? B.wp(t, .8) : null;
       if (niv >= 7) {
-        if (B.pillar) B.pillar(pU, '#c77dff', 1.25, 560);
+        if (B.pillar) B.pillar(pU, '#c77dff', 9.5, 1.25, 560);
         if (B.ringFx) { B.ringFx(pU, col, 2.8, 460); B.ringFx(pU, '#ffd166', 4.2, 580); }
         if (B.burstAt) B.burstAt(B.wp(u, 1.1), '#ffd166', isUlt ? 24 : 14);
         if (pT && window.Vfx && Vfx.ring) Vfx.ring(pT, '#c77dff', isUlt ? 6.5 : 4.2, 520);
@@ -394,7 +394,7 @@
         if (isUlt && B.flash) B.flash('#c77dff');
       } else if (niv >= 5) {
         if (B.ringFx) B.ringFx(pU, col, 2.5, 420);
-        if (B.pillar) B.pillar(pU, col, .85, 380);
+        if (B.pillar) B.pillar(pU, col, 8, .85, 380);
         if (B.burstAt) B.burstAt(B.wp(u, 1.0), col, isUlt ? 16 : 10);
         if (B.shake) B.shake(isUlt ? 200 : 120);
       } else {
@@ -419,10 +419,10 @@
       } else if (kind === 'volbuff' && pT) {
         beam3D(pT, pU, '#ffd166', 440, .15, true);
         if (B.ringFx) B.ringFx(pT, '#ffd166', 2.2, 340);
-        if (B.pillar) B.pillar(B.wp(u, .1), '#ffd166', .9, 400);
+        if (B.pillar) B.pillar(B.wp(u, .1), '#ffd166', 8.5, .9, 400);
       } else if (kind === 'execute' && pT) {
         if (window.Vfx && Vfx.slash) { Vfx.slash(t, '#ff2244'); setTimeout(() => { try { Vfx.slash(t, '#ffd166') } catch (e) { } }, 90); }
-        if (B.pillar) B.pillar(B.wp(t, .1), '#ff2244', 1.1, 460);
+        if (B.pillar) B.pillar(B.wp(t, .1), '#ff2244', 10, 1.1, 460);
         if (B.burstAt) B.burstAt(pT, '#ff2244', 20);
         if (B.flash) B.flash('#ff2244');
         if (B.shake) B.shake(280);
@@ -447,7 +447,7 @@
       } else if (kind === 'cdreduit' && Array.isArray(list)) {
         list.forEach(x => { if (x && x.m && B.ringFx) { B.ringFx(B.wp(x, .2), '#38e8ff', 2.1, 440); if (B.burstAt) B.burstAt(B.wp(x, 1.0), '#38e8ff', 8); } });
       } else if (kind === 'rage_bas') {
-        if (B.pillar) B.pillar(B.wp(u, .1), '#ffd166', 1.3, 520);
+        if (B.pillar) B.pillar(B.wp(u, .1), '#ffd166', 9.5, 1.3, 520);
         if (B.ringFx) B.ringFx(B.wp(u, .2), '#ffd166', 3.4, 520);
         if (B.burstAt) B.burstAt(pU, '#ffd166', 18);
       }

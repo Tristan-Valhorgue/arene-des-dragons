@@ -446,6 +446,7 @@ ${pas.length ? `<p class="sub">Tes dragons ${esc(K.du)} pas encore prêts (ce qu
       if (a === 'team') { mv(SV.team); B.save(); B.apresEquipe() }
       else if (a === 'pvp') { const f = fmtPvp(b), k = f === 5 ? 'pvp5' : 'pvp'; SV[k] = mv((SV[k] || SV.team).filter(id => SV.owned[id]).slice(0, f)); B.save() }
       else if (a === 'tt' || a === 'xt') mv(S[a]);
+      else if (a === 'evt' && window.Evenements) return Evenements.x('lead:' + b);
       return B.render();
     }
     if (c === 'cpk') { S.cpk = a; return B.render() }

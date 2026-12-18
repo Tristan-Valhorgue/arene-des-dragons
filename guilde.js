@@ -534,18 +534,16 @@
         clearInterval(GC.watchT); GC.watchT = 0; GC.waitSince = 0;
         return;
       }
+      const D = duelEtat();
       // Si le partenaire a quitté le salon en plein combat coop, bascule automatiquement en mode solo pour éviter tout blocage !
-    if (D && D.parti && !GC.seul) {
-      const G = _('G');
-      if (G && G.gcoop && !G.over) {
+      if (D && D.parti && !GC.seul) {
         st.note = 'Ton allié a quitté la partie : tu prends la main sur toute l’escouade !';
         st.noteBad = 0;
         finirSeul();
         return;
       }
-    }
 
-    pump();
+      pump();
     }, 500);
   }
   function pump() {
@@ -789,7 +787,7 @@
     if (typeof gm.tokens !== 'number') gm.tokens = 0;
     if (typeof gm.gxp !== 'number') gm.gxp = 0;
     const td = gldToday();
-    if (gm.shopDay !== td) { gm.shopDay = td; gm.shopBought = {}; }
+    if (gm.shopDay !== td) { gm.shopDay = td; gm.shopBought = {}; gm.shopPicks = null; }
     if (!gm.shopBought || typeof gm.shopBought !== 'object') gm.shopBought = {};
     gm.t = gm.t.filter(id => SV.owned && SV.owned[id] && byId(id)).slice(0, 5);
     if (gm.t.length < 5 && SV.owned) {
@@ -825,13 +823,19 @@
     return { str, name: (otherMb ? otherMb.nom : 'Renfort Guilde').slice(0, 16) };
   }
   function gldShopItems() {
-    const R = _('R'), SV = _('SV'), td = gldToday();
-    let h = 2166136261; for (let i = 0; i < td.length; i++) { h ^= td.charCodeAt(i); h = Math.imul(h, 16777619); }
-    const rnd = () => { h = (h + 0x6D2B79F5) | 0; let t = Math.imul(h ^ h >>> 15, 1 | h); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-    const pool = R.filter(c => !c.npc && !c.x && c.rar !== 'C');
-    const unowned = pool.filter(c => !SV.owned[c.id]).sort(() => rnd() - 0.5);
-    const owned = pool.filter(c => SV.owned[c.id]).sort(() => rnd() - 0.5);
-    const picks = unowned.slice(0, 3).concat(owned).slice(0, 4);
+    const R = _('R'), SV = _('SV'), byId = _('byId'), gm = ensureSave(), td = gldToday();
+    let picks;
+    if (Array.isArray(gm.shopPicks) && gm.shopPicks.length) {
+      picks = gm.shopPicks.map(id => byId(id)).filter(Boolean);
+    } else {
+      let h = 2166136261; for (let i = 0; i < td.length; i++) { h ^= td.charCodeAt(i); h = Math.imul(h, 16777619); }
+      const rnd = () => { h = (h + 0x6D2B79F5) | 0; let t = Math.imul(h ^ h >>> 15, 1 | h); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+      const pool = R.filter(c => !c.npc && !c.x && c.rar !== 'C');
+      const unowned = pool.filter(c => !SV.owned[c.id]).sort(() => rnd() - 0.5);
+      const owned = pool.filter(c => SV.owned[c.id]).sort(() => rnd() - 0.5);
+      picks = unowned.slice(0, 3).concat(owned).slice(0, 4);
+      gm.shopPicks = picks.map(c => c.id);
+    }
     const items = picks.map(c => ({
       key: 'sh_' + c.id, kind: 'shard', id: c.id, qty: 10,
       name: c.name, sub: '+10 éclats', isNew: !SV.owned[c.id],

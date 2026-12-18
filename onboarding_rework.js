@@ -707,14 +707,15 @@ html.short #onb-qg-dock .od-ico{font-size:14px}
     injectCSS();
     checkChapterChest();
 
-    // Spawn direct sur le Prologue pour toute partie neuve ou après Reset
-    if (S.screen === 'home' && isFreshSave(SV) && !st.inPrologue && !st.proLaunched) {
-      if (J('V')) { startPrologue(); return; }
+    // Sécurité anti-softlock si le joueur a quitté le Prologue manuellement
+    if (st.inPrologue && (S.screen !== 'battle' || !G || G.kind !== 'prologue')) {
+      st.inPrologue = false;
+      st.proCrushing = false;
     }
-    if (isFreshSave(SV) && !st.inPrologue && S.screen === 'home' && st.proLaunched && !(G && G.kind === 'prologue')) {
-      st.proLaunched = false;
-      startPrologue();
-      return;
+
+    // Spawn direct sur le Prologue uniquement quand l'écran de chargement / connexion est fermé !
+    if (S.screen === 'home' && isFreshSave(SV) && !st.inPrologue && !bootBlocking()) {
+      if (J('V')) { st.proLaunched = false; startPrologue(); return; }
     }
 
     const storyOnly = S.screen === 'home' && isStoryOnlyPhase(SV);
@@ -756,7 +757,8 @@ html.short #onb-qg-dock .od-ico{font-size:14px}
       const stInCh = Math.min(6, (hsNow % 6) + 1);
       const histSub = hsNow >= 30 ? '5/5 Chapitres terminés ✓' : `Chapitre ${chIdx} · Étape ${stInCh}/6`;
       const showHistBtn = !storyOnly;
-      const dockKey = `${ds.ready ? 1 : 0}:${showHistBtn ? 1 : 0}:${qr}:${hsNow}`;
+      const questsOk = !window.Debloc || Debloc.ok('quests');
+      const dockKey = `${ds.ready ? 1 : 0}:${showHistBtn ? 1 : 0}:${questsOk ? 1 : 0}:${qr}:${hsNow}`;
       if (!dock) {
         dock = document.createElement('div');
         dock.id = 'onb-qg-dock';
@@ -772,7 +774,7 @@ html.short #onb-qg-dock .od-ico{font-size:14px}
           </button>` : ''}
           <div class="od-row">
             <button id="onb-btn-evt"><span class="od-ico">📅</span> Événements${window.Evenements && Evenements.activeCount() ? `<span class="od-dot">${Evenements.activeCount()}</span>` : ''}</button>
-            <button id="onb-btn-quests"><span class="od-ico">📜</span> Quêtes du jour${qr > 0 ? `<span class="od-dot">${qr}</span>` : ''}</button>
+            ${questsOk ? `<button id="onb-btn-quests"><span class="od-ico">📜</span> Quêtes du jour${qr > 0 ? `<span class="od-dot">${qr}</span>` : ''}</button>` : ''}
             <button id="onb-btn-daily"><span class="od-ico">🎁</span> Cadeau du jour${ds.ready ? '<span class="od-dot">!</span>' : ''}</button>
           </div>`;
         const bh = document.getElementById('onb-btn-hist');
@@ -877,7 +879,7 @@ html.short #onb-qg-dock .od-ico{font-size:14px}
         } else if (S && S.screen === 'home' && isFreshSave(SV) && !st.inPrologue && !bootBlocking()) {
           startPrologue();
         } else {
-          if (S && S.screen === 'home') updateOverlays();
+          if (S && S.screen === 'home' && !bootBlocking()) updateOverlays();
           if (st.ptrTarget) positionPointer(st.ptrTarget);
         }
       } catch (e) { }

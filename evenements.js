@@ -115,8 +115,8 @@
   function cycleInfo(ev) {
     const dayMs = 86400000;
     const now = Date.now();
-    // Journée spéciale d'ouverture : tous les événements ouverts aujourd'hui pour tester !
-    const isLaunchDay = new Date(now).toISOString().slice(0, 10) === '2026-12-17';
+    // Journée de lancement (18 déc. 2026) : tous les événements ouverts pour fêter la sortie, puis rotation auto !
+    const isLaunchDay = new Date(now).toISOString().slice(0, 10) === '2026-12-18';
     // Ancre fixe pour synchroniser les rotations de façon stable
     const epochDay = Math.floor(now / dayMs) - 20790 + (ev.offset || 0);
     const mod = ((epochDay % ev.cycle) + ev.cycle) % ev.cycle;
