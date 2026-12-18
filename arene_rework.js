@@ -199,30 +199,31 @@
   }
 
   /* Génère une équipe 5v5 réaliste à un niveau cible */
-  function buildSquadAtLevel(targetLvl, stars, gearPct, seed) {
-    const pool = playablePool();
+  function buildSquadAtLevel(targetLvl, stars, gearPct, seed, forceMax) {
+    const rawPool = playablePool();
+    const pool = forceMax ? rawPool.filter(c => c.rar === 'L' || c.rar === 'E') : rawPool;
     if (!pool.length) return [];
     let s = (seed >>> 0) || 12345;
     const rnd = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
     const chosen = [];
     const copy = pool.slice();
-    // Favorise des dragons variés et cohérents avec le niveau (légendaires surtout à haut niveau)
+    // Favorise des dragons variés et cohérents avec le niveau (légendaires surtout à haut niveau / Max)
     copy.sort((a, b) => {
-      const ra = a.rar === 'L' ? (targetLvl >= 35 ? 0 : 2) : 0;
-      const rb = b.rar === 'L' ? (targetLvl >= 35 ? 0 : 2) : 0;
+      const ra = a.rar === 'L' ? (targetLvl >= 35 ? 0 : 2) : (forceMax ? 1 : 0);
+      const rb = b.rar === 'L' ? (targetLvl >= 35 ? 0 : 2) : (forceMax ? 1 : 0);
       return (ra - rb) || (rnd() - 0.5);
     });
     for (let i = 0; i < copy.length && chosen.length < 5; i++) chosen.push(copy[i]);
     return chosen.map((c, i) => {
-      const lv = Math.max(5, Math.min(90, Math.round(targetLvl + (rnd() - 0.5) * 6)));
-      const stCount = Math.max(0, Math.min(5, Math.round(stars + (rnd() - 0.4) * 1.5)));
+      const lv = forceMax ? 90 : Math.max(5, Math.min(90, Math.round(targetLvl + (rnd() - 0.5) * 6)));
+      const stCount = forceMax ? 5 : Math.max(0, Math.min(5, Math.round(stars + (rnd() - 0.4) * 1.5)));
       const g = gearPct > 0 ? {
-        atk: Math.round(gearPct * (0.8 + rnd() * 0.4)),
-        hp: Math.round(gearPct * (0.8 + rnd() * 0.4)),
+        atk: Math.round(gearPct * (forceMax ? (0.95 + rnd() * 0.2) : (0.8 + rnd() * 0.4))),
+        hp: Math.round(gearPct * (forceMax ? (0.95 + rnd() * 0.2) : (0.8 + rnd() * 0.4))),
         spd: Math.round(gearPct * 0.35),
         def: Math.round(gearPct * 0.45)
       } : 0;
-      const ml = Math.max(1, Math.min(7, 1 + Math.floor(lv / 13)));
+      const ml = forceMax ? 7 : Math.max(1, Math.min(7, 1 + Math.floor(lv / 13)));
       return { id: c.id, l: lv, s: stCount, g, m: [ml, ml, ml, ml], k: 500 + i };
     });
   }
@@ -265,18 +266,20 @@
     const names = ROSTER_NAMES.slice().sort(() => Math.random() - 0.5);
 
     const profiles = [
-      { tag: 'Accessible', lv: Math.max(8, Math.round(baseLv * 0.80)), st: 1, gear: 8,  ptsOff: -120, win: 14, lose: -22 },
-      { tag: 'Modéré',     lv: Math.max(10, Math.round(baseLv * 0.90)), st: 1, gear: 14, ptsOff: -45,  win: 20, lose: -18 },
-      { tag: 'Équilibré',  lv: Math.min(90, baseLv),                    st: 2, gear: 20, ptsOff: 15,   win: 26, lose: -15 },
-      { tag: 'Sérieux',    lv: Math.min(90, Math.round(baseLv * 1.08) + 2), st: 3, gear: 28, ptsOff: 95,   win: 34, lose: -12 },
-      { tag: 'Coriace',    lv: Math.min(90, Math.round(baseLv * 1.18) + 4), st: 4, gear: 38, ptsOff: 210,  win: 44, lose: -10 },
-      { tag: 'Élite',      lv: Math.min(90, Math.max(baseLv + 10, 68)),     st: 5, gear: 50, ptsOff: 380,  win: 56, lose: -8  }
+      { tag: 'Accessible',   lv: Math.max(8, Math.round(baseLv * 0.80)),     st: 1, gear: 10,  ptsOff: -120, win: 12, lose: -28 },
+      { tag: 'Modéré',       lv: Math.max(10, Math.round(baseLv * 0.90)),    st: 2, gear: 16,  ptsOff: -45,  win: 16, lose: -24 },
+      { tag: 'Équilibré',    lv: Math.min(90, baseLv),                       st: 3, gear: 24,  ptsOff: 15,   win: 22, lose: -22 },
+      { tag: 'Sérieux',      lv: Math.min(90, Math.round(baseLv * 1.08) + 2),st: 4, gear: 36,  ptsOff: 95,   win: 26, lose: -20 },
+      { tag: 'Coriace',      lv: Math.min(90, Math.round(baseLv * 1.18) + 4),st: 5, gear: 52,  ptsOff: 190,  win: 30, lose: -18 },
+      { tag: 'Élite',        lv: Math.min(90, Math.max(baseLv + 10, 74)),    st: 5, gear: 68,  ptsOff: 280,  win: 34, lose: -16 },
+      { tag: 'Champion MAX', lv: 90,                                         st: 5, gear: 88,  ptsOff: 360,  win: 36, lose: -15, max: 1 },
+      { tag: 'Légende MAX',  lv: 90,                                         st: 5, gear: 110, ptsOff: 460,  win: 40, lose: -14, max: 1 }
     ];
 
     st.opps = profiles.map((pr, i) => {
-      const pts = Math.max(800, myPts + pr.ptsOff + Math.round((Math.random() - 0.5) * 40));
+      const pts = Math.max(pr.max ? 2800 : 800, myPts + pr.ptsOff + Math.round((Math.random() - 0.5) * 40));
       const rk = rankOf(pts);
-      const specs = buildSquadAtLevel(pr.lv, pr.st, pr.gear, (Date.now() + i * 7919) | 0);
+      const specs = buildSquadAtLevel(pr.lv, pr.st, pr.gear, (Date.now() + i * 7919) | 0, !!pr.max);
       return {
         name: names[i % names.length],
         pts,
@@ -359,7 +362,7 @@
     if (win) {
       ar.w = (ar.w | 0) + 1;
       ar.streak = (ar.streak | 0) + 1;
-      if (ar.streak >= 3) delta += Math.min(15, (ar.streak - 2) * 4);
+      if (ar.streak >= 3) delta += Math.min(6, (ar.streak - 2) * 2);
       const gold = 220 + oldRk.min * 0.12 | 0;
       const medal = 18 + Math.floor(oldRk.min / 200) * 4;
       SV.gold += gold;
