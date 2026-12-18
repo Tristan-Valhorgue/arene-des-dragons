@@ -457,6 +457,17 @@
       }
     }
 
+    // Si le partenaire a quitté le salon en plein combat coop, bascule automatiquement en mode solo pour éviter tout blocage !
+    if (D && D.parti && !GC.seul) {
+      const G = _('G');
+      if (G && G.gcoop && !G.over) {
+        st.note = 'Ton allié a quitté la partie : tu prends la main sur toute l’escouade !';
+        st.noteBad = 0;
+        finirSeul();
+        return;
+      }
+    }
+
     pump();
 
     const S = _('S');
@@ -523,7 +534,18 @@
         clearInterval(GC.watchT); GC.watchT = 0; GC.waitSince = 0;
         return;
       }
-      pump();
+      // Si le partenaire a quitté le salon en plein combat coop, bascule automatiquement en mode solo pour éviter tout blocage !
+    if (D && D.parti && !GC.seul) {
+      const G = _('G');
+      if (G && G.gcoop && !G.over) {
+        st.note = 'Ton allié a quitté la partie : tu prends la main sur toute l’escouade !';
+        st.noteBad = 0;
+        finirSeul();
+        return;
+      }
+    }
+
+    pump();
     }, 500);
   }
   function pump() {
@@ -780,6 +802,8 @@
   function ready() {
     if (!EV) return 0;
     try {
+      if (!enLigne()) return 0;
+      if (st.srv.v && !st.srv.v.guilde) return 0;
       const gm = ensureSave(), td = gldToday();
       let n = gm.donDay !== td ? 1 : 0;
       MISSIONS.forEach(ms => { if ((gm[ms.id] || 0) >= ms.goal && !(gm.cl && gm.cl[ms.id])) n++; });
@@ -968,6 +992,7 @@
     st.raid = {
       def: raidDef, tier: tierDef, raidIdx: st.raidIdx, tierIdx: st.tierIdx,
       seed, p0Name, p1Name, p0Str, p1Str, lv: foeLv, speed: 1, rng,
+      soloAi: !!soloAi,
       p0Units, p1Units,
       allies: p0Units.concat(p1Units),
       foes: foeUnits,
@@ -1231,7 +1256,7 @@
 
     if (!aliveF.length || !aliveA.length) {
       R.done = true;
-      if (GC.host || gcLocal()) {
+      if (R.soloAi || GC.host || gcLocal()) {
         setTimeout(() => hostSyncPhase2(), 1100);
       } else {
         // Garde-fou côté allié : si le paquet "boss" de l'hôte tarde > 4,5 s, on passe automatiquement à la Phase Boss !
@@ -1316,8 +1341,8 @@
       <div class="raid-pill">GRANDE ARÈNE 10× · ${R.def.name} · <span style="color:${R.tier.col}">${R.tier.name}</span> <small>${aliveA}/${R.allies.length} alliés · ${aliveF} ennemis</small></div>
       <div class="raid-tools">
         <button class="btn ghost" data-x="gld:cam">${st.camWide ? 'Caméra Proche' : 'Caméra Géante'}</button>
-        ${(GC.host || gcLocal()) ? `<button class="btn ghost" data-x="gld:spd">Vitesse ×${R.speed}</button>` : `<span class="raid-pill">Vitesse ×${R.speed} (Chef)</span>`}
-        ${GC.host ? '<button class="btn" data-x="gld:skip">Phase Boss →</button>' : ''}
+        ${(R.soloAi || GC.host || gcLocal()) ? `<button class="btn ghost" data-x="gld:spd">Vitesse ×${R.speed}</button>` : `<span class="raid-pill">Vitesse ×${R.speed} (Chef)</span>`}
+        ${(R.soloAi || GC.host || gcLocal()) ? '<button class="btn" data-x="gld:skip">Phase Boss →</button>' : ''}
         <button class="btn ghost" data-x="gld:abort">Quitter</button>
       </div>
     </div>
@@ -1344,8 +1369,8 @@
     const R = st.raid; if (!R) return;
     const dx = encodeSurvivors(R);
     const seed = (R.seed ^ 0x5a5a5a) >>> 0;
-    const p0Str = R.p0Str, p1Str = R.p1Str;
-    if (GC.on && GC.host) {
+    const p0Str = R.p0Str, p1Str = R.p1Str, soloAi = !!R.soloAi;
+    if (GC.on && GC.host && !soloAi) {
       GC.runId = (GC.runId + 1) | 0;
       GC.a = []; GC.ai = [];
       const etStr = `${GC.runId}:boss:${R.raidIdx}.${R.tierIdx}:${seed}`;
@@ -1357,10 +1382,10 @@
       setTimeout(() => { if (GC.on && GC.host && GC.runId === rid && !GC.seul) gcSend({ et: etStr, dx }); }, 1200);
       setTimeout(() => { if (GC.on && GC.host && GC.runId === rid && !GC.seul) gcSend({ et: etStr, dx }); }, 2600);
     }
-    launchManualPhaseFromSync(R.raidIdx, R.tierIdx, seed, dx, R.p0Name, R.p1Name, p0Str, p1Str);
+    launchManualPhaseFromSync(R.raidIdx, R.tierIdx, seed, dx, R.p0Name, R.p1Name, p0Str, p1Str, soloAi);
   }
 
-  function launchManualPhaseFromSync(raidIdx, tierIdx, seed, dx, p0Name, p1Name, p0Str, p1Str) {
+  function launchManualPhaseFromSync(raidIdx, tierIdx, seed, dx, p0Name, p1Name, p0Str, p1Str, soloAi) {
     const prevRaid = st.raid;
     st.active = false; st.raid = null; st.hubBuilt = false;
     const raidDef = RAIDS[raidIdx] || RAIDS[0];
@@ -1413,7 +1438,7 @@
     ].concat(bossGuards);
     _('beginBattle')('solo', [playerSpecs, bossWave], raidDef.env, [`${p0Name} & ${p1Name}`, raidDef.bossName], {
       kind: 'raid',
-      gcoop: GC.on ? { runId: GC.runId, p0Name, p1Name } : null,
+      gcoop: (GC.on && !soloAi) ? { runId: GC.runId, p0Name, p1Name } : null,
       rnd: seededRng(seed),
       waves: [bossWave], wave: 0, stage: 0,
       xd: { def: raidDef, tier: tierDef, totalInit, startSurv: playerSpecs.length, bossTurns: 0 }
@@ -1472,7 +1497,7 @@
 
     _('beginBattle')('solo', [combinedSpecs, waves[0]], ch.env, [`${p0Name} & ${p1Name}`, ch.title], {
       kind: 'gcamp',
-      gcoop: GC.on ? { runId: GC.runId, p0Name, p1Name } : null,
+      gcoop: (GC.on && !soloAi) ? { runId: GC.runId, p0Name, p1Name } : null,
       rnd: seededRng(seed),
       waves, wave: 0, stage: 0,
       xd: { ch, stg, caps }
@@ -1499,7 +1524,9 @@
 
   function fin(win) {
     const G = _('G'), SV = _('SV'), gm = ensureSave();
-    if (win && GC.on && GC.host && !GC.seul && GC.runId) {
+    if (!G || G.rew || (G.kind !== 'gcamp' && G.kind !== 'raid')) return;
+    SV.chests = SV.chests || {};
+    if (win && G.gcoop && GC.on && GC.host && !GC.seul && GC.runId) {
       const winEt = `${GC.runId}:win:1:0`;
       GC.lastEt = winEt;
       gcSend({ et: winEt });
@@ -2016,6 +2043,7 @@
     if (a === 'goCamp') return startCampStage(st.campSel || 1, null, false);
     if (a === 'goCampAi') return startCampStage(st.campSel || 1, null, true);
     if (a === 'don') {
+      if (!dansGuilde()) return;
       const gm = ensureSave(), td = gldToday();
       if (b === 'free') {
         if (gm.donDay === td) return;
@@ -2032,9 +2060,11 @@
       _('sfx')('lvl'); _('save')(); return _('render')();
     }
     if (a === 'buy') {
+      if (!dansGuilde()) return;
       const gm = ensureSave(), it = gldShopItems().find(x => x.key === b);
       if (!it || gm.shopBought[it.key] || (gm.tokens | 0) < it.cost) return;
       gm.tokens -= it.cost; gm.shopBought[it.key] = 1;
+      SV.chests = SV.chests || {};
       if (it.kind === 'shard') { const m = _('addSh')(it.id, it.qty); st.note = m || `+${it.qty} éclats de ${it.name} !`; }
       else if (it.kind === 'rel') { if (window.EnergieReliques) EnergieReliques.addRelic(it.rel, it.qty); st.note = `+${it.qty} ${it.name} !`; }
       else if (it.kind === 'steel') { SV.steel += it.qty; st.note = `+${it.qty} acier de forge !`; }
@@ -2045,12 +2075,12 @@
     if (a === 'camp') return startCampStage(+b || 1);
     if (a === 'cam') { st.camWide = !st.camWide; return updateHud(); }
     if (a === 'spd' && st.raid) {
-      if (isSpeedLocked()) return;
+      if (!st.raid.soloAi && isSpeedLocked()) return;
       st.raid.speed = st.raid.speed === 1 ? 2 : st.raid.speed === 2 ? 3 : 1;
-      syncSpeed(st.raid.speed);
+      if (!st.raid.soloAi) syncSpeed(st.raid.speed);
       return updateHud();
     }
-    if (a === 'skip' && st.raid && (GC.host || gcLocal())) {
+    if (a === 'skip' && st.raid && (st.raid.soloAi || GC.host || gcLocal())) {
       const R = st.raid;
       R.foes.forEach(f => {
         if (!f.dead) {
@@ -2066,7 +2096,11 @@
       R.done = true;
       return hostSyncPhase2();
     }
-    if (a === 'abort') { st.active = false; st.raid = null; st.hubBuilt = false; return _('render')(); }
+    if (a === 'abort') {
+      if (st.raid && st.raid.projs) st.raid.projs.length = 0;
+      st.active = false; st.raid = null; st.hubBuilt = false; st.hubSig = '';
+      return _('render')();
+    }
     if (a === 'claim') {
       const gm = ensureSave(), ms = MISSIONS.find(m => m.id === b);
       if (!dansGuilde() || !ms || (gm[ms.id] || 0) < ms.goal || gm.cl[ms.id]) return;
