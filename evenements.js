@@ -106,7 +106,7 @@
   const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
   // Niveaux ennemis exponentiels réalistes (calibrés sur MAXLVL = 90)
   const TIER_LVL = [12, 24, 38, 54, 70, 82, 92];
-  const TIER_GOLD = [2500, 6000, 14000, 30000, 60000, 110000, 180000];
+  const TIER_GOLD = [1200, 2500, 4800, 8500, 14000, 22000, 32000];
   const TIER_STEEL = [60, 130, 250, 450, 750, 1200, 1900];
   const TIER_SHARDS = [6, 10, 15, 22, 30, 40, 52];
   const TIER_LEG = [4, 7, 10, 15, 21, 28, 38];
@@ -243,17 +243,17 @@
 
   function tierRewardPreview(ev, tIdx) {
     const first = isFirst(ev.id, tIdx);
-    const mult = first ? 1.5 : 1;
+    const mult = first ? 1.25 : 1;
     if (ev.kind === 'gold') {
       return { gold: Math.round(TIER_GOLD[tIdx] * mult), gems: first ? (5 + tIdx * 4) : 0, steel: 0, gearN: 0, shards: 0, legShards: 0 };
     }
     if (ev.kind === 'gear') {
-      return { gold: Math.round((1200 + tIdx * 1800) * mult), steel: Math.round(TIER_STEEL[tIdx] * mult), gearN: tIdx >= 4 ? 3 : tIdx >= 2 ? 2 : 1, gems: first ? (5 + tIdx * 3) : 0, shards: 0, legShards: 0 };
+      return { gold: Math.round((500 + tIdx * 550) * mult), steel: Math.round(TIER_STEEL[tIdx] * mult), gearN: tIdx >= 4 ? 3 : tIdx >= 2 ? 2 : 1, gems: first ? (5 + tIdx * 3) : 0, shards: 0, legShards: 0 };
     }
     if (ev.kind === 'el_shards') {
-      return { gold: Math.round((1500 + tIdx * 2200) * mult), shards: Math.round(TIER_SHARDS[tIdx] * mult), gems: first ? (6 + tIdx * 3) : 0, steel: 0, gearN: 0, legShards: 0 };
+      return { gold: Math.round((600 + tIdx * 650) * mult), shards: Math.round(TIER_SHARDS[tIdx] * mult), gems: first ? (6 + tIdx * 3) : 0, steel: 0, gearN: 0, legShards: 0 };
     }
-    return { gold: Math.round((2500 + tIdx * 3500) * mult), legShards: Math.round(TIER_LEG[tIdx] * mult), gems: first ? (10 + tIdx * 5) : (tIdx >= 4 ? 5 : 0), steel: 0, gearN: 0, shards: 0 };
+    return { gold: Math.round((900 + tIdx * 900) * mult), legShards: Math.round(TIER_LEG[tIdx] * mult), gems: first ? (10 + tIdx * 5) : (tIdx >= 4 ? 5 : 0), steel: 0, gearN: 0, shards: 0 };
   }
 
   function grantReward(ev, tIdx) {
