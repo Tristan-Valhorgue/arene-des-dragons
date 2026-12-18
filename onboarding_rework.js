@@ -15,15 +15,25 @@
     ptrTarget: null
   };
 
-  /* ==================== CADEAU DU JOUR (CALENDRIER 7 JOURS) ==================== */
+  /* ==================== CADEAU DU JOUR (CALENDRIER 7 JOURS AAA) ==================== */
+  const DAILY_SVG = {
+    gift: `<svg viewBox="0 0 36 36" width="26" height="26" fill="none" style="flex:none"><rect x="5" y="15" width="26" height="17" rx="3" fill="#c026d3" stroke="#f5d0fe" stroke-width="1.6"/><rect x="3" y="10" width="30" height="6" rx="2" fill="#e879f9" stroke="#fae8ff" stroke-width="1.5"/><path d="M18 10v22M18 10c-2-5-8-6-8-2s6 2 8 2zm0 0c2-5 8-6 8-2s-6 2-8 2z" stroke="#ffd166" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+    d1: `<svg viewBox="0 0 48 48" fill="none"><circle cx="24" cy="24" r="18" fill="#ffd166" stroke="#fff4c4" stroke-width="2.2"/><circle cx="24" cy="24" r="13" stroke="#92400e" stroke-width="1.5" stroke-dasharray="3 2" opacity=".6"/><path d="M24 13l3.2 6.5 7.2 1-5.2 5.1 1.2 7.2L24 29.4l-6.4 3.4 1.2-7.2-5.2-5.1 7.2-1z" fill="#fff7d6" stroke="#b45309" stroke-width="1.4"/></svg>`,
+    d2: `<svg viewBox="0 0 48 48" fill="none"><circle cx="20" cy="25" r="12" fill="#94a3b8" stroke="#e2e8f0" stroke-width="2.2"/><circle cx="20" cy="25" r="5" fill="#1e1b4b" stroke="#cbd5e1" stroke-width="1.8"/><path d="M20 9v4M20 37v4M4 25h4M32 25h4M9 14l3 3M28 33l3 3M31 14l-3 3M12 33l-3 3" stroke="#e2e8f0" stroke-width="3" stroke-linecap="round"/><circle cx="35" cy="17" r="7.5" fill="#7ee8ff" stroke="#e0f7ff" stroke-width="1.8"/><circle cx="32.5" cy="14.5" r="2.2" fill="#fff" opacity=".85"/></svg>`,
+    d3: `<svg viewBox="0 0 48 48" fill="none"><rect x="7" y="18" width="34" height="21" rx="4" fill="#94a3b8" stroke="#f1f5f9" stroke-width="2.2"/><path d="M7 22h34M12 18l3-7h18l3 7" fill="#cbd5e1" stroke="#f8fafc" stroke-width="2" stroke-linejoin="round"/><rect x="20" y="21" width="8" height="8" rx="2" fill="#ffd166" stroke="#fff3b0" stroke-width="1.5"/></svg>`,
+    d4: `<svg viewBox="0 0 48 48" fill="none"><path d="M14 9h20l9 11-19 22L5 20l9-11z" fill="#38bdf8" stroke="#bae6fd" stroke-width="2.2" stroke-linejoin="round"/><path d="M5 20h38M14 9l5 11 5 22 5-22 5-11" stroke="#e0f2fe" stroke-width="1.6" opacity=".8"/></svg>`,
+    d5: `<svg viewBox="0 0 48 48" fill="none"><path d="M24 5l16 6v12c0 10.5-6.8 17.5-16 20-9.2-2.5-16-9.5-16-20V11l16-6z" fill="#6366f1" stroke="#c7d2fe" stroke-width="2.4"/><path d="M24 12l7 7-7 14-7-14 7-7z" fill="#a5b4fc" stroke="#fff" stroke-width="1.4"/></svg>`,
+    d6: `<svg viewBox="0 0 48 48" fill="none"><rect x="7" y="18" width="34" height="21" rx="4" fill="#d97706" stroke="#ffe8a3" stroke-width="2.2"/><path d="M7 22h34M11 18l4-8h18l4 8" fill="#fbbf24" stroke="#fff3b0" stroke-width="2" stroke-linejoin="round"/><rect x="20" y="20" width="8" height="9" rx="2" fill="#fff7d6" stroke="#92400e" stroke-width="1.5"/><path d="M24 5v3M12 7l2 2M36 7l-2 2" stroke="#ffd166" stroke-width="2.4" stroke-linecap="round"/></svg>`,
+    d7: `<svg viewBox="0 0 56 56" fill="none"><circle cx="28" cy="28" r="24" fill="#c084fc" opacity=".2"/><rect x="9" y="21" width="38" height="24" rx="5" fill="#7c3aed" stroke="#ffd166" stroke-width="2.5"/><path d="M9 26h38M14 21l4-9h20l4 9" fill="#a855f7" stroke="#ffe8a3" stroke-width="2.2" stroke-linejoin="round"/><rect x="23" y="23" width="10" height="11" rx="2.5" fill="#ffd166" stroke="#fff7d6" stroke-width="1.8"/><path d="M28 5v4M14 8l3 3M42 8l-3 3M6 17l3 1M50 17l-3 1" stroke="#ffd166" stroke-width="2.4" stroke-linecap="round"/></svg>`
+  };
   const DAILY_GIFTS = [
-    { day: 1, title: 'Jour 1', desc: '400 or + 1 Coffre en bois', ico: '🪙', give: (SV) => { SV.gold += 400; SV.chests.bois = (SV.chests.bois | 0) + 1; } },
-    { day: 2, title: 'Jour 2', desc: '20 acier + 12 perles', ico: '⚙️', give: (SV) => { SV.steel += 20; SV.pearl += 12; } },
-    { day: 3, title: 'Jour 3', desc: '1 Coffre d’argent + 3 craft', ico: '🧰', give: (SV) => { SV.chests.argent = (SV.chests.argent | 0) + 1; if (window.Rangs && Rangs.coffreLoot) Rangs.coffreLoot('or'); } },
-    { day: 4, title: 'Jour 4', desc: '35 gemmes + 800 or', ico: '💎', give: (SV) => { SV.gems += 35; SV.gold += 800; } },
-    { day: 5, title: 'Jour 5', desc: '1 Module Rare + 25 acier', ico: '🛡️', give: (SV) => { SV.steel += 25; try { J('rollGear')(2); } catch (e) { } } },
-    { day: 6, title: 'Jour 6', desc: '1 Coffre d’or + 20 perles', ico: '👑', give: (SV) => { SV.chests.or = (SV.chests.or | 0) + 1; SV.pearl += 20; } },
-    { day: 7, title: 'Jour 7', desc: '1 Coffre Légendaire + 60 gemmes', ico: '🌟', give: (SV) => { SV.chests.legende = (SV.chests.legende | 0) + 1; SV.gems += 60; } }
+    { day: 1, title: 'Jour 1', desc: '400 or + 1 Coffre en bois', col: '#d4a373', ico: DAILY_SVG.d1, give: (SV) => { SV.gold += 400; SV.chests.bois = (SV.chests.bois | 0) + 1; } },
+    { day: 2, title: 'Jour 2', desc: '20 acier + 12 perles', col: '#94a3b8', ico: DAILY_SVG.d2, give: (SV) => { SV.steel += 20; SV.pearl += 12; } },
+    { day: 3, title: 'Jour 3', desc: '1 Coffre d’argent + 3 craft', col: '#cbd5e1', ico: DAILY_SVG.d3, give: (SV) => { SV.chests.argent = (SV.chests.argent | 0) + 1; if (window.Rangs && Rangs.coffreLoot) Rangs.coffreLoot('or'); } },
+    { day: 4, title: 'Jour 4', desc: '35 gemmes + 800 or', col: '#38bdf8', ico: DAILY_SVG.d4, give: (SV) => { SV.gems += 35; SV.gold += 800; } },
+    { day: 5, title: 'Jour 5', desc: '1 Module Rare + 25 acier', col: '#818cf8', ico: DAILY_SVG.d5, give: (SV) => { SV.steel += 25; try { J('rollGear')(2); } catch (e) { } } },
+    { day: 6, title: 'Jour 6', desc: '1 Coffre d’or + 20 perles', col: '#ffd166', ico: DAILY_SVG.d6, give: (SV) => { SV.chests.or = (SV.chests.or | 0) + 1; SV.pearl += 20; } },
+    { day: 7, title: 'Jour 7 · Grand Prix', desc: '1 Coffre Légendaire + 60 gemmes', col: '#c084fc', grand: 1, ico: DAILY_SVG.d7, give: (SV) => { SV.chests.legende = (SV.chests.legende | 0) + 1; SV.gems += 60; } }
   ];
 
   function todayStr() {
@@ -65,30 +75,40 @@
     removeEl('onb-daily-modal');
     const ds = dailyState(SV);
     const doneCount = ds.ready ? (ds.streak % 7) : ((ds.streak % 7) || 7);
+    const pct = Math.round((doneCount / 7) * 100);
     const cards = DAILY_GIFTS.map((g, i) => {
       const done = i < doneCount;
       const cur = ds.ready && i === ds.idx;
-      return `<div class="od-card${done ? ' done' : ''}${cur ? ' cur' : ''}">
+      return `<div class="od-card${g.grand ? ' grand' : ''}${done ? ' done' : ''}${cur ? ' cur' : ''}" style="--dc:${g.col}">
         <span class="od-d">${g.title}</span>
         <span class="od-ic">${g.ico}</span>
-        <small>${g.desc}</small>
-        ${done ? '<em>Reçu ✓</em>' : cur ? '<em class="go">Disponible !</em>' : '<em>À venir</em>'}
+        <div class="od-txt">
+          <small>${g.desc}</small>
+          ${done ? '<em class="ok">✓ Reçu</em>' : cur ? '<em class="go">Disponible !</em>' : '<em>À venir</em>'}
+        </div>
       </div>`;
     }).join('');
     const el = document.createElement('div');
     el.id = 'onb-daily-modal';
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-modal', 'true');
     el.innerHTML = `<div id="onb-daily-panel">
-      <div class="oh-top"><h2>🎁 Cadeau du Jour</h2><button class="oh-x" id="onb-daily-close">Fermer</button></div>
-      <p class="oh-sub">Connecte-toi chaque jour pour récupérer des coffres, de l’acier, des composants d’équipement et un <b>Coffre Légendaire</b> au 7<sup>e</sup> jour !</p>
+      <div class="oh-top"><h2 style="display:flex;align-items:center;gap:10px">${DAILY_SVG.gift} Cadeau du Jour</h2><button class="oh-x" id="onb-daily-close">Fermer</button></div>
+      <div class="od-prog">
+        <span>Série hebdomadaire : <b>${doneCount} / 7 jours</b></span>
+        <div class="od-pbar"><i style="width:${pct}%"></i></div>
+      </div>
       <div class="od-grid">${cards}</div>
       <div class="od-foot">
         ${ds.ready
           ? `<button class="oh-go" id="onb-daily-claim">Récupérer le cadeau du ${DAILY_GIFTS[ds.idx].title}</button>`
-          : `<span class="od-wait">Cadeau d’aujourd’hui déjà récupéré — reviens demain !</span>`}
+          : `<span class="od-wait">✓ Cadeau d’aujourd’hui récupéré — reviens demain !</span>`}
       </div>
     </div>`;
     document.body.appendChild(el);
-    document.getElementById('onb-daily-close').onclick = () => { st.dailyOpen = false; removeEl('onb-daily-modal'); };
+    const close = () => { st.dailyOpen = false; removeEl('onb-daily-modal'); };
+    document.getElementById('onb-daily-close').onclick = close;
+    el.onclick = ev => { if (ev.target === el) close(); };
     const bc = document.getElementById('onb-daily-claim');
     if (bc) bc.onclick = claimDailyGift;
   }
@@ -245,18 +265,37 @@ html.short #onb-qg-dock .od-ico{font-size:14px}
 .oh-x{border:1.5px solid rgba(255,255,255,.3);background:transparent;color:#fff;border-radius:999px;padding:6px 14px;font:700 13px Inter,system-ui,sans-serif;cursor:pointer}
 @media(max-width:600px){.oh-ch{flex-wrap:wrap}.oh-btns{width:100%;flex-direction:row;justify-content:flex-end}}
 
-.od-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:16px}
-.od-card{display:flex;flex-direction:column;align-items:center;text-align:center;gap:5px;padding:12px 8px;border-radius:14px;
-  background:rgba(255,255,255,.06);border:1.5px solid rgba(255,255,255,.14)}
-.od-card.cur{border-color:#ffd166;background:rgba(255,209,102,.14);box-shadow:0 0 18px rgba(255,209,102,.28)}
-.od-card.done{border-color:#5fbf4e;background:rgba(95,191,78,.1);opacity:.85}
-.od-d{font:800 12px Inter,sans-serif;color:#ffd166;text-transform:uppercase}
-.od-ic{font-size:28px;line-height:1}
-.od-card small{font-size:11.5px;color:#eee8ff;line-height:1.25}
-.od-card em{font-style:normal;font-size:11px;font-weight:700;color:#9ca3af}
+.od-prog{display:flex;align-items:center;gap:12px;margin:0 0 14px;padding:8px 14px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,209,102,.22);font-size:12.5px;color:#dfd7f7}
+.od-prog b{color:#ffd166}
+.od-pbar{flex:1;height:7px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}
+.od-pbar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#f59e0b,#ffd166,#c084fc);box-shadow:0 0 10px rgba(255,209,102,.45)}
+.od-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px;margin-bottom:16px}
+.od-card{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:7px;padding:14px 10px 12px;border-radius:16px;
+  background:linear-gradient(165deg,rgba(42,26,82,.75),rgba(18,11,38,.92));border:1.5px solid color-mix(in srgb,var(--dc,#ffd166) 32%,rgba(255,255,255,.12));
+  box-shadow:0 8px 22px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.1);overflow:hidden}
+.od-card::before{content:'';position:absolute;inset:0 0 auto 0;height:3px;background:linear-gradient(90deg,transparent,var(--dc,#ffd166),transparent);opacity:.85}
+.od-card.grand{grid-column:span 2;flex-direction:row;text-align:left;padding:14px 18px;gap:16px;
+  background:linear-gradient(135deg,rgba(124,58,237,.35),rgba(46,16,101,.88) 55%,rgba(245,158,11,.22));
+  border-color:rgba(255,209,102,.65);box-shadow:0 10px 28px rgba(0,0,0,.45),0 0 24px rgba(192,132,252,.22)}
+.od-card.grand .od-d{position:absolute;top:9px;right:12px;padding:2px 9px;border-radius:99px;background:linear-gradient(90deg,#ffe08a,#f59e0b);color:#1f1100;font-size:10.5px}
+.od-card.grand .od-ic{width:64px;height:64px}
+.od-card.grand .od-ic svg{width:52px;height:52px}
+.od-card.grand small{font-size:13.5px;font-weight:800;color:#fff7e6}
+.od-card.cur{border-color:#ffd166;background:linear-gradient(165deg,rgba(255,209,102,.2),rgba(32,18,68,.95));box-shadow:0 0 24px rgba(255,209,102,.35)}
+.od-card.done{border-color:rgba(95,191,78,.55);background:linear-gradient(165deg,rgba(34,74,46,.32),rgba(16,12,34,.88))}
+.od-d{font:800 11px Inter,sans-serif;color:var(--dc,#ffd166);text-transform:uppercase;letter-spacing:.6px}
+.od-ic{width:50px;height:50px;border-radius:14px;display:grid;place-items:center;flex:none;
+  background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--dc,#ffd166) 28%,transparent),rgba(8,5,20,.55));
+  border:1px solid color-mix(in srgb,var(--dc,#ffd166) 42%,transparent)}
+.od-ic svg{width:38px;height:38px;display:block;filter:drop-shadow(0 3px 6px rgba(0,0,0,.45))}
+.od-txt{display:flex;flex-direction:column;gap:4px;min-width:0}
+.od-card small{font-size:12px;font-weight:700;color:#f3eeff;line-height:1.28}
+.od-card em{font-style:normal;font-size:11px;font-weight:800;color:#9ca3af}
+.od-card em.ok{color:#7cf2a3}
 .od-card em.go{color:#ffd166}
 .od-foot{display:flex;justify-content:center}
-.od-wait{font-size:13px;color:#b7f36b;font-weight:700}
+.od-wait{padding:7px 16px;border-radius:99px;background:rgba(124,242,163,.12);border:1px solid rgba(124,242,163,.35);font-size:12.5px;color:#9bf7be;font-weight:700}
+@media(max-width:640px){.od-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.od-card.grand{grid-column:span 2}}
 
 @keyframes onbIn{from{opacity:0;transform:translate(-50%,14px) scale(.95)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
 @keyframes onbPulse{0%,100%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,-50%) scale(1.04)}}

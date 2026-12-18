@@ -158,7 +158,7 @@
     document.querySelectorAll('.en2-ov').forEach(x => x.remove());
     const st = regen(kind), SV = ensureSV(), e = SV.en2;
     const isCamp = kind === 'camp';
-    const lbl = isCamp ? 'Énergie Campagne' : 'Énergie Caverne';
+    const lbl = isCamp ? 'Énergie Campagne' : 'Énergie Aventure';
     const col = isCamp ? '#ffd166' : '#34d399';
     const leftRef = REFILL_MAX_DAY - (e[isCamp ? 'refCamp' : 'refCav'] | 0);
     const canBuy = leftRef > 0 && (SV.gems | 0) >= REFILL_COST;
@@ -235,7 +235,7 @@
     const c1 = regen('camp'), c2 = regen('cav');
     return `<div class="en2-qg" id="en2Qg">
       ${pillHtml('camp', 'Campagne', c1, true, false)}
-      ${pillHtml('cav', 'Caverne', c2, true, false)}
+      ${pillHtml('cav', 'Aventure', c2, true, false)}
     </div>`;
   }
 
@@ -245,7 +245,7 @@
     const c1 = regen('camp'), c2 = regen('cav'), SV = ensureSV(), r = SV.mrel;
     return `<div class="en2-bar${compact ? ' fixed' + (posCls ? ' ' + posCls : '') : ''}" id="en2Bar">
       ${pillHtml('camp', 'Campagne', c1, !!compact, focusKind === 'camp')}
-      ${pillHtml('cav', 'Caverne', c2, !!compact, focusKind === 'cav')}
+      ${pillHtml('cav', 'Aventure', c2, !!compact, focusKind === 'cav')}
       <div class="en2-rels" title="Reliques spéciales pour améliorer les capacités des dragons">
         <span>${REL_SVG.cav} ${r.cav | 0}</span>
         <span>${REL_SVG.cote} ${r.cote | 0}</span>
