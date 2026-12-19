@@ -339,6 +339,7 @@ html.short #onb-qg-dock .od-ico{font-size:14px}
     st.inPrologue = true;
     st.proLaunched = true;
     st.proCrushing = false;
+    st.proTutFerme = false;
     st.histOpen = false;
     removeEl('onb-hist-modal');
     removeEl('onb-daily-modal');
@@ -622,6 +623,7 @@ html.short #onb-qg-dock .od-ico{font-size:14px}
         <div class="oh-act-r">
           <button class="oh-cine" id="onb-replay-open">▶ Cinématique d’ouverture</button>
           <button class="oh-cine" id="onb-replay-pro">⚔ Rejouer le Prologue (Nihil)</button>
+          ${(window.Histoire2 && (!window.Debloc || Debloc.ok('h2'))) ? '<button class="oh-cine" id="onb-h2-open">Histoire à deux</button>' : ''}
         </div>
       </div>
       <p class="oh-sub">Progression propre au <b>Mode Histoire</b> (indépendante de la Campagne). Termine le <b>Chapitre 1</b> pour débloquer la <b>Campagne</b> ! Chaque chapitre offre un <b>Coffre d’or</b>, et tes <b>2 premiers coffres</b> garantissent un <b>nouveau dragon à coup sûr</b>.</p>
@@ -634,6 +636,12 @@ html.short #onb-qg-dock .od-ico{font-size:14px}
       st.histOpen = false;
       removeEl('onb-hist-modal');
       if (window.Histoire && Histoire.jouer) Histoire.jouer('ouverture');
+    };
+    const bH2 = document.getElementById('onb-h2-open');
+    if (bH2) bH2.onclick = () => {
+      st.histOpen = false;
+      removeEl('onb-hist-modal');
+      try { J('leave')('h2'); } catch (e) { }
     };
     const bPro = document.getElementById('onb-replay-pro');
     if (bPro) bPro.onclick = () => {
@@ -731,6 +739,8 @@ html.short #onb-qg-dock .od-ico{font-size:14px}
     if (btnCta && opts.onCta) btnCta.onclick = opts.onCta;
     const btnSkip = document.getElementById('onb-skip');
     if (btnSkip) btnSkip.onclick = () => {
+      /* v247 : avec onSkip, le bouton ne ferme que la bulle en cours (le tutoriel continue ensuite) */
+      if (opts.onSkip) { try { opts.onSkip(); } catch (e) { } removeEl('onb-tut'); removeEl('onb-ptr'); return; }
       const SV = J('SV'), save = J('save');
       if (SV) { SV.tutDone = 1; if (save) save(); }
       removeEl('onb-tut');
@@ -771,11 +781,11 @@ html.short #onb-qg-dock .od-ico{font-size:14px}
         document.body.appendChild(b);
       }
       b.textContent = 'PROLOGUE · Affronte Nihil avec les 5 Anciens !';
-      if (!SV.tutDone && !st.proCrushing) {
+      if (!SV.tutDone && !st.proCrushing && !st.proTutFerme) {
         const abTarget = document.querySelector('button[data-ab="ult"]:not(:disabled)') || document.querySelector('button[data-ab="special"]:not(:disabled)') || document.querySelector('button[data-ab="basic"]:not(:disabled)');
         showTut('Prologue — Découvre le combat !',
           'Clique sur une attaque en bas (de base, spéciale ou <b>Ultime</b>) pour frapper <b>Nihil</b> !',
-          { top: true, skipLabel: 'Fermer', pointTo: abTarget });
+          { top: true, skipLabel: 'Fermer', onSkip: () => { st.proTutFerme = true; }, pointTo: abTarget });
       } else {
         removeEl('onb-ptr');
       }

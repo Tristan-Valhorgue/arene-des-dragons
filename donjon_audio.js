@@ -12,8 +12,12 @@
   function muted() {
     try {
       const SV = _('SV');
-      return !!(SV && (SV.mute || SV.snd === false));
+      return !!(SV && (SV.mute || !SV.snd));
     } catch (e) { return false; }
+  }
+  /* v247 : SV.snd vaut 0 (son coupé), 1 (bruitages seuls) ou 2 (bruitages et musique) */
+  function sansMusique() {
+    try { const SV = _('SV'); return muted() || !!(SV && (SV.snd | 0) < 2); } catch (e) { return false; }
   }
 
   function ensureCtx() {
@@ -71,7 +75,7 @@
   function tickMusic() {
     if (!playing) return;
     const G = _('G');
-    if (!G || G.kind !== 'dj' || G.over || muted()) {
+    if (!G || G.kind !== 'dj' || G.over || sansMusique()) {
       stopMusic();
       return;
     }
@@ -104,7 +108,7 @@
 
   function startMusic(ph) {
     phase = Math.max(1, Math.min(3, ph | 0));
-    if (muted()) return;
+    if (sansMusique()) return;
     if (playing) return;
     playing = true;
     step = 0;

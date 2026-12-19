@@ -233,7 +233,7 @@
   if(/^ct_(carapax|vasemere|kraken)$/.test(cid))return buildTitanGLB(cid,L,team,mul,'models/cote_boss_aaa/');
   if(/^vc_(vulcanor|igniferra|cataclysme)$/.test(cid))return buildTitanGLB(cid,L,team,mul,'models/volcan_ch3/boss/');
   if(/^vc_(salamandre|golem_basalte|elem_soufre|forgeron_cendre|scarabee_magma|wyverne_scorie|molosse_obsidienne|gardien_creuset)$/.test(cid))return buildTitanGLB(cid,L,team,mul,'models/volcan_ch3/mobs/');
-  if(/^(dj_[a-z0-9_]+|hist_[a-z0-9_]+|boss_[a-z0-9_]+|orque|orquechef|gobelin|troll|yeti|ogre|paladin|necro|chevalier|squelette|golem|forban|harpon|sarn|crocodile|manticore|griffon|mammouth|chamane|berserker|sorciere|pretresse|assassin|givreux|moussu|sentinelle|corsaire_corail|meduse_abyssale|automate_horloge|chevalier_peste|samourai_braise|sphinx_sable|arachne_cristal|esprit_cerisier|minotaure_forge|valkyrie_glace|salamandre|cobra|basilic|sanglier|hyene|loup|ours|tigre|panthere|aigle|corbeau|chauvesouris|bandit|lancier|chasseur|mage)$/.test(cid))return buildTitanGLB(cid,L,team,mul,'models/ennemis_aaa/');
+  if(/^(dj_(?!thalassor_tete)[a-z0-9_]+|hist_[a-z0-9_]+|boss_[a-z0-9_]+|orque|orquechef|gobelin|troll|yeti|ogre|paladin|necro|chevalier|squelette|golem|forban|harpon|sarn|crocodile|manticore|griffon|mammouth|chamane|berserker|sorciere|pretresse|assassin|givreux|moussu|sentinelle|corsaire_corail|meduse_abyssale|automate_horloge|chevalier_peste|samourai_braise|sphinx_sable|arachne_cristal|esprit_cerisier|minotaure_forge|valkyrie_glace|salamandre|cobra|basilic|sanglier|hyene|loup|ours|tigre|panthere|aigle|corbeau|chauvesouris|bandit|lancier|chasseur|mage)$/.test(cid))return buildTitanGLB(cid,L,team,mul,'models/ennemis_aaa/');
   const kind=detectKind(L,c);
   if(!kind)return null;
 

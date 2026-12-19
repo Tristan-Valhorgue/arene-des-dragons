@@ -414,10 +414,9 @@
     const SV = _('SV'), S = _('S'), nav = _('nav'), esc = _('esc'), byId = _('byId'), pic = _('pic');
     if (!SV || !nav) return '';
     // Si on est déjà dans une salle privée active (Duel en direct), on affiche la vue Duel en 5v5 !
-    if (S.pvp && window.Duel && Duel.vue) {
-      const dv = Duel.vue();
-      if (dv) return dv;
-    }
+    /* v247 : salle privée ouverte (attente de l'ami, ou entre deux manches) : on rend la main à l'écran d'origine,
+       qui affiche le code de la partie, le lien d'invitation, « Annuler » et l'état de la liaison */
+    if (S.pvp) return (window.Duel && Duel.vue && Duel.vue()) || '';
 
     const ar = ensureAR();
     const rk = rankOf(ar.pts | 0);
@@ -426,6 +425,7 @@
     const today = todayKey();
     const canClaim = ar.daily !== today;
     const team = myTeam5();
+    const duelTxt = (window.Duel && Duel.texte) ? Duel.texte() : '', duelBad = !!(window.Duel && Duel.enErreur && Duel.enErreur());
 
     if (!st.opps) genOpponents();
 
@@ -512,6 +512,14 @@
               <button type="button" class="btn big" data-ar="priv-create">Créer une partie privée (5v5)</button>
               <input id="ar-priv-code" class="ar-inp" maxlength="5" autocomplete="off" placeholder="CODE" value="${esc(st.privCode)}">
               <button type="button" class="btn ghost" data-ar="priv-join">Rejoindre</button>
+            </div>
+            ${duelTxt ? `<p class="sub${duelBad ? ' bad' : ''}" style="margin:10px 0 0">${duelTxt}</p>` : ''}
+          </div>
+          <div class="ar-priv-box">
+            <h3 style="margin:0 0 6px;color:#ffd166;font-size:18px">Duel entre amis, sur le même écran</h3>
+            <p style="margin:0;font-size:13px;color:#d6cef0">Deux joueurs sur le même appareil : chacun choisit ses dragons (tous au niveau 10), puis vous jouez à tour de rôle.</p>
+            <div class="ar-priv-row">
+              <button type="button" class="btn" data-go="duel">Lancer un duel sur cet écran</button>
             </div>
           </div>
         </div>`;

@@ -760,7 +760,7 @@ html.short .chapin p{font-size:14px;line-height:1.5;margin-bottom:10px}
 <script src="boss_attaques_3d.js"></script>
 <script src="sons_aaa.js"></script>
 <script src="ennemis_3d.js"></script>
-<script src="creatures_boss_3d.js?v=167"></script>
+<script src="creatures_boss_3d.js?v=249"></script>
 <script src="mobs_campagne.js"></script>
 <script src="campagne2.js"></script>
 <script src="icones_ui.js"></script>
@@ -775,12 +775,12 @@ html.short .chapin p{font-size:14px;line-height:1.5;margin-bottom:10px}
 <script src="maitrise.js?v=237"></script>
 <script src="dragons2.js?v=244"></script>
 <script src="compte.js?v=h2a"></script>
-<script src="creatures.js?v=185"></script>
+<script src="creatures.js?v=249"></script>
 <script src="classement.js?v=3"></script>
 <script src="etoiles.js"></script>
 <script src="debloc_dragon.js?v=181"></script>
 <script src="team_ui.js?v=183"></script>
-<script src="arene_rework.js?v=243"></script>
+<script src="arene_rework.js?v=249"></script>
 <script src="preloader.js?v=242"></script>
 <script src="butin.js"></script>
 <script src="tirage.js"></script>
@@ -789,7 +789,7 @@ html.short .chapin p{font-size:14px;line-height:1.5;margin-bottom:10px}
 <script src="atelier.js"></script>
 <script src="quetes.js?v=243"></script>
 <script src="donjon.js?v=243"></script>
-<script src="donjon_audio.js?v=175"></script>
+<script src="donjon_audio.js?v=249"></script>
 <script src="donjon_reliques.js?v=187"></script>
 <script src="donjon_boss_3d.js?v=175"></script>
 <script src="donjon_rework.js?v=224"></script>
@@ -812,7 +812,7 @@ html.short .chapin p{font-size:14px;line-height:1.5;margin-bottom:10px}
 <script src="barres.js"></script>
 <script src="qg_3d.js?v=242"></script>
 <script src="debloc.js?v=148"></script>
-<script src="onboarding_rework.js?v=243"></script>
+<script src="onboarding_rework.js?v=249"></script>
 <script src="guilde.js?v=237"></script>
 <script src="capacites3.js"></script>
 <script src="brasero_feu.js?v=244"></script>
@@ -1437,7 +1437,7 @@ function fxInit(){
 function draw(c){
  if(GL_LOST||!T3||!T3.renderer)return;
  const r=T3.renderer,now=performance.now();
- if(FX.lt&&!window.__cap&&now>9000&&!document.hidden){const dt=now-FX.lt;if(dt<3000){FX.acc=(FX.acc||0)+Math.min(dt,600);FX.n=(FX.n||0)+1;if(FX.n>=(FX.acc/FX.n>150?12:60)){const avg=FX.acc/FX.n;FX.acc=FX.n=0;if(avg>46&&QL>0&&!SV.qlock){SV.q=QL-1;save();applyQ();S.toast='Graphismes réduits automatiquement pour rester fluide. Réglable depuis le menu.'}}}}FX.lt=now;
+ if(FX.lt&&!window.__cap&&now>15000&&!document.hidden){const dt=now-FX.lt;if(dt<3000){if(!FX.n)FX.w0=now;FX.n=(FX.n||0)+1;if(dt>46)FX.sl=(FX.sl||0)+1;if(FX.n>=90||(FX.n>=12&&now-FX.w0>6000)){const lent=FX.sl>FX.n*.7;FX.n=FX.sl=0;FX.bad=lent?(FX.bad||0)+1:0;if(FX.bad>=2&&QL>0&&!SV.qlock){FX.bad=0;SV.q=QL-1;SV.qfix2=1;save();applyQ();S.toast='Graphismes réduits automatiquement pour rester fluide. Réglable depuis le menu.'}}}}FX.lt=now;
  if(!FX.on||QL<2){r.setRenderTarget(null);return r.render(T3.scene,c)}
  r.getDrawingBufferSize(FX.v);const w=FX.v.x,h=FX.v.y;
  if(FX.w!==w||FX.h!==h){FX.w=w;FX.h=h;FX.main.setSize(w,h);const a=Math.max(2,w>>2),b=Math.max(2,h>>2);FX.a.setSize(a,b);FX.b.setSize(a,b);FX.c.setSize(Math.max(2,a>>1),Math.max(2,b>>1));FX.d.setSize(Math.max(2,a>>1),Math.max(2,b>>1))}
@@ -1478,7 +1478,7 @@ function init3D(){
  let renderer;
  try{renderer=new THREE.WebGLRenderer({canvas,antialias:true})}catch(e){return}
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();GL_LOST=true;FX.on=false;console.warn('WebGL context lost — récupération…')},false);
- canvas.addEventListener('webglcontextrestored',()=>{GL_LOST=false;try{SV.q=0;QL=0;FX.on=false;renderer.setSize(ZW,ZH,false);applyQ()}catch(e){}},false);
+ canvas.addEventListener('webglcontextrestored',()=>{GL_LOST=false;try{SV.q=0;SV.qfix2=1;QL=0;FX.on=false;renderer.setSize(ZW,ZH,false);applyQ()}catch(e){}},false);
  renderer.setPixelRatio(Math.min(1.6,devicePixelRatio||1));
  if(!THREE.Color.prototype._lin){const CP=THREE.Color.prototype;let dp=0;['setHex','setStyle'].forEach(k=>{const f=CP[k];CP[k]=function(){dp++;const r=f.apply(this,arguments);if(!--dp)this.convertSRGBToLinear();return r}});CP._lin=1}
  ANISO=Math.min(8,renderer.capabilities.getMaxAnisotropy());renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=EXPO;
@@ -2423,11 +2423,11 @@ function mapEnter(){
  const lp=MNODE[5],pp=MNODE[4],ll=Math.hypot(lp[0]-pp[0],lp[1]-pp[1]);MAP.pts=MNODE.map(p=>p.slice());MAP.pts[5]=[lp[0]-(lp[0]-pp[0])/ll*1.9,lp[1]-(lp[1]-pp[1])/ll*1.9];
  {const fr=SV.stage-w*6;if(fr>=1&&fr<5){const a=MAP.pts[fr-1],b=MAP.pts[fr],l=Math.hypot(b[0]-a[0],b[1]-a[1]);MAP.pts[fr]=[b[0]-(b[0]-a[0])/l*.55,b[1]-(b[1]-a[1])/l*.55]}}   // l'équipe s'arrête un peu avant le gardien de l'étape à faire
  MAP.len=[0];for(let i=1;i<6;i++)MAP.len[i]=MAP.len[i-1]+Math.hypot(MAP.pts[i][0]-MAP.pts[i-1][0],MAP.pts[i][1]-MAP.pts[i-1][1]);
- MAP.max=MAP.len[Math.max(0,Math.min(5,SV.stage-w*6))];
+ MAP.max=MAP.len[Math.max(0,Math.min(5,SV.stage-w*6,NSTAGE-w*6-1))];
  const T=T3.theme,SM=c=>new THREE.MeshStandardMaterial({color:c,flatShading:true,roughness:1}),st1=SM(T.g.g[1]),st2=SM(T.g.g[2]),wood=SM('#7a5a3a'),view=T3.view;
  MAP.nodes=[];MAP.mobs=[];MAP.party=[];
  MNODE.forEach(([x,z],i)=>{
-  const big=i===5,r=big?3.4:1.9,g=new THREE.Group(),sn=w*6+i+1,col=sn<=SV.stage?'#5fbf4e':sn===SV.stage+1?'#ffd166':'#8a84a0';g.position.set(x,0,z);g.userData.node=i;view.add(g);
+  const big=i===5,r=big?3.4:1.9,g=new THREE.Group(),sn=w*6+i+1,col=sn<=SV.stage?'#5fbf4e':sn===SV.stage+1?'#ffd166':'#8a84a0';g.position.set(x,0,z);g.userData.node=i;if(sn<=NSTAGE)view.add(g);
   const top=new THREE.Mesh(new THREE.CylinderGeometry(r,r*.82,1.7,big?12:9),st1);top.position.y=-.85;top.receiveShadow=true;g.add(top);
   const bot=new THREE.Mesh(new THREE.ConeGeometry(r*.8,2.6,7),st2);bot.rotation.x=PI;bot.position.y=-3;g.add(bot);
   const ring=new THREE.Mesh(new THREE.RingGeometry(r*.7,r*.84,44),BM(col,.95));ring.rotation.x=-PI/2;ring.position.y=.03;g.add(ring);
@@ -2436,12 +2436,12 @@ function mapEnter(){
   [-1,1].forEach(k=>{const a=k*1.25+i*1.7,tx=Math.cos(a)*r*.84,tz=Math.sin(a)*r*.84,p=new THREE.Mesh(new THREE.CylinderGeometry(.06,.09,1.1,6),wood);p.position.set(tx,.55,tz);p.castShadow=true;g.add(p);
    const f=new THREE.Sprite(new THREE.SpriteMaterial({toneMapped:false,map:T3.glowTex,color:T.g.ring,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false}));f.position.set(tx,1.25,tz);f.scale.setScalar(.9);f.userData.fl=a;g.add(f)});
   MAP.nodes.push({g,bc,r,x,z,big});
-  if(sn>SV.stage){const d=stageDef(sn),id=d.giant?d.ids[0]:d.boss?d.ids[1]:d.ids[0],m=buildModel(byId(id).look,1,big?1.25:d.boss?.82:.6);m.base.visible=false;
+  if(sn>SV.stage&&sn<=NSTAGE){const d=stageDef(sn),id=d.giant?d.ids[0]:d.boss?d.ids[1]:d.ids[0],m=buildModel(byId(id).look,1,big?1.25:d.boss?.82:.6);m.base.visible=false;
    const pv=MNODE[Math.max(0,i-1)],nx=MNODE[Math.min(5,i+1)],ang=i?Math.atan2(pv[0]-x,pv[1]-z):Math.atan2(x-nx[0],z-nx[1]);
    if(big)m.outer.position.set(x-Math.sin(ang)*1.3,0,z-Math.cos(ang)*1.3);else{const av=r*(i?.5:.62),co=r*.5;m.outer.position.set(x-Math.sin(ang)*av+Math.cos(ang)*co,0,z-Math.cos(ang)*av-Math.sin(ang)*co)}   // devant l'équipe et un peu sur le côté : il barre la route sans se mêler à elle
    m.outer.rotation.y=big?ang:Math.atan2(x+Math.sin(ang)*.55-m.outer.position.x,z+Math.cos(ang)*.55-m.outer.position.z);view.add(m.outer);MAP.mobs.push(m)}
  });
- for(let i=0;i<5;i++){const a=MNODE[i],b=MNODE[i+1],L=Math.hypot(b[0]-a[0],b[1]-a[1]),dx=(b[0]-a[0])/L,dz=(b[1]-a[1])/L,s0=MAP.nodes[i].r*.93,s1=L-MAP.nodes[i+1].r*.93,ry=Math.atan2(dx,dz);
+ for(let i=0;i<5;i++){if(w*6+i+2>NSTAGE)break;const a=MNODE[i],b=MNODE[i+1],L=Math.hypot(b[0]-a[0],b[1]-a[1]),dx=(b[0]-a[0])/L,dz=(b[1]-a[1])/L,s0=MAP.nodes[i].r*.93,s1=L-MAP.nodes[i+1].r*.93,ry=Math.atan2(dx,dz);
   for(let s=s0;s<=s1;s+=.46){const p=new THREE.Mesh(box(1.15,.1,.36),wood);p.position.set(a[0]+dx*s,-.06-Math.sin((s-s0)/(s1-s0)*PI)*.12,a[1]+dz*s);p.rotation.y=ry;p.receiveShadow=true;view.add(p)}
   [-1,1].forEach(k=>[s0,s1].forEach(s=>{const p=new THREE.Mesh(new THREE.CylinderGeometry(.06,.07,.8,6),wood);p.position.set(a[0]+dx*s-dz*k*.6,.3,a[1]+dz*s+dx*k*.6);view.add(p)}))}
  mapParty();MAP.s=MAP.sT=Math.min(MAP.max,MAP.len[(st-1)%6]);MAP.yaw=.32;MAP.near=-1;MAP.dir=1;MAP.cam=null;MAP.keys={};const q=mapAt(MAP.s);MAP.hd=Math.atan2(q.dx,q.dz);
@@ -2598,7 +2598,7 @@ const WORLDS=[['volcan','Terres de braise','kaldera'],['glacier','Banquise éter
 let RND=Math.random;
 const fresh=()=>({rev:0,gift1k:1,gift3k:1,fr:{},sim:5,snd:2,ct:{},qd:{},dj:0,seen:{},steel:0,pearl:0,medal:0,gear:[],gid:1,sh:{},ex:{node:0,hp:{},en:{}},tr:{},name:'',pvp:null,cine:true,gold:100,gems:20,chests:{bois:1,argent:0,or:0,legende:0,magique:0},stage:0,owned:{brasero:{l:1,s:0},maelstrom:{l:1,s:0},sylve:{l:1,s:0}},team:['brasero','maelstrom','sylve']});
 let SV=fresh(),cloud=null,cloudBusy=false,cloudDirty=false;
-function norm(j){const g=j.gems;SV=Object.assign(fresh(),j);SV.chests=Object.assign({bois:0,argent:0,or:0,legende:0,magique:0},j.chests);if(g==null)SV.gems=20+5*SV.stage+20*Math.floor(SV.stage/5);if(!j.gift1k){SV.gems+=1000;SV.gift1k=1;S.toast='Cadeau : 1000 gemmes ajoutées à ta réserve.';save()}if(!j.gift3k){SV.gold+=3000;SV.gift3k=1;S.toast='Cadeau : 3000 or ajoutés à ta réserve.';save()}if(j.inf||j.gems>9e5){delete SV.inf;SV.gems=1000;S.toast='Gemmes illimitées retirées : ton compteur repart à 1000.';save()}SV.gear.forEach(q=>{if(q.t==null)q.t=q.i%10});}
+function norm(j){const g=j.gems;SV=Object.assign(fresh(),j);try{const okD=k=>!!(k&&byId(k)),okE=k=>okD(k)&&!!(SV.owned&&SV.owned[k]);if(Array.isArray(SV.team)){const t0=SV.team.filter(okE);if(t0.length!==SV.team.length)SV.team=t0.length?t0:Object.keys(SV.owned||{}).filter(okD).slice(0,3)}['pvp','pvp5'].forEach(k=>{if(Array.isArray(SV[k]))SV[k]=SV[k].filter(okD)})}catch(e){}if(SV.q!=null&&!SV.qlock&&!SV.qfix2)SV.q=null;SV.qfix2=1;SV.chests=Object.assign({bois:0,argent:0,or:0,legende:0,magique:0},j.chests);if(g==null)SV.gems=20+5*SV.stage+20*Math.floor(SV.stage/5);if(!j.gift1k){SV.gems+=1000;SV.gift1k=1;S.toast='Cadeau : 1000 gemmes ajoutées à ta réserve.';save()}if(!j.gift3k){SV.gold+=3000;SV.gift3k=1;S.toast='Cadeau : 3000 or ajoutés à ta réserve.';save()}if(j.inf||j.gems>9e5){delete SV.inf;SV.gems=1000;S.toast='Gemmes illimitées retirées : ton compteur repart à 1000.';save()}SV.gear.forEach(q=>{if(q.t==null)q.t=q.i%10});}
 function loadLocal(){try{const j=JSON.parse(localStorage.getItem(SKEY));if(j&&j.owned)norm(j)}catch(e){}}
 function save(){SV.rev++;if(window.Compte)Compte.avant(SV);try{localStorage.setItem(SKEY,JSON.stringify(SV))}catch(e){}if(window.Compte)Compte.sauve(SV);pushCloud()}
 async function pushCloud(){
@@ -3332,6 +3332,7 @@ function dcard(c,o={}){
  <div class="stats">${[['PV',c.hp*m,4200],['ATQ',c.atk*m,330],['DÉF',c.def,75],['VIT',c.spd,140]].map(([n,v,mx])=>`<span class="st"><em>${n}</em><i><u style="width:${Math.min(100,v/mx*100)}%"></u></i><b>${Math.round(v)}</b></span>`).join('')}</div>
  <details><summary>Compétences</summary>${abil(c)}</details>${o.foot||''}</div>`;
 }
+function verJeu(){let m=249;try{document.querySelectorAll('script[src],link[href]').forEach(e=>{const r=/[?&]v=(\d{3,4})$/.exec(e.getAttribute('src')||e.getAttribute('href')||'');if(r)m=Math.max(m,+r[1])})}catch(e){}return m}
 function vHome0(){
  const st=Math.min(NSTAGE,SV.stage+1),own=Object.keys(SV.owned).length;
  return `<section class="poster"><h1 class="logo">Arène des Dragons</h1>
@@ -3357,7 +3358,7 @@ function vHome0(){
   <li><b>Expédition et épreuves.</b> L’expédition conserve les PV d’un combat à l’autre et rapporte des perles (éclats de dragons). Les épreuves exigent des dragons étoilés et de haut niveau, et débloquent deux légendaires exclusifs.</li>
   <li><b>Campagne.</b> Cinq chapitres d’une même histoire. Les combats se jouent en plusieurs phases : nuées, embuscades, élites, puis un Ancien géant au bout de chaque monde.</li>
   <li><b>Progression.</b> Les victoires donnent de l’or, des gemmes et des coffres. L’or monte les niveaux, les gemmes achètent des coffres à la boutique.</li>
-  ${window.Classement?Classement.regle():''}${window.Camps?Camps.regles():''}${window.Jauge?Jauge.regles():''}<li><b>Crédits.</b> Musiques : « Ascending the Vale », « Five Armies » et « Volatile Reaction » de Kevin MacLeod (incompetech.com), sous licence Creative Commons Attribution 4.0 (creativecommons.org/licenses/by/4.0). Bruitages : Little Robot Sound Factory (www.littlerobotsoundfactory.com, licence CC BY 3.0), Kenney, rubberduck, artisticdude, JaggedStone, qubodup, PWL et Oiboo (domaine public, CC0). Sons coupés et convertis pour le jeu : détail dans snd/CREDITS.md. Illustrations des dragons créées avec Gemini.</li>
+  ${window.Classement?Classement.regle():''}${window.Camps?Camps.regles():''}${window.Jauge?Jauge.regles():''}<li><b>Crédits.</b> Musiques : « Ascending the Vale », « Five Armies » et « Volatile Reaction » de Kevin MacLeod (incompetech.com), sous licence Creative Commons Attribution 4.0 (creativecommons.org/licenses/by/4.0). Bruitages : Little Robot Sound Factory (www.littlerobotsoundfactory.com, licence CC BY 3.0), Kenney, rubberduck, artisticdude, JaggedStone, qubodup, PWL et Oiboo (domaine public, CC0). Sons coupés et convertis pour le jeu : détail dans snd/CREDITS.md. Illustrations des dragons créées avec Gemini.</li><li><b>Version du jeu.</b> v${verJeu()}</li>
  </ul></section>`;
 }
 /* raccourcis d'équipe : 3 équipes enregistrées (SV.tms, SV.tmi), remplissage en un geste, remplacement direct quand l'équipe est pleine */
@@ -3410,7 +3411,7 @@ function vCamp0(){
   const w=MAP.w,near=MAP.near;
   return nav('Campagne')+`<div class="worlds">${WORLDS.map((x,i)=>`<button class="chip${i===w?' on':''}" data-world="${i}"${SV.stage<i*6?' disabled':''}>${i+1}. ${x[1]}</button>`).join('')}</div>
   <aside class="fiche">${near>=0?stageBox(w*6+near+1):`<h2>${WORLDS[w][1]}</h2><p class="sub">Monde ${w+1} sur ${WORLDS.length} · ${Math.max(0,Math.min(6,SV.stage-w*6))} étape(s) sur 6 terminée(s)</p><p>Avance jusqu’à une étape pour voir ses adversaires. ${window.Campagne2&&Campagne2.acte(w)?'Le geôlier de ce monde t’attend au bout du chemin.':'L’Ancien de ce monde t’attend au bout du chemin.'}</p><button class="btn ghost" data-act="chap">Relire le chapitre</button>`}</aside>
-  <div id="mapl">${MNODE.map((_,i)=>{const st=w*6+i+1,cls=st<=SV.stage?'done':st===SV.stage+1?'cur':'lock';return `<button class="mnode ${cls}${i===5?' boss':''}${i===near?' on':''}" data-node="${i}">${i===5?'Boss':st}</button>`}).join('')}</div>
+  <div id="mapl">${MNODE.map((_,i)=>{const st=w*6+i+1;if(st>NSTAGE)return '';const cls=st<=SV.stage?'done':st===SV.stage+1?'cur':'lock';return `<button class="mnode ${cls}${i===5?' boss':''}${i===near?' on':''}" data-node="${i}">${i===5?'Boss':st}</button>`}).join('')}</div>
   <p class="draghint">Flèches ou ZQSD pour avancer · clique une étape pour t’y rendre · fais glisser pour regarder autour</p>`;
  }
  const cur=S.stage=Math.max(1,Math.min(S.stage||SV.stage+1,Math.min(NSTAGE,SV.stage+1)));
@@ -3840,7 +3841,7 @@ function vHome(){
  if(window.QG3D)return QG3D.vue();
  const st=Math.min(NSTAGE,SV.stage+1),own=Object.keys(SV.owned).length,nc=nChests(),
   L=[['camp','Campagne',SV.stage>=NSTAGE?'Terminée · rejoue pour farmer':`${WORLDS[Math.floor((st-1)/6)][1]} · étape ${st}/${NSTAGE}`,'main'],['exp','Expédition',`${Math.min(10,SV.ex.node)}/10 · perles`],['tri','Épreuves légendaires',(window.Camps?'Champions des 5 camps · médailles':'Astraé, Nihil · médailles')],['dragons','Mes dragons',`${own} sur ${R.filter(c=>!c.npc).length}`],['chests','Coffres',nc?nc+' à ouvrir':'aucun pour l’instant',nc?'hot':''],['shop','Boutique','Coffres, forge, éclats, reliques'],['pvp','Arène en ligne',(window.Classement?'Duel en direct · arène classée':'3 contre 3, chacun son appareil')]];if(window.Donjon)L.push(Donjon.lieu());if(window.Caverne)L.push(Caverne.lieu());if(window.Titans)L.push(Titans.lieu());
- return `<div class="hub"><header class="hubtop"><h1 class="logo">Arène des Dragons<small class="ver">v145</small></h1><div class="hubres"><span class="gold">${SV.gold} or</span><span class="gem">${SV.gems} gemmes</span><span class="st">${SV.steel} acier</span><span class="pe">${SV.pearl} perles</span><span class="md">${SV.medal} médailles</span></div>${window.Compte?Compte.puce():''}</header>
+ return `<div class="hub"><header class="hubtop"><h1 class="logo">Arène des Dragons<small class="ver">v249</small></h1><div class="hubres"><span class="gold">${SV.gold} or</span><span class="gem">${SV.gems} gemmes</span><span class="st">${SV.steel} acier</span><span class="pe">${SV.pearl} perles</span><span class="md">${SV.medal} médailles</span></div>${window.Compte?Compte.puce():''}</header>
  ${S.toast?`<p class="toast hubtoast">${S.toast}</p>`:''}
  <nav class="hubl" aria-label="Menu principal">${L.map((x,i)=>`<button class="hl ${x[3]||''}" data-go="${x[0]}" data-h="${i}"><b>${x[1]}</b><span>${x[2]}</span></button>`).join('')}</nav>
  <footer class="hubbar">${window.Donjon?'':'<button class="btn ghost hot" data-go="dj">Donjon</button>'}${window.Histoire?Histoire.bouton():''}${window.Atelier?Atelier.bouton():''}<button class="btn ghost hot" data-go="quests">Quêtes${qready()?`<span class="badge">${qready()}</span>`:''}</button>${window.Camps?'<button class="btn ghost hot" data-go="camps">Camps</button>':''}<button class="btn ghost" data-go="duel">Duel local</button>${window.Compte?'':'<button class="btn ghost" data-go="acct">Compte</button>'}<button class="btn ghost fsb" data-x="fs" aria-label="Plein écran" title="Plein écran">${FSI}<span>${fsEl()?'Quitter le plein écran':'Plein écran'}</span></button><button class="btn ghost sndb" data-x="snd">Son : ${['coupé','sans musique','tout'][SV.snd||0]}</button><button class="btn ghost" data-act="gfx">Graphismes : ${['bas','moyens','élevés'][SV.q==null?2:SV.q]}</button><details class="hrules"><summary class="btn ghost">Règles</summary>${(vHome0().match(/<ul class="rules">[\s\S]*?<\/ul>/)||[''])[0]}</details><span class="hubhint">Fais glisser pour tourner · clique un lieu ou son étiquette</span></footer></div>`;
@@ -3889,7 +3890,7 @@ function leave(to){if(window.Classement)to=Classement.quitte(to);
  ENVV=0;
  if(G&&G.kind==='exp'&&!G.over&&!G.rew){G.winner=1;finish2()}
  if(G&&G.mode==='pvp'&&!(window.Duel&&Duel.garde&&Duel.garde(to)))pvpLeave();if(S.screen==='pvp'&&to!=='pvp'&&to!=='battle')pvpLeave();
- G=null;ts=1;S.open=null;document.body.classList.remove('cine');S.screen=to;if(to==='camp')mapEnter();render();scTop();
+ G=null;ts=1;S.open=null;document.body.classList.remove('cine');S.screen=to;if(to==='camp')try{mapEnter()}catch(e){console.warn('mapEnter',e)}render();scTop();
 }
 
 /* ---------- interactions ---------- */
@@ -3939,7 +3940,7 @@ app.addEventListener('click',e=>{
  if(act==='speed'){if(G&&G.gcoop&&window.Guilde&&Guilde.isSpeedLocked())return;speed=speed===1?2:speed===2?3:1;if(G&&G.gcoop&&window.Guilde)Guilde.syncSpeed(speed);return render()}
  if(act==='cine'){SV.cine=SV.cine===false;save();return render()}
  if(act==='auto'){if(G&&G.kind==='h2'&&window.Histoire2)return Histoire2.auto();SV.auto=!SV.auto;save();if(SV.auto&&G&&G.mode==='solo'&&!G.busy&&!G.over&&G.active&&G.active.team===0){G.busy=true;G.sel=null;render();const u=G.active;return later(()=>aiTurn(u),300)}return render()}
- if(act==='quit'){if(G&&G.kind==='prologue'&&window.Onboarding&&Onboarding.triggerNihilCrush)return Onboarding.triggerNihilCrush();if(!G.quit){G.quit=true;render();const g=G;setTimeout(()=>{if(G===g&&g.quit){g.quit=false;render()}},3000);return}return leave(G.kind==='hist'?'home':(G.kind==='raid'||G.kind==='gcamp')?'guilde':G.kind==='exp'?'exp':G.kind==='tri'?'tri':G.kind==='cav'?'cav':G.kind==='tit'?'tit':G.kind==='dj'?'dj':G.kind==='evt'?'evt':G.mode==='solo'?'camp':G.mode==='pvp'?'pvp':'home')}
+ if(act==='quit'){if(G&&G.kind==='prologue'&&window.Onboarding&&Onboarding.triggerNihilCrush)return Onboarding.triggerNihilCrush();if(!G.quit){G.quit=true;render();const g=G;setTimeout(()=>{if(G===g&&g.quit){g.quit=false;render()}},3000);return}return leave(G.kind==='hist'?'home':(G.kind==='raid'||G.kind==='gcamp')?'guilde':G.kind==='exp'?'exp':G.kind==='tri'?'tri':G.kind==='cav'?'cav':G.kind==='tit'?'tit':G.kind==='dj'?'dj':G.kind==='evt'?'evt':G.kind==='arena5'?'pvp':G.mode==='solo'?'camp':G.mode==='pvp'?'pvp':'home')}
  if(act==='rematch')return startDuel();
  if(act==='redraft'){G=null;S.picks=[[],[]];S.pi=0;return leave('draft')}
  if(!G||G.busy||G.over)return;
@@ -4101,7 +4102,7 @@ if(window.Quetes)Quetes.init({get SV(){return SV},byId:id=>byId(id),MAXLVL,save:
 function qBuy(id){const o=SV.owned[id];if(!LEG.includes(id)||SV.pearl<LEGP||(o&&o.s>=5))return;SV.pearl-=LEGP;S.note=addSh(id,1)||`+1 éclat de ${byId(id).name}.`;save();render()}
 function vQuests(){
  const d=SV.qd||{},note=S.note;S.note='';
- return nav('Quêtes')+`<main class="pg"><div class="wallet"><span class="pe">${WICO.pearl}<b>${SV.pearl}</b> perles</span></div>${window.Quetes?Quetes.vue():''}<p class="lead">Chaque palier de quête rapporte des perles. Les perles achètent les éclats de ${window.Camps?(['aucun','un','deux','trois','quatre','cinq','six','sept','huit','neuf','dix'][LEG.length]||LEG.length):'dix'} dragons légendaires : dix éclats pour en recruter un, puis ${STCT} éclats pour les étoiles.</p>${note?`<p class="note">${note}</p>`:''}
+ return nav('Quêtes')+`<main class="pg"><div class="wallet"><span class="pe">${WICO.pe}<b>${SV.pearl}</b> perles</span></div>${window.Quetes?Quetes.vue():''}<p class="lead">Chaque palier de quête rapporte des perles. Les perles achètent les éclats de ${window.Camps?(['aucun','un','deux','trois','quatre','cinq','six','sept','huit','neuf','dix'][LEG.length]||LEG.length):'dix'} dragons légendaires : dix éclats pour en recruter un, puis ${STCT} éclats pour les étoiles.</p>${note?`<p class="note">${note}</p>`:''}
  <h3>Quêtes</h3><div class="ql">${QS.filter(qOuv).map(q=>{const i=d[q[0]]||0,end=i>=q[2].length,t=q[2][Math.min(i,q[2].length-1)],v=Math.min(t,qv(q[0])),ok=!end&&v>=t;return `<div class="qi${end?' done':''}"><span class="qt"><b>${q[1].replace('%n',t).replace(/\b1 (pièce|combat|carte|module)s\b/,'1 $1')}</b><small>${end?'Tous les paliers sont faits':`${v} / ${t} · ${q[3][i]} perles`}</small><i class="qb"><i style="width:${Math.round(v/t*100)}%"></i></i></span><button class="btn${ok?' big':' ghost'}" data-x="qc:${q[0]}"${ok?'':' disabled'}>${end?'Terminée':ok?'Réclamer':'En cours'}</button></div>`}).join('')}</div>
  <h3>Légendaires des perles</h3><div class="djl">${LEG.map(id=>{const c=byId(id),o=SV.owned[id],max=o&&o.s>=5,can=SV.pearl>=LEGP&&!max;return `<div class="djf">${pic(c)}<span class="dji"><b>${c.name}</b><small>${c.role} · ${c.cls} · ${o?`recruté, ${o.s}★`:'à recruter'} · éclats ${SV.sh[id]||0}/10</small></span><button class="btn ghost" data-view="${id}">Voir</button><button class="btn${can?' big':' ghost'}" data-x="qbuy:${id}"${can?'':' disabled'}>${max?'Max':`Éclat · ${LEGP} perles`}</button></div>`}).join('')}</div></main>`;
 }
@@ -4179,7 +4180,9 @@ function vAcct(){
 app.addEventListener('change',e=>{const f=e.target&&e.target.id==='af'&&e.target.files&&e.target.files[0];if(f)f.text().then(t=>{ACC.in=t.trim();const a=$('#am');if(a)ACC.mail=a.value;render()})});
 
 if(window.Maitrise)Maitrise.init(__m=>eval(__m));if(window.Pouvoirs)Pouvoirs.init({get G(){return G},get V(){return V},get SV(){return SV},EFF,byId,hit,dmg,addEff,heal,shield,tm,en,has,allies,foes,pop,log,N,rnd:()=>RND(),dispel,targets:(u,k)=>targets(u,k),sfx:(n,o)=>sfx(n,o),refait:u=>{u.fell=0;if(V&&u.m){rm(u.m.outer);u.m=buildChar(u)}}});if(window.Camps)Camps.init({pvpF:()=>typeof pvpF==='function'?pvpF():3,get G(){return G},get S(){return S},get SV(){return SV},R,TRI,LEG,ELS,EFF,RARS,CRE,ELI,byId,hit,addEff,heal,shield,tm,en,has,allies,foes,pop,log,N,rnd:()=>RND(),pic,nav,render,save,leave,addSh,mkPick,rng,shuf,apresEquipe:()=>{if(S.screen==='camp'&&typeof mapParty==='function')mapParty()}});if(window.Jauge)Jauge.init({get G(){return G},get pops(){return pops},get V(){return V},asJoue:q=>asJoue(q),get SV(){return SV},byId,en,tm,heal,shield,addEff,pop,log,N,pic,rnd:()=>RND(),allies:u=>allies(u),targets:(u,k)=>targets(u,k),isAI:u=>isAI(u),render:()=>render(),doAct:(k,t)=>doAct(k,t)});loadLocal();if(window.Etoiles)Etoiles.init({get SV(){return SV},get S(){return S},get V(){return V},get T3(){return T3},byId:i=>byId(i),get ART(){return ART},get ARTD(){return ARTD},get ELS(){return ELS},get RARS(){return RARS},get TRI(){return TRI},get SHP(){return SHP},get LEG(){return LEG},get LEGP(){return LEGP},shardOffer:()=>shardOffer(),shNeed:i=>shNeed(i),get STC(){return STC},get DOUB(){return DOUB},pOwn:i=>pOwn(i),statMul:(c,l,s)=>statMul(c,l,s),gearB:i=>gearB(i),buildModel:(L,t,m)=>buildModel(L,t,m),clr:g=>clr(g),sfx:(n,o)=>sfx(n,o),render:()=>render(),pic:c=>pic(c)});if(window.Compte)Compte.init({get SV(){return SV},get S(){return S},charger:j=>norm(j),fresh,save,render,portrait:id=>pic(byId(id)),sfx,nav,toast:t=>{S.toast=t},nDragons:()=>R.filter(c=>!c.npc).length,NSTAGE});zfit();
-if(SV.q!=null&&!SV.qlock&&!SV.qfix)SV.q=null;SV.qfix=1;
+if(SV.q!=null&&!SV.qlock&&!SV.qfix)SV.q=null;SV.qfix=1;SV.qfix2=1;
+/* v249 : le message de l'accueil s'efface tout seul */
+{let tm=null,t0=0;setInterval(()=>{try{if(!S||!S.toast){tm=null;return}if(S.toast!==tm){tm=S.toast;t0=Date.now();return}if(Date.now()-t0>7000&&S.screen==='home'&&!G){S.toast=null;tm=null;document.querySelectorAll('.hubtoast').forEach(e=>e.remove())}}catch(e){}},1000)}
 try{const qc=(new URLSearchParams(location.search).get('c')||'').toUpperCase().replace(/[^A-Z]/g,'').slice(0,5);if(qc.length===4||qc.length===5){S.pcode=qc;S.screen='pvp'}}catch(e){}
 if(window.Effets)Effets.init({get G(){return G},get S(){return S},get V(){return V},get T3(){return T3},get ZW(){return ZW},get ZH(){return ZH},upos:u=>upos(u),EFF});if(window.Tirage)Tirage.init({get S(){return S},get V(){return V},get T3(){return T3},get VW(){return VW},get ART(){return ART},ARTD,RARS,ELS,byId,pic:c=>pic(c),sfx:(n,o)=>sfx(n,o),burstAt,ringFx,pillar,shake,flash});if(window.Butin)Butin.init({get G(){return G},get S(){return S},get SV(){return SV},pic:c=>pic(c),byId,IC,GI,GS,GN,SETS,CH,TRI,setN,gtxt,stageDef,sfx,render,X});if(window.Classement)Classement.init({get SV(){return SV},get G(){return G},get S(){return S},save,render,beginBattle,byId,pic,teamPick,nav,esc,elChip,pOwn,gearB,power,sfx,leave,scTop,qct,envs:()=>Object.keys(ENVS),MAXLVL,R,PVPLV});if(window.DonjonAudio)DonjonAudio.init(__c=>eval(__c));if(window.DonjonReliques)DonjonReliques.init(__c=>eval(__c));if(window.DonjonBoss3D)DonjonBoss3D.init(__c=>eval(__c));if(window.DonjonBosses)DonjonBosses.init(__c=>eval(__c));if(window.Donjon)Donjon.init({get T3(){return T3},get SV(){return SV},get S(){return S},get G(){return G},get V(){return V},get QL(){return QL},get DET(){return DET},get ZW(){return ZW},get ZH(){return ZH},clr,tex,glowT,rockMaps,heightMaps,mergeGeo,TG,ptUpload,WIND,FX,stepFx,draw,buildModel,idleAnim,roar,byId,djDef,startDj,save,render,sfx,leave,pic,pOwn,nav,burstAt,smoke,emit,flash,shake,PX,ndc,SHORT,teamPick,teamTools,vide:()=>{[T3.units,T3.fx,T3.view].forEach(clr);tweens.length=0;parts.forEach(p=>{p.life=0;p.m.visible=false;p.d=p.tb=p.bn=p.gr=0;p.c2=null});ts=1;T3.shake=0;T3.ring.visible=false;T3.tring.visible=false;T3.zk=1;T3.camera.fov=58},canvas:()=>canvas});if(window.Caverne)Caverne.init(__c=>eval(__c));if(window.Titans)Titans.init(__c=>eval(__c));if(window.Histoire)Histoire.init(__c=>eval(__c));if(window.QG3D)QG3D.init(__c=>eval(__c));if(window.Rangs)Rangs.init(__c=>eval(__c));if(window.DeblocUI)DeblocUI.init(__c=>eval(__c));if(window.Guilde)Guilde.init(__c=>eval(__c));if(window.Histoire2)Histoire2.init(__c=>eval(__c));if(window.Capacites3)Capacites3.init(__c=>eval(__c));if(window.BraseroFeu)BraseroFeu.init(__c=>eval(__c));if(window.FeuMoteur)FeuMoteur.init(__c=>eval(__c));if(window.EauMoteur)EauMoteur.init(__c=>eval(__c));if(window.NatureMoteur)NatureMoteur.init(__c=>eval(__c));if(window.OmbreMoteur)OmbreMoteur.init(__c=>eval(__c));if(window.LumiereMoteur)LumiereMoteur.init(__c=>eval(__c));if(window.Onboarding)Onboarding.init(__c=>eval(__c));if(window.DeblocDragon)DeblocDragon.init(__c=>eval(__c));if(window.TeamUI)TeamUI.init(__c=>eval(__c));if(window.AreneRework)AreneRework.init(__c=>eval(__c));if(window.Presence)Presence.init(__c=>eval(__c));if(window.NiveauRecompense)NiveauRecompense.init(__c=>eval(__c));if(window.Evenements)Evenements.init(__c=>eval(__c));if(window.EnergieReliques)EnergieReliques.init(__c=>eval(__c));if(window.BoutiqueStripe)BoutiqueStripe.init(__c=>eval(__c));if(window.ShopFX)ShopFX.init(__c=>eval(__c));init3D();applyQ();if(window.Preloader)Preloader.run(__c=>eval(__c));if(window.Vfx)Vfx.init({get T3(){return T3},get G(){return G},get V(){return V},get FXU(){return FXU},get PT(){return PT},EFX,tw,rm,mk,grp,wp,upos,mouthP,pfx,smoke,lin,easeOut,easeIn});if(window.Arene3D)Arene3D.init({get T3(){return T3},get S(){return S},get SV(){return SV},get V(){return V},clr,buildModel,idleAnim,byId,R,glowT});if(window.Cine)Cine.init({get T3(){return T3},get V(){return V},get G(){return G},side,center,foes,allies,faceTo,pose,jaw,hopU,squash,shake,flash,tw,wait,rm,grp,wp,upos,mouthP,pfx,smoke,lin,easeOut,easeIn});if(window.Ennemis3D)Ennemis3D.init({get T3(){return T3},rockMaps,TG,mergeGeo,sph,lumpy,BM,TEAMC});if(window.Boss3D)Boss3D.init({get T3(){return T3},TG,mergeGeo,sph,lumpy,BM,TEAMC});if(window.EnvHD)EnvHD.init({TG,mergeGeo});if(window.HistoireCoopFX)HistoireCoopFX.init({get T3(){return T3}});if(window.MobsCampagne)MobsCampagne.register(R,{hit,heal,shield,addEff:(t,k,n)=>EFF[k]?addEff(t,k,n):window.Campagne2&&Campagne2.effMob(t,k,n),allies,foes});if(window.EnnemisNouveaux)EnnemisNouveaux.register(R,CRE,{hit,heal,shield,addEff,allies,foes,tm});if(window.HistoireBossPack)HistoireBossPack.register(R,CRE,ELI,{hit,heal,shield,addEff,allies,foes,tm,dispel});if(window.CampagneBoss10)CampagneBoss10.init({WORLDS,WEL,WSET,STORY});R.forEach(c=>{if(c.mob)c.npc=1});if(window.Campagne2&&Campagne2.mobs)Campagne2.mobs(R);cineFixe();
 if(window.Barres)Barres.init(__c=>eval(__c));
