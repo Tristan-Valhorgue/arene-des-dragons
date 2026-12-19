@@ -355,15 +355,19 @@
   /* 4. VIE AMBIANTE : OISEAUX / MOUETTES EN VOL, LUCIOLES / PAPILLONS */
   function buildWildlife(E, name, AR, anims, glowTex, R) {
     // Oiseaux en vol circulaire (forêt, QG, plage, cieux)
-    if (name === 'foret' || name === 'hub' || name === 'plage' || name === 'cieux') {
+    /* lot qg 19/12 : l'accueil (hub) a ses propres oiseaux dans qg_3d.js (silhouettes en un seul objet) : on n'y ajoute plus les
+       7 oiseaux à deux rectangles noirs. Le hasard est tiré comme avant pour que la suite (lucioles) ne bouge pas.
+       Dans les autres mondes : même oiseau, mais l'aile est effilée au lieu d'être un rectangle (une géométrie pour tous). */
+    if (name === 'hub') { for (let i = 0; i < (PETIT ? 4 : 7) * 5; i++) R(); }
+    if (name === 'foret' || name === 'plage' || name === 'cieux') {
       const birdCount = PETIT ? 4 : 7;
-      const bCol = name === 'plage' || name === 'cieux' ? '#ffffff' : '#2a221c';
+      const bCol = name === 'plage' || name === 'cieux' ? '#ffffff' : '#3a302a';
       const bMat = new T.MeshBasicMaterial({ color: bCol, side: T.DoubleSide });
       const flock = [];
+      const wGeo = new T.BufferGeometry();
+      wGeo.setAttribute('position', new T.Float32BufferAttribute([0, 0.07, 0, 0, -0.06, 0, 0.36, 0.085, 0, 0, -0.06, 0, 0.34, -0.015, 0, 0.36, 0.085, 0, 0.36, 0.085, 0, 0.34, -0.015, 0, 0.72, 0.0, 0], 3));
       for (let i = 0; i < birdCount; i++) {
         const g = new T.Group();
-        const wGeo = new T.PlaneGeometry(0.65, 0.24);
-        wGeo.translate(0.32, 0, 0);
         const wL = new T.Mesh(wGeo, bMat);
         const wR = new T.Mesh(wGeo, bMat);
         wR.scale.x = -1;

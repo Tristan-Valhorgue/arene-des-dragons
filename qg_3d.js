@@ -229,7 +229,113 @@
     return DETAIL_MAPS;
   }
 
-  function parseGLB(ab) {
+  /* ---------- lot qg 19/12 : matière des monuments (pierre appareillée, toits de lauzes) ----------
+     Les .glb de l'accueil ont des UV « en boîte » à 0,38 par mètre. Les textures de détail d'origine (répétées 3 fois) y
+     dessinaient des assises de 9 cm : invisibles depuis la caméra de l'accueil, d'où des murs unis façon jouet.
+     Ici : assises de ~53 cm, une teinte par pierre, joints creusés (relief assorti). Deux images 512 px + leurs reliefs,
+     fabriquées une seule fois et gardées (cache du module). Elles MULTIPLIENT la couleur du matériau (255 = inchangé). */
+  let MAT_MAPS = null;
+  function h2n(hArr, N, strength) {
+    const c = document.createElement('canvas'); c.width = c.height = N;
+    const ctx = c.getContext('2d'), im = ctx.createImageData(N, N), d = im.data;
+    const at = (x, y) => hArr[((y & (N - 1)) * N) + (x & (N - 1))];
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const dx = (at(x + 1, y) - at(x - 1, y)) * strength, dy = (at(x, y + 1) - at(x, y - 1)) * strength, inv = 1 / Math.hypot(dx, dy, 1), i = (y * N + x) * 4;
+      d[i] = (-dx * inv * 0.5 + 0.5) * 255; d[i + 1] = (-dy * inv * 0.5 + 0.5) * 255; d[i + 2] = (inv * 0.5 + 0.5) * 255; d[i + 3] = 255;
+    }
+    ctx.putImageData(im, 0, 0);
+    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; t.flipY = false;
+    return t;
+  }
+  function matiereMaps() {
+    if (MAT_MAPS) return MAT_MAPS;
+    let s = 52711; const rn = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    /* un appareil de blocs : rangs de même hauteur, blocs de largeur variable, décalés d'un rang à l'autre.
+       opt : rangs, largeur mini / maxi d'un bloc (px), joint (px), biseau (px), teinte mini, part de blocs sombres, tuile (ombre sous le rang du dessus) */
+    const appareil = (N, o) => {
+      const c = document.createElement('canvas'); c.width = c.height = N;
+      const x = c.getContext('2d'), H = new Float32Array(N * N), rh = N / o.rangs, j = o.joint;
+      x.fillStyle = o.fond; x.fillRect(0, 0, N, N);
+      for (let r = 0; r < o.rangs; r++) {
+        const L = []; let w = 0;
+        while (w < N - o.min * 0.6) { const b = o.min + rn() * (o.max - o.min); L.push(b); w += b; }
+        const k = N / w, x0 = rn() * N; let px = x0;
+        L.forEach(b0 => {
+          const b = b0 * k, v = rn() < o.sombres ? o.t0 - 0.1 + rn() * 0.08 : o.t0 + rn() * (1 - o.t0), ch = (rn() - 0.5) * 0.07, hh = 0.74 + rn() * 0.26;
+          const R = Math.min(255, 255 * v * (1 + ch)) | 0, G = Math.min(255, 255 * v) | 0, B = Math.min(255, 255 * v * (1 - ch)) | 0;
+          for (let rep = -1; rep <= 1; rep++) {
+            const bx = px + rep * N, by = r * rh; if (bx > N || bx + b < 0) continue;
+            const g = x.createLinearGradient(0, by + j, 0, by + rh);
+            if (o.tuile) { g.addColorStop(0, `rgb(${R * 0.62 | 0},${G * 0.62 | 0},${B * 0.62 | 0})`); g.addColorStop(0.32, `rgb(${R * 0.9 | 0},${G * 0.9 | 0},${B * 0.9 | 0})`); g.addColorStop(1, `rgb(${R},${G},${B})`); }
+            else { g.addColorStop(0, `rgb(${R},${G},${B})`); g.addColorStop(0.7, `rgb(${R * 0.95 | 0},${G * 0.95 | 0},${B * 0.95 | 0})`); g.addColorStop(1, `rgb(${R * 0.8 | 0},${G * 0.8 | 0},${B * 0.8 | 0})`); }
+            x.fillStyle = g; x.fillRect(bx + j / 2, by + j / 2, b - j, rh - j);
+            // relief : bloc bombé aux bords biseautés (tuile : pente, le bas de la tuile dépasse)
+            const X0 = Math.max(0, Math.ceil(bx + j / 2)), X1 = Math.min(N - 1, Math.floor(bx + b - j / 2)), Y0 = Math.ceil(by + j / 2), Y1 = Math.floor(by + rh - j / 2);
+            for (let yy = Y0; yy <= Y1; yy++) {
+              const ey = Math.min(yy - Y0, Y1 - yy) / o.biseau, wy = ey < 1 ? ey * ey * (3 - 2 * ey) : 1, pente = o.tuile ? 0.35 + 0.65 * (yy - Y0) / (Y1 - Y0) : 1;
+              for (let xx = X0; xx <= X1; xx++) {
+                const ex = Math.min(xx - (bx + j / 2), (bx + b - j / 2) - xx) / o.biseau, wx = ex < 1 ? Math.max(0, ex * ex * (3 - 2 * ex)) : 1;
+                H[yy * N + xx] = hh * wx * wy * pente;
+              }
+            }
+          }
+          px += b;
+        });
+      }
+      // grain, éclats clairs et sombres, coulures verticales discrètes
+      for (let i = 0; i < 2600; i++) { const v = rn() < 0.5 ? 255 : 60; x.fillStyle = `rgba(${v},${v},${v},${0.04 + rn() * 0.07})`; x.fillRect(rn() * N, rn() * N, 1.5 + rn() * 3.5, 1.5 + rn() * 3.5); }
+      if (!o.tuile) for (let i = 0; i < 14; i++) { const cx = rn() * N, cy = rn() * N, ln = 40 + rn() * 120, g = x.createLinearGradient(0, cy, 0, cy + ln); g.addColorStop(0, 'rgba(40,36,30,.16)'); g.addColorStop(1, 'rgba(40,36,30,0)'); x.fillStyle = g; x.fillRect(cx, cy, 5 + rn() * 12, ln); }
+      const col = new THREE.CanvasTexture(c); col.wrapS = col.wrapT = THREE.RepeatWrapping; col.anisotropy = 8; col.flipY = false;
+      col.repeat.set(o.rep, o.rep);
+      return { col, nrm: h2n(H, N, o.force) };
+    };
+    MAT_MAPS = {
+      // pierre de taille : 5 assises par image, image = 2,63 m de mur (répétition 1) -> assises de 53 cm
+      mur: appareil(512, { rangs: 5, min: 112, max: 205, joint: 9, biseau: 9, t0: 0.72, sombres: 0.12, fond: '#5a544c', force: 3.4, rep: 1.0 }),
+      // lauzes : 8 rangs par image, image = 2,2 m de toit (répétition 1,2) -> rangs de 27 cm
+      tuile: appareil(512, { rangs: 8, min: 58, max: 96, joint: 4, biseau: 5, t0: 0.66, sombres: 0.16, fond: '#4c4c52', force: 2.6, rep: 1.2, tuile: 1 })
+    };
+    return MAT_MAPS;
+  }
+  /* par modèle (.glb) puis par nom de matériau : [couleur ou null (celle du .glb), image de détail, rugosité, force du relief].
+     Les maisons, la tour de garde et la fontaine gardent leurs matières d'origine : c'est le style visé. */
+  const MATIERE = {
+    dj: { st1: ['#4a4658', 'mur', 0.9, 1.0], st2: ['#676178', 'mur', 0.88, 1.0], st3: ['#7e788c', 'mur', 0.86, 1.0], cl_rf: ['#353049', 'tuile', 0.8, 0.9] },
+    pvp: { st1: ['#a39273', 'mur', 0.9, 1.0], st2: ['#85775f', 'mur', 0.92, 1.0], st3: ['#b6a482', 'mur', 0.88, 1.0], st_snd: ['#b99a68', 'mur', 0.95, 0.5] },
+    sanctuaire: { st1: ['#5f584d', 'mur', 0.9, 1.0], mb2: ['#6d6557', 'mur', 0.88, 1.0], mb1: ['#7a7263', 'mur', 0.86, 1.0] },
+    tri: { mb2: ['#9d95a8', 'mur', 0.84, 1.0], mb1: ['#bbb3c2', 'mur', 0.8, 1.0] },
+    guilde: { st1: ['#857d72', 'mur', 0.9, 1.0], st2: ['#a79d8b', 'mur', 0.88, 1.0], cl_rf: ['#2c4f86', 'tuile', 0.8, 0.9] },
+    camp: { st: ['#a89e8a', 'mur', 0.86, 1.0] },
+    exp: { st: ['#cfc6b3', 'mur', 0.86, 0.9] }
+  };
+  /* Donjon : le .glb publié commence à 1,59 m du sol (son socle manque) : on voyait dessous, et les deux mâts de bannière
+     posés au sol faisaient des « pattes ». Un socle de pierre taluté + un perron sous la porte, ajoutés au modèle chargé
+     (une seule géométrie, 58 triangles, même matière que les murs bas). Repère du .glb : la porte est du côté -z. */
+  function socleDonjon(mat) {
+    const P = [], N = [], U = [], C = [], K = 0.38;
+    const quad = (a, b, c, d) => {            // a,b,c,d dans le sens direct vu de l'extérieur
+      const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2];
+      let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+      const ax = Math.abs(nx), ay = Math.abs(ny), az = Math.abs(nz);
+      [a, b, c, a, c, d].forEach(p => {
+        P.push(p[0], p[1], p[2]); N.push(nx, ny, nz);
+        { const k = ay > 0.9 ? 0.96 : 0.74 + 0.24 * Math.max(0, Math.min(1, (p[1] + 0.2) / 1.8)); C.push(k, k, k); }   // ombre douce vers le pied (les matériaux du .glb lisent une teinte par sommet)
+        if (ay >= ax && ay >= az) U.push(p[0] * K, p[2] * K); else if (ax >= az) U.push(p[2] * K, p[1] * K); else U.push(p[0] * K, p[1] * K);
+      });
+    };
+    const pave = (x0, x1, y0, y1, z0, z1, t = 0) => {   // boîte dont le bas s'évase de t (talus)
+      const A = [x0 - t, y0, z0 - t], B = [x1 + t, y0, z0 - t], C = [x1 + t, y0, z1 + t], D = [x0 - t, y0, z1 + t], E = [x0, y1, z0], F = [x1, y1, z0], G = [x1, y1, z1], H = [x0, y1, z1];
+      quad(E, H, G, F); quad(A, E, F, B); quad(B, F, G, C); quad(C, G, H, D); quad(D, H, E, A);
+    };
+    pave(-4.42, 4.42, -1.2, 1.62, -4.42, 4.42, 0.95);
+    for (let k = 0; k < 4; k++) pave(-2.05, 2.05, -1.2, 1.62 - k * 0.405, -5.5 - k * 0.6, -4.0);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+    const m = new THREE.Mesh(g, mat); m.castShadow = m.receiveShadow = true; m.name = 'socle_dj';
+    return m;
+  }
+
+  function parseGLB(ab, id) {
     const dv = new DataView(ab);
     if (dv.getUint32(0, true) !== 0x46546C67) return null;
     let off = 12, json = null, binOff = 0;
@@ -262,13 +368,20 @@
         envMapIntensity: 0.92, side: THREE.DoubleSide
       };
       const kind = inferPBRKind(m.name, met, isEm);
-      if (kind && shared[kind]) {
+      const q = !isEm && MATIERE[id] && MATIERE[id][m.name];   // lot qg 19/12 : matière propre à ce monument
+      if (q && q[0]) opt.color = new THREE.Color(q[0]);
+      if (q && q[1]) {
+        const mm = matiereMaps()[q[1]];
+        opt.map = mm.col; opt.normalMap = mm.nrm; opt.normalScale = new THREE.Vector2(q[3], q[3]);
+        opt.roughness = q[2]; opt.metalness = 0; opt.envMapIntensity = 0.5;
+      } else if (kind && shared[kind]) {
         opt.map = details[kind] || details.stone;
         opt.normalMap = shared[kind].nrm;
         opt.normalScale = new THREE.Vector2(shared[kind].s * 1.25, shared[kind].s * 1.25);
         opt.roughnessMap = shared[kind].rgh;
       }
-      return new THREE.MeshStandardMaterial(opt);
+      const mt = new THREE.MeshStandardMaterial(opt); mt.name = m.name || '';
+      return mt;
     });
     const root = new THREE.Group();
     (json.meshes || []).forEach(ms => {
@@ -305,12 +418,20 @@
     });
     return root;
   }
+  /* lot qg 19/12 : Donjon. Socle ajouté (voir socleDonjon) et modèle tourné d'un demi-tour SUR PLACE : la porte, les bannières et
+     la rosace du .glb sont du côté -z, on ne voyait que le dos du château. Position, étiquette et clic inchangés. */
+  function finDonjon(root) {
+    let mat = null;
+    root.traverse(o => { if (o.isMesh && o.material && o.material.name === 'st2') mat = o.material; });
+    if (mat) root.add(socleDonjon(mat));
+    root.rotation.y = Math.PI;
+  }
   function loadUHQ(id, cb) {
     if (UHQ_CACHE[id]) { cb(UHQ_CACHE[id]); return; }
     if (!UHQ_PROM[id]) {
       UHQ_PROM[id] = fetch('models/qg_uhq/' + id + '.glb?v=201')
         .then(r => r.ok ? r.arrayBuffer() : null)
-        .then(ab => { const sc = ab ? parseGLB(ab) : null; if (sc) UHQ_CACHE[id] = sc; return sc; })
+        .then(ab => { const sc = ab ? parseGLB(ab, id) : null; if (sc && id === 'dj') finDonjon(sc); if (sc) UHQ_CACHE[id] = sc; return sc; })
         .catch(e => { console.error('UHQ_ERR', id, e); return null; });
     }
     UHQ_PROM[id].then(sc => { if (sc) cb(sc); });
@@ -330,8 +451,14 @@
   function mountUHQ(g, id) {
     if (!UHQ_IDS[id]) return;
     loadUHQ(id, sc => {
-      if (!g.parent) return;
-      g.children.slice().forEach(ch => { if (!ch.isSprite && !(ch.userData && ch.userData.keep)) g.remove(ch); });
+      if (!g.parent || g.userData.uhqFait) return;   // déjà posé à la fin de build()
+      g.userData.uhqFait = 1;
+      /* les formes provisoires retirées sont libérées. Avant : retirées sans l'être, ~220 géométries de plus en mémoire à
+         chaque retour sur l'accueil (mesuré : 465 -> 1827 en 6 allers-retours accueil / combat). */
+      g.children.slice().forEach(ch => {
+        if (ch.isSprite || (ch.userData && ch.userData.keep)) return;
+        g.remove(ch); ch.traverse(o => { if (o.geometry && !o.isSprite && !(o.userData && o.userData.shared)) o.geometry.dispose(); });
+      });
       const cl = sc.clone(true);
       cl.name = 'uhq_' + id;
       cl.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.userData.go = id; } });
@@ -415,69 +542,12 @@
     cobCol.wrapS = cobCol.wrapT = THREE.RepeatWrapping; cobCol.anisotropy = 8; cobCol.encoding = THREE.sRGBEncoding;
     const cobNrm = heightToNormal(ch, CN, 5.2);
 
-    // 2. Feuillage dense 512x512 (Albedo nuance + Normal)
-    const LN = 512, lc = mkC(LN), lctx = lc.getContext('2d');
-    lctx.fillStyle = '#c8d6be'; lctx.fillRect(0, 0, LN, LN);
-    const lh = new Float32Array(LN * LN).fill(0.35);
-    for (let i = 0; i < 1600; i++) {
-      const x = rn() * LN, y = rn() * LN, rx = 8 + rn() * 14, ry = 5 + rn() * 9, ang = rn() * 6.283;
-      const lum = 190 + (rn() * 65 | 0);
-      lctx.save(); lctx.translate(x, y); lctx.rotate(ang);
-      lctx.fillStyle = `rgb(${lum - 10},${Math.min(255, lum + 8)},${lum - 22})`;
-      lctx.beginPath(); lctx.ellipse(0, 0, rx, ry, 0, 0, 6.283); lctx.fill();
-      lctx.restore();
-      const ix = x | 0, iy = y | 0, rr = (rx | 0) + 1;
-      for (let dy = -rr; dy <= rr; dy++) for (let dx = -rr; dx <= rr; dx++) {
-        const d2 = (dx * dx + dy * dy) / (rr * rr);
-        if (d2 < 1) {
-          const px = (ix + dx) & (LN - 1), py = (iy + dy) & (LN - 1);
-          lh[py * LN + px] = Math.max(lh[py * LN + px], 0.4 + (1 - d2) * 0.55);
-        }
-      }
-    }
-    const leafCol = new THREE.CanvasTexture(lc);
-    leafCol.wrapS = leafCol.wrapT = THREE.RepeatWrapping; leafCol.anisotropy = 4; leafCol.encoding = THREE.sRGBEncoding;
-    const leafNrm = heightToNormal(lh, LN, 3.8);
-
-    // 3. Écorce 512x512 (Normal)
-    const BN = 512, bh = new Float32Array(BN * BN);
-    for (let y = 0; y < BN; y++) for (let x = 0; x < BN; x++) {
-      const u = x / BN * 18, v = y / BN * 4;
-      bh[y * BN + x] = 0.5 + Math.sin(u * 6.283 + Math.sin(v * 6.283) * 1.4) * 0.32 + Math.sin(u * 15.7 - v * 9.4) * 0.14;
-    }
-    const barkNrm = heightToNormal(bh, BN, 4.5);
-
-    QG_MAPS = { cobCol, cobNrm, leafCol, leafNrm, barkNrm };
+    // lot qg 19/12 : les textures de feuillage et d'écorce (2 et 3) servaient aux arbres à facettes, remplacés par vegetation()
+    QG_MAPS = { cobCol, cobNrm };
     return QG_MAPS;
   }
 
-  /* ---------- géométries organiques HD pour la végétation du village ---------- */
-  function mkCanopyGeo() {
-    const g = new THREE.IcosahedronGeometry(1, 2);
-    const p = g.attributes.position;
-    for (let i = 0; i < p.count; i++) {
-      const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
-      const d = 1 + 0.16 * Math.sin(x * 4.2 + y * 3.1) * Math.cos(z * 3.8) + 0.09 * Math.sin(y * 7.1 - z * 5.6 + x * 4.9);
-      p.setXYZ(i, x * d, y * d * 0.92, z * d);
-    }
-    g.computeVertexNormals();
-    return g;
-  }
-  function mkPineGeo() {
-    const g = new THREE.ConeGeometry(1, 1, 16, 4);
-    const p = g.attributes.position;
-    for (let i = 0; i < p.count; i++) {
-      const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
-      const r = Math.hypot(x, z);
-      if (r > 0.05) {
-        const a = Math.atan2(z, x);
-        const fl = 1 + 0.14 * Math.sin(a * 8 + y * 4.5);
-        p.setXYZ(i, x * fl, y - (r * 0.08), z * fl);
-      }
-    }
-    g.computeVertexNormals();
-    return g;
-  }
+  /* ---------- géométrie des rochers du village ---------- */
   function mkRockGeo() {
     const g = new THREE.IcosahedronGeometry(1, 2);
     const p = g.attributes.position;
@@ -488,6 +558,216 @@
     }
     g.computeVertexNormals();
     return g;
+  }
+
+  let ROC_GEO = null;
+  const rocGeo = () => ROC_GEO || (ROC_GEO = lisse(mkRockGeo()));   // lot qg 19/12 : rochers lissés (avant : facettes plates), faits une fois
+
+  /* ---------- lot qg 19/12 : arbres, buissons et herbe du village en cartes de feuillage ----------
+     Avant : boules à facettes (320 triangles plats chacune), cônes empilés et petits cônes verts posés au sol.
+     Maintenant : le même dessin que la forêt du décor (cartes de feuilles croisées, normales « en boule », texture de
+     feuilles du jeu, balancement au vent), avec un cœur sombre pour le volume. Tout tient en 4 objets (feuilles, aiguilles,
+     herbe, bois) au lieu de 5, avec 5 fois moins de triangles. Les géométries et matériaux sont faits UNE fois et gardés
+     (userData.shared : le nettoyage du jeu ne les libère pas, l'accueil les retrouve à chaque retour de combat). */
+  let VEG = null;
+  function lisse(g) {   // normales lissées d'une géométrie sans index (sinon three.js fait des facettes plates)
+    const p = g.attributes.position, n = p.count, acc = new Map(), key = i => Math.round(p.getX(i) * 1e3) + ',' + Math.round(p.getY(i) * 1e3) + ',' + Math.round(p.getZ(i) * 1e3);
+    g.computeVertexNormals(); const N = g.attributes.normal;
+    for (let i = 0; i < n; i++) { const k = key(i); let a = acc.get(k); if (!a) acc.set(k, a = [0, 0, 0]); a[0] += N.getX(i); a[1] += N.getY(i); a[2] += N.getZ(i); }
+    for (let i = 0; i < n; i++) { const a = acc.get(key(i)), l = Math.hypot(a[0], a[1], a[2]) || 1; N.setXYZ(i, a[0] / l, a[1] / l, a[2] / l); }
+    N.needsUpdate = true; return g;
+  }
+  function vegetation(base, arbres, buissons, touffes, rk) {
+    if (!VEG) {
+      let sd = 90317; const rn = () => (sd = (sd * 16807) % 2147483647) / 2147483647, RR = (a, b) => a + rn() * (b - a);
+      const lot = () => ({ P: [], N: [], U: [], C: [], I: [] });
+      const F = lot(), S = lot(), G = lot(), B = lot();   // feuilles, aiguilles, herbe, bois (troncs + cœurs sombres)
+      const v = new THREE.Vector3(), m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), e3 = new THREE.Euler(), s3 = new THREE.Vector3(), nm = new THREE.Vector3();
+      const C = h => new THREE.Color(h);
+      // une carte : plan (l x h) dont le point d'ancrage (ax, ay en parts de carte) est posé en (cx,cy,cz), tourné rz puis rx puis ry.
+      // normales « en boule » autour de (ox,oy,oz), ou verticales (haut = 1) ; teinte c, plus sombre en bas (k0) qu'en haut (k1)
+      const carte = (L, cx, cy, cz, l, h, ax, ay, rx, ry, rz, ox, oy, oz, haut, c, k0, k1) => {
+        const n0 = L.P.length / 3; m4.compose(v.set(cx, cy, cz), q4.setFromEuler(e3.set(rx, ry, rz, 'YXZ')), s3.set(1, 1, 1));
+        [[0, 0], [1, 0], [1, 1], [0, 1]].forEach(([u, w]) => {
+          v.set((u - ax) * l, (w - ay) * h, 0).applyMatrix4(m4); L.P.push(v.x, v.y, v.z);
+          if (haut) L.N.push(haut[0], haut[1], haut[2]);
+          else { const dx = v.x - ox, dy = v.y - oy, dz = v.z - oz, d = Math.hypot(dx, dy, dz) || 1; L.N.push(dx / d, dy / d, dz / d); }
+          L.U.push(u, w); const k = w ? k1 : k0; L.C.push(c.r * k, c.g * k, c.b * k);
+        });
+        L.I.push(n0, n0 + 1, n0 + 2, n0, n0 + 2, n0 + 3, n0, n0 + 2, n0 + 1, n0, n0 + 3, n0 + 2);   // les deux faces, mêmes normales
+      };
+      // un volume plein (tronc, cœur du feuillage) : géométrie unité posée, tournée, étirée ; teinte du bas (k0) au haut (k1)
+      const solide = (geo, x, y, z, sx, sy, sz, rx, ry, rz, c, k0, k1) => {
+        const p = geo.attributes.position, n = geo.attributes.normal, ix = geo.index.array, n0 = B.P.length / 3;
+        m4.compose(v.set(x, y, z), q4.setFromEuler(e3.set(rx, ry, rz)), s3.set(sx, sy, sz));
+        for (let i = 0; i < p.count; i++) {
+          const py = p.getY(i); v.fromBufferAttribute(p, i).applyMatrix4(m4); B.P.push(v.x, v.y, v.z);
+          nm.set(n.getX(i) / sx, n.getY(i) / sy, n.getZ(i) / sz).applyQuaternion(q4).normalize(); B.N.push(nm.x, nm.y, nm.z);
+          B.U.push(v.x * 0.45 + v.z * 0.2, v.y * 0.45); const k = k0 + (k1 - k0) * (py + 0.5); B.C.push(c.r * k, c.g * k, c.b * k);
+        }
+        for (let i = 0; i < ix.length; i++) B.I.push(n0 + ix[i]);
+      };
+      const gTronc = new THREE.CylinderGeometry(0.55, 1, 1, 7, 1, true), gBoule = new THREE.SphereGeometry(0.5, 8, 6), gCone = new THREE.ConeGeometry(1, 1, 8, 1, true);
+      const brun = C('#6b4a30'), brunS = C('#5d4029');
+      const PAL = {
+        v1: ['#3f7a34', '#57923c', '#6f9836'].map(C),   // les verts de la forêt du décor
+        v2: ['#417f38', '#5c9c44', '#7dae4e'].map(C),
+        or: ['#b07f2c', '#cc9a3a', '#e0b654'].map(C),   // érable doré
+        ro: ['#cf7f9f', '#e39dba', '#f2bfd3'].map(C),   // cerisier en fleurs
+        sa: ['#34704a', '#448556', '#559a5e'].map(C)    // sapin
+      };
+      const feuillu = (x, y, z, t, pal) => {
+        solide(gTronc, x, y + 1.05 * t, z, 0.27 * t, 2.1 * t, 0.27 * t, RR(-0.05, 0.05), RR(0, 3), RR(-0.05, 0.05), brun, 0.7, 1);
+        const cy = y + 2.6 * t, som = pal[0].clone().multiplyScalar(0.7);
+        solide(gBoule, x, cy + 0.22 * t, z, 1.8 * t, 1.35 * t, 1.8 * t, 0, RR(0, 3), 0, som, 0.78, 1.15);
+        for (let i = 0; i < 7; i++) {
+          const top = i === 6, a = i / 6 * 6.283 + RR(-0.3, 0.3), el = top ? 1.4 : RR(-0.3, 0.7), r = (top ? 0.75 : RR(0.85, 1.1)) * t;
+          const px = x + Math.cos(a) * Math.cos(el) * r, py = cy + Math.sin(el) * r * 0.9, pz = z + Math.sin(a) * Math.cos(el) * r;
+          const k = 0.74 + 0.3 * Math.max(0, Math.min(1, (py - cy + t) / (2 * t)));
+          for (let j = 0; j < 3; j++) {
+            const d = RR(1.5, 1.95) * t;
+            carte(F, px + RR(-0.15, 0.15) * t, py + RR(-0.1, 0.15) * t, pz + RR(-0.15, 0.15) * t, d, d, 0.5, 0.5, RR(-0.5, 0.5), j * 1.047 + RR(0, 0.5), 0, x, cy - 0.6 * t, z, null, pal[(i + j) % 3], k * RR(0.84, 0.94), k * RR(1.0, 1.1));
+          }
+        }
+      };
+      const sapin = (x, y, z, t) => {
+        const pal = PAL.sa, ry0 = RR(0, 6.283);
+        solide(gTronc, x, y + 0.6 * t, z, 0.17 * t, 1.2 * t, 0.17 * t, 0, 0, 0, brunS, 0.7, 1);
+        solide(gCone, x, y + 2.5 * t, z, 0.95 * t, 3.6 * t, 0.95 * t, 0, ry0, 0, pal[0].clone().multiplyScalar(0.6), 0.75, 1.25);
+        for (let e = 0; e < 7; e++) {
+          const f = e / 6, r = (1.75 - 1.3 * f) * t, yy = y + (0.9 + 0.52 * e) * t, n = e < 4 ? 6 : 5;
+          for (let b = 0; b < n; b++) {
+            const a = ry0 + b / n * 6.283 + e * 0.7 + RR(-0.2, 0.2), k = 0.82 + 0.34 * f;
+            carte(S, x, yy, z, r, r * 0.8, 0, 0.62, 0, a, -0.4 - f * 0.2, 0, 0, 0, [Math.cos(a) * 0.5, 0.86, -Math.sin(a) * 0.5], pal[(e + b) % 3], k * 0.9, k * 1.06);
+          }
+        }
+      };
+      const buisson = (x, y, z, t, c) => {
+        const R = t * 1.2;
+        solide(gBoule, x, y + R * 0.34, z, R * 1.25, R * 0.82, R * 1.12, 0, RR(0, 3), 0, c.clone().multiplyScalar(0.62), 0.7, 1.15);
+        for (let j = 0; j < 3; j++) carte(F, x + RR(-0.1, 0.1), y + R * 0.6, z + RR(-0.1, 0.1), R * 2.3, R * 1.9, 0.5, 0.5, RR(-0.2, 0.2), j * 1.047 + RR(0, 0.5), 0, x, y - R * 0.5, z, null, c, RR(0.72, 0.82), RR(1.0, 1.12));
+        for (let j = 0; j < 3; j++) { const a = j * 2.094 + RR(0, 1); carte(F, x + Math.cos(a) * R * 0.6, y + R * 0.42, z + Math.sin(a) * R * 0.6, R * 1.7, R * 1.5, 0.5, 0.5, RR(-0.2, 0.2), RR(0, 3.14), 0, x, y - R * 0.5, z, null, c, RR(0.7, 0.8), RR(0.95, 1.08)); }
+      };
+      arbres.forEach(a => {
+        if (a[4] === 'p') sapin(a[0], a[1], a[2], a[3]);
+        else feuillu(a[0], a[1], a[2], a[3], PAL[a[5]] || PAL.v1);
+      });
+      const vb = ['#467f36', '#5a9440', '#3c7332', '#659f48'].map(C);
+      buissons.forEach((a, i) => buisson(a[0], a[1], a[2], a[3], vb[i % 4]));
+      const vh = C('#6f9a40');
+      touffes.forEach(a => {
+        const h = a[3], ry = RR(0, 1.5);
+        for (let j = 0; j < 2; j++) carte(G, a[0] + RR(-0.2, 0.2), a[1] - 0.04, a[2] + RR(-0.2, 0.2), h * 1.5, h, 0.5, 0, 0, j * 1.57 + ry, 0, 0, 0, 0, [0, 1, 0], vh, RR(0.85, 1.0), RR(0.95, 1.12));
+      });
+      const geo = L => {
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(L.P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(L.N, 3));
+        g.setAttribute('uv', new THREE.Float32BufferAttribute(L.U, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(L.C, 3));
+        g.setIndex(L.P.length / 3 > 65535 ? new THREE.Uint32BufferAttribute(L.I, 1) : new THREE.Uint16BufferAttribute(L.I, 1));
+        g.computeBoundingSphere(); return g;
+      };
+      [gTronc, gBoule, gCone].forEach(g => g.dispose());
+      const sway = _('sway'), lT = _('leafT')(), nT = _('needleT')(), gT = _('grassT')();
+      const fm = (t, at, k, rg) => { const m = new THREE.MeshStandardMaterial({ color: '#ffffff', vertexColors: true, map: t, alphaTest: at, roughness: rg, envMapIntensity: 0.4 }); sway(m, k); return m; };
+      const dm = (t, at) => new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: t, alphaTest: at });
+      VEG = [
+        F.I.length && { g: geo(F), m: fm(lT, 0.3, 0.1, 0.85), d: dm(lT, 0.3), sh: true },
+        S.I.length && { g: geo(S), m: fm(nT, 0.22, 0.06, 0.85), d: dm(nT, 0.22), sh: true },
+        G.I.length && { g: geo(G), m: fm(gT, 0.5, 0.16, 0.9), d: null, sh: false },
+        B.I.length && { g: geo(B), m: new THREE.MeshStandardMaterial({ color: '#ffffff', vertexColors: true, map: rk.col, roughness: 0.92, envMapIntensity: 0.4 }), d: null, sh: true }
+      ].filter(Boolean);
+    }
+    VEG.forEach(e => {
+      const o = new THREE.Mesh(e.g, e.m);
+      o.castShadow = e.sh; o.receiveShadow = true; o.raycast = () => {}; o.userData.shared = true;
+      if (e.d) o.customDepthMaterial = e.d;
+      base.add(o);
+    });
+  }
+
+  /* ---------- lot qg 19/12 : oiseaux du ciel de l'accueil ----------
+     Avant : 5 « oiseaux » faits d'un cône et de deux boîtes presque noires (15 objets), qui passaient près de la caméra
+     en gros rectangles noirs. Maintenant : 8 silhouettes d'oiseaux (ailes effilées en deux segments, qui battent puis
+     planent), plus petites, plus loin, d'une teinte qui se fond dans la brume avec la distance. Un seul objet et un seul
+     appel de dessin : le vol et le battement sont calculés par la carte graphique. Géométrie et matériau faits une fois. */
+  let OIS = null;
+  function oiseaux(base, HUB) {
+    if (!OIS) {
+      const P = [], B = [], W = [];
+      // demi-aile droite : [x, z, part d'aile] ; le corps et la queue ont une part d'aile nulle
+      const aile = [[0.05, 0.17, 0], [0.05, -0.13, 0], [0.44, 0.2, 0.5], [0.42, -0.05, 0.5], [0.86, -0.12, 1]];
+      const tri = [[0, 2, 1], [1, 2, 3], [2, 4, 3]];
+      const corps = [[0, 0.42, 0], [-0.075, 0.04, 0], [0.075, 0.04, 0], [0, -0.24, 0], [-0.1, -0.42, 0], [0.1, -0.42, 0]];
+      const triC = [[0, 1, 2], [1, 3, 2], [3, 4, 5]];
+      // rayon, hauteur, vitesse (le signe donne le sens), phase, taille, cadence des ailes
+      const VOL = [
+        [30.0, 17.5, 0.110, 0.00, 1.00, 5.2], [31.3, 17.1, 0.110, -0.075, 0.92, 5.6], [28.8, 17.2, 0.110, -0.08, 0.95, 5.4],
+        [21.0, 14.5, -0.140, 2.10, 0.90, 6.0], [22.3, 15.0, -0.140, 2.22, 0.84, 6.4],
+        [14.0, 19.0, 0.190, 4.00, 0.80, 6.8], [36.0, 15.5, -0.090, 5.20, 1.05, 4.8], [26.0, 21.0, 0.130, 3.10, 0.88, 5.8]
+      ];
+      VOL.forEach(o => {
+        const put = (x, z, w) => { P.push(x, 0, z); B.push(o[0], o[1], o[2], o[3]); W.push(w, o[5], o[4]); };
+        [1, -1].forEach(sg => tri.forEach(t => t.forEach(i => put(aile[i][0] * sg, aile[i][1], aile[i][2]))));
+        triC.forEach(t => t.forEach(i => put(corps[i][0], corps[i][1], 0)));
+      });
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aB', new THREE.Float32BufferAttribute(B, 4)); g.setAttribute('aW', new THREE.Float32BufferAttribute(W, 3));
+      const m = new THREE.ShaderMaterial({
+        uniforms: { uT: { value: 0 } },
+        vertexShader: `
+          uniform float uT; attribute vec4 aB; attribute vec3 aW; varying float vD;
+          void main(){
+            float a = uT * aB.z + aB.w, ca = cos(a), sa = sin(a), sg = sign(aB.z);
+            vec3 ctr = vec3(ca * aB.x, aB.y + sin(uT * 0.7 + aB.w * 3.1) * 0.8, sa * aB.x * 0.78 - 17.0);
+            vec3 fw = normalize(vec3(-sa, 0.0, ca * 0.78)) * sg;
+            vec3 rt = vec3(fw.z, 0.0, -fw.x), up = vec3(0.0, 1.0, 0.0);
+            float bk = 0.3 * sg;                                   // l'oiseau penche dans son virage
+            vec3 rt2 = rt * cos(bk) + up * sin(bk), up2 = up * cos(bk) - rt * sin(bk);
+            float plane = smoothstep(0.15, 0.7, sin(uT * 0.37 + aB.w * 5.0));   // 1 = il plane, 0 = il bat des ailes
+            float ang = (sin(uT * aW.y + aB.w * 7.0 - aW.x * 0.9) * mix(0.62, 0.06, plane) + mix(0.08, 0.2, plane)) * (0.55 + 0.7 * aW.x);
+            vec3 p = position; float ax = abs(p.x);
+            p.y += ax * sin(ang); p.x = sign(p.x) * ax * cos(ang);
+            vec4 w = modelMatrix * vec4(ctr + (rt2 * p.x + up2 * p.y + fw * p.z) * aW.z * 1.1, 1.0);
+            vD = length(cameraPosition - w.xyz);
+            gl_Position = projectionMatrix * viewMatrix * w;
+          }`,
+        fragmentShader: `
+          varying float vD;
+          void main(){ gl_FragColor = vec4(mix(vec3(0.21, 0.17, 0.16), vec3(0.76, 0.64, 0.50), smoothstep(30.0, 115.0, vD) * 0.7), 1.0); }`,
+        side: THREE.DoubleSide, fog: false, toneMapped: false
+      });
+      OIS = { g, m };
+    }
+    const o = new THREE.Mesh(OIS.g, OIS.m);
+    o.frustumCulled = false; o.raycast = () => {}; o.userData.shared = true; o.name = 'qg_oiseaux';
+    base.add(o);
+    HUB.an.push(t => { OIS.m.uniforms.uT.value = t; });
+  }
+
+  /* ---------- lot qg 19/12 : ménage dans le décor « forêt » qui sert de fond à l'accueil ----------
+     buildEnv('hub') pose le décor de la forêt tel quel : 9 colonnes en ruine et un portique plantés au hasard entre les
+     maisons (retirés), et de l'herbe jusque sur le sable et dans l'eau, parce que la côte est creusée après coup par
+     raccord() (retirée au bord de mer). Rien n'est changé hors de l'accueil : le décor est refait à chaque combat. */
+  function menage() {
+    const E = _('T3').env; if (!E) return;
+    E.updateMatrixWorld(true);
+    const v = new THREE.Vector3();
+    E.children.forEach(o => {
+      if (!o.isMesh || o.isInstancedMesh || !o.geometry || !o.material || !o.material.color) return;
+      const m = o.material, hx = m.color.getHexString();
+      // colonnes en ruine : ruins('#9a9684') de buildEnv (teinte lue telle quelle ou convertie par le jeu)
+      if (!o.customDepthMaterial && !m.alphaTest && (hx === '9a9684' || hx === '524d3a') && Math.abs(m.roughness - 0.8) < 0.01) { o.visible = false; return; }
+      // herbe du décor (seul objet découpé à 0,5 sans ombre découpée)
+      if (m.alphaTest === 0.5 && !o.customDepthMaterial && o.geometry.index && !o.geometry.userData.qgHerbe) {
+        const g = o.geometry, P = g.attributes.position, A = g.index.array, mw = o.matrixWorld; let n = 0;
+        g.userData.qgHerbe = 1;
+        for (let i = 0; i < A.length; i += 3) {
+          v.fromBufferAttribute(P, A[i]).applyMatrix4(mw);
+          if (v.x > coastX(v.z) - 3.4) { A[i] = A[i + 1] = A[i + 2] = 0; n++; }
+        }
+        if (n) g.index.needsUpdate = true;
+      }
+    });
   }
 
   /* ---------- caméra dézoomée sur tout le QG ---------- */
@@ -522,7 +802,7 @@
     const SM = (c, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.82, envMapIntensity: 0.65 }, o));
     const ST = c => SM(c, { map: rk.col, normalMap: rk.nrm });
     const WD = SM('#5b412e', { map: rk.col, normalMap: rk.nrm, roughness: 0.9 });
-    const grp = (x, z, go, ry = 0) => { const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; if (go) { g.userData.go = go; if (UHQ_IDS[go]) setTimeout(() => mountUHQ(g, go), 0); } T3.view.add(g); return g };
+    const grp = (x, z, go, ry = 0) => { const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; if (go) { g.userData.go = go; if (UHQ_IDS[go]) { g.userData.qgLieu = go; setTimeout(() => mountUHQ(g, go), 0); } } T3.view.add(g); return g };
     const box = (p, m, w, h, d, x, y, z, rx = 0, ry = 0, rz = 0) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.rotation.set(rx, ry, rz); b.castShadow = b.receiveShadow = true; p.add(b); return b };
     const cyl = (p, m, r1, r2, h, x, y, z, n = 14) => { const b = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, n), m); b.position.set(x, y, z); b.castShadow = b.receiveShadow = true; p.add(b); return b };
     const cone = (p, m, r, h, x, y, z, n = 8) => { const b = new THREE.Mesh(new THREE.ConeGeometry(r, h, n), m); b.position.set(x, y, z); b.castShadow = b.receiveShadow = true; p.add(b); return b };
@@ -539,6 +819,7 @@
     HUB.ms = []; HUB.us = []; HUB.an = []; HUB.lm = []; HUB.nr = 6; HUB.fire = null; HUB.cutN = 0; HUB.lay = null;
     coupeForet();
     raccord();
+    menage();
     lumiere();
 
     /* --- 0. Socle du village : chemins, herbe, arbres, buissons, fleurs, lanternes, fanions --- */
@@ -574,7 +855,7 @@
 
       // Taches d'herbe lumineuse & prairie dorée (plaine plus riche, moins uniforme)
       {
-        const P = [], C = [], c = new THREE.Color();
+        const P = [], C = [], U = [], c = new THREE.Color();
         const greens = ['#6fa342', '#5b8f38', '#84b24e', '#68983e', '#93b654', '#79a646'];
         for (let n = 0; n < 56; n++) {
           const a = RR(0, 6.283), r = RR(13.5, 34.0), cx = Math.cos(a) * r, cz = Math.sin(a) * r + 1;
@@ -586,13 +867,15 @@
             const a0 = i / seg * 6.283, a1 = (i + 1) / seg * 6.283, r0 = rr[i], r1 = rr[(i + 1) % seg];
             P.push(cx, y, cz, cx + Math.cos(a1) * r1, y, cz + Math.sin(a1) * r1, cx + Math.cos(a0) * r0, y, cz + Math.sin(a0) * r0);
             for (let q = 0; q < 3; q++) C.push(c.r, c.g, c.b);
+            U.push(0.5, 0.5, 0.5 + Math.cos(a1) * 0.5, 0.5 + Math.sin(a1) * 0.5, 0.5 + Math.cos(a0) * 0.5, 0.5 + Math.sin(a0) * 0.5);
           }
         }
         const g = new THREE.BufferGeometry();
         g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
         g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+        g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));   // lot qg 19/12 : bords fondus par le dégradé rond du jeu
         g.computeVertexNormals();
-        const m = nod(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, transparent: true, opacity: 0.3, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })));
+        const m = nod(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, map: glowT(), roughness: 1, transparent: true, opacity: 0.62, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })));
         m.receiveShadow = true; base.add(m);
       }
 
@@ -614,7 +897,7 @@
         // une lanterne au bout de chaque sentier
         lant.push([dx * end + dz * 1.5, dz * end - dx * 1.5]);
       });
-      const rockGeo = mkRockGeo();
+      const rockGeo = rocGeo();
       IM(new THREE.BoxGeometry(1, 0.06, 1), SM('#ffffff', { map: qm.cobCol, normalMap: qm.cobNrm, normalScale: new THREE.Vector2(0.7, 0.7), roughness: 0.92 }), seg, false);
       IM(rockGeo, SM('#ffffff', { map: rk.col, normalMap: rk.nrm, roughness: 0.88 }), peb, false);
 
@@ -630,7 +913,7 @@
         [-28.5, 8.5, 0.95, 'p', 0], [26.0, 8.5, 0.95, 'f', 0], [-11.5, 20.5, 0.68, 'p', 0], [20.5, 18.5, 0.62, 'p', 0],
         [-21.5, -13.5, 0.95, 'p', 0], [22.5, -15.0, 0.9, 'p', 0]
       ];
-      const trk = [], can = [], pin = [], bac = [];
+      const trk = [], can = [], pin = [], bac = [], arb = [];   // lot qg 19/12 : arb = arbres confiés à vegetation()
       const leafs = [
         ['#3e8e41', '#56ab48', '#74c356'],   // Vert émeraude vif
         ['#4f9a3e', '#6cb64c', '#8ed162'],   // Vert printanier
@@ -645,18 +928,17 @@
         if (k === 'f') {
           trk.push([x, y + 0.9 * s, z, 0.24 * s, 1.8 * s, 0.24 * s, RR(-0.05, 0.05), 0, RR(-0.05, 0.05), '#6b4a30']);
           const pal = i === 3 || i === 9 ? leafs[2] : pick([leafs[0], leafs[1], leafs[3]]);
+          arb.push([x, y, z, s, 'f', ['v1', 'v2', 'or', 'ro'][leafs.indexOf(pal)]]);
           [[0, 2.35, 0, 1.3, 0], [0.8, 2.0, 0.35, 0.95, 1], [-0.75, 2.05, -0.3, 1.0, 1], [0.15, 2.95, -0.15, 0.85, 2], [-0.3, 2.25, 0.75, 0.8, 1]].forEach(([ox, oy, oz, r, t]) => {
             can.push([x + ox * s, y + oy * s, z + oz * s, r * s, r * s * 0.88, r * s, RR(0, 3), RR(0, 3), 0, pal[t]]);
           });
         } else {
           trk.push([x, y + 0.6 * s, z, 0.2 * s, 1.2 * s, 0.2 * s, 0, 0, 0, '#5d4029']);
+          arb.push([x, y, z, s, 'p']);
           [[1.4, 1.35, 2.3, '#2f6b3a'], [2.45, 1.0, 1.9, '#3c7d42'], [3.35, 0.62, 1.4, '#4d914c']].forEach(([oy, r, hh, cc]) => pin.push([x, y + oy * s, z, r * s, hh * s, r * s, 0, RR(0, 3), 0, cc]));
         }
       });
-      const canGeo = mkCanopyGeo(), pineGeo = mkPineGeo();
-      IM(new THREE.CylinderGeometry(0.72, 1.05, 1, 12), SM('#ffffff', { map: rk.col, normalMap: qm.barkNrm, normalScale: new THREE.Vector2(0.95, 0.95), roughness: 0.92 }), trk, true);
-      IM(canGeo, SM('#ffffff', { map: qm.leafCol, normalMap: qm.leafNrm, normalScale: new THREE.Vector2(0.9, 0.9), roughness: 0.78, envMapIntensity: 0.65 }), can, true);
-      IM(pineGeo, SM('#ffffff', { map: qm.leafCol, normalMap: qm.leafNrm, normalScale: new THREE.Vector2(0.85, 0.85), roughness: 0.82 }), pin, true);
+      // lot qg 19/12 : troncs, houppiers et sapins sont posés plus bas par vegetation() (cartes de feuillage, plus de boules à facettes)
       IM(new THREE.CylinderGeometry(1, 0.92, 1, 24), SM('#ffffff', { map: qm.cobCol, normalMap: qm.cobNrm, roughness: 0.84 }), bac, true);
 
       // Buissons et rochers : entre les lieux et sur les bords du plateau
@@ -676,7 +958,6 @@
           if (!nearMon(rx, rz, 0.5)) ro.push([rx, y0 + k * 0.25, rz, k * 1.3, k * 0.7, k, RR(0, 0.4), RR(0, 3), 0, pick(['#8a8378', '#9d9484', '#77716a'])]);
         }
       });
-      IM(canGeo, SM('#ffffff', { map: qm.leafCol, normalMap: qm.leafNrm, normalScale: new THREE.Vector2(0.85, 0.85), roughness: 0.84 }), bu, true);
       IM(rockGeo, SM('#ffffff', { map: rk.col, normalMap: rk.nrm, normalScale: new THREE.Vector2(0.9, 0.9), roughness: 0.88 }), ro, true);
 
       // Touffes d'herbe 3D organiques dans les prairies du village (remplace les billes de fleurs plates)
@@ -688,8 +969,16 @@
           const s = RR(0.32, 0.62);
           gr.push([gx, gy(gx, gz) + s * 0.25, gz, s, s * RR(0.8, 1.35), s, 0, RR(0, 3.14), 0, pick(['#4e8d38', '#5fa242', '#6eb04c', '#457e32'])]);
         }
-        const gGeo = new THREE.ConeGeometry(0.45, 1.0, 5);
-        IM(gGeo, SM('#ffffff', { map: qm.leafCol, roughness: 0.88 }), gr, false);
+        /* lot qg 19/12 : les petits cônes verts sont retirés. Au-delà de 13,7 m l'herbe du décor suffit ; dedans, des brins d'herbe
+           en cartes (même dessin que ceux du décor), jamais sur les pavés, les maisons, la fontaine ni les bacs. */
+        const AVE = [[0, -7.2, 2.4, 14, 0], [-6.5, 0, 12.5, 2.1, 0], [6.8, 2.2, 12, 2.0, -0.25], [0, 5.5, 2.5, 9, 0], [-6.5, 5.0, 11, 1.9, 0.62], [6.5, -5.2, 12, 2.0, 0.65], [-7.2, -5.6, 12, 2.0, -0.68]];
+        const DUR = [[-4.8, 3.6, 2.4], [-11.4, 2.8, 2.6], [10.4, -3.4, 2.8], [-10.8, -11.4, 2.8], [10.8, -12.6, 2.6], [-11.6, 10.6, 2.6], [10.6, 4.6, 2.7], [-9.6, -4.2, 1.5], [9.8, -4.6, 1.5], [-8.4, 8.2, 1.5], [7.9, 6.9, 1.5], [0.5, -2.5, 3.6]];
+        const libre = (px, pz) => !AVE.some(([ax, az, w, d, ry]) => { const dx = px - ax, dz = pz - az, cs = Math.cos(ry), sn = Math.sin(ry), lx = dx * cs - dz * sn, lz = dx * sn + dz * cs; return Math.abs(lx) < w / 2 + 0.35 && Math.abs(lz) < d / 2 + 0.35 })
+          && !DUR.some(([hx, hz, hr]) => Math.hypot(px - hx, pz - hz) < hr);
+        const tf = gr.filter(a => a[0] < coastX(a[2]) - 4.2 && libre(a[0], a[2])).map(a => [a[0], a[1] - a[3] * 0.25, a[2], a[3] * 1.5]);
+        { let q = 7717; const r2 = () => (q = (q * 16807) % 2147483647) / 2147483647;
+          for (let k = 0; k < 150; k++) { const a = r2() * 6.283, r = 6.2 + r2() * 7.2, px = Math.cos(a) * r, pz = Math.sin(a) * r, h = 0.5 + r2() * 0.45; if (Math.hypot(px + 0.5, pz - 11.8) < 6.9 || Math.hypot(px, pz - 0.5) < 5.9 || !libre(px, pz)) continue; tf.push([px, 0, pz, h]); } }
+        vegetation(base, arb, bu.map(a => [a[0], a[1] - 0.32 * a[5], a[2], a[5]]), tf, rk);
       }
 
       // === VILLAGE MÉDIÉVAL FULL 3D : MAISONS À COLOMBAGES, FONTAINE DU DRAGON & TOURS DE GARDE ===
@@ -752,7 +1041,7 @@
         const hillM2 = SM('#8f886b', { map: rk.col, normalMap: rk.nrm, normalScale: new THREE.Vector2(0.4, 0.4), roughness: 0.92 });
         racMat(hillM2, false);
         // Affleurements rocheux moussus discrets en bordure de plaine (loin de Campagne pour ne pas casser l'horizon)
-        const islGeo = mkRockGeo();
+        const islGeo = rocGeo();
         const mossRockM = SM('#6f7558', { map: rk.col, normalMap: rk.nrm, normalScale: new THREE.Vector2(0.75, 0.75), roughness: 0.92 });
         racMat(mossRockM, false);
         [[-36, -24, 3.2, 1.7], [-34, 14, 2.8, 1.5], [-24, 24, 2.4, 1.3], [22, 22, 2.8, 1.5]].forEach(([rx, rz, r, h], i) => {
@@ -775,23 +1064,24 @@
         // Nuages 3D volumétriques dorés dérivant lentement dans le ciel de fin d'après-midi
         const clM = new THREE.MeshBasicMaterial({ color: '#fff3de', transparent: true, opacity: 0.62, depthWrite: false });
         const clG = new THREE.IcosahedronGeometry(1, 2);
-        const clouds = [];
-        for (let i = 0; i < 12; i++) {
-          const cg = new THREE.Group();
-          for (let j = 0; j < 5; j++) {
-            const puff = nod(new THREE.Mesh(clG, clM));
-            puff.position.set((j - 2) * 3.4, Math.sin(j * 1.3) * 0.9, (j % 2) * 1.4);
-            puff.scale.set(4.0 + (j % 2) * 1.6, 1.5, 2.7);
-            cg.add(puff);
+        // lot qg 19/12 : les 60 boules de nuage en UN objet (InstancedMesh) au lieu de 60 : même forme, même dérive
+        const clouds = [], clI = nod(new THREE.InstancedMesh(clG, clM, 60)), clO = new THREE.Object3D();
+        clI.frustumCulled = false; base.add(clI);
+        for (let i = 0; i < 12; i++) clouds.push({ x: -78 + i * 14, y: 28 + (i % 4) * 3.8, z: -48 - (i % 3) * 18 });
+        const clPose = () => {
+          for (let i = 0; i < 12; i++) for (let j = 0; j < 5; j++) {
+            clO.position.set(clouds[i].x + (j - 2) * 3.4, clouds[i].y + Math.sin(j * 1.3) * 0.9, clouds[i].z + (j % 2) * 1.4);
+            clO.scale.set(4.0 + (j % 2) * 1.6, 1.5, 2.7); clO.updateMatrix(); clI.setMatrixAt(i * 5 + j, clO.matrix);
           }
-          cg.position.set(-78 + i * 14, 28 + (i % 4) * 3.8, -48 - (i % 3) * 18);
-          base.add(cg); clouds.push(cg);
-        }
+          clI.instanceMatrix.needsUpdate = true;
+        };
+        clPose();
         HUB.an.push(() => {
           for (let i = 0; i < clouds.length; i++) {
-            clouds[i].position.x += 0.015 * (1 + (i % 3) * 0.25);
-            if (clouds[i].position.x > 108) clouds[i].position.x = -88;
+            clouds[i].x += 0.015 * (1 + (i % 3) * 0.25);
+            if (clouds[i].x > 108) clouds[i].x = -88;
           }
+          clPose();
         });
 
         // Soleil couchant doré doux à l'horizon
@@ -810,27 +1100,8 @@
           base.add(ao);
         });
 
-        // 5 Dragons / Oiseaux 3D en vol circulaire majestueux au-dessus de la citadelle
-        const flierM = SM('#2c2234', { roughness: 0.7, side: THREE.DoubleSide });
-        const fliers = [];
-        for (let i = 0; i < 5; i++) {
-          const f = new THREE.Group();
-          const bd = nod(new THREE.Mesh(new THREE.ConeGeometry(0.18, 1.05, 5), flierM)); bd.rotation.x = Math.PI / 2; f.add(bd);
-          const wL = new THREE.Group(), wR = new THREE.Group();
-          const wmL = nod(new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.04, 0.42), flierM)); wmL.position.x = 0.58; wL.add(wmL);
-          const wmR = nod(new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.04, 0.42), flierM)); wmR.position.x = -0.58; wR.add(wmR);
-          f.add(wL, wR); base.add(f);
-          fliers.push({ f, wL, wR, rad: 16 + i * 5.5, y: 15.5 + (i % 3) * 3.2, sp: 0.16 + i * 0.03, ph: i * 1.35 });
-        }
-        HUB.an.push(t => {
-          for (const o of fliers) {
-            const a = t * o.sp + o.ph;
-            o.f.position.set(Math.cos(a) * o.rad, o.y + Math.sin(t * 0.9 + o.ph) * 0.9, Math.sin(a) * o.rad * 0.8 - 6);
-            o.f.rotation.y = -a;
-            const fl = Math.sin(t * 4.2 + o.ph) * 0.46;
-            o.wL.rotation.z = fl; o.wR.rotation.z = -fl;
-          }
-        });
+        // lot qg 19/12 : oiseaux du ciel (voir oiseaux() plus haut)
+        oiseaux(base, HUB);
       }
 
       // Poussières dorées / lucioles chaleureuses qui flottent doucement dans le village
@@ -1378,6 +1649,9 @@
 
     /* Enregistre les positions 3D pour les étiquettes flottantes */
     HUB.lm = lieux().map(L => V3(L.pos[0], L.pos[1], L.pos[2]));
+    /* lot qg 19/12 : modèles des monuments déjà en mémoire (retour d'un combat) : on les pose tout de suite, avant la première
+       image. Avant, ils n'arrivaient qu'après (setTimeout de grp) : les formes provisoires étaient dessinées pour rien. */
+    T3.view.children.slice().forEach(g => { const go = g.userData && g.userData.qgLieu; if (go && UHQ_CACHE[go]) mountUHQ(g, go); });
   }
 
   /* ---------- boucle frame : caméra panoramique + projection étiquettes sur TOUS écrans ---------- */
@@ -1794,5 +2068,5 @@
     const ps = Object.values(UHQ_PROM);
     return ps.length ? Promise.all(ps) : Promise.resolve();
   }
-  window.QG3D = { init, cam, build, frame, vue, x, open, whenReady };
+  window.QG3D = { init, cam, build, frame, vue, x, open, whenReady, matiere: matiereMaps };
 })();

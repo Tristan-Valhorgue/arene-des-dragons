@@ -622,6 +622,34 @@
     }
   }
 
+  /* ==================== lot qg 19/12 : matières du Bastion de Guilde ====================
+     Avant : colonnes = cylindres brun foncé sans relief coiffés d'une boîte, portail = deux boîtes + une boîte dorée,
+     « losanges » unis flottants, disque violet uni. Maintenant : même plan, même nombre d'objets, mais colonnes galbées
+     (base, fût, chapiteau) en pierre appareillée (les textures de pierre de l'accueil, QG3D.matiere()), piles du portail
+     talutées, linteau de pierre, cristaux à facettes qui prennent la lumière, portail en tourbillon. */
+  let PORTAIL_TEX = null;
+  function portailTex() {
+    if (PORTAIL_TEX) return PORTAIL_TEX;
+    const N = 256, c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d');
+    const g = x.createRadialGradient(N / 2, N / 2, 0, N / 2, N / 2, N / 2);
+    g.addColorStop(0, 'rgba(255,236,255,1)'); g.addColorStop(0.16, 'rgba(206,150,255,.96)'); g.addColorStop(0.5, 'rgba(118,52,206,.84)'); g.addColorStop(0.84, 'rgba(58,22,120,.6)'); g.addColorStop(1, 'rgba(40,12,90,0)');
+    x.fillStyle = g; x.fillRect(0, 0, N, N);
+    x.globalCompositeOperation = 'lighter'; x.lineCap = 'round';
+    for (let k = 0; k < 5; k++) {
+      x.beginPath();
+      for (let i = 0; i <= 60; i++) { const f = i / 60, a = k * 1.2566 + f * 4.4, r = 6 + f * f * N * 0.45, px = N / 2 + Math.cos(a) * r, py = N / 2 + Math.sin(a) * r; if (i) x.lineTo(px, py); else x.moveTo(px, py); }
+      x.strokeStyle = 'rgba(226,186,255,.2)'; x.lineWidth = 8; x.stroke();
+      x.strokeStyle = 'rgba(255,255,255,.2)'; x.lineWidth = 2.5; x.stroke();
+    }
+    PORTAIL_TEX = new THREE.CanvasTexture(c); PORTAIL_TEX.encoding = THREE.sRGBEncoding;
+    return PORTAIL_TEX;
+  }
+  // multiplie les UV d'une géométrie (les textures de pierre attendent 0,38 par mètre) ; i0..i1 = sommets concernés
+  function uvK(g, ku, kv, i0, i1) {
+    const u = g.attributes.uv; for (let i = i0 || 0, n = i1 || u.count; i < n; i++) u.setXY(i, u.getX(i) * ku, u.getY(i) * kv);
+    return g;
+  }
+
   /* ==================== BASTION DE GUILDE 3D (MAP 3D D'ACCUEIL) ==================== */
   function buildGuildHub3D() {
     const V = _('V'), T3 = _('T3'), byId = _('byId'), buildModel = _('buildModel');
@@ -646,7 +674,9 @@
     floor.position.y = -0.7; floor.receiveShadow = true; view.add(floor);
 
     const trimMat = new THREE.MeshStandardMaterial({ color: '#c89b3c', roughness: 0.35, metalness: 0.72 });
-    const stoneMat = new THREE.MeshStandardMaterial({ color: '#2b223d', map: rk.col, roughness: 0.85 });
+    const mm = window.QG3D && QG3D.matiere ? QG3D.matiere().mur : null;   // lot qg 19/12 : pierre appareillée de l'accueil
+    const stoneMat = new THREE.MeshStandardMaterial({ color: mm ? '#6b6680' : '#2b223d', map: mm ? mm.col : rk.col, normalMap: mm ? mm.nrm : null, roughness: 0.86 });
+    const daisMat = mm ? new THREE.MeshStandardMaterial({ color: '#4b4562', map: mm.col, normalMap: mm.nrm, roughness: 0.84 }) : stoneMat;   // estrade plus sombre que les dragons
 
     // Anneau runique doré au sol + socle central de guilde
     const ring = new THREE.Mesh(
@@ -656,15 +686,19 @@
     ring.rotation.x = -Math.PI / 2; ring.position.y = 0.04; view.add(ring);
     st.hubRing = ring;
 
-    const dais = new THREE.Mesh(new THREE.CylinderGeometry(6.8, 7.6, 0.45, 32), stoneMat);
+    const daisGeo = new THREE.CylinderGeometry(6.8, 7.6, 0.45, 32);
+    uvK(daisGeo, 9, 0.2, 0, 66); uvK(daisGeo, 2.6, 2.6, 66);   // flanc : une assise ; dessus : dalles d'un mètre
+    const dais = new THREE.Mesh(daisGeo, daisMat);
     dais.position.y = 0.22; view.add(dais);
     const daisRim = new THREE.Mesh(new THREE.TorusGeometry(7.2, 0.16, 10, 48), trimMat);
     daisRim.rotation.x = Math.PI / 2; daisRim.position.y = 0.46; view.add(daisRim);
 
     // 6 Colonnes monumentales en arc arrière (cadre Nord/Est/Ouest : jamais devant la caméra !)
-    const colGeo = new THREE.CylinderGeometry(0.65, 0.88, 9.2, 10);
-    const capGeo = new THREE.BoxGeometry(2.1, 0.5, 2.1);
-    const orbGeo = new THREE.OctahedronGeometry(0.75, 0);
+    // lot qg 19/12 : colonne galbée (base, fût, chapiteau) en pierre appareillée ; tailloir doré ; cristal allongé à facettes
+    const colGeo = new THREE.LatheGeometry([[1.22, -4.6], [1.22, -4.02], [0.98, -3.78], [0.84, -3.4], [0.7, 3.45], [0.86, 3.92], [1.14, 4.22], [1.14, 4.6]].map(p => new THREE.Vector2(p[0], p[1])), 12);
+    { const u = colGeo.attributes.uv, p = colGeo.attributes.position; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i), (p.getY(i) + 4.6) * 0.2); }   // tambours d'un mètre
+    const capGeo = new THREE.CylinderGeometry(1.36, 1.16, 0.5, 12);
+    const orbGeo = new THREE.OctahedronGeometry(0.6, 0); orbGeo.scale(1, 1.6, 1); orbGeo.computeVertexNormals();
     const orbCols = ['#ff7b3a', '#ffd166', '#60a5fa', '#c084fc'];
     for (let i = 0; i < 6; i++) {
       const a = -Math.PI * 0.92 + (i / 5) * (Math.PI * 0.84);
@@ -674,18 +708,20 @@
       col.position.set(rx, 4.6, rz); view.add(col);
       const cap = new THREE.Mesh(capGeo, trimMat);
       cap.position.set(rx, 9.3, rz); view.add(cap);
-      const orb = new THREE.Mesh(orbGeo, new THREE.MeshBasicMaterial({ toneMapped: false, color: orbCols[i % 4] }));
+      const orb = new THREE.Mesh(orbGeo, new THREE.MeshStandardMaterial({ color: orbCols[i % 4], emissive: orbCols[i % 4], emissiveIntensity: 0.5, roughness: 0.22, metalness: 0.1, flatShading: true }));
       orb.position.set(rx, 10.7, rz); view.add(orb);
       st.hubOrbs.push({ m: orb, y0: 10.7, ph: i * 0.9 });
     }
 
     // Arche monumentale du Portail des Raids (au fond Nord, z = -18.5)
-    const gateL = new THREE.Mesh(new THREE.BoxGeometry(2.2, 11.5, 2.2), stoneMat); gateL.position.set(-4.6, 5.75, -18.2); view.add(gateL);
-    const gateR = new THREE.Mesh(new THREE.BoxGeometry(2.2, 11.5, 2.2), stoneMat); gateR.position.set(4.6, 5.75, -18.2); view.add(gateR);
-    const gateTop = new THREE.Mesh(new THREE.BoxGeometry(12.2, 2.0, 2.6), trimMat); gateTop.position.set(0, 11.8, -18.2); view.add(gateTop);
+    // lot qg 19/12 : piles talutées et linteau en pierre appareillée (avant : trois boîtes), portail en tourbillon (avant : disque uni)
+    const pileGeo = uvK(new THREE.CylinderGeometry(1.42, 1.78, 11.5, 4, 1), 2, 2.3).toNonIndexed(); pileGeo.rotateY(Math.PI / 4); pileGeo.computeVertexNormals();
+    const gateL = new THREE.Mesh(pileGeo, stoneMat); gateL.position.set(-4.6, 5.75, -18.2); view.add(gateL);
+    const gateR = new THREE.Mesh(pileGeo, stoneMat); gateR.position.set(4.6, 5.75, -18.2); view.add(gateR);
+    const gateTop = new THREE.Mesh(uvK(new THREE.BoxGeometry(12.6, 2.0, 2.9), 2.5, 0.4), stoneMat); gateTop.position.set(0, 11.8, -18.2); view.add(gateTop);
     const portal = new THREE.Mesh(
       new THREE.CircleGeometry(4.2, 32),
-      new THREE.MeshBasicMaterial({ toneMapped: false, color: '#9333ea', transparent: true, opacity: 0.55, side: THREE.DoubleSide })
+      new THREE.MeshBasicMaterial({ toneMapped: false, color: '#ffffff', map: portailTex(), transparent: true, opacity: 0.92, side: THREE.DoubleSide, depthWrite: false })
     );
     portal.position.set(0, 5.8, -18.2); view.add(portal);
     st.hubOrbs.push({ m: portal, y0: 5.8, ph: 0.4, portal: true });
