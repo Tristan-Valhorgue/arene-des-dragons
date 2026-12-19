@@ -284,7 +284,7 @@ const equipe=()=>{const SV=J('SV');return SV.team.filter(id=>SV.owned[id]).slice
 const sousT=i=>`Caverne · étage ${ET(i)+1} · ${RENC[i].boss?'boss':'rencontre '+(LO(i)+1)+' / '+NE}`;
 /* lancer un combat de l'aventure (comme startDj) */
 function combat(i){
- const SV=J('SV'),c=lire();if(!ouvert()||!(i>=0&&i<NR)||i>c.n)return;
+ vrais3D();const SV=J('SV'),c=lire();if(!ouvert()||!(i>=0&&i<NR)||i>c.n)return;
  const team=equipe().map(id=>({id,l:SV.owned[id].l,s:SV.owned[id].s,g:F('gearB')(id)}));if(!team.length)return;
  const d=xdef(i,team);E.pend=null;
  if(F('beginBattle')('solo',[team,d.waves[0]],'caverne',['Toi','Les gobelins'],{kind:'cav',cavI:i,waves:d.waves,wave:0,stage:0,xd:d,envv:0})===false)return;
@@ -549,7 +549,7 @@ function butin(h,G){
 
 /* ====================== habillage des modèles : oreilles, arc, tambour, couronne, marteau, pioche ====================== */
 function deco(m,L){
- if(!m||m.cvDeco||!L||!window.THREE)return;m.cvDeco=1;const T=THREE;
+ if(!m||m.cvDeco||!L||!window.THREE)return;m.cvDeco=1;if(m.titanGlb){if(m.b3tmp)deco(m.b3tmp,L);return}const T=THREE;
  const mat=(c,o)=>{const x=new T.MeshStandardMaterial(Object.assign({color:c,roughness:.75},o||{}));x.userData.e=x.emissive.clone();m.mats.push(x);return x};
  const add=(par,g,mt,x,y,z,rx=0,ry=0,rz=0)=>{const o=new T.Mesh(g,mt);o.position.set(x,y,z);o.rotation.set(rx,ry,rz);o.castShadow=true;par.add(o);return o};
  try{
@@ -565,6 +565,65 @@ function deco(m,L){
   if(L.cvBaril&&bi){const bo=mat('#6a4428');add(bi,new T.CylinderGeometry(.22,.22,.42,10),bo,0,1.45,-.36,Math.PI/2);[-.12,.12].forEach(z=>add(bi,new T.CylinderGeometry(.23,.23,.04,10),mat('#3a3640',{metalness:.6}),0,1.45,-.36+z,Math.PI/2));add(bi,new T.SphereGeometry(.06,6,5),mat('#ffd08a',{emissive:'#ff8a10',emissiveIntensity:1.6}),0,1.72,-.36)}
   if(L.cvOs&&bi){const os=mat('#e8e0c8');[-.12,0,.12].forEach((x,k)=>add(bi,new T.SphereGeometry(.07,7,5),os,x,1.72-Math.abs(x)*.6,.3))}
  }catch(e){console.warn('Caverne (habillage) :',e)}
+}
+
+/* ====================== v254 : les 11 gobelins ont de vrais modèles 3D ======================
+   Fichiers : models/ennemis_aaa/hist_cv_<nom>.glb (un par gobelin, hauteur du corps = 3 unités, face vers +Z).
+   Le jeu ne connaît pas les identifiants cv_* dans ses deux listes d'ennemis 3D (B3ENN dans index.html, et celle de
+   creatures_boss_3d.js). Plutôt que de toucher à ces deux fichiers : 1) la liste B3ENN apprend ici à dire oui aux cv_* de M3 ;
+   2) Boss3D.build reçoit un nom d'emprunt « hist_cv_… », qu'il sait déjà aller chercher dans models/ennemis_aaa/.
+   Tout le reste est le circuit normal des ennemis 3D : chargement à la demande (b3One), figurine provisoire le temps du
+   téléchargement (b3Tmp / b3Chk), portrait refait depuis le modèle (b3Pic). Si le fichier manque, la figurine en blocs reste.
+   M3 : h = hauteur en combat (mètres, sommet du crâne) pour un multiplicateur de 1 (les « Nuée » sont à ×0,74, les
+   « Champion » à ×1,18, les boss à ×1,25 / 1,3 / 1,45) ; r = rayon de l'anneau au sol.
+   L'anneau rouge de la cible (T3.tring, dessiné par index.html) ne descend jamais sous 4 m de large : anneauCible() le
+   ramène à la taille du gobelin visé (m.cvAn), sans rien changer pour les autres ennemis.
+   Pièces articulées (noms des nœuds du .glb) : tete, brasD, brasG, jambeD > tibiaD, jambeG > tibiaG, cape ; repères p_sn
+   (départ des projectiles) et p_main (bout de l'arme). Le reste (corps) ne bouge qu'avec le corps entier. */
+const M3={
+ cv_gobelot:{h:2.5,r:.9},cv_archer:{h:2.35,r:.85},cv_brute:{h:2.45,r:1.2},cv_tambour:{h:2.2,r:.9},cv_chaman:{h:2.3,r:.85},
+ cv_soufflet:{h:2.3,r:.9},cv_contre:{h:2.45,r:1.1},cv_roi:{h:2.75,r:1.3},cv_sapeur:{h:2.15,r:.8},cv_garde:{h:2.35,r:1},cv_ossegrise:{h:2.5,r:1.05}};
+function monte3D(m,cl){
+ if(m.cv3)return;m.cv3=1;const N=n=>cl.getObjectByName(n);
+ const prend=(n,g)=>{const o=N(n);if(o&&g){g.position.copy(o.position);o.position.set(0,0,0);g.add(o)}};
+ prend('brasD',m.armR);prend('brasG',m.armL);prend('jambeD',m.legR);prend('jambeG',m.legL);
+ if(m.kn){const tG=N('tibiaG'),tD=N('tibiaD');if(tG)m.kn[2]=tG;if(tD)m.kn[3]=tD}
+ if(m.nsg&&m.nsg[0]){const o=N('tete');if(o){m.nsg[0].position.copy(o.position);o.position.set(0,0,0);(m.nsg[1]||m.nsg[0]).add(o)}}
+ if(m.tsg&&m.tsg[0])prend('cape',m.tsg[0]);
+ /* ne jamais retirer un enfant direct du squelette (bi) : b3Chk compte ses enfants pour savoir si le modèle est monté */
+ {const o=N('p_sn');if(o)m.sn=o}
+ {const o=N('p_main');m.handR=o||m.sn||m.handR}
+}
+function anneauCible(){
+ if(anneauCible.ok)return;let T3=null;try{T3=J('T3')}catch(e){}
+ const tr=T3&&T3.tring;if(!tr||!tr.scale)return;anneauCible.ok=1;
+ const sc=tr.scale,s0=sc.setScalar;
+ sc.setScalar=function(s){
+  let k=1;try{const G=J('G'),a=G&&G.active,tu=a&&G.tg&&G.units?G.units.find(x=>x.uid===G.tg[a.team]):null,m=tu&&tu.m;if(m&&m.cvAn)k=m.cvAn/Math.max(1,m.size/.95)}catch(e){}
+  return s0.call(this,s*k)};
+}
+/* écran de la Caverne : les modèles de la rencontre affichée se chargent tout de suite (b3One ne charge chacun qu'une fois) ;
+   le jeu refait alors leurs portraits, et le combat démarre sans figurine provisoire */
+function precharge(ids){
+ try{if(!window.Boss3D||!Boss3D.cv3)return;const pre=J('b3Pre'),byId=F('byId');
+  ids.forEach(id=>{if(Object.prototype.hasOwnProperty.call(M3,id)){const t=byId(id);if(t)pre('enn',t)}})}catch(e){}
+}
+function vrais3D(){
+ if(!window.Boss3D||!window.THREE||Boss3D.cv3)return;
+ try{const re=J('B3ENN');if(!re||typeof re.test!=='function')return;
+  if(!re.test('cv_gobelot')){const t0=re.test;re.test=function(s){return Object.prototype.hasOwnProperty.call(M3,s)||t0.call(this,s)}}
+ }catch(e){return}
+ const b0=Boss3D.build;Boss3D.cv3=1;
+ Boss3D.build=function(L,team,mul=1,c=null){
+  const d=c&&Object.prototype.hasOwnProperty.call(M3,c.id)?M3[c.id]:null;if(!d)return b0.apply(this,arguments);
+  let m=null;try{m=b0.call(this,Object.assign({},L,{size:d.h/3}),team,mul,{id:'hist_'+c.id})}catch(e){m=null}
+  const bi=m&&m.titanGlb&&m.ch&&m.ch.parent;if(!bi)return m;
+  try{m.base.geometry.dispose();m.base.geometry=new THREE.RingGeometry(d.r,d.r*1.085,48)}catch(e){}
+  m.cvAn=Math.max(.5,d.r*mul*.7);anneauCible();
+  const mesh=o=>{let ok=false;o.traverse(x=>{if(x.isMesh)ok=true});return ok};
+  if(m.mats&&m.mats.length){const cl=bi.children[bi.children.length-1];try{if(cl&&mesh(cl))monte3D(m,cl)}catch(e){console.warn('Caverne (modèle 3D) :',e)}}
+  else{const add0=bi.add;bi.add=function(o){add0.apply(this,arguments);if(o&&o.isObject3D&&!m.cv3&&mesh(o)){delete bi.add;try{monte3D(m,o)}catch(e){console.warn('Caverne (modèle 3D) :',e)}}return this}}
+  return m};
 }
 
 /* ====================== 3D : petites aides ====================== */
@@ -918,7 +977,7 @@ function vue(){
  if(!ouvert())return nav('Caverne des gobelins')+`<div class="cv"><aside class="cv-p lock"><div class="cv-h"><span class="cv-n">Caverne des gobelins</span><span class="cv-s lock">Fermée</span></div><p class="cv-t">Des rires aigus montent de la grotte, mais une barricade bloque l’entrée. 🔒 <b>${ferme()}</b>.</p><div class="cv-a"><button class="btn big" data-go="camp">Campagne</button></div></aside><div class="cv-msg"></div><div class="cv-fade"></div></div>`;
  if(E.plage)return nav('Aventure')+`<div class="cv"><aside class="cv-p"><div class="cv-h"><span class="cv-n">Chapitre 2 : la Côte</span><span class="cv-s ${CHX[2]?'cur':'lock'}">${CHX[2]?'Ouvert':'Bientôt'}</span></div><p class="cv-t">${CHX[2]&&CHX[2].annonce?CHX[2].annonce:CHAPITRES[1].txt}</p><p class="cv-r"><span class="cv-ok">Étage 1 de la Caverne terminé.</span> ${c.n>=NR?'Toute la Caverne est à toi.':'Sous la montagne, les Puits noyés et la Cité de fonte t’attendent encore.'}</p><div class="cv-a">${CHX[2]&&CHX[2].ouvert()?'<button class="btn big" data-x="cav:ch:2">Partir sur la Côte</button><button class="btn ghost" data-x="cav:retour">Retour dans la caverne</button>':'<button class="btn big" data-x="cav:retour">Retour dans la caverne</button>'}<button class="btn ghost" data-go="home">Accueil</button></div></aside><div class="cv-msg" aria-live="polite"></div><div class="cv-fade"></div><button class="btn ghost cv-skip" data-x="cav:skip">Passer ›</button></div>`;
  const i=clamp(E.f|0,0,NR-1),et=ET(i),Z=ETAGES[et],e=RENC[i],k=i<c.n?'done':i===c.n?'cur':'lock',L=niv(i),r=REG.rec(i,L,k!=='done'),team=equipe(),tp=team.reduce((a,id)=>a+F('pOwn')(id),0),sh=SHORT();
- const ids=[];e.v.forEach(w=>w.forEach(s=>{if(!ids.includes(s.id))ids.push(s.id)}));
+ const ids=[];e.v.forEach(w=>w.forEach(s=>{if(!ids.includes(s.id))ids.push(s.id)}));precharge(ids);
  const btn=k==='lock'?'<button class="btn big" disabled>Verrouillée</button>':!team.length?'<button class="btn big" disabled>Aucune équipe</button>':k==='done'?`<button class="btn big" data-x="cav:sim:1">Simuler ×1</button><button class="btn ghost" data-x="cav:sim:5">×5</button><button class="btn ghost" data-x="cav:go">Rejouer</button>`:`<button class="btn big" data-x="cav:go">Combattre</button>`;
  const pr=e.boss&&k!=='done'?REG.prime[et]:null;
  const rec=E.recap&&E.recap.i===i?(E.recap.c?`<span class="cv-ko">Conseil : ${E.recap.c}</span>`:`<span class="cv-ok">Reçu : ${E.recap.t}</span>`):`${k==='done'?'Rejouer':'1re victoire'} : <b>${r.gold+(pr?pr.gold:0)} or</b> · <b>${r.gems+(pr?pr.gems:0)} gemme${r.gems>1?'s':''}</b> · ${r.steel} acier${r.chest?' · '+J('CH')[r.chest].n.toLowerCase():''}${pr&&!sh?' (prime d’étage comprise)':''}${modTx(e.boss?'cavB':'cav',k!=='done')}`;
@@ -1016,7 +1075,7 @@ html.w759:not(.short) .cv-p{width:auto;right:60px}
 /* ====================== démarrage ====================== */
 function init(ev){
  B=ev;style();
- const R=J('R');TPL.forEach(t=>{if(!R.find(c=>c.id===t.id))R.push(Object.assign({x:1,npc:1},t))});getters();
+ const R=J('R');TPL.forEach(t=>{if(!R.find(c=>c.id===t.id))R.push(Object.assign({x:1,npc:1},t))});getters();vrais3D();
  if(window.Jauge&&Jauge.assistPNJ)Jauge.assistPNJ({
   cv_gobelot:{k:'basic',m:'hasard',p:.6,r:1,parmi:['cv_gobelot']},
   cv_archer:{k:'special',m:'hasard',p:.5,r:1,parmi:['cv_archer','cv_gobelot']},
