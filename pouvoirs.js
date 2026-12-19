@@ -96,8 +96,8 @@
     },
     larcin(u, t) {
       if (!t || t.dead || u.dead) return false;
-      const bs = t.eff.filter(e => B.EFF[e.k].buff); if (!bs.length) return false;
-      t.eff = t.eff.filter(e => !B.EFF[e.k].buff);
+      const bs = (t.eff || []).filter(e => B.EFF[e.k] && B.EFF[e.k].buff); if (!bs.length) return false;
+      t.eff = (t.eff || []).filter(e => !B.EFF[e.k] || !B.EFF[e.k].buff);
       bs.forEach(b => { const e = get(u, b.k); if (e) e.n = Math.max(e.n, b.n); else u.eff.push({ k: b.k, n: b.n, fresh: true }) });
       B.pop(t, 'BONUS VOLÉS', 'debuff'); B.pop(u, 'LARCIN', 'buff'); son('coin');
       B.log(`${N(u)} vole ${bs.length} bonus à ${N(t)}.`); return true;
@@ -254,7 +254,7 @@
   function garde(u, k, t) {
     const g = G();
     if (u && bloque(u, k)) { const v = B.targets(u, 'basic'); k = 'basic'; t = t && v.includes(t) ? t : v.slice().sort((a, b) => a.hp / a.max - b.hp / b.max)[0] || t }
-    if (g && u) { g.pvTy = u.tpl[k].t; if (k === 'ult' && roleOf(u) === 'chargeur' && u.pvCh) { u.pvUltCh = u.pvCh; B.pop(u, `CHARGE ${u.pvCh}/${RC.chMax} LIBÉRÉE`, 'crit') } }
+    if (g && u && u.tpl && u.tpl[k]) { g.pvTy = u.tpl[k].t; if (k === 'ult' && roleOf(u) === 'chargeur' && u.pvCh) { u.pvUltCh = u.pvCh; B.pop(u, `CHARGE ${u.pvCh}/${RC.chMax} LIBÉRÉE`, 'crit') } }
     return [k, t];
   }
   /* RESSOUDÉ (pas un effet : ni volé ni retiré) */
@@ -291,7 +291,7 @@
       else if (tag === 'fract') s += (x.pvSoude > 0 || B.has(x, 'fract') ? -3 : 0) + (x === t ? .5 : 0) + x.atk / 1000;
       else if (tag === 'glas') s += (B.has(x, 'glas') ? -3 : 0) + (x === t ? .5 : 0);
       else if (tag === 'muet') s += (B.has(x, 'muet') ? -1 : 0) + (x.en >= 70 ? .3 : 0) + (x === t ? .5 : 0);
-      else if (tag === 'larcin') s += x.eff.filter(e => B.EFF[e.k].buff).length;
+      else if (tag === 'larcin') s += (x.eff || []).filter(e => B.EFF[e.k] && B.EFF[e.k].buff).length;
       else if (tag === 'permute') s += x.hp / x.max - u.hp / u.max;
       else return null;
       return s;

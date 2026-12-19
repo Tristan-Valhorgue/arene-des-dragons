@@ -25,7 +25,7 @@
   const EFX = { courant: { l: 'COURANT', buff: 1, d: 'Prend 50 % des coups reçus par ses alliés' } };
 
   const isBoss = u => !!(u && (u.boss || u.giant));
-  const debuffs = u => u.eff.filter(e => !B.EFF[e.k].buff);
+  const debuffs = u => (u && Array.isArray(u.eff) ? u.eff : []).filter(e => B.EFF[e.k] && !B.EFF[e.k].buff);
   const autres = u => B.allies(u).filter(a => a !== u);
   const fortA = l => l.slice().sort((a, b) => b.atk - a.atk)[0];
 
@@ -46,7 +46,7 @@
   /* Hantise : déplace un malus d'un allié vers un adversaire */
   function deplace(de, vers) {
     const e = de.eff.find(x => MOBILE.includes(x.k)); if (!e) return false;
-    de.eff.splice(de.eff.indexOf(e), 1); B.pop(de, '−' + B.EFF[e.k].l, 'buff');
+    de.eff.splice(de.eff.indexOf(e), 1); B.pop(de, '−' + ((B.EFF[e.k] && B.EFF[e.k].l) || e.k), 'buff');
     if (vers && !vers.dead) B.addEff(vers, e.k, Math.max(1, e.n)); return true;
   }
   /* Bouture : retour en jeu */
@@ -81,7 +81,7 @@
         special: { n: 'Marée inverse', cd: 3, t: 'enemy', d: '110% de dégâts, puis échange la jauge de tour de la cible avec celle de ton dragon le plus en retard.',
           f: (u, t) => { hit(u, t, 1.1); if (t.dead || t.giant || t.tpl.d2fixe) return; const a = allies(u).slice().sort((x, y) => x.tm - y.tm)[0]; if (!a || a.tm >= t.tm) return; const v = t.tm; t.tm = a.tm; a.tm = v; pop(t, 'MARÉE INVERSE', 'debuff'); pop(a, 'MARÉE INVERSE', 'buff'); log(`${N(u)} échange la jauge de ${N(t)} et de ${N(a)}.`) }, a: ['bolt', { c: ['#5be0c8', '#1f6f7a'] }] },
         ult: { n: 'Reflux', t: 'allEnemies', d: '160% de dégâts à tous. Chaque adversaire perd ses bonus, et 15% de jauge de tour par bonus perdu.',
-          f: u => foes(u).forEach(x => { hit(u, x, 1.6); if (x.dead) return; const n = x.eff.filter(e => B.EFF[e.k].buff).length; if (!n) return; x.eff = x.eff.filter(e => !B.EFF[e.k].buff); pop(x, 'REFLUX', 'debuff'); tm(x, -15 * n) }), a: ['storm', { c: ['#5be0c8', '#1f6f7a'] }] },
+          f: u => foes(u).forEach(x => { hit(u, x, 1.6); if (x.dead) return; const n = (x.eff || []).filter(e => B.EFF[e.k] && B.EFF[e.k].buff).length; if (!n) return; x.eff = x.eff.filter(e => !B.EFF[e.k] || !B.EFF[e.k].buff); pop(x, 'REFLUX', 'debuff'); tm(x, -15 * n) }), a: ['storm', { c: ['#5be0c8', '#1f6f7a'] }] },
         passive: { n: 'Remous', d: 'Quand on le frappe, l’attaquant perd 10% de jauge de tour.' },
         cp: { hurt(t, u) { if (!u.dead) tm(u, -10, 1) } } },
       { id: 'thalweg', name: 'Thalweg', role: 'Dragon des grands fonds', el: 'eau', rar: 'L', cls: 'Protecteur', hp: 1500, atk: 98, def: 56, spd: 100,
@@ -132,7 +132,7 @@
         look: { c: '#2a2230', c2: '#e0d0f0', c3: '#ffffff', wc: '#4a3a5a', eye: '#ffffff', horn: 'crystal', wing: 'feather', tip: 'crystal', spk: 'crystal', glow: 1, size: 1.16, neck: 1.2, bg: '#2c1a4a' },
         basic: { n: 'Faux pas', t: 'enemy', d: '105% de dégâts. Vole 10% de jauge de tour à la cible.', f: (u, t) => { if (hit(u, t, 1.05).ok && !t.dead) { const v = t.tpl.d2fixe ? 0 : Math.min(10, t.tm); if (v > 0) { tm(t, -v, 1); tm(u, v, 1) } } }, a: ['claw', { c: ['#e0d0f0'] }] },
         special: { n: 'Masque', cd: 3, t: 'enemy', d: '120% de dégâts. Copie les bonus de la cible sur Simulacre (sans les lui retirer).',
-          f: (u, t) => { const bs = t.eff.filter(e => B.EFF[e.k].buff).map(e => [e.k, e.n]); hit(u, t, 1.2); bs.forEach(([k, n]) => addEff(u, k, n)) }, a: ['bolt', { c: ['#ffffff', '#4a3a5a'] }] },
+          f: (u, t) => { const bs = (t.eff || []).filter(e => B.EFF[e.k] && B.EFF[e.k].buff).map(e => [e.k, e.n]); hit(u, t, 1.2); bs.forEach(([k, n]) => addEff(u, k, n)) }, a: ['bolt', { c: ['#ffffff', '#4a3a5a'] }] },
         ult: { n: 'Usurpation', t: 'enemy', d: 'Lance l’ultime de l’adversaire à la plus forte attaque, avec 125% de sa propre force. Sans modèle à copier : 320% de dégâts.',
           f: (u, t) => {
             const m = fortA(foes(u).filter(x => !isBoss(x) && x.tpl.ult && x.tpl.ult.f && x.tpl.id !== 'simulacre'));

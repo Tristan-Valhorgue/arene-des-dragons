@@ -4967,7 +4967,8 @@ async function pluieDOmbresAiguilles(u,t,ap,ab,big){
    ---------------------------------------------------------------------------- */
 async function miroirDuCauchemar(u,t,ap,ab,big){
  ensureGeo();
- const m=u.m,cPos=(ab.t==='enemy'&&t&&!t.dead?B.upos(t).clone().setY(1.2):B.center(u)),fs=ab.t==='enemy'&&t&&!t.dead?[t]:B.foes(u);
+ const m=u&&u.m,cPos=(ab&&ab.t==='enemy'&&t&&!t.dead&&t.m?B.upos(t).clone().setY(1.2):B.center(u)),fs=(ab&&ab.t==='enemy'&&t&&!t.dead&&t.m?[t]:B.foes(u)).filter(x=>x&&x.m);
+ if(!m||!m.inner){ap();return}
  const restore=moodLight('#590d66',.25,.22);
  const g=B.grp();
  let hitDone=false;
@@ -4983,7 +4984,7 @@ async function miroirDuCauchemar(u,t,ap,ab,big){
    vec2 q=abs(vU*2.-1.);
    if(q.x+q.y>1.)discard;
    float n=fbm(vU*8.+uT);
-   float crack=smoothstep(.46,.52,abs(n-.5)+.45)*(1.-uCr*0.)+smoothstep(.12,.0,abs(q.x-q.y*.6-.15))*uCr;
+   float crack=smoothstep(.46,.52,abs(n-.5)+.45)+(1.-smoothstep(.0,.12,abs(q.x-q.y*.6-.15)))*uCr;
    float rim=smoothstep(.76,.98,q.x+q.y);
    vec3 glass=mix(vec3(.06,.02,.12),vec3(.45,.12,.68),n*.65);
    vec3 col=glass+vec3(.95,.45,1.)*(rim*1.4+crack*2.2*uCr);
@@ -5025,6 +5026,7 @@ async function miroirDuCauchemar(u,t,ap,ab,big){
   B.flash('#e879f9');B.shake(big?1080:780);doHit();
   if(window.Vfx){Vfx.ring(cPos,'#d946ef',big?13:9.5,760);Vfx.ring(cPos,'#f5d0fe',big?8.5:6.2,520)}
   fs.forEach(x=>{
+   if(!x||!x.m)return;
    B.hopU(x,big?1.2:.85,460);
    B.pfx(B.wp(x,1.2),{n:20,col:'#f0abfc',col2:'#3b0764',sp:12,up:5.5,g:10,drag:.86,life:540,size:.22,bn:1});
   });
@@ -5039,8 +5041,8 @@ async function miroirDuCauchemar(u,t,ap,ab,big){
    }
   },B.easeOut);
  }finally{
-  doHit();B.jaw(u,0);m.fly=0;m.inner.position.y=0;
-  clean(g);restore();
+  doHit();try{B.jaw(u,0)}catch(e){}if(m){m.fly=0;if(m.inner)m.inner.position.y=0}
+  clean(g);try{restore()}catch(e){}
  }
 }
 

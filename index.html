@@ -720,7 +720,7 @@ html.short .chapin p{font-size:14px;line-height:1.5;margin-bottom:10px}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="attaques.js"></script>
 <script src="vfx.js?v=145"></script>
-<script src="cinematiques.js?v=206"></script>
+<script src="cinematiques.js?v=244"></script>
 <script src="volcan_attaques_3d.js"></script>
 <script src="boss_attaques_3d.js"></script>
 <script src="sons_aaa.js"></script>
@@ -736,9 +736,9 @@ html.short .chapin p{font-size:14px;line-height:1.5;margin-bottom:10px}
 <script src="decors_campagne.js"></script>
 <script src="camps.js?v=237"></script>
 <script src="jauge.js"></script>
-<script src="pouvoirs.js"></script>
+<script src="pouvoirs.js?v=244"></script>
 <script src="maitrise.js?v=237"></script>
-<script src="dragons2.js"></script>
+<script src="dragons2.js?v=244"></script>
 <script src="compte.js?v=h2a"></script>
 <script src="creatures.js?v=185"></script>
 <script src="classement.js?v=3"></script>
@@ -780,7 +780,7 @@ html.short .chapin p{font-size:14px;line-height:1.5;margin-bottom:10px}
 <script src="onboarding_rework.js?v=243"></script>
 <script src="guilde.js?v=237"></script>
 <script src="capacites3.js"></script>
-<script src="brasero_feu.js"></script>
+<script src="brasero_feu.js?v=244"></script>
 <script src="feu_dragons.js"></script>
 <script src="eau_dragons.js?v=176"></script>
 <script src="nature_dragons.js?v=176"></script>
@@ -883,8 +883,8 @@ const R=[
  passive:{n:'Sans peur',d:'Immunisé contre ÉTOURDI.'}},
 {id:'celeste',name:'Céleste',role:'Dragon astral',el:'lumiere',rar:'L',cls:'Soutien',hp:1300,atk:80,def:50,spd:100,
  look:{c:'#ece6f7',c2:'#f5c9e2',c3:'#e8c25a',wc:'#ffffff',eye:'#7aa8ff',horn:'halo',wing:'feather',tip:'star',spk:'none',stars:1,bg:'#6b5bd6'},
- basic:{n:'Rayon purificateur',t:'enemy',d:'90% de dégâts. Retire un débuff à l’allié qui en a le plus.',f:(u,t)=>{hit(u,t,.9);const a=allies(u).sort((x,y)=>nDeb(y)-nDeb(x))[0];if(a&&nDeb(a)){const i=a.eff.findIndex(e=>!EFF[e.k].buff);pop(a,'−'+EFF[a.eff[i].k].l,'buff');a.eff.splice(i,1)}}},
- special:{n:'Bénédiction astrale',cd:3,t:'allAllies',d:'Soigne tous les alliés de 12%, retire leurs débuffs et leur donne DÉF+ (2 tours).',f:u=>allies(u).forEach(a=>{heal(a,.12);a.eff=a.eff.filter(e=>EFF[e.k].buff);addEff(a,'defUp',2)})},
+ basic:{n:'Rayon purificateur',t:'enemy',d:'90% de dégâts. Retire un débuff à l’allié qui en a le plus.',f:(u,t)=>{hit(u,t,.9);const a=allies(u).sort((x,y)=>nDeb(y)-nDeb(x))[0];if(a&&nDeb(a)){const i=a.eff.findIndex(e=>EFF[e.k]&&!EFF[e.k].buff);if(i>=0){pop(a,'−'+EFF[a.eff[i].k].l,'buff');a.eff.splice(i,1)}}}},
+ special:{n:'Bénédiction astrale',cd:3,t:'allAllies',d:'Soigne tous les alliés de 12%, retire leurs débuffs et leur donne DÉF+ (2 tours).',f:u=>allies(u).forEach(a=>{heal(a,.12);a.eff=a.eff.filter(e=>EFF[e.k]&&EFF[e.k].buff);addEff(a,'defUp',2)})},
  ult:{n:'Jugement céleste',t:'allAllies',d:'Soigne les alliés de 25%, retire leurs débuffs, DÉF+ (3 tours). 85% de dégâts à tous les adversaires.',f:u=>{allies(u).forEach(a=>{heal(a,.25);cleanse(a,9);addEff(a,'defUp',3)});foes(u).forEach(t=>hit(u,t,0.85))},a:['bless',{c:['#fff4b0','#ffd1ec','#bfe3ff']}]},
  passive:{n:'Constellation',d:'Au début de son tour, ses autres alliés gagnent 5% de jauge.'},onTurn:u=>allies(u).forEach(a=>a!==u&&tm(a,5,1))},
 {id:'scorie',name:'Scorie',role:'Dragonnet de braise',el:'feu',rar:'C',cls:'Vitesse',hp:900,atk:112,def:28,spd:138,
@@ -1352,8 +1352,9 @@ function buildEnv(name){if(name==='caverne'){if(window.Caverne&&Caverne.salle())
  }
 }
 
-let V=false,T3=null;const EXPO=1;
-const clr=g=>{g.traverse(o=>{if(o.isMesh||o.isPoints){o.geometry.dispose();if(o.isSkinnedMesh)o.skeleton.dispose();(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.dispose())}});while(g.children.length)g.remove(g.children[0])};
+let V=false,T3=null,GL_LOST=false;const EXPO=1;
+const _SHARED_FX=/^(braseroFeu|feuMoteur|eauMoteur|natureMoteurV?|ombreMoteur|ombre3d_|lumiereMoteur)/;
+const clr=g=>{g.traverse(o=>{if(o.isMesh||o.isPoints){if((o.userData&&o.userData.shared)||_SHARED_FX.test(o.name||''))return;try{o.geometry&&o.geometry.dispose();if(o.isSkinnedMesh&&o.skeleton)o.skeleton.dispose();(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m&&m.dispose())}catch(e){}}});while(g.children.length)g.remove(g.children[0])};
 const puff=(c,o=.9)=>{const s=new THREE.Sprite(new THREE.SpriteMaterial({toneMapped:false,map:glowT(),color:c,transparent:true,opacity:o,depthWrite:false,blending:THREE.AdditiveBlending}));T3.fx.add(s);return s};
 const tweens=[],parts=[];
 const V3=typeof THREE!=='undefined'?THREE.Vector3:null,PI=Math.PI;
@@ -1364,8 +1365,8 @@ const wait=ms=>V?tw(ms,()=>{},lin):Promise.resolve();
 let ANIMQ='';
 function twRun(dt,dtt){for(let i=tweens.length-1;i>=0;i--){const w=tweens[i];if(!w)continue;w.t+=w.real?dt:dtt;let p=Math.min(1,w.t/w.dur),ko=0;if(!(p<1))p=1;try{w.fn(w.ease(p))}catch(e){ko=1;console.error('anim',ANIMQ,e)}if(p>=1||ko){const k=tweens.indexOf(w);if(k>=0)tweens.splice(k,1);w.r()}}}
 function envRun(t,dt){for(const f of T3.envAnim.slice())try{f(t,dt)}catch(e){console.error('decor anime',e);const k=T3.envAnim.indexOf(f);if(k>=0)T3.envAnim.splice(k,1)}}
-function animRepare(){ts=1;if(T3.hemi&&T3.dl&&T3.lb){T3.hemi.intensity=T3.lb.h;T3.dl.intensity=T3.lb.d}}
-function animGarde(pr,ms){if(!V)return pr;let w;const g=new Promise(r=>{w={t:0,dur:ms,fn:()=>{},ease:lin,r:()=>r('__bloque'),real:1};tweens.push(w)}),fin=()=>{const k=tweens.indexOf(w);if(k>=0)tweens.splice(k,1)};return Promise.race([pr,g]).then(x=>{fin();if(x==='__bloque'){console.error('anim bloquée',ANIMQ);animRepare()}return x},e=>{fin();throw e})}
+function animRepare(){ts=1;try{reculFin()}catch(e){}document.body.classList.remove('cine');if(T3&&T3.hemi&&T3.dl&&T3.lb){T3.hemi.intensity=T3.lb.h;T3.dl.intensity=T3.lb.d}}
+function animGarde(pr,ms){if(!V)return pr;let w,st=0,done=false;const cap=Math.min(ms,14000);const g=new Promise(r=>{const fire=()=>{if(done)return;done=true;r('__bloque')};w={t:0,dur:cap,fn:()=>{},ease:lin,r:fire,real:1};tweens.push(w);st=setTimeout(fire,cap+2500)}),fin=()=>{done=true;clearTimeout(st);const k=tweens.indexOf(w);if(k>=0)tweens.splice(k,1)};return Promise.race([Promise.resolve(pr),g]).then(x=>{fin();if(x==='__bloque'){console.error('anim bloquée',ANIMQ);animRepare()}return x},e=>{fin();throw e})}
 const cyl=(a,b,h,s=12)=>new THREE.CylinderGeometry(a,b,h,s),box=(x,y,z)=>new THREE.BoxGeometry(x,y,z),sph=(r,w=14,h=10)=>new THREE.SphereGeometry(r,w,h);
 const LM=(c,o)=>new THREE.MeshLambertMaterial(Object.assign({color:c},o));
 const BM=(c,op=1,addv)=>new THREE.MeshBasicMaterial({toneMapped:false,color:c,transparent:true,opacity:op,depthWrite:false,blending:addv?THREE.AdditiveBlending:THREE.NormalBlending,side:THREE.DoubleSide});
@@ -1398,6 +1399,7 @@ function fxInit(){
   FX.on=true}catch(e){FX.on=false}
 }
 function draw(c){
+ if(GL_LOST||!T3||!T3.renderer)return;
  const r=T3.renderer,now=performance.now();
  if(FX.lt&&!window.__cap&&now>9000&&!document.hidden){const dt=now-FX.lt;if(dt<3000){FX.acc=(FX.acc||0)+Math.min(dt,600);FX.n=(FX.n||0)+1;if(FX.n>=(FX.acc/FX.n>150?12:60)){const avg=FX.acc/FX.n;FX.acc=FX.n=0;if(avg>46&&QL>0&&!SV.qlock){SV.q=QL-1;save();applyQ();S.toast='Graphismes réduits automatiquement pour rester fluide. Réglable depuis le menu.'}}}}FX.lt=now;
  if(!FX.on||QL<2){r.setRenderTarget(null);return r.render(T3.scene,c)}
@@ -1410,7 +1412,7 @@ function draw(c){
  const u=FX.comp.uniforms;u.t.value=FX.main.texture;u.b1.value=FX.a.texture;u.b2.value=FX.d.texture;u.uT.value=now*.001%10;u.uPx.value.set(1/w,1/h);pass(FX.comp,null);
 }
 function applyQ(){
- if(!V)return;const q=QL=SV.q==null?2:SV.q,r=T3.renderer,d=T3.dl,ms=q>1?2048:1024;DET=[.35,.7,1][q];r.setPixelRatio(Math.min([1,1.3,2][q],devicePixelRatio||1));
+ if(!V)return;const mob=PHONE()||Math.min(innerWidth,innerHeight)<=600;const q=QL=SV.q==null?(mob?1:2):SV.q,r=T3.renderer,d=T3.dl,ms=q>1?2048:1024;DET=[.35,.7,1][q];r.setPixelRatio(Math.min([1,1.3,2][q],devicePixelRatio||1));
  d.castShadow=q>0;if(d.shadow.mapSize.x!==ms){d.shadow.mapSize.set(ms,ms);if(d.shadow.map){d.shadow.map.dispose();d.shadow.map=null}}
  T3.envName='';if(homing()){HUB.live=false;hubEnter()}else if(viewing()||mapping())viewCam();else resize();
 }
@@ -1439,8 +1441,8 @@ function init3D(){
  if(typeof THREE==='undefined')return;
  let renderer;
  try{renderer=new THREE.WebGLRenderer({canvas,antialias:true})}catch(e){return}
- canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();console.warn('WebGL context lost — récupération…')},false);
- canvas.addEventListener('webglcontextrestored',()=>{try{renderer.setSize(ZW,ZH,false)}catch(e){}},false);
+ canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();GL_LOST=true;FX.on=false;console.warn('WebGL context lost — récupération…')},false);
+ canvas.addEventListener('webglcontextrestored',()=>{GL_LOST=false;try{SV.q=0;QL=0;FX.on=false;renderer.setSize(ZW,ZH,false);applyQ()}catch(e){}},false);
  renderer.setPixelRatio(Math.min(1.6,devicePixelRatio||1));
  if(!THREE.Color.prototype._lin){const CP=THREE.Color.prototype;let dp=0;['setHex','setStyle'].forEach(k=>{const f=CP[k];CP[k]=function(){dp++;const r=f.apply(this,arguments);if(!--dp)this.convertSRGBToLinear();return r}});CP._lin=1}
  ANISO=Math.min(8,renderer.capabilities.getMaxAnisotropy());renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=EXPO;
@@ -2044,7 +2046,7 @@ async function ultIntro(u,ab){
  for(let i=0;i<4;i++){burstAt(upos(u),col,8,1);shake(120);await realWait(210)}
  await realWait(250);ts=1;jaw(u,0);m.fly=0;T3.foc.off.set(0,3.4,7.5);await camFocus(new V3(0,1.2,.5),.2,260);
 }
-function hitStop(ms=700){if(!V)return;ts=.1;flash();setTimeout(()=>ts=1,ms)}
+function hitStop(ms=550){if(!V)return;ts=.1;flash();clearTimeout(hitStop._t);hitStop._t=setTimeout(()=>ts=1,Math.min(ms,600))}
 
 /* ---------- vitrine 3D : fiche dragon et ouverture de coffre ---------- */
 const VW={a:.5,dir:1,drag:false,px:0,u:null,chest:null,r:7.5,h:1.3};
@@ -2472,7 +2474,7 @@ function frame(now){
  for(const u of G.units){const m=u.m;if(!m||u.dead){if(m&&m.b3tmp)b3Chk(m);if(m&&m.deb)m.deb.visible=false;continue}
   idleAnim(m,t,G.active&&G.active!==u&&G.active.m?upos(G.active):null);
   if(u.en>=100&&Math.random()<.22)burstAt(upos(u),ELS[u.tpl.el].c,1,1);
-  {let db=false;for(const e of u.eff){if(!EFF[e.k].buff&&e.k!=='stun')db=true;const pc={scandal:'#7dff3a',burn:'#ff7a1a',regen:'#9dffb5'}[e.k];if(pc&&Math.random()<.16)burstAt(upos(u),pc,1,1)}m.deb.visible=db;m.deb.position.y=(m.dky||3.05*m.size*(m.hk||1))+Math.sin(t*5)*.12;m.deb.rotation.y=t*3}
+  {let db=false;for(const e of u.eff){if(EFF[e.k]&&!EFF[e.k].buff&&e.k!=='stun')db=true;const pc={scandal:'#7dff3a',burn:'#ff7a1a',regen:'#9dffb5'}[e.k];if(pc&&Math.random()<.16)burstAt(upos(u),pc,1,1)}m.deb.visible=db;m.deb.position.y=(m.dky||3.05*m.size*(m.hk||1))+Math.sin(t*5)*.12;m.deb.rotation.y=t*3}
   m.bub.visible=u.sh>0&&!window.Vfx;m.bub.scale.setScalar(1+Math.sin(t*3+m.ph)*.03);m.halo.visible=u.eff.some(e=>e.k==='stun');m.halo.rotation.y=t*4;
   if(G.over&&u.team===G.winner){m.fly=1;m.inner.position.y=.9+Math.sin(t*3+m.ph)*.35;m.body.rotation.x=-.3}
  }
@@ -2487,7 +2489,8 @@ function frame(now){
  if(f.a>0){if(TQ)titFoc(cam,look,f,TQ);else{cam.lerp(T3.tmp.copy(f.p).add(f.off),f.a);look.lerp(f.p,f.a)}}reculCam(cam,look,dt);if(TQ)titVu(cam,look,TQ,dt);
  if(T3.shake>0){T3.shake-=dt;cam.x+=(Math.random()-.5)*.25;cam.y+=(Math.random()-.5)*.25}
  c.position.copy(cam);c.lookAt(look);
- draw(c);placeLabels();
+ try{draw(c)}catch(e){console.error('draw',e)}
+ try{placeLabels()}catch(e){console.error('labels',e)}
 }
 const v3=V3?new V3():null;
 function placeLabels(){placeLabels0();if(window.Effets)Effets.place()}
@@ -2803,7 +2806,7 @@ const alive=t=>G.units.filter(u=>u.team===t&&!u.dead);
 const allies=u=>alive(u.team);
 const foes=u=>alive(1-u.team);
 const has=(u,k)=>u.eff.some(e=>e.k===k);
-const nDeb=u=>u.eff.filter(e=>!EFF[e.k].buff).length;
+const nDeb=u=>(u&&u.eff?u.eff:[]).filter(e=>EFF[e.k]&&!EFF[e.k].buff).length;
 const weakest=l=>l.slice().sort((a,b)=>a.hp/a.max-b.hp/b.max)[0];
 const N=u=>`<b class="c${u.team}">${u.tpl.name}</b>`;
 /* ---------- son : vrais fichiers (dossier snd/, voir « vrais sons » plus bas) ; à défaut, bruitages et musique synthétisés dans le navigateur ---------- */
@@ -2924,14 +2927,14 @@ function sndSet(){SV.snd=((SV.snd||0)+2)%3;save();auWake();const c=AU.ctx;if(c&&
 function pop(u,text,cls){pops.push({u,text,cls})}
 function log(h){G.log.unshift(h);if(G.log.length>30)G.log.pop()}
 function addEff(t,k,n){
- if(t.dead)return;
+ if(!t||t.dead||!EFF[k])return;
  if(k==='stun'&&(t.tpl.stunImmune||t.boss||t.pvSoude>0)){pop(t,'IMMUNISÉ','info');return}
  if(window.Pouvoirs)n=Pouvoirs.duree(t,k,n);
  const e=t.eff.find(e=>e.k===k),fr=t===G.active;
  if(e){e.n=Math.max(e.n,n);e.fresh=e.fresh||fr}else t.eff.push({k,n,fresh:fr});
  pop(t,EFF[k].l,EFF[k].buff?'buff':'debuff');if(window.Jauge)Jauge.eff(t,k);
 }
-function cleanse(t,n){for(let i=0;i<n;i++){const k=t.eff.findIndex(e=>!EFF[e.k].buff);if(k<0)return;pop(t,'−'+EFF[t.eff[k].k].l,'buff');t.eff.splice(k,1)}}
+function cleanse(t,n){for(let i=0;i<n;i++){const k=t.eff.findIndex(e=>EFF[e.k]&&!EFF[e.k].buff);if(k<0)return;pop(t,'−'+((EFF[t.eff[k].k]&&EFF[t.eff[k].k].l)||t.eff[k].k),'buff');t.eff.splice(k,1)}}
 function critOf(u){if(window.Pouvoirs&&Pouvoirs.critAssure(u))return 2;return (u.tpl.crit??.1)+(allies(u).some(a=>a!==u&&a.tpl.teamCrit)?.15:0)}
 function hit(u,t,m,bonus=1){
  if(!t||t.dead)return{ok:false};
@@ -2970,7 +2973,7 @@ function heal(t,p){if(t.dead)return;if(window.Pouvoirs)p=Pouvoirs.soin(t,p);p*=e
 function shield(t,p){if(t.dead)return;if(window.Pouvoirs)p=Pouvoirs.soin(t,p);p*=eqPc();t.sh+=Math.round(t.max*p);if(window.Jauge)Jauge.soin(t,Math.round(t.max*p));pop(t,'PROTECTION','buff')}
 function tm(t,x,quiet){if(t.dead)return;if(t.giant&&x<0)x=Math.ceil(x/2);if(x<0&&t.tpl.d2fixe){if(!quiet)pop(t,'HEURE FIXE','info');return}t.tm=Math.max(0,t.tm+x);if(!quiet)pop(t,(x>0?'+':'')+x+'% jauge','info')}
 function en(t,x,quiet){if(t.dead)return;t.en=Math.max(0,Math.min(100,t.en+x));if(!quiet)pop(t,(x>0?'+':'')+x+' énergie','info')}
-function dispel(t){const b=t.eff.filter(e=>EFF[e.k].buff).length;t.eff=t.eff.filter(e=>!EFF[e.k].buff);if(b||t.sh)pop(t,'BUFFS RETIRÉS','debuff');t.sh=0}
+function dispel(t){const b=t.eff.filter(e=>EFF[e.k]&&EFF[e.k].buff).length;t.eff=t.eff.filter(e=>!EFF[e.k]||!EFF[e.k].buff);if(b||t.sh)pop(t,'BUFFS RETIRÉS','debuff');t.sh=0}
 function targets(u,k){
  const ty=u.tpl[k].t;
  if(ty==='ally')return allies(u);
@@ -3040,7 +3043,7 @@ function nextWave(){
  G.waving=true;G.busy=true;G.active=null;G.sel=null;G.wave++;G.t0=G.turn;const w=G.wave,d=G.xd||stageDef(G.stage),specs=G.waves[w];render();
  later(()=>{
   G.units.forEach(u=>{if(u.team===1&&u.m)rm(u.m.outer)});G.units=G.units.filter(u=>u.team===0);
-  alive(0).forEach(u=>{u.eff=u.eff.filter(e=>EFF[e.k].buff);heal(u,WAVE_HEAL)});
+  alive(0).forEach(u=>{u.eff=u.eff.filter(e=>EFF[e.k]&&EFF[e.k].buff);heal(u,WAVE_HEAL)});
   const sl=slotsBySize(specs),nu=specs.map((x,i)=>mkUnit(x,1,sl[i]));
   nu.forEach(u=>{if(d.amb)u.tm=60;G.units.push(u);if(V)u.m=buildChar(u)});
   const cap=(d&&d.caps&&d.caps[w])||(`Vague ${w+1}`);
@@ -3053,7 +3056,7 @@ function nextWave(){
 function checkEnd(){
  if(G.waving)return true;if(window.Titans&&Titans.relais(G))return true;
  if(G.mode==='solo'&&G.waves&&G.wave<G.waves.length-1&&!alive(1).length&&alive(0).length){nextWave();return true}
- for(const t of[0,1])if(!alive(t).length){G.over=true;G.winner=1-t;G.active=null;G.busy=false;finish();if(window.Compte)Compte.combat(G);if(window.Quetes)Quetes.combat(G);endSnd();if(window.Camps)Camps.fin(G);document.body.classList.remove('cine');render();return true}
+ for(const t of[0,1])if(!alive(t).length){G.over=true;G.winner=1-t;G.active=null;G.busy=false;ts=1;try{finish()}catch(e){console.error('finish',e)}try{if(window.Compte)Compte.combat(G)}catch(e){console.error('Compte.combat',e)}try{if(window.Quetes)Quetes.combat(G)}catch(e){console.error('Quetes.combat',e)}try{endSnd()}catch(e){}try{if(window.Camps)Camps.fin(G)}catch(e){console.error('Camps.fin',e)}document.body.classList.remove('cine');render();return true}
  return false;
 }
 function finish(){if(G.kind==='prologue'){if(window.Onboarding)Onboarding.triggerNihilCrush();return}if(G.mode==='rank'){if(window.Classement)Classement.fin(G);return}
@@ -3071,7 +3074,7 @@ function finish(){if(G.kind==='prologue'){if(window.Onboarding)Onboarding.trigge
 function next(){
  if(checkEnd())return;
  const gb=G.units.find(x=>x.giant&&!x.dead&&!x.enr&&x.hp<x.max*.5);
- if(gb){gb.enr=1;gb.atk*=1.3;gb.en=100;gb.eff=gb.eff.filter(e=>EFF[e.k].buff);pop(gb,'ENRAGÉ','debuff');log(`${N(gb)} entre en rage : attaque augmentée, ultime prête.`);G.busy=true;G.active=null;render();const g=G;return enrageFx(gb).then(()=>{if(G===g)next()})}
+ if(gb){gb.enr=1;gb.atk*=1.3;gb.en=100;gb.eff=gb.eff.filter(e=>EFF[e.k]&&EFF[e.k].buff);pop(gb,'ENRAGÉ','debuff');log(`${N(gb)} entre en rage : attaque augmentée, ultime prête.`);G.busy=true;G.active=null;render();const g=G;return enrageFx(gb).then(()=>{if(G===g)next()})}
  const list=G.units.filter(u=>!u.dead).map(u=>({u,tm:u.tm,spd:u.tpl.spd}));
  const pick=advance(list);list.forEach(x=>x.u.tm=x.tm);
  const u=pick.u;u.tm=0;G.active=u;G.turn++;G.sel=null;
@@ -3137,38 +3140,46 @@ async function asJoue(q){
  finally{ASK=1}
 }
 async function use(k,t){
- if(window.Pouvoirs){const z=Pouvoirs.garde(G.active,k,t);k=z[0];t=z[1]}
- const g=G,u=G.active,ab=u.tpl[k],ty=ab.t,ult=k==='ult';G.busy=true;G.sel=null;
- log(`${N(u)} ${ult?'déchaîne':'utilise'} ${window.Att?Att.ico(u.tpl.id,k,0,'l'):''}<i>${ab.n}</i>${t&&t!==u&&(ty==='enemy'||ty==='ally')?` sur ${N(t)}`:''}.`);
- if(ult)u.en=0;if(window.Camps&&Camps.lance)Camps.lance(u,k);if(window.Dragons2)Dragons2.lance(u,k);if(ult&&window.Quetes)Quetes.ult(u,G);
- render();
+ if(!G||G.over||!G.active||G.active.dead)return;
+ try{if(window.Pouvoirs){const z=Pouvoirs.garde(G.active,k,t);k=z[0];t=z[1]}}catch(e){console.error('Pouvoirs.garde',e)}
+ const g=G,u=G.active,ab=u&&u.tpl&&u.tpl[k];if(!ab){G.busy=false;render();return}
+ const ty=ab.t,ult=k==='ult';G.busy=true;G.sel=null;
+ try{
+  log(`${N(u)} ${ult?'déchaîne':'utilise'} ${window.Att?Att.ico(u.tpl.id,k,0,'l'):''}<i>${ab.n}</i>${t&&t!==u&&(ty==='enemy'||ty==='ally')?` sur ${N(t)}`:''}.`);
+  if(ult)u.en=0;if(window.Camps&&Camps.lance)Camps.lance(u,k);if(window.Dragons2)Dragons2.lance(u,k);if(ult&&window.Quetes)Quetes.ult(u,G);
+  render();
+ }catch(e){console.error('use pre',u.tpl.id,k,e)}
  let done=false;
- const cine=SV.cine!==false,col=ELS[u.tpl.el].c;
- const ap=()=>{if(done||G!==g)return;done=true;G.inUlt=ult;if(window.Jauge)Jauge.av(u,k,t);ab.f(u,t);G.inUlt=false;if(window.Jauge)Jauge.assist(u,k,t);if(u.giant&&k==='basic')foes(u).forEach(x=>x!==t&&hit(u,x,.4));if(k==='special')u.cd=ab.cd;if(k==='special2')u.cd2=ab.cd;if(window.Jauge)Jauge.agir(u,k,ult);else if(!ult)en(u,k==='basic'?28:18,1);
-  if(V){if(ult)hitStop(cine?1000:700);else if((k==='special'||k==='special2')&&cine){slow(.2,420);punchCam();flash(col+'55')}else if(pops.some(p=>p.cls==='crit')){slow(.3,240);punchCam()}}
-  render()};
- if(V){
-  try{
-   ANIMQ=u.tpl.id+'.'+k;abSnd(u,k);FXU=u;chargeFx(u,k);const _djFn=u.tpl&&u.tpl.djOnly&&window.DonjonBoss3D&&DonjonBoss3D.getAnim(u.tpl.id,k),cf=!_djFn&&window.Cine&&Cine.pick(u,k,ab),fn=_djFn||(cf&&reculFn(u,t,k,ab,cf))||ANIM[u.tpl.id+'.'+k]||(ab.a&&((ult?U:A)[ab.a[0]]||A[ab.a[0]]||U[ab.a[0]])&&((a,b,c)=>((ult?U:A)[ab.a[0]]||A[ab.a[0]]||U[ab.a[0]])(a,b,c,ab.a[1])))||((a,b,c)=>melee(a,b,c));
-   if(ult){if(cine)await animGarde(ultCine(u,t,ab,ap,fn),32000);else{await ultIntro(u,ab);if(G!==g)return;await animGarde(fn(u,t,ap),24000)}}
-   else{
-    if(k==='special'||k==='special2'){
-     banner(ab.n,u.team);
-     if(cine){const s=u.team?1:-1;shot(wp(u,1.3),new V3(-s*2.8,.5,5.2),300);ringFx(upos(u),col,3.2,520);gather(wp(u,1.6),col,12,480);pose(u,{b:-.3},260);await realWait(520);if(G!==g)return;pose(u,{b:0},160)}
-     shot(ty==='enemy'||ty==='ally'?upos(t).clone().lerp(upos(u),.4).setY(1.2):new V3(0,1.2,.5),DEFOFF(),300,ty==='enemy'?.34:.2);
+ const cine=SV.cine!==false,col=(ELS[u.tpl.el]&&ELS[u.tpl.el].c)||'#ffd166';
+ const ap=()=>{if(done||G!==g)return;done=true;G.inUlt=ult;try{if(window.Jauge)Jauge.av(u,k,t);ab.f(u,t);if(window.Jauge)Jauge.assist(u,k,t);if(u.giant&&k==='basic')foes(u).forEach(x=>x!==t&&hit(u,x,.4));if(k==='special')u.cd=ab.cd;if(k==='special2')u.cd2=ab.cd;if(window.Jauge)Jauge.agir(u,k,ult);else if(!ult)en(u,k==='basic'?28:18,1)}catch(e){console.error('ap',u.tpl.id,k,e)}finally{G.inUlt=false}
+  try{if(V){if(ult)hitStop(cine?550:420);else if((k==='special'||k==='special2')&&cine){slow(.2,420);punchCam();flash(col+'55')}else if(pops.some(p=>p.cls==='crit')){slow(.3,240);punchCam()}}}catch(e){}
+  try{render()}catch(e){console.error('ap render',e)}};
+ try{
+  if(V){
+   try{
+    ANIMQ=u.tpl.id+'.'+k;abSnd(u,k);FXU=u;chargeFx(u,k);const _djFn=u.tpl&&u.tpl.djOnly&&window.DonjonBoss3D&&DonjonBoss3D.getAnim(u.tpl.id,k),cf=!_djFn&&window.Cine&&Cine.pick(u,k,ab),fn=_djFn||(cf&&reculFn(u,t,k,ab,cf))||ANIM[u.tpl.id+'.'+k]||(ab.a&&((ult?U:A)[ab.a[0]]||A[ab.a[0]]||U[ab.a[0]])&&((a,b,c)=>((ult?U:A)[ab.a[0]]||A[ab.a[0]]||U[ab.a[0]])(a,b,c,ab.a[1])))||((a,b,c)=>melee(a,b,c));
+    if(ult){if(cine)await animGarde(ultCine(u,t,ab,ap,fn),14000);else{await animGarde(ultIntro(u,ab),5000);if(G!==g)return;await animGarde(fn(u,t,ap),11000)}}
+    else{
+     if(k==='special'||k==='special2'){
+      banner(ab.n,u.team);
+      if(cine){const s=u.team?1:-1;shot(wp(u,1.3),new V3(-s*2.8,.5,5.2),300);ringFx(upos(u),col,3.2,520);gather(wp(u,1.6),col,12,480);pose(u,{b:-.3},260);await animGarde(realWait(520),2000);if(G!==g)return;pose(u,{b:0},160)}
+      shot(ty==='enemy'||ty==='ally'?upos(t).clone().lerp(upos(u),.4).setY(1.2):new V3(0,1.2,.5),DEFOFF(),300,ty==='enemy'?.34:.2);
+     }
+     await animGarde(fn(u,t,ap),11000);
     }
-    await animGarde(fn(u,t,ap),24000);
-   }
-  }catch(e){console.error('anim',u.tpl.id,k,e);animRepare()}
-  reculFin();if(G!==g)return;ap();
-  if(G.asq&&G.asq.length){const q=G.asq;G.asq=null;await asJoue(q);if(G!==g)return}
-  if(ult&&!cine){await realWait(750);ts=1}
-  await wait(300);if(G!==g)return;
-  document.body.classList.remove('cine');if(ult)dim(1,300);camFocus(null,0,320);await home(u);if(G!==g)return;
-  T3.foc.off.copy(DEFOFF());
- }else ap();
- if(G===g)G.asq=null;
- endTurn(u);
+   }catch(e){console.error('anim',u.tpl.id,k,e);animRepare()}
+   reculFin();if(G!==g)return;ap();
+   if(G.asq&&G.asq.length){const q=G.asq;G.asq=null;try{await animGarde(asJoue(q),8000)}catch(e){console.error('asJoue',e)}if(G!==g)return}
+   if(ult&&!cine){await animGarde(realWait(600),2000);ts=1}
+   await animGarde(wait(300),1800);if(G!==g)return;
+   document.body.classList.remove('cine');if(ult)dim(1,300);camFocus(null,0,320);try{if(u.m)await animGarde(home(u),2500)}catch(e){}if(G!==g)return;
+   if(T3&&T3.foc)T3.foc.off.copy(DEFOFF());
+  }else ap();
+ }catch(e){console.error('use',u.tpl.id,k,e);animRepare()}
+ finally{
+  ts=1;try{reculFin()}catch(e){}document.body.classList.remove('cine');
+  if(G===g){ap();G.asq=null;if(!G.over)endTurn(u)}
+ }
 }
 const isAI=u=>G&&G.kind==='h2'&&window.Histoire2?Histoire2.isAI(u):G&&(G.kind==='raid'||G.kind==='gcamp')&&window.Guilde?Guilde.isAI(u):(G.mode==='rank'&&u.team===1)||(G.mode==='solo'&&(u.team===1||!!SV.auto))||(G.mode==='pvp'&&u.team!==G.me)||!!G.auto;
 function autoTarget(u){
@@ -3460,7 +3471,7 @@ function label(u,tg,sel){
  return `<div class="lb t${u.team}${u.giant?' giant':''}${u===G.active?' active':''}${tg?' tg':''}${sel?' sel':''}${u.en>=100?' rdy':''}${nDeb(u)?' deb':''}" data-uid="${u.uid}" title="${u.tpl.role} · ${ELS[u.tpl.el].n} · niveau ${u.lvl}"${tg?' role="button" tabindex="0"':''}>
  ${sel?'<i class="cible">CIBLE</i>':''}<div class="row"><b><i class="dot" style="background:${e}"></i>${u.tpl.name}</b><span>${Math.ceil(u.hp)}</span></div><div class="hp"><i style="width:${hp}%"></i>${sh?`<s style="width:${sh}%"></s>`:''}</div>
  <div class="tmb"><i style="width:${Math.min(100,u.tm)}%"></i></div><div class="enb"><i style="width:${u.en}%"></i></div>
- <div class="effs">${elmTag}${window.Campagne2?Campagne2.marques(u):''}${window.Caverne?Caverne.marques(u):''}${window.Titans?Titans.marques(u):''}${window.Pouvoirs?Pouvoirs.pastilles(u):''}${u.sh?`<span class="ef buff" title="Absorbe ${u.sh} dégâts">PROT. ${u.sh}</span>`:''}${u.eff.map(x=>`<span class="ef ${EFF[x.k].buff?'buff':'debuff'} k-${x.k}" title="${EFF[x.k].d}">${EFF[x.k].l} ${x.n}</span>`).join('')}</div></div>`;
+ <div class="effs">${elmTag}${window.Campagne2?Campagne2.marques(u):''}${window.Caverne?Caverne.marques(u):''}${window.Titans?Titans.marques(u):''}${window.Pouvoirs?Pouvoirs.pastilles(u):''}${u.sh?`<span class="ef buff" title="Absorbe ${u.sh} dégâts">PROT. ${u.sh}</span>`:''}${u.eff.filter(x=>EFF[x.k]).map(x=>`<span class="ef ${EFF[x.k].buff?'buff':'debuff'} k-${x.k}" title="${EFF[x.k].d}">${EFF[x.k].l} ${x.n}</span>`).join('')}</div></div>`;
 }
 function actions(u){
  if(!u||G.over)return '';
@@ -3474,7 +3485,7 @@ function actions(u){
  if(G.mode==='pvp'&&G.desync)hint='Les deux écrans ne sont plus synchronisés : quittez et relancez une partie.';else if(G.mode==='pvp'&&(G.gone||window.Duel&&Duel.coupe()))hint=window.Duel&&NET.kind==='srv'?Duel.absent():'Adversaire déconnecté. Tu peux attendre son retour ou quitter.';else if(ai)hint=G.mode==='pvp'?'L’adversaire réfléchit…':u.team===0?'Mode auto : l’ordinateur joue ton équipe.':'L’adversaire joue…';else if(G.busy)hint='…';
  else if(G.sel)hint='Clique sur l’allié à qui donner cette compétence.';
  if(window.Boutons&&!ai&&!G.busy)hint=Boutons.conseil(hint,G);
- const fxl=u.eff.length?`<p class="fxline">${u.eff.map(x=>`<span class="ef ${EFF[x.k].buff?'buff':'debuff'} k-${x.k}">${EFF[x.k].l}</span> ${EFF[x.k].d} (${x.n} tour${x.n>1?'s':''})`).join(' · ')}</p>`:'';
+ const fxl=u.eff.length?`<p class="fxline">${u.eff.filter(x=>EFF[x.k]).map(x=>`<span class="ef ${EFF[x.k].buff?'buff':'debuff'} k-${x.k}">${EFF[x.k].l}</span> ${EFF[x.k].d} (${x.n} tour${x.n>1?'s':''})`).join(' · ')}</p>`:'';
  return `<footer class="act t${u.team}">${fxl}<div class="who">${pic(u.tpl)}<span><b>${u.tpl.name} <small>niv. ${u.lvl}</small></b><small>${ELS[u.tpl.el].n} · ${u.tpl.passive.n} : ${u.tpl.passive.d}</small></span></div><div class="abs">${abs}</div><p class="hint">${hint}</p></footer>`;
 }
 function endBox(){if(G&&G.kind==='prologue')return '';if(G.mode==='rank'&&window.Classement)return Classement.finBox(G);if(G&&(G.kind==='evt'||G.kind==='arena5'||G.kind==='raid'||G.kind==='gcamp'||G.kind==='hist'))return endBox0();const h=endBox0();if(window.Titans&&G&&(G.kind==='tit'||G.kind==='dj'))return Titans.butin(window.Butin?Butin.fin(h,G):h,G);return window.Butin&&G?(window.Caverne?Caverne.butin(Butin.fin(h,G),G):Butin.fin(h,G)):h}
@@ -3588,6 +3599,7 @@ function expDef(n){
 const foeChip=x=>{const c=byId(x.id),t=UT(x);return `<span class="foe${x.giant||x.boss?' big':x.mn?' min':''}">${pic(c)}<b>${c.name}</b>${t?`<i class="ut">${t}</i>`:elChip(c)}</span>`};
 const wavesH=d=>d.waves.map((wv,k)=>`<div class="ph"><small>${d.waves.length>1?'Phase '+(k+1)+' · ':''}niveau ${d.lv}</small><div class="foes">${wv.map(foeChip).join('')}</div></div>`).join('');
 function startExp(){
+ SV.ex=SV.ex||{node:0,hp:{},en:{}};SV.ex.hp=SV.ex.hp||{};SV.ex.en=SV.ex.en||{};
  const n=SV.ex.node,ids=(S.xt||[]).filter(id=>SV.owned[id]&&exHp(id)>0).slice(0,5);if(!ids.length||n>9)return;const d=expDef(n);
  beginBattle('solo',[tspec(ids).map(x=>Object.assign(x,{hp0:exHp(x.id),en0:SV.ex.en[x.id]||0})),d.waves[0]],'plage',['Toi','Les hommes de Sarn'],{kind:'exp',waves:d.waves,wave:0,stage:0,xd:d});
  G.log=[`<b>${d.title}</b> — ${d.text}`];if(V){const g=G;setTimeout(()=>{if(G===g)banner(d.title,1,'Expédition · '+(n+1)+'/10')},500)}render();
@@ -3638,9 +3650,9 @@ function vTri(){
 }
 function finish2(){
  const win=G.winner===0;if(win)qct('win');if(G.kind==='arena5'&&window.AreneRework)return AreneRework.fin(win);if(G.kind==='evt'&&window.Evenements)return Evenements.fin(win);if(G.kind==='hist'&&window.Onboarding)return Onboarding.finHist(win);if((G.kind==='raid'||G.kind==='gcamp')&&window.Guilde)return Guilde.fin(win);if(G.kind==='tit'&&window.Titans)return Titans.fin(win);if(G.kind==='cav'&&window.Caverne)return Caverne.fin(win);if(G.kind==='dj')return finishDj(win);
- if(G.kind==='exp'){G.units.forEach(u=>{if(u.team===0){SV.ex.hp[u.tpl.id]=u.dead?0:Math.max(.01,u.hp/u.max);SV.ex.en[u.tpl.id]=u.dead?0:u.en}});
-  if(win){const d=G.xd,rw={gold:d.gold,pearl:d.pearl,steel:d.steel,gear:modTire(d.boss?'expB':'exp',1,d.tier,[10,8]),last:d.boss,fr:[Math.random()<.6?10:8,3+(d.boss?4:0)],sim:1};addFr(rw.fr[0],rw.fr[1]);SV.sim+=rw.sim;SV.gold+=rw.gold;SV.pearl+=rw.pearl;SV.steel+=rw.steel;SV.ex.node++;if(d.boss){SV.chests.or++;rw.chest=1;SV.ex.cleared=1}G.rew=rw}else G.rew={lost:true}}
- else{const T=TRI[G.ti],m=T.m[G.tmi],first=(SV.tr[T.id]||0)<=G.tmi;
+ if(G.kind==='exp'){SV.ex=SV.ex||{node:0,hp:{},en:{}};SV.ex.hp=SV.ex.hp||{};SV.ex.en=SV.ex.en||{};G.units.forEach(u=>{if(u.team===0){SV.ex.hp[u.tpl.id]=u.dead?0:Math.max(.01,u.hp/u.max);SV.ex.en[u.tpl.id]=u.dead?0:u.en}});
+  if(win){const d=G.xd||expDef(SV.ex.node),rw={gold:d.gold,pearl:d.pearl,steel:d.steel,gear:modTire(d.boss?'expB':'exp',1,d.tier,[10,8]),last:d.boss,fr:[Math.random()<.6?10:8,3+(d.boss?4:0)],sim:1};addFr(rw.fr[0],rw.fr[1]);SV.sim+=rw.sim;SV.gold+=rw.gold;SV.pearl+=rw.pearl;SV.steel+=rw.steel;SV.ex.node++;if(d.boss){SV.chests.or++;rw.chest=1;SV.ex.cleared=1}G.rew=rw}else G.rew={lost:true}}
+ else if(TRI[G.ti]&&TRI[G.ti].m[G.tmi]){const T=TRI[G.ti],m=T.m[G.tmi],first=(SV.tr[T.id]||0)<=G.tmi;
   if(win){const rw={medal:first?m.medal:Math.round(m.medal/2),steel:10,gold:first?300:50,gear:modTire('tri',first,T.tier,[11,10]),fr:[11,first?6:3],sim:first?3:1};addFr(11,rw.fr[1]);SV.sim+=rw.sim;SV.medal+=rw.medal;SV.steel+=rw.steel;SV.gold+=rw.gold;if(first){SV.tr[T.id]=G.tmi+1;if(G.tmi===T.m.length-1&&!SV.owned[T.id]){SV.owned[T.id]={l:1,s:0};rw.unlock=T.id}}G.rew=rw}else G.rew={lost:true}}
  save();
 }
@@ -3877,7 +3889,7 @@ app.addEventListener('click',e=>{
  if(!G||G.busy||G.over)return;
  const k=D.ab;
  if(k){
-  const u=G.active,ty=u.tpl[k].t;if(isAI(u))return;
+  const u=G.active;if(!u||u.dead||!u.tpl||!u.tpl[k]||isAI(u))return;const ty=u.tpl[k].t;
   if(ty==='enemy'){autoTarget(u);const t=G.units.find(x=>x.uid===G.tg[u.team]);return t&&doAct(k,t)}
   if(ty==='ally'){G.sel=G.sel===k?null:k;return render()}
   return doAct(k,u);
@@ -3979,7 +3991,7 @@ STORY.push(
   s:[['L’escalier sans fin','Chaque palier a ses gardiens, morts depuis longtemps et toujours à leur poste.',['Les gardes d’os','Les revenants']],['La nuée','Ce qui vole ici n’a jamais vu le ciel.',['La première nuée','La seconde nuée']],['Le Passeur','Un nécromancien tient le seuil. Il relève ceux que tu abats.',['Les relevés','Le Passeur']],['Embuscade dans le noir','Ta lumière ne porte plus. Ils frapperont les premiers.',['Les lames cachées']],['Les trois seuils','Trois portes, trois gardes. Derrière la dernière, il n’y a plus de murs.',['Le premier seuil','Le deuxième seuil','Le dernier seuil']],['Nihil','Il n’y a plus d’histoire à raconter. Seulement lui.',['Les derniers fidèles','Nihil']]]});
 /* ---------- dix légendaires des perles ---------- */
 const LEG=[],LEGP=12,LG=(id,name,role,el,cls,st,look,basic,special,ult,pas,ex)=>{LEG.push(id);R.push(Object.assign({id,x:1,ql:1,name,role,el,rar:'L',cls,hp:st[0],atk:st[1],def:st[2],spd:st[3],look,basic,special,ult,passive:{n:pas[0],d:pas[1]+' S’obtient avec les perles des quêtes.'}},ex||{}))},
- debN=t=>t.eff.filter(e=>!EFF[e.k].buff).length;
+ debN=t=>(t&&t.eff?t.eff:[]).filter(e=>EFF[e.k]&&!EFF[e.k].buff).length;
 LG('pyrrhos','Pyrrhos','Ravageur de braise','feu','Attaquant',[1300,146,42,112],{c:'#3a0f0a',c2:'#ff5a1a',c3:'#ffd08a',wc:'#7a1a0c',eye:'#ffd08a',horn:'curved',wing:'big',tip:'spade',spk:'cone',size:1.28,neck:1.2,tailL:1.3,glow:1},
  {n:'Souffle noir',t:'enemy',d:'115% de dégâts et BRÛLURE (2 tours).',f:(u,t)=>{if(hit(u,t,1.15).ok)addEff(t,'burn',2)},a:['proj',{c:['#ff5a1a','#ffd08a'],arc:0}]},
  {n:'Terre brûlée',cd:3,t:'enemy',d:'130% de dégâts à tous et BRÛLURE (2 tours).',f:(u,t)=>foes(u).forEach(x=>{if(hit(u,x,1.3).ok)addEff(x,'burn',2)}),a:['aoeRain',{c:['#ff5a1a','#ffd08a']}]},

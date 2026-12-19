@@ -134,7 +134,7 @@
    side:THREE.DoubleSide,blending:THREE.CustomBlending,blendEquation:THREE.AddEquation,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor});
   // RawShaderMaterial : la clé du programme ne dépend pas des lumières ni du brouillard de la scène. Avec un
   // ShaderMaterial, chaque changement du nombre de lumières (cinématiques) recompilait le nuanceur (~150 ms figées).
-  const me=new THREE.Mesh(g,m);me.frustumCulled=false;me.renderOrder=60;me.name='braseroFeu';
+  const me=new THREE.Mesh(g,m);me.frustumCulled=false;me.renderOrder=60;me.name='braseroFeu';me.userData.shared=true;
   FL.geo=g;FL.mat=m;FL.mesh=me;
  }
 
@@ -198,7 +198,7 @@
   if(li>.05&&T3&&T3.fl){const I=Math.min(1.8,li*.6);if(T3.fl.intensity<I){T3.fl.color.set('#ff6a1a');T3.fl.position.set(lx/li,Math.max(1.2,ly/li),lz/li);T3.fl.intensity=I}}
  }
  function env(p,ph){if(ph<0)return 0;return (p.fin>0?Math.min(1,ph/p.fin):1)*(p.fout>0?Math.min(1,(1-ph)/p.fout):1)}
- const LOW=()=>{try{return H.QL()===0}catch(e){return false}};
+ const LOW=()=>{try{return H.QL()===0||innerWidth<900}catch(e){return false}};
  const R=(a,b)=>a+Math.random()*(b-a);
  const rs=()=>Math.random()-.5;
 
@@ -207,7 +207,7 @@
   H.pfx(pos,Object.assign({n,col:'#ffcf6a',col2:'#ff3d00',sp:3.2,up:2.6,g:-1.5,drag:1.1,life:900,size:.11,spread:.3},o));
  }
  // gerbe de flammes qui jaillit en couronne autour d'un point (impact)
- function toCam(pos,d){const c=H.T3().camera.position,v=new THREE.Vector3(c.x-pos.x,0,c.z-pos.z);const l=v.length()||1;return{x:pos.x+v.x/l*d,y:pos.y,z:pos.z+v.z/l*d}}
+ function toCam(pos,d){const T3=H.T3();if(!T3||!T3.camera)return pos;const c=T3.camera.position,v=new THREE.Vector3(c.x-pos.x,0,c.z-pos.z);const l=v.length()||1;return{x:pos.x+v.x/l*d,y:pos.y,z:pos.z+v.z/l*d}}
  function impact(pos0,sc=1,o={}){
   // gerbe posée au pied de la cible, à peine avancée vers la caméra : le corps du dragon reste visible
   const g=H.G(),n=LOW()?4:7,pos=toCam(pos0,.3*sc);
@@ -331,7 +331,7 @@
  /* ------------------------------------------------------------------ 3. Enfer (tourbillon de flammes) */
  function tornade(fs,dur,g){
   const z=zone(fs);if(!z)return;
-  const N=LOW()?24:44;
+  const N=LOW()?16:38;
   add({k:2,x:z.cx,y:.06,z:z.cz,w:z.rx*2.8,h:z.rz*2.8,life:dur+300,fin:.08,fout:.35,a:1,g});
   // langues larges et irrégulières qui s'enroulent en montant (le tourbillon de l'icône) : hauteur, angle,
   // vitesse et inclinaison tirés au hasard pour chaque langue, pour éviter les anneaux réguliers
@@ -348,11 +348,11 @@
    }});
   }
   // flammes de pied qui lèchent le sol de tout le camp (surtout côté caméra)
-  const nb=LOW()?6:12;
+  const nb=LOW()?5:10;
   for(let i=0;i<nb;i++){const a=R(0,6.283),r=Math.sqrt(Math.random());
    add({k:0,gr:1,x:z.cx+Math.cos(a)*r*z.rx,y:.02,z:z.cz+Math.abs(Math.sin(a))*r*z.rz*1.1,w:R(1.5,2.2),h:R(2.2,3.4),gh:.4,dx:rs()*.5,dy:1,dz:rs()*.5,life:dur*R(.7,1),fin:.12,fout:.35,a:.85,g})}
   // couronne de fumée sombre au sommet et sur les bords, dès le début
-  const ns=LOW()?4:7;
+  const ns=LOW()?3:6;
   for(let i=0;i<ns;i++){const a=i/ns*6.283+R(-.3,.3);
    add({k:3,x:z.cx+Math.cos(a)*z.rx*.9,y:R(4.2,5.8),z:z.cz+Math.sin(a)*z.rz*.7,vy:R(.4,.8),vx:Math.cos(a)*.5,vz:Math.sin(a)*.3,w:2.4,h:2.4,gw:1.1,gh:1.1,life:dur*R(.8,1),fin:.25,fout:.45,a:.75,g})}
   // fumée qui continue de monter + braises (une commande invisible qui émet pendant la durée)
@@ -364,7 +364,8 @@
  }
  async function enfer(u,t,ap,ab,big){
   const {faceTo,pose,jaw,tw,easeOut,easeIn,lin,shake,flash,hopU,center,foes,mouthP,upos}=H;
-  const m=u.m,tgt=(ab.t==='enemy'&&t&&!t.dead?upos(t).clone().setY(1.2):center(u)),fs=foes(u);
+  const m=u&&u.m,tgt=(ab&&ab.t==='enemy'&&t&&!t.dead&&t.m?upos(t).clone().setY(1.2):center(u)),fs=(foes(u)||[]).filter(x=>x&&x.m);
+  if(!m||!m.inner){ap();return}
   const restore=mood('#ff4810',.36,.32),g=H.G();
   let hit=false;const doHit=()=>{if(!hit){hit=true;ap()}};
   let core=null,torn=false,lastJ=0;
@@ -375,9 +376,9 @@
    pose(u,{b:-.48,r:-1.2,l:-1.2},420);jaw(u,1);
    // 1) Braséro s'élève, le feu de l'arène est aspiré dans sa gueule
    await tw(500,p=>{
-    m.inner.position.y=hSky*p;const mp=mouthP(u);
+    if(m.inner)m.inner.position.y=hSky*p;const mp=mouthP(u);
     core.x=mp.x;core.y=mp.y;core.z=mp.z;core.w=core.h=.3+(big?1.5:1.1)*p;
-    if(Math.random()<(LOW()?.4:.8)){
+    if(Math.random()<(LOW()?.3:.75)){
      const a=R(0,6.283),r=3+(1-p)*3,sx=mp.x+Math.cos(a)*r,sy=mp.y+rs()*2.5,sz=mp.z+Math.sin(a)*r;
      add({k:0,x:sx,y:sy,z:sz,w:.5,h:1.2,life:300,fin:.1,fout:.5,g,f:(q,ph)=>{const M=mouthP(u),k=ph*ph;q.x=sx+(M.x-sx)*k;q.y=sy+(M.y-sy)*k;q.z=sz+(M.z-sz)*k;q.dx=sx-M.x;q.dy=sy-M.y;q.dz=sz-M.z;q.h=1.2*(1-ph*.6)}});
     }
@@ -389,17 +390,17 @@
     const Z=zone(fs)||{cx:tgt.x,cz:tgt.z};
     // jet : une langue longue toutes les ~45 ms (selon le temps, pas à chaque image), direction bruitée : pas d'anneaux
     const nw=performance.now();
-    if(p<.75&&nw-lastJ>=(LOW()?90:45)){
+    if(p<.75&&nw-lastJ>=(LOW()?95:45)){
      lastJ=nw;
      const f=Math.random(),dx=Z.cx-mp.x+rs()*1.5,dy=1.2-mp.y+rs()*.8,dz=Z.cz-mp.z+rs()*1.5,l=Math.hypot(dx,dy,dz)||1;
      add({k:0,x:mp.x+dx*f*.25,y:mp.y+dy*f*.25,z:mp.z+dz*f*.25,vx:dx/l*11,vy:dy/l*11,vz:dz/l*11,dx:-dx+rs()*2,dy:-dy+.8+rs(),dz:-dz+rs()*2,w:R(1.1,1.6)*(1+f*.6),h:R(2.8,3.8),gw:1.6,life:R(340,460),fin:.08,fout:.45,g,L:.2});
     }
-    if(p>.15&&!torn){torn=true;tornade(fs,2300,g)}
-    if(p>.38&&!hit){doHit();flash();shake(big?640:420);fs.forEach(x=>{hopU(x,big?1.5:1.1,520);impact(H.wp(x,1),1.05,{glow:1500})})}
+    if(p>.15&&!torn){torn=true;tornade(fs,LOW()?1600:2300,g)}
+    if(p>.38&&!hit){doHit();flash();shake(big?640:420);fs.forEach(x=>{if(!x||!x.m)return;hopU(x,big?1.5:1.1,520);impact(H.wp(x,1),1.05,{glow:1500})})}
    },lin);
    jaw(u,0);core.life=core.age+1;
-   await tw(280,p=>m.inner.position.y=hSky*(1-p),easeIn);
-  }finally{doHit();if(core)core.life=core.age+1;H.jaw(u,0);m.fly=0;m.inner.position.y=0;restore()}
+   await tw(280,p=>{if(m.inner)m.inner.position.y=hSky*(1-p)},easeIn);
+  }finally{doHit();if(core)core.life=core.age+1;try{H.jaw(u,0)}catch(e){}if(m){m.fly=0;if(m.inner)m.inner.position.y=0}try{restore()}catch(e){}}
  }
  // cinématiques longues : montée en puissance (charge) et embrasement final (fin), mêmes attentes qu'avant
  async function chargeLongue(u){
@@ -416,7 +417,7 @@
  }
  async function finLongue(u){
   const {wait,foes,upos}=H,g=H.G();
-  foes(u).forEach(x=>{const P=upos(x),n=LOW()?4:7;
+  (foes(u)||[]).forEach(x=>{if(!x||!x.m)return;const P=upos(x),n=LOW()?4:7;
    for(let i=0;i<n;i++)add({k:0,gr:i===0?1:0,x:P.x+rs()*.8,y:.02+i*.15,z:P.z+rs()*.8,vy:R(3,5),up:1,drag:.6,dx:rs()*.2,dy:1,dz:rs()*.2,w:R(.9,1.3),h:R(2.2,3.4),gh:1,life:R(700,1000),fin:.1,fout:.5,g,L:i===0?.8:0});
    add({k:2,x:P.x,y:.07,z:P.z,w:3,h:3,life:1100,fin:.05,fout:.6,g});
    embers({x:P.x,y:1,z:P.z},LOW()?4:8,{sp:1.5,up:5,g:-1,life:1200});
