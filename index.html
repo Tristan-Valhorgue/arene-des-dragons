@@ -793,11 +793,11 @@ html.short .chapin p{font-size:14px;line-height:1.5;margin-bottom:10px}
 <script src="donjon_reliques.js?v=187"></script>
 <script src="donjon_boss_3d.js?v=175"></script>
 <script src="donjon_rework.js?v=224"></script>
-<script src="caverne.js?v=243"></script>
-<script src="titans.js?v=136"></script>
-<script src="cote.js?v=243"></script>
+<script src="caverne.js?v=249"></script>
+<script src="titans.js?v=249"></script>
+<script src="cote.js?v=249"></script>
 <script src="cote_aaa.js?v=139"></script>
-<script src="volcan.js?v=243"></script>
+<script src="volcan.js?v=249"></script>
 <script src="volcan_aaa.js"></script>
 <script src="histoire.js?v=156"></script>
 <script src="histoire_coop_son.js"></script>
@@ -826,7 +826,7 @@ html.short .chapin p{font-size:14px;line-height:1.5;margin-bottom:10px}
 <script src="campagne_boss10.js?v=141"></script>
 <script src="presence.js?v=224"></script>
 <script src="niveau_recompense.js?v=243"></script>
-<script src="evenements.js?v=243"></script>
+<script src="evenements.js?v=249"></script>
 <script src="energie_reliques.js?v=245"></script>
 <script src="boutique_stripe.js?v=247"></script>
 <script src="shop_fx.js?v=248"></script>
@@ -3568,7 +3568,7 @@ function rollGear(tier,sets){
  return g;
 }
 const gearLt=(g,d=0)=>g?`<div class="lt new" style="animation-delay:${d}s"><span class="gic r${g.r}">${GI[g.s]}</span><span><b>${gname(g)}</b><small>${gtxt(g)}</small></span></div>`:'';
-const curLt=(n,cls,nm,d=0)=>n?`<div class="lt gold" style="animation-delay:${d}s"><span class="coin ${cls}"></span><span><b>+${n} ${nm}</b></span></div>`:'';
+const curLt=(n,cls,nm,d=0)=>n?`<div class="lt gold" style="animation-delay:${d}s"><span class="coin ${cls||(/^gemme/i.test(nm)?'gm':'')}"></span><span><b>+${n} ${nm}</b></span></div>`:'';
 /* modules (les 6 anciens objets) : chance de tomber selon le lieu, [1re victoire, rejeu] en % — à valider par Tristan (SPEC rangs § 6.3) */
 const MODTX={exp:[30,30],expB:[100,100],tri:[100,35],dj:[100,25],cav:[25,8],cavB:[100,35],cote:[25,8],coteB:[100,35],volc:[25,8],volcB:[100,35]},modTire=(src,first,t,s)=>Math.random()*100<(MODTX[src]?MODTX[src][first?0:1]:100)?rollGear(t,s):null;
 const SIMOR=.6;
@@ -4127,7 +4127,7 @@ function finishDj(win){
 function endBoxDj(){
  const r=G.rew||{};
  if(r.lost)return `<div class="endbox t1"><h2>Défaite</h2><p>Le Donjon ne pardonne rien : monte tes dragons, équipe-les, puis reviens.</p><div class="rowb"><button class="btn big" data-x="dj:${G.fl}">Réessayer</button><button class="btn ghost" data-go="dj">Donjon</button></div></div>`;
- return `<div class="endbox t0"><h2>Étage ${r.f} vaincu</h2><div class="loot">${curLt(r.gold,'','or')}${curLt(r.pearl,'pe','perles',.1)}${r.gems?curLt(r.gems,'','gemmes',.15):''}${curLt(r.steel,'st','acier',.2)}${gearLt(r.gear,.3)}${frLt(r.fr,.34)}${simLt(r.sim,.38)}${curLt(r.medal,'md','médailles',.42)}${r.djChest?`<div class="lt new"><span class="chest sm" style="--c:${CH[r.djChest]?CH[r.djChest].c:'#ffd166'}"><i></i></span><span><b>1 ${CH[r.djChest]?CH[r.djChest].n:'Coffre de Palier'}</b><small>Bonus de Palier Donjon</small></span></div>`:''}</div><div class="rowb">${window.Donjon&&V?Donjon.boutons(r):`${r.f<30?`<button class="btn big" data-x="dj:${r.f+1}">Étage suivant</button>`:''}<button class="btn ghost" data-go="dj">Donjon</button>`}</div></div>`;
+ return `<div class="endbox t0"><h2>Étage ${r.f} vaincu</h2><div class="loot">${curLt(r.gold,'','or')}${curLt(r.pearl,'pe','perles',.1)}${r.gems?curLt(r.gems,'gm','gemmes',.15):''}${curLt(r.steel,'st','acier',.2)}${gearLt(r.gear,.3)}${frLt(r.fr,.34)}${simLt(r.sim,.38)}${curLt(r.medal,'md','médailles',.42)}${r.djChest?`<div class="lt new"><span class="chest sm" style="--c:${CH[r.djChest]?CH[r.djChest].c:'#ffd166'}"><i></i></span><span><b>1 ${CH[r.djChest]?CH[r.djChest].n:'Coffre de Palier'}</b><small>Bonus de Palier Donjon</small></span></div>`:''}</div><div class="rowb">${window.Donjon&&V?Donjon.boutons(r):`${r.f<30?`<button class="btn big" data-x="dj:${r.f+1}">Étage suivant</button>`:''}<button class="btn ghost" data-go="dj">Donjon</button>`}</div></div>`;
 }
 function vDj(){if(window.Donjon&&V)return Donjon.vue();
  const cl=SV.dj||0,team=SV.team.filter(id=>SV.owned[id]).slice(0,5);

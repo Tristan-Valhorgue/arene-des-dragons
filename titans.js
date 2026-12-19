@@ -1013,7 +1013,7 @@ function degTxt(G){
 function finBox(){
  const G=J('G'),r=G.rew||{},R=G.tit,t=TI(R.id),P=REG.paliers[R.p],curLt=F('curLt'),CH=J('CH');
  const ch=r.chest?`<div class="lt new" style="animation-delay:.2s"><span class="chest sm" style="--c:${CH[r.chest].c}"><i></i></span><span><b>${CH[r.chest].n}</b></span></div>`:'';
- const loot=`<div class="loot">${curLt(r.gold,'','or')}${curLt(r.gems,'','gemmes',.12)}${curLt(r.pearl,'pe','perles',.16)}${curLt(r.medal,'md','médailles',.18)}${ch}${curLt(r.steel,'st','acier',.25)}${r.gear?F('gearLt')(r.gear,.3):''}</div>`;
+ const loot=`<div class="loot">${curLt(r.gold,'','or')}${curLt(r.gems,'gm','gemmes',.12)}${curLt(r.pearl,'pe','perles',.16)}${curLt(r.medal,'md','médailles',.18)}${ch}${curLt(r.steel,'st','acier',.25)}${r.gear?F('gearLt')(r.gear,.3):''}</div>`;
  const pas=r.compte?'':`<p class="story">Tu as déjà reçu ${REG.tentatives} fois aujourd’hui les récompenses de dégâts : celles-ci ne comptent pas.</p>`;
  const act=`<div class="rowb"><button class="btn big" data-go="tit">Antre des Titans</button><button class="btn ghost" data-x="tit:re">Relancer l’assaut</button></div>`;
  if(r.win)return`<div class="endbox t0"><h2>${t.nom} est abattu !</h2><p class="story">${degTxt(G)}</p>${r.first?`<p class="story">Palier ${P.n} vaincu pour la première fois${R.p+1<REG.paliers.length?` : le palier ${REG.paliers[R.p+1].n} s’ouvre.`:'. Tu as dompté ce titan.'}</p>`:''}${pas}${loot}${act}</div>`;

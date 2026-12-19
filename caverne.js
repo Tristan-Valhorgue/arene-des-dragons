@@ -539,7 +539,7 @@ function finBox(){
  if(r.prime)st.push(`<p class="story"><b>Étage ${ET(i)+1} terminé</b> : prime de +${r.prime.gold} or et +${r.prime.gems} gemmes (comptées dans le butin).</p>`);
  const lab=e.boss&&r.first?(ET(i)===0?'Vers la galerie de la mer':ET(i)===1?'Descendre à l’étage 3':'Retour à la caverne'):r.first?'Continuer l’aventure':'Retour à la caverne';
  const nx=`<button class="btn big" data-go="cav">${lab}</button>${i+1<NR&&i+1<=lire().n?`<button class="btn ghost" data-x="cav:f:${i+1}">${RENC[i+1].boss?'Boss':'Rencontre '+(LO(i+1)+1)} tout de suite</button>`:''}`;
- return`<div class="endbox t0"><h2>${e.t}</h2>${st.join('')}<div class="loot">${curLt(r.gold,'','or')}${curLt(r.gems,'','gemmes',.12)}${r.chest?`<div class="lt new" style="animation-delay:.2s"><span class="chest sm" style="--c:${CH[r.chest].c}"><i></i></span><span><b>${CH[r.chest].n}</b></span></div>`:''}${curLt(r.steel,'st','acier',.25)}${F('gearLt')(r.gear,.3)}</div><div class="rowb">${nx}</div></div>`;
+ return`<div class="endbox t0"><h2>${e.t}</h2>${st.join('')}<div class="loot">${curLt(r.gold,'','or')}${curLt(r.gems,'gm','gemmes',.12)}${r.chest?`<div class="lt new" style="animation-delay:.2s"><span class="chest sm" style="--c:${CH[r.chest].c}"><i></i></span><span><b>${CH[r.chest].n}</b></span></div>`:''}${curLt(r.steel,'st','acier',.25)}${F('gearLt')(r.gear,.3)}</div><div class="rowb">${nx}</div></div>`;
 }
 /* l'écran de gains écrit « Épreuve · mission 1 » pour les sortes qu'il ne connaît pas : on corrige le sous-titre */
 function butin(h,G){

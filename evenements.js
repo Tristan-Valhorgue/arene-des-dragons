@@ -385,7 +385,7 @@
     const byId = _('byId'), pic = _('pic'), curLt = _('curLt'), gearLt = _('gearLt');
     let h = '';
     if (loot.gold) h += curLt(loot.gold, '', 'or');
-    if (loot.gems) h += curLt(loot.gems, '', 'gemmes', .08);
+    if (loot.gems) h += curLt(loot.gems, 'gm', 'gemmes', .08);
     if (loot.steel) h += curLt(loot.steel, 'st', 'acier', .14);
     (loot.gears || []).forEach((g, i) => { h += gearLt(g, .2 + i * .06); });
     (loot.shList || []).forEach((s, i) => {
