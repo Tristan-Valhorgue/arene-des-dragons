@@ -779,9 +779,9 @@ html.short .chapin p{font-size:14px;line-height:1.5;margin-bottom:10px}
 <script src="classement.js?v=3"></script>
 <script src="etoiles.js"></script>
 <script src="debloc_dragon.js?v=181"></script>
-<script src="team_ui.js?v=183"></script>
+<script src="team_ui.js?v=251"></script>
 <script src="arene_rework.js?v=249"></script>
-<script src="preloader.js?v=242"></script>
+<script src="preloader.js?v=251"></script>
 <script src="butin.js"></script>
 <script src="tirage.js"></script>
 <script src="equip.js"></script>
@@ -793,8 +793,8 @@ html.short .chapin p{font-size:14px;line-height:1.5;margin-bottom:10px}
 <script src="donjon_reliques.js?v=187"></script>
 <script src="donjon_boss_3d.js?v=175"></script>
 <script src="donjon_rework.js?v=224"></script>
-<script src="caverne.js?v=249"></script>
-<script src="titans.js?v=249"></script>
+<script src="caverne.js?v=251"></script>
+<script src="titans.js?v=251"></script>
 <script src="cote.js?v=249"></script>
 <script src="cote_aaa.js?v=139"></script>
 <script src="volcan.js?v=249"></script>
@@ -810,9 +810,9 @@ html.short .chapin p{font-size:14px;line-height:1.5;margin-bottom:10px}
 <script src="histoire2_scenes.js?v=h2b"></script>
 <script src="boutons.js"></script>
 <script src="barres.js"></script>
-<script src="qg_3d.js?v=242"></script>
+<script src="qg_3d.js?v=251"></script>
 <script src="debloc.js?v=250"></script>
-<script src="onboarding_rework.js?v=250"></script>
+<script src="onboarding_rework.js?v=251"></script>
 <script src="guilde.js?v=237"></script>
 <script src="capacites3.js"></script>
 <script src="brasero_feu.js?v=244"></script>
@@ -827,7 +827,7 @@ html.short .chapin p{font-size:14px;line-height:1.5;margin-bottom:10px}
 <script src="presence.js?v=224"></script>
 <script src="niveau_recompense.js?v=243"></script>
 <script src="evenements.js?v=249"></script>
-<script src="energie_reliques.js?v=245"></script>
+<script src="energie_reliques.js?v=251"></script>
 <script src="boutique_stripe.js?v=247"></script>
 <script src="shop_fx.js?v=248"></script>
 <script data-lib="peerjs">/* PeerJS 1.5.5 — licence MIT — https://peerjs.com */
@@ -1237,7 +1237,7 @@ const THEMES={
   tc:['#4d7a32','#6f9440','#6e6249','#8b8a7c','#7a6a48'],pk:[12,24],hill:3.6,mtn:17,rock:'#77756a'}
 };
 const skyMat=T=>{const C=h=>new THREE.Color(h);return new THREE.ShaderMaterial({vertexShader:SKY_VS,fragmentShader:SKY_FS,side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{uTop:{value:C(T.sky[0])},uHor:{value:C(T.sky[1])},uBot:{value:C(T.sky[2])},uSun:{value:new THREE.Vector3(...T.sun)},uSunC:{value:C(T.sunC)},uCloud:{value:C(T.cloud)},uT:{value:0},uCov:{value:T.cov},uStars:{value:T.stars},uDisc:{value:T.disc},uLin:{value:0}}})};
-function iblRT(sky,gain){T3.pm=T3.pm||new THREE.PMREMGenerator(T3.renderer);const ss=new THREE.Scene(),m=sky.clone();m.uniforms.uLin.value=gain||1;ss.add(new THREE.Mesh(new THREE.SphereGeometry(50,24,16),m));const rt=T3.pm.fromScene(ss,0,.1,200);m.dispose();return rt}
+function iblRT(sky,gain){T3.pm=T3.pm||new THREE.PMREMGenerator(T3.renderer);const ss=new THREE.Scene(),m=sky.clone();m.uniforms.uLin.value=gain||1;ss.add(new THREE.Mesh(T3.iblG||(T3.iblG=new THREE.SphereGeometry(50,24,16))/* v251 : une seule sphère, gardée */,m));const rt=T3.pm.fromScene(ss,0,.1,200);m.dispose();return rt}
 /* ---------- décors : six ambiances par monde (heure, météo, orientation), une par étape ---------- */
 let ENVV=0;
 const hx3=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),mixH=(a,b,t)=>{const x=hx3(a),y=hx3(b);return'#'+x.map((v,i)=>Math.round(v+(y[i]-v)*t).toString(16).padStart(2,'0')).join('')},
@@ -1390,7 +1390,7 @@ function buildEnv(name){if(name==='caverne'){if(window.Caverne&&Caverne.salle())
 
 let V=false,T3=null,GL_LOST=false;const EXPO=1;
 const _SHARED_FX=/^(braseroFeu|feuMoteur|eauMoteur|natureMoteurV?|ombreMoteur|ombre3d_|lumiereMoteur)/;
-const clr=g=>{g.traverse(o=>{if(o.isMesh||o.isPoints){if((o.userData&&o.userData.shared)||_SHARED_FX.test(o.name||''))return;try{o.geometry&&o.geometry.dispose();if(o.isSkinnedMesh&&o.skeleton)o.skeleton.dispose();(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m&&m.dispose())}catch(e){}}});while(g.children.length)g.remove(g.children[0])};
+const clr=g=>{g.traverse(o=>{if(o.isMesh||o.isPoints||o.isLine/* v251 : lignes aussi */){if((o.userData&&o.userData.shared)||_SHARED_FX.test(o.name||''))return;try{o.geometry&&o.geometry.dispose();if(o.isSkinnedMesh&&o.skeleton)o.skeleton.dispose();(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m&&m.dispose())}catch(e){}}});while(g.children.length)g.remove(g.children[0])};
 const puff=(c,o=.9)=>{const s=new THREE.Sprite(new THREE.SpriteMaterial({toneMapped:false,map:glowT(),color:c,transparent:true,opacity:o,depthWrite:false,blending:THREE.AdditiveBlending}));T3.fx.add(s);return s};
 const tweens=[],parts=[];
 const V3=typeof THREE!=='undefined'?THREE.Vector3:null,PI=Math.PI;
@@ -1406,9 +1406,13 @@ function animGarde(pr,ms){if(!V)return pr;let w,st=0,done=false;const cap=Math.m
 const cyl=(a,b,h,s=12)=>new THREE.CylinderGeometry(a,b,h,s),box=(x,y,z)=>new THREE.BoxGeometry(x,y,z),sph=(r,w=14,h=10)=>new THREE.SphereGeometry(r,w,h);
 const LM=(c,o)=>new THREE.MeshLambertMaterial(Object.assign({color:c},o));
 const BM=(c,op=1,addv)=>new THREE.MeshBasicMaterial({toneMapped:false,color:c,transparent:true,opacity:op,depthWrite:false,blending:addv?THREE.AdditiveBlending:THREE.NormalBlending,side:THREE.DoubleSide});
-const mk=(g,m,p)=>{const o=new THREE.Mesh(g,m);(p||T3.fx).add(o);o.castShadow=!m.transparent;return o};
+const mk=(g,m,p)=>{const o=new THREE.Mesh(g,m);(p||T3.fx).add(o);o.castShadow=!m.transparent;geoPris(o,g);return o};
 const grp=p=>{const g=new THREE.Group();(p||T3.fx).add(g);return g};
-const rm=o=>{o&&o.parent&&o.parent.remove(o)};
+/* v251 : fuite de mémoire carte. mk() et buildModel() notent la géométrie fabriquée pour un objet (geoPris) ; rm() la libère quand son dernier utilisateur est retiré (geoRendu), et rend aussi la texture d'os d'un modèle retiré (three.js la refait seul si le squelette sert encore). Rien d'autre n'est touché. */
+const geoPris=(o,g)=>{g._mkN=(g._mkN||0)+1;o._mkG=g};
+const geoRendu=o=>{if((o.userData&&o.userData.shared)||_SHARED_FX.test(o.name||''))return;const g=o._mkG;if(g){o._mkG=null;if(--g._mkN<=0){g._mkN=0;g.dispose()}}if(o.isSkinnedMesh&&o.skeleton)o.skeleton.dispose()};
+const geoModele=(r,glb)=>{try{r.traverse(o=>{const g=o.geometry;if(g&&!o._mkG&&(o.isMesh||o.isLine||o.isPoints)&&!(glb&&g.type==='BufferGeometry'))geoPris(o,g)})}catch(e){}};
+const rm=o=>{if(!o)return;o.parent&&o.parent.remove(o);if(o.traverse)try{o.traverse(geoRendu)}catch(e){}};
 const nang=a=>Math.atan2(Math.sin(a),Math.cos(a));
 function carpet(){
  const cv=document.createElement('canvas');cv.width=cv.height=1024;const x=cv.getContext('2d');
@@ -1739,11 +1743,11 @@ function b3Chk(m){if(!m.b3tmp)return true;const bi=m.ch&&m.ch.parent;let ok=fals
 function b3Tmp(m,L,team,mul,c){let f=null;try{f=L.k==='human'?buildHuman(L,team,mul):buildDragon(L,team,mul);if(window.Creat)Creat.pose(f,c&&c.id)}catch(e){f=null}if(!f||!f.outer||!m.inner||!m.mats)return;[f.base,f.blob,f.bub,f.halo].forEach(o=>{if(o&&o.parent){o.parent.remove(o);try{clr(o)}catch(e){}}});const fm=(f.mats||[]).filter(x=>x&&x.emissive&&x.color&&x.userData&&x.userData.e),bi=m.ch&&m.ch.parent;fm.forEach(x=>m.mats.push(x));m.inner.add(f.outer);m.b3tmp=f;m.b3fm=fm;m.b3n=bi?bi.children.length:0;let n=0;m.b3t=setInterval(()=>{if(!m.b3tmp)return clearInterval(m.b3t);if(b3Chk(m))return;if(m.outer.parent)n=0;else if(++n>600)clearInterval(m.b3t)},100);if(fm[0]&&fm[0].addEventListener)fm[0].addEventListener('dispose',()=>clearInterval(m.b3t))}
 /* portrait d'un ennemi refait depuis son modele 3D une fois celui-ci valide */
 const B3PQ=[];let B3PT=0;function b3Pic(id){if(ART[id]||B3PQ.indexOf(id)>=0)return;B3PQ.push(id);clearTimeout(B3PT);B3PT=setTimeout(()=>{const l=B3PQ.splice(0);try{makePics(l)}catch(e){}},1500)}
-function buildModel(L,team,mul=1){const c=R.find(x=>x.look===L),_k=b3K(c);if(_k&&!B3NO)b3Pre(_k,c);let _b=null,_a=0;if(_k&&window.Boss3D&&(B3OK[c.id]===1||(_k==='enn'&&!B3NO))){try{_b=Boss3D.build(L,team,mul,c)}catch(e){_b=null}if(_b&&!(_b.mats&&_b.mats.length)){if(_k==='enn'&&_b.titanGlb&&_b.mats&&_b.inner)_a=1;else _b=null}}const m=_b||(L.k==='human'?buildHuman(L,team,mul):buildDragon(L,team,mul));m.el=c&&L.k!=='human'?c.el:null;if(window.Creat&&!_b)Creat.pose(m,c&&c.id);if(!m.g)m.g=m.outer;if(!m.handR)m.handR=m.sn||m.armR||m.outer;if(_a&&!(c&&c.djOnly))b3Tmp(m,L,team,mul,c);return m}
+function buildModel(L,team,mul=1){const c=R.find(x=>x.look===L),_k=b3K(c);if(_k&&!B3NO)b3Pre(_k,c);let _b=null,_a=0;if(_k&&window.Boss3D&&(B3OK[c.id]===1||(_k==='enn'&&!B3NO))){try{_b=Boss3D.build(L,team,mul,c)}catch(e){_b=null}if(_b&&!(_b.mats&&_b.mats.length)){if(_k==='enn'&&_b.titanGlb&&_b.mats&&_b.inner)_a=1;else _b=null}}const m=_b||(L.k==='human'?buildHuman(L,team,mul):buildDragon(L,team,mul));geoModele(m.outer,_b)/* v251 : géométries du modèle notées pour rm() */;m.el=c&&L.k!=='human'?c.el:null;if(window.Creat&&!_b)Creat.pose(m,c&&c.id);if(!m.g)m.g=m.outer;if(!m.handR)m.handR=m.sn||m.armR||m.outer;if(_a&&!(c&&c.djOnly))b3Tmp(m,L,team,mul,c);return m}
 function buildChar(u){
  const mul=u.giant?2:u.sc||(u.boss?1.4:1),m=buildModel(u.tpl.look,u.team,mul),sgn=u.team?1:-1,s=SLOT[u.slot%SLOT.length];m.base.scale.setScalar(mul);
  m.front=u.slot<3;m.home=new V3(sgn*s[0],0,s[1]);m.ry=sgn*-.85;m.outer.userData.uid=u.uid;m.outer.position.copy(m.home);m.outer.rotation.y=m.ry;T3.units.add(m.outer);m.sc0=m.outer.scale.x;
- {const d=new THREE.Mesh(new THREE.ConeGeometry(.24,.5,4),new THREE.MeshBasicMaterial({toneMapped:false,color:'#ff3355'}));d.rotation.x=PI;d.position.y=3.05*m.size;d.visible=false;m.outer.add(d);m.deb=d}
+ {const d=new THREE.Mesh(new THREE.ConeGeometry(.24,.5,4),new THREE.MeshBasicMaterial({toneMapped:false,color:'#ff3355'}));d.rotation.x=PI;d.position.y=3.05*m.size;d.visible=false;m.outer.add(d);m.deb=d;geoPris(d,d.geometry)/* v251 */}
  return m;
 }
 function makePics(ids){
@@ -3332,7 +3336,7 @@ function dcard(c,o={}){
  <div class="stats">${[['PV',c.hp*m,4200],['ATQ',c.atk*m,330],['DÉF',c.def,75],['VIT',c.spd,140]].map(([n,v,mx])=>`<span class="st"><em>${n}</em><i><u style="width:${Math.min(100,v/mx*100)}%"></u></i><b>${Math.round(v)}</b></span>`).join('')}</div>
  <details><summary>Compétences</summary>${abil(c)}</details>${o.foot||''}</div>`;
 }
-function verJeu(){let m=250;try{document.querySelectorAll('script[src],link[href]').forEach(e=>{const r=/[?&]v=(\d{3,4})$/.exec(e.getAttribute('src')||e.getAttribute('href')||'');if(r)m=Math.max(m,+r[1])})}catch(e){}return m}
+function verJeu(){let m=251;try{document.querySelectorAll('script[src],link[href]').forEach(e=>{const r=/[?&]v=(\d{3,4})$/.exec(e.getAttribute('src')||e.getAttribute('href')||'');if(r)m=Math.max(m,+r[1])})}catch(e){}return m}
 function vHome0(){
  const st=Math.min(NSTAGE,SV.stage+1),own=Object.keys(SV.owned).length;
  return `<section class="poster"><h1 class="logo">Arène des Dragons</h1>
@@ -3841,7 +3845,7 @@ function vHome(){
  if(window.QG3D)return QG3D.vue();
  const st=Math.min(NSTAGE,SV.stage+1),own=Object.keys(SV.owned).length,nc=nChests(),
   L=[['camp','Campagne',SV.stage>=NSTAGE?'Terminée · rejoue pour farmer':`${WORLDS[Math.floor((st-1)/6)][1]} · étape ${st}/${NSTAGE}`,'main'],['exp','Expédition',`${Math.min(10,SV.ex.node)}/10 · perles`],['tri','Épreuves légendaires',(window.Camps?'Champions des 5 camps · médailles':'Astraé, Nihil · médailles')],['dragons','Mes dragons',`${own} sur ${R.filter(c=>!c.npc).length}`],['chests','Coffres',nc?nc+' à ouvrir':'aucun pour l’instant',nc?'hot':''],['shop','Boutique','Coffres, forge, éclats, reliques'],['pvp','Arène en ligne',(window.Classement?'Duel en direct · arène classée':'3 contre 3, chacun son appareil')]];if(window.Donjon)L.push(Donjon.lieu());if(window.Caverne)L.push(Caverne.lieu());if(window.Titans)L.push(Titans.lieu());
- return `<div class="hub"><header class="hubtop"><h1 class="logo">Arène des Dragons<small class="ver">v250</small></h1><div class="hubres"><span class="gold">${SV.gold} or</span><span class="gem">${SV.gems} gemmes</span><span class="st">${SV.steel} acier</span><span class="pe">${SV.pearl} perles</span><span class="md">${SV.medal} médailles</span></div>${window.Compte?Compte.puce():''}</header>
+ return `<div class="hub"><header class="hubtop"><h1 class="logo">Arène des Dragons<small class="ver">v251</small></h1><div class="hubres"><span class="gold">${SV.gold} or</span><span class="gem">${SV.gems} gemmes</span><span class="st">${SV.steel} acier</span><span class="pe">${SV.pearl} perles</span><span class="md">${SV.medal} médailles</span></div>${window.Compte?Compte.puce():''}</header>
  ${S.toast?`<p class="toast hubtoast">${S.toast}</p>`:''}
  <nav class="hubl" aria-label="Menu principal">${L.map((x,i)=>`<button class="hl ${x[3]||''}" data-go="${x[0]}" data-h="${i}"><b>${x[1]}</b><span>${x[2]}</span></button>`).join('')}</nav>
  <footer class="hubbar">${window.Donjon?'':'<button class="btn ghost hot" data-go="dj">Donjon</button>'}${window.Histoire?Histoire.bouton():''}${window.Atelier?Atelier.bouton():''}<button class="btn ghost hot" data-go="quests">Quêtes${qready()?`<span class="badge">${qready()}</span>`:''}</button>${window.Camps?'<button class="btn ghost hot" data-go="camps">Camps</button>':''}<button class="btn ghost" data-go="duel">Duel local</button>${window.Compte?'':'<button class="btn ghost" data-go="acct">Compte</button>'}<button class="btn ghost fsb" data-x="fs" aria-label="Plein écran" title="Plein écran">${FSI}<span>${fsEl()?'Quitter le plein écran':'Plein écran'}</span></button><button class="btn ghost sndb" data-x="snd">Son : ${['coupé','sans musique','tout'][SV.snd||0]}</button><button class="btn ghost" data-act="gfx">Graphismes : ${['bas','moyens','élevés'][SV.q==null?2:SV.q]}</button><details class="hrules"><summary class="btn ghost">Règles</summary>${(vHome0().match(/<ul class="rules">[\s\S]*?<\/ul>/)||[''])[0]}</details><span class="hubhint">Fais glisser pour tourner · clique un lieu ou son étiquette</span></footer></div>`;

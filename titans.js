@@ -1341,7 +1341,7 @@ html.short #ti-hud{top:calc(var(--st,0px) + 40px);width:min(300px,36vw)}html.sho
 html.short body.ti-fight .lb.giant .hp{height:12px}
 html.short .ti-p{width:min(380px,50vw);padding:8px 11px 9px;bottom:8px;left:max(8px,var(--sl,0px));max-height:calc(100vh - 56px)}html.short .ti-n{font-size:21px}html.short .ti-n small{font-size:11px}
 html.short .ti-rg,html.short .ti-r,html.short .ti-reg{font-size:11px;line-height:1.28}html.short .ti-rg{padding:4px 7px;margin:3px 0}html.short .ti-pals{margin:4px 0 2px}html.short .ti-pal{height:24px;min-width:30px;font-size:12px}
-html.short .ti-tm{margin-top:4px}html.short .ti-a{margin-top:6px}html.short .ti-a .btn{min-height:38px}html.short .ti-a .btn.big{font-size:15px;padding:6px 10px}
+html.short .ti-tm{margin-top:4px}html.short .ti-a{margin-top:6px}html.short .ti-a .btn{min-height:38px}html.short .ti-a .btn.big{font-size:15px;padding:6px 10px}/* v251 : sur petit téléphone le panneau défile et « Préparer les équipes » restait sous le bord : la rangée des boutons reste collée en bas */html.short .ti-a{position:sticky;bottom:-9px;z-index:2;margin:6px -11px -9px;padding:6px 11px 9px;background:rgba(15,11,17,.97);border-radius:0 0 16px 16px}html.short .ti-pal{height:30px;min-width:38px}
 html.short .ti-g{gap:3px;top:calc(50% + 16px)}html.short .ti-g button{width:40px;height:40px;border-radius:10px}html.short .ti-msg{top:14%}html.short .ti-msg p{font-size:13px}
 html.short .ti-eq{padding:46px 4px 4px}html.short .ti-eqs{display:none}html.short .ti-cp .por,html.short .ti-cp .ti-vide{width:22px;height:22px}html.short .ti-col{padding:4px 6px}
 html.w759:not(.short) .ti-p{width:auto;right:76px}html.w759 .ti-cols{grid-template-columns:1fr}

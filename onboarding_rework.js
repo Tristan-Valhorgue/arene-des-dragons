@@ -220,6 +220,8 @@ html.short .endbox .loot.hloot .lt{padding:6px 8px;font-size:13px}
 #onb-qg-dock .od-dot{position:absolute;top:-6px;right:-6px;min-width:19px;height:19px;padding:0 5px;border-radius:99px;background:#ff3b5c;
   color:#fff;font:900 11px/19px Inter,sans-serif;text-align:center;box-shadow:0 0 0 2px #140b26;animation:onbBounce 1.2s infinite}
 html.short #onb-qg-dock{left:calc(8px + var(--sl,0px));top:calc(46px + var(--st,0px));gap:5px}
+/* v251 : le menu de gauche ne passe plus devant une fenêtre de l'accueil (Règles, Sanctuaire…) */
+body:has(.qg-modal-bg) #onb-qg-dock{visibility:hidden}
 html.short #onb-qg-dock button{padding:6px 10px;border-radius:11px;font-size:11.5px;gap:6px}
 html.short #onb-qg-dock button.oh-hero{min-width:0;padding:7px 10px;border-radius:12px}
 html.short #onb-qg-dock .oh-hico{width:26px;height:26px;font-size:15px;border-radius:8px}
@@ -310,6 +312,18 @@ html.short #onb-qg-dock .od-ico{font-size:14px}
 .od-foot{display:flex;justify-content:center}
 .od-wait{padding:7px 16px;border-radius:99px;background:rgba(124,242,163,.12);border:1px solid rgba(124,242,163,.35);font-size:12.5px;color:#9bf7be;font-weight:700}
 @media(max-width:640px){.od-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.od-card.grand{grid-column:span 2}}
+/* v251 : cadeau du jour sur téléphone couché : cartes plus basses, et le bouton reste toujours visible en bas */
+html.short #onb-daily-panel{padding:10px 14px 0;max-height:calc(var(--zh,100vh) - 16px)}
+html.short #onb-daily-panel .oh-top{margin-bottom:6px}
+html.short .od-grid{gap:7px;margin-bottom:6px}
+html.short .od-card{padding:8px 8px 7px;gap:4px;border-radius:12px}
+html.short .od-ic{width:34px;height:34px;border-radius:10px}
+html.short .od-ic svg{width:26px;height:26px}
+html.short .od-card.grand{padding:8px 14px}
+html.short .od-card.grand .od-ic{width:44px;height:44px}
+html.short .od-card.grand .od-ic svg{width:34px;height:34px}
+html.short .od-card small{font-size:11px;line-height:1.2}
+html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;background:linear-gradient(180deg,rgba(20,12,43,0),#150d2c 34%)}
 
 @keyframes onbIn{from{opacity:0;transform:translate(-50%,14px) scale(.95)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
 @keyframes onbPulse{0%,100%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,-50%) scale(1.04)}}
@@ -798,11 +812,12 @@ html.short #onb-qg-dock .od-ico{font-size:14px}
     const btnSkip = document.getElementById('onb-skip');
     if (btnSkip) btnSkip.onclick = () => {
       /* v247 : avec onSkip, le bouton ne ferme que la bulle en cours (le tutoriel continue ensuite) */
-      if (opts.onSkip) { try { opts.onSkip(); } catch (e) { } removeEl('onb-tut'); removeEl('onb-ptr'); return; }
+      if (opts.onSkip) { try { opts.onSkip(); } catch (e) { } removeEl('onb-tut'); removeEl('onb-ptr'); st.ptrTarget = null; return; }
       const SV = J('SV'), save = J('save');
       if (SV) { SV.tutDone = 1; if (save) save(); }
       removeEl('onb-tut');
       removeEl('onb-ptr');
+      st.ptrTarget = null;   // v251 : sinon la main et l'anneau reviennent sur le bouton 250 ms plus tard
     };
     positionPointer(opts.pointTo || null);
   }

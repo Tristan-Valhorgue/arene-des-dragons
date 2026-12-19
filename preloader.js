@@ -80,7 +80,9 @@
       : (SV && Array.isArray(SV.team) ? SV.team : ['brasero', 'maelstrom', 'sylve']).filter(Boolean).slice(0, 5);
     const dragonGlbs = teamIds.map(id => `models/creatures2/${id}.glb?v=147`);
 
-    const allUrls = PBR_TEX.concat(QG_GLBS, dragonGlbs);
+    /* v251 : un nouveau joueur commence par le combat du Prologue, pas par l'accueil. Ses 6 dragons passent donc avant
+       les bâtiments de l'accueil (environ 12 Mo) : sur un réseau lent ils arrivaient en dernier. */
+    const allUrls = isFresh ? dragonGlbs.concat(PBR_TEX, QG_GLBS) : PBR_TEX.concat(QG_GLBS, dragonGlbs);
     const total = allUrls.length;
     let loaded = 0;
 
@@ -95,7 +97,7 @@
         loaded++;
         const ratio = loaded / total;
         const pct = 15 + ratio * 72;
-        const stepLabel =
+        const stepLabel = isFresh ? (ratio < 0.2 ? 'Éveil de tes dragons 3D…' : ratio < 0.5 ? 'Chargement des textures haute définition…' : 'Construction de la Citadelle 3D…') :
           ratio < 0.30 ? 'Chargement des textures haute définition…' :
           ratio < 0.72 ? 'Construction de la Citadelle 3D…' :
                          'Éveil de tes dragons 3D…';

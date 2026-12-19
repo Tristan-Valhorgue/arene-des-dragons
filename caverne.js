@@ -1009,7 +1009,7 @@ html.short #cv-regle{top:48px;font-size:10.5px;padding:3px 9px;max-width:40vw}ht
 html.short .cv-p{width:min(360px,46vw);padding:8px 11px 9px;bottom:8px;left:max(8px,var(--sl,0px));max-height:calc(100vh - 60px)}html.short .cv-n{font-size:20px}html.short .cv-ti{font-size:15px;margin:3px 0 1px}
 html.short .cv-rg,html.short .cv-r,html.short .cv-t{font-size:11px;line-height:1.28}html.short .cv-rg{padding:4px 7px;margin:3px 0}html.short .cv-en{margin:3px 0 1px}html.short .cv-en .por{width:24px;height:24px}html.short .cv-en small{font-size:11px}
 html.short .cv-tmp .por{width:22px;height:22px}html.short .cv-tm{margin-top:4px}html.short .cv-a{margin-top:6px;position:sticky;bottom:-9px;margin-bottom:-9px;padding:5px 0 9px;background:rgba(14,10,8,.94);z-index:2}html.short .cv-a .btn{min-height:38px}html.short .cv-a .btn.big{font-size:15px;padding:6px 10px}
-html.short .cv-g{gap:2px;top:calc(50% + 16px)}html.short .cv-g button{height:22px;width:32px;font-size:11.5px}html.short .cv-hint{display:none}html.short .cv-msg{top:16%}html.short .cv-msg p{font-size:13px}html.short .cv-eq{padding:50px 4px 4px}html.short .cv-eqs{display:none}
+html.short .cv-g{gap:2px;top:calc(50% + 16px)}/* v251 : cases un peu plus grandes pour le doigt (32 x 22 avant) */html.short .cv-g button{height:24px;width:40px;font-size:12px}html.short .cv-hint{display:none}html.short .cv-msg{top:16%}html.short .cv-msg p{font-size:13px}html.short .cv-eq{padding:50px 4px 4px}html.short .cv-eqs{display:none}
 html.w759:not(.short) .cv-p{width:auto;right:60px}
 @media(prefers-reduced-motion:reduce){.cv-msg,.cv-p{transition:none}.cv-urg{animation:none}}`;document.head.appendChild(s);
 }

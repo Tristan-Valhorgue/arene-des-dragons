@@ -327,6 +327,14 @@
 .short .en2-bar.fixed{bottom:calc(6px + var(--sb,0px));padding:4px 7px;gap:5px}
 .short .en2-bar.fixed.pos-tr{top:calc(44px + var(--st,0px));bottom:auto}
 .short .en2-bar.fixed .en2-rels{display:none}
+/* v251 : téléphone : en Campagne et dans la Caverne, seule la jauge du lieu reste (l'autre ne sert pas ici) ; elle ne
+   couvre plus « Combattre » ni les cases. Le « + » est plus facile à toucher. */
+.short .en2-bar.fixed .en2-pill:not(.hi){display:none}
+.short .en2-pill.sm .en2-plus{width:30px;height:30px}
+/* Caverne : la jauge se range à gauche de la colonne des cases (elle en cachait la première ligne), sans son nom */
+.short .en2-bar.fixed.pos-tr{right:calc(144px + var(--sr,0px))}
+.short .en2-bar.fixed.pos-tr .en2-toprow b{display:none}
+.short .en2-bar.fixed.pos-tr .en2-pill.sm{min-width:0}
 .en2-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:2100;padding:10px 18px;border-radius:12px;background:rgba(24,14,48,.96);border:1.5px solid #ffd166;color:#fff;font:700 13.5px Inter,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.6);pointer-events:none}
 .en2-pill{--ec:#ffd166;--eg:linear-gradient(90deg,#ff9f1c,#ffd166,#fff3a8);display:flex;align-items:center;gap:9px;padding:6px 10px 6px 9px;border-radius:14px;background:linear-gradient(160deg,rgba(20,14,42,.88),rgba(11,8,26,.92));border:1.25px solid rgba(255,209,102,.35);backdrop-filter:blur(10px);box-shadow:0 6px 18px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.12);min-width:184px}
 .en2-pill.t-cav{--ec:#34d399;--eg:linear-gradient(90deg,#0ea5e9,#34d399,#a7f3d0);border-color:rgba(52,211,153,.4)}

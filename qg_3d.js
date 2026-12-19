@@ -65,6 +65,9 @@
 .short .qg-pin{min-height:28px;padding:2px 9px 2px 3px;gap:5px;font-size:11px}
 .short .qg-pin .qgi{width:20px;height:20px}
 .short .qg-pin .qgi svg{width:12px;height:12px}
+/* v251 : fenêtres de l'accueil sur téléphone : toute la largeur utile ; les longues adresses des crédits passent à la ligne */
+.short .qg-modal{width:min(780px,96vw);max-height:calc(var(--zh,100vh) - 20px)}
+.qg-rules li{overflow-wrap:anywhere}
 .short .qg-ico{width:44px;height:44px;border-radius:12px}
 .short .qg-corner{gap:6px}
 .short .qg-hint{display:none}
@@ -491,7 +494,7 @@
   function cam() {
     const T3 = _('T3'), HUB = _('HUB'), w = _('ZW'), h = _('ZH'), c = T3.camera;
     HUB.w = w; HUB.h = h;
-    if (T3.renderer.setPixelRatio) T3.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    if (T3.renderer.setPixelRatio) T3.renderer.setPixelRatio(Math.min([1, 1.3, 2][_('QL')] || 1, window.devicePixelRatio || 1)); // v251 : cible du réglage de qualité (avant : 2 imposé, gardé ensuite en combat)
     T3.renderer.setSize(w, h, false);
     c.aspect = w / h;
     c.fov = 48;
@@ -557,11 +560,11 @@
         m.castShadow = !!sh; m.receiveShadow = true; m.frustumCulled = false; nod(m); base.add(m); return m;
       };
       const qm = qgMaps();
-      const cobCol = qm.cobCol.clone(); cobCol.repeat.set(3.2, 3.2); cobCol.needsUpdate = true;
-      const cobNrm = qm.cobNrm.clone(); cobNrm.repeat.set(3.2, 3.2); cobNrm.needsUpdate = true;
+      const cobCol = qm._v251a || (qm._v251a = qm.cobCol.clone()); // v251 : copie gardée d'une construction à l'autre cobCol.repeat.set(3.2, 3.2); cobCol.needsUpdate = true;
+      const cobNrm = qm._v251b || (qm._v251b = qm.cobNrm.clone()); // v251 cobNrm.repeat.set(3.2, 3.2); cobNrm.needsUpdate = true;
       const pathM = SM('#e8dcc6', { map: cobCol, normalMap: cobNrm, normalScale: new THREE.Vector2(0.85, 0.85), roughness: 0.86, envMapIntensity: 0.7 });
-      const aveCol = qm.cobCol.clone(); aveCol.repeat.set(1.2, 4.2); aveCol.needsUpdate = true;
-      const aveNrm = qm.cobNrm.clone(); aveNrm.repeat.set(1.2, 4.2); aveNrm.needsUpdate = true;
+      const aveCol = qm._v251c || (qm._v251c = qm.cobCol.clone()); // v251 aveCol.repeat.set(1.2, 4.2); aveCol.needsUpdate = true;
+      const aveNrm = qm._v251d || (qm._v251d = qm.cobNrm.clone()); // v251 aveNrm.repeat.set(1.2, 4.2); aveNrm.needsUpdate = true;
       const aveM = SM('#dfcfb4', { map: aveCol, normalMap: aveNrm, normalScale: new THREE.Vector2(0.8, 0.8), roughness: 0.88, envMapIntensity: 0.65 });
       // Place centrale pavée HD + avenues pavées (bordure de pierre taillée posée plus bas sans doublon)
       nod(cyl(base, pathM, 5.2, 5.6, 0.14, 0, 0.02, 0.5, 48));
@@ -1402,8 +1405,12 @@
   function placer(c) {
     const HUB = _('HUB'), els = HUB.els, w = _('ZW'), h = _('ZH'), v = HUB.v || (HUB.v = new THREE.Vector3());
     const key = w + 'x' + h;
-    if (HUB.lay !== els || HUB.layK !== key) {
-      HUB.lay = els; HUB.layK = key; HUB.snap = true;
+    /* v251 : les jauges d'énergie et le menu de gauche sont posés par d'autres fichiers, après le premier placement.
+       Avant, la liste des zones à éviter n'était faite qu'une fois : les étiquettes restaient dessous. On la refait
+       toutes les 30 images (deux fois par seconde). */
+    const neuf = HUB.lay !== els || HUB.layK !== key;
+    if (neuf || ((HUB.obsN = (HUB.obsN | 0) + 1) % 30) === 0) {
+      HUB.lay = els; HUB.layK = key; if (neuf) HUB.snap = true;
       HUB.sz = els.map(e => [e.offsetWidth, e.offsetHeight]);
       const tp = document.querySelector('.qg-top'), eq = document.getElementById('en2Qg'), dk = document.getElementById('onb-qg-dock'), co = document.querySelector('.qg-corner'), hi = document.querySelector('.qg-hint');
       HUB.top = 8 + (tp ? tp.offsetHeight : 34) + 6;
@@ -1448,7 +1455,14 @@
           const ox = Math.min(a.x + a.w, x0 + ow) - Math.max(a.x, x0), oy = Math.min(a.y + a.h, y0 + oh) - Math.max(a.y, y0);
           if (ox <= 0 || oy <= 0) return;
           mv = true;
-          if (oy < ox) a.y -= oy + 1; else a.x += (a.x + a.w / 2 < x0 + ow / 2 ? -1 : 1) * (ox + 1);
+          /* v251 : on sort de la zone par le chemin le plus court qui reste dans l'écran. Avant : toujours vers le haut,
+             donc l'étiquette restait coincée sous les jauges ou sous le menu (Campagne et Donjon intouchables sur téléphone). */
+          let bd = 1e9, bx = 0, by = 0, d;
+          if (y0 - a.h - 1 >= HUB.top && (d = a.y + a.h - y0 + 1) < bd) { bd = d; bx = 0; by = -1 }
+          if (y0 + oh + 1 + a.h <= h - 6 && (d = y0 + oh + 1 - a.y) < bd) { bd = d; bx = 0; by = 1 }
+          if (x0 - a.w - 1 >= 6 && (d = a.x + a.w - x0 + 1) < bd) { bd = d; bx = -1; by = 0 }
+          if (x0 + ow + 1 + a.w <= w - 6 && (d = x0 + ow + 1 - a.x) < bd) { bd = d; bx = 1; by = 0 }
+          if (bd < 1e9) { a.x += bd * bx; a.y += bd * by }
           cl(a);
         });
       }

@@ -96,6 +96,38 @@
   background:linear-gradient(180deg,#ffe596,#f5b224);box-shadow:0 6px 22px rgba(245,178,36,.4)}
 .tui-ok:hover{filter:brightness(1.06)}
 
+/* v251 : téléphone couché (écran bas). Avant, les 5 choisis, les équipes et les filtres prenaient toute la hauteur et la
+   liste des dragons ne faisait plus que 10 px de haut. Ici chaque rangée tient sur une ligne et la liste garde la place. */
+html.short #tui-mod{padding:6px calc(6px + var(--sr,0px)) 6px calc(6px + var(--sl,0px))}
+html.short #tui-pan{max-height:calc(var(--zh,100vh) - 12px);padding:8px 12px;gap:5px;border-radius:14px}
+html.short .tui-hd{flex:none;flex-wrap:nowrap}
+html.short .tui-hd h2{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.short .tui-x{padding:6px 14px}
+html.short .tui-slots{gap:5px;flex:none}
+html.short .tui-slot{flex-direction:row;justify-content:flex-start;min-height:34px;padding:3px 15px 3px 6px;gap:6px}
+html.short .tui-slot .por{width:26px;height:26px;flex:none}
+html.short .tui-slot small{display:none}
+html.short .tui-slot .tui-chef{top:0;left:2px}
+html.short .tui-tools,html.short .tui-flt{flex:none;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+html.short .tui-tools::-webkit-scrollbar,html.short .tui-flt::-webkit-scrollbar{display:none}
+html.short .tui-tools{padding:4px 6px}
+html.short .tui-presets,html.short .tui-bar-acts{flex:none;flex-wrap:nowrap}
+html.short .tui-search{flex:0 0 150px;min-width:120px;padding:6px 10px}
+html.short .tui-chip,html.short .tui-pre,html.short .tui-btn{flex:none;white-space:nowrap}
+html.short .tui-chip{padding:6px 11px}
+html.short .tui-btn,html.short .tui-pre button{padding-top:7px;padding-bottom:7px}
+html.short .tui-grid{min-height:96px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;align-content:start}
+html.short .tui-card{display:grid;grid-template-columns:36px minmax(0,1fr);column-gap:8px;row-gap:1px;align-items:center;text-align:left;padding:5px 8px;border-radius:11px}
+html.short .tui-card>*{grid-column:2;min-width:0}
+html.short .tui-card .por{grid-column:1;grid-row:1 / span 3;width:36px;height:36px;border-radius:9px}
+html.short .tui-card b{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:14px}
+html.short .tui-card small{font-size:10.5px}
+html.short .tui-card .tui-pos{top:2px;left:2px;padding:1px 5px;font-size:9px}
+html.short .tui-card .tui-eldot{top:4px;right:6px;font-size:11px}
+html.short .tui-ft{flex:none;padding-top:4px}
+html.short .tui-ft small{font-size:10.5px;line-height:1.2}
+html.short .tui-ok{flex:none;padding:8px 20px}
+
 @media (max-width:640px){
   #tui-pan{padding:12px}
   .tui-grid{grid-template-columns:repeat(auto-fill,minmax(115px,1fr));gap:7px}
