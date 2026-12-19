@@ -46,7 +46,7 @@
     if (!SV) return { ready: false, idx: 0, claimed: 0 };
     const dg = SV.dailyGift || { day: '', streak: 0 };
     const t = todayStr();
-    const ready = dg.day !== t;
+    const ready = !dg.day || t > dg.day;
     const idx = ready ? ((dg.streak | 0) % 7) : (((dg.streak | 0) + 6) % 7);
     return { ready, idx, streak: dg.streak | 0, day: dg.day };
   }

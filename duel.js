@@ -7,7 +7,7 @@
 (function () {
   'use strict';
   const SERVEUR = 'https://arene.tcnrenov.fr';
-  const ATTENTE_CREATION = 6000;      // ms : sans réponse du serveur, on passe à la liaison directe
+  const ATTENTE_CREATION = 12000;      // ms : sans réponse du serveur, on passe à la liaison directe
   const CLE_LOCALE = 'arene-duel';    // place en cours (pour prévenir l'autre si la page est rechargée)
   let B = null;
   const D = { ws: null, ouvert: false, code: '', cle: '', place: -1, f: 3, veut: false, pret: false, msg: '', bad: 0,

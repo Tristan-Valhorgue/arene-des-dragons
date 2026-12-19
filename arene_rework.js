@@ -242,7 +242,7 @@
 
   function battlesLeft() {
     const ar = ensureAR(), td = todayKey();
-    if (ar.bDay !== td) { ar.bDay = td; ar.bUsed = 0; }
+    if (!ar.bDay || td > ar.bDay) { ar.bDay = td; ar.bUsed = 0; }
     return Math.max(0, DAILY_BATTLES - (ar.bUsed | 0));
   }
   function playedToday() {
@@ -251,7 +251,7 @@
   }
   function dailyReady() {
     const ar = ensureAR();
-    return ar.daily !== todayKey() && playedToday();
+    return (!ar.daily || todayKey() > ar.daily) && playedToday();
   }
 
   /* Génère 6 adversaires de TOUTES FORCES ancrés sur le rang réel (empêche le farm de bots bas niveau en haut rang) */
@@ -310,7 +310,7 @@
 
   function claimDailyRankReward() {
     const SV = _('SV'), ar = ensureAR(), today = todayKey();
-    if (ar.daily === today) return;
+    if (ar.daily && today <= ar.daily) return;
     if (!playedToday()) { st.msg = 'Joue au moins 1 combat classé aujourd’hui pour débloquer ta récompense quotidienne !'; _('render')(); return; }
     const rk = rankOf(ar.pts | 0);
     const rw = rk.rew;

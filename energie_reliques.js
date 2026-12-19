@@ -98,6 +98,7 @@
       e[tk] = now;
       return { val: e[kind], max: mx, nextMs: 0 };
     }
+    if (e[tk] > now) e[tk] = now;
     const elapsed = Math.max(0, now - (e[tk] || now));
     const gained = Math.floor(elapsed / REGEN_MS);
     if (gained > 0) {

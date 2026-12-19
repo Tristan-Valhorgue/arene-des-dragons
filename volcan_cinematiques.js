@@ -177,8 +177,8 @@ function startVolcanicScore(mode){
  stopAudio();
  // Respecte le réglage son coupé
  try{
-  const raw=localStorage.getItem('ad_sv')||localStorage.getItem('ar_sv');
-  if(raw){const sv=JSON.parse(raw);if(sv&&sv.snd===0)return}
+  const raw=localStorage.getItem('arene-dragons-v1')||localStorage.getItem('ad_sv')||localStorage.getItem('ar_sv');
+  if(raw){const sv=JSON.parse(raw);if(sv&&(sv.snd===0||sv.snd===1))return}
  }catch(e){}
 
  try{

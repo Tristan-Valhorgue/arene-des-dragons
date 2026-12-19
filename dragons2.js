@@ -37,10 +37,11 @@
   /* Lierre : vol d'attaque gardé pour le combat */
   function vole(u, t, p) {
     if (!t || t.dead || u.dead) return 0;
-    if (u.d2a0 == null) u.d2a0 = u.atk;
+    const ku = u.atkK || 1, kt = t.atkK || 1;   /* v260 : facteur posé par les enveloppes (assist, maîtrise) le temps du coup */
+    if (u.d2a0 == null) u.d2a0 = u.atk / ku;
     const reste = Math.round(u.d2a0 * K.volMax) - (u.d2vol || 0); if (reste <= 0) return 0;
-    const x = Math.min(reste, Math.round(t.atk * p * (isBoss(t) ? .5 : 1))); if (x <= 0) return 0;
-    t.atk -= x; u.atk += x; u.d2vol = (u.d2vol || 0) + x;
+    const x = Math.min(reste, Math.round(t.atk / kt * p * (isBoss(t) ? .5 : 1))); if (x <= 0) return 0;
+    t.atk -= x * kt; u.atk += x * ku; u.d2vol = (u.d2vol || 0) + x;
     B.pop(t, '−' + x + ' ATQ', 'debuff'); B.pop(u, '+' + x + ' ATQ', 'buff'); B.log(`${B.N(u)} vole ${x} ATQ à ${B.N(t)}.`); return x;
   }
   /* Hantise : déplace un malus d'un allié vers un adversaire */

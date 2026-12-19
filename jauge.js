@@ -223,8 +223,8 @@
         const n0 = vis ? B.pops.length : 0;
         B.log(`${B.N(a)} assiste${x.l ? ` (lien ${esc(x.l)})` : ''} !`); B.pop(a, x.l ? 'LIEN' : 'ASSIST', 'buff');
         const pre = vis ? B.pops.splice(n0) : null;
-        const sv = a.atk; a.atk = sv * x.p;
-        try { a.tpl.basic.f(a, tg) } catch (e) { console.error('assist', a.tpl.id, e) } finally { a.atk = sv }
+        const sv = a.atk, pv = sv * x.p, k0 = a.atkK || 1; a.atk = pv; a.atkK = k0 * (x.p > 0 ? x.p : 1);
+        try { a.tpl.basic.f(a, tg) } catch (e) { console.error('assist', a.tpl.id, e) } finally { a.atk = a.atk === pv || !(x.p > 0) ? sv : a.atk / x.p; a.atkK = k0 }
         gagne(a, ASSISTANT);
         if (vis) rec.push({ a, tg, l: x.l || '', pre, hit: B.pops.splice(n0) });
       }
@@ -313,7 +313,7 @@
       const a = c[A.k]; a.jgPrep = 1;
       if (A.r < 1) {
         const f0 = a.f, r = A.r;
-        a.f = function (u, t) { const s = u.atk; u.atk = s * r; try { return f0.apply(this, arguments) } finally { u.atk = s } };
+        a.f = function (u, t) { const s = u.atk, p = s * r, k0 = u.atkK || 1; u.atk = p; u.atkK = k0 * (r > 0 ? r : 1); try { return f0.apply(this, arguments) } finally { u.atk = u.atk === p || !(r > 0) ? s : u.atk / r; u.atkK = k0 } };
         a.d = a.d.replace(/(\d+)% de dégâts/g, (m, n) => arr5(+n * r) + '% de dégâts');
       }
       a.d = a.d.replace(/\s*$/, '') + ' Assist : ' + txtAssist(A, a) + '.';

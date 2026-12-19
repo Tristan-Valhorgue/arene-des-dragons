@@ -567,8 +567,8 @@
     if (act && niv >= 3 && !u.dead) fxNiveau(u, t, niv, capKey === 'ult');
     if (ops.length) ops.forEach(e => e.ops.forEach(o => { if (PRE[o[0]]) op(u, t, o, null) }));
     const vivants = act ? B.foes(u).filter(x => !x.dead) : [], tVif = !!(t && !t.dead && t.team !== u.team);
-    const c0 = CTX; CTX = { u, mul: effMul }; const s = u.atk; u.atk = s * effMul; let r;
-    try { r = f0.call(a0, u, t) } finally { u.atk = u.atk / effMul; CTX = c0 }
+    const c0 = CTX; CTX = { u, mul: effMul }; const s = u.atk, p0 = s * effMul, k0 = u.atkK || 1; u.atk = p0; u.atkK = k0 * (effMul > 0 ? effMul : 1); let r;
+    try { r = f0.call(a0, u, t) } finally { u.atk = u.atk === p0 || !(effMul > 0) ? s : u.atk / effMul; u.atkK = k0; CTX = c0 }
     if (act && d > 0 && !u.dead && !(g && g.over)) {
       if (v.tm) B.tm(u, v.tm * d);
       if (v.en) B.en(u, v.en * d);
