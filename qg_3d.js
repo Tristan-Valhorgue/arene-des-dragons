@@ -1654,7 +1654,7 @@
   function lumiere() {
     const T3 = _('T3'), dl = T3.dl; if (!dl) return;
     const sc = dl.shadow.camera;
-    if (!dl.userData.qg) dl.userData.qg = { p: dl.position.clone(), c: [sc.left, sc.right, sc.top, sc.bottom, sc.far] };
+    if (!dl.userData.qg) dl.userData.qg = { p: dl.position.clone(), c: [sc.left, sc.right, sc.top, sc.bottom, sc.far], b: [dl.shadow.bias, dl.shadow.normalBias] };
     dl.position.set(SOL[0], SOL[1], SOL[2]);
     Object.assign(sc, { left: -36, right: 36, top: 32, bottom: -32, far: 105 }); sc.updateProjectionMatrix();
     if (dl.shadow.mapSize.width < 2048) {
@@ -1681,10 +1681,15 @@
       clearInterval(veille); veille = 0;
       if (RAC) { RAC.uOn.value = 0; RAC.fond = null }   // hors du QG : plus de fondu vers le tableau du QG
       const u = dl.userData.qg; if (!u) return; dl.userData.qg = null;
-      if (dl.userData.qgHemi && T3.hemi) { T3.hemi.color.setHex(dl.userData.qgHemi[0]); T3.hemi.groundColor.setHex(dl.userData.qgHemi[1]); T3.hemi.intensity = dl.userData.qgHemi[2]; dl.userData.qgHemi = null; }
-      if (dl.userData.qgFogSaved && T3.scene) { T3.scene.fog = dl.userData.qgFog; dl.userData.qgFogSaved = false; }
+      // v252 : si l'écran suivant a déjà posé sa lumière et son brouillard (buildEnv), on ne lui remet pas ceux d'avant l'accueil
+      const qgLum = T3.hemi && T3.hemi.color.getHexString() === 'b0e0ff', fg = T3.scene && T3.scene.fog, qgFog = fg && fg.isFogExp2 && Math.abs(fg.density - 0.0034) < 1e-6;
+      if (dl.userData.qgHemi && T3.hemi) { if (qgLum) { T3.hemi.color.setHex(dl.userData.qgHemi[0]); T3.hemi.groundColor.setHex(dl.userData.qgHemi[1]); T3.hemi.intensity = dl.userData.qgHemi[2]; } dl.userData.qgHemi = null; }
+      if (dl.userData.qgFogSaved && T3.scene) { if (qgFog) T3.scene.fog = dl.userData.qgFog; dl.userData.qgFogSaved = false; }
       if (dl.position.x === SOL[0] && dl.position.y === SOL[1] && dl.position.z === SOL[2]) dl.position.copy(u.p);
-      if (sc.left === -31 && sc.top === 27) { [sc.left, sc.right, sc.top, sc.bottom, sc.far] = u.c; sc.updateProjectionMatrix() }
+      // v252 : la caméra d'ombre de l'accueil (72 m de large) restait en combat : ombres 2,4 fois moins nettes que prévu
+      if (sc.left === -36 && sc.top === 32) { [sc.left, sc.right, sc.top, sc.bottom, sc.far] = u.c; sc.updateProjectionMatrix() }
+      if (u.b) { dl.shadow.bias = u.b[0]; dl.shadow.normalBias = u.b[1] }
+      { const ms = _('QL') > 1 ? 2048 : 1024; if (dl.shadow.mapSize.width !== ms) { dl.shadow.mapSize.set(ms, ms); if (dl.shadow.map) { dl.shadow.map.dispose(); dl.shadow.map = null } } }
     }, 200);
   }
 

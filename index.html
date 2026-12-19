@@ -128,6 +128,8 @@ body.battle .top{position:fixed;left:0;right:0}
 .pop.dmg{color:#fff}.pop.crit{color:var(--gold);font-size:26px}.pop.heal{color:#7cf2a3}.pop.buff{color:#9ff0c2;font-size:14px}.pop.debuff{color:#ff9db0;font-size:14px}.pop.info{color:#cfe0ff;font-size:14px}
 @keyframes rise{0%{opacity:0;transform:translateY(8px) scale(.7)}15%{opacity:1;transform:translateY(0) scale(1.15)}100%{opacity:0;transform:translateY(-46px)}}
 .cast{position:absolute;left:50%;top:20%;font:400 clamp(30px,calc(var(--vw)*6),66px) Anton,Impact,sans-serif;white-space:nowrap;text-shadow:0 4px 0 #1c0308,0 0 26px #000;animation:cast 1.4s ease-out forwards}
+.cast:not(.ult){animation-duration:.95s}
+html.short .pop{font-size:15px}html.short .pop.crit{font-size:19px}html.short .pop.buff,html.short .pop.debuff,html.short .pop.info{font-size:11px}
 @keyframes cast{0%{opacity:0;transform:translateX(-50%) scale(1.7)}14%{opacity:1;transform:translateX(-50%) scale(1)}75%{opacity:1;transform:translateX(-50%) scale(1.04)}100%{opacity:0;transform:translateX(-50%) scale(1.1)}}
 .flash{position:absolute;inset:0;background:#fff;animation:fl .28s forwards}@keyframes fl{from{opacity:.5}to{opacity:0}}
 .end{position:fixed;inset:0;z-index:30;display:grid;place-items:end center;padding:16px 16px calc(var(--vh)*12);pointer-events:none}
@@ -810,7 +812,7 @@ html.short .chapin p{font-size:14px;line-height:1.5;margin-bottom:10px}
 <script src="histoire2_scenes.js?v=h2b"></script>
 <script src="boutons.js"></script>
 <script src="barres.js"></script>
-<script src="qg_3d.js?v=251"></script>
+<script src="qg_3d.js?v=252"></script>
 <script src="debloc.js?v=250"></script>
 <script src="onboarding_rework.js?v=251"></script>
 <script src="guilde.js?v=237"></script>
@@ -2007,7 +2009,7 @@ const ANIM={
 };
 /* ---------- animations génériques (nouveaux dragons) ---------- */
 const side=u=>u.team?1:-1,center=u=>new V3(-side(u)*5.4*ARX,1.2,0);
-const realWait=ms=>new Promise(r=>setTimeout(r,V?ms:0));
+const realWait=ms=>new Promise(r=>setTimeout(r,V?ms/(typeof speed==='number'&&speed>1?speed:1):0));
 const pillar=(p,color,h=9,r=.9,dur=700,o=.5)=>{if(window.Vfx&&Vfx.pillar){const pr=Vfx.pillar(p,color,h,r,dur,o);if(pr)return pr}const s=mk(cyl(r,r,h,14),BM(color,o,true));s.position.set(p.x,h/2,p.z);return tw(dur,q=>{const k=Math.sin(q*PI);s.scale.set(.2+k,1,.2+k);s.material.opacity=o*k},lin).then(()=>rm(s))};
 const spikesAt=(p,color,n=4)=>{if(window.Vfx&&Vfx.spikes&&Vfx.spikes(p,color,n))return;for(let i=0;i<n;i++){const h=1.4+Math.random()*1.2,c=mk(new THREE.ConeGeometry(.3,h,5),LM(color,{emissive:color,emissiveIntensity:.3})),a=i*PI*2/n+Math.random();
  c.position.set(p.x+Math.cos(a)*1,0,p.z+Math.sin(a)*1);c.rotation.z=Math.cos(a)*-.3;c.rotation.x=Math.sin(a)*.3;c.scale.y=.01;
@@ -2221,20 +2223,53 @@ const RCAD={_:[1.34,1,3.5,.28],
  luneDeSang:[1.55,1.4,4.8,.22],pluieDOmbresAiguilles:[1.52,1.2,4.6,.25],portailDesAmes:[1.44,.8,3.2,.16],
  graviteZeroNeant:[1.46,1.1,4.0,.25],miroirDuCauchemar:[1.42,.9,3.4,.28],
  tresorEtPrintemps:[1.25,2,2.6,.05],corDeGuerre:[1.25,1.5,2.8,.05]};
-const RECUL={on:0,w:0,g:null,c:null,tx:0,nm:'',v:new V3(),l:new V3()};
+const RECUL={on:0,w:0,g:null,c:null,tx:0,nm:'',v:new V3(),l:new V3(),A:[],B:[],hit:0,s:0,lg:0};
+/* ---------- v252 : cadrage sur l'action. Le plan large d'avant reculait sur toute l'arène pendant toute attaque à cinématique
+   (la cible faisait 9 % de l'écran). Le plan suit maintenant ceux qui jouent la scène : lanceur + cibles jusqu'au coup, cibles
+   seules ensuite ; jamais plus large que l'ancien plan. RLARGE : attaques qui gardent le grand plan (effets géants). ---------- */
+const RLARGE={'hantise.ult':1},RCL=V3?new V3():null,RCV=V3?new V3():null;
+function reculCadre(R,dt,c0,d){
+ const viv=x=>x&&x.m&&x.m.outer&&x.m.outer.parent;
+ const L=(R.hit&&R.B.some(viv)?R.B:R.A.concat(R.B)).filter(viv);if(!L.length)return 0;
+ let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9,H=0;
+ for(const x of L){const p=upos(x),s=Math.max(1,(x.m.size||.95)/.95);x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);z0=Math.min(z0,p.z);z1=Math.max(z1,p.z);H=Math.max(H,3*s)}
+ const cm=T3.camera,vw=cm.view,vo=vw&&vw.enabled?vw.offsetY/vw.fullHeight:0,ta=Math.tan(29*PI/180),sn=.39,cs=.92;
+ const cx=(x0+x1)/2,cz=(z0+z1)/2*.6,ly=H*.42,th=ta*cm.aspect,tu=ta*(1-2*vo),td=ta*(1+2*vo);
+ // la distance qu'il faut pour que chacun tienne dans l'image : largeur, pieds, haut du corps (un peu d'air au-dessus pour les effets)
+ let D=0;
+ for(const x of L){const p=upos(x),s=Math.max(1,(x.m.size||.95)/.95),dz=p.z-cz,h=3*s+(R.hit?1:2.4);
+  D=Math.max(D,(Math.abs(p.x-cx)+2.4*s)/th+dz*cs,(ly*cs+dz*sn+1.1)/td+dz*cs+ly*sn,((h-ly)*cs-dz*sn)/tu+dz*cs-(h-ly)*sn)}
+ D=Math.min(Math.max(D,(R.hit?6.6:7.4)*H/3),Math.hypot(c0.y-2.6,c0.z)*d);
+ RCL.set(cx,ly,cz);RCV.set(cx,ly+D*sn,cz+D*cs);
+ if(!R.s){R.s=1;if(R.w<.05){R.l.copy(RCL);R.v.copy(RCV)}}
+ const q=1-Math.exp(-dt/170);R.l.lerp(RCL,q);R.v.lerp(RCV,q);
+ return 1;
+}
+/* v252 : un modèle que la caméra traverse est caché le temps du passage (ultime d'un dragon du rang arrière : la caméra
+   tourne le long du rang avant). Jamais le lanceur, et seulement pendant un plan dirigé. */
+function camDegage(cam){
+ if(!G||!G.units)return;const on=RECUL.w>0||T3.foc.a>.5,fa=T3.foc.a>.5,fp=T3.foc.p;
+ for(const x of G.units){const m=x.m;if(!m||!m.outer)continue;const p=m.outer.position,s=Math.max(1,(m.size||.95)/.95);
+  const pres=on&&x!==FXU&&cam.y<3.5*s&&Math.hypot(cam.x-p.x,cam.z-p.z)<2.3*s&&!(fa&&Math.hypot(fp.x-p.x,fp.z-p.z)<1.6*s);   // jamais le sujet du plan
+  if(pres){if(m.outer.visible){m.outer.visible=false;m._cd=1}}else if(m._cd){m.outer.visible=true;m._cd=0}}
+}
 function reculFn(u,t,k,ab,cf){
  const nm=(String(cf).match(/=>\s*(?:Cine\.)?([A-Za-z]+)\(/)||[])[1]||'',c=RCAD[nm]||RCAD._;
  return async(a,b,ap)=>{
   const ty=ab.t;RECUL.tx=ty==='enemy'&&b&&b.m?upos(b).x:ty==='allEnemies'||ty==='enemy'?center(a).x:a.m?upos(a).x*.6:0;
   RECUL.c=c;RECUL.nm=nm;RECUL.g=G;RECUL.on=1;document.body.classList.add('recul');
-  return cf(a,b,ap)}
+  {const al=x=>x&&x.m&&!x.dead,cib=ty==='enemy'||ty==='ally'?[b]:ty==='allEnemies'?G.units.filter(x=>x.team!==a.team):ty==='allAllies'?G.units.filter(x=>x.team===a.team):[];
+   RECUL.A=[a].filter(al);RECUL.B=cib.filter(x=>al(x)&&x!==a);RECUL.hit=0;RECUL.s=0;RECUL.lg=RLARGE[a.tpl.id+'.'+k]||0}
+  // au coup : le plan se resserre sur ceux qui sont vraiment touchés (une attaque « sur un ennemi » peut en frapper plusieurs)
+  const etat=()=>G.units.map(x=>x.hp+(x.sh||0)*.001+x.eff.length*1e-6);
+  return cf(a,b,function(){const g=G,e0=RECUL.hit?null:etat(),r=ap.apply(this,arguments);if(e0&&G===g){RECUL.hit=1;const e1=etat(),T=G.units.filter((x,i)=>x!==a&&x.m&&e0[i]!==e1[i]);if(T.length)RECUL.B=T}return r})}
 }
 function reculFin(){RECUL.on=0;document.body.classList.remove('recul')}
 function reculCam(cam,look,dt){
  const R=RECUL;if(R.g!==G){R.on=0;R.w=0;R.g=G;document.body.classList.remove('recul')}
  R.w=Math.max(0,Math.min(1,R.w+(R.on?dt/550:-dt/700)));if(!R.w||!R.c)return;
  const e=R.w*R.w*(3-2*R.w),[d,h,ly,lx]=R.c,c0=T3.cam0;
- const TQ=titCad();if(TQ){R.l.set(R.tx*lx,Math.max(ly,TQ.ly)+TQ.rly,0);R.v.set(c0.x,c0.y-TQ.ly,c0.z).multiplyScalar(d*TQ.rd).add(R.l);R.v.y+=h}else{R.l.set(R.tx*lx,ly,0);R.v.set(c0.x,c0.y-2.6,c0.z).multiplyScalar(d).add(R.l);R.v.y+=h}
+ const TQ=titCad();if(TQ){R.l.set(R.tx*lx,Math.max(ly,TQ.ly)+TQ.rly,0);R.v.set(c0.x,c0.y-TQ.ly,c0.z).multiplyScalar(d*TQ.rd).add(R.l);R.v.y+=h}else if(R.lg||!reculCadre(R,dt,c0,d)){R.l.set(R.tx*lx,ly,0);R.v.set(c0.x,c0.y-2.6,c0.z).multiplyScalar(d).add(R.l);R.v.y+=h}
  if(/^(caverne|donjon)#/.test(T3.envName||'')){const r=Math.hypot(R.v.x,R.v.z);if(r>20){R.v.x*=20/r;R.v.z*=20/r}R.v.y=Math.min(R.v.y,13)}  // salles fermées : rester sous les stalactites, devant les parois
  cam.lerp(R.v,e);look.lerp(R.l,e);
 }
@@ -2400,7 +2435,7 @@ async function ultCine(u,t,ab,ap,fn){
  else shot(new V3(s*4.6,1.4,0),new V3(-s*2,3.6,9),380);
  const ap2=()=>{ap();lines(col);punchCam();if(ty==='enemy')cut(wp(t,1.3),new V3(s*2.4,1.1,4.8));else if(ty==='allEnemies')cut(new V3(-s*5,1.2,0),new V3(s*3.4,2.6,8.2))};
  await (sg.main||fn)(u,t,ap2);if(G!==g)return;ap2();
- await realWait(1050);ts=1;if(G!==g)return;
+ await realWait(780);ts=1;if(G!==g)return;
  shot(new V3(0,1.2,.5),DEFOFF(),450,.28);dim(1,500);
  if(sg.fin)try{await sg.fin(u,t,col)}catch(e){console.error('fin',u.tpl.id,e)}
 }
@@ -2487,7 +2522,7 @@ async function enrageFx(u){
 
 function hurtAnim(u){
  if(!V||!u.m)return;const m=u.m;burst(u,'#ffffff',9);{const sp=new THREE.Sprite(new THREE.SpriteMaterial({toneMapped:false,map:T3.glowTex,color:'#fff2c0',blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,depthTest:false}));sp.position.copy(wp(u,1.3*m.size));T3.fx.add(sp);tw(230,p=>{sp.scale.setScalar(1+p*4.5);sp.material.opacity=1-p},easeOut).then(()=>rm(sp))}
- tw(340,p=>{const k=Math.sin(p*PI);m.inner.position.z=-.45*k;m.inner.rotation.x=-.22*k;m.mats.forEach(x=>{const e=x.userData.e;x.emissive.setRGB(e.r+.9*(1-p),e.g*p,e.b*p)})},lin);
+ {const t0=performance.now();tw(340,p=>{const k=Math.sin(p*PI),q=p>=1?0:Math.max(0,1-(performance.now()-t0)/240),f=q*q*.62;m.inner.position.z=-.45*k;m.inner.rotation.x=-.22*k;m.mats.forEach(x=>{const e=x.userData.e;x.emissive.setRGB(e.r+f,e.g+f*.2,e.b+f*.08)})},lin)}
 }
 function deathAnim(u){
  if(!V||!u.m)return;deathFx(u);sfx('death');const m=u.m,sz=m.size;m.bub.visible=m.halo.visible=false;m.fly=0;m.base.visible=false;
@@ -2526,7 +2561,7 @@ function frame(now){
  envRun(t,dt);
  const c=T3.camera,cam=T3.cam.copy(T3.cam0),look=T3.look.set(0,2.6,0),f=T3.foc,TQ=titCad();if(TQ)look.set(TQ.lx,TQ.ly,0);{const a=G.active,tr=T3.tring,tu=a&&!G.busy&&!G.over&&!G.sel&&G.tg&&!isAI(a)?G.units.find(x=>x.uid===G.tg[a.team]):null,ok=tu&&!tu.dead&&tu.m;tr.visible=!!ok;if(ok){tr.position.set(upos(tu).x,.07,upos(tu).z);tr.rotation.z=-t*1.4;tr.scale.setScalar((1+Math.sin(t*6)*.06)*Math.max(1,tu.m.size/.95))}}
  {const fv=58*T3.zk;if(Math.abs(c.fov-fv)>.01){c.fov=fv;c.updateProjectionMatrix()}}cam.x+=Math.sin(t*.25)*.6;{const k=T3.introK;if(k){cam.x+=11*k;cam.y+=4*k;cam.z+=9*k}if(G.over){const a=Math.sin(t*.3)*.45,x=cam.x,z=cam.z;cam.x=x*Math.cos(a)+z*Math.sin(a);cam.z=z*Math.cos(a)-x*Math.sin(a)}}
- if(f.a>0){if(TQ)titFoc(cam,look,f,TQ);else{cam.lerp(T3.tmp.copy(f.p).add(f.off),f.a);look.lerp(f.p,f.a)}}reculCam(cam,look,dt);if(TQ)titVu(cam,look,TQ,dt);
+ if(f.a>0){if(TQ)titFoc(cam,look,f,TQ);else{cam.lerp(T3.tmp.copy(f.p).add(f.off),f.a);look.lerp(f.p,f.a)}}reculCam(cam,look,dt);if(TQ)titVu(cam,look,TQ,dt);camDegage(cam);
  if(T3.shake>0){T3.shake-=dt;cam.x+=(Math.random()-.5)*.25;cam.y+=(Math.random()-.5)*.25}
  c.position.copy(cam);c.lookAt(look);
  try{draw(c)}catch(e){console.error('draw',e)}
@@ -3336,7 +3371,7 @@ function dcard(c,o={}){
  <div class="stats">${[['PV',c.hp*m,4200],['ATQ',c.atk*m,330],['DÉF',c.def,75],['VIT',c.spd,140]].map(([n,v,mx])=>`<span class="st"><em>${n}</em><i><u style="width:${Math.min(100,v/mx*100)}%"></u></i><b>${Math.round(v)}</b></span>`).join('')}</div>
  <details><summary>Compétences</summary>${abil(c)}</details>${o.foot||''}</div>`;
 }
-function verJeu(){let m=251;try{document.querySelectorAll('script[src],link[href]').forEach(e=>{const r=/[?&]v=(\d{3,4})$/.exec(e.getAttribute('src')||e.getAttribute('href')||'');if(r)m=Math.max(m,+r[1])})}catch(e){}return m}
+function verJeu(){let m=252;try{document.querySelectorAll('script[src],link[href]').forEach(e=>{const r=/[?&]v=(\d{3,4})$/.exec(e.getAttribute('src')||e.getAttribute('href')||'');if(r)m=Math.max(m,+r[1])})}catch(e){}return m}
 function vHome0(){
  const st=Math.min(NSTAGE,SV.stage+1),own=Object.keys(SV.owned).length;
  return `<section class="poster"><h1 class="logo">Arène des Dragons</h1>
@@ -3845,7 +3880,7 @@ function vHome(){
  if(window.QG3D)return QG3D.vue();
  const st=Math.min(NSTAGE,SV.stage+1),own=Object.keys(SV.owned).length,nc=nChests(),
   L=[['camp','Campagne',SV.stage>=NSTAGE?'Terminée · rejoue pour farmer':`${WORLDS[Math.floor((st-1)/6)][1]} · étape ${st}/${NSTAGE}`,'main'],['exp','Expédition',`${Math.min(10,SV.ex.node)}/10 · perles`],['tri','Épreuves légendaires',(window.Camps?'Champions des 5 camps · médailles':'Astraé, Nihil · médailles')],['dragons','Mes dragons',`${own} sur ${R.filter(c=>!c.npc).length}`],['chests','Coffres',nc?nc+' à ouvrir':'aucun pour l’instant',nc?'hot':''],['shop','Boutique','Coffres, forge, éclats, reliques'],['pvp','Arène en ligne',(window.Classement?'Duel en direct · arène classée':'3 contre 3, chacun son appareil')]];if(window.Donjon)L.push(Donjon.lieu());if(window.Caverne)L.push(Caverne.lieu());if(window.Titans)L.push(Titans.lieu());
- return `<div class="hub"><header class="hubtop"><h1 class="logo">Arène des Dragons<small class="ver">v251</small></h1><div class="hubres"><span class="gold">${SV.gold} or</span><span class="gem">${SV.gems} gemmes</span><span class="st">${SV.steel} acier</span><span class="pe">${SV.pearl} perles</span><span class="md">${SV.medal} médailles</span></div>${window.Compte?Compte.puce():''}</header>
+ return `<div class="hub"><header class="hubtop"><h1 class="logo">Arène des Dragons<small class="ver">v252</small></h1><div class="hubres"><span class="gold">${SV.gold} or</span><span class="gem">${SV.gems} gemmes</span><span class="st">${SV.steel} acier</span><span class="pe">${SV.pearl} perles</span><span class="md">${SV.medal} médailles</span></div>${window.Compte?Compte.puce():''}</header>
  ${S.toast?`<p class="toast hubtoast">${S.toast}</p>`:''}
  <nav class="hubl" aria-label="Menu principal">${L.map((x,i)=>`<button class="hl ${x[3]||''}" data-go="${x[0]}" data-h="${i}"><b>${x[1]}</b><span>${x[2]}</span></button>`).join('')}</nav>
  <footer class="hubbar">${window.Donjon?'':'<button class="btn ghost hot" data-go="dj">Donjon</button>'}${window.Histoire?Histoire.bouton():''}${window.Atelier?Atelier.bouton():''}<button class="btn ghost hot" data-go="quests">Quêtes${qready()?`<span class="badge">${qready()}</span>`:''}</button>${window.Camps?'<button class="btn ghost hot" data-go="camps">Camps</button>':''}<button class="btn ghost" data-go="duel">Duel local</button>${window.Compte?'':'<button class="btn ghost" data-go="acct">Compte</button>'}<button class="btn ghost fsb" data-x="fs" aria-label="Plein écran" title="Plein écran">${FSI}<span>${fsEl()?'Quitter le plein écran':'Plein écran'}</span></button><button class="btn ghost sndb" data-x="snd">Son : ${['coupé','sans musique','tout'][SV.snd||0]}</button><button class="btn ghost" data-act="gfx">Graphismes : ${['bas','moyens','élevés'][SV.q==null?2:SV.q]}</button><details class="hrules"><summary class="btn ghost">Règles</summary>${(vHome0().match(/<ul class="rules">[\s\S]*?<\/ul>/)||[''])[0]}</details><span class="hubhint">Fais glisser pour tourner · clique un lieu ou son étiquette</span></footer></div>`;
@@ -3868,11 +3903,13 @@ function render(){
 }
 function sync(){
  const layer=$('#fx'),cnt=new Map();
+ const tel=ZH<=480,mots=new Map();
  pops.forEach(p=>{
   const el=p.u.el;if(!el)return;
+  if(tel&&!/dmg|crit|heal/.test(p.cls)){const n=(mots.get(p.u)||0)+1;mots.set(p.u,n);if(n>2)return}
   const k=(cnt.get(p.u)||0)+1;cnt.set(p.u,k);const r=V&&p.u.hx?{left:p.u.hx-20,width:40,top:Math.max(120,p.u.hy)}:el.getBoundingClientRect();
   const s=document.createElement('span');s.className='pop '+p.cls;s.textContent=p.text;
-  s.style.left=(r.left+r.width/2-30+(k%2)*24)+'px';s.style.top=(r.top-6-(k-1)*22)+'px';s.style.animationDelay=(k-1)*140+'ms';
+  s.style.left=(r.left+r.width/2-30+(k%2)*24)+'px';s.style.top=(r.top-6-(k-1)*(tel?15:22))+'px';s.style.animationDelay=(k-1)*140+'ms';
   layer.appendChild(s);setTimeout(()=>s.remove(),2000);
   popSnd(p);if(p.cls==='crit'&&V)shake(260);
   if(p.cls==='heal')burst(p.u,'#7cf2a3',9,1);else if(p.cls==='buff')burst(p.u,'#ffd166',6,1);else if(p.cls==='debuff')burst(p.u,'#c77dff',6,1);
