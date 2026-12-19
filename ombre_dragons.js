@@ -943,7 +943,7 @@
   const k=Math.min(1,dt/70);
   const cam=T3.camera,cv=T3.renderer.domElement.getBoundingClientRect(),fp=cv.height/(2*Math.tan(cam.fov*Math.PI/360));
   const pas=(p,M)=>{let cible=1;
-   if(R.length&&p.age>=0&&!(M?false:(p.k<0||SOL(p.k)))){const q=gardeRect(p,cam,cv,fp,M);
+   if(R.length&&p.age>=0&&!p.sansGarde&&!(M?false:(p.k<0||SOL(p.k)))){const q=gardeRect(p,cam,cv,fp,M);
     if(q){const fa=Math.max(1,(q[2]-q[0])*(q[3]-q[1]));
      for(const r of R){const ix=Math.min(r.right,q[2])-Math.max(r.left,q[0]),iy=Math.min(r.bottom,q[3])-Math.max(r.top,q[1]);
       if(ix>0&&iy>0){const A=ix*iy;if(A/(r.width*r.height)>.04||A/fa>.2){cible=.1;break}}}}}
@@ -1620,7 +1620,7 @@
    const dyn={V:'()=>V',G:'()=>G',T3:'()=>T3',QL:'()=>QL'};
    for(const n in dyn){H[n]=ev(dyn[n])}
    const noms=['tw','wait','realWait','lin','easeOut','easeIn','back','faceTo','pose','jaw','upos','wp','mouthP','foes','allies','center','side','shake','flash','hopU','runTo','pfx',
-    'squash','near','cut','shot','dim','home','melee','defCharge','ANIM','SIG','A','U','punch','spin','byId','hitStop','slow','punchCam','hand','weakest','slash','burstAt'];
+    'squash','near','cut','shot','dim','home','melee','defCharge','ANIM','SIG','A','U','punch','spin','byId','hitStop','slow','punchCam','hand','weakest','RECUL','slash','burstAt'];
    for(const n of noms){try{H[n]=ev(n)}catch(e){}}
    for(const n of ['tw','wait','lin','faceTo','pose','jaw','upos','wp','mouthP','foes','center','side','ANIM'])if(!H[n])throw new Error('pont manquant : '+n);
    ok=true;
@@ -2513,6 +2513,47 @@
   const O=OmbreMoteur._orig[ID],o=O&&O.anim[k];if(o)return o(u,t,ap);
   const f=ab&&ab.a&&((k==='ult'?J.U[ab.a[0]]:null)||J.A[ab.a[0]]||J.U[ab.a[0]]);return f?f(u,t,ap,ab.a[1]):J.melee(u,t,ap)}
  function suite(c,etat,fn){const g=c.jeu.G();(async()=>{try{await fn(()=>etat.fini||c.jeu.G()!==g)}catch(e){console.error('OmbreMoteur '+ID,e)}})()}
+
+ /* ---------------------------------------------------------------- v252 (Tristan, 16/12 : « on vois pas bien l'ulti » ; audit du 19/12 :
+    « la couronne d'éclipse n'apparaît que 0,4 s et elle est coupée par le haut de l'écran ; ensuite 1 s sans rien »)
+    La couronne d'éclipse (disque noir cerclé de lumière lilas) est maintenant le fil de toute l'ultime : elle naît au-dessus d'Érèbe
+    pendant la charge, file au-dessus du camp adverse, grossit, puis FRAPPE : elle flamboie, une déchirure du vide descend d'elle sur
+    chaque ennemi, onde au sol, puis elle s'effondre en éclats de cristal noir. Elle n'est plus effacée par les chiffres (sansGarde). */
+ const CR=new WeakMap(),HC=3.6;
+ // plan sur le camp adverse pendant le coup (ciné longue) : un peu plus large et plus haut que celui du jeu, pour garder la couronne entière
+ const plan=(J,s)=>{try{J.cut(new THREE.Vector3(-s*5,1.7,0),new THREE.Vector3(s*3.2,2.3,9))}catch(e){}};
+ function couronne(c,P,sc,vie,ms){const p=c.lune(P,sc,{eclipse:1,pal:'erebeVide',life:vie,fin:.02,fout:.04,gl:1,croit:ms||320,reel:1});if(p)p.sansGarde=1;return p}
+ // forme tenue en TEMPS RÉEL (le ralenti du coup ne la fige pas) : vit ms millisecondes réelles après un retard ; fn(p,e), e de 0 à 1
+ function vrai(c,o,ms,fn,retard){const T=performance.now()+(retard||0),a0=o.a===undefined?1:o.a;
+  return c.add(Object.assign({life:9e4,fin:0,fout:0,sansGarde:1},o,{a:retard?0:a0,
+   f:(p)=>{const e=(performance.now()-T)/ms;if(e>=1){p.life=Math.min(p.life,p.age+1);return}if(e<0){p.a=0;return}p.a=a0;fn(p,e)}}))}
+ // LE COUP de l'Abîme (ciné courte et longue) : cr = la couronne (peut manquer), fs = les adversaires
+ function frappe(c,u,fs,cr){const J=c.jeu,pt=c.petit(),T=performance.now();
+  const C0=J.center(u),P=cr?{x:cr.x,y:cr.y,z:cr.z}:{x:C0.x,y:2.6,z:C0.z},w0=cr?cr.w:COUR;
+  // la couronne flamboie pendant l'image arrêtée (× 1,2), rétrécit lentement, puis s'effondre d'un coup (1,5 s réelle en tout)
+  if(cr){cr.life=cr.age+9e4;cr.fin=0;cr.fout=0;cr.croit=0;
+   cr.f=(p)=>{const e=(performance.now()-T)/1500;if(e>=1){p.life=Math.min(p.life,p.age+1);return}
+    const k=e<.36?1+.15*Math.sin(e/.36*1.5708):e<.82?1.15-.4*(e-.36)/.46+.03*Math.sin(e*40):.75*Math.pow(Math.max(0,1-(e-.82)/.18),1.5);p.w=p.h=w0*Math.max(.02,k)}}
+  c.eclair(P,pt?2:3,{pal:'erebeVide'});
+  // une déchirure du vide descend de la couronne sur chaque adversaire (elle pousse en temps réel, lèvres lilas)
+  fs.forEach(x=>{if(!x||!x.m)return;const S=c.sol(x),sz=taille(x),B={x:P.x+(S.x-P.x)*.12,y:P.y-w0*.2,z:P.z+(S.z-P.z)*.12};
+   const dx=S.x-B.x,dy=.5*sz-B.y,dz=S.z-B.z,l=Math.hypot(dx,dy,dz)||1;
+   const f=c.faille(B,{haut:l,larg:pt?.8:1.05,dir:[dx/l,dy/l,dz/l],pal:'erebeVide',vite:120,reel:1,life:520,gl:1,fout:.5});if(f)f.sansGarde=1;
+   vide(c,x,{f:pt?.8:1,vie:1300,bas:1});
+   c.etincelles({x:S.x,y:.5*sz,z:S.z},c.n2(3,7),{pal:'erebeVide',sp:4,up:.5,grav:7,life:420,taille:1.3})});
+  // grande onde lilas puis onde sombre, au sol, en temps réel (elles balaient le camp pendant l'image arrêtée)
+  {const Z=c.zone(fs.filter(x=>x&&x.m));if(Z){const Rz=Math.min(4.6,Math.max(Z.rx,Z.rz)+.5);
+    vrai(c,{k:19,gr:1,pal:'erebeVide',x:Z.cx,y:.075,z:Z.cz,w:1,h:1,gl:1,dx:1,dy:0,dz:0},800,(p,e)=>{const r=.8+(Rz*1.3-.8)*(1-Math.pow(1-e,2.4));p.w=p.h=r*2.5;if(e>.55)p.a=(1-e)/.45});
+    vrai(c,{k:19,gr:0,pal:'erebeVide',x:Z.cx,y:.07,z:Z.cz,w:1,h:1,gl:1,dx:0,dy:0,dz:1},920,(p,e)=>{const r=.6+(Rz*1.75-.6)*(1-Math.pow(1-e,2.2));p.w=p.h=r*2.5;if(e>.5)p.a=(1-e)/.5},170)}}
+  // quand elle s'effondre : éclair, deuxième onde lilas sur tout le camp, gros éclats de cristal noir et braises violettes qui retombent
+  let fait=false;const Z2=c.zone(fs.filter(x=>x&&x.m)),R2=Z2?Math.min(4.6,Math.max(Z2.rx,Z2.rz)+.5)*1.3:3,C2=Z2?{x:Z2.cx,z:Z2.cz}:{x:P.x,z:P.z+.8};
+  c.emettre(900,()=>{if(fait||performance.now()-T<1230)return;fait=true;
+   c.eclair(P,pt?2:3,{pal:'erebeVide'});
+   vrai(c,{k:19,gr:1,pal:'erebeVide',x:C2.x,y:.075,z:C2.z,w:1,h:1,gl:1,dx:1,dy:0,dz:0},680,(p,e)=>{const r=.5+(R2-.5)*(1-Math.pow(1-e,2.2));p.w=p.h=r*2.5;if(e>.4)p.a=(1-e)/.6});
+   c.eclats3(P,pt?6:16,{pal:'erebeCristal',mat:'miroir',sp:5,up:1.1,grav:10,taille:.7,life:950,rimF:1.8,emi:.7});
+   c.etincelles(P,c.n2(12,26),{pal:'erebeVide',sp:6,up:.5,grav:6,life:700,taille:2,braise:true});
+   c.suie(P,c.n2(5,10),{pal:'erebeVide',sp:2.2,up:.3,grav:2.6,taille:1.6,braise:true,life:900,opt:1})});
+ }
  // impact BAS du néant : sol fendu violet, éclats de cristal noir et étincelles magenta lancés à plat depuis les flancs
  function vide(c,t,o={}){if(!t||!t.m)return;const S=c.sol(t),f=o.f||1,P0=c.derriere(t,.3);
   c.tache(S,1.7*f,{pal:'erebeSol',fissures:1,vite:200,life:o.vie||1200,gl:1});
@@ -2585,24 +2626,22 @@
   },
 
   /* ------------------------------------------------------------ Abîme protecteur (eclipseDuNeant : faceTo, envol 320, implosion 560 → coup, 440, 240) */
-  ult:async(u,t,ap,c)=>{const J=c.jeu,etat={fini:false},L=[];let coup=false,amb=null,deb=[],al=[],cour=[];
+  ult:async(u,t,ap,c)=>{const J=c.jeu,etat={fini:false},L=[];let coup=false,amb=null,deb=[],al=[],cour=[],cr=null;
    const fs=J.foes(u).filter(x=>x&&!x.dead&&x.m);
-   // Dézoom maximal pendant toute l'ultime d'Érèbe pour voir l'éclipse géante, le trou noir et tout le champ de bataille !
-   const T3=J.T3&&J.T3();
-   const dezoomErebe=()=>{if(!T3)return;T3.zk=1.48;if(T3.foc){T3.foc.p.set(0,2.4,0);T3.foc.off.set(0,10.5,24);T3.foc.a=1}};
-   dezoomErebe();
+   // v252 : plus de « dézoom maximal » (T3.zk 1,48 + plan forcé sur toute l'arène) : le cadrage du jeu suit maintenant le lanceur
+   // et les cibles ; la couronne est gardée dans l'image par un faux combattant ajouté au cadrage après le coup (voir ap2)
    // v145 (Tristan, 16/12 : « on vois pas bien l'ulti ») : sur un décor déjà sombre le noir cachait le trou noir (boule noire sur fond
    // noir) → assombrissement très léger sur décor sombre, et une couronne d'éclipse lumineuse autour du trou (voir plus bas)
    const sb=!!(c.sombre&&c.sombre());
-   const ap2=()=>{if(coup)return;coup=true;ap();dezoomErebe();
-    try{c.nuit({force:sb?.1:.4,ms:440,monte:50,retour:280,sil:1,tk:.5,teinte:'#0c0418',desat:sb?0:.3});c.ranger(L,140);c.ranger(cour,220);
-     try{const C0=J.center(u);c.eclair({x:C0.x,y:2.6,z:C0.z},c.petit()?1.5:2.1,{pal:'erebeVide'})}catch(e){}   // le trou noir éclate en lumière
-     // les débris aspirés sont rejetés : lancés à plat vers les côtés de l'écran
-     const E=c.ecran().r,El=Math.hypot(E[0],E[2])||1;
+   const ap2=()=>{if(coup)return;coup=true;ap();
+    try{c.nuit({force:sb?.1:.4,ms:900,monte:50,retour:620,sil:1,tk:.5,teinte:'#0c0418',desat:sb?0:.3});c.ranger(L,140);
+     // cadrage v252 : après le coup le jeu ne cadre plus que les unités touchées (4 m de haut) ; un faux combattant au pied de la
+     // couronne garde celle-ci dans l'image
+     try{const RC=J.RECUL;if(cr&&RC&&Array.isArray(RC.B))RC.B.push({m:{outer:{position:new THREE.Vector3(cr.x,0,cr.z),parent:1},size:1.3}})}catch(e){}
+     frappe(c,u,fs,cr);cour=[];cr=null;   // la couronne flamboie, frappe chaque adversaire, puis s'effondre (elle se range seule)
      deb.forEach(e=>{if(!e||e.sorte!=='eclat')return;e.f=null;e.vx=0;e.vz=0;e.vy=-1;e.grav=14;e.sol=1;e.rebond=0;   // le néant lâche les débris : ils tombent et se dissolvent
       e.life=e.age+160;e.fout=160;e.retire=160});   // assemblage : marqués « s'éteint net » (comme c.ranger)
      c.ranger(deb.filter(e=>e&&e.sorte!=='eclat'),120);
-     fs.forEach(x=>{if(!x.dead&&x.m)vide(c,x,{f:c.petit()?.8:1,vie:1300,bas:1})});
      // Protection de 18 % sur les alliés : voile lilas doux, lent (après le coup)
      J.allies(u).filter(x=>x&&!x.dead&&x.m).forEach(x=>{const S=c.sol(x),sz=taille(x);
       al.push(c.runes(S,1.3*sz,{pal:'erebeAme',vite:600,life:1000,gl:.6,a:.6,age:-700}));
@@ -2613,9 +2652,9 @@
     // couronne du trou noir : l'animation d'origine le fait naître après faceTo (140) + envol (320) et grossir pendant 560 ms, à 2,6 m
     // au-dessus du centre des adversaires ; un disque noir cerclé de lumière (éclipse), face caméra, grossit avec lui
     suite(c,etat,async(stop)=>{
-     await J.wait(140+320);if(stop()||coup)return;
-     const C0=J.center(u),P={x:C0.x,y:2.6,z:C0.z},g=c.petit()?.8:1;
-     cour.push(c.lune(P,COUR*g,{eclipse:1,pal:'erebeVide',vite:520,life:560+260,fin:.3,fout:.25,gl:1}));
+     await J.wait(140+200);if(stop()||coup)return;
+     const C0=J.center(u),g=c.petit()?.8:1;
+     cr=couronne(c,{x:C0.x,y:2.6,z:C0.z},COUR*g,2600,520);if(cr)cour.push(cr);
     });
     // (corr. 1) brume du vide qui rampe au sol derrière les adversaires
     L.push(...c.brouillard(fs,{ms:1500,pal:'erebeVide',a:.75,dense:.55,r:2.2,rayon:[1.2,2.1]}));
@@ -2624,7 +2663,7 @@
      deb=abime(c,u,fs,560+320);
     });
     await origine(c,'ult',u,t,ap2);
-   }finally{etat.fini=true;if(!coup){coup=true;ap()}c.ranger(deb.filter(e=>e&&e.lie!==0&&e.f),150);c.ranger(L,150);c.ranger(cour,150);c.ranger(al,300);if(amb)amb(300);if(T3){T3.zk=1;if(T3.foc)T3.foc.a=0}}
+   }finally{etat.fini=true;if(!coup){coup=true;ap()}c.ranger(deb.filter(e=>e&&e.lie!==0&&e.f),150);c.ranger(L,150);c.ranger(cour,150);c.ranger(al,300);if(amb)amb(300)}
   },
 
   /* ------------------------------------------------------------ Chaînes du Néant (devour : faceTo, 3 passes de 140, 160, 100 → coup, 500) */
@@ -2659,35 +2698,67 @@
    }finally{etat.fini=true;if(!coup){coup=true;ap()}c.ranger(ch.filter(e=>e&&e.lie!==0),150);c.ranger(L,150);c.ranger(pro,250);if(amb)amb(300);}
   },
 
-  /* ------------------------------------------------------------ ciné longue : début (charge d'origine : trou noir qui se forme 1500) */
-  charge:async(u,t,col,c)=>{const J=c.jeu,O=OmbreMoteur._orig[ID],L=[];
+  /* ------------------------------------------------------------ ciné longue (v252 : refaite, sans l'animation d'origine)
+     Avant : le trou noir d'origine naissait à 6,5 m au-dessus de la cible, hors de l'image, et rien ne se voyait avant le coup.
+     charge (1500, comme avant) : gros plan sur Érèbe ; la couronne d'éclipse naît contre lui et monte au-dessus de sa tête. */
+  charge:async(u,t,col,c)=>{const J=c.jeu,L=[];let cr=null,ok=false;
    const sb=!!(c.sombre&&c.sombre()),amb=c.nuit({force:sb?.18:.5,ms:1600,monte:300,retour:320,teinte:'#0c0418',tk:.5,desat:sb?0:.35});   // v145 : léger sur décor déjà sombre
    try{
-    const S=c.sol(t);
-    L.push(c.tache(S,2.1,{pal:'erebeSol',fissures:1,vite:800,life:1550,gl:.8}));
-    // (pas d'étincelles : en gros plan elles passeraient devant l'étiquette d'Érèbe)
-    await (O&&O.sig.charge?O.sig.charge(u,t,col):J.defCharge(u,col));
-   }finally{c.ranger(L,150);amb(200)}},
-  /* ciné longue : le coup (main d'origine : faceTo, 650 approche, 220 effondrement → coup, 500) */
-  main:async(u,t,ap,c)=>{const J=c.jeu,O=OmbreMoteur._orig[ID],etat={fini:false},L=[];let coup=false,amb=null,deb=[];
+    const S=c.sol(u),sz=taille(u),g=c.petit()?.8:1;
+    J.pose(u,{r:-1.2,b:-.3},420);
+    L.push(c.tache(S,2.1,{pal:'erebeSol',fissures:1,vite:700,life:1550,gl:.9}));
+    L.push(c.runes(S,1.9,{pal:'erebeVide',vite:600,life:1550,gl:.9,tourne:-1.8}));
+    const y0=1.2*sz,y1=Math.min(3.5,2.5+.75*sz);
+    cr=couronne(c,{x:S.x,y:y0,z:S.z-.7},2.8*g,4300,500);
+    if(cr){const w0=cr.w;cr.f=(p)=>{const e=Math.min(1,p.age/1250),k=1-Math.pow(1-e,3);p.y=y0+(y1-y0)*k+Math.sin(p.age*.006)*.04;p.w=p.h=w0*(.35+.65*k)};CR.set(u,cr)}
+    // poussière d'étoiles bue par la couronne (autour d'elle, au-dessus d'Érèbe : rien ne passe devant son étiquette)
+    L.push(c.emettre(1300,()=>{if(!cr||Math.random()>(c.petit()?.3:.6))return;const a=Math.random()*6.283,r=c.R(1.5,2.4),P={x:cr.x+Math.cos(a)*r,y:cr.y+Math.sin(a)*r*.8,z:cr.z};
+     L.push(...c.etincelles(P,1,{pal:Math.random()<.5?'erebeVide':'erebeCristal',sp:0,vx:(cr.x-P.x)*2.4,up:(cr.y-P.y)*2.4,vz:0,grav:0,life:400,taille:1.2,opt:1}))}));
+    await J.wait(1500);ok=true;
+   }finally{c.ranger(L,150);amb(200);if(!ok&&cr){CR.delete(u);cr.f=null;cr.life=Math.min(cr.life,cr.age+150)}}},
+  /* le coup (mêmes temps que l'animation d'origine : faceTo, 650 + 220 → coup, 500) : la couronne file au-dessus du camp adverse
+     (0 → 0,4 s, plan large du jeu), puis coupe sur le camp (plan() : repris juste après le coup, donc aucun saut au coup), elle grossit et
+     boit les lueurs, puis frappe. */
+  main:async(u,t,ap,c)=>{const J=c.jeu,etat={fini:false},L=[];let coup=false,amb=null,deb=[],cr=null;
+   const fs=J.foes(u).filter(x=>x&&!x.dead&&x.m),sb=!!(c.sombre&&c.sombre());let s0=1;try{s0=J.side(u)}catch(e){}
    const ap2=()=>{if(coup)return;coup=true;ap();
-    try{c.contreJour([t],{pal:'erebeVide',ms:460,teinte:'#0c0418'});
+    try{c.nuit({force:sb?.1:.4,ms:900,monte:50,retour:620,sil:1,tk:.5,teinte:'#0c0418',desat:sb?0:.3});
      const E=c.ecran().r,El=Math.hypot(E[0],E[2])||1;
      deb.forEach(e=>{if(!e||e.sorte!=='eclat')return;e.f=null;const sg=Math.random()<.5?-1:1,v=c.R(3,6);e.vx=E[0]/El*sg*v;e.vz=E[2]/El*sg*v;e.vy=c.R(.5,2);e.grav=10;e.sol=1;e.rebond=.25;e.life=e.age+c.R(500,800);e.fout=260});
      c.ranger(deb.filter(e=>e&&e.sorte!=='eclat'),120);
-     vide(c,t,{f:1.15,vie:1300});
+     plan(J,s0);frappe(c,u,fs,cr);cr=null;
     }catch(e){console.error('OmbreMoteur '+ID,e)}};
    try{
-    {const sb=!!(c.sombre&&c.sombre());amb=c.nuit({force:sb?.18:.5,ms:1700,monte:300,retour:450,teinte:'#0c0418',tk:.5,desat:sb?0:.35})}   // v145 : idem
-    suite(c,etat,async(stop)=>{await J.wait(140);if(stop())return;deb=abime(c,u,[t],870,{petit:1})});
-    await (O&&O.sig.main?O.sig.main(u,t,ap2):origine(c,'ult',u,t,ap2));
-   }finally{etat.fini=true;if(!coup){coup=true;ap()}c.ranger(deb.filter(e=>e&&e.f),150);c.ranger(L,150);if(amb)amb(300);}
+    amb=c.nuit({force:sb?.18:.5,ms:1700,monte:300,retour:450,teinte:'#0c0418',tk:.5,desat:sb?0:.35});   // v145 : idem
+    const cib=(t&&!t.dead&&t.m)?t:fs[0];if(!cib)return;
+    const Z=c.zone(fs),g=c.petit()?.8:1,P1={x:Z.cx,y:c.petit()?3.05:HC,z:Z.cz-.8},s=s0;   // téléphone : plus bas (image moins haute)
+    cr=CR.get(u)||null;CR.delete(u);
+    if(!cr||cr.life-cr.age<1800){const S=c.sol(u);cr=couronne(c,{x:S.x,y:3,z:S.z-.7},2.8*g,3200,200)}
+    await J.faceTo(u,J.upos(cib));J.pose(u,{r:-1.6,b:-.4},260);
+    if(cr){const P0={x:cr.x,y:cr.y,z:cr.z},w0=cr.w,w1=COUR*g,a0=cr.age;
+     cr.f=(p)=>{const e=p.age-a0,k=Math.min(1,e/430),q=k*k*(3-2*k),h=Math.min(1,Math.max(0,(e-430)/440));
+      p.x=P0.x+(P1.x-P0.x)*q;p.z=P0.z+(P1.z-P0.z)*q;p.y=P0.y+(P1.y-P0.y)*q+Math.sin(k*3.1416)*.7+Math.sin(e*.006)*.05;p.w=p.h=w0+(w1-w0)*q+w1*.1*h}}
+    suite(c,etat,async(stop)=>{await J.wait(100);if(stop())return;deb=abime(c,u,fs,770)});
+    await J.tw(410,()=>{});
+    plan(J,s);
+    // les lueurs du camp sont bues par la couronne
+    if(cr)fs.forEach(x=>{L.push(c.emettre(440,()=>{if(!cr||Math.random()>(c.petit()?.2:.5))return;const F=c.fond(x,c.R(.2,1),c.rs()*1.2),P={x:F.x,y:c.R(.3,1.5),z:F.z};
+      L.push(...c.etincelles(P,1,{pal:Math.random()<.6?'erebeVide':'erebeCristal',sp:0,vx:(cr.x-P.x)*2.5,up:(cr.y-P.y)*2.5,vz:(cr.z-P.z)*2.5,grav:0,life:370,taille:1.4,opt:1}))}))});
+    await J.tw(460,()=>{});
+    J.pose(u,{r:0,b:.25},100);
+    J.shake(900);
+    ap2();
+    try{if(t&&!t.dead&&t.m)J.squash(t,.75,650)}catch(e){}
+    await J.wait(500);
+   }finally{etat.fini=true;if(!coup){coup=true;ap()}c.ranger(deb.filter(e=>e&&e.f),150);c.ranger(L,150);if(amb)amb(300);
+    if(cr){cr.f=null;cr.life=Math.min(cr.life,cr.age+150)}}
   },
-  /* ciné longue : fin (fin d'origine : sol fendu violet, 500) */
-  fin:async(u,t,col,c)=>{const J=c.jeu,O=OmbreMoteur._orig[ID];
-   if(t&&!t.dead&&t.m){const S=c.sol(t);c.tache(S,2.2,{pal:'erebeSol',fissures:1,vite:260,life:1300,gl:1});
-    c.onde(S,.4,2,{pal:'erebeVide',life:520})}
-   await (O&&O.sig.fin?O.sig.fin(u,t,col):J.wait(500))}
+  /* fin (500, comme avant) : la moitié « protecteur » de l'attaque : voile lilas sur chaque allié ; sol fendu violet sous les adversaires */
+  fin:async(u,t,col,c)=>{const J=c.jeu;
+   J.foes(u).filter(x=>x&&!x.dead&&x.m).forEach(x=>{c.tache(c.sol(x),1.8,{pal:'erebeSol',fissures:1,vite:220,life:1100,gl:1})});
+   const al=J.allies(u).filter(x=>x&&!x.dead&&x.m);if(al.indexOf(u)<0&&!u.dead&&u.m)al.push(u);
+   al.forEach(x=>protection(c,x,800));
+   await J.wait(500)}
  });
 
  // serres d'obsidienne : quatre griffes courbes en volume au-dessus du flanc de la cible tourné vers Érèbe, qui la ratissent au coup
@@ -2787,6 +2858,19 @@
   for(const k of [-1,1]){const L=c.lateral(t,k,.9,.3),Q={x:L.x,y:.22,z:L.z};
    c.etincelles(Q,c.n2(4,9)*f|0,{pal:'nihilSang',sp:5*f,up:.25,grav:9,life:380,taille:1.2,ecran:1,cote:k});
    c.suie(Q,c.n2(3,6)*f|0,{pal:'nihilVide',sp:3*f,up:.2,grav:5,taille:1.2,braise:true,life:600,ecran:1,cote:k})}}
+
+ /* ---------------------------------------------------------------- v252 (audit du 19/12 : « il n'y a pas de vrai coup »)
+    L'astre du néant : disque noir cerclé de cramoisi (forme « éclipse »), face caméra, au-dessus du camp adverse. Il naît pendant la
+    charge (ciné longue) ou au début de l'ultime (ciné courte), boit les lueurs, puis TOMBE sur le camp : c'est le coup. */
+ const ASTRE=new WeakMap(),HA=3.4;
+ function naitAstre(c,C,ms){const D=c.versCam(C,-.9),g=c.petit()?.8:1,h=c.petit()?2.9:HA;   // téléphone : plus bas (image moins haute)
+  const p=c.lune({x:D.x,y:h,z:D.z},5.4*g,{eclipse:1,pal:'nihilAstre',life:2300,fin:.02,fout:.04,gl:1,croit:ms||300,reel:1});
+  if(p){p.sansGarde=1;p._w=p.w;p._x=D.x;p._z=D.z;p._h=h}
+  return p}
+ // forme tenue en TEMPS RÉEL (le ralenti du coup ne la fige pas) : vit ms millisecondes réelles après un retard ; fn(p,e), e de 0 à 1
+ function vrai(c,o,ms,fn,retard){const T=performance.now()+(retard||0),a0=o.a===undefined?1:o.a;
+  return c.add(Object.assign({life:9e4,fin:0,fout:0,sansGarde:1},o,{a:retard?0:a0,
+   f:(p)=>{const e=(performance.now()-T)/ms;if(e>=1){p.life=Math.min(p.life,p.age+1);return}if(e<0){p.a=0;return}p.a=a0;fn(p,e)}}))}
  // (corr. 1) place de l'astre de l'ultime : cherche, du côté ennemi de l'écran, un disque de rayon rpx (px pour 1280 de large) qui
  // ne touche aucune étiquette ; renvoie le point du monde (un peu derrière le camp ennemi) et le rayon en mètres, ou null
  function placeAstre(c,sg,Z,rpx){
@@ -2916,81 +3000,74 @@
         lave en volume sont projetés vers l'arrière et les côtés, éclair cramoisi derrière chaque ennemi, tentacules qui frappent
         puis rentrent, onde et sol fendu sous chacun, braises qui retombent.
      Différent de l'Abysse de Nérys (trou d'eau qui tourne) : ici rien ne tourne, une coquille de monde qui se fend puis explose. */
-  ult:async(u,t,ap,c)=>{const J=c.jeu;let fait=false,v=[],coq=[],tent=[],aspi=[],omb=[],fin=null,sol=null;
+  ult:async(u,t,ap,c)=>{const J=c.jeu;let fait=false,v=[],tent=[],aspi=[],omb=[],fin=null,sol=null,astre=null;
+   /* v252 — refait : « on ne voit presque rien, il n'y a pas de vrai coup ».
+      1) (0 → 520 ms) le monde s'éteint ; l'astre du néant (disque noir cerclé de rouge) pèse au-dessus du camp adverse et boit les
+         lueurs ; sous les ennemis une mare de néant fendue de rouge et un grand sceau ; tentacules derrière chacun.
+      2) LE COUP : l'astre tombe et s'effondre au milieu du camp. Sur l'image arrêtée du coup : colonne de vide aux lèvres rouges,
+         déchirure derrière chaque ennemi, crocs noirs qui jaillissent autour d'eux, grande onde cramoisie (temps réel).
+      3) (≈ 1,7 s) la cendre et les braises du monde retombent, les fêlures s'éteignent, la lumière revient lentement.
+      Mêmes durées qu'avant à 0,04 s près : 520 → coup → 380 (avant : 480 → coup → 420). */
    try{
-    const fs=J.foes(u).filter(x=>!x.dead&&x.m),cib=(t&&!t.dead)?t:fs[0],pt=c.petit(),longue=cineLongue();
-    J.faceTo(u,cib?J.upos(cib):J.center(u));J.jaw(u,1);J.pose(u,{b:-.38},260);
-    // 1) le néant avale la lumière et la couleur du terrain (dragons, étiquettes et chiffres restent lisibles)
-    fin=c.nuit({force:.85,ms:1250,monte:170,retour:120,teinte:'#16000a',tk:.6,desat:.85,brouillard:.8,sil:.7});
+    const fs=J.foes(u).filter(x=>!x.dead&&x.m),cib=(t&&!t.dead)?t:fs[0],pt=c.petit(),sb=!!(c.sombre&&c.sombre());
+    if(!cib)return;
+    J.faceTo(u,J.upos(cib));J.jaw(u,1);J.pose(u,{b:-.38},260);
+    // cadrage v252 : l'ultime frappe tout le camp → tout le camp (et l'astre au-dessus) est dans l'image dès le début
+    try{const RC=J.RECUL;if(RC&&Array.isArray(RC.B)&&!RC.hit)fs.forEach(x=>{if(x!==u&&RC.B.indexOf(x)<0)RC.B.push(x)})}catch(e){}
+    // 1) le néant avale la lumière et la couleur du terrain (moins fort sur un décor déjà sombre : sinon tout est noir sur noir)
+    fin=c.nuit({force:sb?.4:.8,ms:1250,monte:170,retour:120,teinte:'#16000a',tk:.6,desat:sb?.4:.85,brouillard:sb?.2:.8,sil:.7});
     sol=c.nuit({force:.1,ms:1250,monte:200,retour:120,froid:.6,coul:'#ff5466'});
-    const Z=c.zone(fs.length?fs:[cib]),Ua=J.upos(u),E=c.ecran().r,el=Math.hypot(E[0],E[2])||1,ex=E[0]/el,ez=E[2]/el;
-    const sg=(E[0]*(Z.cx-Ua.x)+E[2]*(Z.cz-Ua.z))>0?1:-1;
-    // place de l'astre : sur l'écran, du côté ennemi, là où aucune étiquette ne passe ; profondeur = un peu derrière le camp ennemi
-    const pl=placeAstre(c,sg,Z,pt?70:(longue?80:115));
-    const A0=pl?pl.P:null,Rw=pl?pl.r:0;
-    if(A0){
-     // ombre au sol sous l'astre, sol qui s'ouvre, runes du néant
-     const G={x:A0.x,y:0,z:A0.z};c.tache(G,Math.min(2.4,Rw*1.6),{pal:'nihilVide',fissures:1,vite:300,life:1100,gl:1});
-     c.runes(G,Math.min(2.2,Rw*1.4),{pal:'nihilRune',life:950,vite:320,gl:1});
-     // cœur cramoisi (luit dans les fêlures) et coquille de roche brûlée en plaques
-     const coeur=c.obj('orbe',A0,{pal:'nihilSang',mat:'velours',sc:.05,rimF:2.2,emi:1.3,puls:1,life:1400,pop:0,lie:1,
-      f:(p)=>{const a=Math.min(1,p.age/300),k=a*a*(3-2*a);p.sx=p.sy=p.sz=.02+Rw*.9*k}});if(coeur)v.push(coeur);
-     const corps=c.obj('orbe',A0,{pal:'nihilAstre',mat:'ombre',sc:.05,rimF:1.8,emi:0,life:1400,pop:0,lie:1,wy:1.2,
-      f:(p)=>{const a=Math.min(1,p.age/300),k=a*a*(3-2*a),cr=Math.max(0,(p.age-180)/300);p.sx=p.sy=p.sz=.02+Rw*.8*k*(1-.12*Math.min(1,cr))}});if(corps)v.push(corps);
-     v.push(c.halo(A0,Rw*3.4,{pal:'nihilSang',life:1000,a:.55,puls:1}));
-     v.push(c.halo(A0,Rw*2.4,{pal:'nihilRune',etoile:1,life:1000,a:.5}));
-     // la coquille : plaques de roche (éclats épais) posées sur la sphère, face à la caméra ; elles s'écartent (fêlures de lave)
-     const cam=c.versCam(A0,1),nC={x:cam.x-A0.x,y:0,z:cam.z-A0.z},nl=Math.hypot(nC.x,nC.z)||1;nC.x/=nl;nC.z/=nl;
-     const nP=pt?9:18,gold=2.39996;
-     for(let i=0;i<nP;i++){const yy=1-(i+.5)/nP*1.7,rr=Math.sqrt(Math.max(0,1-yy*yy)),th=i*gold;
-      // direction sur la sphère (hémisphère tourné vers la caméra et les côtés)
-      const lx=Math.cos(th)*rr,lz=Math.abs(Math.sin(th))*rr*.9+.1,dir={x:ex*lx+nC.x*lz,y:yy,z:ez*lx+nC.z*lz},dl=Math.hypot(dir.x,dir.y,dir.z)||1;
-      dir.x/=dl;dir.y/=dl;dir.z/=dl;const q=c.axes(c.Q(),{x:dir.x*.2-ex*.98*Math.sign(lx||1)*.0,y:1,z:dir.z*.2},{x:dir.x,y:0,z:dir.z});
-      const qq=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,0,1),new THREE.Vector3(dir.x,dir.y,dir.z));
-      const e=c.obj('eclat',A0,{pal:'nihilMonde',mat:'ombre',lc:1,q:qq,sx:Rw*c.R(.62,.8),sy:Rw*c.R(.55,.75),sz:Rw*1.6,rimF:1.6,emi:.25,life:1400,pop:180,age:-i*8,lie:1,
-       f:(p)=>{if(p.libre)return;const k=Math.min(1,p.age/470),s=.88+.28*k*k*k;p.x=A0.x+dir.x*Rw*s;p.y=A0.y+dir.y*Rw*s;p.z=A0.z+dir.z*Rw*s;p.emi=.25+.9*k*k;p.rimF=1.6+1.4*k}});
-      if(e){e.dir=dir;coq.push(e)}}
-     // les lueurs sont aspirées : étincelles et cendres tirées des ennemis et du sol vers l'astre
-     fs.forEach(x=>{c.emettre(440,()=>{if(Math.random()<(pt?.18:.45)){const F=c.fond(x,c.R(.3,1.2),c.rs()*1.4),P={x:F.x,y:c.R(.15,.9),z:F.z};
-      aspi.push(...c.etincelles(P,1,{pal:Math.random()<.6?'nihilSang':'nihilRune',sp:0,up:(A0.y-P.y)*2.4,grav:0,life:380,taille:1.1,vx:(A0.x-P.x)*2.4,vz:(A0.z-P.z)*2.4,opt:1}))}})});
-     // brume noire qui rampe vers l'astre
-     v.push(...c.nuage({x:A0.x,y:.25,z:A0.z},c.n2(4,8),{pal:'nihilVide',sp:.35,up:.02,taille:1.1,life:900,etale:Rw*1.6,etaleY:.05,grandit:.3,gl:.7}));
-     v.push(c.emettre(440,()=>{if(Math.random()<(pt?.2:.5)){const a=Math.random()*6.283,r=Rw*c.R(1.6,2.4),P={x:A0.x+Math.cos(a)*r,y:A0.y+Math.sin(a)*r*.7,z:A0.z+ez*Math.cos(a)*.3};
-      v.push(...c.nuage(P,1,{pal:'nihilVide',sp:0,up:0,taille:.55*Rw,life:420,grandit:-.4,gl:.9,vx:(A0.x-P.x)*2.2,vz:(A0.z-P.z)*2.2,opt:1}))}}))}
-    // sous chaque ennemi : le sol s'ouvre, l'ombre s'étire vers l'astre, gros tentacules du vide derrière lui
+    const Z=c.zone(fs),C={x:Z.cx,y:0,z:Z.cz},Rz=Math.min(4.6,Math.max(Z.rx,Z.rz)+.5);
+    astre=ASTRE.get(u)||null;ASTRE.delete(u);
+    if(!astre||astre.life-astre.age<700)astre=naitAstre(c,C,260);
+    const a0=astre?astre.age:0;
+    if(astre)astre.f=(p)=>{const e=p.age-a0,k=Math.max(0,Math.min(1,(e-370)/150)),q=k*k;   // plane, puis tombe sur le camp (370 → 520 ms)
+     p.x=p._x+(C.x-p._x)*q;p.z=p._z+(C.z-p._z)*q;p.y=p._h+Math.sin(e*.006)*.06-(p._h-1.3)*q;p.w=p.h=p._w*(1-.5*q)};
+    // mare de néant fendue de rouge sous tout le camp + grand sceau rouge (le pentacle de la charge, sous les ennemis cette fois)
+    v.push(c.add({k:26,gr:1,pal:'nihilVide',x:C.x,y:.035,z:C.z,w:Rz*2.5,h:Rz*2.5,pousse:400,life:1e6,a:1,gl:1,li:1,lc:.25,dx:.3,dy:0,dz:1}));
+    v.push(c.add({k:18,pal:'nihilRune',x:C.x,y:.06,z:C.z,w:Rz*2.1,h:Rz*2.1,pousse:380,life:1e6,a:1,gl:1,li:1,lc:.25,dx:1,dy:0,dz:0}));
+    // les lueurs sont bues : étincelles tirées des ennemis vers l'astre
+    if(astre)fs.forEach(x=>{aspi.push(c.emettre(470,()=>{if(Math.random()<(pt?.2:.55)){const F=c.fond(x,c.R(.2,1),c.rs()*1.2),P={x:F.x,y:c.R(.3,1.4),z:F.z};
+      aspi.push(...c.etincelles(P,1,{pal:Math.random()<.6?'nihilSang':'nihilRune',sp:0,up:(astre.y-P.y)*2.6,grav:0,life:360,taille:1.4,vx:(astre.x-P.x)*2.6,vz:(astre.z-P.z)*2.6,opt:1}))}}))});
+    // sous chaque ennemi : l'ombre s'étire, gros tentacules du vide derrière lui
+    const E=c.ecran().r,Ua=J.upos(u),sg=(E[0]*(Z.cx-Ua.x)+E[2]*(Z.cz-Ua.z))>0?1:-1;
     omb=c.ombresLongues(fs,{cote:sg,long:3,vite:380,ms:1100,pal:'nihilVide'});
     fs.forEach((x,j)=>{const S=c.sol(x),sz=taille(x);
-     c.tache(S,1.7*Math.min(1.3,sz),{pal:'nihilVide',fissures:1,vite:380,life:1200,gl:1,age:-j*30});
      const pts=pt?[c.fond(x,1.15*sz,.5*sz)]:[c.fond(x,1.2*sz,-.75*sz),c.fond(x,1.3*sz,.75*sz)];
-     if(!pt&&c.rang(x)===0)pts.push(c.lateral(x,-sg,1.25*sz,.25));
-     pts.forEach((P,i)=>{tent.push(...c.tentacule3(P,{vers:S,haut:(1.85+.25*(i%2))*sz,epais:.3*sz,pal:'nihilVide',rimF:2.2,emi:.45,vite:300,ondule:.3,courbe:.5,life:1300,age:-40-j*35-i*40,n:pt?6:9}));
-      c.ombreSol(P,.55*sz,{life:1100});c.etincelles({x:P.x,y:.05,z:P.z},c.n2(2,4),{pal:'nihilMonde',sp:1,up:1.4,grav:7,life:420,age:-40-j*35,opt:1})})});
-    await J.tw(480,p=>{},J.easeIn);
-    // 2) tout est rendu d'un coup
+     pts.forEach((P,i)=>{tent.push(...c.tentacule3(P,{vers:S,haut:(2.1+.3*(i%2))*sz,epais:.34*sz,pal:'nihilVide',rimF:2.6,emi:.7,vite:300,ondule:.3,courbe:.5,life:1300,age:-30-j*30-i*40,n:pt?6:9}))})});
+    await J.tw(520,p=>{},J.easeIn);
+    // 2) LE COUP
     fait=true;ap();
-    if(fin){fin(40);fin=null}if(sol){sol(60);sol=null}
+    if(fin){fin(60);fin=null}if(sol){sol(60);sol=null}
+    // la lumière ne revient que lentement (≈ 1,6 s réelles) : les lueurs du coup se lisent
+    c.nuit({force:sb?.28:.55,ms:1150,monte:40,retour:820,teinte:'#16000a',tk:.6,desat:sb?.25:.6,sil:.5});
     J.shake(560);
-    c.ranger(v,60);c.ranger(aspi,60);c.ranger(omb,70);c.ranger(tent,110);
-    if(A0){const el2=ex,ez2=ez;
-     c.eclair(A0,Rw*1.6,{pal:'nihilSang'});c.eclair(A0,Rw*1,{pal:'nihilRune'});
-     // la coquille vole en éclats : plaques projetées vers l'arrière et les côtés, qui tombent
-     const cv=c.versCam(A0,-1),bx=cv.x-A0.x,bz=cv.z-A0.z;
-     coq.forEach(e=>{if(!e)return;e.libre=1;e.lie=0;e.q=null;e.rx=c.R(0,6);e.ry=c.R(0,6);const d=e.dir,s=c.R(3,6.5);
-      e.vx=(d.x*.6+bx*.8)*s;e.vz=(d.z*.6+bz*.8)*s;e.vy=d.y*s*.5-1;e.grav=12;e.sol=1;e.rebond=.25;e.wx=c.R(-9,9);e.wy=c.R(-9,9);e.wz=c.R(-9,9);e.life=e.age+c.R(420,640);e.fout=260});
-     // blocs de roche et de lave en volume
-     const nB=pt?8:24;for(let i=0;i<nB;i++){const a=Math.random()*6.283,s=c.R(2.5,6),lv=i%3===0;
-      c.obj('eclat',{x:A0.x+Math.cos(a)*Rw*.5,y:A0.y+Math.sin(a)*Rw*.5,z:A0.z},{pal:lv?'nihilSang':'nihilMonde',mat:lv?'velours':'ombre',lc:1,sc:c.R(.16,.34)*Rw,rimF:1.6,emi:lv?1:.35,
-       vx:Math.cos(a)*ex*s+bx*s*.5,vz:Math.cos(a)*ez*s+bz*s*.5,vy:Math.sin(a)*s*.6+.5,grav:12,sol:1,rebond:.3,wx:c.R(-10,10),wy:c.R(-10,10),wz:c.R(-10,10),life:c.R(450,700),pop:0,fout:240,opt:i>8?1:0})}
-     c.etincelles(A0,c.n2(14,26),{pal:'nihilSang',sp:5.5,up:.5,grav:8,life:520,taille:1.2,braise:true});
-     c.suie({x:A0.x,y:Math.max(.3,A0.y-Rw*.5),z:A0.z},c.n2(5,9),{pal:'nihilVide',sp:3,up:.3,grav:6,taille:1.3,braise:true,life:520,opt:1});
-     c.onde({x:A0.x,y:0,z:A0.z},.4,Math.min(2.2,Rw*2.2),{pal:'nihilSang',life:420})}
-    fs.forEach(x=>{const S=c.sol(x),sz=taille(x),P0=c.derriere(x,.35);
-     c.eclair({x:P0.x,y:.35,z:P0.z},pt?.4:.6,{pal:'nihilSang'});
-     c.onde(S,.4,Math.min(2.2,1.9*sz),{pal:'nihilSang',life:420});
-     if(c.rang(x)===0)impact(c,x,{f:.6,vie:900,sansEclair:1});else c.tache(S,1.4,{pal:'nihilVide',fissures:1,vite:200,life:900,gl:.8})});
-    await J.tw(420,p=>{},J.easeOut);
+    c.ranger(aspi,60);c.ranger(omb,70);c.ranger(tent,140);
+    if(astre){astre.f=null;astre.life=Math.min(astre.life,astre.age+40);astre=null}
+    const Tc=performance.now();
+    // éclair cramoisi au cœur du camp (temps réel), colonne de vide qui se dresse à la place de l'astre
+    c.eclair({x:C.x,y:1.3,z:C.z},pt?2:3,{pal:'nihilSang'});c.eclair({x:C.x,y:1.3,z:C.z},pt?1.2:1.8,{pal:'nihilRune'});
+    {const Dc=c.versCam(C,-.5),f=c.faille({x:Dc.x,y:0,z:Dc.z},{haut:3.6,larg:2.9,pal:'nihilVide',vite:130,reel:1,life:900,gl:1,fout:.45});if(f)f.sansGarde=1}
+    // grande onde cramoisie + onde noire, au sol, en temps réel (elles balaient tout le camp pendant l'image arrêtée)
+    {const R1=Rz*1.25,R2=Rz*1.7;
+     vrai(c,{k:19,gr:0,pal:'nihilRune',x:C.x,y:.075,z:C.z,w:1,h:1,gl:1,dx:1,dy:0,dz:0},780,(p,e)=>{const r=.8+(R1-.8)*(1-Math.pow(1-e,2.4));p.w=p.h=r*2.5;if(e>.55)p.a=(1-e)/.45});
+     vrai(c,{k:19,gr:0,pal:'nihilSang',x:C.x,y:.07,z:C.z,w:1,h:1,gl:1,dx:0,dy:0,dz:1},900,(p,e)=>{const r=.6+(R2-.6)*(1-Math.pow(1-e,2.2));p.w=p.h=r*2.5;if(e>.5)p.a=(1-e)/.5},160)}
+    // chaque ennemi : déchirure rouge derrière lui, crocs noirs à liseré rouge qui jaillissent (temps réel), fêlures, braises
+    fs.forEach((x,j)=>{const S=c.sol(x),sz=taille(x),P0=c.derriere(x,.55);
+     {const f=c.faille({x:P0.x,y:0,z:P0.z},{haut:2.5*sz,larg:1.25*sz,pal:'nihilRune',vite:110,reel:1,life:380,gl:1,fout:.5});if(f)f.sansGarde=1}
+     c.griffes3(x,pt?2:3,{r:1.25*sz,haut:1.9*sz,pal:'nihilCroc',mat:'ombre',rimF:1.7,emi:.3,vite:120,reel:1,life:900,etal:1,fout:320}).forEach(g=>{if(g)g.sansGarde=1});
+     if(c.rang(x)===0)impact(c,x,{f:.8,vie:1150,sansEclair:1});else c.tache(S,1.5,{pal:'nihilVide',fissures:1,vite:200,life:1150,gl:.9})});
+    // 3) après l'image arrêtée : la cendre et les braises du monde retombent sur le camp
+    v.push(c.emettre(560,()=>{if(performance.now()-Tc<480)return;for(let i=0,n=pt?1:3;i<n;i++){if(Math.random()>.8)continue;
+     const P={x:C.x+c.rs()*Rz*.95,y:c.R(2.4,3.6),z:C.z+c.rs()*Rz*.8},br=Math.random()<.6;
+     c.suie(P,1,{pal:br?'nihilSang':'nihilVide',sp:.3,up:-.4,grav:br?3.2:2.2,taille:br?2.4:2.6,braise:br,life:c.R(700,900),sway:1,opt:1});
+     if(br&&Math.random()<.5)c.etincelles(P,1,{pal:'nihilRune',sp:.4,up:-2.5,grav:5,life:520,taille:1.6,opt:1})}}));
+    await J.tw(380,p=>{},J.easeOut);
     J.pose(u,{b:0},200);
-   }finally{if(!fait)ap();J.jaw(u,0);c.ranger(v,150);c.ranger(tent,180);c.ranger(aspi,80);c.ranger(omb,120);c.ranger(coq.filter(e=>e&&e.lie),150);if(fin)fin(150);if(sol)sol(150)}
+    // la mare et le sceau s'éteignent seuls (≈ 0,8 s après le retour de l'ultime)
+    v.forEach(q=>{if(q&&q.life>=1e6){q.retire=500;q.fout=.4;q.life=q.age+900}});v=[];
+   }finally{if(!fait)ap();J.jaw(u,0);c.ranger(v,150);c.ranger(tent,180);c.ranger(aspi,80);c.ranger(omb,120);
+    if(astre){astre.f=null;astre.life=Math.min(astre.life,astre.age+150)}if(fin)fin(150);if(sol)sol(150)}
   },
 
   /* ------------------------------------------------------------ ciné longue : début (defCharge : attente 1300)
@@ -3006,7 +3083,9 @@
     c.emettre(1150,()=>{if(Math.random()<(c.petit()?.3:.6)){const pts=c.arc(u,5,c.R(2,2.8)*sz,1.1),P0=pts[Math.random()*pts.length|0],P={x:P0.x,y:c.R(.2,.8)*sz,z:P0.z},M=J.wp(u,.45);
      v.push(...c.etincelles(P,1,{pal:Math.random()<.5?'nihilSang':'nihilRune',sp:0,up:0,grav:0,life:480,taille:.6,vx:(M.x-P.x)*1.9,vz:(M.z-P.z)*1.9,opt:1}))}});
     {const F=c.fond(u,.8*sz);v.push(...c.nuage({x:F.x,y:.25,z:F.z},c.n2(4,8),{pal:'nihilVide',sp:.4,up:.05,taille:1*sz,life:1300,etale:1.2,etaleY:.1,grandit:.4,gl:.6}))}
-    await J.wait(1300);
+    await J.wait(820);
+    try{const fs=J.foes(u).filter(x=>!x.dead&&x.m);if(fs.length){const Z=c.zone(fs),a=naitAstre(c,{x:Z.cx,y:0,z:Z.cz},460);if(a)ASTRE.set(u,a)}}catch(e){}
+    await J.wait(480);
    }finally{c.ranger(v,200);if(fin)fin(200)}
   }
  });

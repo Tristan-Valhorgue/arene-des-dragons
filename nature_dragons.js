@@ -1636,7 +1636,7 @@
    const dyn={V:'()=>V',G:'()=>G',T3:'()=>T3',QL:'()=>QL'};
    for(const n in dyn){H[n]=ev(dyn[n])}
    const noms=['tw','wait','realWait','lin','easeOut','easeIn','back','faceTo','pose','jaw','upos','wp','mouthP','foes','allies','center','side','shake','flash','hopU','runTo','pfx',
-    'squash','near','cut','shot','dim','home','melee','defCharge','ANIM','SIG','A','U','punch','spin','byId','hitStop','slow','punchCam','hand','weakest'];
+    'squash','near','cut','shot','dim','home','melee','defCharge','ANIM','SIG','A','U','punch','spin','byId','hitStop','slow','punchCam','hand','weakest','RECUL'];
    for(const n of noms){try{H[n]=ev(n)}catch(e){}}
    for(const n of ['tw','wait','lin','faceTo','pose','jaw','upos','wp','mouthP','foes','center','side','ANIM'])if(!H[n])throw new Error('pont manquant : '+n);
    ok=true;
@@ -2790,6 +2790,7 @@
  const now=()=>performance.now();
  const range=(c,l,ms)=>c.ranger(l.filter(Boolean),ms);
  const CH=new WeakMap();
+ const cineL=()=>{try{const b=document.querySelector('[data-act="cine"]');return !!b&&/longues/.test(b.textContent||'')}catch(e){return false}};
  // étiquettes visibles (cadres écran) et test d'un point du monde : sert à raccourcir une racine dont la pointe tomberait dessus
  function cadres(){try{return[...document.querySelectorAll('.lb')].filter(e=>e.offsetParent).map(e=>e.getBoundingClientRect())}catch(e){return[]}}
  function surEtiquette(J,L,x,y,z,mg){if(!L.length||!window.THREE)return false;
@@ -2815,15 +2816,15 @@
  // o.lean (vecteur sol [x,z] vers l'extérieur), o.h, o.r0, o.vite, o.age (ms réelles de retard), o.feuilles
  function racineTronc(c,B,o){
   const lx=o.lean?o.lean[0]:0,lz=o.lean?o.lean[1]:0,h=o.h||2.2,r0=o.r0||.2;
-  const v=c.tige3d({x:B.x,y:-.12,z:B.z},{mode:0,ecorce:1,long:h,r0,r1:r0*.12,dir:[lx,1,lz],courbe:[R(-.3,.3),R(-.3,.3)],ondule:R(1,1.4),pal:'gaiaRacine',
-   vite:o.vite||360,life:1e7,retire:300,glow:o.glow===undefined?.85:o.glow,epines:o.epines===undefined?c.nq(1,2):o.epines,palEpine:'gaiaRacine',longEpine:Math.min(.55,h*.17),
+  const v=c.tige3d({x:B.x,y:-.12,z:B.z},{mode:0,ecorce:1,long:h,r0,r1:r0*.12,dir:[lx,1,lz],courbe:[R(-.3,.3),R(-.3,.3)],ondule:R(1,1.4),pal:o.pal||'gaiaRacine',
+   vite:o.vite||360,life:1e7,retire:300,glow:o.glow===undefined?.85:o.glow,epines:o.epines===undefined?c.nq(1,2):o.epines,palEpine:o.pal||'gaiaRacine',longEpine:Math.min(.55,h*.17),
    feuilles:o.feuilles===undefined?c.nq(0,2):o.feuilles,palFeuille:'gaiaFeuilleClaire',longFeuille:.42,fond:'rentre',ombre:.7,
    extra:{vrai:1,age:o.age||0,top:h*.9}});
   // racine secondaire qui part du tronc vers l'extérieur (pointue : dégradé écorce -> or)
   if(v.tube&&o.branche){const tb=v.tube,tt=R(.28,.42),Q=c.tubePt(tb,tt),bl=Math.hypot(lx,lz)||1,sg=Math.random()<.5?-1:1;
    const bx=lx/bl*.8+(-lz/bl)*sg*.6,bz=lz/bl*.8+(lx/bl)*sg*.6;
-   const b=c.tige3d({x:Q.x,y:Q.y,z:Q.z},{mode:0,ecorce:1,long:h*R(.32,.4),r0:r0*.5,r1:0,dir:[bx,.9,bz],courbe:[R(-.3,.3),R(-.3,.3)],ondule:.6,pal:'gaiaRacine',vite:(o.vite||360)*.7,
-    life:1e7,retire:300,glow:.9,ombre:0,fond:'rentre',feuilles:c.nq(0,1),palFeuille:'gaiaFeuilleClaire',longFeuille:.36,extra:{vrai:1,age:(o.age||0)-(o.vite||360)*tt,top:h*.45,opt:1}});
+   const b=c.tige3d({x:Q.x,y:Q.y,z:Q.z},{mode:0,ecorce:1,long:h*R(.32,.4),r0:r0*.5,r1:0,dir:[bx,.9,bz],courbe:[R(-.3,.3),R(-.3,.3)],ondule:.6,pal:o.pal||'gaiaRacine',vite:(o.vite||360)*.7,
+    life:1e7,retire:300,glow:o.glow>1?o.glow:.9,ombre:0,fond:'rentre',feuilles:c.nq(0,1),palFeuille:'gaiaFeuilleClaire',longFeuille:.36,extra:{vrai:1,age:(o.age||0)-(o.vite||360)*tt,top:h*.45,opt:1}});
    if(b.tube)b.tube._br=1;v.tout.push(...b.tout)}
   if(v.tube&&o.seve){const s=c.liane3d({x:B.x,y:0,z:B.z},{haut:h*.85,rayon:r0*1.05,tours:R(1.4,1.8),r0:.055,r1:0,dir:[lx,1,lz],pal:'gaiaSeve',glow:1,vite:(o.vite||360)*1.25,
    life:1e7,retire:300,ombre:0,fond:'rentre',extra:{vrai:1,age:(o.age||0)-60,top:h*.8,opt:1}});if(s.tube)s.tube._br=1;v.tout.push(...s.tout)}
@@ -2867,7 +2868,10 @@
    gaiaFeuilleV3:['#0e2a08','#4cb82e','#a8e860','#e8ffb0'],    // feuilles du souffle : vert vif saturé, liseré très sombre (auto-éclairées)
    gaiaRetOr:['#5a3a04','#ffc83c','#ffe9a0','#fff0b0'],        // feuilles d'or des retombées
    gaiaRetVert:['#1a3a10','#6cd43c','#c0f884','#f3f0b8'],      // feuilles vertes des retombées
-   gaiaEcorce:['#2a1a08','#8a5a2a','#d0a060','#ffd166']        // éclats d'écorce
+   gaiaEcorce:['#2a1a08','#8a5a2a','#d0a060','#ffd166'],       // éclats d'écorce
+   // v252 (audit du 19/12 : « racines fines et sombres, invisibles ») : écorce claire, sillons bruns, pointe vert-or qui luit
+   gaiaRacineV:['#4a2c0a','#f2c070','#fff2c8','#c8ff70'],
+   gaiaOnde:['#8a5a08','#ffd257','#fff6c8','#fff0a0']
   },
 
   /* Souffle de vie : un souffle de volutes vertes part de sa gueule en tourbillon, des feuilles en volume y tournoient avec des
@@ -3008,18 +3012,19 @@
   ult:async(u,t,ap,c)=>{
    const J=c.jeu,m=u.m,ab=c.ab,big=c.big,fs=c.fs.filter(x=>!x.dead);
    const tgt=ab.t==='enemy'&&t&&!t.dead?J.wp(t,.2):J.center(u);
-   const restore=c.mood('#4a5a18',.7,.72);   // ambiance moins sombre qu'en v129 : l'écorce des racines resterait noire
+   const restore=c.mood('#5a6a20',.86,.9);   // v252 : presque pas d'assombrissement (les racines doivent se lire sur le volcan et la nuit)
    let hit=false;const doHit=()=>{if(!hit){hit=true;ap()}};
-   const viv=[],rac=[],orb=[];let rentre=false,Th=0,garde=null;
+   const viv=[],rac=[],orb=[];let rentre=false,Th=0,garde=null;const longue=cineL(),HOLD=longue?1300:700;
    try{
     await J.faceTo(u,tgt);
     m.fly=1;J.pose(u,{b:-.4,r:-1.1,l:-1.1},320);
-    const L=cadres(),sc=(big?1.1:1)*(fs.length>3?.94:1),tel=innerWidth<900?1.25:1;
+    // v252 : pendant une ultime les étiquettes sont presque effacées (body.cine) : on ne raccourcit plus les racines pour elles
+    const L=[],sc=(big?1.1:1)*(fs.length>3?.94:1),tel=innerWidth<900?1.25:1;
     // 1. préparation : fissures d'or sous chaque cible (centrées un peu derrière), halo au sol, feuilles d'or en volume en orbite basse
     const T0=now();
     fs.forEach((x,j)=>{const S=c.sol(x),Sb=c.derriere(S,.35);
-     viv.push(c.decal(Sb,1.75*sc,{type:'fissures',pal:'gaiaFaille',vite:520,life:1e7,lueur:.75,couche:j%3,vrai:1}));
-     viv.push(c.halo({x:Sb.x,y:.06,z:Sb.z},3.2*sc,{sol:1,pal:'gaiaOr',a:.4,life:1e7,fin:.3}));
+     viv.push(c.decal(Sb,2.5*sc,{type:'fissures',pal:'gaiaFaille',vite:420,life:1e7,lueur:1.25,couche:j%3,vrai:1}));
+     viv.push(c.halo({x:Sb.x,y:.06,z:Sb.z},4.4*sc,{sol:1,pal:'gaiaOr',a:.7,life:1e7,fin:.25}));
      const no=c.nq(2,5);
      for(let i=0;i<no;i++){const a0=i/no*6.283+R(-.2,.2),h0=R(.3,.75),r0=R(1.15,1.45)*sc,vr=R(2.4,3.2);
       const f=c.feuille3d({x:S.x,y:h0,z:S.z},{long:R(.42,.58),larg:R(.25,.34),pal:i%3?'gaiaFeuilleOr':'gaiaFeuille',glow:.55,life:1e7,retire:120,courbe:.45,pli:.3,
@@ -3027,20 +3032,20 @@
         f:(q)=>{if(q._vole)return;const tt=(now()-T0)/1000,a=a0+tt*vr,sa=Math.sin(a),Q=c.derriere(x,sa*r0*(sa>0?1:.45),Math.cos(a)*r0);q.x=Q.x;q.z=Q.z;q.y=h0+Math.sin(tt*3+a0)*.12}}});
       if(f){f._x=x;orb.push(f);viv.push(f)}}
     });
-    await J.tw(340,p=>{m.inner.position.y=(big?5.2:4.2)*p},J.easeOut);
+    await J.tw(260,p=>{m.inner.position.y=(big?5.2:4.2)*p},J.easeOut);
     J.jaw(u,1);
     // 2. montée : la terre se soulève (dalles à veines d'or), poussière, énergie verte ; puis les racines-troncs jaillissent
     const etat=fs.map(x=>({x,dalles:false,rac:false}));let lt=0;const Tm=now();
     // correction 3 : garde des racines (comme la spéciale) : toutes les 90 ms jusqu'à +500 ms après les dégâts, relit les étiquettes
     // et raccourcit (×0,85) une racine dont la pointe ou le point à 60 % tombe sur une étiquette (marge 28)
-    {let tg0=0;garde=c.emettre(6000,()=>{const nw=now();if(Th&&nw-Th>950){garde.life=Math.min(garde.life,garde.age+1);return}if(nw-tg0<(Th?32:90))return;tg0=nw;   // (correction 4 : toutes les 32 ms après le coup, la caméra repart)
+    if(0){let tg0=0;garde=c.emettre(6000,()=>{const nw=now();if(Th&&nw-Th>950){garde.life=Math.min(garde.life,garde.age+1);return}if(nw-tg0<(Th?32:90))return;tg0=nw;   // (correction 4 : toutes les 32 ms après le coup, la caméra repart)
      
      const Lg=cadres();if(!Lg.length)return;
      rac.forEach(tb=>{if(!tb||tb._mort||!(tb.sy>.4)||(!tb._tronc&&!tb._br))return;
       const A=c.tubePt(tb,1),B=c.tubePt(tb,.6),hT=tb.y+(tb.top||0);
       // (la pointe, le point à 60 % et le haut de la racine à l'aplomb de son pied)
       if(surEtiquette(J,Lg,A.x,A.y,A.z,28)||surEtiquette(J,Lg,B.x,B.y,B.z,28)||(tb.top&&surEtiquette(J,Lg,tb.x,hT,tb.z,28))){tb.sy*=.85;if(tb.top)tb.top*=.85}})})}
-    await J.tw(680,p=>{
+    await J.tw(500,p=>{
      const nw=now(),tr=nw-Tm;
      etat.forEach((o,j)=>{const x=o.x;if(x.dead)return;const S=c.sol(x);
       if(!o.dalles&&tr>j*25){o.dalles=true;
@@ -3050,23 +3055,26 @@
          extra:{vrai:1,sy:s*R(.6,.75),rx:R(-.4,.4),rz:R(-.4,.4),top:s*.7,age:-i*40}});
         if(r)viv.push(r)}
        viv.push(...c.nuage({x:c.derriere(S,1).x,y:.25,z:c.derriere(S,1).z},.9*sc,{pal:'terre',n:c.nq(2,5),haut:.35,taille:.75,life:1e7,roule:1,monte:.08,gonfle:.5,a:.62,bas:.9,vrai:1}))}
-      if(!o.rac&&tr>90+j*30){o.rac=true;
+      if(!o.rac&&tr>30+j*20){o.rac=true;
        // trois racines-troncs derrière et sur les côtés, penchées vers l'extérieur ; pointe raccourcie si elle tombe sur une étiquette
        const pl=[[.75,-1.35],[1.25,.08],[.7,1.35]];
        pl.forEach(([d,lat],i)=>{if(i!==1&&!c.qual()&&fs.length>3&&(i+j)%2)return;
         const P=c.derriere(S,(d+R(-.08,.1))*sc,(lat+R(-.1,.1))*sc),vx=P.x-S.x,vz=P.z-S.z,vl=Math.hypot(vx,vz)||1;
-        let h=(i===1?R(3.2,3.6):R(2.6,3))*sc*(tel>1?1.12:1);
+        let h=(i===1?R(4.1,4.5):R(3.2,3.6))*sc*(tel>1?1.08:1);
         // correction 2 : comme les crocs de Sylvaris : pas de racine dont le pied est sur une étiquette ; pointe ET milieu testés,
         // hauteur abaissée jusqu'à 1,0 ; si elle touche encore, pas de racine (marge 28 : la caméra de la ciné longue bouge)
         if(surEtiquette(J,L,P.x,.2,P.z,28))return;
         const touche=hh=>[.35,.7,1].some(f=>surEtiquette(J,L,P.x+vx/vl*hh*.3*f,hh*f+.5*f,P.z+vz/vl*hh*.3*f,28))||(i!==1&&c.qual()&&surEtiquette(J,L,P.x+vx/vl*hh*.45,hh*.55,P.z+vz/vl*hh*.45,28));
         while(h>1&&touche(h))h*=.9;
         if(touche(h))return;
-        const v=racineTronc(c,P,{h,r0:(i===1?.5:.4)*sc*tel,lean:[vx/vl*.28,vz/vl*.28],vite:R(330,380),age:-i*40,seve:c.qual()||i===1,branche:c.qual()&&i!==1});
+        // v252 : troncs presque deux fois plus épais, plus hauts (la pointe dépasse la cible), clairs et auto-éclairés ; ceux des côtés
+        // penchent vers l'extérieur, celui de derrière revient par-dessus la cible ; ils jaillissent en 0,3 s pendant la montée (on les voit pousser avant le coup)
+        const lk=i===1?-.34:.3;
+        const v=racineTronc(c,P,{h,r0:(i===1?.8:.62)*sc*tel,lean:[vx/vl*lk,vz/vl*lk],vite:R(300,340),age:-i*40,seve:c.qual()||i===1,branche:c.qual()&&i!==1,pal:'gaiaRacineV',glow:1.55});
         if(v.tube)v.tube._tronc=1;rac.push(...v.tout);viv.push(...v.tout)});
        // deux racines qui rampent en arche sur les côtés
        if(c.qual()||fs.length<4)[-1,1].forEach(sg=>{const P=c.derriere(c.cote(S,sg,1.15*sc),.25);if(surEtiquette(J,L,P.x,.75,P.z,28))return;
-        const v=c.racine3d(P,{ecorce:1,long:R(1.5,1.9)*sc,haut:R(.45,.6)*sc,r0:.13*sc,r1:.05,an:sg*R(1.2,1.6),pal:'gaiaRacine',vite:340,life:1e7,retire:240,glow:.5,epines:c.nq(0,2),palEpine:'gaiaRacine',longEpine:.28,extra:{vrai:1,top:.6,fond:'rentre'}});
+        const v=c.racine3d(P,{ecorce:1,long:R(1.9,2.3)*sc,haut:R(.6,.8)*sc,r0:.2*sc,r1:.07,an:sg*R(1.2,1.6),pal:'gaiaRacineV',vite:300,life:1e7,retire:240,glow:1.4,epines:c.nq(0,2),palEpine:'gaiaRacine',longEpine:.28,extra:{vrai:1,top:.6,fond:'rentre'}});
         rac.push(...v.tout);viv.push(...v.tout)})}
      });
      if(nw-lt>(c.qual()?55:110)){lt=nw;
@@ -3082,9 +3090,14 @@
      dx+=bx*.6;dz+=bz*.6;const dl=Math.hypot(dx,dz)||1;f._vole=1;f.vx=dx/dl*3.2;f.vz=dz/dl*3.2;f.vy=1.4;f.grav=4.5;f.drag=1.2;f.sol=.06;
      f.retire=160;f.life=Math.min(f.life,f.age+R(520,680))});
     viv.forEach(q=>{if(q&&q.k===20)q.cw=1});
+    // v252 : le coup se lit de loin : une grande onde d'or part du centre du camp adverse et balaie tout le terrain, éclat d'or au centre
+    {const Zc=J.center(u),nf=Math.max(1,fs.length);let rz=2.6;fs.forEach(x=>{const S=c.sol(x);rz=Math.max(rz,Math.hypot(S.x-Zc.x,S.z-Zc.z)+2.2)});
+     c.onde({x:Zc.x,z:Zc.z},.8,rz*1.15,{pal:'gaiaOnde',doux:1,life:620,a:1});
+     const o2=c.onde({x:Zc.x,z:Zc.z},.5,rz*1.6,{pal:'gaiaSeve',doux:1,life:900,a:.75});if(o2)o2.age=-120;
+     c.halo({x:Zc.x,y:.06,z:Zc.z},rz*2.6,{sol:1,pal:'gaiaOr',a:.55,life:520,vrai:1,fin:.04,fout:.8})}
     // la pointe dorée des racines-troncs flamboie
-    rac.forEach(q=>{if(!q||!q._tronc||q._mort)return;q.glow=1;const P=c.tubePt(q,.96);
-     c.halo({x:P.x,y:P.y,z:P.z},R(.9,1.2)*sc,{pal:'gaiaOr',a:.85,life:R(420,520),vrai:1,fin:.05,fout:.6,opt:1});
+    rac.forEach(q=>{if(!q||!q._tronc||q._mort)return;q.glow=Math.max(q.glow||0,1.7);const P=c.tubePt(q,.96);
+     c.halo({x:P.x,y:P.y,z:P.z},R(1.5,1.9)*sc,{pal:'gaiaOr',a:.95,life:R(520,640),vrai:1,fin:.05,fout:.6,opt:1});
     });
     fs.forEach(x=>{if(x.dead)return;const S=c.sol(x),Bk=c.derriere(S,.75),W=J.wp(x,1);
      // correction 2 : halos et teinte moins forts (sur le sable ils blanchissaient tout l'impact : racines, anneau et colonne
@@ -3099,18 +3112,17 @@
      for(let i=0,n=c.nq(1,4);i<n;i++){const a=arr+R(-1.4,1.4);feuilleVol(c,{x:Bk.x,y:.7,z:Bk.z},{a,sp:2.6,up:1.5,grav:3.6,pal:i%2?'gaiaFeuilleOr':'gaiaFeuille',glow:.5,long:.46,vie:700,vrai:1})}
      c.nuage({x:Bk.x,y:.35,z:Bk.z},1*sc,{pal:'terre',n:c.nq(3,6),haut:.5,taille:.9,life:620,roule:1.6,monte:.5,gonfle:.9,a:.75,bas:1.3,vrai:1});
      // colonne d'énergie verte derrière la cible (hauteur réduite si elle toucherait une étiquette) et anneau d'or au sol
-     {const Cc=c.derriere(c.cote(S,(fs.indexOf(x)%2?-1:1),.95*sc),.55*sc);let hc=2.6*sc;const L2=cadres();while(hc>.9&&surEtiquette(J,L2,Cc.x,hc+.25,Cc.z,22))hc*=.88;
+     {const Cc=c.derriere(c.cote(S,(fs.indexOf(x)%2?-1:1),.95*sc),.55*sc);let hc=3.7*sc;
       // colonne d'énergie : tube épais lumineux + gaine de lumière (halos empilés, cœur à 0,5) + volutes + grains qui montent
-      const col=c.tige3d({x:Cc.x,y:-.05,z:Cc.z},{long:hc,r0:.36*sc*tel,r1:.12*sc,dir:[0,1,0],courbe:[0,0],ondule:.3,pal:'gaiaColonne',glow:1,vite:90,life:600,retire:200,ombre:0,vrai:1});
+      const col=c.tige3d({x:Cc.x,y:-.05,z:Cc.z},{long:hc,r0:.5*sc*tel,r1:.16*sc,dir:[0,1,0],courbe:[0,0],ondule:.3,pal:'gaiaColonne',glow:1.6,vite:90,life:760,retire:240,ombre:0,vrai:1});
       viv.push(...col.tout);
-      for(let k=0,nk=c.nq(3,5);k<nk;k++){const yy=hc*(k+.5)/nk;c.halo({x:Cc.x,y:yy,z:Cc.z},(1.25-.25*k/nk)*sc*tel,{pal:'gaiaColonne',a:.62,life:600,vrai:1,fin:.04,fout:.6})}
+      for(let k=0,nk=c.nq(3,5);k<nk;k++){const yy=hc*(k+.5)/nk;c.halo({x:Cc.x,y:yy,z:Cc.z},(1.7-.3*k/nk)*sc*tel,{pal:'gaiaColonne',a:.8,life:760,vrai:1,fin:.04,fout:.6})}
       c.nuage({x:Cc.x,y:.25,z:Cc.z},.32*sc,{gaz:1,pal:'gaiaColonne',n:c.nq(3,7),haut:hc*.7,taille:.65*sc,life:600,roule:2.6,monte:.6,gonfle:.5,a:.7,vrai:1,bas:hc});
       c.grains({x:Cc.x,y:.2,z:Cc.z},c.nq(6,14),{pal:'gaiaColonne',cone:[0,1,0],sp:hc*1.6,grav:.5,drag:1.2,vie:R(420,560),trainee:1,taille:1.3,etale:.3,vrai:1});
       c.halo({x:Cc.x,y:hc*.55,z:Cc.z},1.8*sc,{pal:'gaiaSeve',a:.8,life:450,vrai:1,fin:.04,fout:.7})}
      // anneau doré en volume (épaisseur 0,12, liseré vert) qui s'élargit autour de la cible de 0 à 600 ms ; son rayon est réduit si
      // son bord côté caméra tomberait sur une étiquette (marge 18)
-     {const cam=J.T3().camera.position,vx=cam.x-S.x,vz=cam.z-S.z,vl=Math.hypot(vx,vz)||1;let rM=1.8*sc;const L2=cadres();
-      while(rM>.9&&surEtiquette(J,L2,S.x+vx/vl*rM,.1,S.z+vz/vl*rM,18))rM*=.9;
+     {const cam=J.T3().camera.position,vx=cam.x-S.x,vz=cam.z-S.z,vl=Math.hypot(vx,vz)||1;let rM=1.9*sc;
       const an=c.liane3d({x:S.x,y:.13,z:S.z},{haut:.02,rayon:.5,tours:1,r0:.12*tel,r1:.12*tel,pal:'gaiaAnneau',glow:1,vite:60,life:660,retire:180,ombre:0,vrai:1});
       if(an.tube){const T1=now(),q=an.tube,f0=q.f;q.f=(p,ph,s)=>{if(f0)f0(p,ph,s);const e=Math.min(1,(now()-T1)/260);p.bx=.5+(rM-.5)*(1-Math.pow(1-e,3))};viv.push(...an.tout)}
       c.halo({x:S.x,y:.06,z:S.z},rM*2.1,{sol:1,pal:'gaiaAnneau',a:.8,life:600,vrai:1,fin:.04,fout:.7});
@@ -3125,17 +3137,21 @@
        (temps réel) ; de +300 à +900 ms, des feuilles d'or et vertes en volume et des éclats d'écorce tombent derrière et sur les
        côtés des cibles (créés à +300 ms par un émetteur : au coup le budget d'éléments est presque plein) ; un peu de terre au
        pied des racines quand elles rentrent. La garde des étiquettes reste active jusqu'à +950 ms. Tout a une vie finie. */
+    // v252 : les racines restent dressées jusqu'à HOLD (ciné longue : jusqu'au final ; courte : 0,7 s), pollen d'or qui monte des fissures
+    {const fsP=fs.filter(x=>!x.dead);let lp=0;c.emettre(4000,(ph,s2,em)=>{const e=now()-Th;if(e>HOLD){em.life=Math.min(em.life,em.age+1);return}if(e-lp<(c.qual()?70:150))return;lp=e;
+      const x=fsP[(Math.random()*fsP.length)|0];if(!x)return;const S=c.sol(x),Bk=c.derriere(S,R(.2,1),R(-1.3,1.3));
+      c.grains({x:Bk.x,y:.12,z:Bk.z},c.nq(1,2),{pal:Math.random()<.5?'gaiaOr':'gaiaSeve',sp:.35,up:2.4,grav:.5,drag:.8,vie:R(520,700),trainee:1,vrai:1})})}
     {let tombe=false,terre=false;const fsR=fs.filter(x=>!x.dead);
      c.emettre(2500,(ph,s2,em)=>{const e=now()-Th;
-      if(!tombe&&e>300){tombe=true;const tot=c.nq(10,20),parC=Math.max(1,Math.round(tot/Math.max(1,fsR.length)));
+      if(!tombe&&e>140){tombe=true;const tot=c.nq(12,30),parC=Math.max(1,Math.round(tot/Math.max(1,fsR.length))),TR=(longue?1350:560)/Math.max(1,parC);
        fsR.forEach((x,j)=>{const S=c.sol(x);
         for(let i=0;i<parC;i++){const P=c.derriere(S,R(.5,1.25)*sc,(i%2?-1:1)*R(.7,1.6)*sc);
-         gardeV(J,feuilleVol(c,{x:P.x,y:R(1.3,2.1)*sc,z:P.z},{sp:.9,up:.4,grav:6.5,drag:1.1,pal:(i+j)%2?'gaiaRetOr':'gaiaRetVert',glow:1.5,long:R(.68,.9)*tel,vie:R(540,640),retire:140,vrai:1,opt:0,age:-i*110-R(0,140)}))}
+         gardeV(J,feuilleVol(c,{x:P.x,y:R(1.3,2.1)*sc,z:P.z},{sp:.9,up:.4,grav:6.5,drag:1.1,pal:(i+j)%2?'gaiaRetOr':'gaiaRetVert',glow:1.5,long:R(.68,.9)*tel,vie:R(620,760),retire:140,vrai:1,opt:0,age:-i*TR-R(0,160)}))}
         for(let i=0,n=c.nq(1,2);i<n;i++){const P=c.derriere(S,R(.7,1.2)*sc,(i%2?1:-1)*R(.8,1.5)*sc);
          const r=caillou(c,{x:P.x,y:R(.9,1.6)*sc,z:P.z},{pal:'gaiaEcorce',sc:R(.12,.18)*sc*tel,sp:1.2,up:1.2,grav:11,vie:620,opt:0,age:-R(0,200)});if(r){r.sy*=.45;gardeV(J,r)}}})}
-      if(!terre&&e>470){terre=true;
+      if(!terre&&e>HOLD+20){terre=true;
        rac.forEach(q=>{if(!q||!q._tronc||q._mort)return;c.bouffee({x:q.x,y:.2,z:q.z},{pal:'terre',taille:R(.55,.75),vy:R(.15,.3),gonfle:1,life:R(380,460),a:.6,vrai:1})})}
-      if(e>900)em.life=Math.min(em.life,em.age+1)})}
+      if(e>HOLD+500)em.life=Math.min(em.life,em.age+1)})}
     // les racines s'enfoncent : elles descendent dans le sol (le sol les cache) de e à e+450 ms, d'abord lentement puis vite ;
     // épines, feuilles et branches suivent leur tronc ; tout meurt à la fin (vie finie, temps réel)
     const enfoncer=(e)=>{const T1=now()+e;
@@ -3144,69 +3160,57 @@
       rac.forEach(q=>{if(!q||q._mort||q._y0===undefined||q.kind!==2)return;const prof=Math.max(0,q._y0)+(q.x2>=1.5?Math.abs(q.bx)*1.3:q.sy*1.02)+.15;q.y=q._y0-prof*kk});
       // une racine (ou son épine, sa feuille) entièrement sous le sol n'est plus dessinée
       // (et, pendant la descente, une racine dont l'aplomb du sommet passe sur une étiquette est effacée)
-      {const Lg=cadres();rac.forEach(q=>{if(q&&!q._mort&&q._y0!==undefined){const bas=q.y+(q.top||0)<0||q._hors||(q.top&&surEtiquette(J,Lg,q.x,q.y+q.top,q.z,20));q.a=bas?0:1;if(bas){q.dis=1;q._hors=1}}})}
+      {const Lg=[];rac.forEach(q=>{if(q&&!q._mort&&q._y0!==undefined){const bas=q.y+(q.top||0)<0||q._hors||(q.top&&surEtiquette(J,Lg,q.x,q.y+q.top,q.z,20));q.a=bas?0:1;if(bas){q.dis=1;q._hors=1}}})}
       if(k>=1)em.life=Math.min(em.life,em.age+1)})};
-    const rentrer=()=>{rentre=true;const e=Math.max(0,450-(now()-Th));
+    const rentrer=()=>{rentre=true;const e=Math.max(0,HOLD-(now()-Th));
      enfoncer(e);
      viv.forEach(q=>{if(q&&rac.indexOf(q)<0&&!q.items&&q.life!==undefined&&!q._mort){q.retire=320;q.life=Math.min(q.life,q.age+e+320)}})};
-    await J.tw(480,p=>{m.inner.position.y=(big?5.2:4.2)*(1-p);
-     if(!rentre&&now()-Th>440)rentrer()},J.easeOut);
+    await J.tw(220,p=>{m.inner.position.y=(big?5.2:4.2)*(1-p)},J.easeOut);
+    rentrer();
    }finally{
     doHit();J.jaw(u,0);m.fly=0;m.inner.position.y=0;restore();
-    if(Th){if(!rentre){rentre=true;const e=Math.max(0,450-(now()-Th));
-      enfoncer(e);
-      viv.forEach(q=>{if(q&&rac.indexOf(q)<0&&!q.items&&q.life!==undefined&&!q._mort){q.retire=320;q.life=Math.min(q.life,q.age+e+320)}})}}
-    else{if(garde)garde.life=Math.min(garde.life,garde.age+1);rac.forEach(q=>{if(q)q.fond='rentre'});range(c,viv,260)}
+    // v252 : si l'attaque s'arrête avant la rentrée normale des racines (rentrer()), tout est rangé tout de suite
+    if(!rentre){if(garde)garde.life=Math.min(garde.life,garde.age+1);rac.forEach(q=>{if(q)q.fond='rentre'});range(c,viv,260)}
    }
   },
 
   /* Colère de Gaïa (cinématique longue) : le sol se fend d'or sous Gaïa, des rochers à veines d'or se soulèvent en arc derrière
      elle, des feuilles d'or en volume tournent en montant autour d'elle, l'énergie verte et l'or montent des fissures (1400 ms) */
   charge:async(u,t,ap,c)=>{
-   const J=c.jeu,P=J.upos(u).clone(),sh=[],T0=now();
+   const J=c.jeu,P=J.upos(u).clone(),sh=[],T0=now(),CHG=800;   // v252 : 800 ms au lieu de 1400 (l'ultime la plus longue du jeu)
    const Sb=c.derriere({x:P.x,z:P.z},.4);
-   sh.push(c.decal(Sb,2.1,{type:'fissures',pal:'gaiaFaille',vite:900,life:2400,lueur:.9}));
-   sh.push(c.halo({x:Sb.x,y:.06,z:Sb.z},3.6,{sol:1,pal:'gaiaOr',a:.55,life:2400,fin:.3}));
+   sh.push(c.decal(Sb,2.1,{type:'fissures',pal:'gaiaFaille',vite:620,life:1900,lueur:.9}));
+   sh.push(c.halo({x:Sb.x,y:.06,z:Sb.z},3.6,{sol:1,pal:'gaiaOr',a:.55,life:1900,fin:.3}));
    for(let i=0,n=c.nq(2,3);i<n;i++){const f=n>1?i/(n-1):.5,Q=c.derriere({x:P.x,z:P.z},1.4+.4*(1-Math.abs(f-.5)*2),(f-.5)*3.2),s=R(.32,.45);
-    const r=c.rocher3d({x:Q.x,y:s*.25,z:Q.z},s,{pal:'gaiaRoche',veines:i%2,vite:R(400,700),life:2600,retire:220,extra:{sy:s*R(.5,.7),rx:R(-.4,.4),rz:R(-.4,.4),age:-i*120,top:s*.6}});
+    const r=c.rocher3d({x:Q.x,y:s*.25,z:Q.z},s,{pal:'gaiaRoche',veines:i%2,vite:R(300,480),life:2100,retire:220,extra:{sy:s*R(.5,.7),rx:R(-.4,.4),rz:R(-.4,.4),age:-i*80,top:s*.6}});
     if(r)sh.push(r)}
    const no=c.nq(3,7);
    for(let i=0;i<no;i++){const a0=i/no*6.283,r0=R(1.6,2),h0=R(.3,.8),vr=R(2,2.8)*(i%2?1:-1);
-    const f=c.feuille3d({x:P.x,y:h0,z:P.z},{long:R(.32,.42),larg:R(.18,.24),pal:i%3?'gaiaFeuilleOr':'gaiaFeuille',glow:.5,life:1400,retire:200,courbe:.45,pli:.3,
+    const f=c.feuille3d({x:P.x,y:h0,z:P.z},{long:R(.32,.42),larg:R(.18,.24),pal:i%3?'gaiaFeuilleOr':'gaiaFeuille',glow:.5,life:CHG,retire:200,courbe:.45,pli:.3,
      extra:{opt:i>1?1:0,rx:R(0,6),ry:R(0,6),rz:R(0,6),spin:[R(3,6),R(-3,3),R(3,6)],
-      f:(q)=>{const e=Math.min(1,(now()-T0)/1400),a=a0+e*vr*2.2,r=r0*(1-e*.45),sa=Math.sin(a),Q=c.derriere(P,sa*r*(sa>0?1:.45),Math.cos(a)*r);q.x=Q.x;q.z=Q.z;q.y=h0+e*1.1}}});
+      f:(q)=>{const e=Math.min(1,(now()-T0)/CHG),a=a0+e*vr*2.2,r=r0*(1-e*.45),sa=Math.sin(a),Q=c.derriere(P,sa*r*(sa>0?1:.45),Math.cos(a)*r);q.x=Q.x;q.z=Q.z;q.y=h0+e*1.1}}});
     if(f)sh.push(f)}
-   c.emettre(1400,()=>{if(Math.random()<(c.qual()?.35:.15)){const Q=c.derriere({x:P.x,z:P.z},R(0,1.4),R(-1.6,1.6));
+   c.emettre(CHG,()=>{if(Math.random()<(c.qual()?.5:.2)){const Q=c.derriere({x:P.x,z:P.z},R(0,1.4),R(-1.6,1.6));
     c.grains({x:Q.x,y:.1,z:Q.z},1,{pal:Math.random()<.5?'gaiaSeve':'gaiaOr',sp:.3,up:2.2,grav:.4,drag:.8,vie:700,trainee:1})}});
    CH.set(u,sh);
-   await J.wait(1400);
+   await J.wait(CHG);
   },
 
   /* Colère de Gaïa (cinématique longue, final) : les rochers retombent ; sous chaque adversaire les fissures d'or s'ouvrent,
      des racines-troncs jaillissent derrière lui puis rentrent, la poussière roule ; ses alliés : halo doux et pollen (800 ms) */
   fin:async(u,t,ap,c)=>{
+   // v252 : les racines de l'ultime sont encore dressées (elles rentrent ici, d'elles-mêmes) : plus de deuxième sortie de racines.
+   // Poussière au pied de chaque cible, dernier éclat d'or dans les fissures ; ses alliés : halo doux et pollen. 200 ms au lieu de 800.
    const J=c.jeu,fs=J.foes(u).filter(x=>!x.dead);
    const sh=CH.get(u)||[];CH.delete(u);range(c,sh,240);
-   const L=cadres(),v=[];
-   fs.forEach(x=>{const S=c.sol(x),Sb=c.derriere(S,.35);
-    c.decal(Sb,1.6,{type:'fissures',pal:'gaiaFaille',vite:260,life:950,lueur:1});
-    [[.8,-1.3],[.8,1.3]].forEach(([d,lat],i)=>{const P=c.derriere(S,d,lat),vx=P.x-S.x,vz=P.z-S.z,vl=Math.hypot(vx,vz)||1;let h=R(2.4,2.8);
-     if(surEtiquette(J,L,P.x,.2,P.z,28))return;
-     const touche=hh=>[.35,.7,1].some(f=>surEtiquette(J,L,P.x+vx/vl*hh*.3*f,hh*f+.5*f,P.z+vz/vl*hh*.3*f,28));
-     while(h>1&&touche(h))h*=.88;
-     if(touche(h))return;
-     v.push(...racineTronc(c,P,{h,r0:.3,lean:[vx/vl*.28,vz/vl*.28],vite:300,age:-i*60,epines:c.nq(1,3),feuilles:c.nq(0,1),seve:c.qual()}).tout)});
-    const Bk=c.derriere(S,1);
-    c.nuage({x:Bk.x,y:.3,z:Bk.z},.9,{pal:'terre',n:c.nq(2,5),haut:.4,taille:.8,life:800,roule:1.2,monte:.3,a:.65,bas:1.1});
-    c.grains({x:Bk.x,y:.2,z:Bk.z},c.nq(3,7),{pal:'gaiaSeve',sp:.6,up:2.6,grav:.8,vie:700,trainee:1})});
+   fs.forEach(x=>{const S=c.sol(x),Bk=c.derriere(S,.9);
+    c.decal(c.derriere(S,.35),1.6,{type:'fissures',pal:'gaiaFaille',vite:160,life:700,lueur:1});
+    c.nuage({x:Bk.x,y:.3,z:Bk.z},.9,{pal:'terre',n:c.nq(2,4),haut:.4,taille:.8,life:650,roule:1.2,monte:.3,a:.6,bas:1.1});
+    c.grains({x:Bk.x,y:.2,z:Bk.z},c.nq(3,7),{pal:'gaiaSeve',sp:.6,up:2.6,grav:.8,vie:600,trainee:1})});
    J.allies(u).filter(x=>!x.dead).forEach(x=>{const S=c.sol(x);
-    c.halo(S,2.6,{sol:1,pal:'pollen',a:.5,life:850,fin:.3,fout:.6});
-    c.grains({x:S.x,y:.3,z:S.z},c.nq(2,5),{pal:'pollen',spore:1,sp:.35,up:.7,grav:-.35,drag:1,vie:900,sway:.7,etale:1})});
-   try{
-    await J.wait(520);
-    v.forEach(q=>{if(q)q.fond='rentre'});range(c,v,260);
-    await J.wait(280);
-   }finally{v.forEach(q=>{if(q)q.fond='rentre'});range(c,v,200)}
+    c.halo(S,2.6,{sol:1,pal:'pollen',a:.5,life:700,fin:.3,fout:.6});
+    c.grains({x:S.x,y:.3,z:S.z},c.nq(2,5),{pal:'pollen',spore:1,sp:.35,up:.7,grav:-.35,drag:1,vie:800,sway:.7,etale:1})});
+   await J.wait(200);
   }
  });
 })();

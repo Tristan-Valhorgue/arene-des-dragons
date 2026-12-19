@@ -1,8 +1,10 @@
 /* Arène des Dragons — Moteur d'attaques 3D haute précision des dragons de Lumière (window.LumiereMoteur).
    Conçu pour une lisibilité maximale : zéro surexposition blanche, shaders fresnel/rubans énergétiques,
    géométries facettées avec arêtes lumineuses, palettes riches et distinctes par dragon.
-   Conserve : Prisme ult (kamehamehaSolaire) et Astraé special (halosSeraphins).
-   Affichage seulement : aucune règle de combat, aucun dégât, aucun tirage ne change. */
+   Affichage seulement : aucune règle de combat, aucun dégât, aucun tirage ne change.
+   v252 (19/12, étape 4 de l'audit) : le décor s'assombrit pendant l'attaque (dosé selon sa clarté), traits épaissis,
+   couleurs franches, éclat « contre-jour » sur chaque unité touchée ; Auréa (3 attaques), Solarion (base, spéciale),
+   Prisme (ultime) et Astraé (spéciale) quittent l'ancien système. Voir le bloc « v252 » plus bas. */
 (() => {
   'use strict';
 
@@ -22,6 +24,7 @@
 
   /* ==================== TEXTURES HAUTE PRÉCISION (512–1024px) ==================== */
   const TEX = {};
+  const LWK = 2.2;   // v252 : épaisseur des traits des dessins au sol
   function getTex(key, builder, size = 256) {
     if (TEX[key]) return TEX[key];
     const cv = document.createElement('canvas');
@@ -113,31 +116,38 @@
 
   /* Mandala sacré gravé 1024×1024 (filigrane d'orfèvrerie ultra net) */
   function texMandala() {
-    return getTex('mandala_uhd', (ctx, S) => {
+    return getTex('mandala_v252', (ctx, S) => {
       const c = S / 2;
       // Halo d'ombre subtil pour le contraste sur tout type de sol
       const bg = ctx.createRadialGradient(c, c, c * 0.14, c, c, c * 0.96);
-      bg.addColorStop(0, 'rgba(8,10,22,0.0)');
-      bg.addColorStop(0.76, 'rgba(8,10,22,0.30)');
+      bg.addColorStop(0, 'rgba(8,10,22,0.34)');
+      bg.addColorStop(0.76, 'rgba(8,10,22,0.56)');
       bg.addColorStop(1, 'rgba(8,10,22,0.0)');
       ctx.fillStyle = bg;
       ctx.beginPath(); ctx.arc(c, c, c * 0.96, 0, Math.PI * 2); ctx.fill();
+      // v252 : corps teinté (le dessin a de la matière, pas seulement des fils)
+      const corps = ctx.createRadialGradient(c, c, 0, c, c, c * 0.93);
+      corps.addColorStop(0, 'rgba(255,255,255,0.30)');
+      corps.addColorStop(0.7, 'rgba(255,255,255,0.10)');
+      corps.addColorStop(1, 'rgba(255,255,255,0.24)');
+      ctx.fillStyle = corps;
+      ctx.beginPath(); ctx.arc(c, c, c * 0.93, 0, Math.PI * 2); ctx.fill();
 
       // Cercles concentriques finement ciselés
       ctx.strokeStyle = 'rgba(255,255,255,0.95)';
-      ctx.lineWidth = 6.5;
+      ctx.lineWidth = (6.5) * LWK;
       ctx.beginPath(); ctx.arc(c, c, c * 0.93, 0, Math.PI * 2); ctx.stroke();
-      ctx.lineWidth = 2.6;
+      ctx.lineWidth = (2.6) * LWK;
       ctx.beginPath(); ctx.arc(c, c, c * 0.895, 0, Math.PI * 2); ctx.stroke();
-      ctx.lineWidth = 4.2;
+      ctx.lineWidth = (4.2) * LWK;
       ctx.beginPath(); ctx.arc(c, c, c * 0.79, 0, Math.PI * 2); ctx.stroke();
-      ctx.lineWidth = 2.8;
+      ctx.lineWidth = (2.8) * LWK;
       ctx.beginPath(); ctx.arc(c, c, c * 0.52, 0, Math.PI * 2); ctx.stroke();
-      ctx.lineWidth = 2.2;
+      ctx.lineWidth = (2.2) * LWK;
       ctx.beginPath(); ctx.arc(c, c, c * 0.24, 0, Math.PI * 2); ctx.stroke();
 
       // Double étoile octogonale sacrée
-      ctx.lineWidth = 3.8;
+      ctx.lineWidth = (3.8) * LWK;
       for (let k = 0; k < 2; k++) {
         ctx.beginPath();
         for (let i = 0; i <= 4; i++) {
@@ -150,7 +160,7 @@
       }
       // Pétales filigrane intérieurs (12 arcs délicats)
       ctx.strokeStyle = 'rgba(255,255,255,0.62)';
-      ctx.lineWidth = 2.2;
+      ctx.lineWidth = (2.2) * LWK;
       for (let i = 0; i < 12; i++) {
         const a = (i * Math.PI) / 6;
         const px = c + Math.cos(a) * c * 0.38;
@@ -165,7 +175,7 @@
         const a = (i * Math.PI) / 24;
         const major = i % 6 === 0;
         const mid = i % 3 === 0;
-        ctx.lineWidth = major ? 4.2 : (mid ? 2.6 : 1.6);
+        ctx.lineWidth = (major ? 4.2 : (mid ? 2.6 : 1.6)) * LWK;
         const rIn = major ? 0.74 : (mid ? 0.81 : 0.845);
         ctx.beginPath();
         ctx.moveTo(c + Math.cos(a) * c * rIn, c + Math.sin(a) * c * rIn);
@@ -191,29 +201,29 @@
     return getTex('sundial_uhd', (ctx, S) => {
       const c = S / 2;
       const bg = ctx.createRadialGradient(c, c, c * 0.08, c, c, c * 0.96);
-      bg.addColorStop(0, 'rgba(10,14,26,0.24)');
-      bg.addColorStop(0.84, 'rgba(10,14,26,0.38)');
+      bg.addColorStop(0, 'rgba(10,14,26,0.40)');
+      bg.addColorStop(0.84, 'rgba(10,14,26,0.58)');
       bg.addColorStop(1, 'rgba(10,14,26,0)');
       ctx.fillStyle = bg;
       ctx.beginPath(); ctx.arc(c, c, c * 0.96, 0, Math.PI * 2); ctx.fill();
 
       ctx.strokeStyle = 'rgba(255,255,255,0.96)';
-      ctx.lineWidth = 8;
+      ctx.lineWidth = (8) * LWK;
       ctx.beginPath(); ctx.arc(c, c, c * 0.93, 0, Math.PI * 2); ctx.stroke();
-      ctx.lineWidth = 3;
+      ctx.lineWidth = (3) * LWK;
       ctx.beginPath(); ctx.arc(c, c, c * 0.895, 0, Math.PI * 2); ctx.stroke();
-      ctx.lineWidth = 4.5;
+      ctx.lineWidth = (4.5) * LWK;
       ctx.beginPath(); ctx.arc(c, c, c * 0.70, 0, Math.PI * 2); ctx.stroke();
-      ctx.lineWidth = 3;
+      ctx.lineWidth = (3) * LWK;
       ctx.beginPath(); ctx.arc(c, c, c * 0.42, 0, Math.PI * 2); ctx.stroke();
-      ctx.lineWidth = 3.5;
+      ctx.lineWidth = (3.5) * LWK;
       ctx.beginPath(); ctx.arc(c, c, c * 0.16, 0, Math.PI * 2); ctx.stroke();
 
       // 60 graduations de minutes
       for (let i = 0; i < 60; i++) {
         const a = (i * Math.PI) / 30;
         const maj = i % 5 === 0;
-        ctx.lineWidth = maj ? 4 : 1.8;
+        ctx.lineWidth = (maj ? 4 : 1.8) * LWK;
         ctx.beginPath();
         ctx.moveTo(c + Math.cos(a) * c * (maj ? 0.65 : 0.68), c + Math.sin(a) * c * (maj ? 0.65 : 0.68));
         ctx.lineTo(c + Math.cos(a) * c * 0.72, c + Math.sin(a) * c * 0.72);
@@ -222,7 +232,7 @@
 
       const romans = ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
       ctx.fillStyle = 'rgba(255,255,255,0.96)';
-      ctx.font = 'bold 52px Georgia, serif';
+      ctx.font = 'bold 64px Georgia, serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       for (let i = 0; i < 12; i++) {
@@ -236,7 +246,7 @@
         ctx.restore();
       }
       // Rayons solaires fins et rose des vents intérieure
-      ctx.lineWidth = 2.4;
+      ctx.lineWidth = (2.4) * LWK;
       ctx.strokeStyle = 'rgba(255,255,255,0.48)';
       for (let i = 0; i < 12; i++) {
         const a = (i * Math.PI) / 6;
@@ -257,7 +267,7 @@
         for (let y = -r; y < S + r; y += dy) {
           const yy = y + (col % 2 ? dy / 2 : 0);
           ctx.strokeStyle = 'rgba(255,255,255,0.92)';
-          ctx.lineWidth = 4.2;
+          ctx.lineWidth = (4.2) * LWK;
           ctx.beginPath();
           for (let i = 0; i < 6; i++) {
             const a = (i * Math.PI) / 3;
@@ -269,7 +279,7 @@
           ctx.stroke();
           // Double filet intérieur délicat
           ctx.strokeStyle = 'rgba(255,255,255,0.36)';
-          ctx.lineWidth = 1.6;
+          ctx.lineWidth = (1.6) * LWK;
           ctx.beginPath();
           for (let i = 0; i < 6; i++) {
             const a = (i * Math.PI) / 3;
@@ -294,9 +304,12 @@
     const g = new THREE.Group();
     const root = fxRoot();
     if (root) root.add(g);
+    try { g._g = H.G(); } catch (e) { g._g = null; }
+    VIVANTS.add(g); veille();
     const disposables = [];
     g._track = o => { if (o) disposables.push(o); return o; };
     g._clean = () => {
+      VIVANTS.delete(g);
       if (g.parent) g.parent.remove(g);
       for (const o of disposables) {
         try {
@@ -357,6 +370,7 @@
   function makeBeam(grp, a, b, r, col, op = 0.85, accentCol = null) {
     const dir = new THREE.Vector3().subVectors(b, a);
     const len = Math.max(0.05, dir.length());
+    r *= 1.45;   // v252
     const holder = new THREE.Group();
     holder.position.copy(a);
     const c1 = new THREE.Color(col);
@@ -391,10 +405,10 @@
           float fres = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 1.55);
           float rib1 = pow(0.5 + 0.5 * sin(vUv.y * 24.0 - uT * 15.0 + vUv.x * 18.85), 2.0);
           float rib2 = pow(0.5 + 0.5 * sin(vUv.y * 14.0 - uT * 9.0 - vUv.x * 12.56), 2.0);
-          float streak = 0.35 + 0.45 * rib1 + 0.2 * rib2;
+          float streak = 0.55 + 0.3 * rib1 + 0.15 * rib2;
           float ends = smoothstep(0.0, 0.08, vUv.y) * smoothstep(1.0, 0.92, vUv.y);
           vec3 c = mix(uC1, uC2, rib1 * 0.65 + fres * 0.25);
-          float a = (0.28 + 0.72 * fres) * streak * ends * uA;
+          float a = (0.62 + 0.38 * fres) * streak * ends * uA;
           if (a < 0.02) discard;
           gl_FragColor = vec4(c, a);
         }`
@@ -402,10 +416,15 @@
     const outer = grp._track(new THREE.Mesh(outerGeo, outerMat));
 
     // Filament interne ultra fin et TEINTÉ (8% du rayon, jamais un tube blanc opaque !)
-    const coreGeo = new THREE.CylinderGeometry(r * 0.08, r * 0.11, len, 8, 1, true);
+    const coreGeo = new THREE.CylinderGeometry(r * 0.24, r * 0.3, len, 8, 1, true);
     coreGeo.translate(0, len / 2, 0);
-    const coreMat = normMat(c2.clone().lerp(c1, 0.25), op * 0.78);
+    const coreMat = normMat(c2.clone().lerp(new THREE.Color(0xfffbe6), 0.38), op * 0.92);
     const core = grp._track(new THREE.Mesh(coreGeo, coreMat));
+    const sheathGeo = new THREE.CylinderGeometry(r * 1.5, r * 1.8, len, 12, 1, true);
+    sheathGeo.translate(0, len / 2, 0);
+    const sheathMat = addMat(c1, op * 0.26);
+    const sheath = grp._track(new THREE.Mesh(sheathGeo, sheathMat));
+    sheath.renderOrder = 1; outer.renderOrder = 2; core.renderOrder = 3;
 
     // Ruban hélice spiralé fin autour du faisceau
     const hPts = [];
@@ -421,7 +440,7 @@
     const helixMat = normMat(c2, op * 0.85);
     const helix = grp._track(new THREE.Mesh(helixGeo, helixMat));
 
-    holder.add(outer, core, helix);
+    holder.add(sheath, outer, core, helix);
     holder.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
     grp.add(holder);
     return {
@@ -429,7 +448,8 @@
       setOpacity(v, t = 0) {
         outerMat.uniforms.uA.value = v * 0.74;
         outerMat.uniforms.uT.value = t;
-        coreMat.opacity = v * 0.78;
+        coreMat.opacity = v * 0.92;
+        sheathMat.opacity = v * 0.26;
         helixMat.opacity = v * 0.85;
         helix.rotation.y = t * 1.4;
       }
@@ -473,7 +493,7 @@
           float spiral = pow(0.5 + 0.5 * sin(vUv.x * 18.85 + vUv.y * 16.0 - uT * 3.5), 4.0);
           float band = smoothstep(0.0, 0.14, vUv.y) * smoothstep(1.0, 0.18, vUv.y);
           vec3 c = mix(uC1, uC2, clamp(rays * 0.55 + spiral * 0.45, 0.0, 1.0));
-          float a = (rim * 0.72 + rays * 0.34 + spiral * 0.24) * band * uA;
+          float a = (0.14 + rim * 0.7 + rays * 0.42 + spiral * 0.3) * band * uA;
           if (a < 0.02) discard;
           gl_FragColor = vec4(c, a);
         }`
@@ -481,7 +501,7 @@
     const outer = grp._track(new THREE.Mesh(g1, m1));
 
     // 2 fins anneaux bicolores ascendants qui tournent en sens inverse
-    const ringGeo = new THREE.TorusGeometry(r * 1.04, 0.024, 6, 32);
+    const ringGeo = new THREE.TorusGeometry(r * 1.04, 0.06, 6, 32);
     const ringMat = normMat(col, op * 0.88);
     const ringMat2 = normMat(cAcc, op * 0.88);
     const ring1 = grp._track(new THREE.Mesh(ringGeo, ringMat));
@@ -492,11 +512,19 @@
     ring2.position.y = h * 0.52;
 
     holder.add(outer, ring1, ring2);
+    const gc = new THREE.CylinderGeometry(r * 0.26, r * 0.4, h, 10, 1, true);
+    gc.translate(0, h / 2, 0);
+    const mc = addMat(cAcc, op * 0.3, texFadeV());
+    const coreP = grp._track(new THREE.Mesh(gc, mc));
+    const pool = makePool(grp, new THREE.Vector3(0, 0, 0), r * 4.4, col, op * 0.7);
+    pool.mesh.position.set(0, 0.04, 0);
+    holder.add(coreP, pool.mesh);
     grp.add(holder);
     return {
       holder, m1, ringMat, ring1, ring2,
       update(p, opScale = 1) {
         const v = (1 - p) * op * opScale;
+        mc.opacity = v * 0.3; pool.mat.opacity = v * 0.6;
         m1.uniforms.uA.value = v * 0.88;
         m1.uniforms.uT.value = p * 5.2;
         ringMat.opacity = v * 0.95;
@@ -531,13 +559,12 @@
     }
     const curve = new THREE.CatmullRomCurve3(pts);
     // Âme fine teintée (jamais blanc pur 0xffffff) + gaine plasma saturée
-    const coreTint = new THREE.Color(col).lerp(new THREE.Color(0xfff1c4), 0.44);
-    const mCore = normMat(coreTint, 0.94);
-    const mHalo = addMat(col, 0.52);
-    holder.add(
-      grp._track(new THREE.Mesh(new THREE.TubeGeometry(curve, segs * 2, width * 0.54, 5, false), mCore)),
-      grp._track(new THREE.Mesh(new THREE.TubeGeometry(curve, segs * 2, width * 1.65, 5, false), mHalo))
-    );
+    const coreTint = new THREE.Color(col).lerp(new THREE.Color(0xfff6d8), 0.66);
+    const mCore = normMat(coreTint, 0.96);
+    const mHalo = normMat(col, 0.62);
+    const mGlow = addMat(col, 0.3);
+    const tube = (w, m, ro, rad = 5) => { const o = grp._track(new THREE.Mesh(new THREE.TubeGeometry(curve, segs * 2, w, rad, false), m)); o.renderOrder = ro; return o; };
+    holder.add(tube(width * 5.2, mGlow, 1, 6), tube(width * 2.3, mHalo, 2, 6), tube(width * 1.0, mCore, 3));
     // 3 branches secondaires fines et acérées
     if (fork && pts.length > 5) {
       for (const frac of [0.28, 0.52, 0.74]) {
@@ -546,14 +573,15 @@
         const end = o.clone().add(new THREE.Vector3(rs() * 2.1, -R(0.7, 1.7), rs() * 2.1));
         const mid = o.clone().lerp(end, 0.5).add(new THREE.Vector3(rs() * 0.45, rs() * 0.35, rs() * 0.45));
         const fc = new THREE.CatmullRomCurve3([o, mid, end]);
-        holder.add(grp._track(new THREE.Mesh(new THREE.TubeGeometry(fc, 6, width * 0.38, 4, false), mCore)));
-        holder.add(grp._track(new THREE.Mesh(new THREE.TubeGeometry(fc, 6, width * 0.9, 4, false), mHalo)));
+        const bh = grp._track(new THREE.Mesh(new THREE.TubeGeometry(fc, 6, width * 1.5, 5, false), mHalo)); bh.renderOrder = 2;
+        const bc = grp._track(new THREE.Mesh(new THREE.TubeGeometry(fc, 6, width * 0.62, 4, false), mCore)); bc.renderOrder = 3;
+        holder.add(bh, bc);
       }
     }
     grp.add(holder);
     return {
       holder, mCore, mHalo,
-      setOpacity(v) { mCore.opacity = v * 0.94; mHalo.opacity = v * 0.52; }
+      setOpacity(v) { mCore.opacity = v * 0.96; mHalo.opacity = v * 0.62; mGlow.opacity = v * 0.3; }
     };
   }
 
@@ -570,7 +598,7 @@
 
   /* Anneau 3D ciselé à shader chatoyant bicolore (compatible .mat.opacity) */
   function makeRing(grp, pos, r, tube, col, op = 0.9, horizontal = true) {
-    const geo = new THREE.TorusGeometry(r, tube * 0.82, 8, 36);
+    const geo = new THREE.TorusGeometry(r, horizontal ? Math.min(tube * 1.9, Math.max(tube * 0.9, r * 0.2)) : Math.min(tube * 1.25, r * 0.14), 8, 36);   // v252 : plus épais à plat ; debout (anneau d'impact qui grandit, parfois tout près de la caméra) presque comme avant
     const c1 = new THREE.Color(col);
     const c2 = c1.clone().lerp(new THREE.Color(0xffe599), 0.38);
     const mat = new THREE.ShaderMaterial({
@@ -598,7 +626,7 @@
           float rim = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 1.2);
           float shimmer = 0.55 + 0.45 * sin(vUv.x * 37.7);
           vec3 col = mix(uC1, uC2, shimmer * 0.45 + rim * 0.35);
-          float a = (0.58 + 0.42 * shimmer) * uA;
+          float a = (0.76 + 0.24 * shimmer) * uA;
           if (a < 0.02) discard;
           gl_FragColor = vec4(col, a);
         }`
@@ -705,11 +733,13 @@
     const mesh = grp._track(new THREE.Mesh(geo, mat));
     const innerRing = makeRing(grp, new THREE.Vector3(), r * 1.28, 0.032, col2, op * 0.9, false);
     innerRing.mesh.rotation.x = Math.PI / 3;
-    holder.add(mesh, innerRing.mesh);
+    const lueur = makeGlow(grp, new THREE.Vector3(), r * 3.4, col2, op * 0.6);
+    holder.add(mesh, innerRing.mesh, lueur.sp);
     grp.add(holder);
     return {
       holder, mesh, mat, innerRing,
       setOpacity(v, t = 0) {
+        lueur.mat.opacity = v * 0.6;
         mat.uniforms.uA.value = v;
         mat.uniforms.uT.value = t;
         innerRing.mat.opacity = v * 0.9;
@@ -722,7 +752,7 @@
   /* Sprite étoile diamant ciselée (taille maîtrisée, teintée par la couleur du dragon) */
   function makeStarSprite(grp, pos, size, col, op = 0.9) {
     const mat = new THREE.SpriteMaterial({
-      map: texStar(),
+      map: texStarBold(),
       color: col,
       transparent: true,
       opacity: op,
@@ -766,7 +796,7 @@
         void main() {
           float rim = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.2);
           float hex = texture2D(uTex, fract(vUv)).a;
-          float a = (rim * 0.56 + hex * (0.24 + rim * 0.58)) * uA;
+          float a = (0.1 + rim * 0.6 + hex * (0.42 + rim * 0.5)) * uA;
           if (a < 0.02) discard;
           vec3 c = mix(uC, uC2, hex * 0.55 + rim * 0.35);
           gl_FragColor = vec4(c, a);
@@ -784,11 +814,11 @@
   /* Particules fines scintillantes (éclats de gemmes et poussière d'étoiles) */
   function spawnSparkles(grp, center, count, col, opts = {}) {
     const list = [];
-    const tex = opts.star ? texStar() : texSpark();
+    const tex = opts.star ? texStarBold() : texSpark();
     const spread = opts.spread || 1.8;
     const up = opts.up !== undefined ? opts.up : 2.8;
     const grav = opts.grav !== undefined ? opts.grav : 2.6;
-    const sz = (opts.size || 0.34) * 0.86;
+    const sz = (opts.size || 0.34) * 1.45;
     for (let i = 0; i < count; i++) {
       const c = Array.isArray(col) ? col[i % col.length] : col;
       const mat = new THREE.SpriteMaterial({
@@ -830,6 +860,389 @@
         }
       }
     };
+  }
+
+  /* ==================== v252 : MATIÈRE, CONTRASTE ET AMBIANCE (levier commun à toutes les attaques) ====================
+     Constat de l'audit du 19/12 : traits fins blancs ou or pâle, invisibles sur le marbre blanc des Cieux.
+     1. ambiance() : le DÉCOR s'assombrit le temps de l'attaque (dosé selon la clarté du décor, presque rien de nuit),
+        par la fonction nuit() du moteur d'ombre (décor seul : ni les dragons, ni les effets, ni l'interface ; remise
+        garantie par son garde-fou). Sans OmbreMoteur : pas d'assombrissement, le reste marche.
+     2. eclats() : chaque unité VRAIMENT touchée reçoit un éclat « contre-jour » (contour sombre, corps de couleur
+        franche, petit cœur clair), de la forme et des couleurs du dragon ; chaque allié soigné ou renforcé une lueur.
+     3. suite() : effets de fin détachés (ils vivent après le retour de l'attaque, sans l'allonger) qui se rangent
+        seuls : fin du fondu, minuterie de secours, changement de combat (balaie). */
+  const PAL = {
+    _:        { f: 'soleil',  body: '#ffb703', edge: '#9a4a00', core: '#fff6d0' },
+    fulgur:   { f: 'eclair',  body: '#19b6ff', edge: '#0a3c96', core: '#fff3b0' },
+    orfeo:    { f: 'hex',     body: '#f2b01e', edge: '#8a4a00', core: '#fff1b8' },
+    celeste:  { f: 'etoile',  body: '#ff70a6', edge: '#6b21a8', core: '#fff0f6' },
+    lueur:    { f: 'luciole', body: '#a6e22e', edge: '#0f6b3c', core: '#f6ffd0' },
+    prisme:   { f: 'gemme',   body: '#22c8ff', edge: '#6a1fb0', core: '#ffffff' },
+    aurore:   { f: 'soleil',  body: '#ff7a3d', edge: '#b01e5a', core: '#fff0c0' },
+    astrae:   { f: 'etoile',  body: '#ffb703', edge: '#0b5ea8', core: '#fffbe0' },
+    clairon:  { f: 'onde',    body: '#f59e0b', edge: '#1d4ed8', core: '#fff3c4' },
+    gnomon:   { f: 'cadran',  body: '#e0a81c', edge: '#0b6fa8', core: '#fff3c4' },
+    solarion: { f: 'croix',   body: '#ffb703', edge: '#a04a00', core: '#ffffff' },
+    aurea:    { f: 'soleil',  body: '#ff8fb8', edge: '#c2410c', core: '#fff3c4' }
+  };
+  const palDe = id => PAL[id] || PAL._;
+
+  function texGlow() {
+    return getTex('glow_v252', (ctx, S) => {
+      const c = S / 2, g = ctx.createRadialGradient(c, c, 0, c, c, c);
+      g.addColorStop(0, 'rgba(255,255,255,1)');
+      g.addColorStop(0.22, 'rgba(255,255,255,0.66)');
+      g.addColorStop(0.58, 'rgba(255,255,255,0.17)');
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, S, S);
+    }, 128);
+  }
+
+  /* Étoile pleine à 4 grandes et 4 petites branches + halo (remplace l'étoile « aiguilles » invisible) */
+  function texStarBold() {
+    return getTex('star_bold_v252', (ctx, S) => {
+      const c = S / 2;
+      const g = ctx.createRadialGradient(c, c, 0, c, c, c * 0.82);
+      g.addColorStop(0, 'rgba(255,255,255,0.9)');
+      g.addColorStop(0.3, 'rgba(255,255,255,0.34)');
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, S, S);
+      ctx.translate(c, c); ctx.fillStyle = '#fff';
+      const star = (R1, R2, rot) => {
+        ctx.beginPath();
+        for (let i = 0; i < 8; i++) { const a = rot + i * Math.PI / 4, r = i % 2 ? R2 : R1; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+        ctx.closePath(); ctx.fill();
+      };
+      star(c * 0.96, c * 0.15, 0);
+      star(c * 0.5, c * 0.13, Math.PI / 4);
+    }, 128);
+  }
+
+  /* Dégradé vertical (bas plein, haut fondu) pour les cœurs de colonnes */
+  function texFadeV() {
+    return getTex('fadev_v252', (ctx, S) => {
+      const g = ctx.createLinearGradient(0, 0, 0, S);
+      g.addColorStop(0, 'rgba(255,255,255,0)');
+      g.addColorStop(0.45, 'rgba(255,255,255,0.55)');
+      g.addColorStop(0.92, 'rgba(255,255,255,1)');
+      g.addColorStop(1, 'rgba(255,255,255,0.6)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, S, S);
+    }, 64);
+  }
+
+  /* Éclat d'impact aux couleurs cuites dans l'image : contour sombre, corps franc, cœur clair. Une forme par dragon. */
+  function texEclat(pal) {
+    return getTex('eclat_' + pal.f + pal.body + pal.edge, (ctx, S) => {
+      const c = S / 2;
+      ctx.translate(c, c); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+      const pts = (n, R1, R2, rot, jit) => {
+        const o = [];
+        for (let i = 0; i < n * 2; i++) {
+          const a = rot + i * Math.PI / n;
+          const r = (i % 2 ? R2 : R1 * (1 + (jit || 0) * Math.sin(i * 2.7 + 1))) * c;
+          o.push([Math.cos(a) * r, Math.sin(a) * r]);
+        }
+        return o;
+      };
+      const forme = (P, fill, lw) => {
+        ctx.beginPath(); P.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.closePath();
+        ctx.lineWidth = S * (lw || 0.05); ctx.strokeStyle = pal.edge; ctx.stroke();
+        ctx.fillStyle = fill || pal.body; ctx.fill();
+      };
+      const rond = (r, fill, lw) => {
+        ctx.beginPath(); ctx.arc(0, 0, r * c, 0, Math.PI * 2);
+        if (lw) { ctx.lineWidth = S * lw; ctx.strokeStyle = pal.edge; ctx.stroke(); }
+        if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      };
+      const f = pal.f;
+      if (f === 'eclair') { forme(pts(7, 0.8, 0.26, -1.2, 0.2)); forme(pts(5, 0.5, 0.2, 0.4, 0.15), pal.core, 0.02); }
+      else if (f === 'hex') {
+        forme(pts(3, 0.86, 0.86, 0)); forme(pts(3, 0.58, 0.58, 0), pal.core, 0.035);
+        for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; ctx.beginPath(); ctx.moveTo(Math.cos(a) * c * 0.58, Math.sin(a) * c * 0.58); ctx.lineTo(Math.cos(a) * c * 0.86, Math.sin(a) * c * 0.86); ctx.lineWidth = S * 0.03; ctx.strokeStyle = pal.edge; ctx.stroke(); }
+      }
+      else if (f === 'etoile') { forme(pts(4, 0.55, 0.2, Math.PI / 4)); forme(pts(4, 0.9, 0.17, 0)); }
+      else if (f === 'gemme') {
+        forme([[0, -0.9 * c], [0.56 * c, 0], [0, 0.9 * c], [-0.56 * c, 0]]);
+        forme([[0, -0.9 * c], [0.2 * c, 0], [0, 0.9 * c], [-0.2 * c, 0]], pal.core, 0.02);
+        [['#ff2a6d', -1, -1], ['#ffd60a', 1, -1], ['#4361ee', -1, 1], ['#ff8c00', 1, 1]].forEach(q => forme([[q[1] * 0.62 * c, q[2] * 0.3 * c], [q[1] * 0.86 * c, q[2] * 0.52 * c], [q[1] * 0.56 * c, q[2] * 0.62 * c]], q[0], 0.025));
+      }
+      else if (f === 'luciole') {
+        rond(0.42, pal.body, 0.05);
+        for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 + 0.3; ctx.save(); ctx.translate(Math.cos(a) * c * 0.7, Math.sin(a) * c * 0.7); rond(0.13, i % 2 ? pal.core : pal.body, 0.035); ctx.restore(); }
+      }
+      else if (f === 'onde') {
+        [0.84, 0.6].forEach((r, i) => { ctx.beginPath(); ctx.arc(0, 0, r * c, 0, Math.PI * 2); ctx.lineWidth = S * 0.11; ctx.strokeStyle = pal.edge; ctx.stroke(); ctx.lineWidth = S * 0.065; ctx.strokeStyle = i ? pal.body : '#3b82f6'; ctx.stroke(); });
+        rond(0.3, pal.body, 0.04);
+      }
+      else if (f === 'cadran') {
+        rond(0.84, pal.body, 0.06); rond(0.66, pal.core, 0.03);
+        for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; ctx.beginPath(); ctx.moveTo(Math.cos(a) * c * 0.56, Math.sin(a) * c * 0.56); ctx.lineTo(Math.cos(a) * c * 0.74, Math.sin(a) * c * 0.74); ctx.lineWidth = S * (i % 3 ? 0.028 : 0.05); ctx.strokeStyle = pal.edge; ctx.stroke(); }
+        forme([[0, -0.52 * c], [0.08 * c, 0], [0, 0.12 * c], [-0.08 * c, 0]], pal.edge, 0.02);
+        forme([[0.4 * c, 0.09 * c], [0, 0.09 * c], [0, -0.07 * c]], '#22b8ff', 0.025);
+      }
+      else if (f === 'croix') { forme(pts(4, 0.92, 0.13, 0)); forme(pts(4, 0.4, 0.16, Math.PI / 4)); }
+      else { forme(pts(12, 0.92, 0.52, 0)); }
+      // petit cœur clair
+      const g = ctx.createRadialGradient(0, 0, 0, 0, 0, c * 0.27);
+      g.addColorStop(0, pal.core); g.addColorStop(0.5, pal.core); g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.globalAlpha = 0.95; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, c * 0.27, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+    }, 256);
+  }
+
+  /* Soleil levant (disque dégradé + rayons, contour cuit) */
+  function texSoleil() {
+    return getTex('soleil_v252', (ctx, S) => {
+      const c = S / 2; ctx.translate(c, c); ctx.lineJoin = 'round';
+      ctx.beginPath();
+      for (let i = 0; i < 32; i++) { const a = i * Math.PI / 16, r = (i % 2 ? 0.6 : (i % 4 ? 0.82 : 0.97)) * c; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+      ctx.closePath();
+      ctx.lineWidth = S * 0.022; ctx.strokeStyle = '#b0304a'; ctx.stroke();
+      const gr = ctx.createRadialGradient(0, 0, c * 0.5, 0, 0, c * 0.97);
+      gr.addColorStop(0, '#ffb21e'); gr.addColorStop(1, '#ff5f6d');
+      ctx.fillStyle = gr; ctx.fill();
+      ctx.beginPath(); ctx.arc(0, 0, c * 0.56, 0, Math.PI * 2);
+      ctx.lineWidth = S * 0.025; ctx.strokeStyle = '#c2410c'; ctx.stroke();
+      const gd = ctx.createRadialGradient(0, -c * 0.1, 0, 0, 0, c * 0.56);
+      gd.addColorStop(0, '#fffbe0'); gd.addColorStop(0.35, '#ffe066'); gd.addColorStop(0.8, '#ffb21e'); gd.addColorStop(1, '#ff8a3d');
+      ctx.fillStyle = gd; ctx.fill();
+    }, 512);
+  }
+
+  /* Plume d'or (Auréa) : rachis, barbes, contour cuit */
+  function texPlume() {
+    return getTex('plume_v252', (ctx, S) => {
+      ctx.translate(S / 2, S / 2); ctx.lineJoin = 'round';
+      const L = S * 0.46, W = S * 0.17;
+      ctx.beginPath(); ctx.moveTo(0, -L);
+      ctx.bezierCurveTo(W * 1.5, -L * 0.5, W * 1.3, L * 0.35, 0, L * 0.7);
+      ctx.bezierCurveTo(-W * 1.1, L * 0.3, -W * 1.4, -L * 0.45, 0, -L);
+      ctx.closePath();
+      ctx.lineWidth = S * 0.04; ctx.strokeStyle = '#b4530a'; ctx.stroke();
+      const g = ctx.createLinearGradient(0, -L, 0, L * 0.7);
+      g.addColorStop(0, '#fff3b0'); g.addColorStop(0.5, '#ffc233'); g.addColorStop(1, '#ff8fb8');
+      ctx.fillStyle = g; ctx.fill();
+      ctx.strokeStyle = '#b4530a'; ctx.lineWidth = S * 0.022;
+      ctx.beginPath(); ctx.moveTo(0, -L * 0.9); ctx.lineTo(0, L * 0.98); ctx.stroke();
+      ctx.lineWidth = S * 0.012; ctx.strokeStyle = 'rgba(180,83,10,0.7)';
+      for (let i = 0; i < 6; i++) { const y = -L * 0.6 + i * L * 0.2; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W * 0.8, y - L * 0.14); ctx.moveTo(0, y); ctx.lineTo(-W * 0.75, y - L * 0.14); ctx.stroke(); }
+    }, 128);
+  }
+
+  /* Double chevron « ça accélère » (gain de jauge) */
+  function texChevron() {
+    return getTex('chevron_v252', (ctx, S) => {
+      ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+      const trace = y => { ctx.beginPath(); ctx.moveTo(S * 0.18, y + S * 0.2); ctx.lineTo(S * 0.5, y); ctx.lineTo(S * 0.82, y + S * 0.2); };
+      [S * 0.2, S * 0.5].forEach(y => { trace(y); ctx.lineWidth = S * 0.2; ctx.strokeStyle = '#9a4a00'; ctx.stroke(); trace(y); ctx.lineWidth = S * 0.11; ctx.strokeStyle = '#ffd23e'; ctx.stroke(); });
+    }, 128);
+  }
+
+  function makeGlow(grp, pos, size, col, op = 0.8) {
+    const mat = new THREE.SpriteMaterial({ map: texGlow(), color: col, transparent: true, opacity: op, depthWrite: false, blending: THREE.AdditiveBlending });
+    const sp = grp._track(new THREE.Sprite(mat));
+    sp.position.copy(pos); sp.scale.set(size, size, 1);
+    grp.add(sp);
+    return { sp, mat };
+  }
+
+  /* Flaque de lueur à plat sur le sol */
+  function makePool(grp, pos, size, col, op = 0.7) {
+    const mat = addMat(col, op, texGlow());
+    const mesh = grp._track(new THREE.Mesh(new THREE.PlaneGeometry(size, size), mat));
+    mesh.rotation.x = -Math.PI / 2;
+    mesh.position.set(pos.x, 0.1, pos.z);
+    grp.add(mesh);
+    return { mesh, mat };
+  }
+
+  /* Image à couleurs cuites (éclat, soleil, plume, chevron) : mélange normal, se voit sur sol blanc comme de nuit */
+  function makeImg(grp, tex, pos, size, op = 1, devant = false) {
+    const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, opacity: op, depthWrite: false, depthTest: !devant });
+    const sp = grp._track(new THREE.Sprite(mat));
+    sp.position.copy(pos); sp.scale.set(size, size, 1);
+    if (devant) sp.renderOrder = 6;
+    grp.add(sp);
+    return { sp, mat };
+  }
+
+  /* Anneau plat au sol, bord sombre + corps franc */
+  function makeFlatRing(grp, pos, r, colBody, colEdge, op = 0.9) {
+    const holder = new THREE.Group();
+    holder.position.set(pos.x, 0.11, pos.z);
+    holder.rotation.x = -Math.PI / 2;
+    const m1 = normMat(colEdge, op), m2 = normMat(colBody, op);
+    const a = grp._track(new THREE.Mesh(new THREE.RingGeometry(r * 0.7, r * 1.04, 40), m1));
+    const b = grp._track(new THREE.Mesh(new THREE.RingGeometry(r * 0.78, r * 0.97, 40), m2));
+    b.position.z = 0.01;
+    holder.add(a, b); grp.add(holder);
+    return { mesh: holder, set opacity(v) { m1.opacity = v * 0.8; m2.opacity = v; } };
+  }
+
+  /* Bouquet de feu d'artifice : la fusée monte (premier quart), puis les étoiles s'ouvrent, ralentissent et retombent */
+  function feuArtifice(g, pos, cols, retard = 0) {
+    const n = n2(9, 14), L = [];
+    const fusee = makeGlow(g, new THREE.Vector3(pos.x, 0.2, pos.z), 0.9, cols[0], 0);
+    const coeur = makeGlow(g, pos, 0.1, cols[0], 0);
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + R(-0.15, 0.15), el = R(-0.5, 0.5), v = R(2.6, 3.6);
+      L.push({ s: makeStarSprite(g, pos, 0.01, cols[i % cols.length], 0), vx: Math.cos(a) * Math.cos(el) * v, vy: Math.sin(a) * Math.cos(el) * v, vz: Math.sin(el) * v * 0.6 });
+    }
+    return p => {
+      const q = (p - retard) / (1 - retard);
+      if (q <= 0) return;
+      if (q < 0.25) { const f = q / 0.25; fusee.sp.position.y = 0.2 + (pos.y - 0.2) * (1 - (1 - f) * (1 - f)); fusee.mat.opacity = 0.95; return; }
+      fusee.mat.opacity = 0;
+      const t = (q - 0.25) / 0.75, e = 1 - Math.pow(1 - t, 2.2);
+      coeur.sp.scale.setScalar(0.5 + e * 1.9); coeur.mat.opacity = 0.8 * Math.max(0, 1 - t * 2.4);
+      L.forEach(o => {
+        o.s.sp.position.set(pos.x + o.vx * e * 0.62, pos.y + o.vy * e * 0.62 - t * t * 0.9, pos.z + o.vz * e * 0.62);
+        const k = 0.6 * (1 - t * 0.4); o.s.sp.scale.set(k, k, 1);
+        o.s.mat.opacity = t < 0.6 ? 1 : Math.max(0, 1 - (t - 0.6) / 0.4);
+      });
+    };
+  }
+
+  const VIVANTS = new Set();
+  function balaie() {
+    let G0 = null; try { G0 = H.G(); } catch (e) {}
+    for (const g of Array.from(VIVANTS)) if (g._g !== G0 || !g.parent) g._clean();
+  }
+  /* Veille : tant qu'un effet vit, on repasse toutes les 2 s. Un combat coupé au milieu d'une attaque (le « finally » de l'attaque
+     ne tourne alors jamais) est ainsi rangé tout seul, sans attendre la prochaine attaque de lumière. */
+  let VEILLE = 0;
+  function veille() {
+    if (VEILLE) return;
+    VEILLE = setTimeout(() => { VEILLE = 0; try { balaie(); } catch (e) {} if (VIVANTS.size) veille(); }, 2000);
+  }
+
+  /* Effet de fin détaché : build(g) monte l'effet et renvoie step(p, dt) ; vit ms (temps du jeu), puis se range. */
+  function suite(ms, build) {
+    let g = null, step = null, fini = false, to = 0, last = 0;
+    const fin = () => { if (fini) return; fini = true; clearTimeout(to); if (g) g._clean(); };
+    try { g = makeGroup(); step = build(g); } catch (e) { console.error('LumiereMoteur suite', e); fin(); return; }
+    to = setTimeout(fin, ms * 3 + 2500);
+    try {
+      const pr = H.tw(ms, p => {
+        if (fini) return;
+        try { if (step) step(p, Math.max(0, p - last) * ms / 1000); } catch (e) { console.error('LumiereMoteur suite', e); fin(); }
+        last = p;
+      }, H.lin);
+      if (pr && pr.then) pr.then(fin, fin); else fin();
+    } catch (e) { fin(); }
+  }
+
+  const tailleU = x => Math.max(0.8, Math.min(2.2, ((x && x.m && x.m.size) || 0.95) / 0.95));
+
+  /* Éclat d'impact sur une unité touchée (devant tout : il ne dure que 0,45 s) */
+  function impact(pos, size, pal, retard = 0) {
+    suite(450, g => {
+      const P = pos.clone(), rot = R(0, 6.28);
+      const glow = makeGlow(g, P, size * 1.8, pal.body, 0);
+      glow.mat.depthTest = false; glow.sp.renderOrder = 5;
+      const ecl = makeImg(g, texEclat(pal), P, size * 0.5, 0, true);
+      const ring = makeFlatRing(g, P, size * 0.42, pal.body, pal.edge, 0);
+      return p => {
+        const q = (p - retard) / (1 - retard);
+        if (q <= 0) return;
+        const e = 1 - Math.pow(1 - q, 3);
+        const s = size * (0.5 + e * 0.95);
+        ecl.sp.scale.set(s, s, 1);
+        ecl.mat.rotation = rot + q * 0.6;
+        ecl.mat.opacity = q < 0.45 ? 1 : Math.max(0, 1 - (q - 0.45) / 0.55);
+        const sg = size * (1.6 + e * 1.5);
+        glow.sp.scale.set(sg, sg, 1); glow.mat.opacity = 0.8 * (1 - q);
+        ring.mesh.scale.setScalar(1 + e * 3.4); ring.opacity = 0.9 * (1 - q);
+      };
+    });
+  }
+
+  /* Lueur de bienfait sur un allié soigné ou renforcé : flaque de lumière, anneau qui monte, étoiles qui s'élèvent */
+  function bienfait(x, pal, retard = 0) {
+    suite(620, g => {
+      const S = sol(x), k = tailleU(x);
+      const pool = makePool(g, S, 3.6 * k, pal.body, 0);
+      const ring = makeFlatRing(g, S, 1.05 * k, pal.body, pal.edge, 0);
+      const st = [0, 1, 2, 3].map(i => {
+        const a = i * 1.57 + 0.5;
+        const s = makeStarSprite(g, new THREE.Vector3(S.x + Math.cos(a) * 0.8 * k, 0.4, S.z + Math.sin(a) * 0.6 * k), 0.62, i % 2 ? pal.core : pal.body, 0);
+        return { s, v: R(2.2, 3.2) };
+      });
+      return p => {
+        const q = (p - retard) / (1 - retard);
+        if (q <= 0) return;
+        const f = q < 0.2 ? q / 0.2 : Math.max(0, 1 - (q - 0.2) / 0.8);
+        pool.mat.opacity = 0.75 * f;
+        ring.mesh.position.y = 0.11 + q * 1.9 * k; ring.opacity = 0.9 * f;
+        st.forEach(o => { o.s.sp.position.y = 0.4 + q * o.v * k; o.s.mat.opacity = f; });
+      };
+    });
+  }
+
+  const etat = () => H.G().units.map(x => x.hp + (x.sh || 0) * 0.001 + (x.eff ? x.eff.length : 0) * 1e-6);
+
+  /* Au coup : éclat sur chaque adversaire dont l'état a changé, lueur sur chaque allié dont l'état a changé */
+  function eclats(id, k, u, e0) {
+    const g = H.G(); if (!g || !g.units || !e0) return;
+    const e1 = etat(), foes = [], amis = [];
+    g.units.forEach((x, i) => { if (!x || !x.m || x.m.outer === undefined || e0[i] === e1[i]) return; (x.team !== u.team ? foes : amis).push(x); });
+    const pal = palDe(id), big = k === 'ult' ? 1.2 : k === 'basic' ? 0.85 : 1, nf = foes.length;
+    foes.slice(0, 6).forEach((x, i) => impact(H.wp(x, 1.25), (nf > 1 ? 1.7 : 2.1) * big * tailleU(x), pal, Math.min(0.3, i * 0.05)));
+    amis.filter(x => x !== u || !nf).slice(0, 6).forEach((x, i) => bienfait(x, pal, Math.min(0.3, i * 0.05)));
+  }
+
+  /* Clarté du décor : 0 (nuit) .. 1 (Cieux), d'après le fond ou le brouillard (valeur d'origine si une ambiance tourne déjà) */
+  function clarte() {
+    try {
+      const sc = H.T3().scene;
+      let c = (sc.background && sc.background.isColor) ? sc.background : (sc.fog && sc.fog.color) || null;
+      if (!c) return 0.6;
+      const A = window.OmbreMoteur && OmbreMoteur._amb, sl = A && A.b && A.b.slots ? A.b.slots.find(x => x.c === c) : null;
+      if (sl && sl.b) c = sl.b;
+      return 0.3 * c.r + 0.59 * c.g + 0.11 * c.b;
+    } catch (e) { return 0.6; }
+  }
+  const NUIT = { basic: [0.36, 0], special: [0.54, 0.12], special2: [0.54, 0.12], ult: [0.58, 0.2] };   // [décor clair, décor sombre]
+  let NUIT_K = 1;
+  /* Le décor s'assombrit (lui seul). Renvoie fin(ms) : à appeler dans finally. o.ms (≤ 2400), o.monte, o.k (part de la force) */
+  function ambiance(id, k, o = {}) {
+    try {
+      const O = window.OmbreMoteur;
+      if (!O || !O.nuit || !NUIT_K) return () => {};
+      const d = NUIT[k] || NUIT.basic, L = clarte();
+      const m = Math.max(0, Math.min(1, (L - 0.16) / 0.3));
+      const f = (d[1] + (d[0] - d[1]) * m * m * (3 - 2 * m)) * NUIT_K * (o.k || 1);
+      if (f < 0.04) return () => {};
+      return O.nuit({ force: f, ms: Math.min(2400, o.ms || 2400), monte: o.monte || (k === 'basic' ? 110 : 200), retour: o.retour || 320,
+        teinte: (REG[id] && REG[id].teinte) || '#16204e', tk: 0.32 }) || (() => {});
+    } catch (e) { return () => {}; }
+  }
+
+  /* Le plan suit ces unités jusqu'au coup (cadrage v252 d'index.html ; sans effet sur une version plus ancienne) */
+  function cadre(units) {
+    try { const Rc = H.RECUL; if (Rc && Rc.on && !Rc.hit && units && units.length) Rc.B = units.filter(x => x && x.m && !x.dead); } catch (e) {}
+  }
+
+  /* Toute attaque du moteur passe par ici */
+  async function joue(id, k, u, t, ap) {
+    try { balaie(); } catch (e) {}
+    const fin = ambiance(id, k);
+    let vu = false;
+    const ap2 = function () {
+      if (vu) return ap.apply(this, arguments);
+      vu = true;
+      let e0 = null; try { e0 = etat(); } catch (e) {}
+      const r = ap.apply(this, arguments);
+      try { eclats(id, k, u, e0); } catch (e) { console.error('LumiereMoteur eclats', e); }
+      return r;
+    };
+    try { return await REG[id][k](u, t, ap2); }
+    finally {
+      try {
+        // ultime : le décor reste sombre pendant la fin de la cinématique (éclats détachés, signature de fin), puis revient seul
+        if (k === 'ult') ambiance(id, k, { ms: H.SIG && H.SIG[id] && H.SIG[id].fin ? 1900 : 1100, monte: 30, retour: 450, k: 0.85 });
+        fin(k === 'ult' ? 300 : 420);
+      } catch (e) {}
+    }
   }
 
   /* ==================== 1. FULGUR (Dragon de foudre — Cyan électrique & Or vif) ==================== */
@@ -887,7 +1300,7 @@
           disc.mat.opacity = p * 0.88; disc.mesh.rotation.z = p * 3.2;
         }, H.easeOut);
         // Double éclair ramifié ultra net (aucun pilier blanc opaque !)
-        const b1 = makeLightning(grp, sky, groundT, 0x00b4ff, 12, 0.85, 0.065, true);
+        const b1 = makeLightning(grp, sky, groundT, 0x00b4ff, 12, 0.85, 0.1, true);
         const b2 = makeLightning(grp, sky.clone().add(new THREE.Vector3(0.9, 0, -0.4)), groundT, 0xffb703, 10, 0.65, 0.045, true);
         const ring = makeRing(grp, groundT, 0.4, 0.065, 0xffc300, 0.95);
         const allies = H.allies(u).filter(a => a !== u && !a.dead);
@@ -903,8 +1316,8 @@
         await H.tw(540, p => {
           const dt = (p - last) * 0.54; last = p;
           const flick = 0.65 + 0.35 * Math.sin(p * 42);
-          b1.setOpacity((1 - p) * flick);
-          b2.setOpacity((1 - p) * flick);
+          b1.setOpacity((1 - p * p * p) * flick);
+          b2.setOpacity((1 - p * p * p) * flick);
           ring.mesh.scale.setScalar(1 + p * 6.5); ring.mat.opacity = 1 - p;
           disc.mat.opacity = 0.88 * (1 - p); disc.mesh.rotation.z += dt * 3.5;
           allyBolts.forEach(bl => bl.setOpacity(1 - p));
@@ -970,7 +1383,7 @@
           const dt = (p - last) * 0.72; last = p;
           u.m.inner.position.y = (1 - Math.min(1, p * 1.5)) * 3.3;
           const flick = 0.65 + 0.35 * Math.sin(p * 54);
-          bolts.forEach(bl => bl.setOpacity((1 - p) * flick));
+          bolts.forEach(bl => bl.setOpacity((1 - p * p) * flick));
           rings.forEach(rg => { rg.mesh.scale.setScalar(1 + p * 5.4); rg.mat.opacity = 1 - p; });
           bigWave.mesh.scale.setScalar(1 + p * 10.0); bigWave.mat.opacity = 1 - p;
           bigWave2.mesh.scale.setScalar(1 + p * 8.2); bigWave2.mat.opacity = (1 - p) * 0.9;
@@ -1421,7 +1834,7 @@
         for (let i = 0; i < path.length - 1; i++) {
           const col = zigCols[i % zigCols.length];
           const acc = zigCols[(i + 2) % zigCols.length];
-          const bm = makeBeam(grp, path[i], path[i + 1], 0.13, col, 0, acc);
+          const bm = makeBeam(grp, path[i], path[i + 1], 0.085, col, 0, acc);
           bm.holder.visible = false;
           segs.push({ bm, end: path[i + 1], col, t0: (i / (path.length - 1)) * 0.48, fired: false });
         }
@@ -1432,6 +1845,13 @@
         H.flash('#c2f97016');
         H.shake(580);
         flashLight(ctr, '#00c8ff', 3.0, 560);
+        {
+          const hauts = tgts.slice(0, 5).map((x, i) => H.wp(x, 1.9 + (i % 2) * 0.6));
+          suite(1000, g => {
+            const F = hauts.map((P, i) => feuArtifice(g, P, [zigCols[i % 6], zigCols[(i + 3) % 6]], i * 0.09));
+            return p => F.forEach(f => f(p));
+          });
+        }
 
         let last = 0;
         await H.tw(780, p => {
@@ -1589,7 +2009,7 @@
         }, H.easeOut);
       } finally { doHit(); H.pose(u, { b: 0, r: 0, l: 0 }, 150); grp._clean(); }
     }
-    /* ult (Spectre total) : conservé sur kamehamehaSolaire de cinematiques.js */
+    /* ult (Spectre total) : plus bas, bloc v252 */
   };
 
   /* ==================== 6. AURORE (Dragon de l'aube — Rose corail, Pêche & Or) ==================== */
@@ -1770,7 +2190,7 @@
       } finally { doHit(); grp._clean(); }
     },
 
-    /* special (Constellation) : conservé sur halosSeraphins de cinematiques.js */
+    /* special (Constellation) : plus bas, bloc v252 */
 
     /* Supernova Cosmique renforcée : sphère stellaire + 3 anneaux astrolabes + 6 rayons convergents -> explosion 6 rayons + météores + piliers */
     ult: async (u, t, ap) => {
@@ -2239,7 +2659,7 @@
         void main() {
           vec2 p = vUv * 2.0 - 1.0;
           float rr = length(p);
-          float edge = smoothstep(0.56, 0.92, rr) * smoothstep(1.0, 0.95, rr);
+          float edge = smoothstep(0.56, 0.78, rr) * smoothstep(1.0, 0.95, rr);
           float ang = atan(p.y, p.x);
           float taper = smoothstep(1.32, 0.1, abs(ang));
           vec3 col = mix(uC1, uC2, smoothstep(0.68, 0.96, rr));
@@ -2328,6 +2748,481 @@
     }
   };
 
+  /* ==================== v252 : LES 7 ATTAQUES SORTIES DE L'ANCIEN SYSTÈME ====================
+     Auréa (base, spéciale, ultime), Solarion (base, spéciale), Prisme (ultime), Astraé (spéciale).
+     Le coup (ap) tombe au même instant qu'avant, aucune n'est plus longue : la fin des effets est détachée (suite). */
+  const vOrig = (id, k, u) => (ORIG[id] && ORIG[id][k]) || defaut(u, k);
+  const autres = u => H.allies(u).filter(a => a !== u && !a.dead && a.m);
+  const vivants = l => (l || []).filter(x => x && !x.dead && x.m);
+  const cote = u => { try { return H.side(u) || 1; } catch (e) { return 1; } };
+
+  /* chevrons dorés qui montent au-dessus d'un allié : « sa jauge avance » */
+  function chevrons(g, x, retard = 0) {
+    const S = sol(x), k = tailleU(x);
+    const c = makeImg(g, texChevron(), new THREE.Vector3(S.x, 1.5 * k, S.z), 1.25 * k, 0, true);
+    return p => {
+      const q = (p - retard) / (1 - retard);
+      if (q <= 0) return;
+      c.sp.position.y = (1.4 + q * 1.3) * k;
+      c.mat.opacity = q < 0.2 ? q / 0.2 : q < 0.6 ? 1 : Math.max(0, 1 - (q - 0.6) / 0.4);
+    };
+  }
+
+  /* plumes d'or qui volettent */
+  function plumes(g, center, n, o = {}) {
+    const L = [];
+    for (let i = 0; i < n; i++) {
+      const e = o.etale || 1.6;
+      const im = makeImg(g, texPlume(), new THREE.Vector3(center.x + rs() * e, center.y + R(-0.3, 0.9), center.z + rs() * e * 0.6), R(0.6, 1.0) * (o.taille || 1), 0);
+      L.push({ im, vx: (o.vx || 0) + rs() * 1.2, vy: R(0.6, 1.8) * (o.up === undefined ? 1 : o.up), vz: rs() * 0.8, w: R(-3, 3), r: R(0, 6.28), ph: R(0, 6.28) });
+    }
+    return (p, dt) => {
+      const f = p < 0.15 ? p / 0.15 : Math.min(1, Math.max(0, 1 - (p - 0.5) / 0.5));
+      L.forEach(q => {
+        q.vy -= 2.2 * dt;
+        q.im.sp.position.x += (q.vx + Math.sin(p * 9 + q.ph) * 0.9) * dt;
+        q.im.sp.position.y = Math.max(0.15, q.im.sp.position.y + q.vy * dt);
+        q.im.sp.position.z += q.vz * dt;
+        q.r += q.w * dt; q.im.mat.rotation = q.r; q.im.mat.opacity = f;
+      });
+    };
+  }
+
+  /* Ruban de vent : tube qui ondule le long d'une courbe ; la « tête » file de 0 à 1 (t), le corps suit et s'efface */
+  function makeRuban(grp, pts, larg, col1, col2) {
+    const geo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 28, larg, 5, false);
+    const mat = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, side: THREE.DoubleSide,
+      uniforms: { uC1: { value: new THREE.Color(col1) }, uC2: { value: new THREE.Color(col2) }, uA: { value: 0 }, uT: { value: 0 } },
+      vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: `
+        uniform vec3 uC1, uC2; uniform float uA, uT; varying vec2 vUv;
+        void main() {
+          float d = uT - vUv.x;
+          float corps = smoothstep(-0.02, 0.03, d) * (1.0 - smoothstep(0.25, 0.62, d));
+          float stries = 0.72 + 0.28 * sin(vUv.x * 60.0 - uT * 30.0 + vUv.y * 6.28);
+          float a = corps * stries * uA;
+          if (a < 0.02) discard;
+          gl_FragColor = vec4(mix(uC2, uC1, smoothstep(0.0, 0.4, d)), a);
+        }`
+    });
+    const mesh = grp._track(new THREE.Mesh(geo, mat));
+    grp.add(mesh);
+    return { mesh, mat, set(v, t) { mat.uniforms.uA.value = v; mat.uniforms.uT.value = t; } };
+  }
+
+  /* Éventail de rayons (additif, fondu vers les pointes) autour d'un soleil, dans le plan de l'écran */
+  function makeRayons(grp, pos, len, col, n = 9) {
+    const v = [], c = [];
+    for (let i = 0; i < n; i++) {
+      const a = -0.2 + (i / (n - 1)) * (Math.PI + 0.4), w = 0.06 + (i % 2) * 0.05;
+      v.push(0, 0, 0, Math.cos(a - w) * len, Math.sin(a - w) * len, 0, Math.cos(a + w) * len, Math.sin(a + w) * len, 0);
+      c.push(1, 1, 1, 0, 0, 0, 0, 0, 0);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
+    const mat = addMat(col, 0);
+    mat.vertexColors = true;
+    const mesh = grp._track(new THREE.Mesh(geo, mat));
+    mesh.position.copy(pos);
+    grp.add(mesh);
+    return { mesh, mat, set(o, rot) { mat.opacity = o; mesh.rotation.z = (rot || 0) * 0.22; } };
+  }
+
+  /* Trait de constellation : ligne épaisse qui se tire de A vers B */
+  function makeLien(grp, A, B, col) {
+    const dir = new THREE.Vector3().subVectors(B, A), len = Math.max(0.05, dir.length());
+    const holder = new THREE.Group();
+    holder.position.copy(A);
+    const g1 = new THREE.CylinderGeometry(0.075, 0.075, len, 6, 1, true); g1.translate(0, len / 2, 0);
+    const g2 = new THREE.CylinderGeometry(0.22, 0.22, len, 6, 1, true); g2.translate(0, len / 2, 0);
+    const m1 = normMat(col, 0), m2 = addMat(col, 0);
+    holder.add(grp._track(new THREE.Mesh(g1, m1)), grp._track(new THREE.Mesh(g2, m2)));
+    holder.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+    holder.scale.y = 0.001;
+    grp.add(holder);
+    return { holder, set(q, o) { holder.scale.y = Math.max(0.001, q); m1.opacity = q > 0 ? o : 0; m2.opacity = q > 0 ? o * 0.45 : 0; } };
+  }
+
+  /* Arc-en-ciel : six demi-anneaux pleins, couleurs franches */
+  function makeArcEnCiel(grp, pos, r, haut) {
+    const holder = new THREE.Group();
+    holder.position.copy(pos);
+    const mats = RAINBOW.map((c, i) => {
+      const m = normMat(c, 0);
+      holder.add(grp._track(new THREE.Mesh(new THREE.TorusGeometry(Math.max(0.6, r - i * 0.3), 0.155, 6, 40, Math.PI), m)));
+      return m;
+    });
+    grp.add(holder);
+    const ky = haut / r;
+    return { holder, set(o, grow) { mats.forEach(m => { m.opacity = o * 0.94; }); holder.scale.set(1, ky * (0.2 + 0.8 * grow), 1); } };
+  }
+
+  /* -------------------- AURÉA (Messagère de l'aube — rose d'aurore & or) -------------------- */
+  REG.aurea = {
+    teinte: '#2a1650',
+    /* Rayon : trait d'aube rose et or qui s'allonge, trois anneaux qui filent le long, plumes à l'impact ;
+       un double chevron doré sur chaque autre allié (ils gagnent de la jauge) */
+    basic: async (u, t, ap) => {
+      const grp = makeGroup();
+      let hit = false; const doHit = () => { if (!hit) { hit = true; ap(); } };
+      try {
+        await H.faceTo(u, H.upos(t));
+        H.jaw(u, 1);
+        const a = H.mouthP(u), b = H.wp(t, 1.15);
+        const sun = makeGlow(grp, a, 1.2, 0xffb23e, 0.9);
+        const beam = makeBeam(grp, a, b, 0.17, 0xff5fa2, 0, 0xffc233);
+        beam.holder.scale.y = 0.02;
+        const an = [0, 1, 2].map(i => { const r = makeRing(grp, a, 0.36, 0.05, i % 2 ? 0xffc233 : 0xff5fa2, 0, false); r.mesh.lookAt(b); return r; });
+        await H.tw(290, p => {
+          beam.holder.scale.y = Math.min(1, 0.02 + p * 1.7);
+          beam.setOpacity(0.95, p * 5);
+          sun.sp.scale.setScalar(1.2 + p * 1.1);
+          an.forEach((r, i) => {
+            const f = p * 1.5 - i * 0.2;
+            r.mesh.position.lerpVectors(a, b, Math.max(0, Math.min(1, f)));
+            r.mesh.scale.setScalar(0.7 + Math.max(0, f) * 0.9);
+            r.mat.opacity = f > 0 && f < 1 ? 0.95 : 0;
+          });
+        }, H.lin);
+        doHit();
+        H.shake(180);
+        flashLight(b, '#ff8fb8', 2.4, 280);
+        const al = autres(u);
+        suite(640, g => {
+          const pl = plumes(g, b, n2(4, 7), { etale: 1.2 });
+          const ch = al.map((x, i) => chevrons(g, x, i * 0.08));
+          return (p, dt) => { pl(p, dt); ch.forEach(f => f(p)); };
+        });
+        await H.tw(200, p => {
+          beam.setOpacity(0.95 * (1 - p), 5 + p * 3); sun.mat.opacity = 0.9 * (1 - p);
+          an.forEach(r => { r.mat.opacity = 0; });
+        }, H.easeOut);
+      } finally { doHit(); H.jaw(u, 0); grp._clean(); }
+    },
+
+    /* Vent d'aurore : des rubans de vent rose et or soufflent de derrière Auréa à travers ses alliés, plumes emportées,
+       lueur d'aube derrière le camp, chevrons dorés sur chaque allié qui prend de l'avance */
+    special: async (u, t, ap) => {
+      const grp = makeGroup();
+      let hit = false; const doHit = () => { if (!hit) { hit = true; ap(); } };
+      try {
+        const al = autres(u), tous = vivants(H.allies(u)), ctr = zone(tous.length ? tous : [u]), s = cote(u);
+        H.pose(u, { b: -0.32, r: -1.0, l: -1.0 }, 200);
+        const aube = makeGlow(grp, new THREE.Vector3(ctr.x + s * 5.0, 2.4, ctr.z - 2.4), 8, 0xff9e4a, 0);
+        const rub = [], nR = n2(4, 6);
+        for (let i = 0; i < nR; i++) {
+          const z = ctr.z + (i / (nR - 1) - 0.5) * 5.4, y = 0.9 + (i % 3) * 0.8, ph = i * 1.3, pts = [];
+          for (let j = 0; j <= 6; j++) {
+            const f = j / 6;
+            pts.push(new THREE.Vector3(ctr.x + s * (6.5 - f * 12.5), y + Math.sin(f * 7.5 + ph) * 0.7 + f * f * 1.1, z + Math.cos(f * 5 + ph) * 0.7));
+          }
+          rub.push({ r: makeRuban(grp, pts, 0.11 + (i % 2) * 0.05, i % 2 ? 0xff7ab8 : 0xffb21e, 0xfff0b8), d: i * 0.07 });
+        }
+        await H.tw(380, p => {
+          aube.mat.opacity = p * 0.75;
+          rub.forEach(o => o.r.set(0.95, Math.max(0, p * 0.8 - o.d)));
+        }, H.lin);
+        doHit();
+        flashLight(ctr, '#ffb21e', 2.2, 380);
+        suite(720, g => {
+          const pl = plumes(g, ctr.clone().setY(1.7), n2(6, 10), { etale: 3.4, vx: -s * 4.5, up: 0.5 });
+          const ch = al.map((x, i) => chevrons(g, x, i * 0.07));
+          return (p, dt) => { pl(p, dt); ch.forEach(f => f(p)); };
+        });
+        await H.tw(300, p => {
+          aube.mat.opacity = 0.75 * (1 - p);
+          rub.forEach(o => o.r.set(0.95 * (1 - p * 0.5), Math.max(0, 0.8 - o.d) + p * 0.85));
+        }, H.lin);
+      } finally { doHit(); H.pose(u, { b: 0, r: 0, l: 0 }, 150); grp._clean(); }
+    },
+
+    /* Premier jour : le premier soleil se lève derrière le camp adverse (disque, rayons, halo), puis une colonne
+       d'aube tombe sur chaque adversaire ; plumes autour d'Auréa (elle rejoue) */
+    ult: async (u, t, ap) => {
+      const grp = makeGroup();
+      const fs = vivants(H.foes(u)), ctr = zone(fs.length ? fs : [t]);
+      let hit = false; const doHit = () => { if (!hit) { hit = true; ap(); } };
+      try {
+        cadre(fs);
+        await H.faceTo(u, ctr);
+        H.pose(u, { b: -0.42, r: -1.1, l: -1.1 }, 260);
+        H.jaw(u, 1);
+        const SP = new THREE.Vector3(ctr.x, -1.8, ctr.z - 3.4);
+        const halo = makeGlow(grp, SP, 15, 0xff7a3d, 0);
+        const rays = makeRayons(grp, SP, 9.5, 0xffc233);
+        const sun = makeImg(grp, texSoleil(), SP, 6.2, 1);
+        const pool = makePool(grp, ctr, 13, 0xff9e4a, 0);
+        await H.tw(400, p => {
+          const e = 1 - Math.pow(1 - p, 2), y = -1.8 + e * 5.2;
+          sun.sp.position.y = y; halo.sp.position.y = y; rays.mesh.position.y = y;
+          sun.mat.rotation = p * 0.5;
+          halo.mat.opacity = p * 0.85;
+          rays.set(Math.max(0, p - 0.3) * 0.9, p * 0.8);
+          pool.mat.opacity = p * 0.5;
+        }, H.lin);
+        doHit();
+        H.flash('#ffb21e14');
+        H.shake(560);
+        fs.forEach(f => H.hopU(f, 1.15, 420));
+        flashLight(ctr, '#ffb21e', 3.0, 500);
+        const pils = fs.map(f => makePillar(grp, sol(f), 0.85, 6.5, 0xff8a3d, 0.8, 0xffd23e));
+        const wave = makeFlatRing(grp, ctr, 1.0, '#ffb21e', '#c2410c', 0.95);
+        const P0 = H.wp(u, 1.6);
+        suite(680, g => plumes(g, P0, n2(5, 8), { etale: 1.6, up: 1.4 }));
+        await H.tw(520, p => {
+          sun.mat.rotation = 0.5 + p * 0.3;
+          const s = 6.2 * (1 + p * 0.22); sun.sp.scale.set(s, s, 1); sun.mat.opacity = 1 - p * p;
+          halo.mat.opacity = 0.85 * (1 - p); rays.set(0.63 * (1 - p), 0.8 + p * 0.5);
+          pool.mat.opacity = 0.5 * (1 - p);
+          pils.forEach(pl => pl.update(p, 1));
+          wave.mesh.scale.setScalar(1 + p * 6.5); wave.opacity = 0.95 * (1 - p);
+        }, H.easeOut);
+      } finally { doHit(); H.jaw(u, 0); H.pose(u, { b: 0, r: 0, l: 0 }, 150); grp._clean(); }
+    }
+  };
+
+  /* -------------------- SOLARION : base et spéciale -------------------- */
+  /* Taille : il va au contact comme avant (même animation, même instant du coup) ; au coup, deux croissants de lame
+     (or, puis cyan) barrent la cible, étincelles, et un écu de lumière passe sur lui (sa protection) */
+  function taille(u, t) {
+    const P = H.wp(t, 1.35), k = tailleU(t), cam = H.T3().camera.position.clone();
+    const vers = new THREE.Vector3().subVectors(cam, P).setY(0).normalize();
+    const U = sol(u), ku = tailleU(u);
+    H.shake(200);
+    flashLight(P, '#ffc233', 2.4, 260);
+    suite(470, g => {
+      const holder = new THREE.Group();
+      holder.position.copy(P).addScaledVector(vers, 1.0 * k);
+      holder.lookAt(cam);
+      g.add(holder);
+      const s1 = makeSlashArc(g, new THREE.Vector3(), 2.5 * k, 0xffb703, 0xfff1b8);
+      const s2 = makeSlashArc(g, new THREE.Vector3(), 2.0 * k, 0x22b8ff, 0xeafcff);
+      [s1, s2].forEach(s => { holder.add(s.mesh); s.mesh.position.set(0, 0, 0); s.mesh.renderOrder = 4; s.mat.depthTest = false; });
+      const dome = makeDome(g, U, 1.5 * ku, 0xffb703, 0);
+      const spk = spawnSparkles(g, P, n2(8, 14), [0xffc233, 0x22b8ff, 0xfff1b8], { star: 1, spread: 2.4, up: 2.6, size: 0.3 });
+      return (p, dt) => {
+        const e = 1 - Math.pow(1 - Math.min(1, p * 2.4), 2);
+        s1.mesh.rotation.z = 2.5 - e * 2.0; s1.setOpacity(p < 0.5 ? 1 : Math.max(0, 1 - (p - 0.5) / 0.5));
+        s2.mesh.rotation.z = -0.6 + e * 1.8; s2.setOpacity(p < 0.4 ? 0.95 : Math.max(0, 0.95 * (1 - (p - 0.4) / 0.6)));
+        dome.setOpacity(Math.sin(Math.min(1, p * 1.3) * Math.PI) * 0.95);
+        spk.step(dt, p);
+      };
+    });
+  }
+  REG.solarion.basic = async (u, t, ap) => {
+    let fait = false;
+    const ap2 = function () {
+      const r = ap.apply(this, arguments);
+      if (!fait) { fait = true; try { taille(u, t); } catch (e) { console.error('LumiereMoteur taille', e); } }
+      return r;
+    };
+    return vOrig('solarion', 'basic', u)(u, t, ap2);
+  };
+
+  /* Serment : le sceau du serment s'allume sous lui, l'épée de lumière paraît au-dessus de sa tête, file vers la
+     cible et s'y plante ; onde or et cyan, colonne ; puis l'écu de lumière se referme sur lui (provocation) et le soigne */
+  REG.solarion.special = async (u, t, ap) => {
+    const grp = makeGroup();
+    let hit = false; const doHit = () => { if (!hit) { hit = true; ap(); } };
+    try {
+      await H.faceTo(u, H.upos(t));
+      const U = sol(u), T = sol(t), ku = tailleU(u);
+      H.pose(u, { b: -0.4, r: -0.9, l: -0.9 }, 240);
+      const sceau = makeGroundDisc(grp, U, 2.6 * ku, 0xffb703, texMandala(), 0);
+      const haut = new THREE.Vector3(U.x, 5.4 * ku, U.z);
+      const epee = makeZenithSword(grp, haut);
+      epee.holder.scale.setScalar(0.1);
+      const lueur = makeGlow(grp, haut, 5, 0xffc233, 0);
+      await H.tw(340, p => {
+        sceau.mat.opacity = p * 0.95; sceau.mesh.rotation.z = p * 1.6;
+        epee.holder.scale.setScalar(0.1 + p * 0.5); epee.holder.rotation.y = p * 3.1; epee.setOpacity(p, p * 3);
+        lueur.mat.opacity = p * 0.7;
+      }, H.easeOut);
+      H.jaw(u, 1);
+      const a0 = haut.clone(), a1 = new THREE.Vector3(T.x, 6.3, T.z);
+      await H.tw(380, p => {
+        const q = Math.min(1, p / 0.6), d = Math.max(0, (p - 0.6) / 0.4);
+        epee.holder.position.lerpVectors(a0, a1, q * q * (3 - 2 * q));
+        epee.holder.position.y -= d * d * 3.4;
+        epee.holder.rotation.y = 3.1 + p * 4; epee.setOpacity(1, 3 + p * 5);
+        lueur.sp.position.copy(epee.holder.position);
+        sceau.mesh.rotation.z = 1.6 + p * 1.2;
+      }, H.lin);
+      doHit();
+      H.flash('#ffc23314');
+      H.shake(420);
+      H.hopU(t, 1.15, 380);
+      flashLight(H.wp(t, 1.2), '#ffc233', 2.8, 380);
+      const onde = makeFlatRing(grp, T, 0.8, '#ffb703', '#a04a00', 0.95), onde2 = makeFlatRing(grp, T, 0.55, '#22b8ff', '#0b5ea8', 0.9);
+      const pil = makePillar(grp, T, 0.8, 6.0, 0xffb703, 0.8, 0xfff1b8);
+      const dome = makeDome(grp, U, 1.7 * ku, 0xffb703, 0);
+      const soin = spawnSparkles(grp, H.wp(u, 1.0), n2(8, 14), [0xffd23e, 0x7ef0a0, 0xfff1b8], { star: 1, spread: 1.8, up: 2.6, grav: -0.6, size: 0.3 });
+      let last = 0;
+      await H.tw(780, p => {
+        const dt = (p - last) * 0.78; last = p;
+        epee.setOpacity(Math.max(0, 1 - p * 1.6), 8 + p * 3); lueur.mat.opacity = 0.7 * Math.max(0, 1 - p * 2);
+        onde.mesh.scale.setScalar(1 + p * 5.5); onde.opacity = 0.95 * (1 - p);
+        onde2.mesh.scale.setScalar(1 + p * 4.2); onde2.opacity = 0.9 * (1 - p);
+        pil.update(p, 1);
+        sceau.mat.opacity = 0.95 * (1 - p); sceau.mesh.rotation.z += dt * 1.5;
+        dome.setOpacity(Math.sin(Math.min(1, p * 1.25) * Math.PI) * 0.95); dome.mesh.rotation.y += dt * 2;
+        soin.step(dt, p);
+      }, H.easeOut);
+    } finally { doHit(); H.jaw(u, 0); H.pose(u, { b: 0, r: 0, l: 0 }, 150); grp._clean(); }
+  };
+
+  /* -------------------- PRISME : ultime « Spectre total » -------------------- */
+  /* Un grand prisme se forme en l'air entre Prisme et ses adversaires ; il y envoie un rayon de lumière blanche ;
+     le prisme la décompose en six rayons de couleur qui balaient le sol jusqu'aux adversaires (le coup tombe quand
+     ils sont posés) ; un arc-en-ciel se lève sur le camp adverse, le prisme vole en éclats de couleur */
+  REG.prisme.ult = async (u, t, ap) => {
+    const grp = makeGroup();
+    const fs = vivants(H.foes(u)), ctr = zone(fs.length ? fs : [t]);
+    let hit = false; const doHit = () => { if (!hit) { hit = true; ap(); } };
+    try {
+      cadre(fs);
+      await H.faceTo(u, ctr);
+      u.m.fly = 1;
+      H.pose(u, { b: -0.4, r: -1.05, l: -1.05 }, 300);
+      const U = H.upos(u);
+      const PP = new THREE.Vector3(U.x + (ctr.x - U.x) * 0.55, 4.6, (U.z + ctr.z) / 2 - 0.8);
+      const prism = makeCrystal(grp, PP, 0.05, 0.1, 0x7ad7ff, 0.95);
+      const coeur = makeGlow(grp, PP, 2, 0xffffff, 0);
+      const sat = RAINBOW.map((c, i) => ({ c: makeCrystal(grp, PP, 0.2, 0.42, c, 0), a: i * Math.PI / 3 }));
+      const tourne = (a0, e) => sat.forEach(s => {
+        const a = s.a + a0;
+        s.c.mesh.position.set(PP.x + Math.cos(a) * 2.2 * e, PP.y + Math.sin(a * 2) * 0.4, PP.z + Math.sin(a) * 1.1 * e);
+        s.c.mesh.rotation.y = a * 2;
+      });
+      await H.tw(420, p => {
+        u.m.inner.position.y = p * 2.4;
+        const e = 1 - Math.pow(1 - p, 2);
+        prism.mesh.scale.set(1.05 * e + 0.01, 2.1 * e + 0.01, 1.05 * e + 0.01); prism.mesh.rotation.y = p * 3;
+        tourne(p * 4, e); sat.forEach(s => s.c.setOpacity(p));
+      }, H.lin);
+      H.jaw(u, 1);
+      const blanc = makeBeam(grp, H.mouthP(u), PP, 0.14, 0xffe9a8, 0, 0xffffff);
+      blanc.holder.scale.y = 0.02;
+      await H.tw(320, p => {
+        blanc.holder.scale.y = Math.min(1, 0.02 + p * 2.2); blanc.setOpacity(0.95, p * 5);
+        coeur.mat.opacity = p * 0.9; coeur.sp.scale.setScalar(2 + p * 2.4);
+        prism.mesh.rotation.y = 3 + p * 5;
+        tourne(4 + p * 5, 1);
+      }, H.lin);
+      const fan = RAINBOW.map((c, i) => {
+        const f = fs.length ? fs[i % fs.length] : null;
+        const B = f ? H.wp(f, 1.0) : ctr.clone().setY(1);
+        const A0 = new THREE.Vector3(B.x + (PP.x - B.x) * 0.6, 0.15, B.z + 2.6 + (i - 2.5) * 0.4);
+        const bm = makeBeam(grp, PP, B, 0.19, c, 0, 0xffffff);
+        return { bm, A0, B, len: Math.max(0.05, PP.distanceTo(B)), d: i * 0.1 };
+      });
+      const up = new THREE.Vector3(0, 1, 0), dir = new THREE.Vector3(), cur = new THREE.Vector3();
+      const vise = (o, q) => {
+        cur.lerpVectors(o.A0, o.B, q); dir.subVectors(cur, PP);
+        o.bm.holder.scale.y = dir.length() / o.len;
+        o.bm.holder.quaternion.setFromUnitVectors(up, dir.normalize());
+      };
+      await H.tw(460, p => {
+        blanc.setOpacity(0.95, 5 + p * 6); prism.mesh.rotation.y = 8 + p * 7;
+        coeur.sp.scale.setScalar(4.4 + Math.sin(p * 20) * 0.4);
+        fan.forEach(o => {
+          const q = Math.max(0, Math.min(1, (p - o.d) / 0.42));
+          if (q <= 0) return;
+          vise(o, q * q * (3 - 2 * q)); o.bm.setOpacity(0.96, p * 7);
+        });
+        tourne(9 + p * 6, 1);
+      }, H.lin);
+      doHit();
+      H.flash('#c724b114');
+      H.shake(700);
+      fs.forEach(f => H.hopU(f, 1.25, 460));
+      flashLight(ctr, '#ff2a6d', 3.2, 520);
+      let x0 = 1e9, x1 = -1e9;
+      fs.forEach(f => { const p = H.upos(f); x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); });
+      const rA = Math.max(3.2, Math.min(5.0, (x1 - x0) / 2 + 1.6));
+      const arc = makeArcEnCiel(grp, new THREE.Vector3(ctr.x, 0.1, ctr.z - 0.9), rA, 3.9);
+      const spk = spawnSparkles(grp, PP, n2(22, 36), RAINBOW, { star: 1, spread: 4.2, up: 3.2, size: 0.36 });
+      let last = 0;
+      await H.tw(840, p => {
+        const dt = (p - last) * 0.84; last = p;
+        u.m.inner.position.y = (1 - Math.min(1, p * 1.3)) * 2.4;
+        const f = Math.max(0, 1 - p * 2.2);
+        blanc.setOpacity(0.95 * f, 11 + p * 4);
+        fan.forEach(o => o.bm.setOpacity(0.96 * Math.max(0, 1 - p * 1.6), 7 + p * 6));
+        prism.setOpacity(0.95 * f); prism.mesh.scale.multiplyScalar(1 + dt * 1.5);
+        sat.forEach(s => s.c.setOpacity(f));
+        coeur.mat.opacity = 0.9 * f;
+        arc.set(p < 0.2 ? p / 0.2 : Math.min(1, Math.max(0, 1 - (p - 0.6) / 0.4)), Math.min(1, p * 2.4));
+        spk.step(dt, p);
+      }, H.lin);
+    } finally { doHit(); H.jaw(u, 0); u.m.fly = 0; u.m.inner.position.set(0, 0, 0); H.pose(u, { b: 0, r: 0, l: 0 }, 150); grp._clean(); }
+  };
+
+  /* -------------------- ASTRAÉ : spéciale « Constellation » -------------------- */
+  /* Une étoile s'allume au-dessus de chaque adversaire, des traits d'or les relient une à une : la figure se dessine ;
+     achevée, elle s'embrase et chaque étoile lâche un trait sur son adversaire ; poussière d'étoiles ensuite */
+  REG.astrae.special = async (u, t, ap) => {
+    const grp = makeGroup();
+    const fs = vivants(H.foes(u)), ctr = zone(fs.length ? fs : [t]);
+    let hit = false; const doHit = () => { if (!hit) { hit = true; ap(); } };
+    try {
+      cadre(fs);
+      await H.faceTo(u, ctr);
+      H.pose(u, { b: -0.38, r: -1.0, l: -1.0 }, 240);
+      const cibles = (fs.length ? fs : [t]).slice().sort((a, b) => H.upos(a).x - H.upos(b).x);
+      const P = cibles.map((f, i) => { const p = H.upos(f), k = tailleU(f); return { p: new THREE.Vector3(p.x, (1.45 + (i % 2 ? 0.6 : 0)) * k, p.z + 0.75), f }; });
+      if (P.length >= 2) {
+        const a = P[0].p, b = P[P.length - 1].p;
+        P.push({ p: new THREE.Vector3((a.x + b.x) / 2 + 0.6, Math.max(a.y, b.y) + 0.45, (a.z + b.z) / 2 + 0.2), f: null });
+      }
+      const n = P.length;
+      const st = P.map((o, i) => ({
+        o, d: (i / n) * 0.62,
+        g: makeGlow(grp, o.p, 0.01, i % 2 ? 0x5be0ff : 0xffb703, 0.75),
+        s: makeStarSprite(grp, o.p, 0.01, i % 2 ? 0x8fe9ff : 0xffc233, 1)
+      }));
+      const liens = [];
+      if (n >= 2) for (let i = 0; i < (n === 2 ? 1 : n); i++) liens.push({ l: makeLien(grp, P[i].p, P[(i + 1) % n].p, 0xffc233), d: ((i + 0.6) / n) * 0.62 });
+      await H.tw(520, p => {
+        st.forEach(s => {
+          const q = Math.max(0, Math.min(1, (p - s.d) / 0.22));
+          const e = q < 0.7 ? (q / 0.7) * 1.3 : 1.3 - ((q - 0.7) / 0.3) * 0.3;
+          s.s.sp.scale.setScalar(Math.max(0.01, 2.1 * e)); s.g.sp.scale.setScalar(Math.max(0.01, 3.6 * e));
+        });
+        liens.forEach(o => o.l.set(Math.max(0, Math.min(1, (p - o.d) / 0.25)), 0.95));
+      }, H.lin);
+      H.jaw(u, 1);
+      const traits = st.filter(s => s.o.f).map((s, i) => {
+        const b = makeBeam(grp, s.o.p, H.wp(s.o.f, 0.12), 0.12, i % 2 ? 0x22b8ff : 0xffb703, 0, 0xfff1b8);
+        b.holder.scale.y = 0.02;
+        return b;
+      });
+      await H.tw(340, p => {
+        const fl = 1 + Math.sin(p * Math.PI) * 0.5;
+        st.forEach(s => { s.s.sp.scale.setScalar(2.1 * fl); s.g.sp.scale.setScalar(3.6 * fl); });
+        const q = Math.max(0, (p - 0.35) / 0.65);
+        traits.forEach(b => { b.holder.scale.y = Math.max(0.02, q * q); b.setOpacity(q > 0 ? 0.96 : 0, p * 6); });
+      }, H.lin);
+      doHit();
+      H.flash('#5be0ff14');
+      H.shake(440);
+      fs.forEach(f => H.hopU(f, 1.1, 380));
+      flashLight(ctr, '#ffc233', 2.8, 420);
+      const pts = P.map(o => o.p.clone());
+      suite(620, g => {
+        const sp = pts.map((q, i) => spawnSparkles(g, q, n2(3, 5), [0xffc233, 0x8fe9ff], { star: 1, spread: 1.3, up: 0.6, grav: 3.2, size: 0.3 }));
+        return (p, dt) => sp.forEach(s => s.step(dt, p));
+      });
+      await H.tw(300, p => {
+        traits.forEach(b => b.setOpacity(0.96 * (1 - p), 6 + p * 4));
+        st.forEach(s => { s.s.mat.opacity = 1 - p; s.g.mat.opacity = 0.75 * (1 - p); });
+        liens.forEach(o => o.l.set(1, 0.95 * (1 - p)));
+      }, H.easeOut);
+    } finally { doHit(); H.jaw(u, 0); H.pose(u, { b: 0, r: 0, l: 0 }, 150); grp._clean(); }
+  };
+
   /* ==================== INSTALLATION & BRANCHEMENT ==================== */
   function defaut(u, k) {
     const ab = u.tpl[k] || {}, A = H.A, U = H.U;
@@ -2348,7 +3243,7 @@
       ORIG[id][k] = orig || null;
       ANIM[key] = function (u, t, ap) {
         if (actif(id) && u && u.m && !(u.giant || u.boss || u.tpl.boss)) {
-          return spec[k](u, t, ap);
+          return joue(id, k, u, t, ap);
         }
         return (orig || defaut(u, k))(u, t, ap);
       };
@@ -2365,7 +3260,7 @@
       const noms = [
         'tw', 'wait', 'lin', 'easeOut', 'easeIn', 'faceTo', 'pose', 'jaw',
         'upos', 'wp', 'mouthP', 'foes', 'allies', 'center', 'side',
-        'shake', 'flash', 'hopU', 'ANIM', 'SIG', 'A', 'U', 'melee'
+        'shake', 'flash', 'hopU', 'ANIM', 'SIG', 'A', 'U', 'melee', 'RECUL', 'defCharge'
       ];
       for (const n of noms) { try { H[n] = ev(n); } catch (e) {} }
       for (const n of ['tw', 'lin', 'faceTo', 'pose', 'jaw', 'upos', 'wp', 'mouthP', 'foes', 'allies', 'ANIM']) {
@@ -2375,6 +3270,16 @@
       // Fulgur : le gros éclair final est synchronisé avec les dégâts dans REG.fulgur.ult (évite un gros éclair post-dégâts sans impact)
       if (H.SIG && H.SIG.fulgur) H.SIG.fulgur.fin = null;
       for (const id in REG) install(id);
+      // v252 : l'ambiance commence dès la charge de l'ultime (le décor s'assombrit avant que la lumière jaillisse)
+      if (H.SIG) for (const id in REG) {
+        if (!REG[id].ult) continue;
+        const sg = H.SIG[id] || (H.SIG[id] = {}), c0 = sg.charge || null, dc = H.defCharge;
+        if (!c0 && !dc) continue;
+        sg.charge = function (u, t, col) {
+          try { if (actif(id) && u && u.tpl && !(u.giant || u.boss || u.tpl.boss)) ambiance(id, 'ult'); } catch (e) {}
+          return c0 ? c0.apply(this, arguments) : dc(u, col);
+        };
+      }
 
       if (window.Cine && Cine.pick) {
         const p0 = Cine.pick;
@@ -2384,7 +3289,7 @@
             const id = u && u.tpl && u.tpl.id;
             const spec = id && REG[id];
             if (spec && (k === 'special' || k === 'special2' || k === 'ult') && spec[k] && u.m && ab && actif(id) && !(u.giant || u.boss || u.tpl.boss)) {
-              const fn = (a, b, ap) => spec[k](a, b, ap);
+              const fn = (a, b, ap) => joue(id, k, a, b, ap);
               if (cf) fn.toString = () => String(cf);
               return fn;
             }
@@ -2404,6 +3309,9 @@
     off(x) { if (x === true || x === false) TOUS_OFF = x; else if (x) OFF.add(x); },
     on(x) { if (x === undefined) { TOUS_OFF = false; OFF.clear(); } else OFF.delete(x); },
     _reg: REG,
+    vider() { for (const g of Array.from(VIVANTS)) g._clean(); },          // v252 : range tout effet encore en scène
+    nuit(k) { NUIT_K = k === undefined ? 1 : Math.max(0, Math.min(1.4, +k || 0)); },   // v252 : force de l'assombrissement (0 = aucun)
+    _clarte: clarte, _vivants: VIVANTS, _pal: PAL,
     get jeu() { return H; }
   };
 })();
