@@ -211,6 +211,7 @@
    M4.fromArray(e.ibm,i*16).invert();V3.setFromMatrixPosition(M4);W3.setFromMatrixPosition(r);if(V3.distanceTo(W3)>.02)return 'os déplacé : '+n}
   return null;
  }
+ const AIL0=[.35,.8,.9],AILES={};
  const SANS_YEUX=['suie','calcine','brasero','scorie','pyroclaste','ignis','pyrrhos','kaldera','fumerolle','cendrelys','ignivar','ronce','rocaille','sylve','corail','maelstrom','bruine','givrelame','gaia','sequoia','mycelia','leviathan','abysse','astrae','aurea','sylvaris','nerys'];
  function appliquer(m,id,e){
   try{
@@ -234,6 +235,14 @@
       réduit de a (1 : main toujours ouverte, l'aile reste comme sculptée ; le battement et la torsion restent). */
    const AI=e.x.ailes;if(AI&&AI.ouverture){const a=AI.ouverture;[m.wingL&&m.wingL.h,m.wingR&&m.wingR.h].forEach(h=>{if(!h||h.crA)return;h.crA=1;const f=h.updateMatrix;
     h.updateMatrix=function(){const z=this.rotation.z;this.rotation.z=z*(1-a);f.call(this);this.rotation.z=z}})}
+   /* v254 : pose de repos des ailes pour tous les autres modèles. AILES[id]=[a,W,S] : a = part du repli de la main retirée
+      (0 : pliée à fond comme avant), W = levée de la racine au sol (le jeu : .98), S = balayage vers l'arrière (le jeu : .8).
+      k = repli du jeu relu sur la main (1 au sol, 0 en vol) : en vol et pendant les attaques, rien ne change. */
+   else if(m.wh&&m.wh[0]&&m.wingL&&m.wingR&&!m.wingR.crA){const P=AILES[id]||AIL0,a=P[0],dW=.98-P[1],dS=.8-P[2],h0=m.wh[0];m.wingR.crA=1;
+    const k=()=>{const q=-h0.rotation.z/1.75;return q<0?0:q>1?1:q};
+    m.wh.forEach(h=>{if(!h||h.crA)return;h.crA=1;const f=h.updateMatrix;h.updateMatrix=function(){const z=this.rotation.z;this.rotation.z=z*(1-a);f.call(this);this.rotation.z=z}});
+    [[m.wingR,1],[m.wingL,-1]].forEach(([w,s])=>{const f=w.updateMatrix;w.updateMatrix=function(){const z=this.rotation.z,y=this.rotation.y,q=k();
+     this.rotation.z=z-s*q*dW;this.rotation.y=y+s*q*dS;f.call(this);this.rotation.z=z;this.rotation.y=y}})}
    const bones=e.os.map(n=>par.get(n));
    const inv=e.os.map((n,i)=>new THREE.Matrix4().fromArray(e.ibm,i*16));
    textures(id,e);
