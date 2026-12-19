@@ -48,6 +48,33 @@
     return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
   }
 
+  const GIFT_USERS = new Set(['nini', 'cheche']);
+  const GIFT_KEY = 'gift10k_nc_20261219';
+  const normNom = s => String(s || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+  function checkVipGift(SV) {
+    try {
+      if (!SV || !SV.en2 || SV.en2[GIFT_KEY]) return;
+      const noms = [];
+      if (window.Compte && Compte.session) {
+        const s = Compte.session();
+        if (s && s.nom) noms.push(s.nom);
+      }
+      if (SV.name) noms.push(SV.name);
+      if (!noms.some(n => GIFT_USERS.has(normNom(n)))) return;
+      const now = Date.now();
+      SV.en2[GIFT_KEY] = 1;
+      SV.en2.camp = (SV.en2.camp | 0) + 10000;
+      SV.en2.cav = (SV.en2.cav | 0) + 10000;
+      SV.en2.campT = now;
+      SV.en2.cavT = now;
+      try { _('save')(); } catch (er) { }
+      setTimeout(() => {
+        try { showToast('Cadeau reçu : +10 000 Énergie Campagne & +10 000 Énergie Aventure !'); } catch (er) { }
+      }, 900);
+    } catch (er) { }
+  }
+
   function ensureSV() {
     const SV = _('SV');
     const mx = maxEn(), now = Date.now(), td = todayStr();
@@ -60,6 +87,7 @@
     if (typeof e.cav !== 'number') { e.cav = mx; e.cavT = now; }
     if (!SV.mrel || typeof SV.mrel !== 'object') SV.mrel = { cav: 0, cote: 0, vol: 0 };
     ['cav', 'cote', 'vol'].forEach(k => { if (typeof SV.mrel[k] !== 'number') SV.mrel[k] = 0; });
+    checkVipGift(SV);
     return SV;
   }
 
@@ -449,6 +477,7 @@
     try {
       const ren0 = ev('render');
       ev('f=>{render=f}')(function () {
+        try { ensureSV(); } catch (er) { }
         const r = ren0.apply(this, arguments);
         try {
           const S = _('S');
