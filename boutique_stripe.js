@@ -18,23 +18,7 @@
   const SVG_CHEST = '<svg class="bs-ico" viewBox="0 0 24 24" fill="none"><rect x="3" y="7" width="18" height="13" rx="3" fill="#7c2d12" stroke="#ffd166" stroke-width="1.6"/><path d="M3 12h18" stroke="#ffd166" stroke-width="2"/><rect x="10" y="10" width="4" height="4.5" rx="1" fill="#fde047"/></svg>';
   const SVG_LOCK = '<svg class="bs-ico sm" viewBox="0 0 24 24" fill="none"><rect x="5" y="11" width="14" height="10" rx="2.5" fill="rgba(148,163,184,.25)" stroke="#94a3b8" stroke-width="1.8"/><path d="M8 11V8a4 4 0 018 0v3" stroke="#94a3b8" stroke-width="1.8" stroke-linecap="round"/></svg>';
 
-  /* Illustrations SVG progressives des 6 paliers de Gemmes (de la poignée à la montagne impériale) */
-  function gemTierSvg(tier) {
-    if (tier === 0) return '<svg class="bs-gem-art" viewBox="0 0 96 78" fill="none"><ellipse cx="48" cy="68" rx="22" ry="6" fill="rgba(56,189,248,.22)"/><polygon points="48,14 68,32 48,66 28,32" fill="#38bdf8" stroke="#e0f7ff" stroke-width="2.2" stroke-linejoin="round"/><polygon points="48,14 57,32 48,66 39,32" fill="#7dd3fc" opacity=".6"/><polygon points="48,14 68,32 57,32" fill="#e0f2fe" opacity=".75"/><line x1="28" y1="32" x2="68" y2="32" stroke="#e0f7ff" stroke-width="1.6" opacity=".8"/></svg>';
-    if (tier === 1) return '<svg class="bs-gem-art" viewBox="0 0 96 78" fill="none"><ellipse cx="48" cy="68" rx="30" ry="7" fill="rgba(56,189,248,.26)"/><g transform="translate(-14,6) rotate(-12 48 42)"><polygon points="48,18 64,34 48,62 32,34" fill="#0ea5e9" stroke="#bae6fd" stroke-width="2" stroke-linejoin="round"/><polygon points="48,18 55,34 48,62 41,34" fill="#7dd3fc" opacity=".55"/></g><g transform="translate(12,2) rotate(10 48 42)"><polygon points="48,14 68,32 48,66 28,32" fill="#38bdf8" stroke="#f0f9ff" stroke-width="2.2" stroke-linejoin="round"/><polygon points="48,14 58,32 48,66 38,32" fill="#bae6fd" opacity=".6"/></g><circle cx="68" cy="18" r="2.6" fill="#fff"/></svg>';
-    if (tier === 2) return '<svg class="bs-gem-art" viewBox="0 0 96 78" fill="none"><ellipse cx="48" cy="68" rx="34" ry="7.5" fill="rgba(56,189,248,.32)"/><g transform="translate(-20,10) rotate(-18 48 42)"><polygon points="48,22 62,36 48,60 34,36" fill="#0284c7" stroke="#bae6fd" stroke-width="1.9" stroke-linejoin="round"/></g><g transform="translate(20,10) rotate(18 48 42)"><polygon points="48,22 62,36 48,60 34,36" fill="#0ea5e9" stroke="#bae6fd" stroke-width="1.9" stroke-linejoin="round"/></g><polygon points="48,10 70,30 48,66 26,30" fill="#38bdf8" stroke="#ffffff" stroke-width="2.3" stroke-linejoin="round"/><polygon points="48,10 59,30 48,66 37,30" fill="#bae6fd" opacity=".68"/><line x1="26" y1="30" x2="70" y2="30" stroke="#ffffff" stroke-width="1.6" opacity=".8"/><path d="M22 18l2-5 2 5 5 2-5 2-2 5-2-5-5-2z" fill="#fff7cc" opacity=".9"/></svg>';
-    if (tier === 3) return '<svg class="bs-gem-art" viewBox="0 0 96 78" fill="none"><ellipse cx="48" cy="69" rx="38" ry="8" fill="rgba(56,189,248,.35)"/><rect x="18" y="38" width="60" height="28" rx="6" fill="#4c1d95" stroke="#ffd166" stroke-width="2.2"/><path d="M18 47h60" stroke="#ffd166" stroke-width="2.2"/><rect x="43" y="42" width="10" height="10" rx="2.5" fill="#ffd166"/><polygon points="34,18 46,31 34,46 22,31" fill="#0ea5e9" stroke="#e0f7ff" stroke-width="1.8"/><polygon points="62,18 74,31 62,46 50,31" fill="#38bdf8" stroke="#e0f7ff" stroke-width="1.8"/><polygon points="48,8 64,26 48,46 32,26" fill="#7dd3fc" stroke="#ffffff" stroke-width="2.2"/><polygon points="48,8 55,26 48,46 41,26" fill="#e0f2fe" opacity=".75"/><path d="M76 14l2-5 2 5 5 2-5 2-2 5-2-5-5-2z" fill="#fde047"/></svg>';
-    if (tier === 4) return '<svg class="bs-gem-art" viewBox="0 0 96 78" fill="none"><ellipse cx="48" cy="69" rx="40" ry="8.5" fill="rgba(56,189,248,.42)"/><circle cx="48" cy="36" r="28" fill="rgba(56,189,248,.16)"/><polygon points="24,36 37,48 24,66 11,48" fill="#0284c7" stroke="#bae6fd" stroke-width="1.8"/><polygon points="72,36 85,48 72,66 59,48" fill="#0284c7" stroke="#bae6fd" stroke-width="1.8"/><polygon points="36,20 51,36 36,64 21,36" fill="#0ea5e9" stroke="#e0f7ff" stroke-width="2"/><polygon points="60,20 75,36 60,64 45,36" fill="#38bdf8" stroke="#e0f7ff" stroke-width="2"/><polygon points="48,6 68,28 48,66 28,28" fill="#7dd3fc" stroke="#ffffff" stroke-width="2.4"/><polygon points="48,6 57,28 48,66 39,28" fill="#f0f9ff" opacity=".75"/><path d="M16 18l2-5 2 5 5 2-5 2-2 5-2-5-5-2zM76 14l2-4 2 4 4 2-4 2-2 4-2-4-4-2z" fill="#ffd166"/></svg>';
-    return '<svg class="bs-gem-art" viewBox="0 0 96 78" fill="none"><ellipse cx="48" cy="70" rx="43" ry="8.5" fill="rgba(255,209,102,.32)"/><circle cx="48" cy="36" r="33" fill="rgba(56,189,248,.22)"/><path d="M48 2v12M12 20l9 7M84 20l-9 7M8 46l10-3M88 46l-10-3" stroke="#ffd166" stroke-width="2" stroke-linecap="round" opacity=".65"/><polygon points="20,38 33,50 20,68 7,50" fill="#0369a1" stroke="#bae6fd" stroke-width="1.8"/><polygon points="76,38 89,50 76,68 63,50" fill="#0369a1" stroke="#bae6fd" stroke-width="1.8"/><polygon points="33,22 48,38 33,66 18,38" fill="#0284c7" stroke="#e0f7ff" stroke-width="2"/><polygon points="63,22 78,38 63,66 48,38" fill="#0ea5e9" stroke="#e0f7ff" stroke-width="2"/><polygon points="48,5 71,28 48,68 25,28" fill="#38bdf8" stroke="#ffffff" stroke-width="2.5"/><polygon points="48,5 59,28 48,68 37,28" fill="#e0f2fe" opacity=".8"/><path d="M38 14l5-7 5 5 5-5 5 7H38z" fill="#ffd166" stroke="#fff7cc" stroke-width="1.2" stroke-linejoin="round"/><path d="M16 16l2.2-5.5L20.4 16l5.5 2.2-5.5 2.2-2.2 5.5-2.2-5.5-5.5-2.2zM78 14l2-4.5 2 4.5 4.5 2-4.5 2-2 4.5-2-4.5-4.5-2z" fill="#fde047"/></svg>';
-  }
-
-  /* Illustrations SVG royales pour les 4 Packs Spéciaux */
-  function packArtSvg(id) {
-    if (id === 'pack_bienvenue') return '<svg class="bs-pack-art" viewBox="0 0 110 82" fill="none"><ellipse cx="55" cy="72" rx="40" ry="8" fill="rgba(255,209,102,.32)"/><circle cx="55" cy="40" r="32" fill="rgba(255,209,102,.15)"/><rect x="20" y="34" width="70" height="36" rx="8" fill="#92400e" stroke="#ffd166" stroke-width="2.5"/><path d="M20 45h70" stroke="#ffd166" stroke-width="3"/><path d="M24 34c2-13 15-20 31-20s29 7 31 20H24z" fill="#b45309" stroke="#ffd166" stroke-width="2.4"/><rect x="49" y="39" width="12" height="13" rx="3" fill="#fde047" stroke="#78350f" stroke-width="1.6"/><polygon points="84,18 94,28 84,42 74,28" fill="#38bdf8" stroke="#e0f7ff" stroke-width="1.8"/><circle cx="24" cy="24" r="7" fill="#ffd166" stroke="#fff7cc" stroke-width="1.6"/><path d="M55 4l2.4 5.6 5.6 2.4-5.6 2.4-2.4 5.6-2.4-5.6-5.6-2.4 5.6-2.4z" fill="#fff7cc"/></svg>';
-    if (id === 'pack_aventurier') return '<svg class="bs-pack-art" viewBox="0 0 110 82" fill="none"><ellipse cx="55" cy="72" rx="40" ry="8" fill="rgba(56,189,248,.32)"/><circle cx="55" cy="40" r="32" fill="rgba(56,189,248,.16)"/><rect x="14" y="38" width="44" height="28" rx="6" fill="#7c2d12" stroke="#ffd166" stroke-width="2.2"/><path d="M14 48h44" stroke="#ffd166" stroke-width="2.2"/><rect x="32" y="43" width="8" height="9" rx="2" fill="#fde047"/><polygon points="74,16 92,33 74,64 56,33" fill="#38bdf8" stroke="#ffffff" stroke-width="2.2"/><polygon points="74,16 82,33 74,64 66,33" fill="#bae6fd" opacity=".65"/><path d="M48 10l-9 15h8l-3 14 13-18h-8l4-11h-5z" fill="#ffd166" stroke="#fff7cc" stroke-width="1.4" stroke-linejoin="round"/></svg>';
-    if (id === 'pack_conquerant') return '<svg class="bs-pack-art" viewBox="0 0 110 82" fill="none"><ellipse cx="55" cy="72" rx="42" ry="8" fill="rgba(192,132,252,.35)"/><circle cx="55" cy="40" r="34" fill="rgba(168,85,247,.18)"/><rect x="16" y="34" width="48" height="34" rx="7" fill="#4c1d95" stroke="#e9d5ff" stroke-width="2.4"/><path d="M16 46h48" stroke="#ffd166" stroke-width="2.6"/><rect x="35" y="40" width="10" height="11" rx="2.5" fill="#ffd166"/><rect x="52" y="40" width="42" height="28" rx="6" fill="#581c87" stroke="#ffd166" stroke-width="2.2"/><path d="M52 50h42" stroke="#ffd166" stroke-width="2.2"/><rect x="69" y="45" width="8" height="9" rx="2" fill="#fde047"/><path d="M40 24l4-12 7 6 4-9 4 9 7-6 4 12H40z" fill="#ffd166" stroke="#fff7cc" stroke-width="1.5" stroke-linejoin="round"/></svg>';
-    return '<svg class="bs-pack-art" viewBox="0 0 110 82" fill="none"><ellipse cx="55" cy="72" rx="44" ry="8" fill="rgba(244,114,182,.35)"/><circle cx="55" cy="40" r="34" fill="rgba(236,72,153,.18)"/><rect x="10" y="42" width="32" height="24" rx="5" fill="#0f766e" stroke="#67e8f9" stroke-width="2"/><path d="M10 51h32" stroke="#ffd166" stroke-width="2"/><rect x="68" y="42" width="32" height="24" rx="5" fill="#0f766e" stroke="#67e8f9" stroke-width="2"/><path d="M68 51h32" stroke="#ffd166" stroke-width="2"/><rect x="33" y="28" width="44" height="38" rx="7" fill="#134e4a" stroke="#ffd166" stroke-width="2.5"/><path d="M33 43h44" stroke="#ffd166" stroke-width="2.8"/><rect x="50" y="37" width="10" height="12" rx="2.5" fill="#f472b6" stroke="#fff" stroke-width="1.3"/><path d="M55 6l2.5 6 6 2.5-6 2.5-2.5 6-2.5-6-6-2.5 6-2.5z" fill="#fde047"/></svg>';
-  }
+  const SHOP_IMG = 'img/shop/';
 
   /* Catalogue canonique (identique côté serveur arene_serveur_stripe.py — les prix réels sont TOUJOURS vérifiés côté serveur) */
   const OFFERS = [
@@ -155,20 +139,25 @@
       .bs-card.done{opacity:.62;filter:saturate(.6)}
       .bs-rib{position:absolute;top:11px;right:11px;padding:4px 10px;border-radius:99px;font:900 10.5px/1.15 Inter,sans-serif;color:#fff;letter-spacing:.55px;text-transform:uppercase;box-shadow:0 4px 14px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.35);z-index:3}
 
-      /* Scène visuelle des Packs */
-      .bs-pack-stage{position:relative;display:flex;align-items:center;justify-content:center;height:96px;margin:-4px -4px 4px;border-radius:14px;background:radial-gradient(circle at 50% 62%,color-mix(in srgb,var(--ac,#ffd166) 26%,transparent),rgba(10,6,22,.45) 72%);border:1px solid rgba(255,255,255,.08)}
-      .bs-pack-art{width:108px;height:82px;filter:drop-shadow(0 8px 14px rgba(0,0,0,.55));transition:transform .25s ease}
-      .bs-card:hover .bs-pack-art{transform:scale(1.07) translateY(-3px)}
+      /* Scène visuelle AAA des Packs (artwork 3D peint bord-à-bord) */
+      .bs-card.pack-card,.bs-card.gem-card{padding:0;gap:0}
+      .bs-pack-stage{position:relative;height:154px;overflow:hidden;background:#120826}
+      .bs-pack-stage::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 52%,rgba(17,9,36,.97) 100%);pointer-events:none}
+      .bs-pack-img{width:100%;height:100%;object-fit:cover;object-position:center;display:block;transition:transform .3s ease}
+      .bs-card:hover .bs-pack-img{transform:scale(1.07)}
+      .bs-card-body{padding:10px 14px 14px;display:flex;flex-direction:column;gap:10px;flex:1;justify-content:space-between}
       .bs-title{margin:0 0 3px;font:900 17px/1.18 Inter,sans-serif;color:#fff;letter-spacing:-.1px}
       .bs-desc{margin:0;font-size:12px;color:#c7bee4;line-height:1.35}
       .bs-chips{display:flex;flex-wrap:wrap;gap:6px;margin:9px 0 2px}
       .bs-chip{display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border-radius:9px;background:rgba(255,255,255,.07);border:1px solid color-mix(in srgb,var(--ac,#ffd166) 32%,rgba(255,255,255,.1));font:700 11.5px/1.15 Inter,sans-serif;color:#f5f2ff}
       .bs-chip::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--ac,#ffd166);box-shadow:0 0 6px var(--ac,#ffd166);flex-shrink:0}
 
-      /* Scène des Gemmes */
-      .bs-gem-stage{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;padding:12px 6px 4px;gap:4px}
-      .bs-gem-art{width:92px;height:74px;filter:drop-shadow(0 8px 16px rgba(56,189,248,.42));transition:transform .22s ease}
-      .bs-card:hover .bs-gem-art{transform:scale(1.08) translateY(-3px)}
+      /* Scène AAA des Gemmes (6 illustrations 3D peintes) */
+      .bs-gem-stage{position:relative;height:142px;overflow:hidden;background:#0e1028}
+      .bs-gem-stage::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 55%,rgba(15,9,32,.97) 100%);pointer-events:none}
+      .bs-gem-img{width:100%;height:100%;object-fit:cover;object-position:center;display:block;transition:transform .28s ease}
+      .bs-card:hover .bs-gem-img{transform:scale(1.08)}
+      .bs-gem-info{display:flex;flex-direction:column;align-items:center;text-align:center;gap:3px;padding:2px 0 4px}
       .bs-gem-num{font:900 28px/1 Inter,sans-serif;background:linear-gradient(180deg,#ffffff 10%,#7fe3ff 100%);-webkit-background-clip:text;background-clip:text;color:transparent;letter-spacing:-.4px;filter:drop-shadow(0 2px 8px rgba(56,189,248,.35))}
       .bs-gem-bon{font:800 11px Inter,sans-serif;color:#6ee7b7;background:rgba(16,185,129,.16);border:1px solid rgba(52,211,153,.45);padding:3px 9px;border-radius:99px;margin-top:2px}
 
@@ -203,6 +192,8 @@
         .bs-hero-art{height:112px;opacity:.2}
         .bs-grid{grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:12px}
         .bs-grid.gems{grid-template-columns:repeat(auto-fill,minmax(142px,1fr));gap:10px}
+        .bs-pack-stage{height:122px}
+        .bs-gem-stage{height:112px}
         .bs-drag-banner{height:146px}
       }
     `;
@@ -225,27 +216,31 @@
 
     const packHtml = packs.map(o => {
       const bought = o.once && alreadyBought(o.id);
-      return `<div class="bs-card feat${bought ? ' done' : ''}" style="--ac:${o.accent || '#ffd166'}">
+      return `<div class="bs-card feat pack-card${bought ? ' done' : ''}" style="--ac:${o.accent || '#ffd166'}">
         ${o.ribbon ? `<span class="bs-rib" style="background:${o.ribbonCol}">${o.ribbon}</span>` : ''}
-        <div>
-          <div class="bs-pack-stage">${packArtSvg(o.id)}</div>
-          <h4 class="bs-title">${o.name}</h4>
-          <p class="bs-desc">${o.desc}</p>
-          <div class="bs-chips">${o.perks.map(p => `<span class="bs-chip">${p}</span>`).join('')}</div>
+        <div class="bs-pack-stage"><img class="bs-pack-img" loading="lazy" src="${SHOP_IMG}${o.id}.webp" alt="${o.name}"></div>
+        <div class="bs-card-body">
+          <div>
+            <h4 class="bs-title">${o.name}</h4>
+            <p class="bs-desc">${o.desc}</p>
+            <div class="bs-chips">${o.perks.map(p => `<span class="bs-chip">${p}</span>`).join('')}</div>
+          </div>
+          <button class="bs-btn" data-bs-buy="${o.id}"${bought ? ' disabled' : ''}>${bought ? 'Déjà acheté ✓' : `Obtenir · ${o.price}`}</button>
         </div>
-        <button class="bs-btn" data-bs-buy="${o.id}"${bought ? ' disabled' : ''}>${bought ? 'Déjà acheté ✓' : `Obtenir · ${o.price}`}</button>
       </div>`;
     }).join('');
 
-    const gemHtml = gems.map((o, idx) => `<div class="bs-card${o.ribbon ? ' feat' : ''}" style="--ac:${idx >= 4 ? '#ffd166' : '#38bdf8'}">
+    const gemHtml = gems.map((o, idx) => `<div class="bs-card gem-card${o.ribbon ? ' feat' : ''}" style="--ac:${idx >= 4 ? '#ffd166' : '#38bdf8'}">
       ${o.ribbon ? `<span class="bs-rib" style="background:${o.ribbonCol}">${o.ribbon}</span>` : ''}
-      <div class="bs-gem-stage">
-        ${gemTierSvg(idx)}
-        <div class="bs-gem-num">${o.amount.toLocaleString('fr-FR')}</div>
-        <div class="bs-desc">${o.name}</div>
-        ${o.bonus ? `<span class="bs-gem-bon">+${o.bonus.toLocaleString('fr-FR')} offertes</span>` : '<span style="height:22px"></span>'}
+      <div class="bs-gem-stage"><img class="bs-gem-img" loading="lazy" src="${SHOP_IMG}${o.id}.webp" alt="${o.name}"></div>
+      <div class="bs-card-body">
+        <div class="bs-gem-info">
+          <div class="bs-gem-num">${o.amount.toLocaleString('fr-FR')}</div>
+          <div class="bs-desc">${o.name}</div>
+          ${o.bonus ? `<span class="bs-gem-bon">+${o.bonus.toLocaleString('fr-FR')} offertes</span>` : '<span style="height:22px"></span>'}
+        </div>
+        <button class="bs-btn" data-bs-buy="${o.id}">${o.price}</button>
       </div>
-      <button class="bs-btn" data-bs-buy="${o.id}">${o.price}</button>
     </div>`).join('');
 
     const dragonHtml = dragons.map(o => {

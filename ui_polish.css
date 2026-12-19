@@ -408,6 +408,30 @@
   background: rgba(255, 209, 102, 0.14);
   border-color: rgba(255, 209, 102, 0.4);
 }
+.sh-art {
+  position: relative;
+  margin: -16px -14px 6px;
+  overflow: hidden;
+  background: #120826;
+}
+.sh-art.sq { height: 158px; }
+.sh-art.wide { height: 138px; }
+.sh-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 54%, rgba(15, 9, 32, 0.96) 100%);
+  pointer-events: none;
+}
+.sh-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+  transition: transform 0.28s ease;
+}
+.sh-card:hover .sh-art img { transform: scale(1.08); }
 .sh-sh-art {
   position: relative;
   height: 128px;
@@ -467,6 +491,8 @@
   .sh-head { padding: 10px 12px 12px; border-radius: 16px; }
   .sh-tab { padding: 7px 11px; font-size: 12.5px; }
   .sh-grid { grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 11px; }
+  .sh-art.sq { height: 124px; }
+  .sh-art.wide { height: 110px; }
   .sh-sh-art { height: 102px; }
 }
 
