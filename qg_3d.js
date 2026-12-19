@@ -68,6 +68,7 @@
 /* v251 : fenêtres de l'accueil sur téléphone : toute la largeur utile ; les longues adresses des crédits passent à la ligne */
 .short .qg-modal{width:min(780px,96vw);max-height:calc(var(--zh,100vh) - 20px)}
 .qg-rules li{overflow-wrap:anywhere}
+html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(640px,88vh)}
 .short .qg-ico{width:44px;height:44px;border-radius:12px}
 .short .qg-corner{gap:6px}
 .short .qg-hint{display:none}

@@ -955,7 +955,7 @@
     const relBadge = (window.DonjonReliques && DonjonReliques.badgeHtml) ? DonjonReliques.badgeHtml(fi.bossId) : '';
     const relBtn = (window.DonjonReliques && DonjonReliques.buttonHtml) ? `<div style="margin-top:5px">${DonjonReliques.buttonHtml()}</div>` : '';
     return `<div class="djr-tags" style="--dc:${fi.col}">
-      <div class="djr-tag rule"><b>${fi.rule}</b>${fi.ruleD}${chestTxt}</div>
+      <div class="djr-tag rule"><b>${fi.rule}</b> · ${fi.ruleD}${chestTxt}</div>
       <div class="djr-tag kit">
         <b>5 Capacités évolutives :</b>
         <span class="djr-ph"><em>Phase I :</em> ${fi.p1.map(s => s.n).join(' · ')}</span>

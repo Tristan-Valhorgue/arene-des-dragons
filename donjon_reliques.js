@@ -8,16 +8,16 @@
   const _ = c => EV ? EV(c) : null;
 
   const RELICS = [
-    { id: 'rel_valkor',    boss: 'dj_valkor',    ico: '💀', col: '#c084fc', n: 'Phylactère de Valkor',    stat: { atkP: 0.15 }, d: '+15 % ATQ · 1×/combat : ressuscite à 35 % PV avec +50 % jauge !' },
-    { id: 'rel_glaciaris', boss: 'dj_glaciaris', ico: '❄️', col: '#38bdf8', n: 'Carapace de Glaciaris',   stat: { defP: 0.18 }, d: '+18 % DÉF · Renvoie 20 % des dégâts subis et −10 % jauge à l’attaquant.' },
-    { id: 'rel_mycora',    boss: 'dj_mycora',    ico: '🍄', col: '#4ade80', n: 'Spore-Mère de Mycora',    stat: { hpP:  0.15 }, d: '+15 % PV · 50 % chances de Poison (2 t.) ; +20 % dégâts sur cibles empoisonnées.' },
-    { id: 'rel_malefor',   boss: 'dj_malefor',   ico: '⚔️', col: '#ffd166', n: 'Lame de Maléfor',         stat: { crit: 0.12 }, d: '+12 % Crit · Les critiques dissipent 1 buff et donnent +15 % jauge.' },
-    { id: 'rel_thalassor', boss: 'dj_thalassor', ico: '🌊', col: '#2dd4bf', n: 'Écaille de Thalassor',    stat: { hpP:  0.14 }, d: '+14 % PV · Régénère 7 % PV max au début de chaque tour du porteur.' },
-    { id: 'rel_vulkrag',   boss: 'dj_vulkrag',   ico: '🔥', col: '#ff6a2a', n: 'Cœur de Vulkrag',         stat: { atkP: 0.18 }, d: '+18 % ATQ · 50 % chances de Brûlure (2 t.) ; +18 % dégâts sur cibles brûlées.' },
+    { id: 'rel_valkor',    boss: 'dj_valkor',    ico: '💀', col: '#c084fc', n: 'Phylactère de Valkor',    stat: { atkP: 0.15 }, d: '+15 % ATQ · Dans le Donjon, 1 fois par combat : revient à la vie avec 35 % de ses PV et +50 % de jauge de tour.' },
+    { id: 'rel_glaciaris', boss: 'dj_glaciaris', ico: '❄️', col: '#38bdf8', n: 'Carapace de Glaciaris',   stat: { defP: 0.18 }, d: '+18 % DÉF · Dans le Donjon, après le tour de chaque ennemi : 55 % de chances de lui infliger 28 % de l’ATQ du porteur et −10 % de jauge de tour.' },
+    { id: 'rel_mycora',    boss: 'dj_mycora',    ico: '🍄', col: '#4ade80', n: 'Spore-Mère de Mycora',    stat: { hpP:  0.15 }, d: '+15 % PV · Dans le Donjon, à la fin du tour du porteur : 50 % de chances d’empoisonner le premier ennemi encore debout (2 tours).' },
+    { id: 'rel_malefor',   boss: 'dj_malefor',   ico: '⚔️', col: '#ffd166', n: 'Lame de Maléfor',         stat: { crit: 0.12 }, d: '+12 % Crit · Dans le Donjon, à la fin du tour du porteur : 35 % de chances de retirer les bonus et la Protection du premier ennemi encore debout, et de gagner +15 % de jauge de tour.' },
+    { id: 'rel_thalassor', boss: 'dj_thalassor', ico: '🌊', col: '#2dd4bf', n: 'Écaille de Thalassor',    stat: { hpP:  0.14 }, d: '+14 % PV · Dans le Donjon, à la fin de chaque tour du porteur : il récupère 7 % de ses PV max.' },
+    { id: 'rel_vulkrag',   boss: 'dj_vulkrag',   ico: '🔥', col: '#ff6a2a', n: 'Cœur de Vulkrag',         stat: { atkP: 0.18 }, d: '+18 % ATQ · Dans le Donjon, à la fin du tour du porteur : 50 % de chances de brûler le premier ennemi encore debout (2 tours).' },
     { id: 'rel_chronovex', boss: 'dj_chronovex', ico: '⏳', col: '#818cf8', n: 'Sablier de Chronovex',    stat: { spd:  14   }, d: '+14 VIT · Démarre le combat avec +30 % jauge de tour et +15 énergie.' },
-    { id: 'rel_nyxaroth',  boss: 'dj_nyxaroth',  ico: '🗡️', col: '#a855f7', n: 'Voile de Nyxaroth',       stat: { evade: 0.10 }, d: '+10 % Esquive · +20 % dégâts critiques et +15 % jauge après esquive.' },
-    { id: 'rel_sylvanok',  boss: 'dj_sylvanok',  ico: '🌿', col: '#22c55e', n: 'Graine de Sylvanok',      stat: { hpP:  0.16 }, d: '+16 % PV · Vol de vie : draine 12 % des dégâts infligés en PV.' },
-    { id: 'rel_abysmalis', boss: 'dj_abysmalis', ico: '👑', col: '#ff3a6a', n: 'Couronne d’Abysmalis',    stat: { atkP: 0.15, hpP: 0.15, spd: 10 }, d: '+15 % ATQ/PV · +10 VIT · +25 % dégâts sur l’Ultime !' }
+    { id: 'rel_nyxaroth',  boss: 'dj_nyxaroth',  ico: '🗡️', col: '#a855f7', n: 'Voile de Nyxaroth',       stat: { evade: 0.10 }, d: '+10 % Esquive (45 % au plus).' },
+    { id: 'rel_sylvanok',  boss: 'dj_sylvanok',  ico: '🌿', col: '#22c55e', n: 'Graine de Sylvanok',      stat: { hpP:  0.16 }, d: '+16 % PV · Dans le Donjon, à la fin de chaque tour du porteur : il récupère 6 % de ses PV max.' },
+    { id: 'rel_abysmalis', boss: 'dj_abysmalis', ico: '👑', col: '#ff3a6a', n: 'Couronne d’Abysmalis',    stat: { atkP: 0.15, hpP: 0.15, spd: 10 }, d: '+15 % ATQ et PV · +10 VIT.' }
   ];
 
   const byId = id => RELICS.find(r => r.id === id) || null;
@@ -198,7 +198,7 @@
         <h2>🏺 Reliques du Donjon (${ownedCount}/10)</h2>
         <button class="btn ghost" type="button" id="djrel-x">Fermer</button>
       </div>
-      <p style="margin:0 0 12px;font-size:12.5px;color:#cfc4eb">Chaque Boss du Donjon droppe sa <b>Relique unique</b> (garantie au 1er kill, améliorable en Tier II et III). Équipe une relique sur tes dragons pour activer ses bonus en combat !</p>
+      <p style="margin:0 0 12px;font-size:12.5px;color:#cfc4eb">Chaque boss du Donjon donne sa <b>relique unique</b> à ta première victoire ; le battre aux étages 11 à 20, puis 21 à 30, la fait passer au Tier II, puis III (chiffres affichés : Tier I ; Tier II : ×1,25 ; Tier III : ×1,5). Une relique par dragon : ses bonus de statistiques comptent dans tous tes combats contre l’ordinateur, son effet spécial seulement dans le Donjon.</p>
       <div class="djrel-grid">${cards}</div>
     </div>`;
     ov.querySelector('#djrel-x').onclick = () => ov.remove();
@@ -220,7 +220,7 @@
     const r = byBoss(bossId);
     if (!r) return '';
     const st = ensureSV(), t = st.own[r.id] | 0;
-    return `<div class="djrel-tag">${r.ico} <b>Relique : ${r.n}</b> ${t ? `(Obtenue · Tier ${'I'.repeat(t)})` : '(Drop garanti au 1er kill !)'} — ${r.d}</div>`;
+    return `<div class="djrel-tag">${r.ico} <b>Relique : ${r.n}</b> ${t ? `(Obtenue · Tier ${'I'.repeat(t)})` : '(garantie à la 1re victoire)'} — ${r.d}</div>`;
   }
 
   function buttonHtml() {

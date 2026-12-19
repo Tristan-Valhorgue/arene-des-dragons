@@ -49,7 +49,7 @@
     chgPour(p, d).forEach(c => { c[0].on = c[1] });
     const slot = g.GS[p.s][0];
     if (!de) st().msg = `${g.byId(d).name} porte maintenant ${g.gname(p)}${cur ? ' ; ' + g.gname(cur) + ' retourne dans l’inventaire' : ''}.`;
-    else st().msg = `${g.gname(p)} passe de ${nomD(de)} à ${nomD(d)}. ` + (cur ? `${nomD(de)} reçoit en échange ${g.gname(cur)}.` : `${nomD(de)} n’a plus rien à l’emplacement ${slot} (puissance ${avantAutre} → ${g.pOwn(de)}).`);
+    else st().msg = `${g.gname(p)} passe ${window.deNom ? deNom(nomD(de)) : 'de ' + nomD(de)} à ${nomD(d)}. ` + (cur ? `${nomD(de)} reçoit en échange ${g.gname(cur)}.` : `${nomD(de)} n’a plus rien à l’emplacement ${slot} (puissance ${avantAutre} → ${g.pOwn(de)}).`);
   }
   /* Règle de « Équiper le meilleur » : pour chaque emplacement, garder la pièce actuelle ou prendre la pièce
      LIBRE qui fait le plus monter la Puissance du dragon (bonus de série compris). On refait le tour tant
@@ -84,7 +84,7 @@
     else if (c === 'eqlib') { E.libre = !E.libre; E.sc = 0 }
     else if (c === 'eqp') { const p = piece(a); if (p && g.SV.owned[b]) { equiper(p, b); E.sel = null; g.sfx('swipe'); g.save() } }
     else if (c === 'eqoff') { const p = piece(a); if (p && p.on) { E.msg = `${g.gname(p)} retourne dans l’inventaire.`; p.on = null; E.sel = null; g.save() } }
-    else if (c === 'eqbest') { const n = meilleur(a); E.msg = n ? `${n} changement${n > 1 ? 's' : ''} : puissance de ${nomD(a)} ${g.pOwn(a)}.` : 'Rien de mieux dans les modules libres.'; if (n) { g.sfx('buff'); g.save() } }
+    else if (c === 'eqbest') { const n = meilleur(a); E.msg = n ? `${n} changement${n > 1 ? 's' : ''} : puissance ${window.deNom ? deNom(nomD(a)) : 'de ' + nomD(a)} ${g.pOwn(a)}.` : 'Rien de mieux dans les modules libres.'; if (n) { g.sfx('buff'); g.save() } }
     else if (c === 'eqnone') { const l = g.gearOf(a); l.forEach(q => { q.on = null }); E.msg = l.length ? `${l.length} module${l.length > 1 ? 's' : ''} retourné${l.length > 1 ? 's' : ''} dans l’inventaire.` : null; E.sel = null; if (l.length) g.save() }
     else return false;
     g.render();
@@ -168,7 +168,7 @@ ${mine ? `<span class="eq-who moi">${g.pic(g.byId(id))}</span>` : w ? `<span cla
 
   function detailH(id) {
     const g = J(), E = st(), p = E.sel != null ? piece(E.sel) : null;
-    if (!p) return `<section class="eq-det eq-none"><p class="sub">Touche un module pour le comparer avec celui que ${nomD(id)} porte déjà.</p></section>`;
+    if (!p) return `<section class="eq-det eq-none"><p class="sub">Touche un module pour le comparer avec celui déjà porté par ${nomD(id)}.</p></section>`;
     const mine = p.on === id, cur = surD(id, p.s), w = p.on && !mine ? p.on : null, slot = g.GS[p.s][0];
     let h = `<div class="eq-dh">${ico(p, 'xl')}<div><b>${g.gname(p)}</b><small>${g.gtxt(p)}</small><small>${mine ? `Porté par ${nomD(id)}` : w ? `Porté par ${nomD(w)}` : 'Libre'}</small></div><button class="eq-xx" data-x="eqx" aria-label="Fermer">×</button></div>`;
     if (!mine) {

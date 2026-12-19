@@ -285,7 +285,7 @@ ${w ? `<span class="atl-who" title="Porté par ${esc(w.name)}">${g.pic(w)}</span
       const ligne = (n, a, b, txt) => `<tr><th>${n}</th><td>${txt(a)}</td><td>→</td><td>${txt(b)}</td></tr>`;
       h += `<p class="atl-big">${coul(p.r)} <span>→</span> ${coul(p.r + 1)}</p>
 <div class="atl-cmpz"><div class="atl-dd">${ico(p)}<span>→</span>${ico(Object.assign({}, p, { r: p.r + 1 }))}</div>
-<table class="atl-cmp"><tbody>${ligne('Statistique', av.m, ap.m, v => g.fmt(k1, v))}${ligne('Série ' + sN, av.s, ap.s, v => g.fmt(k2, v))}${w ? `<tr class="pu"><th>Puissance de ${esc(nomD(w))}</th><td>${ent(av.pu)}</td><td>→</td><td>${ent(ap.pu)}</td></tr>` : ''}</tbody></table></div>`;
+<table class="atl-cmp"><tbody>${ligne('Statistique', av.m, ap.m, v => g.fmt(k1, v))}${ligne('Série ' + sN, av.s, ap.s, v => g.fmt(k2, v))}${w ? `<tr class="pu"><th>Puissance ${window.deNom ? deNom(esc(nomD(w))) : 'de ' + esc(nomD(w))}</th><td>${ent(av.pu)}</td><td>→</td><td>${ent(ap.pu)}</td></tr>` : ''}</tbody></table></div>`;
       // L'étape à faire maintenant, juste sous le coût : jamais cachée par un bouton collant.
       let pas = `<p class="atl-cout">Coût : <b>${need} fragments ${sN}</b> · tu en as <b>${fr}</b></p><span class="atl-jg"><i style="width:${Math.min(100, Math.round(fr / need * 100))}%"></i></span>`;
       const monte = (cls) => `<button class="btn ${cls}" data-x="atlup:${p.i}"${fr < need ? ' disabled' : ''}>Passer en ${COULEURS[p.r + 1]}</button>`;

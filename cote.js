@@ -684,7 +684,7 @@ function teinte(m,sp){
 }
 function marques2(u,G,R,id,sh,ch){
  if(id==='ct_canonnier'){if(R.r==='amiral')return ch(sh?'BORDÉE':'BORDÉE · SERT LES CANONS','debuff','Chaque canonnier vivant ajoute un tir à la bordée de l’Amiral');
-  return u.ctVise?ch(sh?'CANON !':'CANON POINTÉ · '+u.ctVise.tpl.name.split(',')[0].toUpperCase(),'debuff cv-urg','Il tire à son prochain tour : abats-le avant, PROVOQUE ou DÉF▲'):ch(sh?'CANON · '+((u.ctCd|0)+1):'CANON POINTÉ DANS '+((u.ctCd|0)+1),'debuff','Il pointe son canon dans '+((u.ctCd|0)+1)+' tour(s), puis tire au tour suivant')}
+  return u.ctVise?ch(sh?'CANON !':'CANON POINTÉ · '+u.ctVise.tpl.name.split(',')[0].toUpperCase(),'debuff cv-urg','Il tire à son prochain tour : abats-le avant, PROVOQUE ou DÉF▲'):ch(sh?'CANON · '+((u.ctCd|0)+1):'CANON POINTÉ DANS '+((u.ctCd|0)+1),'debuff','Il pointe son canon dans '+((u.ctCd|0)+1)+' tour'+((u.ctCd|0)+1>1?'s':'')+', puis tire au tour suivant')}
  if(id==='ct_grappin'){const k=REG.abord.cycle-(u.ctAb|0),r=REG.abord.total-(u.ctN|0);return r>0?ch(sh?'HARPON · '+k:`HARPON · ABORDAGE DANS ${k}`,k<=1?'debuff cv-urg':'debuff','Abats-le pour couper la corde'):ch('HARPON · CORDE VIDE','debuff cv-ok')}
  if(id==='ct_croco')return u.ctTient?ch(sh?'TIENT':'TIENT '+u.ctTient.tpl.name.toUpperCase(),'debuff cv-urg'):'';
  if(id==='ct_corsaire')return u.ctCor?ch(sh?'CARAPACE':'CARAPACE DE CORAIL','buff'):'';

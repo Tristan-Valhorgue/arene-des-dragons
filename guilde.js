@@ -227,7 +227,7 @@
   const CAMP_COOP = [
     {
       ch: 1, title: 'Chapitre I — La Brèche des Cendres', env: 'volcan',
-      desc: 'Unissez vos 10 dragons pour repousser les légions volcaniques jusqu’à Kaldera.',
+      desc: 'Unis tes dragons à ceux de ton allié, 10 en tout, pour repousser les légions volcaniques jusqu’à Kaldera.',
       stages: [
         { id: 1, n: 'Avant-poste de lave', lvOff: 0, waves: [['orque', 'gobelin', 'hyene', 'bandit', 'orque', 'gobelin']], rew: { gold: 550, steel: 16, medal: 15 } },
         { id: 2, n: 'Pont de basalte', lvOff: 1, waves: [['orque', 'bandit', 'sorciere', 'hyene', 'orque'], ['troll', 'forban', 'gobelin', 'sorciere', 'bandit']], rew: { gold: 650, steel: 20, medal: 18 } },
@@ -238,7 +238,7 @@
     },
     {
       ch: 2, title: 'Chapitre II — Le Siège de la Banquise', env: 'glacier',
-      desc: 'Affrontez les tempêtes de givre et les colosses glacés avec votre escouade combinée.',
+      desc: 'Affronte les tempêtes de givre et les colosses glacés aux côtés de ton allié, en escouade réunie.',
       stages: [
         { id: 6, n: 'Rive gelée', lvOff: 4, waves: [['givreux', 'harpon', 'crocodile', 'corbeau', 'forban', 'givreux']], rew: { gold: 950, steel: 26, medal: 25 } },
         { id: 7, n: 'Faille polaire', lvOff: 5, waves: [['givreux', 'mage', 'harpon', 'troll', 'corbeau'], ['givreux', 'crocodile', 'mage', 'berserker', 'harpon']], rew: { gold: 1100, pearl: 18, steel: 30, medal: 30 } },
@@ -1465,7 +1465,7 @@
     }).filter(Boolean);
 
     if (!playerSpecs.length) {
-      st.note = `Défaite dès la Phase 1 (${tierDef.name}) : vos ${totalInit} dragons ont tous péri avant d’atteindre ${raidDef.bossName} !`;
+      st.note = `Défaite dès la Phase 1 (${tierDef.name}) : les ${totalInit} dragons de l’escouade ont tous péri avant d’atteindre ${raidDef.bossName} !`;
       st.noteBad = 1;
       return _('render')();
     }
@@ -1639,7 +1639,7 @@
     const G = _('G'), r = G.rew || {}, esc = _('esc');
     if (r.gcamp) {
       if (r.lost) {
-        return `<div class="endbox t1"><h2>Étape ${r.stageId} échouée</h2><p>${esc(r.title)} a repoussé votre escouade de guilde. Renforcez vos dragons puis réessayez !</p><div class="rowb"><button class="btn big" data-go="guilde">Retour Bastion</button><button class="btn ghost" data-go="home">QG</button></div></div>`;
+        return `<div class="endbox t1"><h2>Étape ${r.stageId} échouée</h2><p>${esc(r.title)} a repoussé ton escouade de guilde. Renforce tes dragons puis réessaie !</p><div class="rowb"><button class="btn big" data-go="guilde">Retour Bastion</button><button class="btn ghost" data-go="home">QG</button></div></div>`;
       }
       return `<div class="endbox t0"><h2>Étape ${r.stageId} réussie !</h2><p class="story">${esc(r.title)} ${r.first ? '— Première victoire !' : '— Victoire (rejouée)'}${r.coopBonus ? ' · <b style="color:#7cf2a3">Bonus Coop +30 %</b>' : ''}</p>
         <div class="loot">${r.tokens ? `<div class="lt new"><span style="width:36px;display:grid;place-items:center">${GICO.tok}</span><span><b>+${r.tokens} Jetons de Guilde</b><small>À dépenser en Boutique de Guilde</small></span></div>` : ''}${r.gold ? _('curLt')(r.gold, '', 'or') : ''}${r.pearl ? _('curLt')(r.pearl, 'pe', 'perles', .1) : ''}${r.medal ? _('curLt')(r.medal, 'md', 'médailles', .15) : ''}${r.steel ? _('curLt')(r.steel, 'st', 'acier', .2) : ''}${r.chest ? `<div class="lt new"><span class="chest sm" style="--c:#ffd166"><i></i></span><span><b>1 Coffre d’or</b><small>Boss de Chapitre Coop</small></span></div>` : ''}</div>
@@ -1650,7 +1650,7 @@
     const cls = r.win ? 't0' : r.pal ? 't0' : 't1';
     const palLine = r.pal
       ? `<p class="story"><b style="color:${r.pal.col}">${r.pal.name}</b> · ${esc(r.tierName)} · ${r.deadNow}/${r.totalInit} dragons perdus${r.newRec ? ' · <b>Nouveau record !</b>' : ''}${r.coopBonus ? ' · <b style="color:#7cf2a3">Bonus Coop +30 %</b>' : ''}</p>`
-      : `<p>${esc(r.bossName)} (${esc(r.tierName)}) vous a écrasés avant les 10 %. Il faut au moins <b>10 %</b> de dégâts pour décrocher le palier Bronze (${r.deadNow}/${r.totalInit} dragons perdus).</p>`;
+      : `<p>${esc(r.bossName)} (${esc(r.tierName)}) a écrasé ton escouade avant les 10 %. Il faut au moins <b>10 %</b> de dégâts pour décrocher le palier Bronze (${r.deadNow}/${r.totalInit} dragons perdus).</p>`;
     const lootHtml = r.pal
       ? `<div class="loot">${r.tokens ? `<div class="lt new"><span style="width:36px;display:grid;place-items:center">${GICO.tok}</span><span><b>+${r.tokens} Jetons de Guilde</b><small>Boutique de Guilde</small></span></div>` : ''}${_('curLt')(r.gold, '', 'or')}${_('curLt')(r.pearl, 'pe', 'perles', .1)}${_('curLt')(r.medal, 'md', 'médailles', .15)}${_('curLt')(r.steel, 'st', 'acier', .2)}${r.gear ? _('gearLt')(r.gear, .25) : ''}${r.chest ? `<div class="lt new"><span class="chest sm" style="--c:#ffd166"><i></i></span><span><b>1 Coffre d’or</b><small>Bonus Boss 100 %</small></span></div>` : ''}</div>`
       : '';
@@ -1676,7 +1676,7 @@
         const who = (G.active.gOwn | 0) === 0 ? G.gcoop.p0Name : G.gcoop.p1Name;
         extra += `<div class="gld-turn-banner">${isMine ? `✦ À toi : ${G.active.tpl.name}` : `⏳ Tour de ${who} (${G.active.tpl.name})…`}${!isMine ? '<button class="btn ghost" style="padding:3px 9px;font-size:11px" data-x="gld:seul">Finir seul</button>' : ''}</div>`;
       } else if (G.waitNet) {
-        extra += `<div class="gld-turn-banner">⏳ Tour de ${G.active.tpl.name}… <button class="btn ghost" style="padding:3px 9px;font-size:11px" data-x="gld:seul">Finir seul</button></div>`;
+        extra += `<div class="gld-turn-banner">⏳ Tour ${window.deNom ? deNom(G.active.tpl.name) : 'de ' + G.active.tpl.name}… <button class="btn ghost" style="padding:3px 9px;font-size:11px" data-x="gld:seul">Finir seul</button></div>`;
       }
     }
     return html + extra;
@@ -2105,7 +2105,7 @@
       if (!it || gm.shopBought[it.key] || (gm.tokens | 0) < it.cost) return;
       gm.tokens -= it.cost; gm.shopBought[it.key] = 1;
       SV.chests = SV.chests || {};
-      if (it.kind === 'shard') { const m = _('addSh')(it.id, it.qty); st.note = m || `+${it.qty} éclats de ${it.name} !`; }
+      if (it.kind === 'shard') { const m = _('addSh')(it.id, it.qty); st.note = m || `+${it.qty} éclats ${window.deNom ? deNom(it.name) : 'de ' + it.name} !`; }
       else if (it.kind === 'rel') { if (window.EnergieReliques) EnergieReliques.addRelic(it.rel, it.qty); st.note = `+${it.qty} ${it.name} !`; }
       else if (it.kind === 'steel') { SV.steel += it.qty; st.note = `+${it.qty} acier de forge !`; }
       else if (it.kind === 'sim') { SV.sim += it.qty; st.note = `+${it.qty} cartes de simulation !`; }

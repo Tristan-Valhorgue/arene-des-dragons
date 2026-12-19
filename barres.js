@@ -83,7 +83,7 @@
   const p=app.querySelector(':scope > .bhp');
   if(p&&!p.dataset.br){p.dataset.br='1';const sv=p.querySelector(':scope > svg');if(sv)sv.outerHTML=OEIL(1);
    const q=tu&&[...tu.querySelectorAll('b')].find(x=>!x.closest('.phz,.brx')),sp=p.querySelector('span');
-   if(q&&sp&&sp.textContent){sp.textContent=q.textContent;if(q.className)sp.className=q.className;if(q.getAttribute('style'))sp.setAttribute('style',q.getAttribute('style'))}
+   if(q&&sp&&sp.textContent){sp.textContent=q.getAttribute('data-n')||q.textContent;if(q.className)sp.className=q.className;if(q.getAttribute('style'))sp.setAttribute('style',q.getAttribute('style'))}
    p.title='Afficher la barre du haut (touche H)';p.setAttribute('aria-label',p.title)}
   /* bas : l'œil juste à droite des icônes d'attaque */
   const ft=app.querySelector(':scope > footer.act'),ab=ft&&ft.querySelector('.abs');

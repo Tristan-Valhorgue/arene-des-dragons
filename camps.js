@@ -392,7 +392,7 @@
     const x = g && g.cpTri; if (!x || g.winner !== 0 || x.done) return; x.done = 1;
     if (x.first && x.last && x.owned) {
       const msg = B.addSh(x.id, ECLATS_DEJA); if (g.rew) g.rew.cpSh = ECLATS_DEJA; B.save();
-      bandeau(`${emb(B.byId(x.id).el)}<span class="cpx"><b>+${ECLATS_DEJA} éclats de ${esc(B.byId(x.id).name)}</b><small>${esc(msg || 'Champion déjà dans ta réserve.')}</small></span>`);
+      bandeau(`${emb(B.byId(x.id).el)}<span class="cpx"><b>+${ECLATS_DEJA} éclats ${window.deNom ? deNom(esc(B.byId(x.id).name)) : 'de ' + esc(B.byId(x.id).name)}</b><small>${esc(msg || 'Champion déjà dans ta réserve.')}</small></span>`);
     }
   }
   function bandeau(h) { let box = document.getElementById('cpann'); if (box) box.remove(); box = document.createElement('div'); box.id = 'cpann'; box.innerHTML = `<div class="cpan t0">${h}</div>`; document.body.appendChild(box); setTimeout(() => box.classList.add('out'), 5200); setTimeout(() => box.remove(), 6000) }

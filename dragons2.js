@@ -125,7 +125,7 @@
         basic: { n: 'Frôlement', t: 'enemy', d: '100% de dégâts. 50% de chance d’infliger ATQ− (2 tours).', f: (u, t) => { if (hit(u, t, 1).ok && rnd() < .5) addEff(t, 'offDown', 2) }, a: ['proj', { c: ['#7dffd6', '#c9d6e0'], arc: 0 }] },
         special: { n: 'Possession', cd: 3, t: 'enemy', d: 'Retire à tes dragons leurs malus (ATQ−, DÉF−, poison, brûlure, étourdi, marque, chaîne) et les pose sur la cible. Puis 100% de dégâts.',
           f: (u, t) => { let n = 0; allies(u).forEach(a => { while (deplace(a, t)) n++ }); if (n) log(`${N(u)} déplace ${n} malus sur ${N(t)}.`); hit(u, t, 1) }, a: ['devour', { c: ['#7dffd6', '#4a5a6a'] }] },
-        ult: { n: 'Cauchemar', t: 'allEnemies', d: '150% de dégâts à tous. Chaque adversaire perd encore 8% de ses PV max par malus qu’il porte.',
+        ult: { n: 'Cauchemar', t: 'allEnemies', d: '150% de dégâts à tous. Chaque adversaire perd encore 8% de ses PV max par malus qu’il porte (le tiers contre un boss).',
           f: u => foes(u).forEach(x => { hit(u, x, 1.5); if (x.dead) return; const n = debuffs(x).length; if (n) B.dmg(x, Math.max(1, Math.round(x.max * K.cauchemar * (isBoss(x) ? 1 / 3 : 1) * n)), false, 'cauchemar') }), a: ['devour', { c: ['#7dffd6', '#2c1a4a'] }] },
         passive: { n: 'Hanter', d: 'Au début de chacun de ses tours, retire un malus à l’allié qui en a le plus et le pose sur l’adversaire à la plus forte attaque.' },
         onTurn: u => { const a = allies(u).filter(x => x.eff.some(e => MOBILE.includes(e.k))).sort((x, y) => debuffs(y).length - debuffs(x).length)[0]; if (!a) return; const f = fortA(foes(u)); if (deplace(a, f)) { pop(u, 'HANTER', 'buff'); log(`${N(u)} hante : un malus de ${N(a)} passe sur ${N(f)}.`) } } },

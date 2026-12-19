@@ -293,8 +293,9 @@
   /* chiffres de la description, mis à l'échelle du niveau */
   function echelle(d, mul) {
     if (mul === 1) return d;
-    return String(d).replace(/(\d+)\s?% de dégâts/g, (m, v) => Math.round(v * mul) + '% de dégâts')
-      .replace(/((?:[Ss]oigne|[Pp]rotection)[^.%;]*?)(\d+)\s?%/g, (m, a, v) => a + Math.round(v * mul) + '%');
+    /* v260 : un seul passage, pour qu'un chiffre ne soit jamais multiplié deux fois (« Protection … 420% de dégâts ») ; « PROTECTION de N% » compte aussi */
+    return String(d).replace(/(\d+)\s?% de dégâts|((?:[Ss]oigne|[Pp]rotection|PROTECTION)[^.%;]*?)(\d+)\s?%/g,
+      (m, v, a, w) => v !== undefined ? Math.round(v * mul) + '% de dégâts' : a + Math.round(w * mul) + '%');
   }
   const cdDe = (cd, n) => {
     let c = cd;

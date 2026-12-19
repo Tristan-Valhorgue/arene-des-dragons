@@ -1008,7 +1008,7 @@ function fin(win){
 }
 function degTxt(G){
  const R=G.tit,r=G.rew||{},t=TI(R.id);
- return R.deg.map((d,i)=>`Équipe ${i+1} : <b>${nb(d)}</b> (${pc(d/R.max)} %)`).join(' · ')+` · total <b>${pc(Math.min(1,somme(R.deg)/R.max))} %</b> des PV de ${t.nom}${r.record?' · nouveau record':''}.`;
+ return R.deg.map((d,i)=>`Équipe ${i+1} : <b>${nb(d)}</b> (${pc(d/R.max)} %)`).join(' · ')+` · total <b>${pc(Math.min(1,somme(R.deg)/R.max))} %</b> des PV ${window.deNom?deNom(t.nom):'de '+t.nom}${r.record?' · nouveau record':''}.`;
 }
 function finBox(){
  const G=J('G'),r=G.rew||{},R=G.tit,t=TI(R.id),P=REG.paliers[R.p],curLt=F('curLt'),CH=J('CH');

@@ -39,7 +39,7 @@
         ['Conseil I : Feu & Glace', 'Quatre Seigneurs élémentaires et leur garde — 8 ennemis en même temps.', ['Les gardiens élémentaires', '4 Seigneurs : Tecton, Kragor, Wendigo & Abyssor (8 ennemis)']],
         ['Conseil II : Nature & Lumière', 'Quatre Seigneurs anciens et 5 gardes — 9 ennemis déchaînés.', ['Les gardiens anciens', '4 Seigneurs : Sylvarak, Malhydra, Khépri-Râ & Séraphon (9 ennemis)']],
         ['L’Armée du Voile (10 ennemis)', 'Dix adversaires à la fois dans le cercle, menés par Sourdine et 3 Seigneurs !', ['La marée noire (8 ennemis)', 'L’Armée du Voile au complet (10 ennemis)']],
-        ['LE PANTHÉON DES 10 BOSS', 'L’affrontement légendaire ultime : 10 BOSS ÉPIQUES EN MÊME TEMPS dans le cercle !', ['Le Prélude des 6 Seigneurs', 'LES 10 BOSS DU PANTHÉON (10 boss !)']]
+        ['LE PANTHÉON DES 10 BOSS', 'L’affrontement légendaire ultime : les 12 Seigneurs en deux vagues, dont 10 BOSS ÉPIQUES EN MÊME TEMPS dans le cercle !', ['Le Prélude des 6 Seigneurs', 'LES 10 BOSS DU PANTHÉON (10 boss !)']]
       ]
     }
   ];

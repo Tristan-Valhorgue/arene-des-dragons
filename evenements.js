@@ -390,7 +390,7 @@
     (loot.gears || []).forEach((g, i) => { h += gearLt(g, .2 + i * .06); });
     (loot.shList || []).forEach((s, i) => {
       const c = byId(s.id);
-      if (c) h += `<div class="lt new" style="animation-delay:${(.24 + i * .07).toFixed(2)}s">${pic(c)}<span><b>+${s.n} éclats de ${c.name}</b><small>${c.rar === 'L' ? 'Dragon Légendaire' : 'Éclats élémentaires'}</small></span></div>`;
+      if (c) h += `<div class="lt new" style="animation-delay:${(.24 + i * .07).toFixed(2)}s">${pic(c)}<span><b>+${s.n} éclats ${window.deNom ? deNom(c.name) : 'de ' + c.name}</b><small>${c.rar === 'L' ? 'Dragon Légendaire' : 'Éclats élémentaires'}</small></span></div>`;
     });
     return h;
   }
