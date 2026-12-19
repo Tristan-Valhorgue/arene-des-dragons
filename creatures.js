@@ -113,7 +113,7 @@
   const e=cache[id]={q:[]},t0=performance.now();
   const rate=x=>{e.rate=1;const q=e.q;e.q=null;C.stats.rates++;if(!averti[id]){averti[id]=1;console.warn('creatures.js : '+id+' : modèle illisible, dessin d\'origine gardé',x||'')}fini&&fini()};
   if(!window.fetch||!window.TextDecoder)return rate('navigateur');
-  fetch(DIR+id+'.glb?v=147').then(r=>{if(!r.ok)throw 'absent';return r.arrayBuffer()}).then(ab=>{
+  fetch(urlG(id)).then(r=>{if(!r.ok)throw 'absent';return r.arrayBuffer()}).then(ab=>{
    const dv=new DataView(ab);if(dv.getUint32(0,true)!==0x46546C67||dv.getUint32(4,true)!==2)throw 'pas un GLB';
    let o=12,J=null,B=-1;
    while(o+8<=ab.byteLength){const n=dv.getUint32(o,true),t=dv.getUint32(o+4,true);if(t===0x4E4F534A)J=JSON.parse(new TextDecoder().decode(new Uint8Array(ab,o+8,n)));else if(t===0x004E4942)B=o+8;o+=8+n}
@@ -212,6 +212,8 @@
   return null;
  }
  const AIL0=[.35,.8,.9],AILES={};
+ /* numéro de chargement par modèle : ceux retouchés en v256 (textures) ; les autres gardent 147 */
+ const VGLB={brasero:256,calcine:256,gaia:256,givrelame:256,gnomon:256,ignis:256,ignivar:256,nacrelune:256,nerys:256,prisme:256,pyrrhos:256,thalassa:256,thalweg:256},urlG=id=>DIR+id+'.glb?v='+(VGLB[id]||147);
  const SANS_YEUX=['suie','calcine','brasero','scorie','pyroclaste','ignis','pyrrhos','kaldera','fumerolle','cendrelys','ignivar','ronce','rocaille','sylve','corail','maelstrom','bruine','givrelame','gaia','sequoia','mycelia','leviathan','abysse','astrae','aurea','sylvaris','nerys'];
  function appliquer(m,id,e){
   try{
@@ -272,5 +274,6 @@
  C.pret=id=>!C.actif||LISTE.indexOf(id)<0||!!(cache[id]&&(cache[id].ok||cache[id].rate));
  C.decrire=decrire;C.noms=noms;
  addEventListener('load',()=>setTimeout(()=>{try{const j=JSON.parse(localStorage.getItem('arene-dragons-v1')||'null');if(j&&Array.isArray(j.team))C.pre(j.team.slice(0,5))}catch(x){}},1500));
+ C.url=urlG;
  window.Creat=C;
 })();

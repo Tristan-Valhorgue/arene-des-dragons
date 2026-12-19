@@ -78,7 +78,7 @@
     const teamIds = isFresh
       ? ['solarion', 'astrae', 'gaia', 'leviathan', 'kaldera', 'nihil']
       : (SV && Array.isArray(SV.team) ? SV.team : ['brasero', 'maelstrom', 'sylve']).filter(Boolean).slice(0, 5);
-    const dragonGlbs = teamIds.map(id => `models/creatures2/${id}.glb?v=147`);
+    const dragonGlbs = teamIds.map(id => (window.Creat && Creat.url) ? Creat.url(id) : `models/creatures2/${id}.glb?v=147`);
 
     /* v251 : un nouveau joueur commence par le combat du Prologue, pas par l'accueil. Ses 6 dragons passent donc avant
        les bâtiments de l'accueil (environ 12 Mo) : sur un réseau lent ils arrivaient en dernier. */
