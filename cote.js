@@ -55,7 +55,7 @@ const REG={
  b4:{eh:3.2,cycle:3,avance:1,coup:.1,p2:.5,fureur:1.1,rage:16},  // l'Amiral Corail : bordée tous les 3 de ses tours (avance:1 = 1re annonce dès son 2e tour, tir au 3e) (10 % des PV max par canonnier vivant), phase 2 sous 50 % (2 canonniers remontent à l'abordage), rage au 16e tour (bordée tous les 2 tours)
  phase:[600,2400],                // changement de phase des 2 boss : bannière 0,6 s après le coup (le nom d'attaque encore affiché est retiré), personne ne joue pendant 2,7 s (Auto)
  intro:10000,                      // entrée des 2 boss : personne ne joue pendant la présentation (bannière du nom, puis de la règle + 1,5 s) ; attente de 10 s au plus si elle tarde
- hk:{ct_amiral:.62,ct_reine:.5},   // hauteur de la fiche de vie des 2 boss (1 = au-dessus de la tête : cachée sous le haut de l'écran)
+ hk:{ct_amiral:.62,ct_reine:.5,ct_carapax:.74,ct_vasemere:.66,ct_kraken:.72},   // hauteur de la fiche de vie des 2 boss (1 = au-dessus de la tête : cachée sous le haut de l'écran)
  teinte:['#9b30ff','#5a10b0'],      // Ombrelle : couleur et lueur violettes posées sur le modèle de la méduse abyssale
  b5:{eh:4.5,max:10,max3:7,coup:.22,jauge:30,p2:.6,p3:.3,fureur:1.15,rage:16,rageDeg:.1,rageAjout:.04},   // Ombrelle : 1 charge par coup reçu, à 10 (7 en phase 3) décharge (22 % des PV max, −30 % de jauge) ; phase 2 sous 60 % (2 méduses abyssales), phase 3 sous 30 % ; au 16e tour la fosse se referme (10 % des PV max, +4 % par tour)
  /* récompenses des étages 2 et 3 (L = niveau des ennemis) : même formule d'or que l'étage 1 et le Volcan aux mêmes niveaux */
@@ -84,7 +84,7 @@ const V_=()=>!!J('V');
 /* ====================== LES TROIS DRAGONS LIBÉRÉS ====================== */
 const vorace=(u,r)=>{if(r&&r.killed&&!u.dead){heal(u,.15);enr(u,25);pop(u,'SÈVE VORACE','buff')}};
 function relever(a,pv){a.dead=false;a.hp=Math.max(1,Math.round(pv));a.eff=[];a.sh=0;a.en=0;a.tm=20;a.fell=0;
- if(V_()&&a.m){F('rm')(a.m.outer);a.m=F('buildChar')(a);habille(a.m,a.tpl.look);F('waveIntro')([a])}}
+ if(V_()&&a.m){F('rm')(a.m.outer);a.m=F('buildChar')(a);habille(a.m,a.tpl.look,a.tpl.id);F('waveIntro')([a])}}
 function reflux(u){const L=u.ctRefl;if(!L)return;u.ctRefl=null;let n=0;
  L.forEach(([a,h])=>{if(a.fled)return;if(a.dead){relever(a,h*.4);pop(a,'REFLUX : RELEVÉ','buff');n++}else if(a.hp<h){const v=h-a.hp;a.hp=h;pop(a,'+'+v+' REFLUX','heal');n++}});
  log(n?`<b>Reflux</b> : la marée rend à l’équipe de ${Nn(u)} ce qu’elle avait perdu.`:`<b>Reflux</b> : la marée revient, rien n’a été perdu.`)}
@@ -267,7 +267,47 @@ function tard(force){
  const R=J('R');if(!R)return;
  TPL2.forEach(t=>{if(R.find(c=>c.id===t.id))return;const o=t.glb&&R.find(c=>c.id===t.glb);if(t.glb&&!o&&!force)return;t.look=o?o.look:t.look0;R.push(t);
   if(t.id==='ct_reine'&&!t.ctT){t.ctT=1;Object.defineProperty(t,'thorns',{configurable:true,get:()=>{const R_=ici();if(R_&&R_.r==='ombrelle'&&!J('G').over)R_.charge=(R_.charge|0)+1;return 0}})}});
+ emprunte(R);
 }
+/* ====================== v254 : de vrais modèles 3D pour les figurines et les « dragons génériques » de la Côte ======================
+   Ces ennemis empruntent le modèle 3D (.glb) d'un ennemi du jeu, par le même moyen que glb: ci-dessus : le look est partagé,
+   aucun fichier nouveau, rien à changer dans index.html (c'est l'ennemi d'origine que B3ENN connaît). TEINTES les reteinte pour
+   qu'on ne les confonde pas avec leur modèle, ECH règle leur taille. Le dessin d'avant reste dans look0 (secours si l'ennemi
+   d'origine n'existe pas dans le jeu). Aucune règle de combat ne lit le look : points de vie, dégâts et effets sont inchangés. */
+const EMPRUNT={ct_mouette:'aigle',ct_pinceroche:'hist_crabe_cuirasse',ct_noyeur:'harpon',ct_meduse:'meduse_abyssale',ct_chanteuse:'mage',
+ ct_noye:'hist_noye_lanterne',ct_tete:'cobra',ct_canonnier:'forban',ct_sorciere:'sorciere'};
+const ECH={ct_mouette:1.15,ct_pinceroche:.7,ct_noyeur:.95,ct_meduse:.72,ct_chanteuse:.93,ct_noye:.95,ct_tete:1.3,ct_canonnier:1.02};
+/* fait à la première visite de la Côte, pas au démarrage : les portraits dessinés au démarrage gardent les couleurs d'avant */
+let EMP_OK=0;
+function emprunte(R){
+ if(!EMP_OK)return;
+ for(const id in EMPRUNT){const c=R.find(x=>x.id===id);if(!c||c.ctEmp)continue;const o=R.find(x=>x.id===EMPRUNT[id]);if(!o||!o.look)continue;
+  c.ctEmp=1;if(!c.look0)c.look0=c.look;c.look=o.look;
+  /* buildModel retrouve la créature par son look, la première de la liste : l'ennemi d'origine doit passer avant */
+  const a=R.indexOf(c);if(a<R.indexOf(o)){R.splice(a,1);R.push(c)}}
+}
+/* une teinte = une fonction (matière copiée, sa teinte h, sa saturation s, sa clarté l, a-t-elle une lueur) : elle ne touche qu'aux couleurs */
+const TL=(y,h,s,l)=>{y.color.setHSL(h,s,l);if(y.emissive&&y.emissiveIntensity>0)y.emissive.setHSL(h,s,Math.min(.5,l*.8))};
+const TEINTES={
+ /* mouette : l'aigle en blanc, ailes grises, bouts d'ailes sombres ; le bec et les yeux restent */
+ ct_mouette:(y,h,s,l,lu)=>{if(lu||(s>.9&&l>.3))return;y.color.set(l>.3?'#ffffff':l>.02?'#8794a1':l>.004?'#bcc6cf':'#2e343c')},
+ /* pince-roche : le crabe cuirassé en brun-orangé de sable */
+ ct_pinceroche:(y,h,s,l,lu)=>{if(!lu&&h<.03&&l<.1)y.color.setHSL(.065,.72,.075)},
+ /* noyeur : le harponneur à peau d'écaille verte, étoffe rouge passée au vert d'algue */
+ ct_noyeur:(y,h,s,l,lu)=>{if(lu)return;if(h<.1&&l>.15)y.color.setHSL(.46,.5,.11);else if(h<.03&&l>.05)y.color.setHSL(.43,.7,.035)},
+ /* méduse-lanterne : la méduse abyssale en plus pâle, cœur violet */
+ ct_meduse:(y,h,s,l)=>{if(h>.5&&h<.66)TL(y,.5,.85,.3);else TL(y,.76,.85,.22)},
+ /* chanteuse : le mage en robe bleu de mer (le cristal garde sa lueur violette) */
+ ct_chanteuse:(y,h,s,l,lu)=>{if(!lu&&h>.6&&h<.8&&l>.0005)y.color.setHSL(.53,.7,Math.max(.03,l*8))},
+ /* noyé : le porte-lanterne en plus pâle, pour qu'il se lise sur le sable */
+ ct_noye:(y,h,s,l,lu)=>{if(lu)return;if(h>.4&&h<.5&&l<.004)y.color.setHSL(.42,.4,.035);else if(h>.5&&l<.002)y.color.setHSL(.56,.45,.009)},
+ /* tête de Vasemère : le cobra en vert de vase, œil jaune */
+ ct_tete:(y,h,s,l,lu)=>{if(lu)TL(y,.16,1,.5);else if(s<.1&&l>.9)y.color.setHSL(.27,.55,.2)},
+ /* canonnier : le forban en manteau bleu nuit */
+ ct_canonnier:(y,h,s,l,lu)=>{if(!lu&&h<.03&&l<.05)y.color.setHSL(.61,.6,.022)},
+ /* sorcière des marées : la sorcière des marais en bleu, peau pâle, lanterne turquoise */
+ ct_sorciere:(y,h,s,l,lu)=>{if(lu)TL(y,.5,1,.42);else if(l>.05)y.color.setHSL(.55,.3,.13);else y.color.setHSL(.61,.6,Math.max(.028,l*8))}
+};
 /* défenses dynamiques des trois geôliers */
 const nbV=ids=>{const G=J('G');return G?G.units.filter(x=>x.team===1&&!x.dead&&ids.includes(x.tpl.id)).length:0};
 const ici=()=>{const G=J('G');return G&&G.kind==='cav'&&G.cavC===2&&G.ct?G.ct:null};
@@ -407,7 +447,7 @@ function renfort(id,tm0){
  const G=J('G');if(!G||G.over||!G.ct)return null;const sl=O().placeLibre();if(sl==null)return null;
  const fo=(G.xd&&G.xd.fo)||[REG.pv,REG.atq,0,0],x={id,l:G.ct.L,k:900+(++G.ct.nk),hx:fo[0]*(REG.hx[id]||1),ax:fo[1]*(REG.ax[id]||1)};if(fo[2]||fo[3])x.g={atk:0,hp:0,spd:fo[2],def:fo[3]};
  const u=F('mkUnit')(x,1,sl);u.tm=tm0==null?30:tm0;G.units.push(u);G.ct.renforts=(G.ct.renforts|0)+1;
- if(V_()){u.m=F('buildChar')(u);habille(u.m,u.tpl.look);F('waveIntro')([u])}
+ if(V_()){u.m=F('buildChar')(u);habille(u.m,u.tpl.look,u.tpl.id);F('waveIntro')([u])}
  pop(u,'RENFORT','info');return u;
 }
 const sousT=i=>i<NE?'La Côte · rencontre '+(i+1)+' / '+NE:`La Côte · étage ${ET(i)+1} · ${RENC[i].boss?'boss':'rencontre '+(LO(i)+1)+' / '+NE}`;
@@ -415,14 +455,14 @@ function combat(i){
  const SV=J('SV'),c=lire();if(!ouvert()||!(i>=0&&i<NR)||i>c.n)return;
  const team=O().equipe().map(id=>({id,l:SV.owned[id].l,s:SV.owned[id].s,g:F('gearB')(id)}));if(!team.length)return;
  const d=xdef(i);ST.pend=null;O().E.ch=2;
- if(F('beginBattle')('solo',[team,d.waves[0]],'caverne',['Toi','La Côte'],{kind:'cav',cavC:2,cavI:i,waves:d.waves,wave:0,stage:0,xd:d,envv:0})===false)return;
+ if(F('beginBattle')('solo',[team,d.waves[0]],'caverne',['Toi','La Côte'],{kind:'cav',cavC:2,cavI:i,waves:d.waves,wave:0,stage:0,xd:d,envv:[0,1,5][ET(i)]|0})===false)return;
  const G=J('G');if(d.amb)G.units.forEach(u=>{if(u.team)u.tm=60});
  G.log=[`<b>${d.t}</b> — <b>${d.regle.n}</b> : ${d.regle.d}`];
  if(V_()){const g=G;setTimeout(()=>{if(J('G')===g&&!d.boss)F('banner')(d.t,1,sousT(i))},500);setTimeout(()=>{if(J('G')===g&&!g.over&&!d.boss)F('banner')(d.regle.n,1,'Règle de la rencontre')},2600)}
  F('render')();
 }
 /* état d'un combat, places des geôliers, entrée en scène */
-const BPL={carapax:{ct_carapax:5,ct_pince:[0,2]},vasemere:{ct_vasemere:5,ct_tete:[0,1,2]},abyssombre:{ct_kraken:5,ct_tentacule:[0,1,3,4]},
+const BPL={carapax:{ct_carapax:8,ct_pince:[0,2]},vasemere:{ct_vasemere:5,ct_tete:[0,1,2]},abyssombre:{ct_kraken:8,ct_tentacule:[0,1,3,4]},
  amiral:{ct_amiral:5,ct_canonnier:[0,2],ct_forban:[1]},ombrelle:{ct_reine:5,ct_meduse:[0,2]}};
 function depart(G){
  const d=G.xd;ANIMS.length=0;
@@ -432,7 +472,7 @@ function depart(G){
   G.units.forEach(u=>{if(u.team!==1)return;if(u.tpl.id==='ct_canonnier')u.ctCd=n++%2;if(u.tpl.id==='ct_croco')u.sc=1.1})}
  const pl=BPL[d.id];
  if(pl){const tk={};G.units.forEach(u=>{if(u.team!==1)return;const p=pl[u.tpl.id];if(p==null)return;if(Array.isArray(p)){tk[u.tpl.id]=(tk[u.tpl.id]|0);u.slot=p[tk[u.tpl.id]++]??u.slot}else u.slot=p});
-  G.units.forEach(u=>{if(u.team!==1)return;if(u.boss)u.sc=u.tpl.id==='ct_kraken'?1.5:u.tpl.id==='ct_reine'?2:1.8;if(u.tpl.id==='ct_tentacule')u.sc=1.15;if(u.tpl.id==='ct_pince')u.sc=1.3;if(u.tpl.id==='ct_tete')u.sc=1.25;if(u.tpl.id==='ct_meduse'&&d.id==='ombrelle')u.sc=1.15});
+  G.units.forEach(u=>{if(u.team!==1)return;if(u.boss)u.sc=u.tpl.id==='ct_kraken'?1.35:u.tpl.id==='ct_reine'?2:u.tpl.id==='ct_carapax'?1.6:1.8;if(u.tpl.id==='ct_tentacule')u.sc=1.15;if(u.tpl.id==='ct_pince')u.sc=1.3;if(u.tpl.id==='ct_tete')u.sc=1.25;if(u.tpl.id==='ct_meduse'&&d.id==='ombrelle')u.sc=1.15});
   if(V_()){const g=G,b=G.units.find(x=>x.boss);setTimeout(()=>entreeBoss(g,b,d),350);if(BOSS2[d.id])G.ct.intro=-1}}
 }
 const BOSS2={amiral:['#2ceaa3','Boss de la Baie des Épaves','Bordée · abats les canonniers'],ombrelle:['#c88aff','Boss de la Fosse des Tempêtes','Chaque coup la charge · à '+REG.b5.max+', décharge sur ton équipe']};
@@ -484,7 +524,7 @@ function repousse(x){
  const G=J('G');if(!G||G.over)return null;const sl=x.slot;const k=G.units.indexOf(x);if(k<0)return null;
  if(x.m)F('rm')(x.m.outer);G.units.splice(k,1);
  const s={id:x.tpl.id,l:G.ct.L,k:900+(++G.ct.nk),hx:REG.pv,ax:REG.atq,ch:1};const u=F('mkUnit')(s,1,sl);u.tm=20;u.sc=x.sc;G.units.push(u);G.ct.repousses++;
- if(V_()){u.m=F('buildChar')(u);habille(u.m,u.tpl.look);F('waveIntro')([u])}
+ if(V_()){u.m=F('buildChar')(u);habille(u.m,u.tpl.look,u.tpl.id);F('waveIntro')([u])}
  pop(u,'REPOUSSE','debuff');return u;
 }
 function repousses(ids){const G=J('G');let n=0;G.units.filter(x=>x.team===1&&x.dead&&ids.includes(x.tpl.id)&&x.ctRep>0).forEach(x=>{x.ctRep--;if(x.ctRep===0&&repousse(x))n++});
@@ -604,8 +644,8 @@ function ia2(u,G,R,id,use,vs){
 /* repères sur les fiches de vie */
 function marques(u){
  const G=J('G'),R=ici();if(!R||u.dead)return'';
- if(V_()&&u.m&&!u.m.ctDeco)habille(u.m,u.tpl.look);
- if(V_()&&u.m&&u.boss&&R.i>=NE)boss3(u);
+ if(V_()&&u.m&&!u.m.ctDeco)habille(u.m,u.tpl.look,u.tpl.id);
+ if(V_()&&u.m&&u.boss)boss3(u);
  if(!R.vq&&!G.over){R.vq=1;setTimeout(()=>{const g=J('G');if(g&&g.ct){g.ct.vq=0;veille()}},0)}
  const id=u.tpl.id,sh=F('SHORT')(),ch=(t,c,ti)=>`<span class="ef ${c} cv-m" title="${ti||''}">${t}</span>`;let h='';
  if(u.team===0){if(u.ctTenu)h+=ch('ÉTREINT','debuff cv-urg','Tranche ce qui le tient pour le libérer');if(u.ctHarp>0)h+=ch('HARPONNÉ','debuff','Tous les noyeurs le visent');if(R.foudre===u)h+=ch(sh?'FOUDRE !':'FOUDRE AU PROCHAIN TOUR','debuff cv-urg','DÉF▲ ou protection : moitié des dégâts');if(R.gouffreT===u)h+=ch(sh?'GOUFFRE':`GOUFFRE · ${Math.round((u.hp+u.sh)/u.max*100)}/${REG.b3.gouffre*100}%`,'debuff cv-urg','Remonte-le au-dessus du seuil avant le prochain tour d’Abyssombre');
@@ -625,11 +665,22 @@ function marques(u){
  return'';
 }
 /* les 2 boss des étages 2-3 (modèles agrandis) : fiche de vie plus basse (sinon sous le haut de l'écran) ; Ombrelle teintée de violet */
-function boss3(u){const m=u.m,k=REG.hk[u.tpl.id];if(k&&m.hk!==k)m.hk=k;if(u.tpl.id==='ct_reine')teinte(m)}
-function teinte(m){
- if(m.ctTeint||!m.titanGlb||!m.mats||!m.mats.length||!m.outer||!window.THREE)return;m.ctTeint=1;const T=THREE,cv=new T.Color(REG.teinte[0]),ce=new T.Color(REG.teinte[1]),mp=new Map();
- const f=x=>{if(!x)return x;if(!mp.has(x)){const y=x.clone();if(y.color)y.color.lerp(cv,.6);if(y.emissive){y.emissive.lerp(ce,.7);y.emissiveIntensity=Math.max(y.emissiveIntensity||0,.7)}y.userData=Object.assign({},x.userData);if(x.userData&&x.userData.e&&y.emissive)y.userData.e=y.emissive.clone();mp.set(x,y)}return mp.get(x)};
- try{m.outer.traverse(o=>{if(o.isMesh&&o.material)o.material=Array.isArray(o.material)?o.material.map(f):f(o.material)});m.mats=m.mats.map(x=>mp.get(x)||x)}catch(e){console.warn('Côte (teinte) :',e)}
+function boss3(u){const m=u.m,k=REG.hk[u.tpl.id];if(k&&m.hk!==k)m.hk=k;
+ /* v254 : si le modèle d'Ombrelle n'est pas encore arrivé, on réessaie à chaque image (elle restait bleue jusqu'au premier coup) */
+ if(u.tpl.id==='ct_reine'&&!m.ctTeint){teinte(m);if(!m.ctTeint&&!m.ctTq){m.ctTq=1;const t0=Date.now();ANIMS.push(()=>{if(m.ctTeint||Date.now()-t0>40000)return;teinte(m)})}}}
+/* teinte d'un modèle 3D : sans règle, le violet d'Ombrelle (couleurs tirées vers REG.teinte) ; avec une règle de TEINTES (v254), chaque
+   matière est recolorée selon sa couleur. Rien n'est fait tant que le modèle n'est pas arrivé : on réessaie plus tard. */
+function teinte(m,sp){
+ if(m.ctTeint||!m.titanGlb||!m.outer||!window.THREE)return;const T=THREE,mp=new Map(),hs={h:0,s:0,l:0};let n=0;
+ const cv=new T.Color(REG.teinte[0]),ce=new T.Color(REG.teinte[1]);
+ const f=x=>{if(!x||!x.isMaterial)return x;if(!mp.has(x)){const y=x.clone();y.userData=Object.assign({},x.userData);
+   if(sp){if(y.color){y.color.getHSL(hs);sp(y,hs.h,hs.s,hs.l,!!(y.emissive&&y.emissiveIntensity>0))}}
+   else{if(y.color)y.color.lerp(cv,.6);if(y.emissive){y.emissive.lerp(ce,.7);y.emissiveIntensity=Math.max(y.emissiveIntensity||0,.7)}}
+   if(x.userData&&x.userData.e&&y.emissive)y.userData.e=y.emissive.clone();mp.set(x,y)}return mp.get(x)};
+ try{const bi=m.ch&&m.ch.parent;if(!bi)return;
+  bi.traverse(o=>{if(o.isMesh&&o.material&&!o.userData.ct){n++;o.material=Array.isArray(o.material)?o.material.map(f):f(o.material)}});
+  if(!n)return;
+  m.ctTeint=1;m.mats=m.mats.map(x=>mp.get(x)||x)}catch(e){console.warn('Côte (teinte) :',e)}
 }
 function marques2(u,G,R,id,sh,ch){
  if(id==='ct_canonnier'){if(R.r==='amiral')return ch(sh?'BORDÉE':'BORDÉE · SERT LES CANONS','debuff','Chaque canonnier vivant ajoute un tir à la bordée de l’Amiral');
@@ -689,44 +740,98 @@ const etiquette=G=>{const i=G.ct?G.ct.i:G.cavI|0;if(i>=NE)return F('SHORT')()?`C
 
 /* ====================== habillage 3D : formes sur mesure (crabe, pince, méduse, tentacule, kraken, hydre) ====================== */
 const ANIMS=[];
-function habille(m,L){
- if(!m||m.ctDeco||!L||!window.THREE)return;m.ctDeco=1;const T=THREE;
+/* v254 : taille d'un modèle emprunté (le rond au sol, la bulle et les repères suivent) */
+function echelle(m,k){
+ if(!k||k===1||m.ctEch||!m.fig)return;m.ctEch=k;m.fig.scale.multiplyScalar(k);m.size*=k;
+ [m.bub,m.halo,m.deb].forEach(o=>{if(o)o.position.y*=k});[m.bub,m.blob].forEach(o=>{if(o)o.scale.multiplyScalar(k)});
+}
+/* relief de roche du jeu (Caverne), pour que les formes faites en code ne soient pas lisses */
+const grain=()=>{try{O().textures();return O().TX.roc.nrm}catch(e){return null}};
+/* v254 : un vrai canon de marine (fût tourné, affût de bois, quatre roues), à la place du cylindre posé sur une boîte.
+   mk(couleur, options) fabrique la matière ; le canon pointe vers +z, posé au sol, long de 2 m. */
+function canonMesh(T,mk){
+ const g=new T.Group(),P=window.CoteAAA&&CoteAAA.pbr?CoteAAA.pbr():{},me=P.metal,wo=P.wood,V2=(a,b)=>new T.Vector2(a,b);
+ const fer=mk('#33363c',Object.assign({metalness:.78,roughness:.4},me?{normalMap:me.n,roughnessMap:me.r,normalScale:V2(.6,.6)}:{})),
+  bois=mk('#7a5232',Object.assign({roughness:.86},wo?{normalMap:wo.n,normalScale:V2(.8,.8)}:{})),laiton=mk('#b98a3c',{metalness:.85,roughness:.32});
+ const put=(geo,mt,x,y,z,rx=0,ry=0,rz=0)=>{const o=new T.Mesh(geo,mt);o.position.set(x,y,z);o.rotation.set(rx,ry,rz);o.castShadow=o.receiveShadow=true;g.add(o);return o};
+ const pr=[[0,-.99],[.09,-.98],[.12,-.92],[.07,-.86],[.19,-.82],[.235,-.79],[.235,-.71],[.212,-.69],[.205,-.2],[.232,-.18],[.232,-.11],[.2,-.09],[.172,.56],[.198,.58],[.198,.64],[.163,.66],[.148,.9],[.2,.93],[.208,1],[.125,1],[.115,.62]].map(p=>V2(p[0],p[1]));
+ put(new T.LatheGeometry(pr,20),fer,0,.78,.1,Math.PI/2-.13);
+ put(new T.TorusGeometry(.238,.022,6,20),laiton,0,.8,-.04,-.13);put(new T.CylinderGeometry(.06,.06,.74,8),fer,0,.77,-.05,0,0,Math.PI/2);
+ [-1,1].forEach(s=>{put(new T.BoxGeometry(.11,.4,1.5),bois,s*.31,.47,-.12);put(new T.BoxGeometry(.11,.2,.62),bois,s*.31,.77,-.5);put(new T.BoxGeometry(.11,.13,.34),bois,s*.31,.72,.22);
+  [[.42,.26],[-.62,.23]].forEach(([z,r])=>{put(new T.CylinderGeometry(r,r,.13,16),bois,s*.45,r,z,0,0,Math.PI/2);put(new T.CylinderGeometry(.075,.075,.17,8),fer,s*.45,r,z,0,0,Math.PI/2);put(new T.TorusGeometry(r,.022,5,18),fer,s*.45,r,z,0,Math.PI/2,0)})});
+ put(new T.BoxGeometry(.56,.1,1.46),bois,0,.31,-.12);put(new T.CylinderGeometry(.05,.05,1.02,6),fer,0,.26,.42,0,0,Math.PI/2);put(new T.CylinderGeometry(.05,.05,1.02,6),fer,0,.23,-.62,0,0,Math.PI/2);
+ return g;
+}
+function habille(m,L,id){
+ if(!m||m.ctDeco||!L||!window.THREE)return;m.ctDeco=1;const T=THREE,vrai=!!m.titanGlb;
  const mat=(c,o)=>{const x=new T.MeshStandardMaterial(Object.assign({color:c,roughness:.7},o||{}));x.userData.e=x.emissive.clone();m.mats.push(x);return x};
- const add=(par,g,mt,x,y,z,rx=0,ry=0,rz=0,s)=>{const o=new T.Mesh(g,mt);o.position.set(x,y,z);o.rotation.set(rx,ry,rz);if(s)o.scale.set(...s);o.castShadow=true;par.add(o);return o};
+ /* v254 : les formes ajoutées sont déclarées au jeu (geoPris, v251) : rm() libère leur géométrie avec le modèle en fin de combat */
+ let GP=null;try{GP=F('geoPris')}catch(e){}const pris=o=>{if(GP&&o.geometry&&!o._mkG)GP(o,o.geometry);return o};
+ const add=(par,g,mt,x,y,z,rx=0,ry=0,rz=0,s)=>{const o=pris(new T.Mesh(g,mt));o.userData.ct=1;o.position.set(x,y,z);o.rotation.set(rx,ry,rz);if(s)o.scale.set(...s);o.castShadow=true;par.add(o);return o};
  const cache=()=>{(m.fig||m.inner).traverse(o=>{if(o.isMesh)o.visible=false})};
+ /* v254 : un groupe posé AU SOL. m.body est relevé (1,15 pour un dessin, 1,45 pour un modèle 3D) : les formes qu'on y accrochait
+    flottaient à plus d'un mètre du sable (crabes, pinces, tentacules) */
+ const sol=()=>{const g=new T.Group(),p=m.body.position;g.position.set(-p.x,-p.y,-p.z);m.body.add(g);return g};
+ const marque=o=>{o.traverse(q=>{if(q.isMesh){q.userData.ct=1;q.castShadow=true;pris(q)}});return o};
  try{
-  const bi=m.body;
-  if(L.ctF==='crabe'){cache();const g=new T.Group();bi.add(g);const big=L.ctBig?1:0,cs=mat(L.c,{roughness:.55}),ve=mat(L.c2),nr=mat(L.c3),co=mat('#ff8a9a',{roughness:.5}),co2=mat('#ffb050',{roughness:.5});
+  const bi=m.body,c0=id&&F('byId')(id);
+  if(vrai){
+   /* v254 : le vrai modèle 3D est là (ou arrive) : on ne dessine PLUS rien par-dessus (Carapax et Abyssombre s'affichaient en double,
+      le crabe et le kraken faits en code restant plantés dans le modèle). Restent : la taille et la teinte d'un modèle emprunté,
+      le canon du canonnier, la cage sur le dos de Vasemère. */
+   if(c0&&c0.ctEmp){
+    echelle(m,ECH[id]);
+    const sp=TEINTES[id];
+    if(sp){teinte(m,sp);if(!m.ctTeint){const t0=Date.now();ANIMS.push(()=>{if(m.ctTeint||Date.now()-t0>40000)return;teinte(m,sp)})}}
+   }
+   if(id==='ct_canonnier'&&m.outer){const c=marque(canonMesh(T,mat));c.position.set(1.2,0,.5);c.rotation.y=.1;c.scale.setScalar(.8*m.size);m.outer.add(c)}
+   if(L.ctF==='vase'){const cage=marque(cageMesh(T,mat,'#5a4022',.9));cage.position.set(0,2.02,-1.05);cage.scale.setScalar(.3);sol().add(cage)}
+   return;
+  }
+  if(L.ctF==='crabe'){cache();const g=sol(),big=L.ctBig?1:0,N=grain(),cs=mat(L.c,{roughness:.5,normalMap:N}),ve=mat(L.c2),nr=mat(L.c3),co=mat('#ff8a9a',{roughness:.5}),co2=mat('#ffb050',{roughness:.5});
    const sh=new T.SphereGeometry(1,28,14,0,Math.PI*2,0,Math.PI/2);O().bosse(sh,.06,1.6,3);add(g,sh,cs,0,.55,0,0,0,0,[1.25,.62,1]);add(g,new T.SphereGeometry(1,20,8),ve,0,.55,0,0,0,0,[1.18,.22,.95]);
    for(let k=0;k<8;k++){const a=k/8*Math.PI*2,r=.55+(k%2)*.3;add(g,new T.ConeGeometry(.08+.05*big,.35+.3*big+(k%3)*.12,5),k%2?co:co2,Math.cos(a)*r,1.02-r*.25,Math.sin(a)*r*.8,Math.sin(a)*.35,0,-Math.cos(a)*.35)}
    [-1,1].forEach(s=>{for(let k=0;k<3;k++){const l=add(g,new T.CylinderGeometry(.06,.035,1.05,6),nr,s*(.95+k*.05),.3,(k-1)*.42,0,0,s*1.05);l.position.y=.35}
     const st=add(g,new T.CylinderGeometry(.035,.04,.5,6),ve,s*.22,1,.75,.35,0,0);add(g,new T.SphereGeometry(.09,10,8),mat('#111',{emissive:big?'#ff3a1a':'#2a2a2a',emissiveIntensity:big?1.5:1}),s*.22,1.27,.86)});
    if(!L.ctBig){[-1,1].forEach(s=>{add(g,new T.SphereGeometry(.28,12,8),cs,s*1.05,.55,.7,0,0,0,[1,.6,1.4]);add(g,new T.ConeGeometry(.12,.35,5),nr,s*1.0,.55,1.05,Math.PI/2)})}
   }
-  if(L.ctF==='pince'){cache();const g=new T.Group();bi.add(g);const cs=mat(L.c,{roughness:.5}),ve=mat(L.c2),nr=mat(L.c3);
-   add(g,new T.CylinderGeometry(.22,.3,1.5,10),cs,0,.75,0,.25);add(g,new T.SphereGeometry(.32,12,10),ve,0,1.5,.2);
-   const hau=new T.Group();hau.position.set(0,1.65,.35);g.add(hau);add(hau,new T.SphereGeometry(.5,14,10),cs,0,.2,.3,0,0,0,[.8,.6,1.4]);add(hau,new T.ConeGeometry(.22,.9,6),nr,0,.4,1.1,Math.PI/2+.25);
-   const bas=new T.Group();bas.position.set(0,1.5,.55);g.add(bas);add(bas,new T.ConeGeometry(.18,.8,6),cs,0,-.1,.6,Math.PI/2-.35);
-   for(let k=0;k<4;k++)add(hau,new T.ConeGeometry(.05,.16,4),mat('#fff2e0'),0,.08,.5+k*.18,Math.PI);
-   const ph=Math.random()*9;ANIMS.push(t=>{if(!g.parent)return;const o=.25+Math.sin(t*2.3+ph)*.22;hau.rotation.x=-o;bas.rotation.x=o*.6})}
-  if(L.ctF==='meduse'){cache();const g=new T.Group();bi.add(g);const cl=mat(L.c,{transparent:true,opacity:.72,emissive:L.c,emissiveIntensity:1.1,roughness:.2}),c2=mat(L.c2,{emissive:L.c2,emissiveIntensity:1.4});
+  if(L.ctF==='pince'){cache();const g=sol(),N=grain(),V2=new T.Vector2(.6,.6),cs=mat('#8f2e1c',{roughness:.5,normalMap:N,normalScale:V2}),ve=mat('#e6c8a0',{roughness:.5,normalMap:N,normalScale:V2}),nr=mat(L.c3,{roughness:.35}),dent=mat('#fff2e0',{roughness:.4});
+   /* v254 : une vraie pince de crabe plantée dans le sable (c'était une boule orange qui flottait à 1,4 m) : bras courbe, paume renflée,
+      deux doigts recourbés en tenaille, dents. corne() = tube courbe qui s'affine, dans le plan (y, z). */
+   const corne=(p0,p1,p2,r0,r1,fx=1)=>{const q=new T.CylinderGeometry(1,1,1,12,10,false),p=q.attributes.position;for(let i=0;i<p.count;i++){const t=p.getY(i)+.5,u=1-t,x=p.getX(i),z=p.getZ(i),
+     cy=u*u*p0[0]+2*u*t*p1[0]+t*t*p2[0],cz=u*u*p0[1]+2*u*t*p1[1]+t*t*p2[1],ty=2*u*(p1[0]-p0[0])+2*t*(p2[0]-p1[0]),tz=2*u*(p1[1]-p0[1])+2*t*(p2[1]-p1[1]),l=Math.hypot(ty,tz)||1,r=r0+(r1-r0)*t;
+     p.setXYZ(i,x*r*fx,cy+z*r*(-tz/l),cz+z*r*(ty/l))}q.computeVertexNormals();return q};
+   for(let k=0;k<6;k++){const a=k*1.05+.4;add(g,new T.DodecahedronGeometry(.1+.04*(k%3),0),ve,Math.cos(a)*.62,.05,Math.sin(a)*.62,k,k*2,0)}
+   add(g,corne([-.15,-.1],[1.1,-.35],[1.75,.2],.42,.33),cs,0,0,0);
+   for(let k=0;k<5;k++){const t=.2+k*.17;add(g,new T.ConeGeometry(.06,.2,5),nr,0,.25+t*1.4,-.38-t*.05,-1.5)}
+   const hau=new T.Group();hau.position.set(0,1.72,.22);g.add(hau);
+   add(hau,new T.SphereGeometry(.5,18,12),cs,0,.18,.2,0,0,0,[.8,.9,1.05]);add(hau,new T.SphereGeometry(.3,14,10),ve,0,-.12,-.02,0,0,0,[.82,.7,.9]);
+   add(hau,corne([.2,.2],[1.0,.75],[.3,1.75],.4,.05,.72),cs,0,0,0);add(hau,new T.ConeGeometry(.07,.22,6),nr,0,.25,1.8,Math.PI/2+.55);
+   for(let k=0;k<5;k++)add(hau,new T.ConeGeometry(.05,.15,4),dent,0,.4-k*.03,.75+k*.19,Math.PI-.3);
+   const bas=new T.Group();bas.position.set(0,1.62,.4);g.add(bas);
+   add(bas,corne([0,.05],[-.5,.7],[.05,1.5],.27,.04,.7),ve,0,0,0);add(bas,new T.ConeGeometry(.055,.2,6),nr,0,.1,1.55,Math.PI/2-.5);
+   for(let k=0;k<4;k++)add(bas,new T.ConeGeometry(.04,.12,4),dent,0,-.02+k*.01,.62+k*.2,-.2);
+   const ph=Math.random()*9;ANIMS.push(t=>{if(!g.parent)return;const o=.12+Math.sin(t*2.3+ph)*.16;hau.rotation.x=-o;bas.rotation.x=o*.9+.1})}
+  if(L.ctF==='meduse'){cache();const g=sol(),cl=mat(L.c,{transparent:true,opacity:.72,emissive:L.c,emissiveIntensity:1.1,roughness:.2}),c2=mat(L.c2,{emissive:L.c2,emissiveIntensity:1.4});
    const bell=add(g,new T.SphereGeometry(.6,20,12,0,Math.PI*2,0,Math.PI/2),cl,0,1.6,0,0,0,0,[1,.85,1]);add(g,new T.SphereGeometry(.25,12,8),c2,0,1.72,0);
    const tl=[];for(let k=0;k<7;k++){const a=k/7*Math.PI*2,o=add(g,new T.CylinderGeometry(.025,.008,1.3,5),c2,Math.cos(a)*.35,.95,Math.sin(a)*.35);tl.push([o,a])}
-   const ph=Math.random()*9;ANIMS.push(t=>{if(!g.parent)return;g.position.y=Math.sin(t*1.6+ph)*.18;bell.scale.set(1+Math.sin(t*3+ph)*.06,.85-Math.sin(t*3+ph)*.06,1+Math.sin(t*3+ph)*.06);tl.forEach(([o,a],k)=>{o.rotation.x=Math.sin(t*2+k+ph)*.25;o.rotation.z=Math.cos(t*2.2+k)*.25})})}
-  if(L.ctF==='tentacule'||L.ctF==='kraken'){cache();const g=new T.Group();bi.add(g);const pe=mat(L.c,{roughness:.45}),ve=mat(L.c2,{roughness:.5}),ey=mat(L.c3,{emissive:L.c3,emissiveIntensity:1.6});
-   const eau=new T.Mesh(new T.RingGeometry(.4,1.7,32),new T.MeshBasicMaterial({color:'#e8f8ff',transparent:true,opacity:.55,depthWrite:false}));eau.rotation.x=-Math.PI/2;eau.position.y=.04;g.add(eau);
-   const bras=(par,h,r,ph,sc)=>{const segs=[],grp=new T.Group();par.add(grp);let p=grp;for(let k=0;k<9;k++){const s=new T.Group();s.position.y=k?h/9:0;p.add(s);const rr=r*(1-k/10);add(s,new T.CylinderGeometry(rr*.85,rr,h/9+.02,10),pe,0,h/18,0);add(s,new T.SphereGeometry(rr*.38,6,5),ve,0,h/18,rr*.8);segs.push(s);p=s}
-    ANIMS.push(t=>{if(!grp.parent)return;segs.forEach((s,k)=>{s.rotation.z=Math.sin(t*1.3+ph+k*.5)*.09*sc*(k/4);s.rotation.x=.06+Math.cos(t*1.1+ph+k*.4)*.07*sc})});return grp};
-   if(L.ctF==='tentacule'){bras(g,2.5,.3,Math.random()*9,1.4)}
-   else{g.position.y=-1;add(g,new T.SphereGeometry(1,28,18),pe,0,2.5,-.2,0,0,0,[1.05,1.5,1]);add(g,new T.SphereGeometry(.95,20,10),ve,0,1.35,.15,0,0,0,[1.1,.5,1]);
-    [-1,1].forEach(s=>{add(g,new T.SphereGeometry(.26,14,10),ey,s*.46,1.95,.72);add(g,new T.BoxGeometry(.06,.3,.06),mat('#0a0610'),s*.46,1.95,.96)});
-    add(g,new T.ConeGeometry(.2,.45,6),mat('#2a1a10'),0,1.45,.98,Math.PI/2+.4);
-    for(let k=0;k<6;k++){const a=k/6*Math.PI*2+.3,b=bras(g,1.6,.22,k*1.7,2.2);b.position.set(Math.cos(a)*.85,.2,Math.sin(a)*.85);b.rotation.set(Math.sin(a)*.9,0,-Math.cos(a)*.9)}
+   const y0=g.position.y,ph=Math.random()*9;ANIMS.push(t=>{if(!g.parent)return;g.position.y=y0+.25+Math.sin(t*1.6+ph)*.18;bell.scale.set(1+Math.sin(t*3+ph)*.06,.85-Math.sin(t*3+ph)*.06,1+Math.sin(t*3+ph)*.06);tl.forEach(([o,a],k)=>{o.rotation.x=Math.sin(t*2+k+ph)*.25;o.rotation.z=Math.cos(t*2.2+k)*.25})})}
+  if(L.ctF==='tentacule'||L.ctF==='kraken'){cache();const g=sol(),N=grain(),V2=new T.Vector2(.5,.5),pe=mat(L.c,{roughness:.38,normalMap:N,normalScale:V2}),ve=mat(L.c2,{roughness:.45,emissive:L.c2,emissiveIntensity:.25}),ey=mat(L.c3,{emissive:L.c3,emissiveIntensity:1.6});
+   /* v254 : posé sur le sable, dans son rond d'écume (deux anneaux qui respirent) */
+   const ecu=(r0,r1,o)=>{const e=new T.Mesh(new T.RingGeometry(r0,r1,40),new T.MeshBasicMaterial({color:'#e8f8ff',transparent:true,opacity:o,depthWrite:false}));e.userData.ct=1;pris(e);e.rotation.x=-Math.PI/2;e.position.y=.05;g.add(e);return e};
+   const e1=ecu(.35,1.25,.6),e2=ecu(1.3,1.75,.28),phE=Math.random()*9;ANIMS.push(t=>{if(!g.parent)return;const k=1+Math.sin(t*1.7+phE)*.07;e1.scale.setScalar(k);e2.scale.setScalar(2-k);e2.material.opacity=.2+Math.sin(t*1.7+phE)*.1});
+   const bras=(par,h,r,ph,sc,n=9)=>{const segs=[],grp=new T.Group();par.add(grp);let p=grp;for(let k=0;k<n;k++){const s=new T.Group();s.position.y=k?h/n:0;p.add(s);const rr=r*(1-k/(n+1));add(s,new T.CylinderGeometry(rr*.86,rr,h/n+.03,12),pe,0,h/(2*n),0);add(s,new T.SphereGeometry(rr*.36,7,6),ve,rr*.3,h/(2*n),rr*.82);add(s,new T.SphereGeometry(rr*.36,7,6),ve,-rr*.3,h/(2*n),rr*.82);if(k===n-1)add(s,new T.ConeGeometry(rr*.86,rr*3,10),pe,0,h/n+rr*1.5,0);segs.push(s);p=s}
+    ANIMS.push(t=>{if(!grp.parent)return;segs.forEach((s,k)=>{s.rotation.z=Math.sin(t*1.3+ph+k*.5)*.09*sc*(k/4)*9/n;s.rotation.x=.06+Math.cos(t*1.1+ph+k*.4)*.07*sc*9/n})});return grp};
+   if(L.ctF==='tentacule'){bras(g,3.3,.42,Math.random()*9,1.4,12)}
+   else{const k=new T.Group();k.position.y=.15;g.add(k);add(k,new T.SphereGeometry(1,28,18),pe,0,1.5,-.2,0,0,0,[1.05,1.5,1]);add(k,new T.SphereGeometry(.95,20,10),ve,0,.35,.15,0,0,0,[1.1,.5,1]);
+    [-1,1].forEach(s=>{add(k,new T.SphereGeometry(.26,14,10),ey,s*.46,.95,.72);add(k,new T.BoxGeometry(.06,.3,.06),mat('#0a0610'),s*.46,.95,.96)});
+    add(k,new T.ConeGeometry(.2,.45,6),mat('#2a1a10'),0,.45,.98,Math.PI/2+.4);
+    for(let j=0;j<6;j++){const a=j/6*Math.PI*2+.3,b=bras(k,1.6,.22,j*1.7,2.2);b.position.set(Math.cos(a)*.85,-.8,Math.sin(a)*.85);b.rotation.set(Math.sin(a)*.9,0,-Math.cos(a)*.9)}
 }}
   if(L.ctF==='tete'||L.ctF==='vase'){[m.wingL,m.wingR].forEach(w=>{if(w)w.visible=false});
    if(L.ctF==='vase'){const mud=mat('#3a2c18',{roughness:1}),ra=mat('#5a4022');add(bi,new T.SphereGeometry(1,16,10,0,Math.PI*2,0,Math.PI/2),mud,0,.9,0,0,0,0,[.9,.45,1.1]);
     for(let k=0;k<6;k++){const a=k/6*Math.PI*2;add(bi,new T.TorusGeometry(.5,.06,5,10,Math.PI),ra,Math.cos(a)*.6,1.1,Math.sin(a)*.6,0,a,0)}
-    const cage=cageMesh(T,mat,'#5a4022',.9);cage.position.set(0,1.45,-.6);cage.scale.setScalar(.38);bi.add(cage)}}
+    const cage=marque(cageMesh(T,mat,'#5a4022',.9));cage.position.set(0,1.45,-.6);cage.scale.setScalar(.38);bi.add(cage)}}
   if(L.ctHarpon&&m.armR){add(m.armR.k,new T.CylinderGeometry(.03,.03,1.7,6),mat('#6a5038'),0,-.5,.45,Math.PI/2);add(m.armR.k,new T.ConeGeometry(.07,.3,4),mat('#cfd8dc',{metalness:.7,roughness:.3}),0,-.5,1.4,Math.PI/2)}
   if(L.ctNageoire&&m.head){const f=mat('#8ad0c0');[-1,1].forEach(s=>add(m.head,new T.ConeGeometry(.12,.34,3),f,s*.22,.05,-.02,0,0,-s*1.4));add(m.head,new T.ConeGeometry(.08,.4,3),f,0,.28,-.1,-.4)}
   if(L.ctChev&&m.head){const h=mat('#2a1a3a');add(m.head,new T.ConeGeometry(.28,1.1,8),h,0,-.25,-.22,.25);add(m.head,new T.TorusGeometry(.2,.03,5,12),mat('#ffe0f0',{metalness:.5,roughness:.3,emissive:'#5a2a5a'}),0,.18,0,Math.PI/2)}
@@ -750,54 +855,83 @@ function salle(){
  try{
   const G=J('G'),i=G&&G.cavI!=null?G.cavI:0,e=RENC[i]||RENC[0],T3=J('T3');
   F('buildEnv')('plage');T3.envName='cote#'+e.id;const Ev=T3.env,T=THREE,L=[],an=fn=>T3.envAnim.push(fn);
+  /* v254 : chaque étage a son heure (envv du combat : jour, crépuscule, orage). Le jeu fait alors pivoter le décor de base ;
+     ici tout est posé par rapport à la caméra (rien devant elle) : on le remet droit. */
+  Ev.rotation.y=0;
   /* demande de Tristan (13/12) : pas de grand tourbillon au sol pendant le combat d'Abyssombre (posé par l'habillage cote_aaa.js après cette fonction : on le retire aux premières images) */
   if(e.id==='abyssombre'){let k=0;an(()=>{if(k++>5)return;for(const o of Ev.children.slice())if(o.isMesh&&o.position.y<.2&&o.material&&o.material.isShaderMaterial&&o.material.uniforms&&o.material.uniforms.uTime)Ev.remove(o)})}
   const mt=(c,o)=>new T.MeshStandardMaterial(Object.assign({color:c,roughness:.85},o||{})),mesh=(g,m,x,y,z,ry=0,s=1)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);o.rotation.y=ry;o.scale.setScalar(s);o.castShadow=o.receiveShadow=true;Ev.add(o);return o};
-  const bois=mt('#6a4a30'),roc=mt('#6a6460'),co=mt('#ff8a7a',{roughness:.5}),co2=mt('#ffb050',{roughness:.5});
+  /* v254 : la roche porte la texture de roche du jeu (couleur + relief) au lieu d'un gris uni */
+  let TXr=null;try{O().textures();TXr=O().TX.roc}catch(_){}
+  const roche=c=>mt(c,TXr?{map:TXr.col,normalMap:TXr.nrm,roughness:.93,envMapIntensity:.3}:{}),caillou=(r,d,amp,k)=>O().uvs(O().bosse(new T.DodecahedronGeometry(r,d),amp,1.3,k),2.4,2.4);
+  const PBR=window.CoteAAA&&CoteAAA.pbr?CoteAAA.pbr():{};
+  const bois=mt('#6a4a30'),roc=roche(TXr?'#f0e6d8':'#6a6460'),co=mt('#ff8a7a',{roughness:.5}),co2=mt('#ffb050',{roughness:.5});
   const epave=(x,z,ry,s)=>{const h=new T.CylinderGeometry(1.6,1.6,6,14,1,true,0,Math.PI);const o=mesh(h,mt('#5a3a24',{side:T.DoubleSide}),x,.7*s,z,ry,s);o.rotation.z=Math.PI/2+.25;mesh(new T.CylinderGeometry(.12,.15,6,6),bois,x+1*s,2.4*s,z,ry,s).rotation.z=.5};
-  const recif=(x,z,s,k)=>{mesh(O().bosse(new T.DodecahedronGeometry(1,1),.25,1.3,k),roc,x,.5*s,z,k,s);for(let j=0;j<3;j++)mesh(new T.ConeGeometry(.12,.7,5),j%2?co:co2,x+(j-1)*.4*s,1.1*s,z+.3*s,0,s)};
-  const W=[[-14,-12],[16,-13],[-18,4],[19,6],[0,-17]];
+  const recif=(x,z,s,k)=>{mesh(caillou(1,1,.25,k),roc,x,.5*s,z,k,s);for(let j=0;j<3;j++)mesh(new T.ConeGeometry(.12,.7,5),j%2?co:co2,x+(j-1)*.4*s,1.1*s,z+.3*s,0,s)};
+  /* v254 : plus rien de haut sur les côtés devant l'arène (les places 3 et 4 étaient à gauche et à droite de la caméra) */
+  const W=[[-14,-12],[16,-13],[-21,-5],[22,-6],[0,-17]];
   if(['greve','cimetiere','grottes'].includes(e.id))W.forEach(([x,z],k)=>{if(k<(e.id==='cimetiere'?5:2))epave(x,z,k*1.3,1+(k%2)*.3)});
   if(['recifs','tempete','carapax','grottes'].includes(e.id))W.forEach(([x,z],k)=>recif(x*.9,z*.9+2,1.2+(k%3)*.4,k+3));
   if(e.id==='meduses'||e.id==='grottes')for(let k=0;k<8;k++){const a=k/8*Math.PI*2,gl=O().glo(Ev,k%2?'#7ad8ff':'#c88aff',3.5,Math.cos(a)*17,.6,Math.sin(a)*17,.5,L);const ph=k;an(t=>{gl.material.opacity=.35+Math.sin(t*1.5+ph)*.2})}
   if(e.id==='phare'){const tw=mesh(new T.CylinderGeometry(1.2,1.8,14,16),mt('#e8e0d0'),-15,6,-14,0,1);tw.rotation.z=.12;mesh(new T.CylinderGeometry(1.25,1.25,1.2,16),mt('#b83a2a'),-14.2,12.4,-14);const bm=O().glo(Ev,'#fff4c0',9,-14,13,-14,.8,L);an(t=>{bm.material.opacity=.5+Math.sin(t*2)*.3})}
-  if(e.id==='vasemere'){mesh(new T.CircleGeometry(15,40),mt('#3a2e1a',{roughness:1}),0,.03,0).rotation.x=-Math.PI/2;for(let k=0;k<10;k++){const a=k/10*Math.PI*2;mesh(new T.TorusGeometry(2,.18,6,12,Math.PI),mt('#4a3620'),Math.cos(a)*16,0,Math.sin(a)*16,a+Math.PI/2,1)}}
-  if(e.id==='carapax'){const ar=mesh(new T.TorusGeometry(9,1.2,8,24,Math.PI),roc,8,0,-9,0,1);ar.rotation.y=.2}
+  if(e.id==='vasemere'){mesh(new T.CircleGeometry(15,40),mt('#3a2e1a',{roughness:1}),0,.03,0).rotation.x=-Math.PI/2;const ra=mt('#4a3620',PBR.wood?{normalMap:PBR.wood.n}:{});for(let k=0;k<10;k++){const a=k/10*Math.PI*2;if(Math.sin(a)*16>3)continue;mesh(new T.TorusGeometry(2,.18,6,12,Math.PI),ra,Math.cos(a)*16,0,Math.sin(a)*16,a+Math.PI/2,1)}}
+  /* cette arche garde sa matière d'origine, unie : cote_aaa.js la reconnaît à sa couleur et la retire (elle ne sert que de secours sans lui) */
+  if(e.id==='carapax'){const ar=mesh(new T.TorusGeometry(9,1.2,8,24,Math.PI),mt('#6a6460'),8,0,-9,0,1);ar.rotation.y=.2}
   const FX=J('FX');
   if(e.id==='tempete'||e.id==='abyssombre'){if(FX.comp)FX.comp.uniforms.uG.value.set(.9,.95,1.08);T3.hemi.intensity*=.85;
    an(t=>{if(Math.sin(t*.7)>.995&&Math.random()<.2&&T3.fl){T3.fl.intensity=3}})}
   if(e.id==='abyssombre'){const wp=mesh(new T.RingGeometry(3,13,48),new T.MeshBasicMaterial({color:'#1a3a5a',transparent:true,opacity:.45,depthWrite:false}),9,.05,0);wp.rotation.x=-Math.PI/2;an(t=>{wp.rotation.z=t*.4})}
-  if(i>=NE)decor2(e,ET(i),{T,T3,Ev,FX,mt,mesh,an,L,roc,co,co2});
+  if(i>=NE)decor2(e,ET(i),{T,T3,Ev,FX,mt,mesh,an,L,roc,co,co2,roche,caillou,PBR});
   an(t=>{for(const f of ANIMS)f(t)});
   return true;
  }catch(e){console.warn('Côte (salle) :',e);return false}
 }
-/* décor des étages 2 et 3 (couleurs choisies pour ne pas être cachées par l'habillage cote_aaa.js, qui retire certains cylindres de couleur) */
+/* décor des étages 2 et 3. v254 : les objets nus (demi-cylindres d'épave, tonneaux et canons en cylindres, « aiguilles » en cônes lisses)
+   laissent la place aux modèles du kit de plage (CoteAAA.prop : épave, tonneau, caisse, galion, récif), à un vrai canon (canonMesh)
+   et à des amas de roche sculptée et texturée. Sans cote_aaa.js, les formes d'avant servent de secours.
+   Règle de placement : rien de haut devant l'arène (z > -5), rien entre la caméra et les combattants. */
 function decor2(e,et,o){
- const{T,T3,Ev,FX,mt,mesh,an,L,co,co2}=o,id=e.id,S=Math.sin;
- const coque=mt('#4e3020',{side:T.DoubleSide}),mat=mt('#5e4028'),fer=mt('#2a2a30',{metalness:.6,roughness:.4}),pierre=mt('#7a7068'),noir=mt('#2e3644'),toile=mt('#d8c8a8',{side:T.DoubleSide});
- const epave2=(x,z,ry,s)=>{const h=mesh(new T.CylinderGeometry(1.7,1.7,6.5,14,1,true,0,Math.PI),coque,x,.7*s,z,ry,s);h.rotation.z=Math.PI/2+.3;const m=mesh(new T.CylinderGeometry(.13,.16,7,6),mat,x+.8*s,3*s,z,ry,s);m.rotation.z=.35;
+ const{T,T3,Ev,FX,mt,mesh,an,L,co,co2,roche,caillou,PBR}=o,id=e.id,S=Math.sin,A=window.CoteAAA,PA=[];
+ const PP=A&&A.prop?(n,x,y,z,s,ry)=>A.prop(Ev,n,x,y,z,s,ry||0,0,0,PA):null;an(t=>{for(const f of PA)f(t)});
+ const coque=mt('#4e3020',{side:T.DoubleSide}),mat=mt('#5e4028'),toile=mt('#d8c8a8',{side:T.DoubleSide});
+ const epave2=(x,z,ry,s)=>{if(PP){PP('epave',x,-.22,z,1.65*s,ry);return}const h=mesh(new T.CylinderGeometry(1.7,1.7,6.5,14,1,true,0,Math.PI),coque,x,.7*s,z,ry,s);h.rotation.z=Math.PI/2+.3;const m=mesh(new T.CylinderGeometry(.13,.16,7,6),mat,x+.8*s,3*s,z,ry,s);m.rotation.z=.35;
   const v=mesh(new T.PlaneGeometry(2.4,2),toile,x+1.4*s,4.2*s,z+.2,ry+.3,s);v.rotation.z=.35;const ph=x;an(t=>{v.rotation.y=ry+.3+S(t*.9+ph)*.12})};
- const tonneau=(x,z,s)=>mesh(new T.CylinderGeometry(.45,.45,1,10),mt('#7a5232'),x,.5*s,z,0,s);
- const canon=(x,z,ry)=>{mesh(new T.BoxGeometry(1.2,.45,1.6),mat,x,.25,z,ry,1);const c=mesh(new T.CylinderGeometry(.22,.3,2.2,10),fer,x,.75,z,ry,1);c.rotation.x=Math.PI/2-.1;c.rotation.z=0};
- const aiguille=(x,z,s,k)=>{mesh(O().bosse(new T.ConeGeometry(1.2,5,7,3),.2,1.3,k),noir,x,2.2*s,z,k,s)};
+ const tonneau=(x,z,s,ry)=>{if(PP)PP('tonneau',x,0,z,1.15*s,ry);else mesh(new T.CylinderGeometry(.45,.45,1,10),mt('#7a5232'),x,.5*s,z,0,s)};
+ const caisse=(x,z,s,ry)=>{if(PP)PP('caisse',x,0,z,s,ry)};
+ const canon=(x,z,ry)=>{const c=canonMesh(T,mt);c.position.set(x,0,z);c.rotation.y=ry;c.scale.setScalar(1.3);Ev.add(c)};
+ /* un amas de roche : trois blocs bosselés empilés + deux blocs au pied, fondus en un seul objet */
+ const rcM=roche(et===2?'#dfe4f2':'#f2e8d8');
+ const rocher=(x,z,s,k)=>{const TG=O().TG,g=O().fusion([TG(caillou(1.5,2,.2,k),0,.75,0,1.25,.95,1.1,0,k,0),TG(caillou(1.1,2,.22,k+7),.2,2.35,-.1,1,1.45,.92,.08,k*2,-.07),TG(caillou(.78,1,.24,k+13),-.12,4.05,.12,.9,1.5,.85,-.1,k*3,.12),
+   TG(caillou(.7,1,.25,k+21),1.7,.3,.5,1.1,.7,1,0,k,0),TG(caillou(.55,1,.25,k+29),-1.6,.25,-.7,1,.75,1.2,0,k*5,0)]);
+  if(g)mesh(g,rcM,x,-.1,z,k*1.9,s)};
  if(et===1){
-  if(FX.comp)FX.comp.uniforms.uG.value.set(1.07,.99,.9);T3.hemi.intensity*=.9;
-  epave2(-15,-12,.4,1.1);epave2(17,-12.5,2.6,1);[[-10,-6],[-11,-4.8],[12,-7],[13,5]].forEach(([x,z],k)=>tonneau(x,z,1+k%2*.2));
-  if(['fortin','batterie','abordage','amiral'].includes(id)){[-6,0,6].forEach((x,k)=>canon(x,-15,0));mesh(new T.BoxGeometry(24,1.6,1.4),pierre,0,.8,-17)}
-  if(id==='mangrove'||id==='cale'){mesh(new T.CircleGeometry(15,40),mt('#1e2a1a',{roughness:.3,metalness:.2}),0,.03,0).rotation.x=-Math.PI/2;for(let k=0;k<12;k++){const a=k/12*Math.PI*2;mesh(new T.TorusGeometry(2.2,.2,6,12,Math.PI),mt('#4e3a24'),Math.cos(a)*16,0,S(a)*16,a+Math.PI/2,1)}}
-  if(id==='sirenes'||id==='passe')for(let k=0;k<4;k++)mesh(O().bosse(new T.DodecahedronGeometry(1,1),.25,1.3,k),mt('#6e6a66'),-16+k*10,.6,-14+(k%2)*3,k,1.6);
-  if(id==='amiral'){const h=mesh(new T.CylinderGeometry(3,3,16,18,1,true,0,Math.PI),coque,6,2,-13,0,1.2);h.rotation.z=Math.PI/2;[0,6,12].forEach(x=>{mesh(new T.CylinderGeometry(.2,.26,14,8),mat,x,7,-13);const f=mesh(new T.PlaneGeometry(3.4,2.4),mt('#c83a3a',{side:T.DoubleSide}),x+1.8,12,-13);an(t=>{f.rotation.y=S(t*1.3+x)*.25})});
-   for(let k=0;k<6;k++)mesh(new T.ConeGeometry(.18,1.1,5),k%2?co:co2,-4+k*3,.5,-9+(k%2),0,1)}
+  if(FX.comp)FX.comp.uniforms.uG.value.set(1.06,1,.93);
+  epave2(-15,-12,.4,1.1);epave2(17,-12.5,2.6,1);
+  [[-15.6,-7.6,1.05],[-16.8,-6.5,.92],[16,-8.2,1],[17.3,-7,1.12]].forEach(([x,z,s],k)=>tonneau(x,z,s,k*1.3));caisse(-17.5,-8.5,1.15,.5);caisse(16.7,-9.9,1.2,-.3);
+  if(['fortin','batterie','abordage','amiral'].includes(id)){
+   /* le parapet du fortin : mur de pierre texturée, créneaux, trois embrasures où pointent les canons */
+   const pi=roche('#efe6d6'),mur=O().uvs(new T.BoxGeometry(26,1.25,1.5),9,.7);mesh(mur,pi,0,.62,-17.2);
+   for(let k=-6;k<=6;k++){if(k%3===0)continue;mesh(O().uvs(new T.BoxGeometry(1.5,.85,1.5),.7,.5),pi,k*2,1.65,-17.2)}
+   [-6,0,6].forEach(x=>canon(x,-15.6,0))}
+  if(id==='mangrove'||id==='cale'){mesh(new T.CircleGeometry(15,40),mt('#1e2a1a',{roughness:.3,metalness:.2}),0,.03,0).rotation.x=-Math.PI/2;const ra=mt('#4e3a24',PBR.wood?{normalMap:PBR.wood.n}:{});
+   for(let k=0;k<12;k++){const a=k/12*Math.PI*2;if(S(a)*16>3)continue;mesh(new T.TorusGeometry(2.2,.2,6,12,Math.PI),ra,Math.cos(a)*16,0,S(a)*16,a+Math.PI/2,1)}}
+  if(id==='sirenes'||id==='passe'){const pr=roche('#f2e8d8');for(let k=0;k<4;k++)mesh(caillou(1,2,.25,k),pr,-16+k*10.6,.55,-15.6+(k%2)*1.4,k,1.7)}
+  if(id==='amiral'){
+   if(PP){PP('galion',4.5,-.5,-19.5,4.2,-.12);PP('recif',-13.5,-.1,-12,2,.4);PP('recif',14,-.1,-12.5,2.2,1.9)}
+   else{const h=mesh(new T.CylinderGeometry(3,3,16,18,1,true,0,Math.PI),coque,6,2,-13,0,1.2);h.rotation.z=Math.PI/2;[0,6,12].forEach(x=>{mesh(new T.CylinderGeometry(.2,.26,14,8),mat,x,7,-13);const f=mesh(new T.PlaneGeometry(3.4,2.4),mt('#c83a3a',{side:T.DoubleSide}),x+1.8,12,-13);an(t=>{f.rotation.y=S(t*1.3+x)*.25})})}}
  }
  if(et===2){
-  if(FX.comp)FX.comp.uniforms.uG.value.set(.86,.93,1.12);T3.hemi.intensity*=.62;if(T3.dl)T3.dl.intensity*=.6;
-  [[-16,-12],[17,-13],[-19,3],[20,5],[0,-18],[9,-17]].forEach(([x,z],k)=>aiguille(x,z,1+(k%3)*.35,k));
+  if(FX.comp)FX.comp.uniforms.uG.value.set(.93,.97,1.07);
+  [[-16,-12],[17,-13],[-22.5,-5.5],[23,-6.5],[0,-18.5],[9,-17.5]].forEach(([x,z],k)=>rocher(x,z,1+(k%3)*.2,k));
   for(let k=0;k<10;k++){const a=k/10*Math.PI*2,gl=O().glo(Ev,k%2?'#4cc9f0':'#f72585',3,Math.cos(a)*18,1.2+(k%3),S(a)*18,.45,L);const ph=k;an(t=>{gl.material.opacity=.3+S(t*1.3+ph)*.18;gl.position.y=1.2+(ph%3)+S(t*.7+ph)*.4})}
   an(t=>{if(Math.sin(t*.9)>.99&&Math.random()<.25&&T3.fl)T3.fl.intensity=3.2});
   if(['englouti','galeres'].includes(id)){epave2(-14,-11,.6,1);epave2(15,-12,2.2,.9)}
-  if(id==='ombrelle'){const r=mesh(new T.RingGeometry(4,12,48),new T.MeshBasicMaterial({color:'#3a1a5a',transparent:true,opacity:.4,depthWrite:false}),9,.06,0);r.rotation.x=-Math.PI/2;an(t=>{r.rotation.z=-t*.3});
-   const gv=O().glo(Ev,'#c88aff',14,9,4,0,.35,L);an(t=>{gv.material.opacity=.22+S(t*2)*.12})}
+  if(id==='ombrelle'){
+   /* v254 : la fosse d'Ombrelle était un disque violet opaque à 40 % sur toute la moitié droite de l'arène (on ne voyait plus les méduses).
+      Reste un anneau fin qui tourne, un voile très léger à l'intérieur, et une lueur réduite derrière la reine. */
+   const B=(r0,r1,op)=>{const r=mesh(new T.RingGeometry(r0,r1,64,1,0,Math.PI*1.82),new T.MeshBasicMaterial({color:'#b98cff',transparent:true,opacity:op,depthWrite:false}),9,.06,0);r.rotation.x=-Math.PI/2;r.castShadow=r.receiveShadow=false;return r};
+   const r1=B(11.2,11.6,.5),r2=B(9.3,9.5,.3),r0=B(4,11.2,.07);an(t=>{r1.rotation.z=-t*.3;r2.rotation.z=t*.22;r0.rotation.z=-t*.3});
+   const gv=O().glo(Ev,'#c88aff',9,10,3.2,-3.5,.14,L);an(t=>{gv.material.opacity=.1+S(t*2)*.05})}
  }
 }
 
@@ -863,7 +997,7 @@ function modeles(){
  for(const k in ST.mods)if(!want.includes(+k)){ST.mods[k].forEach(m=>F('rm')(m.outer));delete ST.mods[k]}
  want.forEach(i=>{if(ST.mods[i])return;const ids=[];RENC[i].v[RENC[i].v.length-1].forEach(s=>{if(!ids.includes(s.id))ids.push(s.id)});
   const big=RENC[i].boss,show=big?ids.filter(id=>GLB_BOSS.test(id)).concat(ids.filter(id=>!GLB_BOSS.test(id))).slice(0,2):ids.slice(0,3),C0=camp(LO(i)),ms=[];
-  show.forEach((id,k)=>{const tpl=F('byId')(id);if(!tpl)return;const sc=big&&k===0?2:id==='ct_tentacule'?1.3:1,m=F('buildModel')(tpl.look,1,sc);habille(m,tpl.look);m.base.visible=false;
+  show.forEach((id,k)=>{const tpl=F('byId')(id);if(!tpl)return;const sc=big&&k===0?2:id==='ct_tentacule'?1.3:1,m=F('buildModel')(tpl.look,1,sc);habille(m,tpl.look,id);m.base.visible=false;
    const w=show.length===1?0:(k-(show.length-1)/2)*(big?4.5:3);m.outer.position.set(C0.x+(big&&k===0?1.2:0),0,C0.z+w*.6+(big&&k===0?-1.2:0));if(big&&k===1)m.outer.position.x-=2.5;m.outer.rotation.y=-Math.PI/2;m.ph0=Math.random()*9;O().E.root.add(m.outer);ms.push(m)});
   ST.mods[i]=ms});
 }
@@ -1031,7 +1165,7 @@ const K={n:2,nom:'La Côte des Brisants',court:'Côte',annonce:'Au bout de la gr
  ouvert,lieu,vue,entrer,sortir,frame,aller,x,salle,depart,ia,marques,fin,finBox,butin,etiquette};
 function init(){
  if(!window.Caverne||!Caverne.chapitre)return;
- const R=J('R');TPL.forEach(t=>{if(!R.find(c=>c.id===t.id))R.push(Object.assign({x:1,npc:1},t))});getters();tard();style();
+ const R=J('R');TPL.forEach(t=>{if(!R.find(c=>c.id===t.id))R.push(Object.assign({x:1,npc:1},t))});getters();tard();EMP_OK=1;style();
  if(window.Jauge&&Jauge.assistPNJ)Jauge.assistPNJ({
   ct_mouette:{k:'basic',m:'hasard',p:.5,r:1,parmi:['ct_mouette']},
   ct_noye:{k:'basic',m:'hasard',p:.4,r:1,parmi:['ct_noye','ct_noyeur']},

@@ -182,6 +182,9 @@ function placeProp(parent,name,x,y,z,s,ry,rx,rz,animArr){
  return holder;
 }
 
+/* v254 : ouvert à cote.js (décor des étages 2 et 3, canons) */
+window.CoteAAA={prop:placeProp,pbr:getShPBR};
+
 /* ====================== 2. TEXTURES PROCÉDURALES HD 1024x1024 (SABLE RIDÉ, FALAISE STRATIFIÉE) ====================== */
 let _sandTex=null,_sandNrm=null,_cliffTex=null,_cliffNrm=null;
 function heightToNrm(hArr,N,strength,repX,repY){
@@ -484,6 +487,7 @@ function addSeaSpray(parent,animArr){
 
 /* ====================== 5. AMÉLIORATION DES CRABES & ENNEMIS DE LA CÔTE ====================== */
 function enhanceHabille(){
+ return;   /* v254 : voir habille() de cote.js */
  if(!window.Cote||!Cote.habille||Cote.habille._aaa)return;
  const h0=Cote.habille;
  Cote.habille=function(m,L){
@@ -627,7 +631,7 @@ function upgradeMapScene(E){
   // 6) VRAIS MODÈLES BLENDER AAA le long de toute La Côte des Brisants (dense, vivant, zéro vide !)
   // 40 Palmiers AAA oscillant dans la brise (dunes + bosquets côté plage)
   for(let k=0;k<40;k++){
-   const x=-12+k*4.2+Math.sin(k*3.1)*1.8,z=5.6+((k*5)%8)*1.15,sc=1.45+(k%4)*.24;
+   const x=-12+k*4.2+Math.sin(k*3.1)*1.8,z=Math.sin(.9*x/14)*2.2+7.2+4.2+((k*5)%8)*.95,sc=1.45+(k%4)*.24;
    placeProp(root,'palmier',x,0,z,sc,k*1.9,0,(k%2?1:-1)*.08,_extraAnims);
   }
   // Épaves, barques tanguantes, pontons, ancres, récifs, campements, coffres pirates, tonneaux, tikis & phare !
@@ -640,8 +644,8 @@ function upgradeMapScene(E){
     st.position.set(p.x-.8+Math.cos(a)*.55,.08,p.z+1.8+Math.sin(a)*.55);st.scale.set(.18,.11,.16);root.add(st);
    }
    // Torches Tiki avec flammes vacillantes encadrant chaque étape
-   placeProp(root,'tiki',p.x-2.4,0,p.z+3.6,1.25,i*.9);
-   addTikiFlame(root,p.x-2.4,2.45,p.z+3.6,_extraAnims);
+   placeProp(root,'tiki',p.x-1.2,0,p.z-6.2,1.25,i*.9);
+   addTikiFlame(root,p.x-1.2,2.45,p.z-6.2,_extraAnims);
    if(i%2===0){
     placeProp(root,'tiki',p.x+4.2,0,p.z+4.2,1.15,i*1.3);
     addTikiFlame(root,p.x+4.2,2.25,p.z+4.2,_extraAnims);
@@ -650,7 +654,7 @@ function upgradeMapScene(E){
    if(i===1||i===5||i===7)placeProp(root,'barque',p.x+5.4,-0.08,p.z-6.4,1.7,1.1+i*.4,0,0,_extraAnims);
    if(i===3||i===8)placeProp(root,'ponton',p.x+5.8,-0.1,p.z-6.2,1.65,0.2);
    if(i===2||i===7)placeProp(root,'coffre_pirate',p.x+2.6,0,p.z+3.2,1.35,-0.5+i*.3);
-   placeProp(root,'tonneau_p',p.x-1.6,0,p.z+4.4,1.2,i*1.5);
+   placeProp(root,'tonneau_p',p.x-3.4,0,p.z-4.6,1.2,i*1.5);
    if(i===4){
     // Le Phare noyé (rencontre 5) : vrai phare Blender AAA + faisceau doré rotatif !
     placeProp(root,'phare',p.x+6.5,-0.2,p.z-8.0,2.55,0.4);
@@ -710,22 +714,22 @@ function upgradeBattleRoom(G,T3){
   placeProp(Ev,'arche_roc',-22,-0.2,-18,2.2,0.5);
   placeProp(Ev,'galion',22,-0.25,-34,2.8,-0.55,0,0,anims);
   placeProp(Ev,'ilots',-12,-0.3,-46,3.4,0.4);
-  [[-16.5,-8.5],[16.5,-8.5],[-19.5,2.5],[19.5,2.5]].forEach(([px,pz],k)=>{
+  [[-16.5,-8.5],[16.5,-8.5],[-23.5,-10.5],[24,-11.5]].forEach(([px,pz],k)=>{
    placeProp(Ev,'palmier',px,0,pz,1.75+(k%2)*.25,k*1.7,0,(k%2?1:-1)*.06,anims);
   });
-  [[-13.5,-6.5],[13.5,-6.5]].forEach(([tx,tz],k)=>{
+  [[-15.2,-8],[15.2,-8]].forEach(([tx,tz],k)=>{
    placeProp(Ev,'tiki',tx,0,tz,1.4,k?-.5:.5);
    addTikiFlame(Ev,tx,2.75,tz,anims);
   });
-  placeProp(Ev,'tonneau_p',-15.2,0,-3.5,1.45,0.6);
-  placeProp(Ev,'ancre',15.8,0,-3.2,1.55,-0.5);
+  placeProp(Ev,'tonneau_p',-16.6,0,-4.6,1.45,0.6);
+  placeProp(Ev,'ancre',16.8,0,-4.4,1.55,-0.5);
   addSeagulls(Ev,anims,0);
 
   // Remplacement par nos vrais modèles Blender AAA spécifiques selon la rencontre !
   if(['greve','cimetiere','grottes'].includes(e.id)){
    placeProp(Ev,'epave',-14.5,-0.2,-12.5,1.55,0.6);
    placeProp(Ev,'barque',16.2,-0.1,-12.8,1.75,-0.7,0,0,anims);
-   if(e.id==='cimetiere'){placeProp(Ev,'epave',18.5,-0.2,5.5,1.4,2.2);placeProp(Ev,'coffre_pirate',-16.5,0,4.5,1.7,0.4)}
+   if(e.id==='cimetiere'){placeProp(Ev,'epave',21.5,-0.2,-5,1.4,2.2);placeProp(Ev,'coffre_pirate',-19.5,0,-4.2,1.7,0.4)}
   }
   if(['recifs','tempete','carapax','grottes'].includes(e.id)){
    placeProp(Ev,'recif',-13,-0.1,-10.5,2.2,0.5);
