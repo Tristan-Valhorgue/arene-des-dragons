@@ -103,7 +103,7 @@
   /* « Prochain lieu : X au niveau N » (une ligne) */
   function indice(app) {
     const k = prochain(); if (!k) return;
-    const t = `Prochain lieu : <b>${NOM[k][1]}</b> au niveau ${seuil(k)}`;
+    const t = k === 'camp' ? 'Prochain lieu : <b>Campagne</b>, à la fin du Chapitre 1 de l’Histoire' : `Prochain lieu : <b>${NOM[k][1]}</b> au niveau ${seuil(k)}`;
     const h = app.querySelector('.qg-hint');
     if (h) { if (!h.classList.contains('dbh')) { h.classList.add('dbh'); h.innerHTML = `<span class="dbh0">${h.innerHTML}</span><span class="dbnx">${t}</span>` } return }
     if (app.querySelector('.dbnx')) return;

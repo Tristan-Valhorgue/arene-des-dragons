@@ -259,6 +259,8 @@
  };
  C.pre=ids=>{if(!C.actif)return;(ids||[]).forEach(id=>{if(id&&LISTE.indexOf(id)>=0&&!cache[id])lire(id)})};
  C.dispo=id=>LISTE.indexOf(id)>=0;
+ /* v250 : vrai quand le modèle est lu (ou a échoué : le dessin d'origine sert alors) — le Prologue attend ses 6 dragons */
+ C.pret=id=>!C.actif||LISTE.indexOf(id)<0||!!(cache[id]&&(cache[id].ok||cache[id].rate));
  C.decrire=decrire;C.noms=noms;
  addEventListener('load',()=>setTimeout(()=>{try{const j=JSON.parse(localStorage.getItem('arene-dragons-v1')||'null');if(j&&Array.isArray(j.team))C.pre(j.team.slice(0,5))}catch(x){}},1500));
  window.Creat=C;

@@ -143,6 +143,20 @@ body.onb-story-only [data-go="quests"] { display: none !important; pointer-event
   box-shadow:0 8px 34px rgba(0,0,0,.65),0 0 24px rgba(255,209,102,.28);font-family:Inter,system-ui,sans-serif;
   display:flex;align-items:center;gap:12px;animation:onbIn .3s cubic-bezier(.2,1.4,.4,1) both}
 #onb-tut.top{bottom:auto;top:64px}
+/* v250 : pendant un combat la bulle est petite et tient entre le journal (à gauche) et la vie du boss (à droite) */
+#onb-tut.cbt{width:min(430px,calc(100vw - 24px));padding:7px 11px;gap:9px;top:60px;border-width:1.5px}
+#onb-tut.cbt .onb-ic{width:26px;height:26px;font-size:13px}
+#onb-tut.cbt .onb-tx > b{font-size:12.5px;margin-bottom:1px}
+#onb-tut.cbt .onb-tx p{font-size:11.5px;line-height:1.35}
+#onb-tut.cbt .onb-skip{padding:3px 9px}
+html.short #onb-tut.cbt{top:44px;width:min(380px,calc(100vw - 24px))}
+/* grand écran : la bulle va dans la barre du bas, à droite des attaques (place libre), et ne cache plus rien du combat */
+@media (min-width:1040px){html:not(.short) #onb-tut.cbt{top:auto;bottom:10px;left:calc(100% - 172px);width:320px;flex-wrap:wrap;gap:4px 8px;padding:8px 11px}
+html:not(.short) #onb-tut.cbt .onb-ic{display:none}
+html:not(.short) #onb-tut.cbt .onb-act{flex-direction:row;margin-left:auto}}
+/* téléphone : le butin d'une étape d'Histoire sur 2 colonnes, pour que « Étape suivante » reste à l'écran */
+html.short .endbox .loot.hloot{grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}
+html.short .endbox .loot.hloot .lt{padding:6px 8px;font-size:13px}
 #onb-tut .onb-ic{flex:none;width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#ffd166,#ff8c00);
   color:#1a0f2e;display:grid;place-items:center;font-weight:900;font-size:19px;box-shadow:0 0 14px rgba(255,209,102,.5)}
 #onb-tut .onb-tx{flex:1 1 auto;min-width:0}
@@ -333,9 +347,32 @@ html.short #onb-qg-dock .od-ico{font-size:14px}
   }
 
   /* ==================== 1. PROLOGUE 3D : 5 LÉGENDAIRES MAX VS NIHIL GÉANT ==================== */
+  /* v250 : le Prologue attend que ses 6 dragons soient lus (12 s au plus après le premier appel), sinon le combat
+     démarre devant des cercles vides. Les modèles sont demandés dès le démarrage, pendant l'écran de chargement. */
+  const PRO_IDS = ['solarion', 'astrae', 'gaia', 'leviathan', 'kaldera', 'nihil'];
+  /* Nihil est un géant (taille 2) : seules ses pattes tenaient dans l'image. Pendant le Prologue il mesure 1,35 et la
+     caméra du combat recule (T3.cam0 : × PRO_CAM[0], + PRO_CAM[1] en hauteur) ; proCam(false) défait exactement ce recul. */
+  const PRO_NIHIL = 1.35, PRO_CAM = [1.45, 1];
+  function proCam(on) {
+    try {
+      const T3 = J('T3'), c = T3 && T3.cam0; if (!c) return;
+      if (on && !c.proRecul) { c.multiplyScalar(PRO_CAM[0]); c.y += PRO_CAM[1]; c.proRecul = 1; }
+      else if (!on && c.proRecul) { c.y -= PRO_CAM[1]; c.multiplyScalar(1 / PRO_CAM[0]); c.proRecul = 0; }
+    } catch (e) { }
+  }
+  function proReady() {
+    try {
+      if (!window.Creat || !Creat.pret || !Creat.pre || !J('V')) return true;
+      if (!st.proWait) st.proWait = Date.now();
+      Creat.pre(PRO_IDS);
+      return Date.now() - st.proWait > 12000 || PRO_IDS.every(id => Creat.pret(id));
+    } catch (e) { return true; }
+  }
+
   function startPrologue() {
     const SV = J('SV'), S = J('S'), beginBattle = J('beginBattle'), render = J('render');
     if (!SV || !S || !beginBattle || st.inPrologue) return false;
+    if (!proReady()) return false;
     st.inPrologue = true;
     st.proLaunched = true;
     st.proCrushing = false;
@@ -348,7 +385,7 @@ html.short #onb-qg-dock .od-ico{font-size:14px}
       id, l: 60, s: 5, en0: 90
     }));
     const boss = [{ id: 'nihil', l: 99, giant: true, gh: 55, ax: 1.8, k: 99 }];
-    beginBattle('solo', [heroes, boss], 'nuit', ['Les 5 Anciens', 'Nihil · Seigneur du Néant'], {
+    beginBattle('solo', [heroes, boss], 'nuit', ['tes 5 Anciens', 'Nihil'], {
       kind: 'prologue',
       stage: 0,
       waves: [boss],
@@ -357,6 +394,8 @@ html.short #onb-qg-dock .od-ico{font-size:14px}
     const G = J('G');
     if (G) {
       G.log = ['<b>PROLOGUE — La Chute du Sceau</b> : Affronte Nihil avec les 5 dragons Légendaires !'];
+      try { const un = (G.units || []).find(u => u.team === 1); if (un && un.m && un.m.base) un.m.base.scale.setScalar(PRO_NIHIL); } catch (e) { }
+      proCam(true);
     }
     try {
       const banner = J('banner');
@@ -403,6 +442,7 @@ html.short #onb-qg-dock .od-ico{font-size:14px}
         if (!SV.tutStep) SV.tutStep = 1;
         if (save) save();
       }
+      proCam(false);
       if (leave) leave('home');
 
       setTimeout(() => {
@@ -428,6 +468,16 @@ html.short #onb-qg-dock .od-ico{font-size:14px}
   }
 
   /* ==================== 2. ÉCRAN DÉDIÉ « HISTOIRE » (PROGRESSION PROPRE SV.histStage, INDÉPENDANTE DE LA CAMPAGNE) ==================== */
+  /* v250 : le Chapitre 1 est celui où l'on apprend. Ses ennemis gardent leurs attaques, mais ont moins de vie et de
+     force que dans la Campagne (qui garde ses chiffres) : un débutant aux dragons de niveau 1 doit pouvoir le finir.
+     [vie, force] par étape, réglés au banc d'essai essais/v250/banc.py (voir CLAUDE.md, 19/12). */
+  const HIST_EASE = { 1: [.7, .85], 2: [.6, .78], 3: [.5, .65], 4: [.55, .7], 5: [.45, .65], 6: [.36, .5] };
+  function histWaves(sNum, waves) {
+    const z = HIST_EASE[sNum];
+    if (!z || (z[0] === 1 && z[1] === 1)) return waves;
+    return waves.map(w => w.map(x => Object.assign({}, x, { hx: (x.hx || 1) * z[0], ax: (x.ax || 1) * z[1] })));
+  }
+
   function startStoryStage(sNum, skipCine) {
     const SV = J('SV'), stageDef = J('stageDef'), beginBattle = J('beginBattle'), gearB = J('gearB');
     const STV = J('STV') || [], banner = J('banner'), render = J('render'), V = J('V');
@@ -448,14 +498,14 @@ html.short #onb-qg-dock .od-ico{font-size:14px}
         }
       }
     }
-    const d = stageDef(sNum);
+    const d0 = stageDef(sNum), d = Object.assign({}, d0, { waves: histWaves(sNum, d0.waves) });
     const team = (SV.team || []).filter(id => SV.owned[id]).slice(0, 5).map(id => ({
       id, l: SV.owned[id].l, s: SV.owned[id].s, g: gearB ? gearB(id) : 0
     }));
     if (!team.length) return;
     const chNum = Math.floor((sNum - 1) / 6) + 1;
     const stepInCh = ((sNum - 1) % 6) + 1;
-    beginBattle('solo', [team, d.waves[0]], d.env, ['Toi', `Histoire · Ch. ${chNum}`], {
+    beginBattle('solo', [team, d.waves[0]], d.env, ['Toi', 'l’ennemi'], {
       kind: 'hist',
       histStage: sNum,
       stage: sNum,
@@ -537,18 +587,26 @@ html.short #onb-qg-dock .od-ico{font-size:14px}
     const chNum = Math.floor((sNum - 1) / 6) + 1;
     const stepInCh = ((sNum - 1) % 6) + 1;
     if (r.lost) {
-      return `<div class="endbox t1"><h2>Défaite · Histoire Ch. ${chNum} (${stepInCh}/6)</h2><p>Améliore tes dragons, ouvre tes coffres ou forge de l’équipement puis réessaie cette étape d’Histoire.</p><div class="rowb"><button class="btn big" onclick="Onboarding.startStoryStage(${sNum},true)">Réessayer</button><button class="btn ghost" data-go="home">QG</button></div></div>`;
+      /* v250 : la défaite dit quoi faire et y mène d'un clic (coffres d'abord tant qu'ils garantissent un dragon) */
+      const SVd = J('SV') || {}, nCh = J('nChests') ? (J('nChests')() | 0) : 0, nT = (SVd.team || []).filter(id => SVd.owned && SVd.owned[id]).length, nO = Object.keys(SVd.owned || {}).length;
+      const coffreDabord = nCh > 0 && ((SVd.firstChests | 0) < 2 || nT < 5);
+      const conseil = (nCh > 0 ? `Tu as <b>${nCh} coffre${nCh > 1 ? 's' : ''}</b> à ouvrir${(SVd.firstChests | 0) < 2 ? ' : un <b>nouveau dragon</b> t’y attend' : ''}. ` : '')
+        + (nT < 5 && nO > nT ? `Ton équipe peut compter <b>5 dragons</b> (tu en alignes ${nT}). ` : '')
+        + 'Monte le <b>niveau</b> de tes dragons avec ton or, puis retente l’étape.';
+      const bDr = `<button class="btn${coffreDabord ? '' : ' big'}" data-go="dragons">Améliorer mes dragons</button>`, bCo = nCh > 0 ? `<button class="btn${coffreDabord ? ' big' : ''}" data-go="chests">Ouvrir mes coffres (${nCh})</button>` : '';
+      return `<div class="endbox t1"><h2>Défaite · Histoire Ch. ${chNum} (${stepInCh}/6)</h2><p>${conseil}</p><div class="rowb">${coffreDabord ? bCo + bDr : bDr + bCo}<button class="btn" onclick="Onboarding.startStoryStage(${sNum},true)">Réessayer</button><button class="btn ghost" data-go="home">QG</button></div></div>`;
     }
-    const nextLabel = sNum >= 30 ? 'Voir l’Épilogue ✨' : sNum % 6 === 0 ? `Cinématique & Chapitre ${chNum + 1} ▶` : `Étape suivante (${sNum + 1}/30)`;
+    const nextLabel = sNum >= 30 ? 'Voir l’Épilogue ✨' : sNum % 6 === 0 ? `Cinématique & Chapitre ${chNum + 1} ▶` : `Étape suivante (${stepInCh + 1}/6)`;
     const nextBtn = `<button class="btn big" onclick="Onboarding.nextFromStoryVictory(${sNum})">${nextLabel}</button>`;
+    let CHd = null, nChV = 0; try { CHd = J('CH'); nChV = J('nChests') ? (J('nChests')() | 0) : 0; } catch (e) { }
     const extraBanner = r.campUnlocked
       ? `<p class="story" style="color:#7cf2a3"><b>✦ Chapitre 1 terminé !</b> +1 Coffre d’or · La <b>Campagne</b> est maintenant débloquée (et repart à son propre niveau 1) !</p>`
       : r.histChest
         ? `<p class="story" style="color:#ffd166"><b>🎁 Chapitre ${r.histChest} terminé !</b> +1 Coffre d’or garanti ajouté à tes coffres !</p>`
         : '';
     return `<div class="endbox t0"><h2>Victoire · Histoire Ch. ${chNum} (${stepInCh}/6)</h2>${extraBanner}
-      <div class="loot">${r.gold && curLt ? curLt(r.gold, '', 'or') : ''}${r.pearl && curLt ? curLt(r.pearl, 'pe', 'perles', .1) : ''}${r.steel && curLt ? curLt(r.steel, 'st', 'acier', .15) : ''}${r.gear && gearLt ? gearLt(r.gear, .25) : ''}${r.fr && frLt ? frLt(r.fr, .3) : ''}${r.sim && simLt ? simLt(r.sim, .35) : ''}${r.histChest ? `<div class="lt new"><span class="chest sm" style="--c:#ffd166"><i></i></span><span><b>1 Coffre d’or</b><small>Récompense du Chapitre ${r.histChest}</small></span></div>` : ''}</div>
-      <div class="rowb">${nextBtn}<button class="btn ghost" onclick="Onboarding.leaveToStory()">Mode Histoire</button><button class="btn ghost" data-go="home">QG</button></div></div>`;
+      <div class="loot hloot">${r.gold && curLt ? curLt(r.gold, '', 'or') : ''}${r.gems ? `<div class="lt gold" style="animation-delay:.06s"><span class="coin gm"></span><span><b>+${r.gems} gemme${r.gems > 1 ? 's' : ''}</b></span></div>` : ''}${r.chest && CHd && CHd[r.chest] ? `<div class="lt new" style="animation-delay:.08s"><span class="chest sm" style="--c:${CHd[r.chest].c}"><i></i></span><span><b>1 ${CHd[r.chest].n}</b><small>${r.histChest ? 'Butin du boss' : 'À ouvrir dans tes coffres'}</small></span></div>` : ''}${r.pearl && curLt ? curLt(r.pearl, 'pe', 'perles', .1) : ''}${r.steel && curLt ? curLt(r.steel, 'st', 'acier', .15) : ''}${r.gear && gearLt ? gearLt(r.gear, .25) : ''}${r.fr && frLt ? frLt(r.fr, .3) : ''}${r.sim && simLt ? simLt(r.sim, .35) : ''}${r.histChest ? `<div class="lt new"><span class="chest sm" style="--c:#ffd166"><i></i></span><span><b>1 Coffre d’or</b><small>Récompense du Chapitre ${r.histChest}</small></span></div>` : ''}</div>
+      <div class="rowb">${nextBtn}${nChV > 0 ? `<button class="btn" data-go="chests">Ouvrir mes coffres (${nChV})</button>` : ''}<button class="btn ghost" onclick="Onboarding.leaveToStory()">Mode Histoire</button><button class="btn ghost" data-go="home">QG</button></div></div>`;
   }
 
   function leaveToStory() {
@@ -727,7 +785,7 @@ html.short #onb-qg-dock .od-ico{font-size:14px}
       box.id = 'onb-tut';
       document.body.appendChild(box);
     }
-    box.className = opts.top ? 'top' : '';
+    box.className = (opts.top ? 'top' : '') + (opts.cbt ? ' cbt' : '');
     box.innerHTML = `
       <div class="onb-ic">✦</div>
       <div class="onb-tx"><b>${title}</b><p>${body}</p></div>
@@ -785,7 +843,7 @@ html.short #onb-qg-dock .od-ico{font-size:14px}
         const abTarget = document.querySelector('button[data-ab="ult"]:not(:disabled)') || document.querySelector('button[data-ab="special"]:not(:disabled)') || document.querySelector('button[data-ab="basic"]:not(:disabled)');
         showTut('Prologue — Découvre le combat !',
           'Clique sur une attaque en bas (de base, spéciale ou <b>Ultime</b>) pour frapper <b>Nihil</b> !',
-          { top: true, skipLabel: 'Fermer', onSkip: () => { st.proTutFerme = true; }, pointTo: abTarget });
+          { top: true, cbt: true, skipLabel: 'Fermer', onSkip: () => { st.proTutFerme = true; }, pointTo: abTarget });
       } else {
         removeEl('onb-ptr');
       }
@@ -869,27 +927,28 @@ html.short #onb-qg-dock .od-ico{font-size:14px}
     }
 
     const hs = getHistStage(SV);
-    if (S.screen === 'battle' && G && G.mode === 'solo' && G.kind !== 'prologue' && hs < 2) {
+    if (st.guideG && st.guideG !== G) st.guideG = null;   // « Compris » ne vaut que pour le combat en cours
+    if (S.screen === 'battle' && G && G.mode === 'solo' && G.kind !== 'prologue' && hs < 2 && !G.over && st.guideG !== G) {
       const abTarget = document.querySelector('button[data-ab="ult"]:not(:disabled)') || document.querySelector('button[data-ab="special"]:not(:disabled)') || document.querySelector('button[data-ab="basic"]:not(:disabled)');
       showTut('Guide de combat',
-        '<b>1)</b> Clique un ennemi pour le cibler. <b>2)</b> L’<b>Attaque de base</b> charge l’énergie, la <b>Spéciale</b> a un effet fort, et l’<b>Ultime</b> se déclenche à 100 % ! <i>Feu &gt; Nature &gt; Eau &gt; Feu · Lumière ↔ Ombre.</i>',
-        { top: true, pointTo: abTarget });
+        'Touche un <b>ennemi</b> pour le viser, puis une <b>attaque</b> en bas. L’<b>Ultime</b> se lance quand l’énergie est à 100 %. <i>Feu › Nature › Eau › Feu.</i>',
+        { top: true, cbt: true, skipLabel: 'Compris', onSkip: () => { st.guideG = J('G'); }, pointTo: abTarget });
     } else if (S.screen === 'chests' && (SV.firstChests | 0) < 2) {
       const chBtn = document.querySelector('button[data-chest]:not(:disabled)');
       showTut('Ouvre ton coffre !',
         'Clique sur <b>Ouvrir</b> : tes <b>2 premiers coffres</b> garantissent un <b>nouveau dragon à coup sûr</b> !',
-        { top: true, pointTo: chBtn });
+        { pointTo: chBtn });
     } else if (S.screen === 'home' && SV.prologueDone) {
       const nCh = J('nChests') ? J('nChests')() : 0;
       const ds = dailyState(SV);
       if (nCh > 0 && (SV.firstChests | 0) < 2) {
-        showTut('Ouvre ton coffre d’Histoire !',
+        showTut('Ouvre ton coffre !',
           'Tu as un coffre prêt ! Tes <b>2 premiers coffres</b> garantissent un <b>nouveau dragon à coup sûr</b> + de l’équipement.',
           { cta: 'Ouvrir mes coffres', onCta: () => { try { J('leave')('chests'); } catch (e) { } }, pointTo: '#onb-cta' });
       } else if (hs === 0) {
         showTut('Chapitre 1 — L’Histoire commence',
           'Nihil a brisé le Sceau ! Clique sur <b>Mode Histoire</b> pour jouer le Chapitre 1, gagner des coffres et débloquer la <b>Campagne</b>.',
-          { cta: 'Ouvrir l’Histoire', onCta: () => openStoryModal(), pointTo: '#onb-hist-cta' });
+          { cta: 'Ouvrir l’Histoire', onCta: () => openStoryModal(), pointTo: document.getElementById('onb-hist-cta') ? '#onb-hist-cta' : '#onb-btn-hist' });
       } else if (ds.ready) {
         showTut('Récupère ton Cadeau du Jour !',
           'Chaque jour un nouveau cadeau t’attend dans <b>🎁 Cadeau du jour</b> (jusqu’à un <b>Coffre Légendaire</b> au 7e jour) !',
@@ -922,6 +981,7 @@ html.short #onb-qg-dock .od-ico{font-size:14px}
     pollId = setInterval(() => {
       try {
         const G = J('G'), S = J('S'), SV = J('SV');
+        proCam(!!(S && S.screen === 'battle' && G && G.kind === 'prologue'));
         if (st.inPrologue && S && S.screen === 'battle' && G && G.kind === 'prologue' && !G.over && !st.proCrushing) {
           if ((G.turn | 0) >= 4) triggerNihilCrush();
           else if (st.ptrTarget) positionPointer(st.ptrTarget);
@@ -938,6 +998,7 @@ html.short #onb-qg-dock .od-ico{font-size:14px}
   function init(ev) {
     EV = ev;
     injectCSS();
+    try { const SV0 = J('SV'); if (SV0 && isFreshSave(SV0)) proReady(); } catch (e) { }
     startWatcher();
 
     const app = document.getElementById('app');
@@ -969,6 +1030,7 @@ html.short #onb-qg-dock .od-ico{font-size:14px}
     startStoryChapter,
     startStoryStage,
     nextFromStoryVictory,
+    _ease: HIST_EASE,
     finHist,
     finHistBox,
     leaveToStory,

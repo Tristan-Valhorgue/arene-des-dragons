@@ -775,7 +775,7 @@ html.short .chapin p{font-size:14px;line-height:1.5;margin-bottom:10px}
 <script src="maitrise.js?v=237"></script>
 <script src="dragons2.js?v=244"></script>
 <script src="compte.js?v=h2a"></script>
-<script src="creatures.js?v=249"></script>
+<script src="creatures.js?v=250"></script>
 <script src="classement.js?v=3"></script>
 <script src="etoiles.js"></script>
 <script src="debloc_dragon.js?v=181"></script>
@@ -811,8 +811,8 @@ html.short .chapin p{font-size:14px;line-height:1.5;margin-bottom:10px}
 <script src="boutons.js"></script>
 <script src="barres.js"></script>
 <script src="qg_3d.js?v=242"></script>
-<script src="debloc.js?v=148"></script>
-<script src="onboarding_rework.js?v=249"></script>
+<script src="debloc.js?v=250"></script>
+<script src="onboarding_rework.js?v=250"></script>
 <script src="guilde.js?v=237"></script>
 <script src="capacites3.js"></script>
 <script src="brasero_feu.js?v=244"></script>
@@ -1253,7 +1253,7 @@ function envVar(T){
  return Object.assign({},T,{sky:T.sky.map((c,i)=>mixH(c,A.sky[i],A.k)),sun:A.sun,sunC:A.sunC,cov:A.cov,stars:A.stars,cloud:mixH(T.cloud,A.cl,.6),fog:mixH(T.fog,A.fog,A.k),fd:T.fd*A.fd,hemi:[mixH(T.hemi[0],A.sky[1],.5),mixH(T.hemi[1],A.gc,.45),T.hemi[2]*A.hemi],g:Object.assign({},T.g,{g:T.g.g.map(c=>mixH(c,A.gc,A.gk))}),tc:T.tc.map(c=>mixH(c,A.gc,A.gk)),rock:mixH(T.rock,A.gc,A.gk),dl:[mixH(T.dl[0],A.dl[0],.7),T.dl[1]*A.dl[1]]});
 }
 const envKey=e=>e+(ENVV?'#'+ENVV:''),
- stgTag=()=>{if(!G)return'';const k=G.kind,t=G.mode==='solo'&&G.stage&&!k?(SHORT()?`Étape ${G.stage}`:`Étape ${G.stage}/${NSTAGE} · niv. ${stageDef(G.stage).lvl}`):k==='exp'?`Expédition ${Math.min(10,SV.ex.node+1)}/10`:k==='dj'?`Donjon · étage ${G.fl} · niveau ${G.xd?G.xd.L:G.fl*10}`:k==='tit'&&window.Titans?Titans.etiquette(G):k==='cav'&&window.Caverne?Caverne.etiquette(G):k?'Épreuve':'';return t?`<span class="phz stgt">${t}</span>`:''},
+ stgTag=()=>{if(!G)return'';const k=G.kind,t=G.mode==='solo'&&G.stage&&!k?(SHORT()?`Étape ${G.stage}`:`Étape ${G.stage}/${NSTAGE} · niv. ${stageDef(G.stage).lvl}`):k==='exp'?`Expédition ${Math.min(10,SV.ex.node+1)}/10`:k==='dj'?`Donjon · étage ${G.fl} · niveau ${G.xd?G.xd.L:G.fl*10}`:k==='tit'&&window.Titans?Titans.etiquette(G):k==='cav'&&window.Caverne?Caverne.etiquette(G):k==='prologue'?'Prologue':k==='hist'&&G.histStage?(SHORT()?`Ch. ${Math.ceil(G.histStage/6)} · ${(G.histStage-1)%6+1}/6`:`Ch. ${Math.ceil(G.histStage/6)} · étape ${(G.histStage-1)%6+1}/6`):k?'Épreuve':'';return t?`<span class="phz stgt">${t}</span>`:''},
  ICO=p=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${p}"/></svg>`,
  GI=['M6 3c2 5 2 11-1 17M12 2c2 6 2 12-1 19M18 3c2 5 2 11-1 17','M12 3l7 4v6c0 4-3 7-7 8-4-1-7-4-7-8V7zM12 8v9M8.5 10.5l3.5 2 3.5-2','M3 18c2-8 8-13 18-13-1 4-3 6-6 7 2 0 3 0 4-.5-1.5 3-4 4.5-7 4.5 1 .5 2 .5 3 .3-2 2-6 3-12 1.7z','M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z','M5 4c-1 6 1 10 5 12M19 4c1 6-1 10-5 12M9 18h6','M5 5c0 7 3 10 7 10s7-3 7-10M12 15v2M12 21l-2-2 2-2 2 2z'].map(ICO),
  IC={frag:ICO('M12 2l5 7-5 13-5-13zM7 9h10M12 2v20'),card:ICO('M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM10 9l5 3-5 3z'),forge:ICO('M4 8h13c0 3-2 4-4 4h-1l1 4h3v2H7v-2h3l1-4H9c-3 0-5-1-5-4z'),rec:ICO('M4 12a8 8 0 0 1 14-5l2-2v6h-6M20 12a8 8 0 0 1-14 5l-2 2v-6h6')};
@@ -3332,7 +3332,7 @@ function dcard(c,o={}){
  <div class="stats">${[['PV',c.hp*m,4200],['ATQ',c.atk*m,330],['DÉF',c.def,75],['VIT',c.spd,140]].map(([n,v,mx])=>`<span class="st"><em>${n}</em><i><u style="width:${Math.min(100,v/mx*100)}%"></u></i><b>${Math.round(v)}</b></span>`).join('')}</div>
  <details><summary>Compétences</summary>${abil(c)}</details>${o.foot||''}</div>`;
 }
-function verJeu(){let m=249;try{document.querySelectorAll('script[src],link[href]').forEach(e=>{const r=/[?&]v=(\d{3,4})$/.exec(e.getAttribute('src')||e.getAttribute('href')||'');if(r)m=Math.max(m,+r[1])})}catch(e){}return m}
+function verJeu(){let m=250;try{document.querySelectorAll('script[src],link[href]').forEach(e=>{const r=/[?&]v=(\d{3,4})$/.exec(e.getAttribute('src')||e.getAttribute('href')||'');if(r)m=Math.max(m,+r[1])})}catch(e){}return m}
 function vHome0(){
  const st=Math.min(NSTAGE,SV.stage+1),own=Object.keys(SV.owned).length;
  return `<section class="poster"><h1 class="logo">Arène des Dragons</h1>
@@ -3841,7 +3841,7 @@ function vHome(){
  if(window.QG3D)return QG3D.vue();
  const st=Math.min(NSTAGE,SV.stage+1),own=Object.keys(SV.owned).length,nc=nChests(),
   L=[['camp','Campagne',SV.stage>=NSTAGE?'Terminée · rejoue pour farmer':`${WORLDS[Math.floor((st-1)/6)][1]} · étape ${st}/${NSTAGE}`,'main'],['exp','Expédition',`${Math.min(10,SV.ex.node)}/10 · perles`],['tri','Épreuves légendaires',(window.Camps?'Champions des 5 camps · médailles':'Astraé, Nihil · médailles')],['dragons','Mes dragons',`${own} sur ${R.filter(c=>!c.npc).length}`],['chests','Coffres',nc?nc+' à ouvrir':'aucun pour l’instant',nc?'hot':''],['shop','Boutique','Coffres, forge, éclats, reliques'],['pvp','Arène en ligne',(window.Classement?'Duel en direct · arène classée':'3 contre 3, chacun son appareil')]];if(window.Donjon)L.push(Donjon.lieu());if(window.Caverne)L.push(Caverne.lieu());if(window.Titans)L.push(Titans.lieu());
- return `<div class="hub"><header class="hubtop"><h1 class="logo">Arène des Dragons<small class="ver">v249</small></h1><div class="hubres"><span class="gold">${SV.gold} or</span><span class="gem">${SV.gems} gemmes</span><span class="st">${SV.steel} acier</span><span class="pe">${SV.pearl} perles</span><span class="md">${SV.medal} médailles</span></div>${window.Compte?Compte.puce():''}</header>
+ return `<div class="hub"><header class="hubtop"><h1 class="logo">Arène des Dragons<small class="ver">v250</small></h1><div class="hubres"><span class="gold">${SV.gold} or</span><span class="gem">${SV.gems} gemmes</span><span class="st">${SV.steel} acier</span><span class="pe">${SV.pearl} perles</span><span class="md">${SV.medal} médailles</span></div>${window.Compte?Compte.puce():''}</header>
  ${S.toast?`<p class="toast hubtoast">${S.toast}</p>`:''}
  <nav class="hubl" aria-label="Menu principal">${L.map((x,i)=>`<button class="hl ${x[3]||''}" data-go="${x[0]}" data-h="${i}"><b>${x[1]}</b><span>${x[2]}</span></button>`).join('')}</nav>
  <footer class="hubbar">${window.Donjon?'':'<button class="btn ghost hot" data-go="dj">Donjon</button>'}${window.Histoire?Histoire.bouton():''}${window.Atelier?Atelier.bouton():''}<button class="btn ghost hot" data-go="quests">Quêtes${qready()?`<span class="badge">${qready()}</span>`:''}</button>${window.Camps?'<button class="btn ghost hot" data-go="camps">Camps</button>':''}<button class="btn ghost" data-go="duel">Duel local</button>${window.Compte?'':'<button class="btn ghost" data-go="acct">Compte</button>'}<button class="btn ghost fsb" data-x="fs" aria-label="Plein écran" title="Plein écran">${FSI}<span>${fsEl()?'Quitter le plein écran':'Plein écran'}</span></button><button class="btn ghost sndb" data-x="snd">Son : ${['coupé','sans musique','tout'][SV.snd||0]}</button><button class="btn ghost" data-act="gfx">Graphismes : ${['bas','moyens','élevés'][SV.q==null?2:SV.q]}</button><details class="hrules"><summary class="btn ghost">Règles</summary>${(vHome0().match(/<ul class="rules">[\s\S]*?<\/ul>/)||[''])[0]}</details><span class="hubhint">Fais glisser pour tourner · clique un lieu ou son étiquette</span></footer></div>`;
