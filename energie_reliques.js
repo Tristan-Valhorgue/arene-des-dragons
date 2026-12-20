@@ -48,7 +48,7 @@
     return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
   }
 
-  const GIFT_USERS = new Set(['nini', 'cheche']);
+  const GIFT_USERS = new Set(['nini', 'cheche', 'lolo', 'jean']);
   const GIFT_KEY = 'gift10k_nc_20261219';
   const normNom = s => String(s || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
