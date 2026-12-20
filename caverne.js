@@ -584,7 +584,7 @@ const M3={
  cv_gobelot:{h:2.5,r:.9},cv_archer:{h:2.35,r:.85},cv_brute:{h:2.45,r:1.2},cv_tambour:{h:2.2,r:.9},cv_chaman:{h:2.3,r:.85},
  cv_soufflet:{h:2.3,r:.9},cv_contre:{h:2.45,r:1.1},cv_roi:{h:2.75,r:1.3},cv_sapeur:{h:2.15,r:.8},cv_garde:{h:2.35,r:1},cv_ossegrise:{h:2.5,r:1.05}};
 function monte3D(m,cl){
- if(m.cv3)return;m.cv3=1;const N=n=>cl.getObjectByName(n);
+ if(m.cv3)return;m.cv3=1;const N=n=>cl.getObjectByName(n);const cvRef={};GPIECES.forEach(n=>{const x=N(n);if(x)cvRef[n]=x});
  const prend=(n,g)=>{const o=N(n);if(o&&g){g.position.copy(o.position);o.position.set(0,0,0);g.add(o)}};
  prend('brasD',m.armR);prend('brasG',m.armL);prend('jambeD',m.legR);prend('jambeG',m.legL);
  if(m.kn){const tG=N('tibiaG'),tD=N('tibiaD');if(tG)m.kn[2]=tG;if(tD)m.kn[3]=tD}
@@ -593,6 +593,7 @@ function monte3D(m,cl){
  /* ne jamais retirer un enfant direct du squelette (bi) : b3Chk compte ses enfants pour savoir si le modèle est monté */
  {const o=N('p_sn');if(o)m.sn=o}
  {const o=N('p_main');m.handR=o||m.sn||m.handR}
+ try{noeudsGeste(m,cvRef)}catch(e){console.warn('Caverne (gestes) :',e)}
 }
 function anneauCible(){
  if(anneauCible.ok)return;let T3=null;try{T3=J('T3')}catch(e){}
@@ -625,6 +626,147 @@ function vrais3D(){
   else{const add0=bi.add;bi.add=function(o){add0.apply(this,arguments);if(o&&o.isObject3D&&!m.cv3&&mesh(o)){delete bi.add;try{monte3D(m,o)}catch(e){console.warn('Caverne (modèle 3D) :',e)}}return this}}
   return m};
 }
+
+/* ====================== m3d : gestes des gobelins ======================
+   Les animations du jeu (pose, gait, hurtAnim, deathAnim dans index.html) ne bougent que les groupes du squelette
+   (m.armR, m.armL, m.body, m.inner…). Ici on ajoute, juste avant chaque image, un petit mouvement PROPRE à chaque gobelin sur
+   les pièces du modèle (brasD, brasG, tete, arc, fleche, cape… : voir monte3D). On ne touche à rien d'autre :
+   - aucune règle ni durée : tout est lu sur ce que le jeu fait déjà (m.body.rotation.x = élan d'attaque, G.active / ANIMQ = qui attaque,
+     m.inner.rotation.x = coup reçu, u.dead) ;
+   - une pièce qui n'existe pas (ancien modèle) est ignorée ; si une erreur survient le geste s'arrête pour ce gobelin. */
+const GPIECES=['brasD','brasG','tete','arc','fleche','baton','bombe','cape'];
+const cl01=v=>v<0?0:v>1?1:v;
+function noeudsGeste(m,ref){
+ const o={};for(const n in ref){const x=ref[n];o[n]={x,p:x.position.clone()}}m.cvN=o;m.cvS={t0:0,tEnd:-9,tStr:-9,lo:0,on:0,k:'',ph:Math.random()*6,w:0,lg:null};
+ installeGeste();
+}
+let geste_ok=0;
+function installeGeste(){
+ if(geste_ok)return;let T3=null;try{T3=J('T3')}catch(e){}
+ const rd=T3&&T3.renderer;if(!rd||!rd.render)return;geste_ok=1;
+ const r0=rd.render;
+ rd.render=function(){try{animeGobelins()}catch(e){if(!animeGobelins.err){animeGobelins.err=1;console.warn('Caverne (gestes) :',e)}}return r0.apply(this,arguments)};
+}
+/* pose une pièce : r = rotation (rad), p = décalage (unités du modèle) */
+function P3(N,n,rx,ry,rz,px,py,pz,hide){const e=N[n];if(!e)return;const x=e.x;x.visible=!(hide>.5);x.rotation.set(rx||0,ry||0,rz||0);x.position.set(e.p.x+(px||0),e.p.y+(py||0),e.p.z+(pz||0))}
+const GATK={},GIDLE={};
+function mixe(a,b,w){const o={};for(const n in a)o[n]=a[n];for(const n in b){const A=o[n]||[0,0,0,0,0,0,0],B=b[n];o[n]=[0,0,0,0,0,0,0].map((_,i)=>(A[i]||0)+((B[i]||0)-(A[i]||0))*w)}
+ for(const n in a)if(!b[n]){const A=a[n];o[n]=A.map(v=>(v||0)*(1-w))}return o}
+function animeGobelins(){
+ let st;try{st=J('[G,typeof ANIMQ==="string"?ANIMQ:"",typeof ts==="number"?ts:1]')}catch(e){return}
+ const G=st[0],AQ=st[1],TS=st[2]>0?st[2]:1;if(!G||!G.units||G.kind==null)return;
+ const now=performance.now()/1000,test=window.__cvT;
+ G.units.forEach(u=>{
+  const m=u&&u.m;if(!m||!m.cvN||!m.cv3)return;const s=m.cvS,N=m.cvN,id=u.tpl&&u.tpl.id;
+  if(u.dead){if(!s.rip){s.rip=1;for(const n in N)P3(N,n)}return}s.rip=0;
+  if(test&&test[id]){const T=test[id];for(const n in N){const a=T[n]||[];P3(N,n,a[0],a[1],a[2],a[3],a[4],a[5],a[6])}if(T.ry!=null)m.outer.rotation.y=T.ry;return}
+  if(window.__cvG&&window.__cvG[id]){const gg=Object.assign({t:now+s.ph,tp:0,dW:0,dT:0,dC:0,r:0,strike:0,ft:0,ty:'',k:'basic',on:true},window.__cvG[id]);const o=(window.__cvG[id].idle?GIDLE[id](gg,m):{});const q=GATK[id]?GATK[id](gg,m):{};const out=window.__cvG[id].idle?o:q;for(const n in N){const a=out[n]||[];P3(N,n,a[0],a[1],a[2],a[3],a[4],a[5],a[6])}if(gg.ry!=null)m.outer.rotation.y=gg.ry;return}
+  const on=!!(G.busy&&G.active===u&&AQ.indexOf(id+'.')===0),bx=m.body.rotation.x,dt=Math.min(.1,Math.max(.001,now-(s.tl||now)));s.tl=now;s.gt=(s.gt||0)+dt*TS;const gn=s.gt;
+  if(on&&!s.on){s.t0=gn;s.lo=0;s.tStr=-9;s.k=AQ.slice(id.length+1)}
+  if(!on&&s.on)s.tEnd=gn;
+  s.on=on;
+  if(on)s.lo=Math.min(s.lo,bx);
+  const wind=on?cl01(-bx/.3):0,strike=on&&s.lo<-.08?cl01((bx-s.lo)/.55):0,dW=wind*(1-strike);
+  if(strike>=.99&&s.tStr<0)s.tStr=gn;
+  const ab=u.tpl&&u.tpl[s.k],g={ty:(ab&&ab.a&&ab.a[0])||'',t:now+s.ph,on,k:s.k,tp:gn-s.t0,wind,strike,dW,dT:cl01((gn-s.t0)/.3)*(1-strike),dC:cl01((gn-s.t0)/.35),r:strike*(s.tStr>0?cl01(1-(gn-s.tStr)/.55):1),ft:s.tStr>0?cl01(1-(gn-s.tStr)/.55):0,
+   ra:m.armR.rotation.x,la:m.armL.rotation.x,bx,fly:!!m.fly,hu:cl01(-m.inner.rotation.x/.22)};
+  if(on)s.lg=g;
+  s.w+=((on?1:0)-s.w)*Math.min(1,dt*TS*(on?14:6));if(s.w<.002)s.w=0;
+  const idle=GIDLE[id]?GIDLE[id](g,m):{},atk=s.w>0&&GATK[id]&&s.lg?GATK[id](on?g:s.lg,m,on):null;
+  let out=atk?mixe(idle,atk,s.w):idle;
+  if(g.hu>.01){out=mixe(out,{brasD:[-.9,0,.4],brasG:[-.9,0,-.4],tete:[-.35,0,0]},g.hu*.8)}
+  for(const n in N){const a=out[n]||[];P3(N,n,a[0],a[1],a[2],a[3],a[4],a[5],a[6])}
+ })
+}
+
+/* Archer : au repos le poids passe d'un pied à l'autre et l'arc se balance ; il lève l'arc, bande, lâche la corde (la flèche part avec). */
+GIDLE.cv_archer=g=>({brasG:[Math.sin(g.t*1.1)*.035,0,Math.sin(g.t*.8)*.03],arc:[0,0,Math.sin(g.t*.7)*.03],brasD:[Math.sin(g.t*1.3+1)*.03,0,0],tete:[0,Math.sin(g.t*.6)*.18,0]});
+GATK.cv_archer=g=>{
+ if(g.ty==='storm'){const d=g.dC;return {brasG:[-1.5*d,0,-.15*d],arc:[1.35*d,0,0],brasD:[-2.1*d+Math.sin(g.tp*16)*.12*d,-.5*d,0],fleche:[1.9*d,0,0],tete:[-.35*d,0,0]}}
+ const d=g.dT,r=g.r,x=d+r*.6;
+ return {brasG:[-.7*x,0,0],arc:[.7*x,0,0],brasD:[-1.3*d+.5*r,-.9*d,0],fleche:[1.3*d,0,0,0,0,0,g.strike>.5?1:0],tete:[.05,-.3*d,0]};
+};
+
+/* Brute à bouclier : lourde au repos ; le coup de bouclier pousse le bouclier en avant pendant que la masse se lève ; tête rentrée dans les épaules. */
+GIDLE.cv_brute=g=>({brasG:[Math.sin(g.t*1.2)*.04,0,-.03*Math.sin(g.t*.8)],brasD:[Math.sin(g.t*1.2+.5)*.03,0,0],tete:[.06+Math.sin(g.t*.5)*.04,Math.sin(g.t*.4)*.2,0]});
+GATK.cv_brute=g=>{
+ if(g.ty==='charge'){const d=g.dW,r=g.r;return {brasG:[.45*d-.9*r,0,0,0,0,.3*r],brasD:[-1.4*d+.5*r,0,.1*d],tete:[.2*d-.1*r,0,0]}}
+ if(g.ty==='aura'){const d=g.dC;return {brasG:[-.25*d,0,-.25*d],brasD:[0,0,.35*d],tete:[.18*d,0,0]}}
+ const d=g.dW,r=g.r;return {tete:[-.25*d+.4*r,0,0],brasG:[0,0,-.2*d],brasD:[0,0,.2*d]};
+};
+
+/* Chaman des os : le bâton (pièce à part) se balance au repos, la tête tourne ; il le pointe vers sa cible (Os maudit),
+   ou lève les deux bras, bâton à la verticale, tête en arrière (Relève, Danse des os). */
+GIDLE.cv_chaman=g=>({brasD:[Math.sin(g.t*.9)*.05,0,.04*Math.sin(g.t*1.2)],baton:[.05*Math.sin(g.t*.7),0,.04*Math.sin(g.t*.9)],brasG:[Math.sin(g.t*1.1+1)*.04,0,0],tete:[Math.sin(g.t*.8)*.06,Math.sin(g.t*.5)*.3,Math.sin(g.t*.6)*.08]});
+GATK.cv_chaman=g=>{
+ if(g.ty==='proj'){const d=g.dT,r=g.r;return {brasD:[-.5*d-1.15*r,0,.15*d],baton:[.5*d,0,-.15*d],brasG:[-.5*(d+r),0,0],tete:[-.15*d+.1*r,0,0]}}
+ const d=g.dC,s=g.ty==='bless'?Math.sin(g.tp*6)*.35*d:0,v=Math.sin(g.tp*18)*.05*d;
+ return {brasD:[-1.9*d+s*.5,0,.25*d+s,0,0,0],baton:[1.9*d-s*.5,0,-.25*d-s+v],brasG:[-1.9*d-s*.5,0,-.25*d-s],tete:[-.4*d,s*.4,0]};
+};
+
+/* Contremaître Pioche-Dure : la main du fouet s'agite au repos ; il lève la pioche à deux pas avant de l'abattre, le fouet claque. */
+GIDLE.cv_contre=g=>({brasG:[Math.sin(g.t*1.7)*.05,0,-.03+Math.sin(g.t*2.3)*.05],brasD:[Math.sin(g.t*1.0)*.03,0,0],tete:[.04,Math.sin(g.t*.5)*.2,0]});
+GATK.cv_contre=g=>{
+ if(g.ty==='charge'){const d=g.dW,r=g.r;return {brasD:[-1.6*d+.6*r,0,.1*d],brasG:[.7*d-1.0*r,0,-.3*r],tete:[-.2*d+.25*r,0,0]}}
+ if(g.ty==='aura'){const d=g.dC,u=Math.max(0,Math.sin(g.tp*10))*.3*d;return {brasD:[-.4*d+u,0,.2*d],brasG:[-.3*d,0,-.3*d],tete:[.15*d,0,0]}}
+ const d=g.dW,r=g.r;return {tete:[-.3*d+.4*r,0,0],brasG:[-.5*d+.9*r,0,-.2*d]};
+};
+
+/* Garde royal : au port d'arme, la tête tourne lentement ; la hallebarde est ramenée en arrière puis lancée droit devant (le manche pointe vers la cible). */
+GIDLE.cv_garde=g=>({brasD:[Math.sin(g.t*.7)*.02,0,0],brasG:[Math.sin(g.t*.9+1)*.02,0,0],tete:[0,Math.sin(g.t*.4)*.12,0]});
+GATK.cv_garde=g=>{
+ if(g.ty==='quake'){const d=g.dW,r=g.r;return {brasD:[-.3*d+.5*r,0,.1*d],brasG:[-.2*d,0,0],tete:[-.2*d+.35*r,0,0]}}
+ const d=g.dW,r=g.r;return {brasD:[.45*d-1.5*r,0,.1*d,0,0,.15*r],brasG:[-.3*r,0,0],tete:[.1*d,0,0]};
+};
+
+/* Gobelin de meute : nerveux au repos (mains et tête qui s'agitent), coups de dague des deux mains, bond du coup final. */
+GIDLE.cv_gobelot=g=>({brasD:[Math.sin(g.t*3.1)*.12,0,.05+Math.sin(g.t*2.2)*.05],brasG:[Math.sin(g.t*2.7+1)*.12,0,-.05-Math.sin(g.t*2.0)*.05],tete:[Math.sin(g.t*3.3)*.05,Math.sin(g.t*1.9)*.3,Math.sin(g.t*2.3)*.07]});
+GATK.cv_gobelot=g=>{
+ if(g.ty==='meteor'){const u=cl01((g.tp-.75)/.2),d=g.dC*(1-u);return {brasD:[-2.5*d-.4*u,0,.25*d],brasG:[-2.5*d-.4*u,0,-.25*d],tete:[-.3*d+.35*u,0,0]}}
+ if(g.ty==='charge'){const d=g.dW,r=g.r;return {brasD:[.9*d-1.5*r,0,.3*d],brasG:[.9*d-1.5*r,0,-.3*d],tete:[.3*d-.2*r,0,0]}}
+ const d=g.dW,r=g.r;return {brasG:[-1.5*(d*.7+r*.6),0,-.2*(d+r)],tete:[-.15*d+.25*r,0,0]};
+};
+
+/* Ossegrise : balancement lent et inquiétant (bâton, tête, cape) ; elle pointe son bâton (Os maudit), lève les bras (Lien des âmes),
+   écarte les bras et rejette la tête en arrière pour le cri. */
+GIDLE.cv_ossegrise=g=>({brasD:[Math.sin(g.t*.7)*.04,0,0],baton:[.05*Math.sin(g.t*.5),0,.04*Math.sin(g.t*.8)],brasG:[Math.sin(g.t*.9+1)*.04,0,0],tete:[Math.sin(g.t*.5)*.08,Math.sin(g.t*.4)*.25,Math.sin(g.t*.55)*.07],cape:[.04+Math.sin(g.t*.8)*.06,0,Math.sin(g.t*.6)*.04]});
+GATK.cv_ossegrise=g=>{
+ if(g.ty==='proj'){const d=g.dT,r=g.r;return {brasD:[-.5*d-1.15*r,0,.15*d],baton:[.5*d,0,-.15*d],brasG:[-.4*(d+r),0,0],tete:[-.15*d+.1*r,0,0]}}
+ if(g.ty==='bloom'){const d=g.dC,v=Math.sin(g.tp*14)*.04*d;return {brasD:[-1.9*d,0,.3*d],baton:[1.9*d,0,-.3*d+v],brasG:[-1.9*d,0,-.3*d],tete:[-.4*d,0,0],cape:[.3*d,0,0]}}
+ const d=g.dC,v=Math.sin(g.tp*20)*.05*d;return {brasD:[-.6*d,0,1.0*d],baton:[.6*d,0,-1.0*d+v],brasG:[-.6*d,0,-1.0*d],tete:[-.5*d,0,0],cape:[.7*d,0,0]};
+};
+
+/* Mâchefer, roi des gobelins : respiration lourde, cape qui flotte, le marteau se lève très haut avant l'écrasement ; il souffle dans son cor (tête en arrière). */
+GIDLE.cv_roi=g=>({brasD:[Math.sin(g.t*.9)*.03,0,.03],brasG:[Math.sin(g.t*.9+.5)*.03,0,0],tete:[.03+Math.sin(g.t*.45)*.04,Math.sin(g.t*.35)*.2,0],cape:[.06+Math.sin(g.t*.8)*.05,Math.sin(g.t*.6)*.04,0]});
+GATK.cv_roi=g=>{
+ if(g.ty==='aura'){const d=g.dC,v=Math.sin(g.tp*9)*.06*d;return {tete:[-.4*d+v,0,0],brasG:[-.5*d,0,-.2*d],brasD:[0,0,.3*d],cape:[.4*d,0,0]}}
+ const d=g.dW,r=g.r,q=g.ty==='quake'?1.3:1;return {brasD:[-1.7*d*q+.9*r,0,.12*d],brasG:[.4*d-.5*r,0,-.15*d],tete:[-.25*d+.4*r,0,0],cape:[.25*d+.7*r,0,0]};
+};
+
+/* Sapeur : il jongle avec la mèche au repos ; il arme le bras et lance la bombe (elle quitte sa main au lancer, elle revient à la fin du tour) ;
+   il approche la torche de la bombe (Allume la mèche). */
+GIDLE.cv_sapeur=g=>({brasD:[Math.sin(g.t*2.3)*.06,0,0],bombe:[0,0,Math.sin(g.t*4.1)*.08],brasG:[Math.sin(g.t*7)*.03,0,Math.sin(g.t*5)*.03],tete:[0,Math.sin(g.t*1.4)*.25,0]});
+GATK.cv_sapeur=g=>{
+ if(g.ty==='proj'){const d=g.dT,r=g.r;return {brasD:[.9*d-2.1*r,0,.2*d,0,0,0],bombe:[0,0,0,0,0,0,g.strike>.4?1:0],tete:[.2*d-.1*r,0,0]}}
+ if(g.ty==='aura'){const d=g.dC;return {brasD:[-1.0*d,0,-.3*d],brasG:[-1.15*d,0,.1*d],tete:[.2*d,0,0]}}
+ const d=g.dC,u=cl01((g.tp-.5)/.2);return {brasD:[-2.4*d+.9*u,0,.2*d],bombe:[0,0,0,0,0,0,u>.6?1:0],brasG:[-.6*d,0,0],tete:[-.25*d,0,0]};
+};
+
+/* Souffleur de forge : il pompe son soufflet au repos (le bras monte et descend), flick du tison, secousses quand il active la forge. */
+GIDLE.cv_soufflet=g=>({brasD:[Math.sin(g.t*2.6)*.10,0,0],brasG:[Math.sin(g.t*1.3+1)*.04,0,0],tete:[Math.abs(Math.sin(g.t*1.3))*.06,Math.sin(g.t*.6)*.15,0]});
+GATK.cv_soufflet=g=>{
+ if(g.ty==='proj'){const d=g.dT,r=g.r;return {brasD:[.5*d-.9*r,0,0],brasG:[-.2*r,0,0],tete:[-.1*d+.15*r,0,0]}}
+ const d=g.dC,k=g.ty==='storm'?.35:.15,v=Math.sin(g.tp*(g.ty==='storm'?18:20))*k*d;
+ return {brasD:[-.5*d+v,0,0],brasG:[-.3*d-v*.5,0,0],tete:[-.15*d,0,0]};
+};
+
+/* Tambour de guerre : il bat son tambour sans cesse (une baguette puis l'autre, la tête suit le rythme) ; quand il bat la charge
+   ou lance le roulement, les deux baguettes tremblent à toute vitesse. */
+GIDLE.cv_tambour=g=>{const b=Math.sin(g.t*7);return {brasD:[-.28*Math.max(0,b),0,.04],brasG:[-.28*Math.max(0,-b),0,-.04],tete:[.05*Math.abs(b),Math.sin(g.t*.8)*.15,0]}};
+GATK.cv_tambour=g=>{
+ if(g.ty==='claw'){const d=g.dW,r=g.r;return {brasG:[-1.8*d-.2*r,0,-.2*d],tete:[-.2*d+.3*r,0,0]}}
+ const d=g.dC,A=g.ty==='bless'?.26:.2,v=Math.sin(g.tp*38)*A*d;return {brasD:[v,0,.15*d],brasG:[-v,0,-.15*d],tete:[-.2*d+.08*Math.abs(Math.sin(g.tp*19)),0,0]};
+};
 
 /* ====================== 3D : petites aides ====================== */
 const PI2=Math.PI*2,clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,k)=>a+(b-a)*k,sm=e=>e*e*(3-2*e),rd=(a,b)=>a+Math.random()*(b-a);
