@@ -16,7 +16,7 @@
  const DIR='img/decors/';
  /* FOND = monde:[hauteur de l'horizon dans l'image (0 = bas, 1 = haut), nombre de copies en miroir autour de l'arène], donné par preparer_decors.py.
     SOL et LUEUR = mondes qui ont le fichier. */
- const FOND={volcan:[0.101,2],glacier:[0.09,2],foret:[0.09,2],cieux:[0.179,2],nuit:[0.111,2],plage:[0.129,2],hub:[0.104,2]},SOL={volcan:1,glacier:1,foret:1,cieux:1,nuit:1,plage:1,hub:1},/* v254 : sols peints plus clairs que les dragons → couleur qui les multiplie */SOLK={glacier:[.36,.48,.67],cieux:[.44,.39,.48],plage:[.55,.48,.38]},LUEUR={volcan:1.1,glacier:0.9,nuit:1.3};
+ const FOND={volcan:[0.101,2],glacier:[0.09,2],foret:[0.09,2],cieux:[0.179,2],nuit:[0.111,2],plage:[0.129,2],hub:[0.104,2]},SOL={volcan:1,glacier:1,foret:1,cieux:1,nuit:1,plage:1,hub:1},/* v254 : sols peints plus clairs que les dragons → couleur qui les multiplie */SOLK={foret:[.92,.84,.72],glacier:[.36,.48,.67],cieux:[.44,.39,.48],plage:[.55,.48,.38]},LUEUR={volcan:1.1,glacier:0.9,nuit:1.3};
  /* KITS = monde:{u: fichier GLB, ton: teinte qui multiplie l'atlas (la lumière du jeu est bien plus forte que celle de Blender),
       lueur: force de la texture de lueur, remplace: objets dessinés en code que index.html n'ajoute plus quand le kit est posé
       (roches, glace, sapins, ruines, iles, cristaux, arbres, palmiers, epave, caisses), regles:[…]}.

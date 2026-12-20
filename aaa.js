@@ -506,6 +506,7 @@
   if(nom==='plage'&&!W){const Z=plage(E,R,H,k);sp=(n,r0,r1,fn)=>{let a=0;const m=Math.max(1,Math.round(n*det));spots(n*3+8,r0,r1,(x,h,z,i)=>{if(a<m&&Z.libre(x,z))fn(x,h,z,a++)})}}
   RL.forEach(g=>{
    if(g.compo&&nom==='plage'&&!W)return;
+   if(nom==='foret'&&!W&&g.o==='arbre')return;   /* lot m3d foret 20/12 : remplacés par les arbres d'env_hd.js */
    const pose=()=>{
     if(E.userData.aaa!==k)return;   /* décor reconstruit entre-temps : on n'ajoute rien à l'ancien */
     const e=ob[g.o];if(!e||!e.ok)return;

@@ -644,6 +644,304 @@
     }
   }
 
+  /* ---------- lot m3d « foret » 20/12 : la Forêt ancienne refaite pour aller avec des dragons réalistes ----------
+     Avant : arbres du kit AAA à gros feuillage rond (6, mesh fusionné de aaa.js), troncs = cylindres à la texture de roche,
+     feuillage en cartes clairsemées, sol vert uni et brillant, plaine vide au-delà de 50 m.
+     Maintenant (tout fabriqué en code, aucun fichier neuf) : arbres anciens à troncs écorcés avec racines et branches, couronne de
+     cartes de feuillage sur un cœur sombre (même méthode que l'accueil, lot qg), sous-bois (fougères, buissons, rochers moussus,
+     troncs couchés), lisière lointaine en silhouettes, brume entre les plans, sol de sous-bois (terre, mousse, feuilles mortes)
+     par recoloration des sommets du terrain. Rien de haut n'est posé dans le couloir de la caméra (repère du monde, pas de l'objet :
+     le décor tourne selon la variante ENVV). Les anciens arbres du jeu (troncs + cartes) sont retirés après la construction. */
+  let FTX = null;   // textures partagées (faites une fois : le nettoyage du jeu ne libère pas les images)
+  function foretTextures() {
+    if (FTX) return FTX;
+    let sd = 77123; const rn = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    const cv = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+    const gr = v => { v = Math.max(0, Math.min(255, v | 0)); return 'rgb(' + v + ',' + v + ',' + v + ')'; };
+    const cut = t => { t.generateMipmaps = false; t.minFilter = T.LinearFilter; t.magFilter = T.LinearFilter; t.needsUpdate = true; return t; };
+    // feuilles
+    let c = cv(256, 256), x = c.getContext('2d');
+    for (let i = 0; i < 230; i++) {
+      const a = rn() * TAU, r = Math.sqrt(rn()) * 256 * 0.44, l = 256 * (0.045 + rn() * 0.055);
+      x.save(); x.translate(128 + Math.cos(a) * r, 128 + Math.sin(a) * r); x.rotate(rn() * TAU);
+      x.fillStyle = gr(105 + rn() * 150); x.beginPath(); x.moveTo(-l, 0); x.quadraticCurveTo(0, -l * 0.62, l, 0); x.quadraticCurveTo(0, l * 0.62, -l, 0); x.fill();
+      x.strokeStyle = 'rgba(0,0,0,.3)'; x.lineWidth = 1; x.beginPath(); x.moveTo(-l, 0); x.lineTo(l, 0); x.stroke(); x.restore();
+    }
+    const leaf = cut(new T.CanvasTexture(c));
+    // fougère : frondes arquées à folioles
+    c = cv(256, 256); x = c.getContext('2d');
+    for (let f = 0; f < 7; f++) {
+      const ang = -1.15 + f / 6 * 2.3 + (rn() - 0.5) * 0.2, len = 150 + rn() * 70, bx = 128, by = 252;
+      const cx = bx + Math.sin(ang) * len * 0.55, cy = by - Math.cos(ang) * len * 0.75, ex = bx + Math.sin(ang) * len * 1.0 + Math.sin(ang) * 25, ey = by - Math.cos(ang) * len * 0.78 + len * 0.18 * Math.abs(Math.sin(ang));
+      const P = t => [(1 - t) * (1 - t) * bx + 2 * (1 - t) * t * cx + t * t * ex, (1 - t) * (1 - t) * by + 2 * (1 - t) * t * cy + t * t * ey];
+      x.strokeStyle = gr(120); x.lineWidth = 2.2; x.beginPath(); for (let t = 0; t <= 1.001; t += 0.05) { const p = P(t); t ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1]); } x.stroke();
+      for (let t = 0.12; t < 0.98; t += 0.045) {
+        const p = P(t), q = P(Math.min(1, t + 0.02)), th = Math.atan2(q[1] - p[1], q[0] - p[0]), L = (1 - t * 0.78) * 30 + 5;
+        for (const sg of [-1, 1]) { x.save(); x.translate(p[0], p[1]); x.rotate(th + sg * 1.15); x.fillStyle = gr(140 + t * 110 + rn() * 25); x.beginPath(); x.ellipse(L * 0.5, 0, L * 0.5, 3.1, 0, 0, TAU); x.fill(); x.restore(); }
+      }
+    }
+    const fern = cut(new T.CanvasTexture(c));
+    // écorce : stries verticales, crevasses
+    c = cv(128, 256); x = c.getContext('2d');
+    x.fillStyle = '#6a5440'; x.fillRect(0, 0, 128, 256);
+    for (let i = 0; i < 110; i++) {
+      const bx = rn() * 128, w = 1 + rn() * 4.5, v = rn(); x.fillStyle = v < 0.55 ? 'rgba(30,20,12,' + (0.25 + rn() * 0.35) + ')' : 'rgba(190,165,130,' + (0.10 + rn() * 0.16) + ')';
+      x.beginPath(); let y0 = rn() * 256; const len = 40 + rn() * 120; x.moveTo(bx, y0);
+      for (let k = 1; k <= 8; k++) x.lineTo(bx + Math.sin(k * 0.9 + bx) * 2.2 + w * (k % 2 ? 1 : 0.3), y0 + len * k / 8);
+      x.lineTo(bx - w, y0 + len); x.lineTo(bx - w, y0); x.fill();
+    }
+    for (let i = 0; i < 26; i++) { x.fillStyle = 'rgba(20,14,8,.35)'; x.fillRect(rn() * 128, rn() * 256, 6 + rn() * 14, 1.5); }
+    const bark = new T.CanvasTexture(c); bark.encoding = T.sRGBEncoding; bark.wrapS = bark.wrapT = T.RepeatWrapping; bark.anisotropy = PETIT ? 2 : 4; bark.needsUpdate = true;
+    // silhouette d'arbre lointain : tronc + couronne de masses claires en haut
+    c = cv(256, 384); x = c.getContext('2d');
+    x.fillStyle = gr(70); x.beginPath(); x.moveTo(112, 384); x.lineTo(120, 190); x.lineTo(136, 190); x.lineTo(146, 384); x.fill();
+    const blobs = [[128, 110, 86], [74, 150, 60], [182, 152, 62], [100, 70, 56], [160, 66, 56], [128, 40, 44], [60, 108, 40], [198, 108, 40]];
+    blobs.forEach(([bx, by, r]) => { const g = x.createRadialGradient(bx - r * 0.3, by - r * 0.4, r * 0.1, bx, by, r); g.addColorStop(0, gr(235)); g.addColorStop(1, gr(120)); x.fillStyle = g; x.beginPath(); x.arc(bx, by, r, 0, TAU); x.fill(); });
+    for (let i = 0; i < 150; i++) { const a = rn() * TAU, rr = 40 + rn() * 70, bx = 128 + Math.cos(a) * rr * 1.1, by = 100 + Math.sin(a) * rr * 0.9, r = 8 + rn() * 14; x.fillStyle = gr(100 + rn() * 130); x.beginPath(); x.arc(bx, by, r, 0, TAU); x.fill(); }
+    const sil = cut(new T.CanvasTexture(c));
+    // litière : feuilles mortes ocre / brunes, brindilles, taches de mousse (multiplie la couleur des sommets du terrain)
+    c = cv(256, 256); x = c.getContext('2d'); x.fillStyle = 'rgb(236,238,224)'; x.fillRect(0, 0, 256, 256);
+    const tons = ['rgb(255,222,160)', 'rgb(236,190,135)', 'rgb(215,205,170)', 'rgb(200,232,160)', 'rgb(190,170,130)', 'rgb(255,240,200)'];
+    for (let i = 0; i < 210; i++) {
+      const px = rn() * 256, py = rn() * 256, l = 5 + rn() * 11;
+      for (const [ox, oy] of [[0, 0], [-256, 0], [256, 0], [0, -256], [0, 256]]) {
+        x.save(); x.translate(px + ox, py + oy); x.rotate(rn() * TAU); x.fillStyle = tons[(rn() * tons.length) | 0]; x.globalAlpha = 0.55 + rn() * 0.4;
+        x.beginPath(); x.moveTo(-l, 0); x.quadraticCurveTo(0, -l * 0.55, l, 0); x.quadraticCurveTo(0, l * 0.55, -l, 0); x.fill(); x.restore();
+      }
+    }
+    x.globalAlpha = 1; x.strokeStyle = 'rgba(110,86,58,.4)'; x.lineWidth = 1.2;
+    for (let i = 0; i < 40; i++) { const px = rn() * 240, py = rn() * 240, a = rn() * TAU, l = 6 + rn() * 14; x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(a) * l, py + Math.sin(a) * l); x.stroke(); }
+    const lit = new T.CanvasTexture(c); lit.wrapS = lit.wrapT = T.RepeatWrapping; lit.encoding = T.sRGBEncoding; lit.anisotropy = PETIT ? 2 : 4; lit.needsUpdate = true;
+    return (FTX = { leaf, fern, bark, sil, lit });
+  }
+
+  function foretRefaite(E, AR, H, anims, glowTex) {
+    const TX = foretTextures();
+    let sd = 4242017; const rn = () => (sd = (sd * 16807) % 2147483647) / 2147483647, RR = (a, b) => a + rn() * (b - a);
+    const th = E.rotation.y || 0, cth = Math.cos(th), sth = Math.sin(th);
+    const dansCamera = (x, z) => { const xw = x * cth + z * sth, zw = -x * sth + z * cth; return zw > 5.5 * AR && Math.abs(xw) < 19 * AR; };   // couloir de la caméra (repère du monde)
+    const k0 = PETIT ? 0.8 : 1;
+    const C = h => new T.Color(h).convertSRGBToLinear();   // le jeu travaille en linéaire : ses couleurs d'objets sont converties
+    const v = new T.Vector3(), m4 = new T.Matrix4(), q4 = new T.Quaternion(), e3 = new T.Euler(), s3 = new T.Vector3();
+    const lot = () => ({ P: [], N: [], U: [], C: [], I: [] });
+    const jeu = () => ({ F: lot(), W: lot(), K: lot(), G: lot(), R: lot() });   // feuilles, bois, cœurs, herbe/fougères, rochers
+    const proches = jeu(), loin = jeu();
+    // carte de feuillage (plan l×h ancré en (ax,ay), normales « en boule » autour de (ox,oy,oz) ou verticales), teinte c entre k0 (bas) et k1 (haut)
+    const carte = (L, cx, cy, cz, l, h, ax, ay, rx, ry, rz, ox, oy, oz, haut, c, kb, kh) => {
+      const n0 = L.P.length / 3; m4.compose(v.set(cx, cy, cz), q4.setFromEuler(e3.set(rx, ry, rz, 'YXZ')), s3.set(1, 1, 1));
+      [[0, 0], [1, 0], [1, 1], [0, 1]].forEach(([u, w]) => {
+        v.set((u - ax) * l, (w - ay) * h, 0).applyMatrix4(m4); L.P.push(v.x, v.y, v.z);
+        if (haut) L.N.push(haut[0], haut[1], haut[2]);
+        else { const dx = v.x - ox, dy = v.y - oy, dz = v.z - oz, d = Math.hypot(dx, dy, dz) || 1; L.N.push(dx / d, dy / d, dz / d); }
+        L.U.push(u, w); const k = w ? kh : kb; L.C.push(c.r * k, c.g * k, c.b * k);
+      });
+      L.I.push(n0, n0 + 1, n0 + 2, n0, n0 + 2, n0 + 3, n0, n0 + 2, n0 + 1, n0, n0 + 3, n0 + 2);
+    };
+    // tube le long d'une ligne brisée (tronc, branche, racine, tronc couché) ; moussu en bas
+    const tube = (L, pts, rad, rs, cBas, cHaut, vRep) => {
+      const n = pts.length, b0 = L.P.length / 3; let cum = 0;
+      for (let i = 0; i < n; i++) {
+        const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)], tg = b.clone().sub(a).normalize();
+        const ref = Math.abs(tg.y) > 0.9 ? new T.Vector3(1, 0, 0) : new T.Vector3(0, 1, 0);
+        const sd1 = new T.Vector3().crossVectors(tg, ref).normalize(), up = new T.Vector3().crossVectors(sd1, tg).normalize();
+        if (i) cum += pts[i].distanceTo(pts[i - 1]);
+        const f = i / (n - 1);
+        for (let j = 0; j <= rs; j++) {
+          const ang = j / rs * TAU, d = sd1.clone().multiplyScalar(Math.cos(ang)).add(up.clone().multiplyScalar(Math.sin(ang)));
+          L.P.push(pts[i].x + d.x * rad[i], pts[i].y + d.y * rad[i], pts[i].z + d.z * rad[i]); L.N.push(d.x, d.y, d.z);
+          L.U.push(j / rs * 2, cum * (vRep || 0.5));
+          const k = 0.8 + 0.3 * Math.abs(Math.sin(ang * 1.5 + i)), cc = cBas.clone().lerp(cHaut, Math.min(1, f * 1.6));
+          L.C.push(cc.r * k, cc.g * k, cc.b * k);
+        }
+      }
+      for (let i = 0; i < n - 1; i++) for (let j = 0; j < rs; j++) {
+        const a = b0 + i * (rs + 1) + j, b = a + 1, c = a + rs + 1, d = c + 1; L.I.push(a, c, b, b, c, d);
+      }
+    };
+    // ellipsoïde plein (cœur sombre d'une couronne, buisson, rocher) : normales = direction depuis le centre
+    const ico = new T.IcosahedronGeometry(1, 1), icoP = ico.attributes.position, icoN = icoP.count;
+    const ball = (L, x, y, z, sx, sy, sz, ry, c, kb, kh, bruit) => {
+      const n0 = L.P.length / 3; m4.compose(v.set(x, y, z), q4.setFromEuler(e3.set(0, ry, 0)), s3.set(sx, sy, sz));
+      // sommets partagés par position (l'icosphère n'est pas indexée) pour garder des normales lisses et des bosses cohérentes
+      const map = new Map();
+      for (let i = 0; i < icoN; i++) {
+        const px = icoP.getX(i), py = icoP.getY(i), pz = icoP.getZ(i), key = Math.round(px * 100) + ',' + Math.round(py * 100) + ',' + Math.round(pz * 100);
+        let id = map.get(key);
+        if (id === undefined) {
+          id = L.P.length / 3 - n0; map.set(key, id);
+          const bump = bruit ? 1 + (Math.sin(px * 5.1 + py * 3.7) * Math.cos(pz * 4.3 + px * 2.1)) * bruit : 1;
+          v.set(px * bump, py * bump, pz * bump).applyMatrix4(m4); L.P.push(v.x, v.y, v.z);
+          const ny = py, k = kb + (kh - kb) * (ny * 0.5 + 0.5);
+          L.N.push(px, py, pz); L.U.push(px * 0.5 + 0.5, py * 0.5 + 0.5); L.C.push(c.r * k, c.g * k, c.b * k);
+        }
+        L.I.push(n0 + id);
+      }
+    };
+    const geoDe = L => {
+      const g = new T.BufferGeometry();
+      g.setAttribute('position', new T.Float32BufferAttribute(L.P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(L.N, 3));
+      g.setAttribute('uv', new T.Float32BufferAttribute(L.U, 2)); g.setAttribute('color', new T.Float32BufferAttribute(L.C, 3));
+      g.setIndex(L.P.length / 3 > 65535 ? new T.Uint32BufferAttribute(L.I, 1) : new T.Uint16BufferAttribute(L.I, 1));
+      g.computeBoundingSphere(); return g;
+    };
+    // places : anneau [r0,r1], hors du couloir de la caméra, pas deux arbres collés
+    const place = (n, r0, r1, dmin, deja) => {
+      const out = [], off = rn(); let g = 0;
+      while (out.length < n && g++ < n * 60) {
+        const a = ((g * 0.6180339887 + off) % 1) * TAU + RR(-0.08, 0.08), r = RR(r0, r1) * AR, x = Math.cos(a) * r, z = Math.sin(a) * r;   // angles bien répartis (suite de la section d'or)
+        if (dansCamera(x, z)) continue; const h = H(x, z); if (h < -1.2 || h > 14) continue;
+        if ((deja || []).concat(out).some(p => Math.hypot(p[0] - x, p[2] - z) < dmin)) continue;
+        out.push([x, h, z]);
+      }
+      return out;
+    };
+    const PAL = [['#33702f', '#4c8c38', '#68a040'], ['#2b6a38', '#428640', '#5c9c46'], ['#56802c', '#76a238', '#98b444']].map(p => p.map(C));
+    const bois0 = C('#b9a587'), bois1 = C('#cdbb9c'), mousse = C('#7f9a58'), coeur = C('#27441f');
+    // ----- arbre ancien
+    const arbre = (J, x, y, z, s, pal) => {
+      const Lf = J.F, Lw = J.W, Lk = J.K, ht = RR(2.7, 4.0) * s, lean = RR(-0.25, 0.25) * s, lz = RR(-0.25, 0.25) * s;
+      const pts = [new T.Vector3(x, y - 0.35, z), new T.Vector3(x + lean * 0.3, y + ht * 0.14, z + lz * 0.3), new T.Vector3(x + lean * 0.7, y + ht * 0.55, z + lz * 0.7), new T.Vector3(x + lean, y + ht, z + lz)];
+      tube(Lw, pts, [0.78 * s, 0.46 * s, 0.34 * s, 0.25 * s], 8, mousse.clone().lerp(bois0, 0.45), bois1, 0.5);
+      const nr = 3 + (rn() > 0.5 ? 1 : 0), r0 = rn() * TAU;
+      for (let i = 0; i < nr; i++) {
+        const a = r0 + i / nr * TAU + RR(-0.3, 0.3), dx = Math.cos(a), dz = Math.sin(a);
+        tube(Lw, [new T.Vector3(x + dx * 0.2 * s, y + 0.75 * s, z + dz * 0.2 * s), new T.Vector3(x + dx * 0.75 * s, y + 0.18 * s, z + dz * 0.75 * s), new T.Vector3(x + dx * 1.35 * s, y - 0.22 * s, z + dz * 1.35 * s)], [0.24 * s, 0.15 * s, 0.07 * s], 5, mousse.clone().lerp(bois0, 0.3), bois0, 0.6);
+      }
+      const cx = x + lean, cy = y + ht + 1.15 * s, cz = z + lz;
+      // cœurs sombres : la couronne n'est jamais transparente
+      ball(Lk, cx, cy - 0.15 * s, cz, 2.0 * s, 1.4 * s, 2.0 * s, rn() * 3, coeur.clone().lerp(pal[0], 0.35), 0.8, 1.15, 0.12);
+      ball(Lk, cx + RR(-0.7, 0.7) * s, cy + 0.45 * s, cz + RR(-0.7, 0.7) * s, 1.45 * s, 1.0 * s, 1.45 * s, rn() * 3, coeur.clone().lerp(pal[1], 0.3), 0.85, 1.2, 0.12);
+      const nc = PETIT ? 13 : 18;
+      for (let i = 0; i < nc; i++) {
+        const top = i === nc - 1, a = i / (nc - 1) * TAU * 2.3 + RR(-0.4, 0.4), el = top ? 1.35 : RR(-0.25, 0.95), r = (top ? 0.6 : RR(1.3, 2.3)) * s;
+        const px = cx + Math.cos(a) * Math.cos(el) * r, py = cy + Math.sin(el) * r * 0.95, pz = cz + Math.sin(a) * Math.cos(el) * r;
+        const kk = 0.72 + 0.34 * Math.max(0, Math.min(1, (py - cy + 1.2 * s) / (2.6 * s)));
+        const d = RR(2.2, 3.0) * s;
+        for (let j = 0; j < 3; j++) carte(Lf, px + RR(-0.15, 0.15) * s, py + RR(-0.1, 0.15) * s, pz + RR(-0.15, 0.15) * s, d, d, 0.5, 0.5, RR(-0.5, 0.5), j * 1.047 + RR(0, 0.5), 0, cx, cy - 0.7 * s, cz, null, pal[(i + j) % 3], kk * RR(0.84, 0.96), kk * RR(1.0, 1.1));
+        if (i % 4 === 0 && !top) tube(Lw, [pts[3], new T.Vector3((px + pts[3].x) / 2, (py + pts[3].y) / 2 - 0.3 * s, (pz + pts[3].z) / 2), new T.Vector3(px * 0.92 + cx * 0.08, py - 0.3 * s, pz * 0.92 + cz * 0.08)], [0.12 * s, 0.075 * s, 0.035 * s], 5, bois0, bois1, 0.6);
+      }
+    };
+    const fougere = (J, x, y, z, s) => {
+      const ry = rn() * 3, c = C('#4d8a34');
+      for (let j = 0; j < 3; j++) carte(J.G, x, y + 0.02, z, s * 1.7, s * 1.2, 0.5, 0.0, -0.22 - RR(0, 0.2), ry + j * 1.047, 0, 0, 0, 0, [0, 1, 0], c.clone().lerp(C('#6fa23c'), rn() * 0.6), 0.62, 1.12);
+    };
+    const buisson = (J, x, y, z, s) => {
+      const c = PAL[(rn() * 3) | 0][1];
+      ball(J.K, x, y + 0.38 * s, z, 0.95 * s, 0.62 * s, 0.9 * s, rn() * 3, coeur.clone().lerp(c, 0.4), 0.8, 1.15, 0.1);
+      for (let j = 0; j < 4; j++) { const a = j * 1.57 + rn(); carte(J.F, x + Math.cos(a) * 0.5 * s, y + 0.5 * s, z + Math.sin(a) * 0.5 * s, 1.5 * s, 1.25 * s, 0.5, 0.5, RR(-0.25, 0.25), RR(0, 3.1), 0, x, y - 0.3 * s, z, null, c, RR(0.75, 0.85), RR(1.0, 1.12)); }
+    };
+    const rocher = (J, x, y, z, s) => {
+      const g = RR(0.3, 0.42), c = new T.Color(g, g * 0.96, g * 0.88);
+      // pierre grise, mousse en haut : couleur par sommet (kb bas sombre, kh haut) puis calotte de mousse
+      ball(J.R, x, y + 0.34 * s, z, 1.1 * s, 0.68 * s, 0.95 * s, rn() * 3, c, 0.6, 1.0, 0.22);
+      ball(J.R, x + RR(-0.1, 0.1) * s, y + 0.62 * s, z + RR(-0.1, 0.1) * s, 0.95 * s, 0.34 * s, 0.82 * s, rn() * 3, mousse.clone().lerp(C('#6e9a38'), rn() * 0.5), 0.7, 1.15, 0.2);
+    };
+    const tronc = (J, x, y, z, s) => {
+      const a = rn() * TAU, dx = Math.cos(a), dz = Math.sin(a), L = RR(3.2, 5) * s, pts = [];
+      for (let i = 0; i < 4; i++) { const f = i / 3, px = x + dx * (f - 0.5) * L, pz = z + dz * (f - 0.5) * L; pts.push(new T.Vector3(px, H(px, pz) + 0.3 * s, pz)); }
+      tube(J.W, pts, [0.3 * s, 0.34 * s, 0.33 * s, 0.26 * s], 7, mousse.clone().lerp(bois0, 0.35), bois0, 0.45);
+      ball(J.R, pts[1].x, pts[1].y + 0.25 * s, pts[1].z, 0.5 * s, 0.14 * s, 0.34 * s, a, mousse, 0.7, 1.1, 0.15);
+    };
+
+    // ----- peuplement
+    const nA = Math.round(92 * k0), nL = Math.round(74 * k0);
+    const gros = place(8, 21.5, 36, 6.5);                       // les gros arbres, près de l'ancienne rangée d'arbres du kit
+    gros.forEach(p => arbre(proches, p[0], p[1], p[2], RR(1.5, 1.95), PAL[(rn() * 3) | 0]));
+    const moy = place(nA - 8, 23.5, 58, 3.6, gros);
+    moy.forEach(p => arbre(proches, p[0], p[1], p[2], RR(1.15, 1.6), PAL[(rn() * 3) | 0]));
+    const lointains = place(nL, 58, 96, 5.2, gros.concat(moy));
+    lointains.forEach(p => arbre(loin, p[0], p[1], p[2], RR(1.5, 2.2), PAL[(rn() * 3) | 0]));
+    place(Math.round(78 * k0), 17.4, 46, 0.9).forEach(p => fougere(proches, p[0], p[1], p[2], RR(0.8, 1.5)));
+    place(Math.round(18 * k0), 20, 52, 4).forEach(p => buisson(proches, p[0], p[1], p[2], RR(0.9, 1.6)));
+    place(Math.round(12 * k0), 19.5, 55, 5).forEach(p => rocher(proches, p[0], p[1], p[2], RR(0.9, 2.2)));
+    place(3, 22, 38, 6).forEach(p => tronc(proches, p[0], p[1], p[2], RR(1, 1.3)));
+    place(Math.round(14 * k0), 60, 90, 6).forEach(p => rocher(loin, p[0], p[1], p[2], RR(2, 4)));
+
+    // ----- matières
+    const WU = { value: 0 }; anims.push(t => { WU.value = t; });
+    const vent = (m, k) => {
+      m.customProgramCacheKey = () => 'foretVent' + k;
+      m.onBeforeCompile = s => {
+        s.uniforms.uTf = WU;
+        s.vertexShader = 'uniform float uTf;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat ww=sin(uTf*1.3+position.x*.35+position.z*.27)*.6+sin(uTf*2.9+position.x*1.7+position.z)*.25;transformed.x+=ww*' + k.toFixed(3) + '*uv.y;transformed.z+=ww*' + (k * 0.6).toFixed(3) + '*uv.y;');
+      };
+    };
+    const mFeuille = () => { const m = new T.MeshStandardMaterial({ color: '#ffffff', vertexColors: true, map: TX.leaf, alphaTest: 0.4, roughness: 0.85, envMapIntensity: 0.4 }); vent(m, 0.1); return m; };
+    const mFougere = () => { const m = new T.MeshStandardMaterial({ color: '#ffffff', vertexColors: true, map: TX.fern, alphaTest: 0.45, roughness: 0.9, envMapIntensity: 0.3 }); vent(m, 0.12); return m; };   // pas de DoubleSide : les deux faces sont déjà dans l'index, DoubleSide inverserait la normale et noircirait le dos
+    const mBois = () => new T.MeshStandardMaterial({ color: '#ffffff', vertexColors: true, map: TX.bark, roughness: 0.93, envMapIntensity: 0.35 });
+    const mCoeur = () => new T.MeshStandardMaterial({ color: '#ffffff', vertexColors: true, roughness: 0.95, envMapIntensity: 0.3 });
+    const depthDe = (t, at) => new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, map: t, alphaTest: at });
+    const monte = (J, ombre) => {
+      const ajoute = (L, mat, cast, dep) => {
+        if (!L.I.length) return; const o = new T.Mesh(geoDe(L), mat);
+        o.castShadow = cast && ombre; o.receiveShadow = true; o.raycast = () => {}; if (dep && ombre) o.customDepthMaterial = dep; E.add(o);
+      };
+      ajoute(J.F, mFeuille(), true, depthDe(TX.leaf, 0.4)); ajoute(J.W, mBois(), true); ajoute(J.K, mCoeur(), true); ajoute(J.R, mCoeur(), true);
+      if (J.G.I.length) ajoute(J.G, mFougere(), false);
+    };
+    monte(proches, true); monte(loin, false);
+
+    // ----- lisière lointaine : silhouettes dressées, face au centre, brume les fond dans le panorama
+    {
+      const Lb = lot(), nb = Math.round(46 * k0);
+      for (let i = 0; i < nb; i++) {
+        const a = (i + RR(-0.3, 0.3)) / nb * TAU, r = RR(104, 140), h = RR(22, 40), w = h * 0.62, x = Math.cos(a) * r, z = Math.sin(a) * r;
+        if (dansCamera(x, z)) continue;
+        const col = C(['#274f2c', '#2f5c30', '#3a6a35', '#35592d'][i % 4]), n0 = Lb.P.length / 3, y0 = H(x, z) - 1, ca = Math.cos(a + Math.PI / 2), sa = Math.sin(a + Math.PI / 2);
+        [[-1, 0], [1, 0], [1, 1], [-1, 1]].forEach(([u, hh]) => { Lb.P.push(x + ca * u * w / 2, y0 + hh * h, z + sa * u * w / 2); Lb.N.push(0, 1, 0); Lb.U.push((u + 1) / 2, hh); const k = 0.8 + hh * 0.3; Lb.C.push(col.r * k, col.g * k, col.b * k); });
+        Lb.I.push(n0, n0 + 1, n0 + 2, n0, n0 + 2, n0 + 3);
+      }
+      if (Lb.I.length) {
+        const o = new T.Mesh(geoDe(Lb), new T.MeshBasicMaterial({ color: '#ffffff', vertexColors: true, map: TX.sil, alphaTest: 0.4, side: T.DoubleSide }));
+        o.frustumCulled = false; o.raycast = () => {}; E.add(o);
+      }
+    }
+    // ----- brume entre les plans (peu, très légère)
+    for (let i = 0, nm = 0; i < nm; i++) {
+      const a = RR(-0.15, 3.3), r = RR(32, 66) * AR, x = Math.cos(a) * r, z = -Math.sin(a) * r;
+      if (dansCamera(x, z)) continue;
+      const s = new T.Sprite(new T.SpriteMaterial({ map: glowTex, color: '#d4e8b8', transparent: true, opacity: RR(0.09, 0.14), depthWrite: false, toneMapped: false }));
+      s.position.set(x, RR(2.2, 5), z); s.scale.set(RR(22, 34), RR(7, 11), 1); E.add(s);
+    }
+
+    // ----- nettoyage et sol : après la construction du décor par le jeu (les anciens arbres sont ajoutés après enrich())
+    let fait = false;
+    const apres = () => {
+      if (fait || !E.parent) return; fait = true;
+      E.children.slice().forEach(o => {
+        if (!o.isMesh || !o.material || !o.geometry) return;
+        const m = o.material, hx = m.color ? m.color.getHexString() : '', n = o.geometry.attributes.position.count;
+        const feuilleJeu = m.alphaTest === 0.4 && o.customDepthMaterial && m.map && !m.vertexColors && o.castShadow;
+        const troncJeu = !m.alphaTest && m.map && m.roughness > 0.8 && hx === '110904' && o.castShadow;
+        if (feuilleJeu || troncJeu) { E.remove(o); o.geometry.dispose(); m.dispose(); if (o.customDepthMaterial) o.customDepthMaterial.dispose(); }
+      });
+      // l'herbe du décor (cartes découpées à .5, sans ombre) : vert citron trop vif sur un sol de sous-bois → olive plus sombre
+      E.children.forEach(o => { const m = o.material; if (o.isMesh && m && m.alphaTest === 0.5 && m.map && !o.castShadow && !m.vertexColors && o.geometry.index && o.geometry.index.count > 600) { m.color.setRGB(m.color.r * 0.78, m.color.g * 0.72, m.color.b * 0.62); } });
+      // sol de sous-bois : terre, mousse sombre, feuilles mortes (la couleur des sommets du terrain est réécrite, sans coût de dessin)
+      const ter = E.children.find(o => o.isMesh && o.material && o.material.vertexColors && o.geometry.attributes.color && o.geometry.attributes.position.count > 5000);
+      if (ter) {
+        const P = ter.geometry.attributes.position, Cc = ter.geometry.attributes.color, hs = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
+        const vn = (x, z) => { const ix = Math.floor(x), iz = Math.floor(z), fx = x - ix, fz = z - iz, ux = fx * fx * (3 - 2 * fx), uz = fz * fz * (3 - 2 * fz); return (hs(ix, iz) * (1 - ux) + hs(ix + 1, iz) * ux) * (1 - uz) + (hs(ix, iz + 1) * (1 - ux) + hs(ix + 1, iz + 1) * ux) * uz; };
+        for (let i = 0; i < P.count; i++) {
+          const x = P.getX(i), z = P.getZ(i), r = Math.hypot(x, z) / AR; if (r < 13) continue;
+          const n1 = vn(x * 0.16, z * 0.16) * 0.65 + vn(x * 0.45 + 9, z * 0.45 - 4) * 0.35, k = Math.min(1, (r - 13) / 8);
+          const R0 = Cc.getX(i), G0 = Cc.getY(i), B0 = Cc.getZ(i), L = (R0 + G0 + B0) / 3;
+          // base : vert plus sombre et moins vif ; terre brune où le bruit est haut ; mousse profonde où il est bas
+          let rr = R0 * 0.62, gg = G0 * 0.55, bb = B0 * 0.42;
+          const terre = Math.max(0, n1 - 0.46) * 2.6 * k, mous = Math.max(0, 0.42 - n1) * 2 * k;
+          rr += (L * 1.05 - rr) * Math.min(1, terre); gg += (L * 0.72 - gg) * Math.min(1, terre); bb += (L * 0.42 - bb) * Math.min(1, terre);
+          rr *= 1 - mous * 0.35; gg *= 1 - mous * 0.12; bb *= 1 - mous * 0.35;
+          Cc.setXYZ(i, rr, gg, bb);
+        }
+        Cc.needsUpdate = true;
+        const mt = ter.material, ancienne = mt.map;
+        if (ancienne) { TX.lit.repeat.copy(ancienne.repeat); mt.map = TX.lit; mt.needsUpdate = true; }
+      }
+    };
+    Promise.resolve().then(apres);
+    anims.push(() => { if (!fait) apres(); });
+  }
+
   /* Point d'entrée appelé depuis buildEnv() dans index.html */
   function enrich(E, name, AR, W, H, anims, glowTex) {
     if (!E || W) return; // En combat + QG (pas sur la carte du monde)
@@ -653,6 +951,7 @@
     try { buildAtmosphere(E, name, AR, anims, glowTex, R); } catch (e) {}
     try { buildWildlife(E, name, AR, anims, glowTex, R); } catch (e) {}
     try { buildBiomeLandmarks(E, name, AR, H, anims, glowTex, R); } catch (e) {}
+    if (name === 'foret') { try { foretRefaite(E, AR, H, anims, glowTex); } catch (e) { console.error('foret refaite', e); } }   // lot m3d foret 20/12
   }
 
   window.EnvHD = { init, enrich };
