@@ -3,15 +3,62 @@
      1. Packs Spéciaux (Bienvenue -75%, Aventurier, Conquérant, Coffres Magiques ×3)
      2. Packs de Gemmes (6 paliers de 0,99 € à 49,99 €)
      3. Dragons Légendaires Directs (Kaldera, Léviathan, Gaïa, Solarion, Nocturne)
-   - Paiement 100% sécurisé via Stripe Checkout hébergé sur https://arene.tcnrenov.fr/api/stripe/checkout
-   - Validation serveur + anti-doublon SQLite au retour (?stripe_ok=1&session_id=...)
+   - Paiement sur la page de Stripe (Checkout), ouverte par le serveur du jeu : POST /api/boutique/commande
+   - Un achat est rattaché au COMPTE en ligne du joueur (il faut être connecté pour acheter). Le serveur garde la
+     liste des commandes payées (GET /api/boutique/achats) ; le jeu donne les récompenses de celles qu'il n'a pas
+     encore notées dans la partie (SV.achats). Fermer la page trop tôt ou changer d'appareil ne fait rien perdre.
+   - Boutique fermée côté serveur (pas de clé Stripe) : les boutons affichent « Bientôt disponible ».
+   - Les prix encaissés sont ceux du serveur (arene-serveur/boutique.py) ; ceux d'ici ne servent qu'à l'affichage.
 */
 (function () {
   'use strict';
 
   let _fn = null;
   const _ = k => { try { return _fn ? _fn(k) : window[k]; } catch (e) { return undefined; } };
-  const API_BASE = 'https://arene.tcnrenov.fr';
+  const SERVEUR = 'https://arene.tcnrenov.fr';
+  const estLocal = h => h === 'localhost' || h === '127.0.0.1';
+  function apiBase() {   // essais : ?cs=http://127.0.0.1:<port>, seulement quand la page elle-même est en local (comme compte.js)
+    try {
+      const q = new URLSearchParams(location.search).get('cs');
+      if (q && estLocal(location.hostname)) { const u = new window.URL(q); if (estLocal(u.hostname) && /^https?:$/.test(u.protocol)) return u.origin; }
+    } catch (e) { }
+    return SERVEUR;
+  }
+  const enLigne = () => !!(window.Compte && Compte.enLigne && Compte.enLigne());
+  const esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  /* État de la boutique lu sur le serveur : ouverte (null = pas encore su), mode ('reel', 'test', 'ferme'), prix en centimes */
+  const ETAT = { ouverte: null, mode: '', prix: {}, su: false, quand: 0 };
+  function redessine() { try { if (document.querySelector('.bs-wrap')) _('render')(); } catch (e) { } }
+  async function lireEtat(force) {
+    if (!force && Date.now() - ETAT.quand < 300000) return;
+    ETAT.quand = Date.now();
+    const avant = ETAT.ouverte + '|' + ETAT.mode + '|' + ETAT.su;
+    try {
+      let d;
+      if (enLigne()) d = await Compte.appel('GET', '/api/boutique');
+      else {
+        const r = await fetch(apiBase() + '/api/boutique', { cache: 'no-store', credentials: 'omit', mode: 'cors' });
+        if (r.status === 404) { const e = new Error('absent'); e.st = 404; throw e; }
+        if (!r.ok) throw new Error('http');
+        d = await r.json();
+      }
+      ETAT.ouverte = !!d.ouverte; ETAT.mode = d.mode || ''; ETAT.prix = {};
+      (d.offres || []).forEach(o => { ETAT.prix[o.id] = o.centimes | 0; });
+      ETAT.su = true;
+    } catch (e) {
+      if (e && e.st === 404) { ETAT.ouverte = false; ETAT.mode = 'ferme'; }   // serveur sans boutique
+      else ETAT.quand = Date.now() - 270000;                                   // panne passagère : nouvel essai dans 30 s
+    }
+    if (avant !== ETAT.ouverte + '|' + ETAT.mode + '|' + ETAT.su) redessine();
+  }
+  const prix = o => { const c = ETAT.prix[o.id]; return c ? (c / 100).toFixed(2).replace('.', ',') + ' €' : o.price; };
+  const vendue = o => !ETAT.su || !!ETAT.prix[o.id];   // une offre que le serveur ne connaît pas n'est pas proposée
+  function bouton(o, texte, deja) {
+    if (deja) return '<button class="bs-btn" disabled>Déjà acheté ✓</button>';
+    if (ETAT.ouverte === false) return '<button class="bs-btn" disabled>Bientôt disponible</button>';
+    return `<button class="bs-btn" data-bs-buy="${o.id}">${texte}</button>`;
+  }
 
   const SVG_GEM = '<svg class="bs-ico" viewBox="0 0 24 24" fill="none"><polygon points="12,2 21,9 12,22 3,9" fill="#38bdf8" stroke="#e0f7ff" stroke-width="1.4" stroke-linejoin="round"/><polygon points="12,2 16,9 12,22 8,9" fill="rgba(255,255,255,.28)"/><polygon points="12,2 21,9 16,9" fill="rgba(186,230,253,.45)"/><line x1="3" y1="9" x2="21" y2="9" stroke="#e0f7ff" stroke-width="1.1" opacity=".8"/></svg>';
   const SVG_CROWN = '<svg class="bs-ico" viewBox="0 0 24 24" fill="none"><path d="M3 18L5 7l5 4 2-6 2 6 5-4 2 11H3z" fill="#ffd166" stroke="#fff4b8" stroke-width="1.4" stroke-linejoin="round"/><rect x="4" y="18.5" width="16" height="2.6" rx="1.2" fill="#f59e0b"/></svg>';
@@ -210,9 +257,11 @@
     injectCSS();
     const SV = _('SV') || {};
     const byId = _('byId'), ARTD = _('ARTD') || 'img/dragons/';
-    const packs = OFFERS.filter(o => o.cat === 'pack');
-    const gems = OFFERS.filter(o => o.cat === 'gem');
-    const dragons = OFFERS.filter(o => o.cat === 'dragon');
+    lireEtat();
+    if (Date.now() - derniereVerif > 60000) { derniereVerif = Date.now(); setTimeout(verifierAchats, 400); }
+    const packs = OFFERS.filter(o => o.cat === 'pack' && vendue(o));
+    const gems = OFFERS.filter(o => o.cat === 'gem' && vendue(o));
+    const dragons = OFFERS.filter(o => o.cat === 'dragon' && vendue(o));
 
     const packHtml = packs.map(o => {
       const bought = o.once && alreadyBought(o.id);
@@ -225,7 +274,7 @@
             <p class="bs-desc">${o.desc}</p>
             <div class="bs-chips">${o.perks.map(p => `<span class="bs-chip">${p}</span>`).join('')}</div>
           </div>
-          <button class="bs-btn" data-bs-buy="${o.id}"${bought ? ' disabled' : ''}>${bought ? 'Déjà acheté ✓' : `Obtenir · ${o.price}`}</button>
+          ${bouton(o, 'Obtenir · ' + prix(o), bought)}
         </div>
       </div>`;
     }).join('');
@@ -239,7 +288,7 @@
           <div class="bs-desc">${o.name}</div>
           ${o.bonus ? `<span class="bs-gem-bon">+${o.bonus.toLocaleString('fr-FR')} offertes</span>` : '<span style="height:22px"></span>'}
         </div>
-        <button class="bs-btn" data-bs-buy="${o.id}">${o.price}</button>
+        ${bouton(o, prix(o))}
       </div>
     </div>`).join('');
 
@@ -260,7 +309,7 @@
             <p class="bs-desc">${owned ? 'Déjà dans ta réserve → +50 éclats bonus' : 'Déblocage immédiat + bonus royal'}</p>
             <div class="bs-chips">${o.perks.map(p => `<span class="bs-chip">${p}</span>`).join('')}</div>
           </div>
-          <button class="bs-btn" data-bs-buy="${o.id}">Invoquer · ${o.price}</button>
+          ${bouton(o, 'Invoquer · ' + prix(o))}
         </div>
       </div>`;
     }).join('');
@@ -279,6 +328,8 @@
         </div>
       </div>
 
+      ${ETAT.ouverte === false ? '<div class="bs-stripe-foot" style="border-color:rgba(255,209,102,.5);color:#ffe899"><b>Les achats ouvrent bientôt.</b> Rien ne peut être payé pour l’instant.</div>' : ''}
+      ${ETAT.mode === 'test' ? '<div class="bs-stripe-foot" style="border-color:rgba(56,189,248,.6);color:#9beeff"><b>Mode essai.</b> Aucun vrai paiement : carte de test de Stripe seulement.</div>' : ''}
       <div class="bs-sec-h"><h3>${SVG_CHEST} Packs Royaux</h3><small>Meilleur rapport contenu / prix</small></div>
       <div class="bs-grid">${packHtml}</div>
 
@@ -288,7 +339,7 @@
       <div class="bs-sec-h"><h3>${SVG_CROWN} Dragons Légendaires Directs</h3><small>Collection 5★ · Déblocage immédiat</small></div>
       <div class="bs-grid dragons">${dragonHtml}</div>
 
-      <div class="bs-stripe-foot">${SVG_LOCK} Paiement chiffré SSL géré par <b>Stripe</b> · Aucune coordonnée bancaire stockée sur le jeu.</div>
+      <div class="bs-stripe-foot">${SVG_LOCK} Paiement chiffré géré par <b>Stripe</b> · Aucune coordonnée bancaire ne passe par le jeu · Achats rattachés à ton compte${ETAT.ouverte === true ? ' · <a href="cgv.html" target="_blank" rel="noopener" style="color:#9beeff">Conditions de vente</a>' : ''}</div>
     </div>`;
   }
 
@@ -319,63 +370,74 @@
     };
   }
 
+  /* =================== ACHAT (rattaché au compte en ligne) =================== */
+  const MSG = {
+    reseau: 'Impossible de joindre le serveur du jeu. Vérifie ta connexion et réessaie.',
+    boutique_fermee: 'La boutique n’est pas encore ouverte.',
+    trop_de_requetes: 'Trop de demandes d’un coup : patiente une minute.'
+  };
+  const message = er => esc((er && (MSG[er.code] || er.msg)) || 'Le paiement n’a pas pu démarrer. Réessaie dans un moment.');
+  const CGV = '<a href="cgv.html" target="_blank" rel="noopener" style="color:#9beeff">conditions de vente</a>';
+
+  function demandeCompte() {
+    showModal(
+      'Un compte pour acheter',
+      '<p>Tes achats sont rattachés à ton <b>compte en ligne</b> : tu les retrouves sur tous tes appareils, même si tu vides ton navigateur.</p><p>Crée ton compte (un nom et un mot de passe, c’est gratuit) ou connecte-toi, puis reviens dans la Boutique.</p>',
+      'Ouvrir mon compte',
+      ov => { ov.remove(); try { _('leave')('compte'); } catch (e) { } }
+    );
+  }
+
   async function startCheckout(offerId) {
     const offer = byOfferId(offerId);
     if (!offer) return;
     if (offer.once && alreadyBought(offer.id)) return;
+    if (!enLigne()) { demandeCompte(); return; }
 
     const perksHtml = offer.perks
       ? `<div class="bs-mod-rew">${offer.perks.map(p => `<span>${p}</span>`).join('')}</div>`
       : `<div class="bs-mod-rew"><span>+${offer.amount.toLocaleString('fr-FR')} gemmes</span></div>`;
 
     showModal(
-      `${offer.name} · ${offer.price}`,
-      `<p>Tu vas être redirigé vers la page de paiement sécurisée <b>Stripe</b>. Tes récompenses seront créditées automatiquement dès ton retour en jeu.</p>${perksHtml}`,
-      `Payer ${offer.price}`,
+      `${offer.name} · ${prix(offer)}`,
+      `<p>Tu vas payer sur la page sécurisée de <b>Stripe</b>, puis revenir dans le jeu : tes récompenses arrivent tout de suite sur ton compte.</p>${perksHtml}<label class="bs-ck" style="display:flex;gap:9px;align-items:flex-start;text-align:left;font-size:12.5px;line-height:1.35;margin:10px 4px 2px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.06);cursor:pointer"><input type="checkbox" id="bs-renonce" style="flex:none;width:18px;height:18px;margin:1px 0 0;accent-color:#ffd166"><span>Je demande à recevoir ce contenu numérique <b>tout de suite</b> et je renonce à mon droit de rétractation de 14 jours. Voir les ${CGV}.</span></label>`,
+      `Payer ${prix(offer)}`,
       async (ov) => {
-        const okBtn = ov.querySelector('#bs-m-ok');
+        const okBtn = ov.querySelector('#bs-m-ok'), ck = ov.querySelector('#bs-renonce');
+        if (!ck || !ck.checked) {   // pas d'accord exprès : on ne part pas chez Stripe
+          const l = ov.querySelector('.bs-ck');
+          if (l) { l.style.outline = '2px solid #ffd166'; l.style.background = 'rgba(255,209,102,.16)'; }
+          return;
+        }
         okBtn.disabled = true;
-        okBtn.textContent = 'Connexion à Stripe…';
+        okBtn.textContent = 'Ouverture du paiement…';
         try {
-          const SV = _('SV');
-          const ses = window.Compte && Compte.session && Compte.session();
-          const player = (ses && ses.nom) || (SV && SV.name) || 'Invité';
-          const baseUrl = window.location.origin + window.location.pathname;
-          const res = await fetch(`${API_BASE}/api/stripe/checkout`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              offer_id: offer.id,
-              player_name: player,
-              return_url: baseUrl
-            })
-          });
-          const data = await res.json().catch(() => ({}));
-          if (!res.ok || !data.url) {
-            const msg = data.detail === 'STRIPE_NOT_CONFIGURED'
-              ? 'La clé Stripe du serveur n’est pas encore activée. Elle sera prête dès que tu auras collé ta clé Stripe sur OVH !'
-              : (data.detail || 'Impossible de contacter le serveur de paiement. Réessaie dans un instant.');
-            ov.remove();
-            showModal('Paiement indisponible', `<p>${msg}</p>`, 'OK');
-            return;
-          }
-          window.location.href = data.url;
-        } catch (err) {
+          const d = await Compte.appel('POST', '/api/boutique/commande', { offre: offer.id, retour: location.origin + location.pathname, renonce: true });
+          if (!d || !/^https:\/\/checkout\.stripe\.com\//.test(d.url || '')) throw new Error('adresse');
+          retient(d.commande);
+          window.location.href = d.url;
+        } catch (er) {
           ov.remove();
-          showModal('Erreur réseau', '<p>Impossible de joindre le serveur de paiement. Vérifie ta connexion et réessaie.</p>', 'OK');
+          if (er && (er.code === 'hors' || er.code === 'session')) { demandeCompte(); return; }
+          if (er && er.code === 'boutique_fermee') { ETAT.ouverte = false; redessine(); }
+          showModal('Paiement indisponible', `<p>${message(er)}</p>`, 'OK');
         }
       }
     );
+    {   // le bouton reste pâle tant que la case n'est pas cochée
+      const ov = document.getElementById('bs-modal'), ck = ov && ov.querySelector('#bs-renonce'), ok = ov && ov.querySelector('#bs-m-ok');
+      if (ck && ok) { ok.style.opacity = '.5'; ck.onchange = () => { ok.style.opacity = ck.checked ? '' : '.5'; }; }
+    }
   }
 
   /* =================== LIVRAISON DES RÉCOMPENSES APRÈS PAIEMENT =================== */
-  function grantOffer(offerId, sessionId) {
+  function grantOffer(offerId, achatId) {
     const offer = byOfferId(offerId);
     const SV = _('SV'), CH = _('CH'), R = _('R'), byId = _('byId'), addSh = _('addSh'), save = _('save'), sfx = _('sfx'), render = _('render');
     if (!offer || !SV) return [];
-    SV.stripeSessions = SV.stripeSessions || {};
-    if (sessionId && SV.stripeSessions[sessionId]) return []; // double-garde client
-    if (sessionId) SV.stripeSessions[sessionId] = Date.now();
+    if (!SV.achats || typeof SV.achats !== 'object') SV.achats = {};
+    if (achatId && SV.achats[achatId]) return [];   // déjà donné dans cette partie
+    if (achatId) SV.achats[achatId] = 1;
     if (offer.once) {
       SV.stripeBought = SV.stripeBought || {};
       SV.stripeBought[offer.id] = 1;
@@ -383,9 +445,15 @@
 
     const r = offer.rew || {};
     const recap = [];
+    const tente = f => { try { f(); } catch (e) { try { console.warn('[boutique] récompense non donnée', e); } catch (e2) { } } };
 
+    tente(() => {
     if (r.gems) { SV.gems = (SV.gems | 0) + r.gems; recap.push(`+${r.gems.toLocaleString('fr-FR')} gemmes`); }
+    });
+    tente(() => {
     if (r.gold) { SV.gold = (SV.gold | 0) + r.gold; recap.push(`+${r.gold.toLocaleString('fr-FR')} or`); }
+    });
+    tente(() => {
     if (r.chests) {
       SV.chests = SV.chests || {};
       Object.entries(r.chests).forEach(([k, n]) => {
@@ -394,6 +462,8 @@
         recap.push(`+${n} ${cn}`);
       });
     }
+    });
+    tente(() => {
     if (r.energy && window.EnergieReliques && EnergieReliques.addEnergy) {
       EnergieReliques.addEnergy('camp', r.energy);
       EnergieReliques.addEnergy('cav', r.energy);
@@ -403,13 +473,17 @@
       SV.en2.cav = (SV.en2.cav | 0) + r.energy;
       recap.push(`+${r.energy} Énergie Campagne & Aventure`);
     }
+    });
+    tente(() => {
     if (r.relics) {
-      SV.rel = SV.rel || { cav: 0, cote: 0, volc: 0 };
-      SV.rel.cav = (SV.rel.cav | 0) + r.relics;
-      SV.rel.cote = (SV.rel.cote | 0) + r.relics;
-      SV.rel.volc = (SV.rel.volc | 0) + r.relics;
+      ['cav', 'cote', 'vol'].forEach(k => {   // reliques de maîtrise (SV.mrel, tenu par energie_reliques.js)
+        if (window.EnergieReliques && EnergieReliques.addRelic) EnergieReliques.addRelic(k, r.relics);
+        else { if (!SV.mrel || typeof SV.mrel !== 'object') SV.mrel = {}; SV.mrel[k] = (SV.mrel[k] | 0) + r.relics; }
+      });
       recap.push(`+${r.relics} Reliques (Caverne, Côte, Volcan)`);
     }
+    });
+    tente(() => {
     if (r.epicRandom && R) {
       const pool = R.filter(c => !c.npc && !c.djOnly && !c.x && c.rar === 'E');
       const unowned = pool.filter(c => !SV.owned[c.id]);
@@ -425,6 +499,8 @@
         }
       }
     }
+    });
+    tente(() => {
     if (r.dragon) {
       const c = byId && byId(r.dragon);
       if (!SV.owned[r.dragon]) {
@@ -437,51 +513,92 @@
       }
     }
 
-    if (save) save();
-    if (sfx) sfx('win');
-    if (render) render();
+    });
+
+    tente(() => { if (save) save(); });
+    tente(() => { if (sfx) sfx('win'); });
+    tente(() => { if (render) render(); });
+    if (!recap.length) recap.push(offer.name);
     return recap;
   }
 
-  async function checkStripeReturn() {
-    const params = new URLSearchParams(window.location.search);
-    const ok = params.get('stripe_ok');
-    const sid = params.get('session_id');
-    const cancel = params.get('stripe_cancel');
-
-    if (cancel) {
-      history.replaceState({}, '', window.location.pathname);
-      showModal('Paiement annulé', '<p>Aucun montant n’a été débité. Tu peux revenir dans la Boutique à tout moment !</p>', 'OK');
-      return;
-    }
-    if (!ok || !sid) return;
-
-    // Nettoie l'URL immédiatement pour éviter un re-déclenchement au F5
-    history.replaceState({}, '', window.location.pathname);
-
+  /* Les commandes payées du compte que cette partie n'a pas encore reçues : on les donne. Jamais en plein combat. */
+  let enCours = false, derniereVerif = 0;
+  const CLE_CMD = 'arene-boutique-commande', BON_ID = /^a[0-9a-f]{16}$/;
+  const retient = id => { try { if (BON_ID.test(id || '')) localStorage.setItem(CLE_CMD, id); } catch (e) { } };
+  const retenue = () => { try { const v = localStorage.getItem(CLE_CMD) || ''; return BON_ID.test(v) ? v : ''; } catch (e) { return ''; } };
+  const oublie = () => { try { localStorage.removeItem(CLE_CMD); } catch (e) { } };
+  const occupe = () => { try { const S = _('S'); return !!S && ['battle', 'open', 'draft'].indexOf(S.screen) >= 0; } catch (e) { return false; } };
+  async function verifierAchats() {
+    if (enCours || !enLigne()) return null;
+    if (occupe()) { setTimeout(verifierAchats, 20000); return null; }
+    enCours = true; derniereVerif = Date.now();
     try {
-      const res = await fetch(`${API_BASE}/api/stripe/claim`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ session_id: sid })
+      const cmd = retenue();
+      const d = await Compte.appel('GET', '/api/boutique/achats' + (cmd ? '?commande=' + cmd : ''));
+      const SV = _('SV');
+      if (cmd && d && (!d.attente || (d.achats || []).some(a => a && a.id === cmd))) oublie();
+      if (!SV || occupe()) return d;
+      const recap = [];
+      (d.achats || []).forEach(a => {
+        if (a && a.id && !(SV.achats && SV.achats[a.id]) && byOfferId(a.offre)) recap.push(...grantOffer(a.offre, a.id));
       });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.ok || !data.offer_id) {
-        showModal('Vérification du paiement', `<p>${data.detail || 'Paiement non confirmé ou déjà crédité sur ton compte.'}</p>`, 'OK');
-        return;
-      }
-      const recap = grantOffer(data.offer_id, sid);
       if (recap.length) {
         showModal(
           'Merci pour ton achat !',
-          `<p>Tes récompenses ont été ajoutées à ton compte :</p><div class="bs-mod-rew">${recap.map(x => `<span>${x}</span>`).join('')}</div>`,
+          `<p>Tes récompenses ont été ajoutées à ton compte :</p><div class="bs-mod-rew">${recap.map(x => `<span>${esc(x)}</span>`).join('')}</div>`,
           'Génial !'
         );
       }
+      return d;
     } catch (e) {
-      showModal('Erreur de vérification', '<p>Connexion interrompue pendant la vérification. Recharge la page ou contacte le support avec ta référence Stripe.</p>', 'OK');
+      return null;
+    } finally {
+      enCours = false;
     }
   }
+
+  const pause = ms => new Promise(r => setTimeout(r, ms));
+  async function checkStripeReturn() {
+    const params = new URLSearchParams(window.location.search);
+    const p = params.get('paiement'), cmd = params.get('commande');
+    if (p === 'ok') retient(cmd);
+    if (p) {   // nettoie l'adresse tout de suite (pas de redéclenchement au rechargement), sans toucher aux autres réglages
+      params.delete('paiement'); params.delete('commande');
+      const q = params.toString();
+      history.replaceState({}, '', window.location.pathname + (q ? '?' + q : ''));
+    }
+    if (p === 'annule') {
+      oublie();
+      showModal('Paiement annulé', '<p>Rien n’a été débité. Tu peux revenir dans la Boutique quand tu veux.</p>', 'OK');
+      return;
+    }
+    if (p !== 'ok') { setTimeout(verifierAchats, 6000); return; }   // visite ordinaire : rattrape un achat pas encore reçu
+
+    showModal('Paiement reçu', '<p>Vérification en cours, un instant…</p>', 'Fermer');
+    for (let i = 0; i < 8; i++) {
+      await pause(i ? 2500 : 1200);
+      if (!enLigne()) continue;
+      const d = await verifierAchats();
+      const SV = _('SV');
+      if (cmd && SV && SV.achats && SV.achats[cmd]) return;   // donné : la fenêtre « Merci » est affichée
+      if (d && !d.attente) break;
+    }
+    if (!enLigne()) {
+      showModal('Connecte-toi pour recevoir ton achat', '<p>Ton achat est rattaché à ton compte en ligne. Connecte-toi : tes récompenses arriveront toutes seules.</p>', 'Ouvrir mon compte',
+        ov => { ov.remove(); try { _('leave')('compte'); } catch (e) { } });
+      return;
+    }
+    showModal('Paiement en cours de validation', '<p>Ton paiement n’est pas encore confirmé. Rien n’est perdu : l’achat est rattaché à ton compte, et tes récompenses arriveront toutes seules dès qu’il sera validé (rouvre la Boutique dans un instant).</p>', 'OK');
+  }
+
+  /* Relit les achats tout seul : juste après une connexion au compte, puis toutes les 5 minutes (jamais en combat). */
+  let etaitEnLigne = false;
+  setInterval(() => {
+    const l = enLigne();
+    if (l && !occupe() && (!etaitEnLigne || Date.now() - derniereVerif > 300000)) verifierAchats();
+    etaitEnLigne = l;
+  }, 15000);
 
   /* Clic délégué sur les boutons d'achat */
   document.addEventListener('click', e => {
@@ -492,10 +609,12 @@
   });
 
   window.BoutiqueStripe = {
-    init(fn) { _fn = fn; setTimeout(checkStripeReturn, 600); },
+    init(fn) { _fn = fn; setTimeout(checkStripeReturn, 600); setTimeout(lireEtat, 1500); },
     renderTab,
     OFFERS,
     startCheckout,
-    checkStripeReturn
+    checkStripeReturn,
+    verifierAchats,
+    etat: () => ({ ouverte: ETAT.ouverte, mode: ETAT.mode })
   };
 })();
