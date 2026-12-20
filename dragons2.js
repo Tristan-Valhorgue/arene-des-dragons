@@ -68,7 +68,7 @@
         special: { n: 'Soupape', cd: 3, t: 'enemy', d: 'Sacrifie 12% de ses PV max : 170% de dégâts et BRÛLURE (2 tours).', f: (u, t) => { paie(u, u.max * K.soupape); if (hit(u, t, 1.7).ok) addEff(t, 'burn', 2) }, a: ['charge', { c: ['#ff6a2a'] }] },
         ult: { n: 'Geyser', t: 'allEnemies', d: '150% de dégâts à tous les adversaires ; 220% si Fumerolle a moins de 50% de PV.', f: u => { const m = u.hp < u.max * .5 ? 2.2 : 1.5; foes(u).forEach(x => hit(u, x, m)) }, a: ['storm', { c: ['#ffffff', '#ff6a2a'] }] },
         passive: { n: 'Dernier souffle', d: 'Quand il tombe, il explose : 90% de son ATQ en dégâts à tous les adversaires et BRÛLURE (1 tour).' } },
-      { id: 'calcine', name: 'Calcine', role: 'Dragonne de cendre', el: 'feu', rar: 'E', cls: 'Berserker', hp: 1200, atk: 130, def: 38, spd: 114,
+      { id: 'calcine', name: 'Calcine', role: 'Dragonne de cendre', el: 'feu', rar: 'E', cls: 'Berserker', hp: 1340, atk: 130, def: 38, spd: 114,
         look: { c: '#1d1716', c2: '#ff4a1a', c3: '#ffb08a', wc: '#3a1a14', eye: '#ff4a1a', horn: 'bone', wing: 'bone', tip: 'sting', spk: 'cone', ribs: 1, size: 1.08, neck: 1.15, tailL: 1.2, glow: 1, bg: '#7a1a0c' },
         basic: { n: 'Griffe de cendre', t: 'enemy', d: '110% de dégâts.', f: (u, t) => hit(u, t, 1.1), a: ['claw', { c: ['#ff4a1a'] }] },
         special: { n: 'Pacte de braise', cd: 3, t: 'allAllies', d: 'Sacrifie 20% de ses PV actuels : ATQ+ (2 tours), 40% de jauge de tour et 20 d’énergie.', f: u => { paie(u, u.hp * K.pacte); addEff(u, 'offUp', 2); tm(u, 40); en(u, 20) }, a: ['aura', { c: ['#ff4a1a', '#1d1716'] }] },

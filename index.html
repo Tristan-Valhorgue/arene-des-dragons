@@ -796,7 +796,7 @@ html.short body .tui-slot b,html.short body .tui-card small,html.short body .en2
 <script src="jauge.js?v=260"></script>
 <script src="pouvoirs.js?v=244"></script>
 <script src="maitrise.js?v=261"></script>
-<script src="dragons2.js?v=261"></script>
+<script src="dragons2.js?v=272"></script>
 <script src="compte.js?v=h2a"></script>
 <script src="creatures.js?v=268"></script>
 <script src="classement.js?v=3"></script>
@@ -1001,7 +1001,7 @@ const R=[
  special:{n:'Fouet de ronces',cd:3,t:'enemy',d:'120% de dégâts et POISON (2 tours).',f:(u,t)=>{if(hit(u,t,1.2).ok)addEff(t,'scandal',2)},a:['tail',{c:['#7bd66b']}]},
  ult:{n:'Jardin d’épines',t:'allEnemies',d:'140% de dégâts à tous les adversaires et POISON (2 tours).',f:u=>foes(u).forEach(t=>{if(hit(u,t,1.4).ok)addEff(t,'scandal',2)}),a:['quake',{c:['#4f9e4f','#b5ff7a']}]},
  passive:{n:'Épines',d:'Renvoie 20% des dégâts subis à l’attaquant.'}},
-{id:'mycelia',name:'Mycélia',role:'Dragon champignon',el:'nature',rar:'R',cls:'Saboteur',hp:1100,atk:98,def:40,spd:112,vsPoison:1,
+{id:'mycelia',name:'Mycélia',role:'Dragon champignon',el:'nature',rar:'R',cls:'Saboteur',hp:1100,atk:112,def:40,spd:112,vsPoison:1,
  look:{c:'#8a5a8a',c2:'#f0d9c0',c3:'#e0456a',wc:'#c98ab0',eye:'#b7f36b',horn:'rock',wing:'small',tip:'club',spk:'rock',bulk:1.1},
  basic:{n:'Spore',t:'enemy',d:'85% de dégâts. 50% de chance d’infliger POISON (2 tours).',f:(u,t)=>{if(hit(u,t,.85).ok&&RND()<.5)addEff(t,'scandal',2)},a:['proj',{c:['#c77dff','#b7f36b'],arc:1.2}]},
  special:{n:'Nuage de spores',cd:4,t:'allEnemies',d:'50% de dégâts à tous les adversaires et POISON (2 tours).',f:u=>foes(u).forEach(t=>{if(hit(u,t,.5).ok)addEff(t,'scandal',2)}),a:['aoeBreath',{c:['#c77dff','#b7f36b','#e0456a']}]},
@@ -1061,12 +1061,12 @@ const R=[
  special:{n:'Constellation',cd:3,t:'enemy',d:'95% de dégâts à tous les adversaires. Tous tes dragons gagnent ATQ+ (2 tours), les autres 15% de jauge.',f:(u,t)=>{foes(u).forEach(x=>hit(u,x,.95));allies(u).forEach(a=>{addEff(a,'offUp',2);if(a!==u)tm(a,15,1)})},a:['aoeRain',{c:['#fff1c2','#5be0ff']}]},
  ult:{n:'Supernova',t:'enemy',d:'240% de dégâts à tous, 50% de chance d’ÉTOURDIR. Soigne tes dragons de 20%.',f:(u,t)=>{foes(u).forEach(x=>{if(hit(u,x,2.4).ok&&RND()<.5)addEff(x,'stun',1)});allies(u).forEach(a=>heal(a,.2))},a:['nova',{c:['#fff1c2','#ffb347']}]},
  passive:{n:'Première lueur',d:'Commence le combat avec 25% de jauge de tour. Ne s’obtient que par les Épreuves légendaires.'}}
-,{id:'nihil',x:1,name:'Nihil',role:'Dévoreur du Néant',el:'ombre',rar:'L',cls:'Fléau',hp:1420,atk:142,def:48,spd:118,ls:.3,startTm:20,stunImmune:1,
+,{id:'nihil',x:1,name:'Nihil',role:'Dévoreur du Néant',el:'ombre',rar:'L',cls:'Fléau',hp:1420,atk:142,def:48,spd:118,ls:.26,startTm:20,stunImmune:1,
  look:{c:'#120a1c',c2:'#4a1f6a',c3:'#ff3b5c',wc:'#220a2c',eye:'#ff3b5c',horn:'curved',wing:'big',tip:'spade',spk:'cone',size:1.3,neck:1.25,tailL:1.35,glow:1},
  basic:{n:'Morsure du Néant',t:'enemy',d:'115% de dégâts et POISON (2 tours).',f:(u,t)=>{if(hit(u,t,1.15).ok)addEff(t,'scandal',2)},a:['bite',{c:['#ff3b5c']}]},
  special:{n:'Silence',cd:3,t:'enemy',d:'Retire les buffs de la cible, 170% de dégâts, ÉTOURDI (1 tour).',f:(u,t)=>{dispel(t);if(hit(u,t,1.7).ok)addEff(t,'stun',1)},a:['proj',{c:['#7a2ad0','#ff3b5c'],arc:0}]},
- ult:{n:'Fin de toute chose',t:'enemy',d:'280% de dégâts à tous et DÉF− (2 tours). Nihil se soigne de 30%.',f:(u,t)=>{foes(u).forEach(x=>{if(hit(u,x,2.8).ok)addEff(x,'defDown',2)});heal(u,.3)},a:['devour',{c:['#7a2ad0','#ff3b5c']}]},
- passive:{n:'Insatiable',d:'Se soigne de 30% des dégâts infligés, ne peut pas être étourdi, commence avec 20% de jauge. Ne s’obtient que par les Épreuves légendaires.'}}
+ ult:{n:'Fin de toute chose',t:'enemy',d:'240% de dégâts à tous et DÉF− (2 tours). Nihil se soigne de 30%.',f:(u,t)=>{foes(u).forEach(x=>{if(hit(u,x,2.4).ok)addEff(x,'defDown',2)});heal(u,.3)},a:['devour',{c:['#7a2ad0','#ff3b5c']}]},
+ passive:{n:'Insatiable',d:'Se soigne de 26% des dégâts infligés, ne peut pas être étourdi, commence avec 20% de jauge. Ne s’obtient que par les Épreuves légendaires.'}}
 ,{id:'maree',x:1,npc:1,name:'Marée-Noire',role:'Monture de guerre de Sarn',el:'eau',rar:'L',cls:'Cuirassé',hp:1300,atk:120,def:55,spd:100,
  look:{c:'#1c2a30',c2:'#3a4a52',c3:'#c94a2a',wc:'#14202a',eye:'#ff7a2a',horn:'bone',wing:'bat',tip:'club',spk:'rock',size:1.25,neck:1,tailL:1.2,bulk:1.15,metal:1},
  basic:{n:'Coup de boutoir',t:'enemy',d:'100% de dégâts.',f:(u,t)=>hit(u,t,1),a:['charge',{c:['#c94a2a']}]},
@@ -2630,7 +2630,7 @@ function placeLabels0(){
 
 /* ---------- sauvegarde ---------- */
 let NSTAGE=60+(window.Campagne2?Campagne2.NB:0)+(window.CampagneBoss10?CampagneBoss10.NB:0);
-const DMG=4.7,CH_HP=1.6,MN_HP=.5,SKEY='arene-dragons-v1',MAXLVL=90,GIANT_HP=6.5,PVPLV=15,PVPV=9,GMAX={atk:220,hp:270,spd:136,def:179};
+const DMG=4.7,CH_HP=1.6,MN_HP=.5,SKEY='arene-dragons-v1',MAXLVL=90,GIANT_HP=6.5,PVPLV=15,PVPV=10,GMAX={atk:220,hp:270,spd:136,def:179};
 /* équilibrage des combats dragon contre dragon (duel, en ligne, classé) — à valider par Tristan */
 const EQ={pvx:2.5,pcx:.55,fat:14,fatp:.05};
 const eqOn=()=>!!(G&&G.mode!=='solo'),eqPv=()=>eqOn()?EQ.pvx:1,eqPc=()=>eqOn()?EQ.pcx:1;
@@ -3440,7 +3440,7 @@ function dcard(c,o={}){
  <div class="stats">${[['PV',c.hp*m,4200],['ATQ',c.atk*m,330],['DÉF',c.def,75],['VIT',c.spd,140]].map(([n,v,mx])=>`<span class="st"><em>${n}</em><i><u style="width:${Math.min(100,v/mx*100)}%"></u></i><b>${Math.round(v)}</b></span>`).join('')}</div>
  <details><summary>Compétences</summary>${abil(c)}</details>${o.foot||''}</div>`;
 }
-function verJeu(){let m=271;try{document.querySelectorAll('script[src],link[href]').forEach(e=>{const r=/[?&]v=(\d{3,4})$/.exec(e.getAttribute('src')||e.getAttribute('href')||'');if(r)m=Math.max(m,+r[1])})}catch(e){}return m}
+function verJeu(){let m=272;try{document.querySelectorAll('script[src],link[href]').forEach(e=>{const r=/[?&]v=(\d{3,4})$/.exec(e.getAttribute('src')||e.getAttribute('href')||'');if(r)m=Math.max(m,+r[1])})}catch(e){}return m}
 /* « de Sylve », « d’Astraé » : élision devant une voyelle (v260 ; « y » compte comme voyelle devant une consonne : d’Yggra, de Yann ;
    « h » jamais : de Hantise). Exposé (window.deNom) pour les fichiers à part. */
 function elide(n){return /^(?:[aeiouàâäéèêëîïôöùûüœ]|y(?![aeiouàâäéèêëîïôöùûü]))/i.test(String(n==null?'':n))}
@@ -3983,7 +3983,7 @@ function vHome(){
  if(window.QG3D)return QG3D.vue();
  const st=Math.min(NSTAGE,SV.stage+1),own=Object.keys(SV.owned).length,nc=nChests(),
   L=[['camp','Campagne',SV.stage>=NSTAGE?'Terminée · rejoue pour gagner du butin':`${WORLDS[Math.floor((st-1)/6)][1]} · étape ${st}/${NSTAGE}`,'main'],['exp','Expédition',`${Math.min(10,SV.ex.node)}/10 · perles`],['tri','Épreuves légendaires',(window.Camps?'Champions des 5 camps · médailles':'Astraé, Nihil · médailles')],['dragons','Mes dragons',`${own} sur ${R.filter(c=>!c.npc).length}`],['chests','Coffres',nc?nc+' à ouvrir':'aucun pour l’instant',nc?'hot':''],['shop','Boutique','Coffres, forge, éclats, reliques'],['pvp','Arène en ligne',(window.Classement?'Duel en direct · arène classée':'3 contre 3, chacun son appareil')]];if(window.Donjon)L.push(Donjon.lieu());if(window.Caverne)L.push(Caverne.lieu());if(window.Titans)L.push(Titans.lieu());
- return `<div class="hub"><header class="hubtop"><h1 class="logo">Arène des Dragons<small class="ver">v271</small></h1><div class="hubres"><span class="gold">${SV.gold} or</span><span class="gem">${SV.gems} gemmes</span><span class="st">${SV.steel} acier</span><span class="pe">${SV.pearl} perles</span><span class="md">${SV.medal} médailles</span></div>${window.Compte?Compte.puce():''}</header>
+ return `<div class="hub"><header class="hubtop"><h1 class="logo">Arène des Dragons<small class="ver">v272</small></h1><div class="hubres"><span class="gold">${SV.gold} or</span><span class="gem">${SV.gems} gemmes</span><span class="st">${SV.steel} acier</span><span class="pe">${SV.pearl} perles</span><span class="md">${SV.medal} médailles</span></div>${window.Compte?Compte.puce():''}</header>
  ${S.toast?`<p class="toast hubtoast">${S.toast}</p>`:''}
  <nav class="hubl" aria-label="Menu principal">${L.map((x,i)=>`<button class="hl ${x[3]||''}" data-go="${x[0]}" data-h="${i}"><b>${x[1]}</b><span>${x[2]}</span></button>`).join('')}</nav>
  <footer class="hubbar">${window.Donjon?'':'<button class="btn ghost hot" data-go="dj">Donjon</button>'}${window.Histoire?Histoire.bouton():''}${window.Atelier?Atelier.bouton():''}<button class="btn ghost hot" data-go="quests">Quêtes${qready()?`<span class="badge">${qready()}</span>`:''}</button>${window.Camps?'<button class="btn ghost hot" data-go="camps">Camps</button>':''}<button class="btn ghost" data-go="duel">Duel local</button>${window.Compte?'':'<button class="btn ghost" data-go="acct">Compte</button>'}<button class="btn ghost fsb" data-x="fs" aria-label="Plein écran" title="Plein écran">${FSI}<span>${fsEl()?'Quitter le plein écran':'Plein écran'}</span></button><button class="btn ghost sndb" data-x="snd">${['Son coupé','Effets seuls','Son + musique'][SV.snd||0]}</button><button class="btn ghost" data-act="gfx">Graphismes : ${['bas','moyens','élevés'][SV.q==null?2:SV.q]}</button><details class="hrules"><summary class="btn ghost">Règles</summary>${(vHome0().match(/<ul class="rules">[\s\S]*?<\/ul>/)||[''])[0]}</details><span class="hubhint">Fais glisser pour tourner · clique un lieu ou son étiquette</span></footer></div>`;
@@ -4213,7 +4213,7 @@ LG('nerys','Nérys','Dame des abysses','eau','Contrôle',[1250,128,44,126],{c:'#
 LG('yggra','Yggra','Mère des racines','nature','Soigneuse',[1500,100,54,112],{c:'#2a5a2a',c2:'#b7f36b',c3:'#ffd9f0',wc:'#4a8a3a',eye:'#ffd9f0',horn:'bat',wing:'feather',tip:'star',spk:'fin',size:1.22,neck:1.15,tailL:1.2,moss:1},
  {n:'Épine douce',t:'enemy',d:'95% de dégâts. Soigne ton dragon le plus blessé de 8%.',f:(u,t)=>{hit(u,t,.95);heal(weakest(allies(u)),.08)},a:['proj',{c:['#b7f36b','#ffffff'],arc:0}]},
  {n:'Sève vive',cd:3,t:'allAllies',d:'Soigne tous tes dragons de 20% et leur donne RÉGÉN (2 tours).',f:(u,t)=>allies(u).forEach(a=>{heal(a,.2);addEff(a,'regen',2)}),a:['bloom',{c:['#b7f36b','#ffd9f0']}]},
- {n:'Printemps éternel',t:'allAllies',d:'Soigne tous tes dragons de 35% et DÉF+ (2 tours).',f:(u,t)=>allies(u).forEach(a=>{heal(a,.35);addEff(a,'defUp',2)}),a:['bless',{c:['#b7f36b','#ffd166']}]},['Racines profondes','Ne peut pas être étourdie.'],{stunImmune:1});
+ {n:'Printemps éternel',t:'allAllies',d:'Soigne tous tes dragons de 30% et DÉF+ (2 tours).',f:(u,t)=>allies(u).forEach(a=>{heal(a,.3);addEff(a,'defUp',2)}),a:['bless',{c:['#b7f36b','#ffd166']}]},['Racines profondes','Ne peut pas être étourdie.'],{stunImmune:1});
 LG('sylvaris','Sylvaris','Venin de la canopée','nature','Empoisonneur',[1280,134,44,120],{c:'#1c3a1c',c2:'#9dff5a',c3:'#c77dff',wc:'#2a5a2a',eye:'#c77dff',horn:'curved',wing:'big',tip:'spade',spk:'cone',size:1.16,neck:1.3,tailL:1.4},
  {n:'Morsure verte',t:'enemy',d:'105% de dégâts et POISON (2 tours).',f:(u,t)=>{if(hit(u,t,1.05).ok)addEff(t,'scandal',2)},a:['bite',{c:['#9dff5a']}]},
  {n:'Spores',cd:3,t:'enemy',d:'120% de dégâts à tous et POISON (2 tours).',f:(u,t)=>foes(u).forEach(x=>{if(hit(u,x,1.2).ok)addEff(x,'scandal',2)}),a:['aoeRain',{c:['#9dff5a','#c77dff']}]},
@@ -4225,7 +4225,7 @@ LG('solarion','Solarion','Lame du zénith','lumiere','Paladin',[1550,118,60,104]
 LG('aurea','Auréa','Messagère de l’aube','lumiere','Éclaireuse',[1200,122,40,138],{c:'#ffe9a8',c2:'#ff9ec4',c3:'#ffffff',wc:'#ffd9e8',eye:'#ff5a9a',horn:'halo',wing:'feather',tip:'star',spk:'fin',size:1.05,neck:1.25,tailL:1.3,glow:1,stars:1},
  {n:'Rayon',t:'enemy',d:'100% de dégâts. Tes autres dragons gagnent 10% de jauge.',f:(u,t)=>{hit(u,t,1);allies(u).forEach(a=>{if(a!==u)tm(a,10,1)})},a:['beam',{c:['#ffffff','#ff9ec4']}]},
  {n:'Vent d’aurore',cd:3,t:'allAllies',d:'Tes autres dragons gagnent 35% de jauge de tour et ATQ+ (2 tours).',f:(u,t)=>allies(u).forEach(a=>{if(a!==u){tm(a,35,1);addEff(a,'offUp',2)}}),a:['aura',{c:['#ff9ec4','#ffe9a8']}]},
- {n:'Premier jour',t:'enemy',d:'200% de dégâts à tous. Auréa rejoue aussitôt.',f:(u,t)=>{foes(u).forEach(x=>hit(u,x,2));tm(u,100,1)},a:['nova',{c:['#ffffff','#ff9ec4']}]},['Toujours la première','Commence le combat avec 30% de jauge de tour.'],{startTm:30});
+ {n:'Premier jour',t:'enemy',d:'175% de dégâts à tous. Auréa rejoue aussitôt.',f:(u,t)=>{foes(u).forEach(x=>hit(u,x,1.75));tm(u,100,1)},a:['nova',{c:['#ffffff','#ff9ec4']}]},['Toujours la première','Commence le combat avec 30% de jauge de tour.'],{startTm:30});
 LG('noxar','Noxar','Croc de minuit','ombre','Assassin',[1220,150,40,130],{c:'#0c0a14',c2:'#3a2a5a',c3:'#ff3b5c',wc:'#1a1228',eye:'#ff3b5c',horn:'curved',wing:'big',tip:'spade',spk:'cone',size:1.12,neck:1.2,tailL:1.4},
  {n:'Entaille',t:'enemy',d:'115% de dégâts.',f:(u,t)=>hit(u,t,1.15),a:['claw',{c:['#ff3b5c']}]},
  {n:'Gorge ouverte',cd:3,t:'enemy',d:'190% de dégâts et DÉF− (2 tours).',f:(u,t)=>{if(hit(u,t,1.9).ok)addEff(t,'defDown',2)},a:['charge',{c:['#ff3b5c']}]},
