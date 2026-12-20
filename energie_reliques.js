@@ -432,7 +432,7 @@
           if (G && G.winner !== 0 && G._en2Spent && !G._en2Ref) {
             G._en2Ref = 1;
             refund(G._en2Spent.k, G._en2Spent.c);
-            showToast(`Défaite : +${G._en2Spent.c} énergie remboursée !`);
+            showToast(`Défaite : +${G._en2Spent.c} ${G._en2Spent.k === 'camp' ? 'Énergie Campagne' : 'Énergie Aventure'} remboursée !`);
           }
           if (G && G.winner === 0 && !G._mrelGiven) {
             G._mrelGiven = 1;

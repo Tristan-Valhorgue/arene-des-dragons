@@ -368,7 +368,7 @@ ${modOk ? '<button class="btn ghost" data-x="atlo">Où trouver les modules</butt
         const bt = won ? `<button class="btn" data-x="rgo:${e.s}">⚔️ Y aller (⚡${enCost})</button><button class="btn ghost" data-x="sim:${e.s}:1"${SV.sim < 1 ? ' disabled' : ''}>⚡ Sim ×1</button>`
           : next ? `<button class="btn" data-x="rgo:${e.s}">⚔️ Y aller (⚡${enCost})</button>` : `<button class="btn ghost" disabled>Verrouillé</button>`;
         return `<div class="rg-st${won ? ' won' : next ? ' nx' : ' lock'}"><span class="rg-sx"><b>Étape ${e.s}</b> · ${esc(wn)}${e.s === rapide ? ' <em>★ Recommandée</em>' : ''}<small>${gainTxt}${!won && !next ? ` · Débloque d’abord l’étape ${e.s - 1}` : ''}</small></span><span class="rg-sb">${bt}</span></div>`;
-      }).join('')}<p class="rg-ptx">💡 <b>Guide simple :</b> il faut <b>${MP[o.p - 1]} morceaux</b> pour forger cette pièce (${x >= MP[o.p - 1] ? '<b style="color:#7cf2a3">prêt !</b>' : `il t’en manque <b>${Math.max(0, MP[o.p - 1] - x)}</b>`}). Clique sur <b>⚔️ Y aller</b> ou <b>⚡ Sim ×1</b> pour farmer directement.</p></div>`;
+      }).join('')}<p class="rg-ptx">💡 <b>Guide simple :</b> il faut <b>${MP[o.p - 1]} morceaux</b> pour forger cette pièce (${x >= MP[o.p - 1] ? '<b style="color:#7cf2a3">prêt !</b>' : `il t’en manque <b>${Math.max(0, MP[o.p - 1] - x)}</b>`}). Clique sur <b>⚔️ Y aller</b> ou <b>⚡ Sim ×1</b> pour en gagner directement.</p></div>`;
     }
     return `<div class="rg-row${ok ? ' ok' : ''}${open ? ' on' : ''}" data-n="${esc(n)}" data-in="${dedans ? 1 : 0}"${hid ? ' hidden' : ''}>${head}${corps}</div>`;
   }

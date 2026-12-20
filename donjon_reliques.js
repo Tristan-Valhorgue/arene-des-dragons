@@ -209,7 +209,7 @@
           <div class="djrel-ico">${r.ico}</div>
           <div>
             <div class="djrel-nm">${r.n}</div>
-            <div class="djrel-sub">${tier ? `Débloquée · Tier ${'I'.repeat(tier)} (×${tierMul(tier)})` : `🔒 Drop : ${bTpl ? bTpl.name.split(',')[0] : r.boss}`}</div>
+            <div class="djrel-sub">${tier ? `Débloquée · Tier ${'I'.repeat(tier)} (×${tierMul(tier)})` : `🔒 Butin : ${bTpl ? bTpl.name.split(',')[0] : r.boss}`}</div>
           </div>
         </div>
         <div class="djrel-desc">${r.d}</div>

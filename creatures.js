@@ -213,7 +213,7 @@
  }
  const AIL0=[.35,.8,.9],AILES={};
  /* numéro de chargement par modèle : ceux retouchés en v256 (textures) ; les autres gardent 147 */
- const VGLB={brasero:256,calcine:256,gaia:256,givrelame:256,gnomon:256,ignis:256,ignivar:256,nacrelune:256,nerys:256,prisme:256,pyrrhos:256,thalassa:256,thalweg:256},urlG=id=>DIR+id+'.glb?v='+(VGLB[id]||147);
+ const VGLB={brasero:256,calcine:256,gaia:256,givrelame:256,gnomon:256,ignis:256,ignivar:256,nacrelune:256,nerys:256,prisme:256,fumerolle:265,pyrrhos:265,thalassa:256,thalweg:256},urlG=id=>DIR+id+'.glb?v='+(VGLB[id]||147);
  const SANS_YEUX=['suie','calcine','brasero','scorie','pyroclaste','ignis','pyrrhos','kaldera','fumerolle','cendrelys','ignivar','ronce','rocaille','sylve','corail','maelstrom','bruine','givrelame','gaia','sequoia','mycelia','leviathan','abysse','astrae','aurea','sylvaris','nerys'];
  function appliquer(m,id,e){
   try{

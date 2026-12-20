@@ -345,6 +345,13 @@
 .djr-hud b{color:var(--dc,#ffd166);font-weight:900}
 .djr-hud i{font-style:normal;padding:1px 7px;border-radius:999px;background:rgba(255,209,102,.2);color:#ffd166;font-size:10.5px;font-weight:900}
 .djr-hud span{color:#e6ddfa;overflow:hidden;text-overflow:ellipsis}
+html.short .djr-hud{bottom:calc(60px + var(--sb,0px));padding:3px 12px;font-size:10.5px;max-width:min(520px,calc(100vw - 110px))}
+.djr-hud b{display:none}
+html.short body.bh .djr-hud{bottom:calc(8px + var(--sb,0px))}
+html.short .djr-bbar{top:calc(47px + var(--st,0px));left:calc(8px + var(--sl,0px));transform:none;width:min(420px,calc(100vw - 340px));padding:4px 10px 6px}
+html.short .djr-btop{font-size:10.5px;margin-bottom:3px}
+html.short .djr-btrack{height:9px}
+html:not(.short) .djr-bbar{left:max(270px,min(50%,calc(100% - 280px - min(440px,48vw))))}
 .djr-bbar{position:fixed;top:calc(54px + var(--st,0px));left:50%;transform:translateX(-50%);z-index:11;width:min(520px,calc(100vw - 24px));
   padding:7px 12px 9px;border-radius:14px;background:rgba(12,7,26,.88);border:1.5px solid color-mix(in srgb,var(--dc,#ffd166) 65%,transparent);
   box-shadow:0 8px 24px rgba(0,0,0,.6);pointer-events:none;font-family:Inter,system-ui,sans-serif}

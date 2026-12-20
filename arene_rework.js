@@ -185,7 +185,7 @@
   function openTeamEditor() {
     if (window.TeamUI) {
       TeamUI.ouvrir({
-        title: 'Mon équipe d’Arène (5v5)',
+        title: 'Mon équipe d’Arène (5 contre 5)',
         list: myTeam5(),
         max: 5,
         onApply: applyTeam5
@@ -349,7 +349,7 @@
       arenaOpp: opp
     });
     const G = _('G');
-    G.log = [`<b>Arène Classée 5v5</b> — ${myName} vs ${opp.name} (${opp.rank.ico} ${opp.rank.n} · ${opp.pts} pts)`];
+    G.log = [`<b>Arène classée 5 contre 5</b> — ${myName} vs ${opp.name} (${opp.rank.ico} ${opp.rank.n} · ${opp.pts} pts)`];
     _('render')();
   }
 
@@ -390,7 +390,7 @@
     if (!r) return '';
     const ar = ensureAR();
     return `<div class="endbox ${r.win ? 't0' : 't1'}">
-      <h2>${r.win ? '🏆 Victoire en Arène 5v5 !' : '⚔️ Défaite en Arène 5v5'}</h2>
+      <h2>${r.win ? '🏆 Victoire en Arène 5 contre 5 !' : '⚔️ Défaite en Arène 5 contre 5'}</h2>
       <p class="sub">${r.newRk.ico} <b>${r.newRk.n}</b> · <b>${ar.pts} pts</b> (${r.delta >= 0 ? '+' : ''}${r.delta} pts)${r.streak >= 3 ? ` · 🔥 Série ×${r.streak}` : ''}</p>
       ${r.promoted ? `<p style="color:#ffd166;font-weight:800;margin:6px 0">✨ Promotion au rang ${r.newRk.ico} ${r.newRk.n} ! Tes récompenses quotidiennes augmentent !</p>` : ''}
       <p class="rew">${r.gold ? `+${r.gold} or · ` : ''}+${r.medal} médailles d’arène</p>
@@ -447,14 +447,14 @@
               <div class="ar-opp-name"><b>${esc(o.name)}</b></div>
               <span class="ar-rk-tag" style="--rc:${o.rank.col}">${o.rank.ico} ${o.rank.n} · ${o.pts} pts</span>
             </div>
-            <div class="ar-opp-meta"><span>${o.tag} · 5v5</span><span class="pow">⚔️ ${o.pow.toLocaleString('fr-FR')}</span></div>
+            <div class="ar-opp-meta"><span>${o.tag} · 5 contre 5</span><span class="pow">⚔️ ${o.pow.toLocaleString('fr-FR')}</span></div>
             <div class="ar-opp-team">${o.specs.map(sp => {
               const c = byId(sp.id);
               return c ? `<div class="ar-opp-d">${pic(c)}<small>n.${sp.l}</small></div>` : '';
             }).join('')}</div>
             <div class="ar-opp-ft">
               <span class="ar-pts">+${o.winPts} pts <em>${o.losePts} pts</em></span>
-              <button type="button" class="ar-go" data-ar="fight:${i}"${team.length ? '' : ' disabled'}>Combattre 5v5</button>
+              <button type="button" class="ar-go" data-ar="fight:${i}"${team.length ? '' : ' disabled'}>Combattre à 5 contre 5</button>
             </div>
           </div>`).join('')}</div>`;
       } else if (st.sub === 'classement') {
@@ -494,7 +494,7 @@
         ${teamBar}
         <div class="ar-tabs">
           <div class="ar-tab-g">
-            <button type="button" class="ar-tab${st.sub === 'defis' ? ' on' : ''}" data-ar="sub:defis">⚔️ Adversaires 5v5</button>
+            <button type="button" class="ar-tab${st.sub === 'defis' ? ' on' : ''}" data-ar="sub:defis">⚔️ Adversaires à 5 contre 5</button>
             <button type="button" class="ar-tab${st.sub === 'classement' ? ' on' : ''}" data-ar="sub:classement">📊 Classement</button>
             <button type="button" class="ar-tab${st.sub === 'recompenses' ? ' on' : ''}" data-ar="sub:recompenses">🎁 Récompenses par rang</button>
           </div>
@@ -506,17 +506,17 @@
         ${teamBar}
         <div class="ar-priv">
           <div class="ar-priv-box">
-            <h3 style="margin:0 0 6px;color:#ffd166;font-size:18px">🔒 Partie Privée 5v5 en direct</h3>
+            <h3 style="margin:0 0 6px;color:#ffd166;font-size:18px">🔒 Partie Privée à 5 contre 5, en direct</h3>
             <p style="margin:0;font-size:13px;color:#d6cef0">Affronte un ami en temps réel en <b>5 contre 5</b> : crée une salle et partage le code à 5 lettres, ou entre le code reçu.</p>
             <div class="ar-priv-row">
-              <button type="button" class="btn big" data-ar="priv-create">Créer une partie privée (5v5)</button>
+              <button type="button" class="btn big" data-ar="priv-create">Créer une partie privée (5 contre 5)</button>
               <input id="ar-priv-code" class="ar-inp" maxlength="5" autocomplete="off" placeholder="CODE" value="${esc(st.privCode)}">
               <button type="button" class="btn ghost" data-ar="priv-join">Rejoindre</button>
             </div>
             ${duelTxt ? `<p class="sub${duelBad ? ' bad' : ''}" style="margin:10px 0 0">${duelTxt}</p>` : ''}
           </div>
           <div class="ar-priv-box">
-            <h3 style="margin:0 0 6px;color:#ffd166;font-size:18px">Duel entre amis, sur le même écran</h3>
+            <h3 style="margin:0 0 6px;color:#ffd166;font-size:18px">Duel local, sur le même écran</h3>
             <p style="margin:0;font-size:13px;color:#d6cef0">Deux joueurs sur le même appareil : chacun choisit ses dragons (tous au niveau 10), puis vous jouez à tour de rôle.</p>
             <div class="ar-priv-row">
               <button type="button" class="btn" data-go="duel">Lancer un duel sur cet écran</button>
@@ -525,10 +525,10 @@
         </div>`;
     }
 
-    return nav('Arène 5v5') + `<main class="ar-wrap">
+    return nav('Arène 5 contre 5') + `<main class="ar-wrap">
       <div class="ar-modes">
-        <button type="button" class="ar-mode${st.mode === 'classee' ? ' on' : ''}" data-ar="mode:classee">🏆 Partie Classée<small>5v5 · Rangs & récompenses chaque jour</small></button>
-        <button type="button" class="ar-mode${st.mode === 'privee' ? ' on' : ''}" data-ar="mode:privee">🔒 Partie Privée<small>5v5 en direct contre un ami par code</small></button>
+        <button type="button" class="ar-mode${st.mode === 'classee' ? ' on' : ''}" data-ar="mode:classee">🏆 Partie Classée<small>5 contre 5 · Rangs et récompenses chaque jour</small></button>
+        <button type="button" class="ar-mode${st.mode === 'privee' ? ' on' : ''}" data-ar="mode:privee">🔒 Partie Privée<small>5 contre 5 en direct contre un ami, avec un code</small></button>
       </div>
       ${body}
     </main>`;

@@ -437,7 +437,7 @@ function apres(){
  if(!HIS)histoire();
  const S=J('S');
  if(S.screen==='battle'){const G=cg();if(G&&!G.c2.vq&&!G.over){G.c2.vq=1;setTimeout(()=>{const g=J('G');if(g&&g.c2){g.c2.vq=0;veille()}},0)}return}
- debloque();portraits();if(S.screen==='camp')onglet();
+ debloque();if(S.screen==='camp'){portraits();onglet()}
  if(ATT||!libre())return;const id=prochaine();if(!id)return;
  ATT=setTimeout(()=>{ATT=0;if(libre()&&prochaine()===id){TENTE[id]=1;Histoire.jouer(id)}},600);
 }

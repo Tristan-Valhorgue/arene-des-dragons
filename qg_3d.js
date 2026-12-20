@@ -2012,7 +2012,7 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
           <div class="qg-mh"><h2>Donjon & Boss</h2><button class="qg-close" data-x="qg:close" aria-label="Fermer">✕</button></div>
           <div class="qg-grid">
             <button class="qg-card" data-go="dj"><span class="ci">${I.dj}</span><span><b>Donjon (30 étages)</b><small>10 Boss exclusifs, 3 Tiers & Reliques</small></span></button>
-            <button class="qg-card" data-go="cav"><span class="ci">${I.cav}</span><span><b>Caverne des Gobelins</b><small>Vagues d’or, d’acier & de craft</small></span></button>
+            <button class="qg-card" data-go="cav"><span class="ci">${I.cav}</span><span><b>Caverne des Gobelins</b><small>Vagues d’or, d’acier & de pièces</small></span></button>
             ${window.Titans ? `<button class="qg-card" data-go="tit"><span class="ci">${I.tit}</span><span><b>Titans</b><small>Affronte les colosses élémentaires</small></span></button>` : ''}
           </div>
         </div>

@@ -1419,7 +1419,6 @@ html.short .h2cmc{padding:6px 12px 10px}html.short .h2pg1 p,html.short .h2fi spa
     setInterval(() => { const H = window.Histoire && Histoire._H, el = document.getElementById('hs'); if (!el || !H) return; const p = H.on && H.sc && H.sc.plans && H.sc.plans[H.i]; el.classList.toggle('h2-pancarte', !!(p && p.pancarte)) }, 120);
     // lien d'invitation ?h2=CODE : écran du mode, code prêt à rejoindre (permis à tout niveau)
     try { const q = (new URLSearchParams(location.search).get('h2') || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 5); if (q.length === 5) { const S = S0(); S.h2code = q; S.screen = 'h2' } } catch (e) { }
-    if (_('SV').h2) { try { setTimeout(() => _('b3Pre')('mob'), 3000) } catch (e) { } }
     chroniques();
   }
 

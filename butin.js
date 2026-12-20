@@ -131,7 +131,7 @@
           act = h.slice(i, j + 6),
           moi = pvp ? G.me : duel ? G.winner : 0, SV = B.SV;
         let sous = '', badge = '';
-        if (duel) sous = 'Duel sur cet écran · ' + G.turn + ' tours';
+        if (duel) sous = 'Duel local · ' + G.turn + ' tours';
         else if (pvp) sous = 'Arène en ligne · ' + G.turn + ' tours';
         else if (G.kind === 'dj') { sous = 'Donjon · étage ' + G.fl + ' · niveau ' + G.fl * 10; if (r.first) badge = 'Première victoire' }
         else if (G.kind === 'exp') sous = 'Expédition · combat ' + Math.min(10, (SV.ex.node | 0) + (gagne ? 0 : 1)) + '/10' + (r.last ? ' · boss vaincu' : '');

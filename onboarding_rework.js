@@ -29,7 +29,7 @@
   const DAILY_GIFTS = [
     { day: 1, title: 'Jour 1', desc: '400 or + 1 Coffre en bois', col: '#d4a373', ico: DAILY_SVG.d1, give: (SV) => { SV.gold += 400; SV.chests.bois = (SV.chests.bois | 0) + 1; } },
     { day: 2, title: 'Jour 2', desc: '20 acier + 12 perles', col: '#94a3b8', ico: DAILY_SVG.d2, give: (SV) => { SV.steel += 20; SV.pearl += 12; } },
-    { day: 3, title: 'Jour 3', desc: '1 Coffre d’argent + 3 craft', col: '#cbd5e1', ico: DAILY_SVG.d3, give: (SV) => { SV.chests.argent = (SV.chests.argent | 0) + 1; if (window.Rangs && Rangs.coffreLoot) Rangs.coffreLoot('or'); } },
+    { day: 3, title: 'Jour 3', desc: '1 Coffre d’argent + 3 morceaux de pièces', col: '#cbd5e1', ico: DAILY_SVG.d3, give: (SV) => { SV.chests.argent = (SV.chests.argent | 0) + 1; if (window.Rangs && Rangs.coffreLoot) Rangs.coffreLoot('or'); } },
     { day: 4, title: 'Jour 4', desc: '12 gemmes + 800 or', col: '#38bdf8', ico: DAILY_SVG.d4, give: (SV) => { SV.gems += 12; SV.gold += 800; } },
     { day: 5, title: 'Jour 5', desc: '1 Module Rare + 25 acier', col: '#818cf8', ico: DAILY_SVG.d5, give: (SV) => { SV.steel += 25; try { J('rollGear')(2); } catch (e) { } } },
     { day: 6, title: 'Jour 6', desc: '1 Coffre d’or + 20 perles', col: '#ffd166', ico: DAILY_SVG.d6, give: (SV) => { SV.chests.or = (SV.chests.or | 0) + 1; SV.pearl += 20; } },
@@ -399,7 +399,7 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
       id, l: 60, s: 5, en0: 90
     }));
     const boss = [{ id: 'nihil', l: 99, giant: true, gh: 55, ax: 1.8, k: 99 }];
-    beginBattle('solo', [heroes, boss], 'nuit', ['tes 5 Anciens', 'Nihil'], {
+    beginBattle('solo', [heroes, boss], 'nuit', ['tes 5 Légendaires', 'Nihil'], {
       kind: 'prologue',
       stage: 0,
       waves: [boss],
@@ -799,8 +799,11 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
       ptr.innerHTML = `<span class="onb-ring"></span><span class="onb-ring2"></span>${HAND_SVG}`;
       document.body.appendChild(ptr);
     }
-    ptr.style.left = Math.round(rect.left + rect.width / 2) + 'px';
-    ptr.style.top = Math.round(rect.top + rect.height / 2) + 'px';
+    let px = rect.left + rect.width / 2, py = rect.top + rect.height / 2;
+    /* v265 : page tournée (html.rot) : un élément « fixed » se place dans le repère de la page tournée, pas dans celui de l'écran */
+    if (document.documentElement.classList.contains('rot')) { const h = document.body.offsetHeight; [px, py] = [py, h - px]; }
+    ptr.style.left = Math.round(px) + 'px';
+    ptr.style.top = Math.round(py) + 'px';
     st.ptrTarget = selector;
   }
 
@@ -866,7 +869,7 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
         b.id = 'onb-pro-banner';
         document.body.appendChild(b);
       }
-      b.textContent = 'PROLOGUE · Affronte Nihil avec les 5 Anciens !';
+      b.textContent = 'PROLOGUE · Affronte Nihil avec tes 5 Légendaires !';
       if (!SV.tutDone && !st.proCrushing && !st.proTutFerme) {
         const abTarget = document.querySelector('button[data-ab="ult"]:not(:disabled)') || document.querySelector('button[data-ab="special"]:not(:disabled)') || document.querySelector('button[data-ab="basic"]:not(:disabled)');
         showTut('Prologue — Découvre le combat !',

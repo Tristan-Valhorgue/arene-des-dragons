@@ -406,7 +406,7 @@
     const waves = m.w.map(s => s === 'G' ? [{ id: T.id, l: lv, giant: true, gh: T.gh || 5, k: 99 }] : [...s].map(P));
     return { lv, waves, title: m.t, text: m.d, caps: m.w.map((s, k) => s === 'G' ? B.byId(T.id).name : k ? 'La relève' : 'La garde'), quote: T.q };
   }
-  const triNote = T => T && T.cp ? `<p class="cpnote">${emb(T.cp)} <b>Mission de camp :</b> seuls les dragons ${esc(CAMPS[T.cp].du)} peuvent entrer. ${B.byId(T.id).name} est le champion du ${esc(CAMPS[T.cp].n)} : il ne sort d’aucun coffre.${B.SV.owned[T.id] ? ` Déjà dans ta réserve : réussir le dernier palier rapporte ${ECLATS_DEJA} éclats.` : ''}</p>` : '';
+  const triNote = T => T && T.cp ? `<p class="cpnote">${emb(T.cp)} <b>Mission de camp :</b> seuls les dragons ${esc(CAMPS[T.cp].du)} peuvent entrer. ${B.byId(T.id).name} est ${T.id === 'astrae' ? 'la championne' : 'le champion'} du ${esc(CAMPS[T.cp].n)} : ${T.id === 'astrae' ? 'elle' : 'il'} ne sort d’aucun coffre.${B.SV.owned[T.id] ? ` Déjà dans ta réserve : réussir le dernier palier rapporte ${ECLATS_DEJA} éclats.` : ''}</p>` : '';
 
   /* phrase de la condition d'une mission : précise le camp exigé */
   const triCamp = T => T && T.cp ? ` <b>${esc(CAMPS[T.cp].du)}</b>` : '';

@@ -21,7 +21,7 @@
   const NOM = {   // [avec article, titre court]
     camp: ['la Campagne', 'Campagne'], exp: ['l’Expédition', 'Expédition'], h2: ['l’Histoire à deux', 'Histoire à deux'], quests: ['les Quêtes', 'Quêtes'], cav: ['la Caverne des gobelins', 'Caverne des gobelins'],
     atelier: ['l’Atelier d’équipement', 'Atelier'], guilde: ['la Guilde', 'Guilde'], dj: ['le Donjon', 'Donjon'],
-    pvp: ['l’Arène en ligne', 'Arène'], duel: ['le Duel entre amis', 'Duel entre amis'], tri: ['les Épreuves légendaires', 'Épreuves légendaires'],
+    pvp: ['l’Arène en ligne', 'Arène'], duel: ['le Duel local', 'Duel local'], tri: ['les Épreuves légendaires', 'Épreuves légendaires'],
     tit: ['l’Antre des Titans', 'Antre des Titans']
   };
   /* écran -> lieu (copie de DEBECR d'index.html, lue dans window.Debloc.ecr quand elle existe) */
