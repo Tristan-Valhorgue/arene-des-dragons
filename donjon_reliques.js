@@ -10,14 +10,14 @@
   const RELICS = [
     { id: 'rel_valkor',    boss: 'dj_valkor',    ico: '💀', col: '#c084fc', n: 'Phylactère de Valkor',    stat: { atkP: 0.15 }, d: '+15 % ATQ · Dans le Donjon, 1 fois par combat : revient à la vie avec 35 % de ses PV et +50 % de jauge de tour.' },
     { id: 'rel_glaciaris', boss: 'dj_glaciaris', ico: '❄️', col: '#38bdf8', n: 'Carapace de Glaciaris',   stat: { defP: 0.18 }, d: '+18 % DÉF · Dans le Donjon, après le tour de chaque ennemi : 55 % de chances de lui infliger 28 % de l’ATQ du porteur et −10 % de jauge de tour.' },
-    { id: 'rel_mycora',    boss: 'dj_mycora',    ico: '🍄', col: '#4ade80', n: 'Spore-Mère de Mycora',    stat: { hpP:  0.15 }, d: '+15 % PV · Dans le Donjon, à la fin du tour du porteur : 50 % de chances d’empoisonner le premier ennemi encore debout (2 tours).' },
+    { id: 'rel_mycora',    boss: 'dj_mycora',    ico: '🍄', col: '#4ade80', n: 'Spore-Mère de Mycora',    stat: { hpP:  0.15 }, d: '+15 % PV · Dans le Donjon, à la fin du tour du porteur : 50 % de chances d’empoisonner le premier ennemi encore debout (2 tours) ; le porteur inflige +20 % de dégâts aux ennemis empoisonnés.' },
     { id: 'rel_malefor',   boss: 'dj_malefor',   ico: '⚔️', col: '#ffd166', n: 'Lame de Maléfor',         stat: { crit: 0.12 }, d: '+12 % Crit · Dans le Donjon, à la fin du tour du porteur : 35 % de chances de retirer les bonus et la Protection du premier ennemi encore debout, et de gagner +15 % de jauge de tour.' },
     { id: 'rel_thalassor', boss: 'dj_thalassor', ico: '🌊', col: '#2dd4bf', n: 'Écaille de Thalassor',    stat: { hpP:  0.14 }, d: '+14 % PV · Dans le Donjon, à la fin de chaque tour du porteur : il récupère 7 % de ses PV max.' },
-    { id: 'rel_vulkrag',   boss: 'dj_vulkrag',   ico: '🔥', col: '#ff6a2a', n: 'Cœur de Vulkrag',         stat: { atkP: 0.18 }, d: '+18 % ATQ · Dans le Donjon, à la fin du tour du porteur : 50 % de chances de brûler le premier ennemi encore debout (2 tours).' },
+    { id: 'rel_vulkrag',   boss: 'dj_vulkrag',   ico: '🔥', col: '#ff6a2a', n: 'Cœur de Vulkrag',         stat: { atkP: 0.18 }, d: '+18 % ATQ · Dans le Donjon, à la fin du tour du porteur : 50 % de chances de brûler le premier ennemi encore debout (2 tours) ; le porteur inflige +18 % de dégâts aux ennemis brûlés.' },
     { id: 'rel_chronovex', boss: 'dj_chronovex', ico: '⏳', col: '#818cf8', n: 'Sablier de Chronovex',    stat: { spd:  14   }, d: '+14 VIT · Démarre le combat avec +30 % jauge de tour et +15 énergie.' },
-    { id: 'rel_nyxaroth',  boss: 'dj_nyxaroth',  ico: '🗡️', col: '#a855f7', n: 'Voile de Nyxaroth',       stat: { evade: 0.10 }, d: '+10 % Esquive (45 % au plus).' },
+    { id: 'rel_nyxaroth',  boss: 'dj_nyxaroth',  ico: '🗡️', col: '#a855f7', n: 'Voile de Nyxaroth',       stat: { evade: 0.10 }, d: '+10 % Esquive (45 % au plus) · Dans le Donjon : les coups critiques du porteur infligent +20 % de dégâts, et chaque esquive lui donne +15 % de jauge de tour.' },
     { id: 'rel_sylvanok',  boss: 'dj_sylvanok',  ico: '🌿', col: '#22c55e', n: 'Graine de Sylvanok',      stat: { hpP:  0.16 }, d: '+16 % PV · Dans le Donjon, à la fin de chaque tour du porteur : il récupère 6 % de ses PV max.' },
-    { id: 'rel_abysmalis', boss: 'dj_abysmalis', ico: '👑', col: '#ff3a6a', n: 'Couronne d’Abysmalis',    stat: { atkP: 0.15, hpP: 0.15, spd: 10 }, d: '+15 % ATQ et PV · +10 VIT.' }
+    { id: 'rel_abysmalis', boss: 'dj_abysmalis', ico: '👑', col: '#ff3a6a', n: 'Couronne d’Abysmalis',    stat: { atkP: 0.15, hpP: 0.15, spd: 10 }, d: '+15 % ATQ et PV · +10 VIT · Dans le Donjon : l’ultime du porteur inflige +25 % de dégâts.' }
   ];
 
   const byId = id => RELICS.find(r => r.id === id) || null;
@@ -119,8 +119,6 @@
         heal(actor, 0.06 * mul);
       } else if (rid === 'rel_malefor' && tgt && Math.random() < 0.35) {
         dispel(tgt); actor.tm = Math.min(95, (actor.tm || 0) + 15);
-      } else if (rid === 'rel_abysmalis' && G.inUlt && tgt) {
-        dmg(tgt, Math.round(actor.atk * 0.35 * mul), false, 'couronne');
       }
     }
     // 3. Carapace de Glaciaris : renvoie une partie des dégâts quand un ennemi frappe
@@ -131,6 +129,34 @@
         actor.tm = Math.max(0, (actor.tm || 0) - 10);
       }
     }
+  }
+
+  /* Effets au moment d'un coup (v262). Dans le Donjon seulement, comme les autres effets spéciaux (COUP_PARTOUT = true
+     pour les ouvrir à tous les combats contre l'ordinateur). Appelé par hit() d'index.html quand l'attaquant porte une
+     relique : renvoie le multiplicateur de dégâts de ce coup. Aucun tirage au sort ici. Chiffres du Tier I, × mul ensuite. */
+  const COUP_PARTOUT = false;
+  const COUP = { ult: 0.25, poison: 0.20, brulure: 0.18, critique: 0.20, jauge: 15 };
+  function ici(G) { return !!G && !G.over && G.mode !== 'pvp' && !G.gcoop && (COUP_PARTOUT || G.kind === 'dj'); }
+  function coup(u, t, crit) {
+    try {
+      const G = _('G');
+      if (!ici(G) || !u || !u._rel || !t || u.team !== 0) return 1;
+      const rid = u._rel.id, mul = u._rel.mul || 1, has = _('has');
+      if (rid === 'rel_abysmalis') return G.inUlt && G.active === u ? 1 + COUP.ult * mul : 1;
+      if (rid === 'rel_mycora') return has(t, 'scandal') ? 1 + COUP.poison * mul : 1;
+      if (rid === 'rel_vulkrag') return has(t, 'burn') ? 1 + COUP.brulure * mul : 1;
+      if (rid === 'rel_nyxaroth') return crit ? 1 + COUP.critique * mul : 1;
+    } catch (e) { }
+    return 1;
+  }
+  /* Voile de Nyxaroth : chaque esquive du porteur lui donne de la jauge de tour */
+  function esquive(t) {
+    try {
+      const G = _('G');
+      if (!ici(G) || !t || t.dead || !t._rel || t._rel.id !== 'rel_nyxaroth') return;
+      t.tm = Math.min(95, (t.tm || 0) + Math.round(COUP.jauge * (t._rel.mul || 1)));
+      _('log')(`<b style="color:#a855f7">🗡️ Voile de Nyxaroth</b> : ${t.tpl.name} gagne de la jauge de tour.`);
+    } catch (e) { }
   }
 
   /* ==================== MODALE D'ÉQUIPEMENT DES RELIQUES ==================== */
@@ -234,5 +260,5 @@
     injectCSS();
   }
 
-  window.DonjonReliques = { init, RELICS, byId, byBoss, grantFromBoss, onBattleStart, onEndTurn, openModal, badgeHtml, buttonHtml };
+  window.DonjonReliques = { init, RELICS, byId, byBoss, grantFromBoss, onBattleStart, onEndTurn, coup, esquive, COUP, openModal, badgeHtml, buttonHtml };
 })();

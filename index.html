@@ -792,7 +792,7 @@ html.short .chapin p{font-size:14px;line-height:1.5;margin-bottom:10px}
 <script src="quetes.js?v=243"></script>
 <script src="donjon.js?v=243"></script>
 <script src="donjon_audio.js?v=249"></script>
-<script src="donjon_reliques.js?v=261"></script>
+<script src="donjon_reliques.js?v=262"></script>
 <script src="donjon_boss_3d.js?v=175"></script>
 <script src="donjon_rework.js?v=261"></script>
 <script src="caverne.js?v=258"></script>
@@ -3033,7 +3033,7 @@ function critOf(u){if(window.Pouvoirs&&Pouvoirs.critAssure(u))return 2;return (u
 function hit(u,t,m,bonus=1){
  if(!t||t.dead)return{ok:false};
  if(window.Pouvoirs)t=Pouvoirs.intercepte(u,t);
- if(t.tpl.evade&&RND()<t.tpl.evade){pop(t,'ESQUIVE','info');t.dodge=1;if(window.Camps)Camps.esquive(t,u);if(window.Pouvoirs)Pouvoirs.esquive(t,u);log(`${N(t)} esquive.`);if(window.Jauge)Jauge.esq(t);return{ok:false}}
+ if(t.tpl.evade&&RND()<t.tpl.evade){pop(t,'ESQUIVE','info');t.dodge=1;if(window.Camps)Camps.esquive(t,u);if(window.Pouvoirs)Pouvoirs.esquive(t,u);log(`${N(t)} esquive.`);if(window.Jauge)Jauge.esq(t);if(t._rel&&window.DonjonReliques&&DonjonReliques.esquive)DonjonReliques.esquive(t,u);return{ok:false}}
  let a=u.atk*m*DMG*bonus;if(G.mode==='solo'&&u.team===0){const o=G.turn-(G.t0||0)-60;if(o>0)a*=1+o*.03}else if(G.mode!=='solo'){const o=G.turn-EQ.fat*G.units.length;if(o>0){a*=1+o*EQ.fatp;if(!G.fatLog){G.fatLog=1;log('<b>Fatigue</b> — le combat traîne : chaque coup frappe un peu plus fort à chaque tour.')}}}
  if(has(u,'offUp'))a*=1.3;if(has(u,'offDown'))a*=.7;
  if(u.tpl.vsPoison&&has(t,'scandal'))a*=1.3;if(u.tpl.vsBurn&&has(t,'burn'))a*=1.25;
@@ -3042,7 +3042,7 @@ function hit(u,t,m,bonus=1){
  let d=a*100/(100+t.tpl.def);
  if(has(t,'defUp'))d*=.65;if(has(t,'defDown'))d*=1.35;
  if(window.Camps)d*=Camps.mul(u,t);d*=.9+RND()*.2;
- const crit=RND()<critOf(u);if(crit)d*=1.5;
+ const crit=RND()<critOf(u);if(crit)d*=1.5;if(u._rel&&window.DonjonReliques&&DonjonReliques.coup)d*=DonjonReliques.coup(u,t,crit);
  if(em>1)pop(t,'EFFICACE','eff');else if(em<1)pop(t,'RÉSISTÉ','info');
  if(window.Dragons2)d=Dragons2.partage(u,t,Math.round(d));const dealt=dmg(t,Math.round(d),crit);if(window.Jauge)Jauge.coup(u,t,dealt,crit);else en(t,12,1);
  if(u.tpl.ls&&!u.dead)heal(u,dealt*u.tpl.ls/u.max/eqPc());
@@ -3391,7 +3391,7 @@ function dcard(c,o={}){
  <div class="stats">${[['PV',c.hp*m,4200],['ATQ',c.atk*m,330],['DÉF',c.def,75],['VIT',c.spd,140]].map(([n,v,mx])=>`<span class="st"><em>${n}</em><i><u style="width:${Math.min(100,v/mx*100)}%"></u></i><b>${Math.round(v)}</b></span>`).join('')}</div>
  <details><summary>Compétences</summary>${abil(c)}</details>${o.foot||''}</div>`;
 }
-function verJeu(){let m=261;try{document.querySelectorAll('script[src],link[href]').forEach(e=>{const r=/[?&]v=(\d{3,4})$/.exec(e.getAttribute('src')||e.getAttribute('href')||'');if(r)m=Math.max(m,+r[1])})}catch(e){}return m}
+function verJeu(){let m=262;try{document.querySelectorAll('script[src],link[href]').forEach(e=>{const r=/[?&]v=(\d{3,4})$/.exec(e.getAttribute('src')||e.getAttribute('href')||'');if(r)m=Math.max(m,+r[1])})}catch(e){}return m}
 /* « de Sylve », « d’Astraé » : élision devant une voyelle (v260 ; « y » compte comme voyelle devant une consonne : d’Yggra, de Yann ;
    « h » jamais : de Hantise). Exposé (window.deNom) pour les fichiers à part. */
 function elide(n){return /^(?:[aeiouàâäéèêëîïôöùûüœ]|y(?![aeiouàâäéèêëîïôöùûü]))/i.test(String(n==null?'':n))}
@@ -3934,7 +3934,7 @@ function vHome(){
  if(window.QG3D)return QG3D.vue();
  const st=Math.min(NSTAGE,SV.stage+1),own=Object.keys(SV.owned).length,nc=nChests(),
   L=[['camp','Campagne',SV.stage>=NSTAGE?'Terminée · rejoue pour farmer':`${WORLDS[Math.floor((st-1)/6)][1]} · étape ${st}/${NSTAGE}`,'main'],['exp','Expédition',`${Math.min(10,SV.ex.node)}/10 · perles`],['tri','Épreuves légendaires',(window.Camps?'Champions des 5 camps · médailles':'Astraé, Nihil · médailles')],['dragons','Mes dragons',`${own} sur ${R.filter(c=>!c.npc).length}`],['chests','Coffres',nc?nc+' à ouvrir':'aucun pour l’instant',nc?'hot':''],['shop','Boutique','Coffres, forge, éclats, reliques'],['pvp','Arène en ligne',(window.Classement?'Duel en direct · arène classée':'3 contre 3, chacun son appareil')]];if(window.Donjon)L.push(Donjon.lieu());if(window.Caverne)L.push(Caverne.lieu());if(window.Titans)L.push(Titans.lieu());
- return `<div class="hub"><header class="hubtop"><h1 class="logo">Arène des Dragons<small class="ver">v261</small></h1><div class="hubres"><span class="gold">${SV.gold} or</span><span class="gem">${SV.gems} gemmes</span><span class="st">${SV.steel} acier</span><span class="pe">${SV.pearl} perles</span><span class="md">${SV.medal} médailles</span></div>${window.Compte?Compte.puce():''}</header>
+ return `<div class="hub"><header class="hubtop"><h1 class="logo">Arène des Dragons<small class="ver">v262</small></h1><div class="hubres"><span class="gold">${SV.gold} or</span><span class="gem">${SV.gems} gemmes</span><span class="st">${SV.steel} acier</span><span class="pe">${SV.pearl} perles</span><span class="md">${SV.medal} médailles</span></div>${window.Compte?Compte.puce():''}</header>
  ${S.toast?`<p class="toast hubtoast">${S.toast}</p>`:''}
  <nav class="hubl" aria-label="Menu principal">${L.map((x,i)=>`<button class="hl ${x[3]||''}" data-go="${x[0]}" data-h="${i}"><b>${x[1]}</b><span>${x[2]}</span></button>`).join('')}</nav>
  <footer class="hubbar">${window.Donjon?'':'<button class="btn ghost hot" data-go="dj">Donjon</button>'}${window.Histoire?Histoire.bouton():''}${window.Atelier?Atelier.bouton():''}<button class="btn ghost hot" data-go="quests">Quêtes${qready()?`<span class="badge">${qready()}</span>`:''}</button>${window.Camps?'<button class="btn ghost hot" data-go="camps">Camps</button>':''}<button class="btn ghost" data-go="duel">Duel local</button>${window.Compte?'':'<button class="btn ghost" data-go="acct">Compte</button>'}<button class="btn ghost fsb" data-x="fs" aria-label="Plein écran" title="Plein écran">${FSI}<span>${fsEl()?'Quitter le plein écran':'Plein écran'}</span></button><button class="btn ghost sndb" data-x="snd">${['Son coupé','Effets seuls','Son + musique'][SV.snd||0]}</button><button class="btn ghost" data-act="gfx">Graphismes : ${['bas','moyens','élevés'][SV.q==null?2:SV.q]}</button><details class="hrules"><summary class="btn ghost">Règles</summary>${(vHome0().match(/<ul class="rules">[\s\S]*?<\/ul>/)||[''])[0]}</details><span class="hubhint">Fais glisser pour tourner · clique un lieu ou son étiquette</span></footer></div>`;
