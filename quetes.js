@@ -98,10 +98,12 @@
     let q = sv.qj;
     if (!q || typeof q !== 'object' || !Array.isArray(q.l) || typeof q.j !== 'string') q = sv.qj = { j: '', l: [], bo: 0, sr: 0, tot: 0 };
     if (t > q.j) {                                   // nouveau jour (si l'horloge recule, on garde les quêtes en cours)
-      const gain = q.j ? reportHier(q) : '';
+      const oldJ = q.j, oldSt = { l: q.l.slice(), bo: q.bo, sr: q.sr, tot: q.tot };
+      // Mettre à jour q.j et q.l AVANT reportHier() pour empêcher toute ré-entrance si xp() déclenche un rendu !
       q.j = t; q.l = tirer(t); q.bo = 0;
+      const gain = oldJ ? reportHier(oldSt, q) : '';
       if (gain) B.toast('Quêtes du jour d’hier non réclamées, ajoutées : ' + gain + '.');
-      B.save();
+      setTimeout(() => { try { B.save(); } catch (e) { } }, 0);
     } else if (Array.isArray(q.l)) {
       // Garantit que même les quêtes déjà tirées aujourd'hui donnent de l'or
       q.l.forEach(it => {
@@ -146,10 +148,13 @@
     return s;
   }
   /* choix : ce qui était fait mais pas réclamé la veille est versé au changement de jour (rien n'est perdu) */
-  function reportHier(st) {
+  function reportHier(st, target) {
     const a = [];
     st.l.forEach(q => { if (!q.c && fait(q)) { verser(q.r); q.c = 1; xp(); a.push(txt(q.r)) } });
-    if (!st.bo && tousFaits(st)) a.push(bonusVerse(st));
+    if (!st.bo && tousFaits(st)) {
+      a.push(bonusVerse(st));
+      if (target) { target.sr = st.sr; target.tot = st.tot; }
+    }
     return a.join(' + ');
   }
   function reclamer(i) {

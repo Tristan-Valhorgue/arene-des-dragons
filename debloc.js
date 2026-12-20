@@ -118,7 +118,7 @@
     const dv = memo(); st.file = st.file.filter(x => dv[x] !== 2);
     if (!st.file.length) return;
     let hist = false; try { hist = !!(window.Histoire && Histoire.actif && Histoire.actif()) } catch (e) { }
-    if (hist || document.querySelector('.cpov,.cniv') || _('S').screen !== 'home') { setTimeout(jouer, 700); return }   // après l'annonce « Niveau n ! » de compte.js et les scènes d'histoire
+    if (hist || document.querySelector('.cpov,.cniv,.niv-ov') || _('S').screen !== 'home') { setTimeout(jouer, 700); return }   // après l'annonce « Niveau n ! » (compte.js / niveau_recompense.js) et les scènes d'histoire
     const k = st.file.shift(), n = seuil(k), aussi = st.file.filter(x => seuil(x) === n);
     st.file = st.file.filter(x => seuil(x) !== n);
     const d = document.createElement('div');

@@ -789,7 +789,7 @@ html.short .chapin p{font-size:14px;line-height:1.5;margin-bottom:10px}
 <script src="equip.js?v=261"></script>
 <script src="rangs.js?v=224"></script>
 <script src="atelier.js?v=261"></script>
-<script src="quetes.js?v=243"></script>
+<script src="quetes.js?v=263"></script>
 <script src="donjon.js?v=243"></script>
 <script src="donjon_audio.js?v=249"></script>
 <script src="donjon_reliques.js?v=262"></script>
@@ -813,7 +813,7 @@ html.short .chapin p{font-size:14px;line-height:1.5;margin-bottom:10px}
 <script src="boutons.js"></script>
 <script src="barres.js?v=261"></script>
 <script src="qg_3d.js?v=261"></script>
-<script src="debloc.js?v=250"></script>
+<script src="debloc.js?v=263"></script>
 <script src="onboarding_rework.js?v=260"></script>
 <script src="guilde.js?v=261"></script>
 <script src="capacites3.js"></script>
@@ -827,7 +827,7 @@ html.short .chapin p{font-size:14px;line-height:1.5;margin-bottom:10px}
 <script src="histoire_boss_pack.js?v=138"></script>
 <script src="campagne_boss10.js?v=261"></script>
 <script src="presence.js?v=224"></script>
-<script src="niveau_recompense.js?v=243"></script>
+<script src="niveau_recompense.js?v=263"></script>
 <script src="evenements.js?v=261"></script>
 <script src="energie_reliques.js?v=260"></script>
 <script src="boutique_stripe.js?v=247"></script>
@@ -2108,10 +2108,10 @@ function showDragon(id,fx){
 }
 async function roar(u){const m=u.m;m.fly=1;jaw(u,1);await pose(u,{b:-.5},260);await wait(520);jaw(u,0);await pose(u,{b:0},260);m.fly=0}
 /* montée de niveau : rester appuyé = rafale ; bouton « jusqu'au niveau N » */
-const lvlHold={id:null,t:0,n:0,skip:0};
-function lvlUp(id,calme){const o=SV.owned[id];if(!o)return false;const c=lvlCost(o.l);if(o.l>=MAXLVL||o.l>=dPlaf()||SV.gold<c)return false;SV.gold-=c;o.l++;save();S.bump=true;if(!calme){lvlFx();sfx('lvl')}render();return true}
-function lvlStop(){clearTimeout(lvlHold.t);lvlHold.id=null}
-function lvlTick(){const h=lvlHold;if(!h.id)return;if(lvlUp(h.id,h.n%4!==0)){h.n++;h.skip=1;h.t=setTimeout(lvlTick,h.n<5?140:80)}else lvlStop()}
+const lvlHold={id:null,t:0,n:0,skip:0,dirty:0};
+function lvlUp(id,calme,noSave){const o=SV.owned[id];if(!o)return false;const c=lvlCost(o.l);if(o.l>=MAXLVL||o.l>=dPlaf()||SV.gold<c)return false;SV.gold-=c;o.l++;if(noSave)lvlHold.dirty=1;else save();S.bump=true;if(!calme){lvlFx();sfx('lvl')}render();return true}
+function lvlStop(){clearTimeout(lvlHold.t);lvlHold.id=null;if(lvlHold.dirty){lvlHold.dirty=0;save()}}
+function lvlTick(){const h=lvlHold;if(!h.id)return;if(lvlUp(h.id,h.n>0,true)){h.n++;h.skip=1;h.t=setTimeout(lvlTick,h.n<5?150:110)}else lvlStop()}
 function lvlMaxBtn(id,l){let g=SV.gold,L=l,t=0;while(L<Math.min(MAXLVL,dPlaf())&&g>=lvlCost(L)){g-=lvlCost(L);t+=lvlCost(L);L++}return L>l+1?`<button class="btn ghost" data-lvlmax="${id}">Monter jusqu’au niveau ${L} — ${t} or</button>`:''}
 document.addEventListener('pointerdown',e=>{const b=e.target&&e.target.closest&&e.target.closest('[data-lvl]');lvlStop();lvlHold.skip=0;if(!b||b.disabled)return;lvlHold.id=b.dataset.lvl;lvlHold.n=0;lvlHold.t=setTimeout(lvlTick,420)},true);
 ['pointerup','pointercancel'].forEach(n=>document.addEventListener(n,lvlStop,true));window.addEventListener('blur',lvlStop);
@@ -2119,8 +2119,8 @@ document.addEventListener('pointerdown',e=>{const b=e.target&&e.target.closest&&
    changeait d'animation d'une partie à l'autre. On la fige au démarrage, dans un ordre fixe : dragons jouables d'abord. */
 function cineFixe(){if(!window.Cine||!Cine.audit)return;try{const f=c=>Object.assign({},c,{ab:{special:c.special,ult:c.ult}});Cine.audit(R.filter(c=>!c.npc).concat(R.filter(c=>c.npc)).map(f))}catch(e){console.warn('cineFixe',e)}}
 function lvlFx(){
- const u=VW.u;if(!V||!u)return;const col=ELS[u.tpl.el].c,p0=upos(u);
- ringFx(p0,'#ffd166',5,700);ringFx(p0,col,3,900);pillar(p0,'#ffd166',10,1.5,850,.3);burstAt(p0,'#ffd166',16,1);burstAt(wp(u,2.2),col,14,3);hopU(u,.55,380);roar(u);
+ const u=VW.u,now=performance.now();if(!V||!u||!u.m||!u.m.outer||!u.m.outer.visible||now-(lvlFx._t||0)<500)return;lvlFx._t=now;
+ try{const col=ELS[u.tpl.el].c,p0=upos(u);ringFx(p0,'#ffd166',5,700);ringFx(p0,col,3,900);pillar(p0,'#ffd166',10,1.5,850,.3);burstAt(p0,'#ffd166',16,1);burstAt(wp(u,2.2),col,14,3);hopU(u,.55,380);roar(u)}catch(e){}
 }
 function mkChest(type){
  if(window.AAA&&AAA.coffre){const a=AAA.coffre(type,CH[type],T3);if(a)return a}
