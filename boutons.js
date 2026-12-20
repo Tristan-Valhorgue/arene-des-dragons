@@ -193,7 +193,7 @@ html.abv.short .act .ab.abv>.ati{border-radius:8px!important}
 html.abv.short .act .ab.abv>.abf{left:2px;right:2px;top:2px;border-radius:8px 8px 0 0}
 html.abv.short .act .ab.abv>.abc{font-size:26px}
 html.abv.short .act .ab.abv>.abr rect{stroke-width:7}
-html.abv.short .act .ab.abv>.abp{font-size:9.5px;right:2px;bottom:2px;padding:1px 2px;border-radius:4px}
+html.abv.short .act .ab.abv>.abp{font-size:11px;right:2px;bottom:2px;padding:1px 3px;border-radius:4px}html.abv.short .act .ab.abv>.abp sup{font-size:.82em}
 html.abv.short .act .ab.abv>.abn{font-size:8.5px;inset:2px}
 html.abv.short .act .ab.abv.on{transform:translateY(-3px)}
 html.abv.short .act .hint .abaide{display:inline;font-size:10.5px;margin:0 0 0 8px}
