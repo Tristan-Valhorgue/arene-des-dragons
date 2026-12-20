@@ -353,12 +353,13 @@ function condPage(p){
  return false}
 function indice(p){const d=p.debloque||'';let m;if((m=/^etape:(\d+)$/.exec(d)))return 'Se débloque à l’étape '+m[1]+' de la campagne.';if((m=/^possede:(\w+)$/.exec(d)))return 'Se débloque en recrutant '+nomDe(m[1])+'.';if(d==='caverne_fin')return 'Se débloque à la sortie de la Caverne des gobelins.';return 'Pas encore découverte.'}
 function vue(){
- const S=Sx(),SV=SVx(),h=etat(),tab=S.hsT||'scenes',nav=F('nav'),pic=F('pic'),byId=F('byId'),ELS=F('ELS');
- if(!LORE){/* textes pas arrivés : jamais de boucle render → vue → render ; après un échec, un nouvel essai au plus toutes les 4 s, sans faire clignoter l'écran */
+ const S=Sx(),SV=SVx(),h=etat(),hasAAA=!!window.CineAAA,tab=S.hsT||(hasAAA?'cine':'scenes'),nav=F('nav'),pic=F('pic'),byId=F('byId'),ELS=F('ELS');
+ if(!LORE&&tab!=='cine'){/* textes pas arrivés : jamais de boucle render → vue → render ; après un échec, un nouvel essai au plus toutes les 4 s, sans faire clignoter l'écran */
   const ko=HKO;if(!ko||Date.now()-ko>4000){if(ko)HKO=Date.now();charger().then(j=>{HKO=j?0:Date.now();if((j||!ko)&&Sx().screen==='hist')F('render')()})}
   return nav('Chroniques')+'<main class="pg"><p class="lead">'+(ko?'Les Chroniques ne se chargent pas pour l’instant. Vérifie ta connexion : elles reviendront toutes seules.':'Chargement des Chroniques…')+'</p></main>'}
- const T=[['scenes','Scènes'],['histoire','Histoire'],['clans','Clans'],['dragons','Dragons']];
+ const T=(hasAAA?[['cine','Cinématiques (10)']]:[]).concat([['scenes','Scènes'],['histoire','Histoire'],['clans','Clans'],['dragons','Dragons']]);
  let corps='';
+ if(tab==='cine'&&hasAAA){corps=CineAAA.galleryHtml();}
  if(tab==='scenes'){
   const L=listeScenes();
   corps=`<div class="hs-reg"><button class="btn${h.off?'':' ghost'}" data-x="his:off">Scènes d’histoire : ${h.off?'coupées':'activées'}</button><small>${h.off?'Elles ne se lancent plus toutes seules. Tu peux toujours les revoir ici.':'Elles se lancent toutes seules aux moments clés. On peut toujours passer.'}</small></div>

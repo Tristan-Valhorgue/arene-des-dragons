@@ -694,6 +694,7 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
         </div>
         <div class="oh-act-r">
           <button class="oh-cine" id="onb-replay-open">▶ Cinématique d’ouverture</button>
+          ${window.CineAAA ? '<button class="oh-cine" id="onb-cine-gal">🎬 Les 10 Cinématiques</button>' : ''}
           <button class="oh-cine" id="onb-replay-pro">⚔ Rejouer le Prologue (Nihil)</button>
           ${(window.Histoire2 && (!window.Debloc || Debloc.ok('h2'))) ? '<button class="oh-cine" id="onb-h2-open">Histoire à deux</button>' : ''}
         </div>
@@ -707,7 +708,14 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
     if (bOpen) bOpen.onclick = () => {
       st.histOpen = false;
       removeEl('onb-hist-modal');
-      if (window.Histoire && Histoire.jouer) Histoire.jouer('ouverture');
+      if (window.CineAAA) CineAAA.play('cine_01');
+      else if (window.Histoire && Histoire.jouer) Histoire.jouer('ouverture');
+    };
+    const bGal = document.getElementById('onb-cine-gal');
+    if (bGal) bGal.onclick = () => {
+      st.histOpen = false;
+      removeEl('onb-hist-modal');
+      if (window.CineAAA) CineAAA.x('gal');
     };
     const bH2 = document.getElementById('onb-h2-open');
     if (bH2) bH2.onclick = () => {
@@ -726,7 +734,12 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
         const cid = b.dataset.onbCine;
         st.histOpen = false;
         removeEl('onb-hist-modal');
-        if (window.Histoire && Histoire.jouer) Histoire.jouer(cid);
+        const m = /^monde-(\d+)$/.exec(cid);
+        if (m && window.CineAAA && +m[1] >= 0 && +m[1] < 5) {
+          CineAAA.play('cine_0' + (+m[1] + 3));
+        } else if (window.Histoire && Histoire.jouer) {
+          Histoire.jouer(cid);
+        }
       };
     });
     el.querySelectorAll('[data-onb-st]').forEach(b => {
