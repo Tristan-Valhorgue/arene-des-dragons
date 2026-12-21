@@ -129,7 +129,7 @@
   if(pret)return;pret=true;ev=f;app=D.getElementById('app');
   try{
    /* repli de la barre du haut : aussi à l'ordinateur (même règle que patch_barre, sans la limite de 480 px) */
-   if(ev("typeof bhOK==='function'"))ev("bhOK=function(){if(S.screen!=='battle'||!G||G.over)return false;try{if(G.mode==='pvp'&&window.Duel&&Duel.etat&&(Duel.etat.parti||Duel.coupe&&Duel.coupe()))return false}catch(e){}return true}");
+   if(ev("typeof bhOK==='function'"))ev("bhOK=function(){if(S.screen!=='battle'||!G||G.over)return false;try{if(G.mode==='pvp'&&window.Duel&&Duel.etat&&(Duel.etat.parti?!G.xs:Duel.coupe&&Duel.coupe()))return false}catch(e){}return true}");
    /* la pastille « Au tour de » ne replie plus la barre : c'est l'œil */
    if(ev("typeof bhTouche==='function'"))ev("bhTouche=function(){return false}");
    /* après chaque repli / ouverture (œil, poignée, touche H) : dessin de l'œil, bandeau des titans */

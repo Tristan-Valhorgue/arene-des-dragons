@@ -11,7 +11,8 @@
   const CLE_LOCALE = 'arene-duel';    // place en cours (pour prévenir l'autre si la page est rechargée)
   let B = null;
   const D = { ws: null, ouvert: false, code: '', cle: '', place: -1, f: 3, veut: false, pret: false, msg: '', bad: 0,
-    pair: null, la: false, vuPair: false, parti: false, essais: 0, reco: 0, moiSrv: null, pingT: 0, creT: 0, info: null };
+    pair: null, la: false, vuPair: false, parti: false, essais: 0, reco: 0, moiSrv: null, pingT: 0, creT: 0, info: null,
+    frais: false, vu: 0, sonde: 0, sondeT: 0 };   // frais : présence de l'autre reçue depuis la dernière (re)connexion ; vu : dernier message reçu ; sonde : vérification de la liaison en cours
 
   function base() {
     try {
@@ -20,6 +21,7 @@
     } catch (e) { }
     return SERVEUR;
   }
+  const SONDE_MS = 5000;
   const dispo = () => !window.__nosrv && typeof WebSocket !== 'undefined' && !!base();
   const S = () => B.S, NET = () => B.NET;
 
@@ -35,17 +37,40 @@
     let ws;
     try { ws = new WebSocket(base().replace(/^http/, 'ws') + '/api/duel') } catch (e) { return echec('net') }
     D.ws = ws;
-    ws.onopen = () => { if (D.ws !== ws) return; D.ouvert = true; tx(premier); clearInterval(D.pingT); D.pingT = setInterval(() => tx({ t: 'ping' }), 20000) };
-    ws.onmessage = e => { if (D.ws !== ws) return; let m; try { m = JSON.parse(e.data) } catch (er) { return } recu(m) };
+    ws.onopen = () => { if (D.ws !== ws) return; D.ouvert = true; D.frais = false; D.sonde = 0; D.vu = Date.now(); tx(premier); clearInterval(D.pingT); D.pingT = setInterval(() => { if (D.ws !== ws) return; if (Date.now() - D.vu > 30000) sonder(0); else tx({ t: 'ping' }) }, 20000) };
+    ws.onmessage = e => {
+      if (D.ws !== ws) return;
+      D.vu = Date.now(); let m; try { m = JSON.parse(e.data) } catch (er) { return }
+      const so = m && m.t === 'pong' ? D.sonde : 0; if (so) { D.sonde = 0; clearTimeout(D.sondeT) }   /* seul le pong termine une vérification : il arrive après tout ce qui attendait */
+      recu(m);
+      if (so && B && D.ws === ws) try { B.netChanged() } catch (er) { }
+    };
     ws.onclose = ev => {
       if (D.ws !== ws) return;
-      D.ws = null; D.ouvert = false; clearInterval(D.pingT);
+      D.ws = null; D.ouvert = false; D.frais = false; D.sonde = 0; clearTimeout(D.sondeT); clearInterval(D.pingT);
       if (!D.veut) return;
       if (!D.code) return echec('net');                                  // jamais entré dans un salon
-      if (ev.code === 4400 || ev.code === 4409 || ev.code === 4410) return;  // erreur annoncée, place reprise, salon fermé
+      if (ev.code === 4409 || ev.code === 4410) {                           // place reprise, salon fermé
+        if (B.G && B.G.mode === 'pvp' && !B.G.over) { D.veut = false; garder(null); D.parti = true; peers(); B.render() }
+        return;
+      }
+      if (ev.code === 4400) return;                                        // erreur annoncée
       peers(); B.render();
       relancer();
     };
+  }
+  /* la liaison répond-elle ? (retour sur la page, début de mon tour, long silence) : sans message sous 5 s, elle est tenue pour morte */
+  function sonder(age) {
+    const ws = D.ws; if (!ws || !D.ouvert || !D.code || D.sonde || Date.now() - D.vu < (age || 0)) return;
+    D.sonde = Date.now(); tx({ t: 'ping' }); clearTimeout(D.sondeT);
+    D.sondeT = setTimeout(() => { if (D.ws === ws && D.sonde) morte(ws) }, SONDE_MS);
+  }
+  function morte(ws) {
+    if (D.ws !== ws) return;
+    D.ws = null; D.ouvert = false; D.frais = false; D.sonde = 0; clearInterval(D.pingT);
+    try { ws.close() } catch (e) { }
+    if (!D.veut || !D.code) return;
+    peers(); B.render(); D.essais = 0; relancer();
   }
   function relancer() {
     clearTimeout(D.reco);
@@ -93,16 +118,16 @@
     }
     if (m.t === 'pair') {
       if (m.p) { D.vuPair = true; D.parti = false } else if (D.vuPair && s.pvp && (s.pvp.state === 'play' || s.pvp.state === 'fin')) D.parti = true;
-      D.pair = m.p; D.la = !!m.la;
+      D.pair = m.p; D.la = !!m.la; D.frais = true;
       return peers();
     }
   }
   function fermer() {
     clearTimeout(D.reco); clearTimeout(D.creT); clearInterval(D.pingT);
-    const ws = D.ws; D.ws = null; D.ouvert = false;
+    const ws = D.ws; D.ws = null; D.ouvert = false; D.frais = false; D.sonde = 0; clearTimeout(D.sondeT);
     if (ws) try { ws.close() } catch (e) { }
   }
-  function remise() { D.code = ''; D.cle = ''; D.place = -1; D.pair = null; D.la = false; D.vuPair = false; D.parti = false; D.essais = 0; D.pret = false }
+  function remise() { D.code = ''; D.cle = ''; D.place = -1; D.pair = null; D.la = false; D.vuPair = false; D.parti = false; D.essais = 0; D.pret = false; D.frais = false }
 
   /* ---------- appelé par le jeu ---------- */
   function creer(f) {
@@ -135,9 +160,9 @@
     return P.host ? 'Partie ouverte, en attente de l’adversaire.' : 'En attente de l’hôte de la partie…';
   }
   function absent() {
-    if (D.parti) return 'Ton adversaire a quitté la partie. Tu peux quitter (pas de récompense).';
-    if (coupe()) return 'Connexion perdue, reconnexion en cours… Si rien ne revient, quitte la partie.';
-    return 'Ton adversaire n’est plus connecté (téléphone en veille ?). On l’attend encore quelques minutes ; tu peux aussi quitter.';
+    if (D.parti) return 'Ton adversaire a quitté la partie : l’ordinateur joue à sa place.';
+    if (coupe()) return 'Connexion perdue, reconnexion en cours… Si ça dure, l’ordinateur jouera à ta place.';
+    return 'Ton adversaire a perdu la connexion : l’ordinateur va jouer à sa place.';
   }
   const enErreur = () => !!(D.bad && D.msg);
 
@@ -209,7 +234,8 @@
   }
   function etatRv() {
     const P = S().pvp, o = adv(), g = (P.g || 1) + 1, me = NET().me;
-    return { o, g, moi: me.rj === g, lui: !!o && o.p.rj === g, non: !!o && o.p.rj === -g, parti: D.parti || !o };
+    return { o, g, moi: me.rj === g, lui: !!o && o.p.rj === g, non: !!o && o.p.rj === -g, parti: D.parti || !o,
+      fini: !o || (typeof o.p.w === 'string' ? o.p.w : '').length >= (P.w || '').length };   // fini : l'autre a terminé la manche lui aussi
   }
   function finManche(G) {
     if (!B) return;
@@ -240,7 +266,7 @@
   }
   function pret() {
     const P = S().pvp; if (!P || P.state !== 'fin') return;
-    const e = etatRv(); if (e.parti || B.pvpTeam(P.f || 3).length < (P.f || 3)) return B.render();
+    const e = etatRv(); if (e.parti || !e.fini || B.pvpTeam(P.f || 3).length < (P.f || 3)) return B.render();
     const p = { rj: e.g, a: '' };
     if (P.host) {
       const f = P.f === 5 && peut5(e.o) ? 5 : 3, ev = B.envs(); P.f = f;
@@ -271,8 +297,9 @@
     const f = P.f || 3, n = B.pvpTeam(f).length, inc = n < f ? ' disabled' : '';   // équipe incomplète : pas de « Prêt »
     if (inc && !e.parti && !e.moi) h += `<span class="rvmsg bad">Ton équipe de ${f} n’est pas complète (${n}/${f}) : ${enVue ? 'touche tes dragons ci-dessous' : 'touche « Changer d’équipe »'}.</span>`;
     if (P.host && f === 5 && e.o && !peut5(e.o) && !e.parti) h += `<span class="rvmsg">${a} n’a pas 5 dragons prêts : la manche se jouera en 3 contre 3 s’il ne complète pas son équipe.</span>`;
-    if (e.parti) h += `<span class="rvmsg bad">${a} a quitté la rencontre.</span><button class="btn big" data-rv="quitter">Nouvelle partie</button>`;
+    if (e.parti) h += D.parti ? `<span class="rvmsg bad">${a} a quitté la rencontre.</span><button class="btn big" data-rv="quitter">Nouvelle partie</button>` : `<span class="rvmsg bad">${D.ouvert ? a + ' a perdu la connexion : il verra la fin du combat à son retour.' : 'Connexion perdue, reconnexion en cours…'}</span><button class="btn" data-rv="quitter">Quitter</button>`;
     else if (e.non) h += `<span class="rvmsg">${a} ne veut pas rejouer.</span>${e.moi ? '' : `<button class="btn" data-rv="pret"${inc}>Proposer quand même</button>`}<button class="btn big" data-rv="quitter">Quitter</button>`;
+    else if (!e.fini && !e.moi) h += `<span class="rvmsg">${a} termine le combat…</span>`;
     else if (e.lui && !e.moi) h += `<span class="rvmsg hot">${a} veut rejouer !</span><button class="btn big" data-rv="pret"${inc}>Accepter</button>${eq}<button class="btn ghost" data-rv="non">Refuser</button>`;
     else if (e.moi) h += `<span class="rvmsg">En attente de ${a}…${RV.t0 && Date.now() - RV.t0 > LENT ? ' Pas de réponse pour l’instant : tu peux attendre ou quitter.' : ''}</span><button class="btn ghost" data-rv="annuler">Annuler</button>`;
     else h += `<button class="btn big" data-rv="pret"${inc}>Rejouer</button>${eq}`;
@@ -337,8 +364,9 @@ html.short .rvsc{font-size:15px}html.short .rvsc b{font-size:21px}html.short .rv
     initRevanche();
     if (!dispo()) return;
     prevenirDepart();
-    const reveil = () => { if (D.veut && D.code && !D.ws) { D.essais = 0; relancer() } };
+    const reveil = () => { if (D.veut && D.code && !D.ws) { D.essais = 0; relancer() } else if (D.veut && D.code && D.ouvert) sonder(0) };
     addEventListener('online', reveil);
+    addEventListener('offline', () => { if (D.veut && D.code && D.ouvert) sonder(0) });
     document.addEventListener('visibilitychange', () => { if (!document.hidden) reveil() });
     // le code tapé et le pseudo survivent aux réaffichages ; 5 lettres = on montre la partie avant de rejoindre
     document.addEventListener('input', e => {
@@ -356,6 +384,6 @@ html.short .rvsc{font-size:15px}html.short .rvsc b{font-size:21px}html.short .rv
     if (B.S.pcode && B.S.pcode.length === 5) info(B.S.pcode);
   }
 
-  window.Duel = { init, dispo, creer, rejoindre, envoyer, quitter, coupe, texte, absent, enErreur, info, infoHtml, formatInvite, base, get etat() { return D },
+  window.Duel = { init, dispo, creer, rejoindre, envoyer, quitter, coupe, sonde: sonder, texte, absent, enErreur, info, infoHtml, formatInvite, base, get etat() { return D },
     plafond, finManche, finLocal, finBoutons, scoreLocal, garde, revanche, vue, decore, score, RECOMP_JOUR };
 })();

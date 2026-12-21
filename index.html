@@ -827,12 +827,12 @@ html.short body .tui-slot b,html.short body .tui-card small,html.short body .en2
 <script src="histoire_coop_fx.js"></script>
 <script src="volcan_cinematiques.js?v=260"></script>
 <script src="effets.js?v=229"></script>
-<script src="duel.js?v=260"></script>
+<script src="duel.js?v=277"></script>
 <script src="coop.js?v=h2b"></script>
 <script src="histoire2.js?v=265"></script>
 <script src="histoire2_scenes.js?v=h2b"></script>
 <script src="boutons.js?v=271"></script>
-<script src="barres.js?v=261"></script>
+<script src="barres.js?v=277"></script>
 <script src="qg_3d.js?v=270"></script>
 <script src="debloc.js?v=265"></script>
 <script src="onboarding_rework.js?v=265"></script>
@@ -1475,8 +1475,11 @@ function draw(c){
  bl(FX.a,FX.b,1/FX.a.width,0);bl(FX.b,FX.a,0,1/FX.a.height);bl(FX.a,FX.c,1/FX.c.width,0);bl(FX.c,FX.d,0,1/FX.c.height);bl(FX.d,FX.c,2/FX.c.width,0);bl(FX.c,FX.d,0,2/FX.c.height);
  const u=FX.comp.uniforms;u.t.value=FX.main.texture;u.b1.value=FX.a.texture;u.b2.value=FX.d.texture;u.uT.value=now*.001%10;u.uPx.value.set(1/w,1/h);pass(FX.comp,null);
 }
+/* QCAP : plafond de qualité pour cette visite seulement, posé quand l'appareil coupe l'affichage 3D EN PLEIN JEU (manque de mémoire).
+   Coupé pendant que la page était cachée ou à son retour (changement d'appli sur téléphone) : la qualité ne bouge pas (GLV). */
+var QCAP=null,GLV=false,VIST=0;document.addEventListener('visibilitychange',()=>{if(!document.hidden)VIST=Date.now()});
 function applyQ(){
- if(!V)return;const mob=PHONE()||Math.min(innerWidth,innerHeight)<=600;const q=QL=SV.q==null?(mob?1:2):SV.q,r=T3.renderer,d=T3.dl,ms=q>1?2048:1024;DET=[.35,.7,1][q];r.setPixelRatio(Math.min([1,1.3,2][q],devicePixelRatio||1));
+ if(!V)return;const mob=PHONE()||Math.min(innerWidth,innerHeight)<=600;const q0=SV.q==null?(mob?1:2):SV.q,q=QL=QCAP==null?q0:Math.min(q0,QCAP),r=T3.renderer,d=T3.dl,ms=q>1?2048:1024;DET=[.35,.7,1][q];r.setPixelRatio(Math.min([1,1.3,2][q],devicePixelRatio||1));
  d.castShadow=q>0;if(d.shadow.mapSize.x!==ms){d.shadow.mapSize.set(ms,ms);if(d.shadow.map){d.shadow.map.dispose();d.shadow.map=null}}
  T3.envName='';if(homing()){HUB.live=false;hubEnter()}else if(viewing()||mapping())viewCam();else resize();
 }
@@ -1505,8 +1508,8 @@ function init3D(){
  if(typeof THREE==='undefined')return;
  let renderer;
  try{renderer=new THREE.WebGLRenderer({canvas,antialias:true})}catch(e){return}
- canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();GL_LOST=true;FX.on=false;console.warn('WebGL context lost — récupération…')},false);
- canvas.addEventListener('webglcontextrestored',()=>{GL_LOST=false;try{SV.q=0;SV.qfix2=1;QL=0;FX.on=false;renderer.setSize(ZW,ZH,false);applyQ()}catch(e){}},false);
+ canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();GL_LOST=true;GLV=document.hidden||Date.now()-VIST<4000;FX.on=false;console.warn('WebGL context lost — récupération…')},false);
+ canvas.addEventListener('webglcontextrestored',()=>{GL_LOST=false;try{if(!GLV)QCAP=0;FX.on=false;renderer.setSize(ZW,ZH,false);applyQ()}catch(e){}},false);
  renderer.setPixelRatio(Math.min(1.6,devicePixelRatio||1));
  if(!THREE.Color.prototype._lin){const CP=THREE.Color.prototype;let dp=0;['setHex','setStyle'].forEach(k=>{const f=CP[k];CP[k]=function(){dp++;const r=f.apply(this,arguments);if(!--dp)this.convertSRGBToLinear();return r}});CP._lin=1}
  ANISO=Math.min(8,renderer.capabilities.getMaxAnisotropy());renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=EXPO;
@@ -1798,7 +1801,7 @@ function build3D(){
 /* particules : 0 éclat, 1 montée, 2 traînée, 3 feu d'artifice */
 /* ---------- particules d'attaque : traînées, impacts par élément, charges, états, morts ---------- */
 let FXU=null,FXA=0,FXB=0;
-const PFC={},pcol=h=>PFC[h]||(PFC[h]=new THREE.Color(h)),rs=()=>Math.random()-.5,pfq=()=>[.45,.75,1][SV.q==null?2:SV.q],
+const PFC={},pcol=h=>PFC[h]||(PFC[h]=new THREE.Color(h)),rs=()=>Math.random()-.5,pfq=()=>[.45,.75,1][Math.min(SV.q==null?2:SV.q,QCAP==null?2:QCAP)],
  EFX={feu:{a:'#ff7a1a',b:'#ffe08a',s:'#3a2a24'},eau:{a:'#5be0ff',b:'#e9fbff',s:'#cfe6f2'},nature:{a:'#8be04a',b:'#e9ffb0',s:'#5a6a3a'},lumiere:{a:'#ffd166',b:'#ffffff',s:'#f4ecd0'},ombre:{a:'#a45cff',b:'#ff5a8a',s:'#1c1426'}};
 /* émetteur général : n particules, couleur de départ col, couleur de fin col2, vitesse sp, frein drag, turbulence tb, rebonds bn, grossissement gr */
 function pfx(pos,o){
@@ -2671,7 +2674,7 @@ function placeLabels0(){
 
 /* ---------- sauvegarde ---------- */
 let NSTAGE=60+(window.Campagne2?Campagne2.NB:0)+(window.CampagneBoss10?CampagneBoss10.NB:0);
-const DMG=4.7,CH_HP=1.6,MN_HP=.5,SKEY='arene-dragons-v1',MAXLVL=90,GIANT_HP=6.5,PVPLV=15,PVPV=10,GMAX={atk:220,hp:270,spd:136,def:179};
+const DMG=4.7,CH_HP=1.6,MN_HP=.5,SKEY='arene-dragons-v1',MAXLVL=90,GIANT_HP=6.5,PVPLV=15,PVPV=11,GMAX={atk:220,hp:270,spd:136,def:179};
 /* équilibrage des combats dragon contre dragon (duel, en ligne, classé) — à valider par Tristan */
 const EQ={pvx:2.5,pcx:.55,fat:14,fatp:.05};
 const eqOn=()=>!!(G&&G.mode!=='solo'),eqPv=()=>eqOn()?EQ.pvx:1,eqPc=()=>eqOn()?EQ.pcx:1;
@@ -2734,12 +2737,12 @@ function normRepare(j){const F=fresh(),obj=v=>!!v&&typeof v==='object'&&!Array.i
  if(!Object.keys(SV.owned).some(k=>byId(k)&&obj(SV.owned[k]))){Object.assign(SV.owned,F.owned);SV.team=F.team.slice()}
  if(!Array.isArray(SV.team))SV.team=F.team.filter(k=>SV.owned[k]);
 }
-function norm(j){const g=j.gems;SV=Object.assign(fresh(),j);try{normRepare(j)}catch(e){console.warn('normRepare',e)}try{const okD=k=>!!(k&&byId(k)),okE=k=>okD(k)&&!!(SV.owned&&SV.owned[k]);if(Array.isArray(SV.team)){const t0=SV.team.filter(okE);if(t0.length!==SV.team.length)SV.team=t0.length?t0:Object.keys(SV.owned||{}).filter(okD).slice(0,3)}['pvp','pvp5'].forEach(k=>{if(Array.isArray(SV[k]))SV[k]=SV[k].filter(okD)})}catch(e){}if(SV.q!=null&&!SV.qlock&&!SV.qfix2)SV.q=null;SV.qfix2=1;SV.chests=Object.assign({bois:0,argent:0,or:0,legende:0,magique:0},j.chests);Object.keys(SV.chests).forEach(k=>{const v=SV.chests[k];if(typeof v!=='number'||!isFinite(v)||v<0)SV.chests[k]=0});if(g==null)SV.gems=20+5*SV.stage+20*Math.floor(SV.stage/5);if(!j.gift1k){SV.gems+=1000;SV.gift1k=1;S.toast='Cadeau : 1000 gemmes ajoutées à ta réserve.';save()}if(!j.gift3k){SV.gold+=3000;SV.gift3k=1;S.toast='Cadeau : 3000 or ajoutés à ta réserve.';save()}if(j.inf||j.gems>9e5){delete SV.inf;SV.gems=1000;S.toast='Gemmes illimitées retirées : ton compteur repart à 1000.';save()}SV.gear.forEach(q=>{if(q.t==null)q.t=q.i%10});}
+function norm(j){const g=j.gems;SV=Object.assign(fresh(),j);try{normRepare(j)}catch(e){console.warn('normRepare',e)}try{const okD=k=>!!(k&&byId(k)),okE=k=>okD(k)&&!!(SV.owned&&SV.owned[k]);if(Array.isArray(SV.team)){const t0=SV.team.filter(okE);if(t0.length!==SV.team.length)SV.team=t0.length?t0:Object.keys(SV.owned||{}).filter(okD).slice(0,3)}['pvp','pvp5'].forEach(k=>{if(Array.isArray(SV[k]))SV[k]=SV[k].filter(okD)})}catch(e){}if(SV.q!=null&&!SV.qlock&&!SV.qfix2)SV.q=null;SV.qfix2=1;if(SV.q!=null&&!SV.qlock&&!SV.qfix3)SV.q=null;SV.qfix3=1;SV.chests=Object.assign({bois:0,argent:0,or:0,legende:0,magique:0},j.chests);Object.keys(SV.chests).forEach(k=>{const v=SV.chests[k];if(typeof v!=='number'||!isFinite(v)||v<0)SV.chests[k]=0});if(g==null)SV.gems=20+5*SV.stage+20*Math.floor(SV.stage/5);if(!j.gift1k){SV.gems+=1000;SV.gift1k=1;S.toast='Cadeau : 1000 gemmes ajoutées à ta réserve.';save()}if(!j.gift3k){SV.gold+=3000;SV.gift3k=1;S.toast='Cadeau : 3000 or ajoutés à ta réserve.';save()}if(j.inf||j.gems>9e5){delete SV.inf;SV.gems=1000;S.toast='Gemmes illimitées retirées : ton compteur repart à 1000.';save()}SV.gear.forEach(q=>{if(q.t==null)q.t=q.i%10});}
 function loadLocal(){let raw=null,j=null;try{raw=localStorage.getItem(SKEY)}catch(e){return}if(raw==null)return;
  try{j=JSON.parse(raw)}catch(e){j=null}
  if(j&&typeof j==='object'&&j.owned){try{norm(j)}catch(e){console.error('norm',e)}return}
  try{if(raw.length>40){localStorage.setItem(SKEY+'-illisible',raw);bandeauHaut('svillisible','Ta sauvegarde n’a pas pu être lue. Une copie est gardée sur cet appareil ; la partie repart du début.','Compris',d=>d.remove())}}catch(e){}}
-function pvpParti(){try{const b=document.getElementById('pvpparti'),p=!!(G&&G.mode==='pvp'&&!G.over&&S.screen==='battle'&&window.Duel&&NET.kind==='srv'&&Duel.etat&&Duel.etat.parti);if(p&&!b)bandeauHaut('pvpparti','Ton adversaire a quitté la partie.','Quitter le combat',d=>{d.remove();leave('pvp')});else if(!p&&b)b.remove()}catch(e){}return ''}
+function pvpParti(){try{const b=document.getElementById('pvpparti');if(b)b.remove();if(!G||G.mode!=='pvp')relVit(0)}catch(e){}return ''}
 function peerCharge(){if(typeof Peer!=='undefined')return true;try{const s=document.querySelector('script[data-lib="peerjs"]');if(s&&s.type==='text/plain'&&!s.fait){s.fait=1;(0,eval)(s.textContent)}}catch(e){}return typeof Peer!=='undefined'}
 function b3Tit(){try{if(SV.stage>=18&&(!window.Debloc||!Debloc.ok||Debloc.ok('tit')))b3Pre('ti')}catch(e){}}
 function bandeauHaut(id,txt,btn,fn){try{if(document.getElementById(id))return;const d=document.createElement('div'),b=document.createElement('button');d.id=id;d.setAttribute('style','position:fixed;left:0;right:0;top:0;z-index:99999;padding:9px 14px;background:#7a1f2b;color:#fff;font:600 14px/1.35 Inter,system-ui,sans-serif;text-align:center');d.appendChild(document.createTextNode(txt+' '));b.type='button';b.textContent=btn;b.setAttribute('style','margin-left:8px;padding:6px 12px;border:0;border-radius:8px;font:inherit;cursor:pointer');b.onclick=()=>fn(d);d.appendChild(b);document.body.appendChild(d)}catch(e){}}
@@ -3274,7 +3277,8 @@ function next(){
  if(has(u,'stun')){u.eff=u.eff.filter(e=>e.k!=='stun');pop(u,'PASSE SON TOUR','debuff');log(`${N(u)} est étourdi et passe son tour.`);G.busy=true;render();return later(()=>endTurn(u),700)}
  if((G.kind==='raid'||G.kind==='gcamp')&&G.gcoop&&window.Guilde&&Guilde.attend(u)){G.busy=true;G.waitNet=true;render();return Guilde.pump()}
  if(isAI(u)&&G.mode!=='pvp'){G.busy=true;render();return later(()=>aiTurn(u),u.team===0?450:650)}
- if(G.mode==='pvp'&&u.team!==G.me){G.busy=true;G.waitNet=true;render();return pump()}
+ if(G.mode==='pvp'&&u.team!==G.me){G.busy=true;G.waitNet=true;render();pump();return relTick()}
+ if(G.mode==='pvp'&&G.xs&&relTour(u))return;
  G.busy=false;G.sel=null;autoTarget(u);render();
 }
 function aiTurn(u){if(window.Campagne2&&Campagne2.ia(u))return;if(window.Titans&&Titans.ia(u))return;if(window.Caverne&&Caverne.ia(u))return;
@@ -3335,7 +3339,7 @@ async function use(k,t){
   render();
  }catch(e){console.error('use pre',u.tpl.id,k,e)}
  let done=false;
- const cine=SV.cine!==false,col=(ELS[u.tpl.el]&&ELS[u.tpl.el].c)||'#ffd166';
+ const cine=SV.cine!==false&&!RELAI.ratt,col=(ELS[u.tpl.el]&&ELS[u.tpl.el].c)||'#ffd166';
  const ap=()=>{if(done||G!==g)return;done=true;G.inUlt=ult;try{if(window.Jauge)Jauge.av(u,k,t);ab.f(u,t);if(window.Jauge)Jauge.assist(u,k,t);if(u.giant&&k==='basic')foes(u).forEach(x=>x!==t&&hit(u,x,.4));if(k==='special')u.cd=ab.cd;if(k==='special2')u.cd2=ab.cd;if(window.Jauge)Jauge.agir(u,k,ult);else if(!ult)en(u,k==='basic'?28:18,1)}catch(e){console.error('ap',u.tpl.id,k,e);if(k==='special'&&!(u.cd>0))u.cd=ab.cd;if(k==='special2'&&!(u.cd2>0))u.cd2=ab.cd}finally{G.inUlt=false}
   try{if(V){if(ult)hitStop(cine?550:420);else if((k==='special'||k==='special2')&&cine){slow(.2,420);punchCam();flash(col+'55')}else if(pops.some(p=>p.cls==='crit')){slow(.3,240);punchCam()}}}catch(e){}
   try{render()}catch(e){console.error('ap render',e)}};
@@ -3429,37 +3433,172 @@ const pvpOpp=()=>{const P=S.pvp;if(!P||!P.code)return null;return NET.peers.filt
 function pvpJoin(code,host,f){
  if(S.gldNet&&window.Guilde)return Guilde.onJoin(code,host);
  S.pvp={code,host,state:'wait',f:f||(host?pvpF():0)};S.inv='';if(NET.kind==='p2p')p2pOpen(code,host);
- netSet({c:code,h:host?1:0,n:(SV.name||'Joueur').slice(0,16),t:pvpFi(pvpTeam(host?S.pvp.f:3)),t5:host?null:pvpFi(pvpTeam(5)),f:host?S.pvp.f:null,s:host?(Math.random()*1e9|0):null,e:host?Object.keys(ENVS)[Math.random()*5|0]:null,a:'',v:PVPV,r:pvpR()});render();netChanged();
+ netSet({c:code,h:host?1:0,n:(SV.name||'Joueur').slice(0,16),t:pvpFi(pvpTeam(host?S.pvp.f:3)),t5:host?null:pvpFi(pvpTeam(5)),f:host?S.pvp.f:null,s:host?(Math.random()*1e9|0):null,e:host?Object.keys(ENVS)[Math.random()*5|0]:null,a:'',v:PVPV,r:pvpR(),xm:null,x:null,xa:null,xq:null,xo:null,xh:null});render();netChanged();
 }
-function pvpLeave(){if(NET.kind==='p2p')p2pClose();if(window.Duel)Duel.quitter();if(S.pvp){S.pvp=null;netSet({c:null,h:null,t:null,t5:null,f:null,s:null,e:null,a:null})}if(NET.kind==='p2p'&&window.Duel&&Duel.dispo())NET.kind='srv'}
+function pvpLeave(){if(NET.kind==='p2p')p2pClose();if(window.Duel)Duel.quitter();if(S.pvp){S.pvp=null;netSet({c:null,h:null,t:null,t5:null,f:null,s:null,e:null,a:null,xm:null,x:null,xa:null,xq:null,xo:null,xh:null})}if(NET.kind==='p2p'&&window.Duel&&Duel.dispo())NET.kind='srv'}
 function netChanged(){
  if(S.gldNet&&window.Guilde)return Guilde.onNet();
  const P=S.pvp;
  if(P&&P.state==='fin'&&window.Duel&&Duel.revanche&&Duel.revanche())return;
  if(P&&P.state==='wait'){const o=pvpOpp();P.vx=!o&&NET.peers.some(x=>x.p.c===P.code&&(x.p.h?1:0)!==(P.host?1:0)&&x.p.t);if(o&&(P.host||o.p.s!=null)){P.state='play';P.oid=o.id;return pvpStart(o)}}
- if(P&&P.state==='play'&&G&&G.mode==='pvp'){pvpParti();const here=NET.peers.some(x=>x.id===P.oid&&x.p.c===P.code);if(!here&&!G.gone){G.gone=Date.now();render()}else if(here&&G.gone){G.gone=0;render()}pump()}
+ if(P&&P.state==='play'&&G&&G.mode==='pvp'){pvpParti();const here=NET.peers.some(x=>x.id===P.oid&&x.p.c===P.code);if(!here&&!G.gone){G.gone=Date.now();render()}else if(here&&G.gone){G.gone=0;render()}pump();relTick()}
  if(S.screen==='pvp')render();
 }
 function pvpStart(o){
  const P=S.pvp,f=(P.host?+NET.me.f:+o.p.f)===5?5:3,tm=(p,h)=>pvpLit(f===5&&!h?p.t5:p.t,f),mine=tm(NET.me,P.host),theirs=tm(o.p,!P.host);P.f=f;if(!theirs.length||!mine.length){P.state='wait';return}
  const seed=P.host?NET.me.s:+o.p.s,ek=P.host?NET.me.e:o.p.e,env=ENVS[ek]?ek:'volcan',on=String(o.p.n||'Adversaire').slice(0,16),my=(SV.name||'Toi').slice(0,16);
- beginBattle('pvp',[P.host?mine:theirs,P.host?theirs:mine].map(l=>l.map(x=>Object.assign({},x))),env,P.host?[my,on]:[on,my],{me:P.host?0:1,acts:[],rc:0,rnd:rng(seed)});
+ netSet({xm:relM(),x:null,xa:null,xq:null,xo:null,xh:document.hidden?1:null});
+ beginBattle('pvp',[P.host?mine:theirs,P.host?theirs:mine].map(l=>l.map(x=>Object.assign({},x))),env,P.host?[my,on]:[on,my],{me:P.host?0:1,acts:[],rc:0,xs:{},rnd:rng(seed)});
 }
 const chk=()=>(G.units.reduce((a,u)=>a+Math.round(u.hp)*3+Math.round(u.en)+u.cd*11+(u.cd2|0)*7+Math.round(u.sh||0)*5+u.eff.length*17,0)%46656).toString(36).padStart(3,'0');
+let RELRJ=0;   /* 1 : clic gardé pendant une vérification de liaison, rejoué par relTick (l'allié est déjà choisi) */
 function doAct(k,t){
-if(window.Jauge&&Jauge.choix(k,t))return;
+const rj=RELRJ;RELRJ=0;if(!rj&&window.Jauge&&Jauge.choix(k,t))return;
+if(G&&G.mode==='pvp'&&G.xs&&G.active&&G.active.team===G.me&&relBloque()){const e=relEtat();G.relQ=!e.moiOk&&e.sonde?{k,t,n:G.acts.length,u:G.active,as:G.asel||null}:null;relFerme();return relTick()}
  if((G.kind==='raid'||G.kind==='gcamp')&&G.gcoop&&window.Guilde)Guilde.publie(G.active,k,t);
  if(G.mode==='pvp'){if(G.active.team!==G.me)return;G.acts.push((k==='special2'?'d':k[0])+G.units.indexOf(t)+chk()+(window.Jauge?Jauge.code():""));netSet({a:G.acts.join('.')})}
  use(k,t);
 }
 function pump(){
- if(!G||G.mode!=='pvp'||!G.waitNet||!S.pvp)return;const o=NET.peers.find(x=>x.id===S.pvp.oid);if(!o)return;
+ if(!G||G.mode!=='pvp'||!G.waitNet||!S.pvp)return;const o=NET.peers.find(x=>x.id===S.pvp.oid)||(G.xs?relEtat().s:null);if(!o)return;
+ if(G.xs){if(G.relFix)return;if((+o.p.xm===relM()&&o.p.xo)||!relCoh(o.p.a))return relScinde()}
  let a=String(o.p.a||'').split('.').filter(Boolean)[G.rc];if(!a)return;if(window.Jauge)a=Jauge.lire(a);
  const k={b:'basic',s:'special',d:'special2',u:'ult'}[a[0]],t=G.units[+a[1]],u=G.active;
- if(!k||!t||t.dead||(k==='special'&&u.cd>0)||(k==='special2'&&(!u.tpl.special2||(u.cd2|0)>0))||(k==='ult'&&u.en<100)||((u.tpl[k].t==='enemy'||u.tpl[k].t==='ally')&&!targets(u,k).includes(t))){G.desync=true;return render()}
- if(a.slice(2)!==chk())G.desync=true;
+ if(!k||!t||t.dead||(k==='special'&&u.cd>0)||(k==='special2'&&(!u.tpl.special2||(u.cd2|0)>0))||(k==='ult'&&u.en<100)||((u.tpl[k].t==='enemy'||u.tpl[k].t==='ally')&&!targets(u,k).includes(t))){if(G.xs)return relScinde();G.desync=true;return render()}
+ if(a.slice(2)!==chk()){if(G.xs)return relScinde();G.desync=true}
  G.rc++;G.waitNet=false;use(k,t);
 }
+/* ---------- arène en ligne : l'ordinateur prend le relais d'un joueur déconnecté (v277) ----------
+   Chaque appareil calcule le combat de son côté (voir pump). Quand l'autre joueur disparaît (page fermée, liaison perdue, page
+   cachée) plus de RELAI.apres ms, celui qui reste fait jouer l'ordinateur pour l'équipe de l'absent et PUBLIE ces coups
+   (présence « x » : « n° du coup:action », séparés par des points). L'absent qui revient les rejoue chez lui dans l'ordre, en
+   accéléré, puis reprend la main : il annonce où il en est (« xq »), et l'autre lui rend la main (« xa » effacé) quand les
+   deux en sont au même coup. Si les deux écrans ne peuvent plus se suivre (coup joué hors ligne, désaccord), chacun finit
+   le combat contre l'ordinateur (G.relFix, « xo »).
+   Clés de présence (8 caractères au plus, valeurs simples) : xm = manche à laquelle ces clés se rapportent, x, xa = je joue
+   pour toi, xq = nombre de coups de mon équipe déjà joués chez moi, xo = ne m'attends plus pour ce combat, xh = ma page est
+   cachée. Le hasard du combat (RND) n'est jamais consommé par le choix de l'ordinateur. Essais : window.__relai={apres,parti,ia}. */
+const RELAI={apres:15000,debut:60000,parti:2500,ia:700,suit:10000,ratt:0,spd0:1};window.Relai=RELAI;
+const relM=()=>(S.pvp&&S.pvp.g)||1,relActs=a=>String(a||'').split('.').filter(Boolean),
+ relLit=x=>{const o={};String(x||'').split('.').forEach(e=>{const i=e.indexOf(':');if(i>0)o[+e.slice(0,i)]=e.slice(i+1)});return o},
+ relCoh=a=>{const L=relActs(a);for(const j in G.xs)if(L[j]!==undefined&&L[j]!==G.xs[j])return false;return true},
+ relOk=(u,k,t)=>!!(k&&t&&!t.dead&&u.tpl[k]&&!(k==='special'&&u.cd>0)&&!(k==='special2'&&(u.cd2|0)>0)&&!(k==='ult'&&u.en<100)&&!((u.tpl[k].t==='enemy'||u.tpl[k].t==='ally')&&!targets(u,k).includes(t)));
+function relEtat(){
+ const P=S.pvp,m=relM(),o=(P&&NET.peers.find(x=>x.id===P.oid&&x.p&&x.p.c===P.code))||null,D=NET.kind==='srv'&&window.Duel?Duel.etat:null,
+  /* s : où lire les coups de l'autre. Coupé, il sort de NET.peers, mais le serveur garde et renvoie sa dernière présence (Duel.etat.pair) :
+     ses coups déjà joués et ceux qu'il a joués pour moi restent bons à rejouer ; o seul dit s'il est là. */
+  s=o||(P&&D&&D.pair&&D.pair.c===P.code?{p:D.pair}:null);
+ /* moiOk : ma liaison marche et ce que je sais de l'autre est à jour ; jeune : une vérification de la liaison vient de partir (moins de 1,2 s), on n'affiche rien */
+ return{o,s,m,op:s&&+s.p.xm===m?s.p:null,parti:!!(D&&D.parti),moiOk:!D||!D.code||!!D.parti||!!(D.ouvert&&D.frais&&!D.sonde),jeune:!!(D&&D.ouvert&&D.frais&&D.sonde&&Date.now()-D.sonde<1200),sonde:!!(D&&D.ouvert&&D.frais&&D.sonde)};
+}
+function relFerme(){const b=document.getElementById('jgch');if(b)b.remove()}
+function relVit(on){if(on){if(!RELAI.ratt){RELAI.ratt=1;RELAI.spd0=speed}speed=3}else if(RELAI.ratt){RELAI.ratt=0;speed=RELAI.spd0||1}}
+/* '' = je peux jouer ; sinon pourquoi mon tour attend : 'net' ma liaison est coupée, 'ia' l'autre joue encore pour moi, 'x' un coup joué pour moi m'attend */
+function relBloque(doux){
+ if(!G||G.mode!=='pvp'||!G.xs||G.relFix)return '';
+ const e=relEtat();if(!e.moiOk&&!(doux&&e.sonde))return 'net';   /* doux : une vérification en attente ne grise pas le tour (elle échoue en 5 s si la liaison est morte) */if(!e.op)return '';
+ if(relLit(e.op.x)[G.acts.length]!=null)return 'x';
+ /* 'ia' : l'autre joue encore pour moi et va me rendre la main ; on ne l'attend pas s'il est coupé, ni si sa page est cachée et que je joue déjà pour lui */
+ return e.op.xa&&e.o&&!(G.relai&&e.o.p.xh)?'ia':'';
+}
+function relTour(u){
+ try{if(NET.kind==='srv'&&window.Duel&&Duel.sonde)Duel.sonde(3000)}catch(e){}   /* début de mon tour : la liaison répond-elle encore ? (réponse en un dixième de seconde) */
+ if(!relBloque(1)){relVit(0);return false}G.busy=true;G.waitRel=true;G.sel=null;render();relTick();return true}
+function relScinde(){
+ if(!G||!G.xs||G.relFix)return;G.relFix=1;G.relai=1;netSet({xo:relM(),xa:1,xq:null});
+ log('La liaison a été coupée : tu termines ce combat contre l’ordinateur.');
+ const u=G.active;if(G.waitRel&&u&&!u.dead&&u.team===G.me){G.waitRel=false;G.busy=false;G.sel=null;autoTarget(u)}
+ relVit(0);render();relTick();
+}
+function relChoix(u){
+ let k=u.en>=100?'ult':u.cd===0&&RND()<.65?'special':u.tpl.special2&&!(u.cd2>0)&&RND()<.75?'special2':u.cd===0?'special':'basic';
+ const hurt=allies(u).some(a=>a.hp/a.max<.8);
+ if(k!=='basic'&&u.tpl[k].t==='allAllies'&&!hurt&&/Soigne/.test(u.tpl[k].d)&&!/Protection|jauge|ATQ/.test(u.tpl[k].d))k='basic';
+ const cible=k=>{const ty=u.tpl[k].t,v=ty==='enemy'||ty==='ally'?targets(u,k).slice():null;if(!v)return u;
+  if(ty==='enemy'){const n=new Map(v.map(x=>[x,elemMul(u.tpl.el,x.tpl.el)*1.5-x.hp/x.max+RND()*.6]));return v.sort((a,b)=>n.get(b)-n.get(a))[0]}
+  return v.sort((a,b)=>a.hp/a.max-b.hp/b.max||b.atk-a.atk)[0]};
+ let t=cible(k);
+ if(window.Pouvoirs){const z=Pouvoirs.ia(u,k,t);if(z[0]!==k){k=z[0];t=cible(k)}if(z[1]&&relOk(u,k,z[1]))t=z[1]}
+ if(!relOk(u,k,t)){k='basic';t=cible(k)}
+ return[k,t];
+}
+/* l'ordinateur joue pour l'absent : même forme d'action qu'un coup reçu de l'autre joueur, publiée pour son retour */
+function relJoue(u){
+ const r=RND;let k='basic',t=null;RND=Math.random;
+ try{const z=relChoix(u);k=z[0];t=z[1]}catch(e){console.warn('relais : choix',e)}finally{RND=r}
+ if(!relOk(u,k,t)){k='basic';t=targets(u,'basic')[0]||u}
+ G.asel=null;
+ const i=G.rc,a=(k==='special2'?'d':k[0])+G.units.indexOf(t)+chk();
+ G.xs[i]=a;netSet({x:Object.keys(G.xs).map(j=>j+':'+G.xs[j]).join('.')});
+ G.rc++;G.waitNet=false;use(k,t);
+}
+/* chez celui qui revient : un coup que l'ordinateur a joué pour mon dragon, rejoué ici tel quel */
+function relApplique(a0){
+ let a=a0;if(window.Jauge)a=Jauge.lire(a);
+ const u=G.active,k={b:'basic',s:'special',d:'special2',u:'ult'}[a[0]],t=G.units[+a[1]];
+ if(!relOk(u,k,t)||a.slice(2)!==chk()){G.asel=null;return relScinde()}
+ relFerme();G.acts.push(a0);netSet({a:G.acts.join('.'),xq:G.acts.length});
+ G.waitRel=false;G.busy=true;G.sel=null;relVit(1);use(k,t);
+}
+function relHint(){
+ if(!G||G.mode!=='pvp'||!G.xs||G.over)return '';
+ const e=relEtat(),n=esc(String(G.names[1-G.me]||'Ton adversaire')),mien=!!(G.active&&!G.active.dead&&G.active.team===G.me&&!G.busy&&!G.waitRel);   /* mien : c'est à moi de jouer, on laisse l'aide normale du tour */
+ if(G.relFix)return mien?'':'La liaison a été coupée : tu termines ce combat contre l’ordinateur.';
+ if(!e.moiOk)return e.sonde?(e.jeune?'':'Vérification de la connexion…'):'Connexion perdue, reconnexion en cours… Si ça dure, l’ordinateur jouera à ta place.';
+ if(G.waitRel||(RELAI.ratt&&G.busy))return 'Ta connexion a été coupée : l’ordinateur a joué à ta place. Tu reprends la main dans un instant…';
+ if(mien)return '';
+ if(G.relai)return e.parti?n+' a quitté la partie : l’ordinateur joue à sa place.':G.rq!=null?n+' est de retour : son jeu rattrape le combat…':n+' a perdu la connexion : l’ordinateur joue à sa place jusqu’à son retour.';
+ if(G.abs)return n+' a perdu la connexion : l’ordinateur va jouer à sa place dans quelques secondes.';
+ return '';
+}
+function relTick(){
+ try{
+  if(!G||G.mode!=='pvp'||!G.xs||!S.pvp||S.screen!=='battle')return;
+  if(G.over)return relVit(0);
+  if(S.pvp.state!=='play')return;
+  const W=Object.assign({},RELAI,window.__relai||{}),e=relEtat(),u=G.active,now=Date.now(),op=G.relFix?null:e.op,DU=NET.kind==='srv'&&window.Duel&&Duel.sonde?Duel:null;
+  if(DU&&DU.etat.ouvert&&now-DU.etat.vu>25000)DU.sonde(0);   /* long silence (ordinateur sorti de veille) : la liaison répond-elle encore ? */
+  /* 1. ce que l'autre a joué pour moi, et où j'en suis */
+  if(op){
+   if(op.xo)return relScinde();
+   const X=relLit(op.x);for(const j in X)if(+j<G.acts.length&&X[j]!==G.acts[j])return relScinde();
+   const q=G.acts.length;if(op.xa){if(NET.me.xq!==q)netSet({xq:q})}else if(NET.me.xq!=null)netSet({xq:null});
+  }
+  if(!G.relFix&&e.s&&(!relCoh(e.s.p.a)||(Object.keys(G.xs).length&&relActs(e.s.p.a).length<Math.min(G.rc,...Object.keys(G.xs).map(Number)))))return relScinde();   /* ses coups ne collent plus aux miens, ou il a déjà remis sa liste à zéro (manche suivante) : il lui manque des coups que j'ai reçus de lui */
+  /* 2. mon tour : attendre, rejouer le coup joué pour moi, ou reprendre la main.
+     G.relQ : un clic arrivé pendant la vérification de la liaison ; il est joué dès qu'elle répond. */
+  if(G.relQ){const q=G.relQ;if(q.u!==u||q.n!==G.acts.length||(G.busy&&!G.waitRel)||!q.t||q.t.dead)G.relQ=null;else if(!relBloque()){G.relQ=null;G.waitRel=false;G.busy=false;relVit(0);G.asel=q.as;RELRJ=1;try{return doAct(q.k,q.t)}finally{RELRJ=0}}else if(!e.sonde)G.relQ=null}
+  if(u&&!u.dead&&u.team===G.me&&(!G.busy||G.waitRel)){
+   const b=relBloque(1);
+   if(b==='x')return relApplique(relLit(op.x)[G.acts.length]);
+   if(b&&!G.waitRel){G.busy=true;G.waitRel=true;G.sel=null;relFerme();render()}
+   else if(!b&&G.waitRel){G.waitRel=false;G.busy=false;G.sel=null;relVit(0);autoTarget(u);render()}
+   else if(!b&&RELAI.ratt){relVit(0);render()}
+  }
+  /* 3. l'autre est-il là ? (jamais décidé pendant que ma propre liaison est coupée) */
+  const absent=!!G.relFix||!e.o||!!e.o.p.xh;
+  if(!e.moiOk&&!G.relFix)G.abs=0;else if(absent){if(!G.abs){G.abs=now;render()}}else if(G.abs){G.abs=0;render()}
+  if(!G.relai){
+   if(G.abs&&now-G.abs>=(e.parti?W.parti:G.rc?W.apres:Math.max(W.apres,W.debut))&&(G.relFix||e.parti||!DU||now-DU.etat.vu<=2500||(DU.sonde(0),false))){   /* W.debut : il n'a encore rien joué (invitation en cours d'envoi, page pas encore revenue devant) */
+    G.relai=1;netSet({xa:1});log(`<b class="c${1-G.me}">${esc(String(G.names[1-G.me]||'Ton adversaire'))}</b> ${e.parti?'a quitté la partie':'a perdu la connexion'} : l’ordinateur joue à sa place.`);render()}
+  }else if(!G.relFix&&!absent&&e.op&&e.op.xq!=null&&+e.op.xq===G.rc&&!G.relJ){
+   G.relai=0;netSet({xa:null});log(`<b class="c${1-G.me}">${esc(String(G.names[1-G.me]||'Ton adversaire'))}</b> est de retour et reprend la main.`);render();pump();
+  }
+  /* 4. l'ordinateur joue le tour de l'absent (son vrai coup, s'il vient d'arriver, passe d'abord).
+     Revenu et en train de rattraper (son compteur xq avance) : on l'attend, sinon il ne rattraperait jamais ; sans progrès pendant W.suit ms, l'ordinateur reprend. */
+  let suit=false;if(G.relai&&!G.relFix&&!absent&&e.op&&e.op.xq!=null){const q=+e.op.xq;if(G.rq!==q){G.rq=q;G.rqT=now}suit=now-G.rqT<W.suit}else G.rq=null;
+  if(G.relai&&G.waitNet&&!G.relJ&&!suit&&(e.moiOk||G.relFix)&&u&&!u.dead&&u.team!==G.me){
+   if(!G.relFix&&e.s&&relActs(e.s.p.a)[G.rc])return pump();
+   if(!G.relFix&&!e.parti&&DU&&now-DU.etat.vu>1500)DU.sonde(0);   /* preuve fraîche que MA liaison répond, avant de jouer pour l'autre */
+   const n=G.rc,t0=now;G.relJ=1;later(()=>{G.relJ=0;if(G.relai&&G.waitNet&&G.rc===n&&G.active===u&&!u.dead&&!G.over){const z=relEtat();if(!G.relFix&&!z.moiOk)return;if(!G.relFix&&!z.parti&&DU&&(Date.now()-t0>W.ia+2000||Date.now()-DU.etat.vu>2500)){DU.sonde(0);return}if(!G.relFix&&z.s&&relActs(z.s.p.a)[n])return pump();relJoue(u)}},W.ia);
+  }
+  if(RELAI.ratt&&G.waitNet&&!(e.s&&relActs(e.s.p.a)[G.rc]))relVit(0);
+  if(DU&&u&&!u.dead&&u.team===G.me&&!G.busy)DU.sonde(3000);   /* pendant que je réfléchis : une liaison morte se voit en quelques secondes, avant mon clic */
+ }catch(err){console.warn('relais',err)}
+}
+setInterval(relTick,1000);
+document.addEventListener('visibilitychange',()=>{try{const en=G&&G.mode==='pvp'&&G.xs&&!G.over&&S.pvp;
+ if(document.hidden){if(en)netSet({xh:1})}else{if(NET.me&&NET.me.xh!=null)netSet({xh:null});if(en){if(NET.kind==='srv'&&window.Duel&&Duel.sonde)Duel.sonde(0);relTick()}}}catch(e){}});
 
 /* ---------- vues ---------- */
 const pic=c=>`<span class="por r${c.rar}">${ART[c.id]?`<img src="${ARTD}${c.id}-pp.webp" alt="">`:PIC[c.id]?`<img src="${PIC[c.id]}" alt="">`:face(Object.assign({bg:ELS[c.el].bg},c.look))}</span>`;
@@ -3481,7 +3620,7 @@ function dcard(c,o={}){
  <div class="stats">${[['PV',c.hp*m,4200],['ATQ',c.atk*m,330],['DÉF',c.def,75],['VIT',c.spd,140]].map(([n,v,mx])=>`<span class="st"><em>${n}</em><i><u style="width:${Math.min(100,v/mx*100)}%"></u></i><b>${Math.round(v)}</b></span>`).join('')}</div>
  <details><summary>Compétences</summary>${abil(c)}</details>${o.foot||''}</div>`;
 }
-function verJeu(){let m=276;try{document.querySelectorAll('script[src],link[href]').forEach(e=>{const r=/[?&]v=(\d{3,4})$/.exec(e.getAttribute('src')||e.getAttribute('href')||'');if(r)m=Math.max(m,+r[1])})}catch(e){}return m}
+function verJeu(){let m=277;try{document.querySelectorAll('script[src],link[href]').forEach(e=>{const r=/[?&]v=(\d{3,4})$/.exec(e.getAttribute('src')||e.getAttribute('href')||'');if(r)m=Math.max(m,+r[1])})}catch(e){}return m}
 /* « de Sylve », « d’Astraé » : élision devant une voyelle (v260 ; « y » compte comme voyelle devant une consonne : d’Yggra, de Yann ;
    « h » jamais : de Hantise). Exposé (window.deNom) pour les fichiers à part. */
 function elide(n){return /^(?:[aeiouàâäéèêëîïôöùûüœ]|y(?![aeiouàâäéèêëîïôöùûü]))/i.test(String(n==null?'':n))}
@@ -3539,7 +3678,7 @@ function vHome0(){
   <button class="mbtn" data-go="pvp"><b>Arène en ligne</b><span>5 contre 5 : partie classée ou partie privée</span></button>
   <button class="mbtn" data-go="duel"><b>Duel local</b><span>À deux sur cet écran, 3 ou 5 dragons</span></button>
  </div>
- <p class="gfxrow"><button class="btn ghost" data-act="gfx">Graphismes : ${['bas','moyens','élevés'][SV.q==null?2:SV.q]}</button></p>
+ <p class="gfxrow"><button class="btn ghost" data-act="gfx">Graphismes : ${['bas','moyens','élevés'][QL]}</button></p>
  <ul class="rules">
   ${reglesJeu()}<li><b>Crédits.</b> Musiques : « Ascending the Vale », « Five Armies » et « Volatile Reaction » de Kevin MacLeod (incompetech.com), sous licence Creative Commons Attribution 4.0 (creativecommons.org/licenses/by/4.0). Bruitages : Little Robot Sound Factory (www.littlerobotsoundfactory.com, licence CC BY 3.0 : creativecommons.org/licenses/by/3.0), Kenney, rubberduck, artisticdude, JaggedStone, qubodup, PWL et Oiboo (domaine public, CC0). Sons coupés et convertis pour le jeu : détail dans snd/CREDITS.md. Illustrations des dragons créées avec Gemini.</li><li><b>Version du jeu.</b> v${verJeu()}</li>
  </ul></section>`;
@@ -3687,7 +3826,7 @@ function vPvp(){if(window.AreneRework){const h=AreneRework.vue();if(h)return h}i
   <div class="names"><button class="btn big" data-act="pvp-create"${NET.ok&&team.length?'':' disabled'}>Créer une partie</button>
   <label>Code reçu<input id="pc" maxlength="5" value="${esc(S.pcode||'')}" placeholder="ABCDE" autocomplete="off" style="width:110px;text-transform:uppercase"></label><button class="btn" data-act="pvp-join"${NET.ok&&team.length?'':' disabled'}>Rejoindre</button></div>${window.Duel?Duel.infoHtml():''}`}
  <p class="sub${NET.kind==='p2p'&&P2P.st==='err'||NET.kind==='srv'&&window.Duel&&Duel.enErreur()?' bad':''}">${st}</p>
- <ul class="rules">${NET.kind==='p2p'||NET.kind==='srv'?'<li><b>Pour inviter quelqu’un.</b> Crée la partie (5 contre 5), puis envoie le lien d’invitation ou le code. Aucun compte n’est nécessaire : l’autre ouvre la page, choisit ses dragons et saisit le code.</li><li><b>Coupure.</b> Si l’un des deux perd la connexion (téléphone en veille), la partie l’attend quelques minutes et reprend toute seule. Une page fermée ou rechargée arrête la partie, sans récompense.</li>':'<li><b>Pour inviter quelqu’un.</b> Partage cette page depuis son menu de partage en invitant la personne par e-mail : un simple lien public ne donne pas accès au salon. Elle doit être connectée à son compte Claude.</li>'}
+ <ul class="rules">${NET.kind==='p2p'||NET.kind==='srv'?'<li><b>Pour inviter quelqu’un.</b> Crée la partie (5 contre 5), puis envoie le lien d’invitation ou le code. Aucun compte n’est nécessaire : l’autre ouvre la page, choisit ses dragons et saisit le code.</li><li><b>Coupure.</b> Si l’un des deux perd la connexion plus de 15 secondes ou ferme la page, l’ordinateur joue à sa place. S’il revient, son jeu rattrape le combat et il reprend la main.</li>':'<li><b>Pour inviter quelqu’un.</b> Partage cette page depuis son menu de partage en invitant la personne par e-mail : un simple lien public ne donne pas accès au salon. Elle doit être connectée à son compte Claude.</li>'}
  <li><b>Sur le même écran.</b> Le duel local se joue à 3 ou à 5 dragons, sans connexion. <button class="btn ghost" data-go="duel">Ouvrir le duel local</button></li></ul></section>`;
 }
 function label(u,tg,sel){
@@ -3708,7 +3847,7 @@ function actions(u){
   if(window.Boutons)return Boutons.bouton(u,k,a,{on:G.sel===k,dis:!!(off||G.busy||ai),muet:!!(window.Pouvoirs&&Pouvoirs.bloque(u,k))});
   return `<button class="ab ${k}${G.sel===k?' on':''}${k==='ult'&&u.en>=100?' rdy':''}${window.Att&&Att.has(u.tpl.id,k)?' hi':''}" data-ab="${k}"${off||G.busy||ai?' disabled':''}>${window.Att?Att.ico(u.tpl.id,k,k==='special'?u.cd:u.en):''}<b>${a.n}${tag?`<small>${tag}</small>`:''}</b><span>${a.d}</span></button>`}).join('')+(window.Boutons?Boutons.passif(u,ELS[u.tpl.el]&&ELS[u.tpl.el].n):'');
  let hint=tgt?`Cible : <b>${tgt.tpl.name}</b>${forced?' (PROVOC : cible imposée)':''}${window.Boutons?'':`. Clique une attaque pour frapper${forced?'':', ou un autre ennemi pour changer de cible'}.`}`:'Choisis une compétence.';
- if(G.mode==='pvp'&&G.desync)hint='Les deux écrans ne sont plus synchronisés : quittez et relancez une partie.';else if(G.mode==='pvp'&&(G.gone||window.Duel&&Duel.coupe()))hint=pvpParti()||(window.Duel&&NET.kind==='srv'?Duel.absent():'Adversaire déconnecté. Tu peux attendre son retour ou quitter.');else if(ai)hint=G.mode==='pvp'?'L’adversaire réfléchit…':u.team===0?'Mode auto : l’ordinateur joue ton équipe.':'L’adversaire joue…';else if(G.busy)hint='…';
+ if(G.mode==='pvp'&&G.desync)hint='Les deux écrans ne sont plus synchronisés : quittez et relancez une partie.';else if(relHint())hint=relHint();else if(G.mode==='pvp'&&!G.xs&&(G.gone||window.Duel&&Duel.coupe()))hint=pvpParti()||(window.Duel&&NET.kind==='srv'?Duel.absent():'Adversaire déconnecté. Tu peux attendre son retour ou quitter.');else if(ai)hint=G.mode==='pvp'?'L’adversaire réfléchit…':u.team===0?'Mode auto : l’ordinateur joue ton équipe.':'L’adversaire joue…';else if(G.busy)hint='…';
  else if(G.sel)hint='Clique sur l’allié à qui donner cette compétence.';
  if(window.Boutons&&!ai&&!G.busy)hint=Boutons.conseil(hint,G);
  const fxl=u.eff.length?`<p class="fxline">${u.eff.filter(x=>EFF[x.k]).map(x=>`<span class="ef ${EFF[x.k].buff?'buff':'debuff'} k-${x.k}">${EFF[x.k].l}</span> ${EFF[x.k].d} (${x.n} tour${x.n>1?'s':''})`).join(' · ')}</p>`:'';
@@ -4024,10 +4163,10 @@ function vHome(){
  if(window.QG3D)return QG3D.vue();
  const st=Math.min(NSTAGE,SV.stage+1),own=Object.keys(SV.owned).length,nc=nChests(),
   L=[['camp','Campagne',SV.stage>=NSTAGE?'Terminée · rejoue pour gagner du butin':`${WORLDS[Math.floor((st-1)/6)][1]} · étape ${st}/${NSTAGE}`,'main'],['exp','Expédition',`${Math.min(10,SV.ex.node)}/10 · perles`],['tri','Épreuves légendaires',(window.Camps?'Champions des 5 camps · médailles':'Astraé, Nihil · médailles')],['dragons','Mes dragons',`${own} sur ${R.filter(c=>!c.npc).length}`],['chests','Coffres',nc?nc+' à ouvrir':'aucun pour l’instant',nc?'hot':''],['shop','Boutique','Coffres, forge, éclats, reliques'],['pvp','Arène en ligne',(window.Classement?'Duel en direct · arène classée':'3 contre 3, chacun son appareil')]];if(window.Donjon)L.push(Donjon.lieu());if(window.Caverne)L.push(Caverne.lieu());if(window.Titans)L.push(Titans.lieu());
- return `<div class="hub"><header class="hubtop"><h1 class="logo">Arène des Dragons<small class="ver">v276</small></h1><div class="hubres"><span class="gold">${SV.gold} or</span><span class="gem">${SV.gems} gemmes</span><span class="st">${SV.steel} acier</span><span class="pe">${SV.pearl} perles</span><span class="md">${SV.medal} médailles</span></div>${window.Compte?Compte.puce():''}</header>
+ return `<div class="hub"><header class="hubtop"><h1 class="logo">Arène des Dragons<small class="ver">v277</small></h1><div class="hubres"><span class="gold">${SV.gold} or</span><span class="gem">${SV.gems} gemmes</span><span class="st">${SV.steel} acier</span><span class="pe">${SV.pearl} perles</span><span class="md">${SV.medal} médailles</span></div>${window.Compte?Compte.puce():''}</header>
  ${S.toast?`<p class="toast hubtoast">${S.toast}</p>`:''}
  <nav class="hubl" aria-label="Menu principal">${L.map((x,i)=>`<button class="hl ${x[3]||''}" data-go="${x[0]}" data-h="${i}"><b>${x[1]}</b><span>${x[2]}</span></button>`).join('')}</nav>
- <footer class="hubbar">${window.Donjon?'':'<button class="btn ghost hot" data-go="dj">Donjon</button>'}${window.Histoire?Histoire.bouton():''}${window.Atelier?Atelier.bouton():''}<button class="btn ghost hot" data-go="quests">Quêtes${qready()?`<span class="badge">${qready()}</span>`:''}</button>${window.Camps?'<button class="btn ghost hot" data-go="camps">Camps</button>':''}<button class="btn ghost" data-go="duel">Duel local</button>${window.Compte?'':'<button class="btn ghost" data-go="acct">Compte</button>'}<button class="btn ghost fsb" data-x="fs" aria-label="Plein écran" title="Plein écran">${FSI}<span>${fsEl()?'Quitter le plein écran':'Plein écran'}</span></button><button class="btn ghost sndb" data-x="snd">${['Son coupé','Effets seuls','Son + musique'][SV.snd||0]}</button><button class="btn ghost" data-act="gfx">Graphismes : ${['bas','moyens','élevés'][SV.q==null?2:SV.q]}</button><details class="hrules"><summary class="btn ghost">Règles</summary>${(vHome0().match(/<ul class="rules">[\s\S]*?<\/ul>/)||[''])[0]}</details><span class="hubhint">Fais glisser pour tourner · clique un lieu ou son étiquette</span></footer></div>`;
+ <footer class="hubbar">${window.Donjon?'':'<button class="btn ghost hot" data-go="dj">Donjon</button>'}${window.Histoire?Histoire.bouton():''}${window.Atelier?Atelier.bouton():''}<button class="btn ghost hot" data-go="quests">Quêtes${qready()?`<span class="badge">${qready()}</span>`:''}</button>${window.Camps?'<button class="btn ghost hot" data-go="camps">Camps</button>':''}<button class="btn ghost" data-go="duel">Duel local</button>${window.Compte?'':'<button class="btn ghost" data-go="acct">Compte</button>'}<button class="btn ghost fsb" data-x="fs" aria-label="Plein écran" title="Plein écran">${FSI}<span>${fsEl()?'Quitter le plein écran':'Plein écran'}</span></button><button class="btn ghost sndb" data-x="snd">${['Son coupé','Effets seuls','Son + musique'][SV.snd||0]}</button><button class="btn ghost" data-act="gfx">Graphismes : ${['bas','moyens','élevés'][QL]}</button><details class="hrules"><summary class="btn ghost">Règles</summary>${(vHome0().match(/<ul class="rules">[\s\S]*?<\/ul>/)||[''])[0]}</details><span class="hubhint">Fais glisser pour tourner · clique un lieu ou son étiquette</span></footer></div>`;
 }
 /* garde la position de défilement des panneaux quand un écran se redessine sans changer de page (choix d'équipe, listes…) */
 function scKey(){return S.screen+'|'+(S.screen==='camp'?S.stage:'')+'|'+(S.screen==='dragon'?S.view:'')+'|'+(S.screen==='tri'?(S.ti||0)+':'+(S.tm==null?'':S.tm):'')}
@@ -4116,7 +4255,7 @@ app.addEventListener('click',e=>{
  if(act==='pvp-f3'||act==='pvp-f5'){SV.pvpf=act==='pvp-f5'?5:3;save();return render()}
  if(act==='pvp-team'){const f=pvpF(),t=SV.team.filter(id=>SV.owned[id]).slice(0,f);if(t.length){if(f===5)SV.pvp5=t;else SV.pvp=t;save()}return render()}
  if(act==='pvp-cancel'){pvpLeave();return render()}
- if(act==='gfx'){SV.q=((SV.q==null?2:SV.q)+2)%3;SV.qlock=1;save();applyQ();return render()}
+ if(act==='gfx'){SV.q=(QL+2)%3;QCAP=null;SV.qlock=1;save();applyQ();return render()}
   if(act==='chap'){S.chap=true;return render()}
   if(act==='chapok'){S.chap=false;SV.seen[campW()]=1;save();return render()}
   if(act==='fight')return startSolo(S.stage);
@@ -4155,7 +4294,7 @@ let BH=false,BHA=false;const BHO=[],BHP=[];try{BH=localStorage.getItem(BHR.cle)=
 const BHI=d=>`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d?'M6 9l6 6 6-6':'M6 15l6-6 6 6'}"/></svg>`;
 /* repli possible : combat en cours, téléphone, et pas en duel en ligne quand l'adversaire est parti ou la liaison coupée
    (le texte du bas dit alors « tu peux quitter » : le bouton Quitter doit rester visible) */
-function bhOK(){if(S.screen!=='battle'||!G||G.over||ZH>480)return false;try{if(G.mode==='pvp'&&window.Duel&&Duel.etat&&(Duel.etat.parti||Duel.coupe&&Duel.coupe()))return false}catch(e){}return true}
+function bhOK(){if(S.screen!=='battle'||!G||G.over||ZH>480)return false;try{if(G.mode==='pvp'&&window.Duel&&Duel.etat&&(Duel.etat.parti?!G.xs:Duel.coupe&&Duel.coupe()))return false}catch(e){}return true}
 function bhMaj(){const ok=bhOK(),bd=document.body;bd.classList.toggle('bh',BH&&ok);bd.classList.toggle('bhko',!ok&&S.screen==='battle'&&!!G&&!G.over&&ZH<=480);const t=document.querySelector('#app header.top .turn.bhk');if(t&&!t.title){t.setAttribute('role','button');t.setAttribute('aria-label','Cacher la barre');t.title='Cacher la barre'}}
 /* toucher sur la pastille ou juste autour (fond de la barre, pas un bouton) */
 function bhTouche(e){if(!bhOK())return false;const t=document.querySelector('#app header.top .turn.bhk');if(!t)return false;if(t.contains(e.target))return true;
