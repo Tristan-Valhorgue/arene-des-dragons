@@ -39,7 +39,7 @@
         basic:   { n: 'Épieu de Givre', t: 'enemy', f: (u, t) => { if (hit(u, t, 1.08).ok) tm(t, -20); }, a: ['proj', { c: ['#38bdf8', '#ffffff'] }], d: '108 % de dégâts et −20 % jauge.' },
         special: { n: 'Blizzard Scellé', t: 'allEnemies', cd: 2, f: ao(0.82, 'offDown', 2), a: ['storm', { c: ['#60a5fa', '#e0f7ff'] }], d: 'Tempête glaciale ATQ−.' },
         ult:     { n: 'Zéro Absolu', t: 'allEnemies', f: (u) => foes(u).forEach(x => { if (hit(u, x, 1.38).ok) { tm(x, -30); if (Math.random() < 0.4) addEff(x, 'stun', 1); } }), a: ['storm', { c: ['#93e5ff', '#38bdf8'] }], d: 'Gel profond de la salle.' },
-        passive: { n: 'Cœur de Glace', d: 'Boss exclusif Donjon · 3 Phases · 5 capacités.' }
+        passive: { n: 'Cœur de Glace', d: 'Hiver éternel sur le Nord · 3 Phases · 5 capacités.' }
       },
       {
         id: 'dj_malefor', name: 'Inquisiteur Maléfor', role: 'Boss exclusif · Donjon', el: 'lumiere', rar: 'L', npc: 1, djOnly: 1,
@@ -48,7 +48,7 @@
         basic:   { n: 'Lame d’Inquisition', t: 'enemy', f: (u, t) => { dispel(t); hit(u, t, 1.15); }, a: ['charge', { c: ['#ffd166', '#ffffff'] }], d: 'Disperse 1 buff et 115 % de dégâts.' },
         special: { n: 'Verdict d’Or', t: 'allEnemies', cd: 2, f: ao(0.88, 'defDown', 2), a: ['beam', { c: ['#ffd166', '#f59e0b'] }], d: 'Sentence lumineuse DÉF−.' },
         ult:     { n: 'Jugement Suprême', t: 'allEnemies', f: ao(1.5, 'offDown', 2), a: ['storm', { c: ['#fde047', '#ffd166'] }], d: 'Explosion solaire purificatrice.' },
-        passive: { n: 'Serment de Fer', d: 'Boss exclusif Donjon · 3 Phases · 5 capacités.' }
+        passive: { n: 'Serment de Fer', d: 'Maître des geôliers et des cages · 3 Phases · 5 capacités.' }
       },
       {
         id: 'dj_thalassor', name: 'Thalassor, Hydre des Profondeurs', role: 'Boss de Palier · Donjon', el: 'eau', rar: 'L', npc: 1, djOnly: 1,
@@ -76,16 +76,16 @@
         basic:   { n: 'Dard Mycélien', t: 'enemy', f: st(1.1, 'scandal', 2), a: ['proj', { c: ['#4ade80', '#a3e635'] }], d: 'Piqûre venimeuse.' },
         special: { n: 'Nuage de Spores', t: 'allEnemies', cd: 2, f: ao(0.8, 'scandal', 2), a: ['storm', { c: ['#22c55e', '#a3e635'] }], d: 'Empoisonne toute l’équipe.' },
         ult:     { n: 'Éclosion Toxique', t: 'allEnemies', f: ao(1.45, 'scandal', 3), a: ['devour', { c: ['#84cc16', '#c084fc'] }], d: 'Détonation fongique.' },
-        passive: { n: 'Reine Vénéneuse', d: 'Boss exclusif Donjon · 3 Phases · 5 capacités.' }
+        passive: { n: 'Reine Vénéneuse', d: 'Peste fongique du Marais · 3 Phases · 5 capacités.' }
       },
       {
-        id: 'dj_vulkrag', name: 'Vulkrag, Titan de l’Enclume', role: 'Boss de Palier · Donjon', el: 'feu', rar: 'L', npc: 1, djOnly: 1,
+        id: 'dj_vulkrag', name: 'Vulkrag, Seigneur de l’Enclume', role: 'Boss de Palier · Donjon', el: 'feu', rar: 'L', npc: 1, djOnly: 1,
         hp: 1540, atk: 152, def: 58, spd: 208, crit: 0.22, evade: 0.06,
         look: { c: '#220e0c', c2: '#ff6a2a', c3: '#fde047', wc: '#3a1408', eye: '#fbbf24', horn: 'curved', wing: 'bat', tip: 'club', spk: 'rock', size: 1.36, bulk: 1.24, tailL: 1.2, metal: 1, glow: 1 },
         basic:   { n: 'Marteau de Magma', t: 'enemy', f: st(1.2, 'burn', 2), a: ['charge', { c: ['#ff6a2a', '#fde047'] }], d: 'Coup incandescent.' },
         special: { n: 'Forge en Fusion', t: 'allEnemies', cd: 2, f: ao(0.92, 'burn', 2), a: ['storm', { c: ['#ef4444', '#ff6a2a'] }], d: 'Vague de lave.' },
         ult:     { n: 'Cataclysme de l’Enclume', t: 'allEnemies', f: ao(1.62, 'burn', 3), a: ['storm', { c: ['#ff7a3a', '#fde047'] }], d: 'Éruption dévastatrice.' },
-        passive: { n: 'Titan des Forges', d: 'Boss de Palier · 3 Phases · 5 capacités.' }
+        passive: { n: 'Seigneur des Forges', d: 'Sa folie gagne les forges · 3 Phases · 5 capacités.' }
       },
       {
         id: 'dj_chronovex', name: 'Chronovex, Maître des Sabliers', role: 'Boss exclusif · Donjon', el: 'lumiere', rar: 'L', npc: 1, djOnly: 1,
@@ -94,7 +94,7 @@
         basic:   { n: 'Éclat Chronal', t: 'enemy', f: (u, t) => { if (hit(u, t, 1.12).ok) tm(t, -25); }, a: ['proj', { c: ['#818cf8', '#fde047'] }], d: 'Projectile temporel −25 % jauge.' },
         special: { n: 'Distorsion', t: 'allEnemies', cd: 2, f: (u) => foes(u).forEach(x => { if (hit(u, x, 0.86).ok) { tm(x, -25); addEff(x, 'offDown', 2); } }), a: ['storm', { c: ['#6366f1', '#fde047'] }], d: 'Ralentit et affaiblit.' },
         ult:     { n: 'Paradoxe Astral', t: 'allEnemies', f: ao(1.52, 'defDown', 2), a: ['beam', { c: ['#818cf8', '#ffffff'] }], d: 'Rayon hors du temps.' },
-        passive: { n: 'Maître du Temps', d: 'Ultra rapide · 3 Phases · 5 capacités.' }
+        passive: { n: 'Maître du Temps', d: 'Il plie le temps, ultra rapide · 3 Phases · 5 capacités.' }
       },
       {
         id: 'dj_nyxaroth', name: 'Nyxaroth, Dévoreur d’Âmes', role: 'Boss de Palier · Donjon', el: 'ombre', rar: 'L', npc: 1, djOnly: 1,
@@ -103,7 +103,7 @@
         basic:   { n: 'Faux du Néant', t: 'enemy', f: st(1.2, 'scandal', 2), a: ['bite', { c: ['#c084fc', '#f43f5e'] }], d: 'Entaille spectrale.' },
         special: { n: 'Moisson Noire', t: 'allEnemies', cd: 2, f: ao(0.94, 'defDown', 2), a: ['devour', { c: ['#a855f7', '#f43f5e'] }], d: 'Fauche toute l’équipe.' },
         ult:     { n: 'Éclipse Dévoreuse', t: 'allEnemies', f: (u) => { foes(u).forEach(x => { if (hit(u, x, 1.65).ok) addEff(x, 'offDown', 2); }); heal(u, 0.15); }, a: ['devour', { c: ['#9333ea', '#ff3a6a'] }], d: 'Dévore l’énergie vitale.' },
-        passive: { n: 'Seigneur des Cryptes', d: 'Boss de Palier · 3 Phases · 5 capacités.' }
+        passive: { n: 'Assassin Spectral', d: 'Dévore les âmes du Puits · 3 Phases · 5 capacités.' }
       },
       {
         id: 'dj_sylvanok', name: 'Sylvanok, Cœur Maudit', role: 'Boss de Palier · Donjon', el: 'nature', rar: 'L', npc: 1, djOnly: 1,
@@ -112,16 +112,16 @@
         basic:   { n: 'Racine Broyeuse', t: 'enemy', f: st(1.18, 'scandal', 2), a: ['charge', { c: ['#22c55e', '#a855f7'] }], d: 'Coup de racine corrompue.' },
         special: { n: 'Forêt Étouffante', t: 'allEnemies', cd: 2, f: ao(0.92, 'scandal', 2), a: ['storm', { c: ['#16a34a', '#a855f7'] }], d: 'Enserre l’équipe.' },
         ult:     { n: 'Floraison Abyssale', t: 'allEnemies', f: (u) => { foes(u).forEach(x => { if (hit(u, x, 1.6).ok) addEff(x, 'defDown', 2); }); heal(u, 0.14); }, a: ['storm', { c: ['#4ade80', '#a855f7'] }], d: 'Explosion de ronces.' },
-        passive: { n: 'Cœur de l’Abîme', d: 'Boss de Palier · 3 Phases · 5 capacités.' }
+        passive: { n: 'Cœur de l’Abîme', d: 'Parasite des forêts corrompues · 3 Phases · 5 capacités.' }
       },
       {
-        id: 'dj_abysmalis', name: 'Abysmalis, Empereur du Donjon', role: 'Boss Ultime · Donjon', el: 'ombre', rar: 'L', npc: 1, djOnly: 1,
+        id: 'dj_abysmalis', name: 'Abysmalis, Empereur de l’Abîme', role: 'Boss Ultime · Donjon', el: 'ombre', rar: 'L', npc: 1, djOnly: 1,
         hp: 1650, atk: 162, def: 64, spd: 226, crit: 0.28, evade: 0.14,
         look: { c: '#0d0416', c2: '#ff3a6a', c3: '#ffd166', wc: '#240826', eye: '#ffd166', horn: 'curved', wing: 'big', tip: 'star', spk: 'crystal', size: 1.44, neck: 1.3, tailL: 1.45, metal: 1, glow: 1 },
         basic:   { n: 'Griffe Impériale', t: 'enemy', f: (u, t) => { dispel(t); if (hit(u, t, 1.25).ok) addEff(t, 'defDown', 2); }, a: ['bite', { c: ['#ff3a6a', '#ffd166'] }], d: 'Frappe souveraine purge-buff.' },
         special: { n: 'Décret de l’Abîme', t: 'allEnemies', cd: 2, f: ao(1.0, 'defDown', 2), a: ['devour', { c: ['#ff3a6a', '#a855f7'] }], d: 'Brise les rangs.' },
         ult:     { n: 'Fin des Étoiles', t: 'allEnemies', f: (u) => { foes(u).forEach(x => { if (hit(u, x, 1.8).ok) { addEff(x, 'offDown', 2); addEff(x, 'defDown', 2); } }); heal(u, 0.16); }, a: ['devour', { c: ['#ff3a6a', '#ffd166'] }], d: 'Cataclysme ultime de l’Empereur.' },
-        passive: { n: 'Empereur Suprême', d: 'Boss Ultime exclusif du Donjon · 3 Phases · 5 capacités.' }
+        passive: { n: 'Empereur Suprême', d: 'Scellé il y a 1 000 ans par les Cinq Fondateurs · 3 Phases · 5 capacités.' }
       }
     ];
   }

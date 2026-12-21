@@ -206,10 +206,10 @@
       rew: { gold: 2350, pearl: 60, medal: 78, steel: 64 }
     },
     {
-      id: 'r_neant', name: 'Trône du Néant', sub: 'Légion d’ombres · Boss Géant Nihil + 3 Gardes', env: 'nuit',
+      id: 'r_neant', name: 'Trône du Roi Damné', sub: 'Légion d’ombres · Boss Géant Nihil + 3 Gardes', env: 'nuit',
       waves: [['squelette', 'assassin', 'chauvesouris', 'mage', 'squelette', 'panthere'], ['chevalier', 'sentinelle', 'necro', 'panthere', 'chevalier', 'assassin']],
       extraFoes: ['chevalier', 'necro', 'sentinelle', 'assassin', 'paladin'],
-      boss: 'nihil', bossName: 'Nihil · Seigneur du Néant',
+      boss: 'nihil', bossName: 'Nihil · Roi Damné',
       bossGuards: ['chevalier', 'necro', 'assassin'],
       rew: { gold: 2650, pearl: 68, medal: 88, steel: 72 }
     },
@@ -217,7 +217,7 @@
       id: 'r_abysmalis', name: 'Abîme d’Abysmalis', sub: 'Garde Impériale · Empereur Abysmalis + 3 Gardes', env: 'nuit',
       waves: [['paladin', 'assassin', 'necro', 'sentinelle', 'chevalier', 'mage'], ['sentinelle', 'paladin', 'necro', 'manticore', 'chevalier', 'assassin']],
       extraFoes: ['paladin', 'sentinelle', 'necro', 'manticore', 'chevalier'],
-      boss: 'dj_abysmalis', bossName: 'Abysmalis · Empereur du Néant',
+      boss: 'dj_abysmalis', bossName: 'Abysmalis · Empereur de l’Abîme',
       bossGuards: ['sentinelle', 'necro', 'paladin'],
       rew: { gold: 3200, pearl: 84, medal: 110, steel: 88 }
     }
@@ -248,13 +248,13 @@
       ]
     },
     {
-      ch: 3, title: 'Chapitre III — La Citadelle du Voile', env: 'nuit',
-      desc: 'Assaut coopératif ultime au cœur du Néant. Coordination et endurance indispensables.',
+      ch: 3, title: 'Chapitre III — La Citadelle de la Brume', env: 'nuit',
+      desc: 'Assaut coopératif ultime au Cœur du Néant. Coordination et endurance indispensables.',
       stages: [
         { id: 11, n: 'Portes d’obsidienne', lvOff: 8, waves: [['squelette', 'assassin', 'necro', 'chauvesouris', 'chevalier', 'mage']], rew: { gold: 1500, pearl: 26, steel: 40, medal: 42 } },
         { id: 12, n: 'Allée des spectres', lvOff: 9, waves: [['assassin', 'necro', 'panthere', 'chevalier', 'squelette'], ['sentinelle', 'necro', 'assassin', 'mage', 'chevalier']], rew: { gold: 1700, pearl: 32, steel: 46, medal: 48 } },
         { id: 13, n: 'Sanctuaire brisé', lvOff: 10, waves: [['chevalier', 'sentinelle', 'necro', 'assassin', 'panthere', 'mage']], rew: { gold: 1900, pearl: 36, steel: 52, medal: 55 } },
-        { id: 14, n: 'Légion du Néant', lvOff: 11, waves: [['chevalier', 'sentinelle', 'necro', 'panthere', 'assassin'], ['chevalier', 'sentinelle', 'necro', 'mage', 'berserker', 'assassin']], rew: { gold: 2150, pearl: 42, steel: 58, medal: 62 } },
+        { id: 14, n: 'Légion de l’Abîme', lvOff: 11, waves: [['chevalier', 'sentinelle', 'necro', 'panthere', 'assassin'], ['chevalier', 'sentinelle', 'necro', 'mage', 'berserker', 'assassin']], rew: { gold: 2150, pearl: 42, steel: 58, medal: 62 } },
         { id: 15, n: 'Boss Final : Nihil', lvOff: 12, boss: true, waves: [['chevalier', 'sentinelle', 'necro', 'assassin', 'mage'], [{ id: 'nihil', giant: true, gh: 19.0, ax: 1.75 }]], rew: { gold: 3200, pearl: 70, steel: 85, medal: 95, chest: 1 } }
       ]
     }
@@ -1812,7 +1812,7 @@
       ${dockHtml || ''}
     </div>`;
 
-    const basicTop = `<div class="gld-top"><div class="gld-top-l"><button class="btn ghost" data-go="home">← QG</button><div class="gld-title"><b>Bastion de Guilde</b><small>Citadelle coopérative 3D</small></div></div></div>`;
+    const basicTop = `<div class="gld-top"><div class="gld-top-l"><button class="btn ghost" data-go="home">← QG</button><div class="gld-title"><b>Bastion de Guilde</b><small>Citadelle de la Coalition</small></div></div></div>`;
 
     if (!enLigne()) {
       const sesOk = !!monNom();

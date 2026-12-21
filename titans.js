@@ -57,35 +57,35 @@ const nb=n=>Math.round(n).toLocaleString('fr-FR'),pc=x=>(Math.round(x*1000)/10).
 /* ====================== LES TITANS ====================== */
 const TIT=[
  {id:'ti_gorgefonte',k:'gorgefonte',nom:'Gorgefonte',ep:'la Forge qui marche',el:'feu',monde:'volcan',col:'#ff6a1a',
-  txt:'Un colosse de scories et de lave, né au fond du volcan. Chacun de ses pas fait couler la roche.',
+  txt:'Un colosse de scories et de lave, pilier du feu du monde. Depuis le Pacte, la douleur le fait marcher : chacun de ses pas fait couler la roche.',
   look:{k:'human',golem:1,c:'#2c1c16',c2:'#140c08',c3:'#ff6a1a',eye:'#ffd166',size:1.25,thick:2.1},
   st:[2000,120,60,96],cata:'Coulée de lave',
   meca:{n:'Carapace de scories',d:`Tous les ${REG.carapaceCycle} tours et à chaque phase, il se couvre d’une carapace (protection de ${Math.round(REG.carapace*100)} % de ses PV). Tant qu’elle tient, elle renvoie ${Math.round(REG.carapaceRenvoi*100)} % des coups. Brise-la vite : il est alors à découvert (DÉF▼).`},
   sp:{n:'Souffle de forge',cd:3,t:'enemy',d:'90% de dégâts à tous et BRÛLURE (2 tours).',f:u=>foes(u).forEach(x=>{if(hit(u,x,.9).ok)addEff(x,'burn',2)}),a:['aoeBreath',{c:['#ff7a2a','#ffd08a']}]},
   ba:{n:'Poing de magma',a:['charge',{c:['#ff8a2a']}]},ua:['quake',{c:['#ff5a1a','#ffd08a']}]},
  {id:'ti_ondulame',k:'ondulame',nom:'Ondulame',ep:'la Marée sans fond',el:'eau',monde:'glacier',col:'#3ac8ff',
-  txt:'Un serpent de mer si long qu’on ne voit jamais sa queue. Quand il ouvre la gueule, l’océan entier recule.',
+  txt:'Un serpent de mer si long qu’on ne voit jamais sa queue. Le poison du Donjon trouble ses eaux : la douleur lui fait ouvrir la gueule, et l’océan entier recule.',
   look:{k:'serpent',nl:1,nw:1,c:'#0d3550',c2:'#8fe0ff',c3:'#c8f6ff',eye:'#eaffff',spk:'fin',horn:'fin',size:1.25,neck:1.7,snout:1.15,tailL:1.8,glow:1},
   st:[1850,124,52,104],cata:'Raz-de-marée',
   meca:{n:'Engloutissement',d:`Tous les ${REG.maree} tours, il marque ton dragon le plus blessé. À son tour suivant, il l’avale s’il est sous ${Math.round(REG.mareeSeuil*100)} % de PV sans protection ; sinon il lui retire ${Math.round(REG.mareeCoup*100)} % de ses PV max. Soigne ou protège le dragon marqué.`},
   sp:{n:'Lame de fond',cd:3,t:'enemy',d:'170% de dégâts et −30% de jauge de tour.',f:(u,t)=>{if(hit(u,t,1.7).ok)tmv(t,-30)},a:['proj',{c:['#3ac8ff','#e9fbff']}]},
   ba:{n:'Morsure des abysses',a:['bite',{c:['#8fe0ff']}]},ua:['storm',{c:['#3ac8ff','#e9fbff']}]},
  {id:'ti_sylvorne',k:'sylvorne',nom:'Sylvorne',ep:'le Cerf-Montagne',el:'nature',monde:'foret',col:'#8be04a',
-  txt:'Une forêt entière pousse sur son dos. Ses bois sont des chênes, et sa sève guérit toutes ses blessures.',
+  txt:'Une forêt entière pousse sur son dos. Sa sève guérit toutes ses blessures, sauf celle que le Pacte a ouverte.',
   look:{k:'beast',fur:1,ears:1,nw:1,moss:1,horn:'antler',c:'#3d4a2c',c2:'#7a8a52',c3:'#b7f36b',eye:'#d8ff9a',size:1.25,bulk:1.55,neck:.85,snout:1.05,tailL:.4,tr:.8,hs:1.25},
   st:[2150,112,58,90],cata:'Chute des cimes',
   meca:{n:'Sève éternelle',d:`À chacun de ses tours, il se soigne de ${pc(REG.seve)} % de ses PV, sauf s’il porte BRÛLURE ou POISON. À partir de la phase 2, ses racines ÉTOURDISSENT ton dragon le plus fort tous les ${REG.racines} tours.`},
   sp:{n:'Ronces',cd:3,t:'enemy',d:'80% de dégâts à tous et ATQ− (2 tours).',f:u=>foes(u).forEach(x=>{if(hit(u,x,.8).ok)addEff(x,'offDown',2)}),a:['bloom',{c:['#8be04a','#e9ffb0']}]},
   ba:{n:'Coup de bois',a:['charge',{c:['#b7f36b']}]},ua:['quake',{c:['#8be04a','#5a6a3a']}]},
  {id:'ti_aurelith',k:'aurelith',nom:'Aurélith',ep:'le Soleil captif',el:'lumiere',monde:'cieux',col:'#ffd166',
-  txt:'Un dragon de cristal qui a avalé un morceau de soleil. Sa lumière brûle les yeux et renvoie les coups.',
+  txt:'Un dragon de cristal qui a avalé un morceau de soleil. Depuis le Pacte, ce soleil captif vacille : sa lumière brûle les yeux et renvoie les coups.',
   look:{c:'#f2e6c4',c2:'#ffd166',c3:'#fff3c8',wc:'#ffe6a0',eye:'#ffffff',horn:'halo',wing:'crystal',tip:'crystal',spk:'crystal',size:1.2,neck:1.3,tailL:1.3,glow:1,stars:1},
   st:[1800,128,50,108],cata:'Rayon du zénith',
   meca:{n:'Miroir solaire',d:`Tous les ${REG.miroir} tours, il se change en miroir jusqu’à son tour suivant : il renvoie ${Math.round(REG.miroirRenvoi*100)} % des dégâts reçus. Pendant le miroir, soigne et protège plutôt que de frapper fort.`},
   sp:{n:'Lance de lumière',cd:3,t:'enemy',d:'210% de dégâts et DÉF− (2 tours).',f:(u,t)=>{if(hit(u,t,2.1).ok)addEff(t,'defDown',2)},a:['beam',{c:['#ffd166','#ffffff']}]},
   ba:{n:'Griffe solaire',a:['claw',{c:['#fff1c2']}]},ua:['nova',{c:['#ffd166','#ffffff']}]},
  {id:'ti_noctherax',k:'noctherax',nom:'Nocthérax',ep:'le Mangeur d’étoiles',el:'ombre',monde:'nuit',col:'#b07dff',
-  txt:'Il dévore les étoiles une à une. Là où il passe, la nuit devient totale et les dragons oublient leurs forces.',
+  txt:'Depuis le Pacte, le pilier de la nuit dévore les étoiles une à une. Là où il passe, la nuit devient totale et les dragons oublient leurs forces.',
   look:{c:'#120c1c',c2:'#3a2452',c3:'#c77dff',wc:'#1c1028',eye:'#ff3a5a',horn:'bat',wing:'bat',tip:'spade',spk:'cone',ribs:1,size:1.25,neck:1.2,tailL:1.4,glow:1},
   st:[1900,130,48,112],cata:'Nuit sans fin',
   meca:{n:'Éclipse',d:`Tous les ${REG.eclipse} tours, l’éclipse tombe : tes dragons perdent toute leur énergie d’ultime et leurs bonus. Lance tes ultimes avant qu’elle arrive (le compte à rebours est sur sa fiche).`},
@@ -1016,7 +1016,7 @@ function finBox(){
  const loot=`<div class="loot">${curLt(r.gold,'','or')}${curLt(r.gems,'gm','gemmes',.12)}${curLt(r.pearl,'pe','perles',.16)}${curLt(r.medal,'md','médailles',.18)}${ch}${curLt(r.steel,'st','acier',.25)}${r.gear?F('gearLt')(r.gear,.3):''}</div>`;
  const pas=r.compte?'':`<p class="story">Tu as déjà reçu ${REG.tentatives} fois aujourd’hui les récompenses de dégâts : celles-ci ne comptent pas.</p>`;
  const act=`<div class="rowb"><button class="btn big" data-go="tit">Antre des Titans</button><button class="btn ghost" data-x="tit:re">Relancer l’assaut</button></div>`;
- if(r.win)return`<div class="endbox t0"><h2>${t.nom} est abattu !</h2><p class="story">${degTxt(G)}</p>${r.first?`<p class="story">Palier ${P.n} vaincu pour la première fois${R.p+1<REG.paliers.length?` : le palier ${REG.paliers[R.p+1].n} s’ouvre.`:'. Tu as dompté ce titan.'}</p>`:''}${pas}${loot}${act}</div>`;
+ if(r.win)return`<div class="endbox t0"><h2>${t.nom} est apaisé !</h2><p class="story">${degTxt(G)}</p>${r.first?`<p class="story">Palier ${P.n} franchi pour la première fois${R.p+1<REG.paliers.length?` : le palier ${REG.paliers[R.p+1].n} s’ouvre.`:'. Tu as dompté ce titan.'}</p>`:''}${pas}${loot}${act}</div>`;
  return`<div class="endbox t1"><h2>Assaut terminé</h2><p>${degTxt(G)} <b>Conseil :</b> ${E.pend&&E.pend.conseil||conseil(R)}</p>${pas}${loot}${act}</div>`;
 }
 /* l'écran de gains écrit « Épreuve · mission 1 » pour les sortes qu'il ne connaît pas : on corrige le sous-titre */
@@ -1133,7 +1133,7 @@ const ei=e=>e*e;
 async function retour(P){
  const g=E.gen,t=TI(P.k);cine(1);
  await pause(400);if(g!==E.gen)return;
- if(P.win){if(E.m){E.m.outer.position.y=0;const p0=new THREE.Vector3(0,.2,-2);F('ringFx')(p0,t.col,11,900);F('burstAt')(new THREE.Vector3(0,3,-2),t.col,28,3)}msg(P.first?'Titan abattu !':'Victoire',P.first?`Palier ${REG.paliers[P.p].n} vaincu pour la première fois`:`${t.nom} retombe dans son sommeil`,'vic');F('sfx')(P.first?'lvl':'coin')}
+ if(P.win){if(E.m){E.m.outer.position.y=0;const p0=new THREE.Vector3(0,.2,-2);F('ringFx')(p0,t.col,11,900);F('burstAt')(new THREE.Vector3(0,3,-2),t.col,28,3)}msg(P.first?'Titan apaisé !':'Victoire',P.first?`Palier ${REG.paliers[P.p].n} franchi pour la première fois`:`${t.nom} retombe dans son sommeil`,'vic');F('sfx')(P.first?'lvl':'coin')}
  else{F('shake')(400);F('sfx')('debuff');msg('Assaut terminé',`${pc(P.rew?P.rew.part:0)} % de ses PV · ${P.conseil}`,'def')}
  await pause(P.win?2400:3400);if(g!==E.gen)return;msg(null);cine(0);F('render')();
 }
@@ -1230,19 +1230,19 @@ function prepa(){
 }
 function vue(){
  const SV=J('SV'),V=J('V'),nav=F('nav'),pic=F('pic'),byId=F('byId'),SHORT=F('SHORT')();
- if(!ouvert())return nav('Antre des Titans')+`<div class="ti"><aside class="ti-p lock"><div class="ti-h"><span class="ti-n">Antre des Titans</span><span class="ti-s lock">Fermé</span></div><p class="ti-t">Le sol tremble sous l’Antre : cinq titans y dorment. 🔒 <b>${ferme()}</b>.</p><div class="ti-a"><button class="btn big" data-go="camp">Campagne</button></div></aside><div class="ti-msg"></div><div class="ti-fade"></div></div>`;
+ if(!ouvert())return nav('Antre des Titans')+`<div class="ti"><aside class="ti-p lock"><div class="ti-h"><span class="ti-n">Antre des Titans</span><span class="ti-s lock">Fermé</span></div><p class="ti-t">Le sol tremble sous l’Antre : cinq Titans y souffrent depuis le Pacte ; il faudra les calmer, pas les tuer. 🔒 <b>${ferme()}</b>.</p><div class="ti-a"><button class="btn big" data-go="camp">Campagne</button></div></aside><div class="ti-msg"></div><div class="ti-fade"></div></div>`;
  const t=choisi(),v=vaincus(t.k),p=palChoisi(t.k),P=REG.paliers[p],c=prog(),eq=equipes(),nbq=eq.filter(x=>x.length).length,best=(c.best[t.k]||[])[p]||0,done=p<v;
  const A=REG.premiere[p],D=REG.degats[p],CH=J('CH'),rest=restantes();
  const pals=REG.paliers.map((x,i)=>{const kk=i<v?'done':i===v?'cur':'lock';return`<button class="ti-pal ${kk}${i===p?' on':''}" data-x="tit:pal:${i}"${kk==='lock'?' disabled':''} aria-label="Palier ${x.n}">${x.n}</button>`}).join('');
  const pv=pvMax(t.k,p);
  const btn=!nbq?'<button class="btn big" data-x="tit:prep:1">Préparer les équipes</button>':`<button class="btn big" data-x="tit:go">Lancer l’assaut</button>`;
  return nav('Antre des Titans')+`<div class="ti"><aside class="ti-p" aria-live="polite" style="--tc:${t.col}">
- <div class="ti-h"><span class="ti-n">${t.nom}<small> ${t.ep}</small></span><span class="ti-s ${done?'done':'cur'}">${done?'Palier vaincu':'À abattre'}</span></div>
+ <div class="ti-h"><span class="ti-n">${t.nom}<small> ${t.ep}</small></span><span class="ti-s ${done?'done':'cur'}">${done?'Palier franchi':'À apaiser'}</span></div>
  ${SHORT?'':`<p class="ti-tx">${t.txt}</p>`}
  <div class="ti-pals"><span>Palier</span>${pals}<small>niveau ${P.L} · ${nb(pv)} PV</small></div>
  <p class="ti-rg"><b>${t.meca.n}</b>${t.meca.d}</p>
  <details class="ti-reg"${SHORT?'':' open'}><summary>Règles de tous les titans</summary><p>Fureur : +${Math.round(REG.fureur*100)} % d’attaque à chacun de ses tours, remise à zéro quand une équipe entre. Phases à ${Math.round(REG.phases[0]*100)} % et ${Math.round(REG.phases[1]*100)} % de PV. <b>${t.cata}</b> est annoncé ${REG.charge} tours avant (1 en phase 3) : inflige-lui ${nb(rupt(t.k,p))} PV pendant la charge pour le sonner, ou un dragon qui PROVOQUE l’encaisse seul. Peau de titan : un coup ne lui retire jamais plus de ${Math.round(REG.plafond*100)} % de ses PV ; brûlure, poison et renvois ne lui font que ${Math.round(REG.peau*100)} %.</p></details>
- <p class="ti-r">${done?'Déjà vaincu':'1re victoire'} : ${done?'—':`<b>${nb(A.gold)} or</b> · <b>${A.gems} gemmes</b> · <b>${A.medal} médailles</b> · ${A.pearl} perles · ${CH[A.chest]?CH[A.chest].n.toLowerCase():''}`}<br>Dégâts (100 % des PV) : <b>${nb(D.gold)} or</b> · ${D.gems} gemmes · <b>${D.medal} médailles</b> · ${D.steel} acier · ${rest}/${REG.tentatives} tentatives récompensées aujourd’hui${best?` · record ${pc(best)} %`:''}</p>
+ <p class="ti-r">${done?'Déjà apaisé':'1re victoire'} : ${done?'—':`<b>${nb(A.gold)} or</b> · <b>${A.gems} gemmes</b> · <b>${A.medal} médailles</b> · ${A.pearl} perles · ${CH[A.chest]?CH[A.chest].n.toLowerCase():''}`}<br>Dégâts (100 % des PV) : <b>${nb(D.gold)} or</b> · ${D.gems} gemmes · <b>${D.medal} médailles</b> · ${D.steel} acier · ${rest}/${REG.tentatives} tentatives récompensées aujourd’hui${best?` · record ${pc(best)} %`:''}</p>
  <div class="ti-tm">${eq.map((x,i)=>`<span class="ti-tmp" title="Équipe ${i+1}"><em>${i+1}</em>${x.length?x.map(id=>pic(byId(id))).join(''):'<i class="ti-vide"></i>'}</span>`).join('')}<button class="btn ghost ti-tmb" data-x="tit:prep:1">${SHORT?'Équipes':'Changer les équipes'}</button></div>
  <div class="ti-a">${btn}</div></aside>
  <nav class="ti-g" aria-label="Titans">${TIT.map(x=>{const vv=vaincus(x.k);return`<button class="${x.k===t.k?'on':''}" data-x="tit:sel:${x.k}" style="--tc:${x.col}" aria-label="${x.nom}">${pic(byId(x.id))}<small>${vv}/${REG.paliers.length}</small></button>`}).join('')}</nav>
@@ -1265,7 +1265,7 @@ function x(a,b,r){
  if(a==='skip'){E.skip=1;return}
 }
 /* lieu de la liste de l'accueil */
-function lieu(){const SV=J('SV'),c=SV.tit&&SV.tit.p||{},n=TIT.reduce((a,t)=>a+clamp(c[t.k]|0,0,5),0);return['tit','Antre des Titans',!ouvert()?'🔒 '+ferme():`5 titans · ${n}/${TIT.length*REG.paliers.length} paliers vaincus`,ouvert()&&n<TIT.length*REG.paliers.length?'hot':'']}
+function lieu(){const SV=J('SV'),c=SV.tit&&SV.tit.p||{},n=TIT.reduce((a,t)=>a+clamp(c[t.k]|0,0,5),0);return['tit','Antre des Titans',!ouvert()?'🔒 '+ferme():`5 titans · ${n}/${TIT.length*REG.paliers.length} paliers franchis`,ouvert()&&n<TIT.length*REG.paliers.length?'hot':'']}
 
 /* ====================== le lieu sur la carte d'accueil : la cage d'os et le cœur des titans ====================== */
 function hub(h){

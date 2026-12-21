@@ -443,7 +443,7 @@ function finBox(){
  const nx=i<NR-1?`<button class="btn big" data-go="cav">${r.first?'Continuer l’ascension':'Retour au Volcan'}</button>${i+1<=lire().n?`<button class="btn ghost" data-x="cav:f:${i+1}">Rencontre ${i+2} tout de suite</button>`:''}`:`<button class="btn big" data-go="cav">${r.first?'Regarder le cratère':'Retour au Volcan'}</button>`;
  return`<div class="endbox t0"><h2>${e.t}</h2>${st.join('')}<div class="loot">${curLt(r.gold,'','or')}${curLt(r.gems,'gm','gemmes',.12)}${r.chest?`<div class="lt new" style="animation-delay:.2s"><span class="chest sm" style="--c:${CH[r.chest].c}"><i></i></span><span><b>${CH[r.chest].n}</b></span></div>`:''}${curLt(r.steel,'st','acier',.25)}${F('gearLt')(r.gear,.3)}</div><div class="rowb">${nx}</div></div>`;
 }
-const TXT={fin:{9:'Vulcanor s’effondre en blocs fumants. Le chemin des Forges s’ouvre derrière lui.',19:'Igniferra s’abat dans sa propre fonte. Plus haut, le cratère gronde.',29:'Cataclysme se fige dans la roche. Le volcan s’endort… et sur l’horizon, une lueur nouvelle.'}};
+const TXT={fin:{9:'Vulcanor s’effondre en blocs fumants. Le chemin des Forges s’ouvre derrière lui.',19:'Igniferra s’abat dans sa propre fonte. Plus haut, le cratère gronde.',29:'Cataclysme se fige dans la roche. La caldeira ne sautera pas : le volcan s’endort… et sur l’horizon, une lueur nouvelle.'}};
 function butin(h,G){const i=G.vc?G.vc.i:G.cavI,r=G.rew||{};return h.replace(/Épreuve · mission \d+/,`Les Terres Volcaniques · rencontre ${i+1} / ${NR}`).replace('<span class="bt-badge">Première réussite</span>',r.first?'<span class="bt-badge">Première victoire</span>':'')}
 const etiquette=G=>{const i=G.vc?G.vc.i:G.cavI|0;return F('SHORT')()?`Volcan ${i+1}/${NR}`:`Le Volcan · ${RENC[i].boss?'boss':'rencontre '+(i+1)+'/'+NR} · niv. ${G.xd?G.xd.L:''}`};
 
@@ -757,12 +757,12 @@ html.short .vc-g{grid-template-columns:repeat(3,32px)}html.short .vc-z{font-size
 /* ====================== la fin de la Côte mène au Volcan ====================== */
 function pontCote(){
  const K2=Caverne.CHX&&Caverne.CHX[2],ou=Caverne.outils;
- if(K2&&!K2.vcPont){K2.vcPont=1;const v0=K2.vue;K2.vue=function(){let h=v0.apply(this,arguments);try{if(ouvert()&&typeof h==='string'&&h.indexOf('Chapitre 3 : l’Archipel des Brumes')>=0)h=h.replace('Chapitre 3 : l’Archipel des Brumes','Chapitre 3 : les Terres Volcaniques').replace('<span class="cv-s lock">Bientôt</span>','<span class="cv-s cur">Ouvert</span>').replace(/Au large de la Côte des Brisants, une île fume sous la brume\. La suite de l’aventure arrive bientôt\./,'Au large, l’île qui fumait est un volcan. Trois maîtres du feu en gardent les pentes : Vulcanor, Igniferra et Cataclysme.').replace('<button class="btn big" data-x="cav:retour">Revoir la Côte</button>','<button class="btn big" data-x="cav:ch:3">Partir vers le Volcan</button><button class="btn ghost" data-x="cav:retour">Revoir la Côte</button>')}catch(e){}return h}}
+ if(K2&&!K2.vcPont){K2.vcPont=1;const v0=K2.vue;K2.vue=function(){let h=v0.apply(this,arguments);try{if(ouvert()&&typeof h==='string'&&h.indexOf('Chapitre 3 : l’Archipel des Brumes')>=0)h=h.replace('Chapitre 3 : l’Archipel des Brumes','Chapitre 3 : les Terres Volcaniques').replace('<span class="cv-s lock">Bientôt</span>','<span class="cv-s cur">Ouvert</span>').replace(/Au large de la Côte des Brisants, une île fume sous la brume\. La suite de l’aventure arrive bientôt\./,'Au large, l’île qui fumait est un volcan. Vulcanor, Igniferra et Cataclysme veulent faire sauter la caldeira : arrête-les avant qu’elle n’engloutisse la Côte.').replace('<button class="btn big" data-x="cav:retour">Revoir la Côte</button>','<button class="btn big" data-x="cav:ch:3">Partir vers le Volcan</button><button class="btn ghost" data-x="cav:retour">Revoir la Côte</button>')}catch(e){}return h}}
  if(ou&&!ou.vcPont){ou.vcPont=1;const m0=ou.msg;ou.msg=function(t,s,c){if(t==='Chapitre 3 : l’Archipel des Brumes'&&ouvert()){t='Chapitre 3 : les Terres Volcaniques';s='Au large, l’île fume : c’est un volcan. Ouvre l’onglet « Ch. 3 · Volcan ».'}return m0.call(this,t,s,c)}}
 }
 
 /* ====================== démarrage ====================== */
-const K={n:3,nom:'Les Terres Volcaniques',court:'Volcan',annonce:'Au large de la Côte, l’île fume : c’est un volcan. Trois maîtres du feu en gardent les pentes.',
+const K={n:3,nom:'Les Terres Volcaniques',court:'Volcan',annonce:'Au large de la Côte, l’île fume : c’est un volcan. Trois maîtres du feu veulent en faire sauter la caldeira.',
  ouvert,lieu,vue,entrer,sortir,frame,aller,x,salle,depart,ia,marques,fin,finBox,butin,etiquette};
 function init(){
  if(!window.Caverne||!Caverne.chapitre)return;

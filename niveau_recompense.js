@@ -280,7 +280,7 @@
       <div class="exsim-card">
         <span class="exsim-tag">${tot.chest ? '★ EXPÉDITION TERMINÉE ★' : '⚡ SIMULATION D’EXPÉDITION'}</span>
         <h2>${tot.steps} étape${tot.steps > 1 ? 's' : ''} simulée${tot.steps > 1 ? 's' : ''} !</h2>
-        <p class="exsim-sub">${tot.chest ? 'Sarn est vaincu ! Voici tout ton butin de la Côte des Naufrageurs.' : `Étapes ${from + 1} à ${to} validées instantanément.`}</p>
+        <p class="exsim-sub">${tot.chest ? 'Sarn est vaincu ! Ses chasseurs ne pilleront plus les nids. Voici tout ton butin de la Côte des Naufrageurs.' : `Étapes ${from + 1} à ${to} validées instantanément.`}</p>
         <div class="exsim-track">${trackHtml}</div>
         <div class="exsim-grid">
           ${items.map((it, idx) => `<div class="exsim-it ${it.cls}" style="animation-delay:${(0.12 + idx * 0.08).toFixed(2)}s">

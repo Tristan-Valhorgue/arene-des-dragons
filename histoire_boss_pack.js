@@ -26,7 +26,7 @@
     banquise: { nom: 'La Banquise', mobs: ['hist_spectre_givre', 'hist_harfang_astral'], boss: ['boss_wendigo_glace'] },
     desert_cieux: { nom: 'Désert & Cieux Brisés', mobs: ['hist_scorpion_ambre', 'hist_momie_soleil'], boss: ['boss_pharaon_solaire', 'boss_archonte_cieux'] },
     forge_volcan: { nom: 'La Forge du Volcan', mobs: ['hist_automate_airain'], boss: ['boss_forgeur_cendres', 'boss_colosse_obsidienne'] },
-    citadelle_voile: { nom: 'Citadelle du Voile', mobs: ['hist_gargouille_astrale', 'hist_faucheur_voile', 'hist_oeil_abime'], boss: ['boss_chevalier_neant', 'boss_reine_araignee', 'boss_sourdine'] }
+    citadelle_voile: { nom: 'Citadelle de la Brume', mobs: ['hist_gargouille_astrale', 'hist_faucheur_voile', 'hist_oeil_abime'], boss: ['boss_chevalier_neant', 'boss_reine_araignee', 'boss_sourdine'] }
   };
 
   function register(R, CRE, ELI, H) {
@@ -88,7 +88,7 @@
       mkMob('hist_momie_soleil', 'Garde-Momie Solaire', 'Sentinelle des dunes', 'lumiere', 'R', 'Rempart', 1420, 116, 52, 98,
         { k: 'human', c: '#d8c8a0', c2: '#ffd166', c3: '#1e4e98', eye: '#ffd166', size: 1.08 },
         { n: 'Khépesh doré', t: 'enemy', d: '100% de dégâts.', f: (u, t) => hit(u, t, 1), a: ['claw', { c: ['#ffd166', '#d8c8a0'] }] },
-        { n: 'Sceau funéraire', cd: 3, t: 'allAllies', d: 'DÉF+ (2 tours) et Protection 15% à tous ses alliés.', f: u => allies(u).forEach(a => { addEff(a, 'defUp', 2); shield(a, 0.15); }), a: ['bless', { c: ['#ffd166', '#1e4e98'] }] },
+        { n: 'Rite funéraire', cd: 3, t: 'allAllies', d: 'DÉF+ (2 tours) et Protection 15% à tous ses alliés.', f: u => allies(u).forEach(a => { addEff(a, 'defUp', 2); shield(a, 0.15); }), a: ['bless', { c: ['#ffd166', '#1e4e98'] }] },
         { n: 'Malédiction des sables', t: 'allEnemies', d: '145% de dégâts à tous et DÉF− (2 tours).', f: u => foes(u).forEach(x => { if (hit(u, x, 1.45).ok) addEff(x, 'defDown', 2); }), a: ['nova', { c: ['#ffd166', '#d8c8a0'] }] }
       ),
       mkMob('hist_gargouille_astrale', 'Gargouille Astrale', 'Sentinelle de pierre', 'ombre', 'R', 'Rempart', 1480, 118, 56, 102,
@@ -97,7 +97,7 @@
         { n: 'Peau de pierre', cd: 3, t: 'self', d: 'DÉF+ (2 tours), PROVOC et Protection 20%.', f: u => { addEff(u, 'defUp', 2); addEff(u, 'taunt', 2); shield(u, 0.2); }, a: ['aura', { c: ['#c77dff', '#4a4858'] }] },
         { n: 'Chute astrale', t: 'allEnemies', d: '150% de dégâts à tous.', f: u => foes(u).forEach(x => hit(u, x, 1.5)), a: ['quake', { c: ['#c77dff', '#2a2834'] }] }
       ),
-      mkMob('hist_faucheur_voile', 'Faucheur du Voile', 'Moissonneur d’âmes', 'ombre', 'E', 'Assassin', 1120, 140, 36, 124,
+      mkMob('hist_faucheur_voile', 'Faucheur de la Brume', 'Moissonneur d’âmes', 'ombre', 'E', 'Assassin', 1120, 140, 36, 124,
         { k: 'human', c: '#141020', c2: '#3a2258', c3: '#b066ff', eye: '#b066ff', glow: 1, size: 1.12 },
         { n: 'Faux spectrale', t: 'enemy', d: '105% de dégâts.', f: (u, t) => hit(u, t, 1.05), a: ['claw', { c: ['#b066ff', '#141020'] }] },
         { n: 'Moisson d’ombre', cd: 3, t: 'enemy', d: '165% de dégâts et se soigne de 18%.', f: (u, t) => { if (hit(u, t, 1.65).ok) heal(u, 0.18); }, a: ['devour', { c: ['#b066ff', '#141020'] }] },
@@ -132,12 +132,12 @@
         { k: 'human', arm: 1, c: '#2a2634', c2: '#8a94a4', c3: '#c77dff', eye: '#c77dff', size: 1.36 },
         { n: 'Taille silencieuse', t: 'enemy', d: '110% de dégâts.', f: (u, t) => hit(u, t, 1.1), a: ['claw', { c: ['#c77dff', '#8a94a4'] }] },
         { n: 'Glas des cloches', cd: 3, t: 'allEnemies', d: '125% de dégâts à tous et −20% de jauge.', f: u => foes(u).forEach(x => { if (hit(u, x, 1.25).ok && tm) tm(x, -20); }), a: ['quake', { c: ['#c77dff', '#2a2634'] }] },
-        { n: 'Sceau de bâillon', cd: 4, t: 'enemy', d: 'Retire les buffs, 170% de dégâts et ATQ− (2 tours).', f: (u, t) => { if (dispel) dispel(t); if (hit(u, t, 1.7).ok) addEff(t, 'offDown', 2); }, a: ['bolt', { c: ['#c77dff', '#ffffff'] }] },
+        { n: 'Marque du bâillon', cd: 4, t: 'enemy', d: 'Retire les buffs, 170% de dégâts et ATQ− (2 tours).', f: (u, t) => { if (dispel) dispel(t); if (hit(u, t, 1.7).ok) addEff(t, 'offDown', 2); }, a: ['bolt', { c: ['#c77dff', '#ffffff'] }] },
         { n: 'Requiem du silence', t: 'allEnemies', d: '170% de dégâts à tous et Protection 25%.', f: u => { foes(u).forEach(x => hit(u, x, 1.7)); shield(u, 0.25); }, a: ['nova', { c: ['#c77dff', '#2a2634'] }] },
         { n: 'Armure muette', d: 'Gagne une Protection de 10% à chaque début de tour.' },
         { onTurn: u => shield(u, 0.10) }
       ),
-      mkBoss('boss_sourdine', 'Sourdine, Voleuse de Voix', 'Souveraine du Voile', 'ombre', 'Meneur', 2400, 144, 54, 118,
+      mkBoss('boss_sourdine', 'Sourdine, Voleuse de Voix', 'Souveraine du Silence', 'ombre', 'Meneur', 2400, 144, 54, 118,
         { k: 'human', c: '#1c122e', c2: '#ffd166', c3: '#b066ff', eye: '#ffd166', glow: 1, size: 1.42 },
         { n: 'Chuchotement mortel', t: 'enemy', d: '115% de dégâts et DÉF− (2 tours).', f: (u, t) => { if (hit(u, t, 1.15).ok) addEff(t, 'defDown', 2); }, a: ['beam', { c: ['#b066ff', '#ffd166'] }] },
         { n: 'Vol de voix', cd: 3, t: 'enemy', d: 'Retire les buffs, 165% de dégâts et −40% de jauge.', f: (u, t) => { if (dispel) dispel(t); if (hit(u, t, 1.65).ok && tm) tm(t, -40); }, a: ['devour', { c: ['#ffd166', '#b066ff'] }] },
@@ -199,7 +199,7 @@
         { n: 'Auréole brisée', d: 'Gagne +15% de jauge au début de son tour.' },
         { onTurn: u => { if (tm) tm(u, 15); } }
       ),
-      mkBoss('boss_chevalier_neant', 'Valkor, Chevalier du Néant', 'Boss de la Citadelle', 'ombre', 'Assassin', 2300, 148, 56, 114,
+      mkBoss('boss_chevalier_neant', 'Valkor, Roi des Catacombes', 'Boss de la Citadelle', 'ombre', 'Assassin', 2300, 148, 56, 114,
         { k: 'human', arm: 1, c: '#181224', c2: '#ff2a7a', c3: '#b066ff', eye: '#ff2a7a', glow: 1, size: 1.40 },
         { n: 'Fendoir du néant', t: 'enemy', d: '115% de dégâts.', f: (u, t) => hit(u, t, 1.15), a: ['claw', { c: ['#ff2a7a', '#b066ff'] }] },
         { n: 'Brèche dimensionnelle', cd: 3, t: 'allEnemies', d: '135% de dégâts à tous et DÉF− (2 tours).', f: u => foes(u).forEach(x => { if (hit(u, x, 1.35).ok) addEff(x, 'defDown', 2); }), a: ['storm', { c: ['#ff2a7a', '#181224'] }] },

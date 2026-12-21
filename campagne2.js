@@ -42,9 +42,9 @@ const MONDES=[
  {nom:'Abysses noyées',env:'plage',el:'eau',sets:[8,5],geo:'capitaine',garde:'CC',
   r:{N:MO('noye_lanterne'),A:MO('pieuvre_encre'),G:MO('crabe_cuirasse'),S:MO('sirene_ecume'),C:MO('noye_lanterne'),X:MO('pieuvre_encre'),L:MO('crabe_cuirasse'),B:MO('capitaine_epave')},
   st:{t:'Chapitre 11 — Les Abysses noyées',
-   i:'Nihil s’est replié, mais le fer gris fondu à Urgak a coulé jusqu’à la mer. Là où il refroidit naissent des Échos du Voile : des bêtes qui n’ont jamais été vivantes. Ton éclat de fer gris chauffe : un capitaine mort allume des lanternes pour attirer les dragons au fond.',
-   q:'« Tout ce que la mer avale, elle me le rend. Ce soir, ce sera toi. »',
-   o:'Le Capitaine d’Épave se défait en eau noire. Au fond de la cale, des dragons enchaînés relèvent la tête et les chaînes cèdent. Ton éclat de fer gris refroidit… puis se remet à chauffer, tourné vers les marais.',
+   i:'Le Pacte de Nihil est rompu, mais Abysmalis s’est réveillé au fond du Donjon et lâche ses lieutenants à la surface. Sur les côtes, la flotte morte de Thalassor remonte des profondeurs pour briser le ravitaillement de la Coalition.',
+   q:'« L’Empereur de l’Abîme réclame la surface. Ce soir, l’océan vous avale. »',
+   o:'Le Capitaine d’Épave se dissout en écume noire. Les dragons enchaînés dans sa cale rejoignent la Coalition — mais déjà la contagion d’Abysmalis remonte vers la jungle.',
    s:[['La grève des lanternes','Des lueurs vertes dansent sur l’eau. Ceux qui les portent marchent sous la mer depuis longtemps.',['Les porteurs de lanternes','La garde du récif']],
     ['La marée des noyés','La marée monte, et avec elle des dizaines de noyés. Ils sont faibles, mais ils sont nombreux.',['La première marée','La grande marée']],
     ['Le crabe du récif','Un crabe énorme garde le chemin de l’épave. Sa carapace est couverte de corail gris.',['Les sentinelles','Le Crabe Cuirassé']],
@@ -54,9 +54,9 @@ const MONDES=[
  {nom:'Jungle toxique',env:'foret',el:'nature',sets:[2,10],geo:'hydre',garde:'SS',
   r:{N:MO('crapaud_venin'),A:MO('mante_ronce'),G:MO('treant_vase'),S:MO('myconide_spore'),C:MO('crapaud_venin'),X:MO('mante_ronce'),L:MO('treant_vase'),B:MO('hydre_marais')},
   st:{t:'Chapitre 12 — La Jungle toxique',
-   i:'Le fer gris a coulé dans les marais et les a fait pourrir jusqu’aux racines. Les arbres suintent, les crapauds crachent du poison. Au cœur de la jungle, une hydre garde un nid de dragonnets.',
-   q:'« Coupe-m’en une. J’en ai d’autres. »',
-   o:'La dernière tête de l’Hydre retombe dans la vase. Le nid est intact : les dragonnets sortent en piaillant et brûlent eux-mêmes leurs chaînes. L’éclat de fer gris se tourne vers le nord, vers la neige.',
+   i:'Mycora et Sylvanok déversent leur peste abyssale hors du Donjon pour couper les vivres de la Coalition. Au cœur de la jungle pourrie, une hydre de vase garde une couvée entière de dragonnets.',
+   q:'« Coupe-m’en une. L’Abîme m’en rendra deux. »',
+   o:'La dernière tête retombe dans la boue. Les dragonnets sauvés rallient le camp de Gaïa, tandis que le givre de Glaciaris envahit déjà les crêtes du Nord.',
    s:[['La vase qui bouge','Le sol respire. Des crapauds gros comme des chiens sortent de la boue.',['Les crapauds','Les gardiens de vase']],
     ['Le chœur des crapauds','Ils sont des dizaines, et chacun crache du poison.',['La première vague','Le chœur']],
     ['L’arbre qui marche','Un tréant pourri barre la route. Ses racines tiennent toute la jungle.',['Les rôdeurs','Le Tréant de Vase']],
@@ -66,9 +66,9 @@ const MONDES=[
  {nom:'Sanctuaire de givre',env:'glacier',el:'eau',sets:[1,3],geo:'wendigo',garde:'AA',etapes:{1:['NNNN','CNNS']},
   r:{N:MO('loup_givre'),A:MO('loup_givre'),G:MO('golem_givre'),S:MO('valkyrie_neige'),C:MO('chouette_polaire'),X:MO('golem_givre'),L:MO('valkyrie_neige'),B:MO('wendigo_glace')},
   st:{t:'Chapitre 13 — Le Sanctuaire de givre',
-   i:'Au-dessus des Cimes hurlantes dort un sanctuaire gelé que personne n’a visité depuis cent hivers. Le fer gris y a gelé dans la glace, et quelque chose s’en est nourri. Quelque chose qui a faim.',
-   q:'« J’ai si froid… et tu as l’air si chaud. »',
-   o:'Le Wendigo s’effondre en neige grise. Sous l’autel, des dragons de glace dorment, enchaînés : tu les réveilles un à un. L’éclat de fer gris brûle maintenant, tourné vers le désert de cendres.',
+   i:'Au-dessus des Cimes, Glaciaris a réveillé un ancien sanctuaire pour geler l’arrière-garde des tribus du Nord. Une créature affamée y garde des dragons de glace prisonniers sous l’autel.',
+   q:'« Le froid du Donjon ne s’arrête jamais… et ton sang a l’air si chaud. »',
+   o:'Le Wendigo s’effondre en poussière de givre. Les dragons de glace libérés rejoignent la Coalition, alors que les cheminées du désert volcanique se rallument déjà au sud.',
    s:[['Les marches de glace','La meute t’a senti dès le premier pas. Les loups hurlent sur les marches.',['Les éclaireurs','La meute']],
     ['La meute entière','Tout le sanctuaire hurle. Les loups arrivent de partout.',['Les jeunes loups','La meute grise']],
     ['La chasseresse','Une chasseresse des Cimes garde le pont. Sa lance ne rate jamais.',['L’escorte','La Chasseresse des Cimes']],
@@ -78,9 +78,9 @@ const MONDES=[
  {nom:'Désert de scories',env:'volcan',el:'feu',sets:[0,6],geo:'seigneur',garde:'GS',
   r:{N:MO('molosse_braise'),A:MO('scorpion_magma'),G:MO('automate_airain'),S:MO('forgeron_orque'),C:MO('forgeron_orque'),X:MO('scorpion_magma'),L:MO('forgeron_orque'),B:MO('seigneur_scorie')},
   st:{t:'Chapitre 14 — Le Désert de scories',
-   i:'Les cendres d’Urgak ont recouvert la plaine : un désert noir et brûlant. Les forges devaient être éteintes. Mais un seigneur de fonte les a rallumées, et ses machines ne dorment jamais.',
-   q:'« Une forge ne s’éteint jamais. Elle attend. »',
-   o:'Le Seigneur de Scorie se fige comme une coulée qui refroidit. La forge s’éteint pour de bon, et les colliers des dragons captifs tombent en poussière. Ton éclat de fer gris monte vers le ciel, vers les étoiles.',
+   i:'Vulkrag a envoyé son lieutenant de fonte rallumer les plaines d’Urgak avec des automates d’airain pour écraser les forgerons qui ont rejoint la Coalition.',
+   q:'« Une forge d’Abysmalis ne s’éteint jamais. Elle attend son heure. »',
+   o:'Le Seigneur de Scorie se fige comme une coulée morte. Les lignes au sol tiennent — mais déjà une citadelle noire dérive au-dessus des nuages pour frapper le QG par le ciel.',
    s:[['La plaine de cendres','Des molosses de braise courent sur les dunes noires.',['Les molosses','La patrouille']],
     ['La horde','La horde sort des cheminées. Elle brûle tout ce qu’elle touche.',['La première horde','La grande horde']],
     ['Le Maître-Fondeur','Il frappe l’enclume, et chaque coup fait trembler le désert.',['Les apprentis','Le Maître-Fondeur']],
@@ -90,15 +90,15 @@ const MONDES=[
  {nom:'Citadelle astrale',env:'cieux',el:'ombre',sets:[4,7],geo:'archonte',garde:'SG',
   r:{N:MO('oeil_abime'),A:MO('faucheur_voile'),G:MO('chevalier_neant'),S:MO('gargouille_astre'),C:MO('oeil_abime'),X:MO('faucheur_voile'),L:MO('chevalier_neant'),B:MO('archonte_nihil')},
   st:{t:'Chapitre 15 — La Citadelle astrale',
-   i:'Le Voile est monté jusqu’au ciel. Une citadelle d’étoiles éteintes flotte au-dessus des nuages, et ton éclat de fer gris brûle comme une braise. L’Archonte de Nihil veut rouvrir le Sceau… par le haut.',
-   q:'« Le Sceau a deux portes. Vous n’avez gardé que celle du bas. »',
-   o:'L’Archonte se brise en mille éclats de nuit. La porte du haut se referme et le ciel redevient bleu. Ton éclat de fer gris refroidit enfin : les Échos du Voile se taisent… pour l’instant.',
+   i:'La contre-offensive ultime d’Abysmalis : une forteresse d’étoiles éteintes flotte au-dessus de la Citadelle des Dragons. L’Archonte de l’Abîme veut décapiter la Coalition avant qu’elle ne force le fond du Donjon.',
+   q:'« Vous avez uni les cinq Clans… pour mieux tous les enterrer au même endroit ! »',
+   o:'L’Archonte éclate en poussière d’éclipse et la surface respire enfin. La voie est ouverte : il ne reste qu’à descendre achever Abysmalis dans le Donjon et briser ses derniers Seigneurs !',
    s:[['Les marches d’étoiles','Des yeux flottent dans le noir et te regardent monter.',['Les yeux','La garde des marches']],
     ['La nuée d’yeux','Le ciel entier s’ouvre en yeux. Ils clignent tous ensemble.',['Les premiers yeux','La nuée']],
     ['Le chevalier creux','Un chevalier sans corps garde le pont. Son armure est vide, et pourtant elle frappe.',['L’escorte','Le Chevalier du Néant']],
     ['La moisson','Des faucheurs tombent des étoiles. Ils frappent les premiers.',['Les faucheurs']],
     ['Les trois portes','Trois portes d’étoiles. Chacune a ses gardes.',['Première porte','Deuxième porte','Le champion de la citadelle']],
-    ['L’Archonte de Nihil','Au sommet, une étoile noire tourne lentement. L’Archonte ouvre les yeux.',['La garde de l’Archonte','L’Archonte de Nihil']]]}}
+    ['L’Archonte de l’Abîme','Au sommet, une étoile noire tourne lentement. L’Archonte ouvre les yeux.',['La garde de l’Archonte','L’Archonte de l’Abîme']]]}}
 ];
 /* les 6 étapes d'un monde (le même modèle partout) ; un monde peut remplacer une étape par son champ `etapes` */
 const MODELE=[['NNA','GAN'],['NNNNN','CNNNS'],['CAS','NLN'],['ANN'],['GAS','CNNA','XGS'],['NNA','B*']];
@@ -122,11 +122,11 @@ const GEOLIERS={
   conseil:'Abats le Fondeur d’abord, puis garde un Automate pour le casser quand la chaleur devient dangereuse.'},
  archonte:{n:'Singularité',
   c:'Il annonce une Singularité 3 tours avant. Inflige-lui 20 % de ses PV pendant le compte à rebours pour la briser.',
-  d:`Singularité : annoncée ${REG.archonte.annonce} tours à l’avance. Inflige-lui ${Math.round(REG.archonte.rupture*100)} % de ses PV max pendant le compte à rebours : il perd son tour et prend DÉF▼. Sinon : ${Math.round(REG.archonte.degats*100)} % de leurs PV max à tous tes dragons et ATQ▼. Une Singularité tous les ${REG.archonte.cycle} tours. Le Voile se lève : sous ${Math.round(REG.archonte.voile*100)} % de ses PV, ${REG.archonte.faucheurs} Faucheurs du Voile arrivent.`,
+  d:`Singularité : annoncée ${REG.archonte.annonce} tours à l’avance. Inflige-lui ${Math.round(REG.archonte.rupture*100)} % de ses PV max pendant le compte à rebours : il perd son tour et prend DÉF▼. Sinon : ${Math.round(REG.archonte.degats*100)} % de leurs PV max à tous tes dragons et ATQ▼. Une Singularité tous les ${REG.archonte.cycle} tours. La Brume Noire se lève : sous ${Math.round(REG.archonte.voile*100)} % de ses PV, ${REG.archonte.faucheurs} Faucheurs de la Brume arrivent.`,
   conseil:'Pendant le compte à rebours, tout le monde frappe l’Archonte. Garde tes ultimes pour ce moment.'}
 };
-const ACTE={t:'Acte III — Les Échos du Voile',
- txt:'Nihil s’est replié comme une page, mais le fer gris fondu à Urgak a coulé partout : dans la mer, dans les marais, sous la neige. Là où il refroidit naissent des Échos du Voile, des bêtes qui n’ont jamais été vivantes. Chacun garde des dragons enchaînés. Le Lieur repart, avec un fragment de fer gris qui chauffe quand un Écho est proche.'};
+const ACTE={t:'Acte III — La Marée d’Abysmalis',
+ txt:'Nihil est libéré, lucide et vidé. Mais Abysmalis a aspiré l’énergie du pacte brisé et s’est pleinement éveillé. Il n’a plus besoin de personne et déverse ses lieutenants sur le monde. Le fer noir fondu à Urgak a coulé partout : dans la mer, dans les marais, sous la neige. Là où il refroidit naissent des bêtes qui n’ont jamais été vivantes. Chaque geôlier garde des dragons enchaînés. Le Lieur repart, avec un fragment de fer noir qui chauffe quand un geôlier est proche.'};
 
 /* ====================== mise en place ====================== */
 const S0=60,NM=Math.max(0,Math.min(MONDES.length,REG.mondes|0));
@@ -189,7 +189,7 @@ function regleBox(d){
  if(!d||!d.regle)return'';style();
  return`<div class="c2regle"><b>Règle du geôlier · ${esc(d.regle.n)}</b><span>${esc(d.regle.c)}</span><details><summary>Détails et conseil</summary><p>${esc(d.regle.d)}</p><p><b>Conseil :</b> ${esc(d.conseil)}</p></details></div>`;
 }
-const acte=w=>w>=10&&NB?'Acte III · Les Échos du Voile':'';
+const acte=w=>w>=15&&NB?'Acte IV · Le Jugement des Seigneurs':w>=10&&NB?'Acte III · La Marée d’Abysmalis':'';
 /* les monstres posent des effets que le jeu ne connaît pas : on les traduit sans créer d'effet nouveau */
 function effMob(t,k,n){
  if(!B||!t||t.dead)return;
@@ -288,7 +288,7 @@ function veille(){
   if(g.c2C>0){const d=g.c2H0-(g.hp+g.sh);if(d>=g.max*REG.archonte.rupture){g.c2C=0;R.brises=(R.brises|0)+1;evt(G,'brisee');F('tm')(g,REG.archonte.jauge,true);F('addEff')(g,'defDown',2);pop(g,'SINGULARITÉ BRISÉE','debuff');
    log(`<b>Singularité brisée !</b> ${Nn(g)} perd son tour et prend DÉF▼.`);ban('Singularité brisée !','Il perd son tour');F('sfx')('crit');if(J('V')){try{F('flash')();F('shake')(500)}catch(e){}}ch=1}}
   if(!g.c2Voile&&g.hp<g.max*REG.archonte.voile){g.c2Voile=1;evt(G,'voile');let n=0;for(let k=0;k<REG.archonte.faucheurs;k++)if(renfort(G,MO('faucheur_voile')))n++;
-   log(`<b>Le Voile se lève !</b> ${n} Faucheur${n>1?'s':''} du Voile arrive${n>1?'nt':''}.`);ban('Le Voile se lève',n?`${n} Faucheurs du Voile`:'');F('sfx')('debuff');ch=1}
+   log(`<b>La Brume Noire se lève !</b> ${n} Faucheur${n>1?'s':''} de la Brume arrive${n>1?'nt':''}.`);ban('La Brume Noire se lève',n?`${n} Faucheurs de la Brume`:'');F('sfx')('debuff');ch=1}
  }
  if(ch)F('render')();
 }
@@ -375,7 +375,7 @@ function histoire(){
    {t:'carte',titre:'Combat !',sous:m.st.s[5][0]+' · étape '+(S0+6*j+6),ms:1700,son:'crit'}]};
   scenes['c2-fin-'+w]={titre:'Après le combat : '+m.st.s[5][0],musique:'menu',plans:[
    {t:'3d',decor:m.env,cam:'orbite',acteurs:[{id:boss,x:0,z:-4,taille:1.6,jeu:'tombe'}],face:'aucun',texte:m.st.o,son:'cast:lumiere'},
-   {t:'carte',titre:'Les captifs sont libres',sous:j<NM-1?'L’éclat de fer gris te montre le chemin : '+MONDES[j+1].nom+'.':'L’Acte III se termine. Les Échos se taisent… pour l’instant.',ms:2800,son:'win'}]};
+   {t:'carte',titre:'Les captifs sont libres',sous:j<NM-1?'L’éclat de fer noir te montre le chemin : '+MONDES[j+1].nom+'.':'L’Acte III se termine. La Marée se retire… pour l’instant.',ms:2800,son:'win'}]};
   pages.push({id:'c2-'+w,titre:m.st.t,texte:m.st.i+' '+m.st.o,debloque:'etape:'+(S0+6*j+6)});
  });
  try{Histoire.ajouter({scenes,pages})}catch(e){console.warn('Campagne2 (histoire) :',e)}

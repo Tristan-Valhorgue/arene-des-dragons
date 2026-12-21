@@ -158,9 +158,9 @@
       /* Chroniques : une entrée par étape finie (texte + fiches des personnages et ennemis rencontrés) */
       chron: {
         ouv: { titre: 'L’Arène s’est tue', fiches: ['p:clairon', 'p:sourdine'],
-          texte: 'Mille ans que le Sceau veille sous l’Arène : chaque soir, sa cloche le tient éveillé et ouvre les combats. Ce soir, deux Lieurs entrent ensemble, une première. Au milieu de son annonce, Clairon perd sa voix : Sourdine, la Voleuse de Voix, l’a rangée dans un bocal. Elle a dit qu’elle avait « besoin de deux ».' },
+          texte: 'Mille ans que le Sceau des Fondateurs veille sous l’Arène : chaque soir, sa cloche le tient éveillé et ouvre les combats. Ce soir, deux Lieurs entrent ensemble, une première. Au milieu de son annonce, Clairon perd sa voix : Sourdine, la Voleuse de Voix, l’a rangée dans un bocal. Elle a dit qu’elle avait « besoin de deux ».' },
         c1: { titre: 'L’Ordre du Silence', fiches: ['rempart', 'etouffeur', 'chuchoteur', 'pasvelours'],
-          texte: 'Les serviteurs de Sourdine portent du feutre, marchent sans bruit et détestent la musique. Ils se disent « l’Ordre du Silence ». Ils ne parlent qu’en chuchotant, et ils frappent beaucoup plus fort qu’ils ne parlent.' },
+          texte: 'Les serviteurs de Sourdine, une secte fanatique née du chaos, portent du feutre, marchent sans bruit et détestent la musique. Ils se disent « l’Ordre du Silence ». Ils ne parlent qu’en chuchotant, et ils frappent beaucoup plus fort qu’ils ne parlent.' },
         c2: { titre: 'Les gradins muets', fiches: ['brodeuse', 'bouche', 'bailleur'],
           texte: 'Dans les gradins, l’Ordre a cousu des bouches, brodé des muselières et fait bâiller la foule jusqu’à ce qu’elle s’endorme. Personne n’a crié : personne ne pouvait.' },
         s2: { titre: 'La grande cloche', fiches: [],
@@ -584,7 +584,7 @@
       vit: 2.2, vit2: 1.6, ph: 0.5, muet: 4, glas: 5, brise: 0.12, cloche: 6, frx: 0.9,   // frx : coups × dz^frx contre une équipe très montée (K.frExp sinon)
       basic: { n: 'Lame du Silence', fr: 0.30, eff: 'defDown', ec: 2, a: ['charge', { c: ['#9438ff', '#ffffff'] }],
         d: 'Coup d’épée sur un dragon : environ 30 % de ses PV, et DÉF− (2 tours).' },
-      special: { n: 'Balayage du Néant', fr: 0.18, zone: 1, cd: 2, a: ['aoeWave', { c: ['#7a3dff', '#d8c8ff'] }],
+      special: { n: 'Balayage de l’Abîme', fr: 0.18, zone: 1, cd: 2, a: ['aoeWave', { c: ['#7a3dff', '#d8c8ff'] }],
         d: 'Balayage sur tous les dragons : environ 18 % de leurs PV.' },
       special2: { n: 'Écho brisé', fr: 0.25, n2: 2, eff: 'offDown', ec: 2, cd: 2, ph2: 1, a: ['beam', { c: ['#c22eff', '#ffffff'] }],
         d: '2e phase : frappe les 2 dragons les plus abîmés (environ 25 % de leurs PV) et ATQ− (2 tours).' },

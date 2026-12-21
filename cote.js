@@ -68,9 +68,9 @@ const REG={
 const NE=10,ET=i=>Math.max(0,Math.min(2,Math.floor(i/NE))),LO=i=>i-ET(i)*NE;
 const ETAGES=[
  {nom:'La Grève des Brisants',court:'Grève',conseil:'tes dragons',intro:'',neuf:'',sky:'#9ccfe8',fog:'#cfe6ef',dens:.0105,sea:'#2a88b4',hemi:.9,dl:1.15,hc:'#fff6e0',dc:'#fff0d0'},
- {nom:'La Baie des Épaves',court:'Épaves',conseil:'45 à 60',intro:'Passé le gouffre, la baie est pleine de navires échoués. L’Amiral Corail y a planté son pavillon : ses forbans montent à l’abordage et ses canonniers tiennent la côte.',
+ {nom:'La Baie des Épaves',court:'Épaves',conseil:'45 à 60',intro:'Passé le gouffre, la baie est pleine de navires échoués. L’Amiral Corail y a planté son pavillon et vend les dragons capturés : ses forbans montent à l’abordage et ses canonniers tiennent la côte.',
   neuf:'Canonniers (canon pointé), lanceurs de grappin (abordage), crocodiles',sky:'#e9a774',fog:'#f0c49a',dens:.012,sea:'#2a6a84',hemi:.8,dl:1.05,hc:'#ffd8b0',dc:'#ffb070'},
- {nom:'La Fosse des Tempêtes',court:'Fosse',conseil:'75 à 90',intro:'Au large, la mer s’ouvre sur une fosse sans fond et l’orage n’y cesse jamais. Les méduses abyssales y veillent sur leur reine, Ombrelle.',
+ {nom:'La Fosse des Tempêtes',court:'Fosse',conseil:'75 à 90',intro:'Au large, la mer s’ouvre sur une fosse sans fond et l’orage n’y cesse jamais. Le poison de Thalassor y trouble l’eau : les méduses y veillent sur leur reine, Ombrelle.',
   neuf:'Méduses abyssales (halo), sorcières des marées (vague de fond)',sky:'#2c3a52',fog:'#3a4a62',dens:.014,sea:'#1a3a5a',hemi:.55,dl:.6,hc:'#b0c8ff',dc:'#9ab0e0'}];
 const NR=30,BOSS={2:'cendrelys',5:'mordeseve',9:'nacrelune'};const GEOLIER={2:'ct_carapax',5:'ct_vasemere',9:'ct_kraken'};
 let B=null;const C={};
@@ -235,7 +235,7 @@ const TPL2=[
   ult:{n:'Marée de corail',t:'allEnemies',d:'145% de dégâts à tous.',f:u=>foes(u).forEach(x=>hit(u,x,1.45)),a:['wave',{c:['#2ceaa3','#e84855']}]},
   passive:{n:'Peau de corail',d:'Sous 50% de ses PV, le corail le recouvre : PROTECTION de 20% (une fois).'},
   onTurn:u=>{if(!u.dead&&!u.ctCor&&u.hp<u.max*.5){u.ctCor=1;shield(u,REG.corail);pop(u,'CORAIL','buff')}}},
- {id:'ct_amiral',glb:'corsaire_corail',name:'L’Amiral Corail',role:'Seigneur des épaves',el:'eau',rar:'L',cls:'Meneur',hp:2000,atk:124,def:52,spd:94,stunImmune:1,fatalImmune:1,noExec:1,
+ {id:'ct_amiral',glb:'corsaire_corail',name:'L’Amiral Corail',role:'Maître des épaves',el:'eau',rar:'L',cls:'Meneur',hp:2000,atk:124,def:52,spd:94,stunImmune:1,fatalImmune:1,noExec:1,
   look:{k:'human',hat:'hat',wp:'sword',skin:'#7ab0a8',c:'#2a5a68',c2:'#e84855',c3:'#2ceaa3',eye:'#2ceaa3',size:1.3,thick:1.25},
   basic:{n:'Sabre de corail',t:'enemy',d:'110% de dégâts.',f:(u,t)=>hit(u,t,1.1),a:['claw',{c:['#2ceaa3','#ffffff']}]},
   special:{n:'Ordre d’abordage',cd:3,t:'enemy',d:'150% de dégâts et DÉF▼ (2 tours).',f:(u,t)=>{if(hit(u,t,1.5).ok&&!t.dead)addEff(t,'defDown',2)},a:['charge',{c:['#e84855','#2ceaa3']}]},
@@ -730,7 +730,7 @@ function finBox(){
  if(r.eclats)st.push(`<p class="story">+${r.eclats} éclats de ${F('byId')(r.ecl).name}.</p>`);
  if(i===NE-1&&r.first)st.push('<p class="story">Abyssombre sombre dans son gouffre. La mer se calme… et au large, une île fume sous la brume.</p>');
  if(i===2*NE-1&&r.first)st.push('<p class="story">L’Amiral Corail tombe sur son pont. Au large, l’orage tourne au-dessus d’une fosse sans fond : la Fosse des Tempêtes est ouverte.</p>');
- if(i===NR-1&&r.first)st.push('<p class="story">Ombrelle s’éteint au fond de la fosse. L’orage se tait : toute la Côte des Brisants est à toi.</p>');
+ if(i===NR-1&&r.first)st.push('<p class="story">Ombrelle s’éteint au fond de la fosse. L’orage se tait : la Côte des Brisants est libre, et ses marins n’ont plus de geôliers à craindre.</p>');
  const nx=i<NR-1&&i!==NE-1?`<button class="btn big" data-go="cav">${r.first?'Continuer sur la Côte':'Retour à la Côte'}</button>${i+1<=lire().n?`<button class="btn ghost" data-x="cav:f:${i+1}">${i+1<NE?'Rencontre '+(i+2):ET(i+1)!==ET(i)?'Étage '+(ET(i+1)+1):RENC[i+1].boss?'Le boss':'Rencontre '+(LO(i+1)+1)} tout de suite</button>`:''}`:`<button class="btn big" data-go="cav">${r.first?'Regarder la mer':'Retour à la Côte'}</button>`;
  return`<div class="endbox t0"><h2>${e.t}</h2>${st.join('')}<div class="loot">${curLt(r.gold,'','or')}${curLt(r.gems,'gm','gemmes',.12)}${r.chest?`<div class="lt new" style="animation-delay:.2s"><span class="chest sm" style="--c:${CH[r.chest].c}"><i></i></span><span><b>${CH[r.chest].n}</b></span></div>`:''}${curLt(r.steel,'st','acier',.25)}${F('gearLt')(r.gear,.3)}</div><div class="rowb">${nx}</div></div>`;
 }
@@ -1053,7 +1053,7 @@ async function descente(g0){
 async function finale3(g0){
  const E=O().E,g=g0||++E.gen,T3=J('T3');cine(1);F('sfx')('win');
  const sc=T3.scene,c1=sc.background.clone(),c2=new THREE.Color('#6a8ab8');
- msg('La Côte des Brisants est à toi','Ombrelle s’éteint au fond de la fosse. L’orage se tait, la mer redevient claire.','vic');
+ msg('La Côte des Brisants est à toi','Ombrelle s’éteint au fond de la fosse. L’orage se tait : les marins de la Côte n’ont plus de geôliers à craindre.','vic');
  await anim(3600,p=>{sc.background.copy(c1).lerp(c2,p)});if(g!==E.gen)return;await pause(1600);if(g!==E.gen)return;
  const c=prog();if(!c.fin3){c.fin3=1;F('save')()}msg(null);cine(0);F('render')();
 }
@@ -1161,7 +1161,7 @@ function style(){if(document.getElementById('ct-css'))return;const s=document.cr
 html.short .ct .cv-ets{margin-bottom:2px}html.short .ct .cv-ets button{padding:1px 4px}html.short .ct .cv-en small{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}html.short .ct-pr{padding:3px 6px}html.short .ct-pr .por{width:24px;height:24px}`;document.head.appendChild(s)}
 
 /* ====================== démarrage ====================== */
-const K={n:2,nom:'La Côte des Brisants',court:'Côte',annonce:'Au bout de la grotte, la mer. Trois geôliers tiennent la Côte des Brisants, et chacun garde un dragon prisonnier.',
+const K={n:2,nom:'La Côte des Brisants',court:'Côte',annonce:'Au bout de la grotte, la mer. Ruinés par le blocus et terrifiés par Thalassor, les marins chassent les dragons : sur la Côte des Brisants, trois geôliers en gardent chacun un.',
  ouvert,lieu,vue,entrer,sortir,frame,aller,x,salle,depart,ia,marques,fin,finBox,butin,etiquette};
 function init(){
  if(!window.Caverne||!Caverne.chapitre)return;

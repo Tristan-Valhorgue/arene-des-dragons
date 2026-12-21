@@ -416,7 +416,7 @@ async function arrivee(fT,court){
  if(court){E.s=E.sT=fT;camNav(fT,_p,_l);E.cam={pos:_p.clone().add(new V3(0,3,0)),look:_l.clone(),k:1};await anim(900,p=>E.cam.k=1-p);E.cam=null;if(g===E.gen)cine(0);return}
  const cl=B.SV.dj||0;E.s=E.sT=Math.max(1,fT-1.4);
  const top=new V3(0,Y0+15,0),dn=new V3(.5,hy(fT)-14,.3);E.cam={pos:top.clone(),look:dn,k:1};
- msg('Le Donjon',cl>=NF?`Les ${NF===30?'trente':'dix'} sceaux sont brisés. Les gardiens t’attendent toujours.`:`${NF>10?PROF[prof(fT)].n+' · ':''}${cl} étage${cl>1?'s':''} sur ${NF} vaincu${cl>1?'s':''} · le gardien de l’étage ${fT} t’attend`,'titre');
+ msg('Le Donjon',cl>=NF?`Les ${NF===30?'trente':'dix'} étages sont franchis. Les gardiens t’attendent toujours.`:`${NF>10?PROF[prof(fT)].n+' · ':''}${cl} étage${cl>1?'s':''} sur ${NF} vaincu${cl>1?'s':''} · le gardien de l’étage ${fT} t’attend`,'titre');
  B.sfx('cast','ombre');
  await anim(1300,p=>{E.cam.pos.set(Math.sin(p*1.2)*1.5,Y0+15-p*4,Math.cos(p*1.2)*1.5)});
  if(g!==E.gen)return;B.sfx('swipe');const s0=E.s;
@@ -444,7 +444,7 @@ async function retour(P){
   await pause(1700);if(g!==E.gen)return;
   if(f>=NF)return finale(g,P);
   if(f%10===0){await passage(g,f);if(g!==E.gen)return}
-  else{msg(`Étage ${f+1}`,'Un nouveau sceau s’éveille…','sub');E.sT=f+1;E.f=f+1;
+  else{msg(`Étage ${f+1}`,'Un nouveau seuil s’ouvre…','sub');E.sT=f+1;E.f=f+1;
   await anim(1700,p=>{E.s=lerp(f,f+1,sm(p))});if(g!==E.gen)return}
   await allumer(f+1);if(g!==E.gen)return;
   E.recap={f,t:lootTxt(P.rew)};
@@ -470,7 +470,7 @@ async function passage(g,f){
  E.cam=null;
 }
 async function finale(g,P){
- msg('Le Donjon est vaincu !',`Les ${NF===30?'trente':'dix'} sceaux sont brisés. `+lootTxt(P.rew),'vic');B.sfx('win');
+ msg('Le Donjon est vaincu !',`Les ${NF===30?'trente':'dix'} étages sont franchis. `+lootTxt(P.rew),'vic');B.sfx('win');
  camNav(NF,_p,_l);const p0=_p.clone(),l0=_l.clone(),fl=E.fl[NF];E.cam={pos:p0.clone(),look:l0.clone(),k:1};
  const c=new V3();if(fl){c.set(0,2,fl.ZG+1);fl.g.localToWorld(c)}
  await anim(4200,p=>{const e=sm(p);E.cam.pos.set(lerp(p0.x,Math.sin(p*2)*3,e),lerp(p0.y,hy(NF)+24,e),lerp(p0.z,Math.cos(p*2)*3,e));E.cam.look.copy(l0).lerp(c,e);if(fl&&Math.random()<.06)B.burstAt(c.clone().add(new V3(rd(-3,3),rd(0,4),rd(-3,3))),Math.random()<.5?'#ffd166':TEINTE(NF).sc,10,3)});
@@ -574,7 +574,7 @@ function vue(){
  <div class="dq-b">${B.pic(b)}<span><b>${window.DonjonBosses?DonjonBosses.info(f).title:b.name}</b><small>${d.giant?'Boss Géant':'Boss'} · niveau ${d.L} · gardiens : ${gs.join(', ')}</small></span></div>
  ${window.DonjonBosses?DonjonBosses.cardHtml(f):''}
  <p class="dq-r">${rec?`<span class="dq-ok">Reçu${E.recap.f!==f?` à l’étage ${E.recap.f}`:''} : ${E.recap.t}</span>`:`${done?'Rejouer':'Première victoire'} : <b>${r.pearl} perles</b> · <b>${r.gold} or</b>${r.gems?` · <b>${r.gems} gemmes</b>`:''}${r.medal?` · <b>${r.medal} médailles</b>`:''} · ${8+2*f} acier · ${r.fr} fragments · ${r.sim} carte${r.sim>1?'s':''}${modTx('dj',!done)}`}</p>
- ${ok?'':`<p class="dq-t">Brise d’abord le sceau de l’étage ${cl+1}.</p>`}
+ ${ok?'':`<p class="dq-t">Franchis d’abord l’étage ${cl+1}.</p>`}
  <div class="dq-tm"><span class="dq-tmp">${team.map(id=>B.pic(B.byId(id))).join('')}</span><span class="dq-tmi">${team.length?`${team.length}/5 · ${B.SHORT()?'puiss.':'puissance'} ${tp}`:'Aucun dragon dans l’équipe'}</span>${B.teamPick?`<button class="btn ghost dq-tmb" data-x="djv:eq:1">${B.SHORT()?'Changer':'Changer l’équipe'}</button>`:''}</div>
  <div class="dq-a"><button class="btn ghost dq-ar" data-x="djv:to:${f-1}"${f>1?'':' disabled'} aria-label="Remonter à l’étage ${f-1}" title="Remonter">▲</button>${btn}<button class="btn ghost dq-ar" data-x="djv:to:${f+1}"${f<NF?'':' disabled'} aria-label="Descendre à l’étage ${f+1}" title="Descendre">▼</button></div></aside>
  <nav class="dq-g" aria-label="Étages du Donjon"><span class="dq-pr">${PROF.map((p,j)=>{const n=j*10+1,ok2=n<=cl+1;return `<button class="${j===pi?'on':''}" data-x="djv:to:${j===pi?f:clamp(cl+1,n,j*10+10)}" style="--pc:${p.c}"${ok2||j===pi?'':' disabled'} aria-label="${p.n}" title="${p.n}">${['I','II','III'][j]}</button>`}).join('')}</span>${Array.from({length:10},(_,i)=>{const n=P0+i+1,kk=kindOf(n);return `<button class="${kk}${n===f?' on':''}" data-x="djv:to:${n}" aria-label="Étage ${n}, ${{done:'vaincu',cur:'à conquérir',lock:'scellé'}[kk]}"${n===f?' aria-current="true"':''}>${n}</button>`}).join('')}</nav>

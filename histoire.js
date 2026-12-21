@@ -96,7 +96,7 @@ function scMonde(w,k){
  if(k==='fin'){const team=((SVx()||{}).team||[]).filter(id=>(SVx().owned||{})[id]).slice(0,3),P=[
   {t:'3d',decor:env,cam:'orbite',acteurs:[{id:boss,x:0,z:-4,taille:1.7,jeu:'tombe'}].concat(team.map((id,i)=>({id,x:(i-1)*3.2,z:3,face:[0,-4]}))),face:'aucun',texte:M.fin[0],son:'cast:lumiere'},
   {t:'tableau',img:boss,qui:nomDe(boss),texte:M.fin[1]}];
-  if(w<5)P.push({t:'carte',titre:'Éclat du Sceau '+(w+1)+' / 5',sous:w<4?'Encore '+(4-w)+(w<3?' clés':' clé')+' à retrouver.':'Les cinq clés sont réunies.',ms:2600,son:'lvl'});
+  if(w<5)P.push({t:'carte',titre:'Serment d’Union '+(w+1)+' / 5',sous:w<4?'Encore '+(4-w)+(w<3?' Clans':' Clan')+' à rallier.':'Les cinq Clans sont unis.',ms:2600,son:'lvl'});
   if(M.carte_fin)P.push({t:'carte',titre:M.carte_fin[0],sous:M.carte_fin[1],ms:3400,son:'win'});
   else if(w>=5)P.push({t:'carte',titre:nomDe(boss)+' vaincu',sous:w===NW()-1?'La dernière page de l’histoire se tourne.':'Les captifs sont libres.',ms:2400,son:'win'});
   return{titre:'Après le combat : '+nomDe(boss),musique:'menu',plans:P}}
@@ -338,9 +338,9 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)H.last=per
 /* ---------- écran « Chroniques » ---------- */
 function bouton(){return '<button class="btn ghost hot" data-go="hist">Chroniques</button>'}
 function listeScenes(){
- const n=NW(),L=[['ouverture','Ouverture','Le Sceau, l’Arène, le Voile']],ST=F('STORY'),W=F('WORLDS');
+ const n=NW(),L=[['ouverture','Ouverture','Le Siège, le Pacte, la Brume Noire']],ST=F('STORY'),W=F('WORLDS');
  for(let w=0;w<n;w++){const t=ST[w].t;L.push(['monde-'+w,t,W[w][1]],['boss-'+w,'Avant le combat : '+nomDe(W[w][2]),'Chapitre '+(w+1)],['fin-'+w,'Après le combat : '+nomDe(W[w][2]),'Chapitre '+(w+1)])}
- L.push(['epilogue','Épilogue','Après le chapitre '+n],['astrae','Astraé se lie','Épreuve de l’Étoile'],['nihil','Nihil se lie','Épreuve du Néant']);
+ L.push(['epilogue','Épilogue','Après le chapitre '+n],['astrae','Astraé se lie','Épreuve de l’Étoile'],['nihil','Nihil se lie','Épreuve de Nihil']);
  Object.keys((LORE&&LORE.scenes)||{}).forEach(id=>{if(!L.some(x=>x[0]===id)&&id!=='liberation')L.push([id,LORE.scenes[id].titre||id,''])});
  return L}
 function condPage(p){
@@ -364,7 +364,7 @@ function vue(){
   const L=listeScenes();
   corps=`<div class="hs-reg"><button class="btn${h.off?'':' ghost'}" data-x="his:off">Scènes d’histoire : ${h.off?'coupées':'activées'}</button><small>${h.off?'Elles ne se lancent plus toutes seules. Tu peux toujours les revoir ici.':'Elles se lancent toutes seules aux moments clés. On peut toujours passer.'}</small></div>
   <div class="djl hs-l">${L.map(([id,t,s])=>{const ok=ouvert(id),v=h.v[id];return `<div class="djf${ok?'':' lock'}"><span class="dji"><b>${ok?esc(t):'Scène à découvrir'}</b><small>${ok?esc(s)+(v===1?' · vue':' · nouvelle'):esc(s)}</small></span><button class="btn${ok&&v!==1?' big':' ghost'}" data-x="his:voir:${id}"${ok?'':' disabled'}>${ok?(v===1?'Revoir':'Voir'):'Verrouillée'}</button></div>`}).join('')}
-  ${h.lib.map((x,i)=>`<div class="djf"><span class="dji"><b>Libération : ${esc(nomDe(x.dragon))}</b><small>${x.boss?'Chaînes de '+esc(nomDe(x.boss)):'Chaînes de fer gris'}</small></span><button class="btn ghost" data-x="his:lib:${i}">Revoir</button></div>`).join('')}</div>`}
+  ${h.lib.map((x,i)=>`<div class="djf"><span class="dji"><b>Libération : ${esc(nomDe(x.dragon))}</b><small>${x.boss?'Chaînes de '+esc(nomDe(x.boss)):'Chaînes de fer noir'}</small></span><button class="btn ghost" data-x="his:lib:${i}">Revoir</button></div>`).join('')}</div>`}
  if(tab==='histoire'){
   const ST=F('STORY'),W=F('WORLDS'),n=NW(),P=[];
   (LORE.pages||[]).forEach(p=>{const ok=condPage(p);if(p.debloque==='manuel'&&!ok)return;P.push(ok?`<details class="hs-page"><summary>${esc(p.titre)}</summary><p>${esc(fmt(p.texte))}</p></details>`:`<div class="hs-page lock"><b>${esc(p.titre)}</b><small>${indice(p)}</small></div>`)});
@@ -372,7 +372,7 @@ function vue(){
    P.push(`<details class="hs-page"><summary>${esc(ST[w].t)}</summary><p>${esc(ST[w].i)}</p>${s>=6*w+6?`<p class="hs-cit">${esc(ST[w].q)}</p><p>${esc(ST[w].o)}</p>`:'<p class="hs-cit">La suite s’écrit quand tu bats '+esc(nomDe(W[w][2]))+'.</p>'}</details>`)}
   corps=`<div class="hs-res"><b>En bref</b>${(LORE.resume||[]).slice(0,5).map(x=>`<p>${esc(x)}</p>`).join('')}</div><div class="hs-pages">${P.join('')}</div>`}
  if(tab==='clans'){
-  corps=`<div class="hs-clans">${(LORE.clans||[]).map(c=>{const a=byId(c.ancien),ch=byId(c.champion),col=(ELS[c.id]||{}).c||'#fff';return `<div class="hs-clan" style="--c:${col}"><h3>${esc(c.nom)}</h3><p class="hs-dev">« ${esc(c.devise)} »</p><p>${esc(c.texte)}</p><div class="hs-duo">${a?`<span>${pic(a)}<small>Ancien : ${esc(a.name)}</small></span>`:''}${ch?`<span>${pic(ch)}<small>Champion : ${esc(ch.name)}</small></span>`:''}</div></div>`}).join('')}</div>`}
+  corps=`<div class="hs-clans">${(LORE.clans||[]).map(c=>{const a=byId(c.ancien),ch=byId(c.champion),col=(ELS[c.id]||{}).c||'#fff';return `<div class="hs-clan" style="--c:${col}"><h3>${esc(c.nom)}</h3><p class="hs-dev">« ${esc(c.devise)} »</p><p>${esc(c.texte)}</p><div class="hs-duo">${a?`<span>${pic(a)}<small>Chef : ${esc(a.name)}</small></span>`:''}${ch?`<span>${pic(ch)}<small>Champion : ${esc(ch.name)}</small></span>`:''}</div></div>`}).join('')}</div>`}
  if(tab==='dragons'){
   const D=LORE.dragons||{},ids=Object.keys(D),own=SV.owned||{},nb=ids.filter(id=>own[id]).length;
   corps=`<p class="lead">${nb} histoire${nb>1?'s':''} sur ${ids.length} : chaque dragon recruté raconte la sienne.</p><div class="hs-drs">${ids.map(id=>{let c=null;try{c=byId(id)}catch(e){}if(!c)return '';const ok=!!own[id],el=(ELS[c.el]||{});return `<div class="hs-dr${ok?'':' lock'}" style="--c:${el.c||'#fff'}">${pic(c)}<span><b>${esc(c.name)}</b><small>${esc(c.role||'')} · ${esc(el.n||'')}</small><em>${ok?esc(D[id]):'Recrute ce dragon pour lire son histoire.'}</em></span></div>`}).join('')}</div>`}

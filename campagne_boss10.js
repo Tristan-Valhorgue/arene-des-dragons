@@ -9,7 +9,7 @@
 
   // 2 nouveaux mondes (w = 15 pour étapes 91-96, w = 16 pour étapes 97-100)
   const EXTRA_WORLDS = [
-    ['volcan', 'Forteresses du Chaos', 'boss_colosse_obsidienne'],
+    ['volcan', 'Forteresses de l’Abîme', 'boss_colosse_obsidienne'],
     ['nuit', 'Panthéon des 10 Boss', 'boss_sourdine']
   ];
   const EXTRA_WEL = ['feu', 'ombre'];
@@ -17,28 +17,28 @@
 
   const EXTRA_STORY = [
     {
-      t: 'Acte IV — Les Forteresses du Chaos',
-      i: 'Au-delà de la Citadelle astrale, les 12 Seigneurs du Voile ont levé des armées entières. Ici, ils attaquent en nombre — jusqu’à 9 ennemis dans le cercle, menés par plusieurs boss à la fois.',
-      q: '« Cinq dragons contre nos légions ? Montre-nous ta valeur ! »',
-      o: 'Les six forteresses sont tombées. Mais au sommet du Panthéon noir, tous les Seigneurs se réunissent pour l’ultime bataille.',
+      t: 'Acte IV — Les Forteresses de l’Abîme',
+      i: 'Acculés par la Coalition des cinq Clans et des peuples unis, les Seigneurs de l’Abîme ont regroupé leurs dernières légions. Ici, ils attaquent en masse — jusqu’à 9 ennemis dans le cercle, menés par plusieurs boss à la fois.',
+      q: '« Cinq dragons contre les armées d’Abysmalis ? Venez voir ce que vaut votre alliance ! »',
+      o: 'Les six forteresses sont tombées. Au sommet du Panthéon noir, tous les Seigneurs survivants se réunissent pour l’ultime jugement.',
       s: [
         ['Assaut des Abysses', 'Abyssor et ses légions sous-marines envahissent le rivage en force.', ['L’avant-garde noyée', 'Abyssor & la Marée (7 ennemis)']],
         ['Marais des Trois Gueules', 'Malhydra et Sylvarak unissent leurs forces dans un déluge toxique.', ['Les ronces vivantes', 'Malhydra & Sylvarak (7 ennemis)']],
         ['Blizzard du Roi Wendigo', 'Le Roi Wendigo mène une horde glaciale de 8 créatures.', ['Les spectres du nord', 'Le Roi Wendigo & sa horde (8 ennemis)']],
         ['L’Enclume de Kragor', 'Kragor et Tecton déchaînent la forge infernale avec 8 colosses.', ['Les automates d’airain', 'Kragor & Tecton (8 ennemis)']],
         ['Jugement des Cieux Brisés', 'Khépri-Râ et Séraphon descendent des cieux avec une garde radieuse de 8 guerriers.', ['La garde solaire', 'Khépri-Râ & Séraphon (8 ennemis)']],
-        ['La Crypte du Silence', 'Trois Seigneurs d’Ombre et leur cour de 9 ennemis t’attendent dans les ténèbres.', ['L’escorte du Voile', 'Sire Bâillon, Arachnia & Valkor (9 ennemis)']]
+        ['La Crypte du Silence', 'Trois Seigneurs d’Ombre et leur cour de 9 ennemis t’attendent dans les ténèbres.', ['L’escorte de la Brume', 'Sire Bâillon, Arachnia & Valkor (9 ennemis)']]
       ]
     },
     {
-      t: 'Acte IV — Le Panthéon des 10 Boss',
-      i: 'Voici l’épreuve ultime d’Arène des Dragons : les 4 derniers niveaux réunissent les Seigneurs par groupes de 4 à 10 boss simultanés dans l’arène. Prépare tes meilleurs dragons !',
-      q: '« Dix Seigneurs, un seul cercle. Personne n’a jamais survécu ici. »',
-      o: 'L’impossible est accompli : le Panthéon des 10 Boss s’incline devant toi. Tu es le Maître absolu de l’Arène des Dragons !',
+      t: 'Acte IV — Le Panthéon des Seigneurs',
+      i: 'L’ultime bataille de la Coalition : les derniers Seigneurs de l’Abîme s’unissent par groupes de 4 à 10 boss simultanés pour briser définitivement l’Union des Clans et des peuples.',
+      q: '« Dix Seigneurs, un seul cercle. Personne n’a jamais survécu à la colère de l’Abîme. »',
+      o: 'L’impossible est accompli : le Jugement des Seigneurs s’incline devant la Coalition. La guerre des Clans est close — ton nom entre dans la légende d’Arène des Dragons !',
       s: [
         ['Conseil I : Feu & Glace', 'Quatre Seigneurs élémentaires et leur garde — 8 ennemis en même temps.', ['Les gardiens élémentaires', '4 Seigneurs : Tecton, Kragor, Wendigo & Abyssor (8 ennemis)']],
-        ['Conseil II : Nature & Lumière', 'Quatre Seigneurs anciens et 5 gardes — 9 ennemis déchaînés.', ['Les gardiens anciens', '4 Seigneurs : Sylvarak, Malhydra, Khépri-Râ & Séraphon (9 ennemis)']],
-        ['L’Armée du Voile (10 ennemis)', 'Dix adversaires à la fois dans le cercle, menés par Sourdine et 3 Seigneurs !', ['La marée noire (8 ennemis)', 'L’Armée du Voile au complet (10 ennemis)']],
+        ['Conseil II : Nature & Lumière', 'Quatre Seigneurs de l’Abîme et 5 gardes — 9 ennemis déchaînés.', ['Les gardiens de l’Abîme', '4 Seigneurs : Sylvarak, Malhydra, Khépri-Râ & Séraphon (9 ennemis)']],
+        ['L’Armée de l’Abîme (10 ennemis)', 'Dix adversaires à la fois dans le cercle, menés par Sourdine et 3 Seigneurs !', ['La marée noire (8 ennemis)', 'L’Armée de l’Abîme au complet (10 ennemis)']],
         ['LE PANTHÉON DES 10 BOSS', 'L’affrontement légendaire ultime : les 12 Seigneurs en deux vagues, dont 10 BOSS ÉPIQUES EN MÊME TEMPS dans le cercle !', ['Le Prélude des 6 Seigneurs', 'LES 10 BOSS DU PANTHÉON (10 boss !)']]
       ]
     }

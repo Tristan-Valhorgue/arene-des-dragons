@@ -2000,9 +2000,9 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
         <div class="qg-modal">
           <div class="qg-mh"><h2>Campagne & Aventures</h2><button class="qg-close" data-x="qg:close" aria-label="Fermer">✕</button></div>
           <div class="qg-grid">
-            <button class="qg-card" data-go="camp"><span class="ci">${I.camp}</span><span><b>Campagne</b><small>Progression principale & boss de chapitres</small></span></button>
-            <button class="qg-card" data-go="exp"><span class="ci">${I.exp}</span><span><b>Expédition</b><small>Butin de ressources & simulation rapide</small></span></button>
-            <button class="qg-card" data-go="tri"><span class="ci">${I.tri}</span><span><b>Épreuves Légendaires</b><small>Recrute les champions de chaque camp</small></span></button>
+            <button class="qg-card" data-go="camp"><span class="ci">${I.camp}</span><span><b>Campagne</b><small>Le Pacte de l’Abîme & boss de chapitres</small></span></button>
+            <button class="qg-card" data-go="exp"><span class="ci">${I.exp}</span><span><b>Expédition</b><small>Traque Sarn : butin & simulation rapide</small></span></button>
+            <button class="qg-card" data-go="tri"><span class="ci">${I.tri}</span><span><b>Épreuves Légendaires</b><small>Recrute les champions des Clans, dont Nihil</small></span></button>
           </div>
         </div>
       </div>`;
@@ -2011,9 +2011,9 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
         <div class="qg-modal">
           <div class="qg-mh"><h2>Donjon & Boss</h2><button class="qg-close" data-x="qg:close" aria-label="Fermer">✕</button></div>
           <div class="qg-grid">
-            <button class="qg-card" data-go="dj"><span class="ci">${I.dj}</span><span><b>Donjon (30 étages)</b><small>10 Boss exclusifs, 3 Tiers & Reliques</small></span></button>
-            <button class="qg-card" data-go="cav"><span class="ci">${I.cav}</span><span><b>Caverne des Gobelins</b><small>Vagues d’or, d’acier & de pièces</small></span></button>
-            ${window.Titans ? `<button class="qg-card" data-go="tit"><span class="ci">${I.tit}</span><span><b>Titans</b><small>Affronte les colosses élémentaires</small></span></button>` : ''}
+            <button class="qg-card" data-go="dj"><span class="ci">${I.dj}</span><span><b>Donjon (30 étages)</b><small>Abysmalis et ses Neuf Seigneurs, Reliques</small></span></button>
+            <button class="qg-card" data-go="cav"><span class="ci">${I.cav}</span><span><b>Caverne des Gobelins</b><small>Ferme la mine de fer noir : or & acier</small></span></button>
+            ${window.Titans ? `<button class="qg-card" data-go="tit"><span class="ci">${I.tit}</span><span><b>Titans</b><small>Apaise les cinq Titans fous de douleur</small></span></button>` : ''}
           </div>
         </div>
       </div>`;

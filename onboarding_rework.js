@@ -183,9 +183,9 @@ html.short .endbox .loot.hloot .lt{padding:6px 8px;font-size:13px}
 @keyframes onbRipple{0%{transform:scale(.85);opacity:1}100%{transform:scale(1.45);opacity:0}}
 @keyframes onbTap{0%,100%{transform:translate(8px,8px) scale(1)}45%{transform:translate(-2px,-2px) scale(.88)}}
 
-#onb-pro-banner{position:fixed;left:50%;top:58px;transform:translateX(-50%);z-index:68;pointer-events:none;
-  padding:7px 18px;border-radius:999px;background:rgba(16,8,34,.88);border:1.5px solid #c77dff;
-  color:#f5eaff;font:800 12.5px Inter,system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 4px 20px rgba(155,77,255,.4)}
+#onb-pro-banner{position:fixed;right:16px;top:110px;z-index:68;pointer-events:none;
+  padding:6px 15px;border-radius:999px;background:rgba(16,8,34,.88);border:1.5px solid #c77dff;
+  color:#f5eaff;font:800 12px Inter,system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 4px 20px rgba(155,77,255,.4)}
 
 /* CTA central pendant la phase Histoire uniquement */
 #onb-hist-cta{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:35;
@@ -253,6 +253,9 @@ html.short #onb-qg-dock .od-ico{font-size:14px}
   font:800 12px Inter,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
 .oh-cine:hover{background:rgba(255,209,102,.24);border-color:#ffd166}
 .oh-cine:disabled{opacity:.38;cursor:default}
+.oh-acts-nav{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 12px}
+.oh-atab{border:1.5px solid rgba(255,255,255,.18);background:rgba(255,255,255,.05);color:#cfc5eb;border-radius:999px;padding:6px 13px;font:800 12px Inter,system-ui,sans-serif;cursor:pointer}
+.oh-atab.on{border-color:#ffd166;background:rgba(255,209,102,.18);color:#ffe8a3;box-shadow:0 0 14px rgba(255,209,102,.22)}
 .oh-list{display:grid;gap:11px}
 .oh-ch{display:flex;align-items:center;gap:14px;padding:13px 15px;border-radius:15px;
   background:rgba(255,255,255,.05);border:1.5px solid rgba(255,255,255,.12)}
@@ -325,6 +328,14 @@ html.short .od-card.grand .od-ic svg{width:34px;height:34px}
 html.short .od-card small{font-size:11px;line-height:1.2}
 html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;background:linear-gradient(180deg,rgba(20,12,43,0),#150d2c 34%)}
 
+/* Carte de transition dramatique « 1 000 ANS PLUS TARD… » entre le Scellement d'Abysmalis et la Cinématique 01 */
+#onb-timecard{position:fixed;inset:0;z-index:2147483500;background:#030108;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;font-family:Inter,system-ui,sans-serif;opacity:0;animation:onbTcIn .55s ease forwards}
+#onb-timecard.out{opacity:0!important;transition:opacity .55s ease}
+#onb-timecard small{font:800 13px/1 Inter,sans-serif;letter-spacing:.28em;text-transform:uppercase;color:#c084fc}
+#onb-timecard h1{margin:0;font:400 clamp(36px,7vw,76px)/1.05 Anton,Impact,sans-serif;letter-spacing:.06em;color:#fff7e8;text-shadow:0 0 38px rgba(192,132,252,.55),0 6px 24px rgba(0,0,0,.9)}
+#onb-timecard p{margin:4px 0 0;max-width:560px;font:600 16px/1.5 Inter,sans-serif;color:#d8ccf0}
+@keyframes onbTcIn{to{opacity:1}}
+
 @keyframes onbIn{from{opacity:0;transform:translate(-50%,14px) scale(.95)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
 @keyframes onbPulse{0%,100%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,-50%) scale(1.04)}}
 `;
@@ -333,11 +344,11 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
 
   function getHistStage(SV) {
     if (!SV) return 0;
-    if (typeof SV.histStage !== 'number') {
-      // Toujours 0 au départ : ne copie JAMAIS SV.stage (Campagne) dans l'Histoire !
-      SV.histStage = 0;
-    }
-    return SV.histStage | 0;
+    // Histoire & Campagne unifiées en une seule chronologie fluide (aucun doublon !)
+    const cur = Math.max(SV.stage | 0, SV.histStage | 0);
+    if ((SV.histStage | 0) !== cur) SV.histStage = cur;
+    if ((SV.stage | 0) !== cur && cur >= 6) SV.stage = cur;
+    return cur;
   }
 
   function isFreshSave(SV) {
@@ -360,13 +371,154 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
     return true;
   }
 
-  /* ==================== 1. PROLOGUE 3D : 5 LÉGENDAIRES MAX VS NIHIL GÉANT ==================== */
-  /* v250 : le Prologue attend que ses 6 dragons soient lus (12 s au plus après le premier appel), sinon le combat
-     démarre devant des cercles vides. Les modèles sont demandés dès le démarrage, pendant l'écran de chargement. */
-  const PRO_IDS = ['solarion', 'astrae', 'gaia', 'leviathan', 'kaldera', 'nihil'];
-  /* Nihil est un géant (taille 2) : seules ses pattes tenaient dans l'image. Pendant le Prologue il mesure 1,35 et la
-     caméra du combat recule (T3.cam0 : × PRO_CAM[0], + PRO_CAM[1] en hauteur) ; proCam(false) défait exactement ce recul. */
-  const PRO_NIHIL = 1.35, PRO_CAM = [1.45, 1];
+  /* ==================== 1. LES 5 FONDATEURS PRIMORDIAUX & PROLOGUE 3D VS ABYSMALIS ==================== */
+  const PRO_FOUNDERS = ['fond_feu', 'fond_eau', 'fond_nature', 'fond_lumiere', 'fond_ombre'];
+  const PRO_BOSS = 'dj_abysmalis';
+  const PRO_BOSS_SCALE = 1.22, PRO_CAM = [1.14, 0.45];
+  let _foundersReg = false;
+
+  function registerFounders() {
+    const ART = J('ART');
+    if (ART) {
+      Object.assign(ART, { fond_feu: 32, fond_eau: 30, fond_nature: 34, fond_lumiere: 34, fond_ombre: 34, dj_abysmalis: 30 });
+    }
+    if (_foundersReg) return;
+    const R = J('R'), hit = J('hit'), addEff = J('addEff'), heal = J('heal'), shield = J('shield'), tm = J('tm'), allies = J('allies'), foes = J('foes'), dispel = J('dispel');
+    if (!R || !hit) return;
+    _foundersReg = true;
+    const list = [
+      {
+        id: 'fond_feu', name: 'Pyrothar, Premier du Brasier', role: 'Fondateur · Feu', el: 'feu', rar: 'L', cls: 'Attaquant', npc: 1, x: 1, fondateur: 1,
+        hp: 2600, atk: 245, def: 78, spd: 260, crit: 0.35,
+        look: { c: '#1b0b08', c2: '#ffb830', c3: '#ff5214', wc: '#5c1406', eye: '#ffd166', horn: 'curved', wing: 'big', tip: 'spade', spk: 'cone', size: 1.32, neck: 1.24, tailL: 1.35, metal: 1, glow: 1 },
+        basic:   { n: 'Griffe de Caldeira', t: 'enemy', d: '160 % de dégâts + BRÛLURE.', f: (u, t) => { if (hit(u, t, 1.6).ok) addEff(t, 'burn', 2); }, a: ['claw', { c: ['#ff5214', '#ffd166'] }] },
+        special: { n: 'Météore Royal', cd: 2, t: 'enemy', d: '240 % de dégâts + DÉF−.', f: (u, t) => { if (hit(u, t, 2.4).ok) { addEff(t, 'burn', 2); addEff(t, 'defDown', 2); } }, a: ['proj', { c: ['#ff5214', '#ffd166'], arc: 0 }] },
+        ult:     { n: 'Jugement de la Première Flamme', t: 'enemy', d: 'Cataclysme de magma royal (420 % + BRÛLURE & DÉF−).', f: (u, t) => { if (hit(u, t, 4.2).ok) { addEff(t, 'burn', 3); addEff(t, 'defDown', 2); } }, a: ['meteor', { c: ['#ff5214', '#ffd166'] }] },
+        passive: { n: 'Couronne de Braise', d: 'Premier Souverain du Brasier · Il y a 1 000 ans.' }
+      },
+      {
+        id: 'fond_eau', name: 'Océanar, Souverain des Marées', role: 'Fondateur · Eau', el: 'eau', rar: 'L', cls: 'Contrôle', npc: 1, x: 1, fondateur: 1,
+        hp: 2550, atk: 225, def: 82, spd: 252, crit: 0.30,
+        look: { c: '#07223d', c2: '#b8f2ff', c3: '#38bdf8', wc: '#0e3c66', eye: '#7ee8ff', horn: 'crystal', wing: 'fin', tip: 'fin', spk: 'crystal', size: 1.30, neck: 1.32, tailL: 1.42, glow: 1 },
+        basic:   { n: 'Croc des Abysses', t: 'enemy', d: '150 % de dégâts et −20 % jauge.', f: (u, t) => { if (hit(u, t, 1.5).ok) tm(t, -20); }, a: ['bite', { c: ['#38bdf8', '#e0f7ff'] }] },
+        special: { n: 'Maelström Primordial', cd: 2, t: 'enemy', d: '220 % de dégâts + ATQ−.', f: (u, t) => { if (hit(u, t, 2.2).ok) { addEff(t, 'offDown', 2); tm(t, -30); } }, a: ['wave', { c: ['#38bdf8', '#b8f2ff'] }] },
+        ult:     { n: 'Déluge des Origines', t: 'enemy', d: 'Raz-de-marée saphir (390 % + −40 % jauge).', f: (u, t) => { if (hit(u, t, 3.9).ok) { tm(t, -40); addEff(t, 'offDown', 2); } }, a: ['storm', { c: ['#38bdf8', '#e0f7ff'] }] },
+        passive: { n: 'Diadème des Profondeurs', d: 'Premier Souverain des Marées · Il y a 1 000 ans.' }
+      },
+      {
+        id: 'fond_nature', name: 'Sylvérian, Gardien des Origines', role: 'Fondateur · Nature', el: 'nature', rar: 'L', cls: 'Soutien', npc: 1, x: 1, fondateur: 1,
+        hp: 2800, atk: 215, def: 88, spd: 240, crit: 0.28,
+        look: { c: '#113420', c2: '#d4af37', c3: '#4ade80', wc: '#1b4d2e', eye: '#a3ff88', horn: 'antler', wing: 'leaf', tip: 'leaf', spk: 'thorn', size: 1.32, bulk: 1.12, tailL: 1.30, glow: 1 },
+        basic:   { n: 'Ronce Millénaire', t: 'enemy', d: '150 % de dégâts + Poison.', f: (u, t) => { if (hit(u, t, 1.5).ok) addEff(t, 'scandal', 2); }, a: ['proj', { c: ['#4ade80', '#ffd166'] }] },
+        special: { n: 'Sève des Fondateurs', cd: 2, t: 'allAllies', d: 'Soigne et protège les 5 Fondateurs.', f: (u) => { allies(u).forEach(a => { heal(a, 0.25); shield(a, 0.22); addEff(a, 'offUp', 2); }); }, a: ['aura', { c: ['#4ade80', '#ffd166'] }] },
+        ult:     { n: 'Courroux de l’Arbre-Monde', t: 'enemy', d: '360 % de dégâts + soin et bouclier aux alliés.', f: (u, t) => { hit(u, t, 3.6); allies(u).forEach(a => { heal(a, 0.2); shield(a, 0.2); }); }, a: ['bloom', { c: ['#4ade80', '#ffd166'] }] },
+        passive: { n: 'Ramures d’Émeraude', d: 'Premier Gardien de la Forêt · Il y a 1 000 ans.' }
+      },
+      {
+        id: 'fond_lumiere', name: 'Aurélios, Lame de la Première Aube', role: 'Fondateur · Lumière', el: 'lumiere', rar: 'L', cls: 'Meneur', npc: 1, x: 1, fondateur: 1,
+        hp: 2650, atk: 240, def: 84, spd: 272, crit: 0.35,
+        look: { c: '#f2eadc', c2: '#ffd166', c3: '#ffffff', wc: '#ffe7a0', eye: '#fff8d6', horn: 'halo', wing: 'feather', tip: 'star', spk: 'fin', size: 1.34, neck: 1.25, tailL: 1.32, metal: 1, glow: 1 },
+        basic:   { n: 'Éclat du Zénith', t: 'enemy', d: '160 % de dégâts et +15 % jauge.', f: (u, t) => { hit(u, t, 1.6); tm(u, 15, 1); }, a: ['beam', { c: ['#ffd166', '#ffffff'] }] },
+        special: { n: 'Serment de l’Aube', cd: 2, t: 'allAllies', d: 'ATQ+ et +25 % jauge aux 5 Fondateurs.', f: (u) => { allies(u).forEach(a => { addEff(a, 'offUp', 2); if (a !== u) tm(a, 25, 1); }); }, a: ['aura', { c: ['#ffd166', '#ffffff'] }] },
+        ult:     { n: 'Sentence Solaire', t: 'enemy', d: 'Rayon séraphique pur (440 % + Purge & DÉF−).', f: (u, t) => { dispel(t); if (hit(u, t, 4.4).ok) addEff(t, 'defDown', 2); }, a: ['beam', { c: ['#ffd166', '#ffffff'] }] },
+        passive: { n: 'Auréole Primordiale', d: 'Première Lame de l’Aube · Il y a 1 000 ans.' }
+      },
+      {
+        id: 'fond_ombre', name: 'Nocthéris, Gardien du Premier Crépuscule', role: 'Fondateur · Ombre', el: 'ombre', rar: 'L', cls: 'Attaquant', npc: 1, x: 1, fondateur: 1,
+        hp: 2550, atk: 245, def: 78, spd: 248, crit: 0.35,
+        look: { c: '#1a0f33', c2: '#d8e2f0', c3: '#c084fc', wc: '#2a1650', eye: '#e9d5ff', horn: 'curved', wing: 'bat', tip: 'star', spk: 'crystal', size: 1.30, neck: 1.24, tailL: 1.35, glow: 1 },
+        basic:   { n: 'Griffe de Minuit', t: 'enemy', d: '160 % de dégâts + DÉF−.', f: (u, t) => { if (hit(u, t, 1.6).ok) addEff(t, 'defDown', 2); }, a: ['claw', { c: ['#c084fc', '#e2e8f0'] }] },
+        special: { n: 'Voile d’Argent', cd: 2, t: 'enemy', d: '235 % de dégâts + ATQ−.', f: (u, t) => { if (hit(u, t, 2.35).ok) { addEff(t, 'offDown', 2); addEff(t, 'defDown', 2); } }, a: ['proj', { c: ['#c084fc', '#e2e8f0'], arc: 0 }] },
+        ult:     { n: 'Éclipse des Fondateurs', t: 'enemy', d: 'Frappe lunaire souveraine (420 % + DÉF− & ATQ−).', f: (u, t) => { if (hit(u, t, 4.2).ok) { addEff(t, 'defDown', 2); addEff(t, 'offDown', 2); } }, a: ['devour', { c: ['#c084fc', '#e2e8f0'] }] },
+        passive: { n: 'Croissant d’Argent', d: 'Ancêtre noble d’Érèbe et Nihil · Il y a 1 000 ans.' }
+      }
+    ];
+    list.forEach(d => { if (!R.some(x => x.id === d.id)) R.push(d); });
+  }
+
+  /* Ornements 3D royaux uniques pour distinguer visuellement les 5 Fondateurs de tous les autres dragons ! */
+  function dressFounder3D(m, c) {
+    if (!m || !c || !window.THREE) return;
+    const T = THREE;
+    const em = (col, ei) => new T.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: ei || 1.4, metalness: 0.75, roughness: 0.2 });
+    const glowRing = (r1, r2, col, op) => new T.Mesh(
+      new T.TorusGeometry(r1, r2, 8, 36),
+      new T.MeshBasicMaterial({ toneMapped: false, color: col, transparent: true, opacity: op || 0.88, blending: T.AdditiveBlending, depthWrite: false })
+    );
+    const crownGroup = new T.Group();
+    const head = m.head || m.bi || m.outer;
+    const body = m.bi || m.body || m.outer;
+    let spinObj = null;
+
+    if (c.id === 'fond_feu') {
+      // Couronne de pointes d'or en fusion + anneau de magma derrière les épaules
+      for (let i = -2; i <= 2; i++) {
+        const sp = new T.Mesh(new T.ConeGeometry(0.08, 0.34 - Math.abs(i) * 0.04, 5), em('#ff8c1a', 1.7));
+        sp.position.set(i * 0.14, 0.34, 0.02); sp.rotation.z = -i * 0.22;
+        crownGroup.add(sp);
+      }
+      head.add(crownGroup);
+      spinObj = glowRing(1.05, 0.045, '#ff6a1a', 0.85);
+      spinObj.position.set(0, 1.9, -0.45);
+      body.add(spinObj);
+    } else if (c.id === 'fond_eau') {
+      // Diadème de cristaux saphir + anneau de vagues lumineuses
+      for (let i = -2; i <= 2; i++) {
+        const cr = new T.Mesh(new T.OctahedronGeometry(0.11 - Math.abs(i) * 0.015), em('#5be0ff', 1.6));
+        cr.position.set(i * 0.16, 0.32 + (2 - Math.abs(i)) * 0.05, 0.0);
+        crownGroup.add(cr);
+      }
+      head.add(crownGroup);
+      spinObj = glowRing(1.12, 0.04, '#38bdf8', 0.82);
+      spinObj.position.set(0, 1.85, -0.42);
+      body.add(spinObj);
+    } else if (c.id === 'fond_nature') {
+      // Cristaux d'émeraude flottants autour des ramures + anneau runique doré
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        const gem = new T.Mesh(new T.OctahedronGeometry(0.10), em('#4ade80', 1.7));
+        gem.position.set(Math.cos(a) * 0.52, 0.42 + (i % 2) * 0.14, Math.sin(a) * 0.25);
+        crownGroup.add(gem);
+      }
+      head.add(crownGroup);
+      spinObj = glowRing(1.15, 0.04, '#86efac', 0.82);
+      spinObj.position.set(0, 1.85, -0.42);
+      body.add(spinObj);
+    } else if (c.id === 'fond_lumiere') {
+      // Grande auréole séraphique d'or pur derrière la tête (double anneau)
+      const g = new T.Group();
+      const h1 = glowRing(0.88, 0.045, '#ffd166', 0.95);
+      const h2 = glowRing(0.64, 0.028, '#ffffff', 0.9);
+      g.add(h1, h2);
+      for (let i = 0; i < 4; i++) {
+        const a = (i / 4) * Math.PI * 2;
+        const ray = new T.Mesh(new T.ConeGeometry(0.06, 0.36, 4), em('#ffd166', 1.9));
+        ray.position.set(Math.cos(a) * 1.0, Math.sin(a) * 1.0, 0);
+        ray.rotation.z = a - Math.PI / 2;
+        g.add(ray);
+      }
+      g.position.set(0, 0.26, -0.35);
+      head.add(g);
+      spinObj = g;
+    } else if (c.id === 'fond_ombre') {
+      // Croissant lunaire d'argent + étoile violette flottant entre les cornes
+      const g = new T.Group();
+      const moon = new T.Mesh(
+        new T.TorusGeometry(0.55, 0.055, 8, 28, Math.PI * 1.35),
+        em('#e2e8f0', 1.35)
+      );
+      moon.rotation.z = Math.PI * 0.82;
+      const star = new T.Mesh(new T.OctahedronGeometry(0.16), em('#c084fc', 2.0));
+      star.position.set(0, 0.22, 0);
+      g.add(moon, star);
+      g.position.set(0, 0.42, -0.15);
+      head.add(g);
+      spinObj = star;
+    }
+    // Garde idleAnim (battement d'ailes & respiration de dragon intact !), pas d'override de m.djAnim
+    m.founderSpin = spinObj;
+  }
+
   function proCam(on) {
     try {
       const T3 = J('T3'), c = T3 && T3.cam0; if (!c) return;
@@ -374,32 +526,27 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
       else if (!on && c.proRecul) { c.y -= PRO_CAM[1]; c.multiplyScalar(1 / PRO_CAM[0]); c.proRecul = 0; }
     } catch (e) { }
   }
-  function proReady() {
-    try {
-      if (!window.Creat || !Creat.pret || !Creat.pre || !J('V')) return true;
-      if (!st.proWait) st.proWait = Date.now();
-      Creat.pre(PRO_IDS);
-      return Date.now() - st.proWait > 12000 || PRO_IDS.every(id => Creat.pret(id));
-    } catch (e) { return true; }
-  }
+  function proReady() { return true; }
 
   function startPrologue() {
-    const SV = J('SV'), S = J('S'), beginBattle = J('beginBattle'), render = J('render');
+    registerFounders();
+    const SV = J('SV'), S = J('S'), beginBattle = J('beginBattle'), render = J('render'), byId = J('byId');
     if (!SV || !S || !beginBattle || st.inPrologue) return false;
-    if (!proReady()) return false;
     st.inPrologue = true;
     st.proLaunched = true;
     st.proCrushing = false;
     st.proTutFerme = false;
+    st.proVus = new Set(); st.proAct = null;
     st.histOpen = false;
     removeEl('onb-hist-modal');
     removeEl('onb-daily-modal');
 
-    const heroes = ['solarion', 'astrae', 'gaia', 'leviathan', 'kaldera'].map(id => ({
-      id, l: 60, s: 5, en0: 90
-    }));
-    const boss = [{ id: 'nihil', l: 99, giant: true, gh: 55, ax: 1.8, k: 99 }];
-    beginBattle('solo', [heroes, boss], 'nuit', ['tes 5 Légendaires', 'Nihil'], {
+    // Les 5 Fondateurs Primordiaux (1 de chaque élément, niveau max, ultimes prêts à 100 % !)
+    const heroes = PRO_FOUNDERS.map(id => ({ id, l: 90, s: 5, en0: 100 }));
+    // Le vrai boss ultime du Donjon : Abysmalis (échelle boss 1.35 : imposant mais 100 % cadré à l'écran !)
+    const bossId = (byId && byId(PRO_BOSS)) ? PRO_BOSS : 'nihil';
+    const boss = [{ id: bossId, l: 75, boss: true, sc: 1.35, eh: 23, ax: 0.48, k: 99 }];
+    beginBattle('solo', [heroes, boss], 'nuit', ['Les 5 Fondateurs', 'Abysmalis'], {
       kind: 'prologue',
       stage: 0,
       waves: [boss],
@@ -407,79 +554,117 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
     });
     const G = J('G');
     if (G) {
-      G.log = ['<b>PROLOGUE — La Chute du Sceau</b> : Affronte Nihil avec les 5 dragons Légendaires !'];
-      try { const un = (G.units || []).find(u => u.team === 1); if (un && un.m && un.m.base) un.m.base.scale.setScalar(PRO_NIHIL); } catch (e) { }
+      G.log = ['<b>PROLOGUE · IL Y A 1 000 ANS</b> — Incarne les <b>5 Fondateurs Primordiaux</b> et scelle <b>Abysmalis, Empereur de l’Abîme</b> !'];
+      try {
+        const un = (G.units || []).find(u => u.team === 1);
+        if (un && un.m && un.m.base) un.m.base.scale.setScalar(PRO_BOSS_SCALE);
+      } catch (e) { }
       proCam(true);
     }
     try {
       const banner = J('banner');
-      if (banner) setTimeout(() => { if (st.inPrologue) banner('NIHIL · LE NÉANT', 1, 'Prologue — Utilise tes ultimes !'); }, 350);
+      if (banner) setTimeout(() => { if (st.inPrologue) banner('IL Y A 1 000 ANS · ABYSMALIS', 1, 'Déchaîne les ultimes des 5 Fondateurs pour le sceller !'); }, 350);
     } catch (e) { }
     if (render) render();
     updateOverlays();
     return true;
   }
 
-  async function triggerNihilCrush() {
+  function showTimeJumpCard(onDone) {
+    removeEl('onb-timecard');
+    const tc = document.createElement('div');
+    tc.id = 'onb-timecard';
+    tc.innerHTML = `<small>Chroniques de la Citadelle</small><h1>1 000 ANS PLUS TARD…</h1><p>Les descendants des Cinq Fondateurs ont oublié leur serment. La guerre des Clans embrase le monde.</p>`;
+    document.body.appendChild(tc);
+    setTimeout(() => {
+      tc.classList.add('out');
+      setTimeout(() => {
+        tc.remove();
+        if (onDone) onDone();
+      }, 560);
+    }, 2800);
+  }
+
+  async function triggerAbysmalisSeal() {
     if (st.proCrushing) return;
     st.proCrushing = true;
     const G = J('G'), SV = J('SV');
     try {
-      const banner = J('banner'), shake = J('shake'), flash = J('flash'), wait = J('wait'), sfx = J('sfx'), leave = J('leave'), save = J('save'), render = J('render');
-      if (banner) banner('« LE SCEAU SE BRISE ! »', 1, 'Nihil déchaîne le Néant');
+      const banner = J('banner'), shake = J('shake'), flash = J('flash'), wait = J('wait'), sfx = J('sfx'), leave = J('leave'), save = J('save'), render = J('render'), wp = J('wp');
+      if (banner) banner('« PAR LES CINQ ÉLÉMENTS — SCELLEZ-LE ! »', 0, 'Les Cinq Fondateurs unissent leurs flammes contre Abysmalis');
       if (sfx) sfx('ult');
+      if (wait) await wait(550);
+
+      // 5 rayons élémentaires des 5 Fondateurs convergent sur Abysmalis !
+      const bossU = G && G.units ? G.units.find(u => u.team === 1) : null;
+      const bossPos = bossU && wp ? wp(bossU, 1.4) : null;
+      const cols = ['#ff6a2a', '#38bdf8', '#4ade80', '#ffd166', '#c084fc'];
+      if (flash) flash('#ffd166aa');
+      if (shake) shake(1200);
+      if (window.Vfx && bossPos && G && G.units) {
+        G.units.filter(u => u.team === 0).forEach((u, idx) => {
+          try {
+            const c = cols[idx % cols.length];
+            if (Vfx.beam && wp) Vfx.beam(wp(u, 1.8), bossPos, c, 0.28, 750);
+            if (Vfx.impact) Vfx.impact(bossPos, c, 14);
+          } catch (e) { }
+        });
+      }
       if (wait) await wait(650);
-      if (flash) flash('#7a2ad0aa');
-      if (shake) shake(1100);
-      if (window.Vfx && G && G.units) {
-        G.units.filter(u => u.team === 0).forEach(u => {
-          try { Vfx.impact(J('wp')(u, 1.2), '#9333ea', 16); } catch (e) { }
-        });
-      }
-      if (wait) await wait(420);
-      if (G && G.units) {
-        G.units.forEach(u => {
-          if (u.team === 0) {
-            u.hp = 0; u.dead = true;
-            try { if (u.m && u.m.inner) u.m.inner.rotation.z = 1.1; } catch (e) { }
+
+      // Abysmalis s'enfonce dans le puits d'obsidienne du Donjon !
+      if (bossU) {
+        bossU.hp = 0; bossU.dead = true;
+        if (bossU.m && bossU.m.outer) {
+          const y0 = bossU.m.outer.position.y;
+          for (let k = 1; k <= 18; k++) {
+            bossU.m.outer.position.y = y0 - (k / 18) * 6.5;
+            bossU.m.outer.rotation.y += 0.22;
+            if (wait) await wait(32);
           }
-        });
-        G.over = true;
-        G.winner = 1;
+        }
       }
-      if (flash) flash('#0a0418cc');
-      if (wait) await wait(850);
+      if (flash) flash('#ffffffcc');
+      if (sfx) sfx('win');
+      if (banner) banner('ABYSMALIS EST SCELLÉ AU FOND DU DONJON', 0, 'Le Puits se referme… la paix des Cinq Fondateurs commence.');
+      if (G) { G.over = true; G.winner = 0; }
+      if (wait) await wait(1650);
 
       st.inPrologue = false;
       if (SV) {
         SV.prologueDone = 1;
         if (!SV.tutStep) SV.tutStep = 1;
+        SV.hist = SV.hist || { v: {}, p: {}, off: 0, lib: [] };
+        SV.hist.v = SV.hist.v || {};
+        SV.hist.v.ouverture = 1;
         if (save) save();
       }
       proCam(false);
       if (leave) leave('home');
 
-      setTimeout(() => {
-        if (window.Histoire && Histoire.jouer) {
-          Histoire.jouer('ouverture', {
-            ensuite: () => {
-              if (SV) { SV.tutStep = Math.max(SV.tutStep || 0, 2); if (save) save(); }
-              if (render) render();
-              updateOverlays();
-            }
-          });
-        } else {
+      // Transition cinéma « 1 000 ANS PLUS TARD… » -> Cinématique 01 (Nihil brise le Donjon & Pacte de Sang)
+      showTimeJumpCard(() => {
+        const afterOpen = () => {
+          if (SV) { SV.tutStep = Math.max(SV.tutStep || 0, 2); if (save) save(); }
           if (render) render();
           updateOverlays();
+        };
+        if (window.CineAAA && CineAAA.play) {
+          CineAAA.play('cine_01', { auto: true }).then(afterOpen);
+        } else if (window.Histoire && Histoire.jouer) {
+          Histoire.jouer('ouverture', { ensuite: afterOpen });
+        } else {
+          afterOpen();
         }
-      }, 220);
+      });
     } catch (e) {
-      console.error('Onboarding crush', e);
+      console.error('Onboarding seal', e);
       st.inPrologue = false;
       if (SV) SV.prologueDone = 1;
       try { J('leave')('home'); } catch (_) { }
     }
   }
+  const triggerNihilCrush = triggerAbysmalisSeal;
 
   /* ==================== 2. ÉCRAN DÉDIÉ « HISTOIRE » (PROGRESSION PROPRE SV.histStage, INDÉPENDANTE DE LA CAMPAGNE) ==================== */
   /* v250 : le Chapitre 1 est celui où l'on apprend. Ses ennemis gardent leurs attaques, mais ont moins de vie et de
@@ -495,23 +680,29 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
   function startStoryStage(sNum, skipCine) {
     const SV = J('SV'), stageDef = J('stageDef'), beginBattle = J('beginBattle'), gearB = J('gearB');
     const STV = J('STV') || [], banner = J('banner'), render = J('render'), V = J('V');
+    const maxSt = (J('NSTAGE') | 0) || 100;
     if (!SV || !stageDef || !beginBattle) return;
-    sNum = Math.max(1, Math.min(30, sNum | 0));
-    // Force les cinématiques du Mode Histoire MÊME quand on enchaîne les niveaux (et indépendamment de la Campagne) :
-    // - Début de chapitre (étapes 1, 7, 13, 19, 25) -> scène 'monde-w'
-    // - Avant le boss de chapitre (étapes 6, 12, 18, 24, 30) -> scène 'boss-w'
-    if (!skipCine && window.Histoire && Histoire.jouer) {
+    sNum = Math.max(1, Math.min(maxSt, sNum | 0));
+    // Cinématiques automatiques au début de chaque chapitre et avant chaque boss
+    if (!skipCine) {
       const w = ((sNum - 1) / 6) | 0;
       const stepInCh0 = (sNum - 1) % 6;
-      const cid = stepInCh0 === 0 ? ('monde-' + w) : stepInCh0 === 5 ? ('boss-' + w) : '';
-      if (cid) {
-        const he = Histoire._etat ? Histoire._etat() : null;
-        if (!he || !he.off) {
+      const seenA = (SV && SV.cineAAA) || {};
+      const aaaMap = { 0: 'cine_03', 1: 'cine_04', 2: 'cine_05', 3: 'cine_06', 4: 'cine_07', 5: 'cine_08' };
+      const he = window.Histoire && Histoire._etat ? Histoire._etat() : null;
+      if (stepInCh0 === 0 && aaaMap[w] && !seenA[aaaMap[w]] && window.CineAAA && CineAAA.play && (!he || !he.off)) {
+        CineAAA.play(aaaMap[w], { auto: true }).then(() => startStoryStage(sNum, true));
+        return;
+      }
+      if (window.Histoire && Histoire.jouer && w < 10) {
+        const cid = stepInCh0 === 0 ? ('monde-' + w) : stepInCh0 === 5 ? ('boss-' + w) : '';
+        if (cid && (!he || !he.off) && !Histoire.vu(cid)) {
           Histoire.jouer(cid, { ensuite: () => startStoryStage(sNum, true) });
           return;
         }
       }
     }
+    if (sNum > 30) { const S0 = J('S'), go = J('startSolo'); if (S0 && go) { S0.stage = sNum; return go(sNum); } }
     const d0 = stageDef(sNum), d = Object.assign({}, d0, { waves: histWaves(sNum, d0.waves) });
     const team = (SV.team || []).filter(id => SV.owned[id]).slice(0, 5).map(id => ({
       id, l: SV.owned[id].l, s: SV.owned[id].s, g: gearB ? gearB(id) : 0
@@ -552,7 +743,8 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
       rw.histStage = sNum;
       if (qct) { qct('win'); if (d.giant) qct('boss'); }
       if (first) {
-        SV.histStage = sNum; // UNIQUEMENT SV.histStage ! Ne touche JAMAIS à SV.stage (Campagne)
+        SV.histStage = Math.max(SV.histStage | 0, sNum);
+        if (sNum >= 6) SV.stage = Math.max(SV.stage | 0, sNum); // Chronologie unique à partir de la fin du Chapitre 1 (v278)
         const chDone = Math.floor(sNum / 6);
         SV.histChests = SV.histChests || {};
         if (sNum % 6 === 0 && chDone >= 1 && chDone <= 5 && !SV.histChests[chDone]) {
@@ -573,25 +765,26 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
   }
 
   function nextFromStoryVictory(prevStage) {
+    const maxSt = (J('NSTAGE') | 0) || 100;
     const nextNum = (prevStage | 0) + 1;
-    // Si on vient de vaincre le Boss d'un chapitre (6, 12, 18, 24, 30), force la cinématique de fin de chapitre ('fin-w')
-    // (et 'epilogue' après le chapitre 5) AVANT d'enchaîner sur le chapitre suivant !
-    if (prevStage % 6 === 0 && window.Histoire && Histoire.jouer) {
+    if (prevStage % 6 === 0 && prevStage <= 60 && window.Histoire && Histoire.jouer) {
       const w = ((prevStage / 6) | 0) - 1;
       const he = Histoire._etat ? Histoire._etat() : null;
       if (!he || !he.off) {
         const afterFin = () => {
-          if (prevStage >= 30) {
+          if (prevStage === 60) {
             Histoire.jouer('epilogue', { ensuite: () => leaveToStory() });
-          } else {
+          } else if (nextNum <= maxSt) {
             startStoryStage(nextNum);
+          } else {
+            leaveToStory();
           }
         };
         Histoire.jouer('fin-' + w, { ensuite: afterFin });
         return;
       }
     }
-    if (nextNum <= 30) startStoryStage(nextNum);
+    if (nextNum <= maxSt) startStoryStage(nextNum);
     else leaveToStory();
   }
 
@@ -610,11 +803,12 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
       const bDr = `<button class="btn${coffreDabord ? '' : ' big'}" data-go="dragons">Améliorer mes dragons</button>`, bCo = nCh > 0 ? `<button class="btn${coffreDabord ? ' big' : ''}" data-go="chests">Ouvrir mes coffres (${nCh})</button>` : '';
       return `<div class="endbox t1"><h2>Défaite · Histoire Ch. ${chNum} (${stepInCh}/6)</h2><p>${conseil}</p><div class="rowb">${coffreDabord ? bCo + bDr : bDr + bCo}<button class="btn" onclick="Onboarding.startStoryStage(${sNum},true)">Réessayer</button><button class="btn ghost" data-go="home">QG</button></div></div>`;
     }
-    const nextLabel = sNum >= 30 ? 'Voir l’Épilogue ✨' : sNum % 6 === 0 ? `Cinématique & Chapitre ${chNum + 1} ▶` : `Étape suivante (${stepInCh + 1}/6)`;
+    const maxStV = (J('NSTAGE') | 0) || 100;
+    const nextLabel = sNum >= maxStV ? 'Journal d’Histoire ✨' : sNum === 60 ? 'Voir l’Épilogue ✨' : sNum % 6 === 0 ? `Cinématique & Chapitre ${chNum + 1} ▶` : `Étape suivante (${stepInCh + 1}/6)`;
     const nextBtn = `<button class="btn big" onclick="Onboarding.nextFromStoryVictory(${sNum})">${nextLabel}</button>`;
     let CHd = null, nChV = 0; try { CHd = J('CH'); nChV = J('nChests') ? (J('nChests')() | 0) : 0; } catch (e) { }
     const extraBanner = r.campUnlocked
-      ? `<p class="story" style="color:#7cf2a3"><b>✦ Chapitre 1 terminé !</b> +1 Coffre d’or · La <b>Campagne</b> est maintenant débloquée (et repart à son propre niveau 1) !</p>`
+      ? `<p class="story" style="color:#7cf2a3"><b>✦ Premier Serment arraché !</b> +1 Coffre d’or · La carte du monde et la suite au <b>Chapitre 2</b> sont débloquées !</p>`
       : r.histChest
         ? `<p class="story" style="color:#ffd166"><b>🎁 Chapitre ${r.histChest} terminé !</b> +1 Coffre d’or garanti ajouté à tes coffres !</p>`
         : '';
@@ -629,7 +823,7 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
     setTimeout(() => openStoryModal(), 120);
   }
 
-  function openStoryModal() {
+  function openStoryModal(actFilter) {
     const SV = J('SV'), STORY = J('STORY'), WORLDS = J('WORLDS');
     const byId = J('byId'), pic = J('pic'), ELS = J('ELS') || {};
     if (!SV || !STORY) return;
@@ -638,46 +832,61 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
     removeEl('onb-hist-modal');
     const stage = getHistStage(SV);
     const sealCols = ['#ff6a2a', '#3aa6e8', '#5fbf4e', '#ffd84d', '#a06be0'];
-    const sealNames = ['Feu', 'Eau', 'Nature', 'Lumière', 'Ombre'];
+    const sealNames = ['Brasier', 'Marées', 'Forêt', 'Aube', 'Nuit'];
     const shardsDone = Math.min(5, Math.floor(stage / 6));
     const gemsHtml = sealCols.map((c, i) =>
-      `<span class="oh-gem${i < shardsDone ? ' on' : ''}" style="--gc:${c}" title="Éclat ${sealNames[i]}">✦</span>`
-    ).join('') + `<span class="oh-gtxt">${shardsDone} / 5 éclats du Sceau</span>`;
+      `<span class="oh-gem${i < shardsDone ? ' on' : ''}" style="--gc:${c}" title="Serment ${sealNames[i]}">✦</span>`
+    ).join('') + `<span class="oh-gtxt">${shardsDone} / 5 Serments d’Union</span>`;
+
+    const ACTS = [
+      { id: 0, title: 'Acte I — Le Sang des Clans', sub: 'Ch. 1–5 · Unir les 5 Clans brisés par le Pacte', from: 0, to: 5 },
+      { id: 1, title: 'Acte II — La Coalition des Peuples', sub: 'Ch. 6–10 · Rallier toutes les races, briser le Pacte', from: 5, to: 10 },
+      { id: 2, title: 'Acte III — La Marée d’Abysmalis', sub: 'Ch. 11–15 · Les lieutenants d’Abysmalis', from: 10, to: 15 },
+      { id: 3, title: 'Acte IV — Le Jugement des Seigneurs', sub: 'Étapes 91–100 · Ultime assaut', from: 15, to: STORY.length }
+    ].filter(a => a.from < STORY.length);
+    const curActDef = stage < 30 ? 0 : stage < 60 ? 1 : stage < 90 ? 2 : 3;
+    const actIdx = (typeof actFilter === 'number' && ACTS[actFilter]) ? actFilter : Math.min(ACTS.length - 1, curActDef);
+    const curAct = ACTS[actIdx] || ACTS[0];
 
     const el = document.createElement('div');
     el.id = 'onb-hist-modal';
-    const rows = STORY.slice(0, 5).map((ch, idx) => {
+    const actTabs = ACTS.map(a => `<button type="button" class="oh-atab${a.id === actIdx ? ' on' : ''}" data-oh-act="${a.id}">${a.title.split(' — ')[0]}</button>`).join('');
+    const rows = STORY.slice(curAct.from, curAct.to).map((ch, relIdx) => {
+      const idx = curAct.from + relIdx;
       const base = idx * 6;
-      const done = stage >= base + 6;
+      const chLen = (ch.s && ch.s.length) || 6;
+      const done = stage >= base + chLen;
       const unlocked = stage >= base;
-      const prog = Math.max(0, Math.min(6, stage - base));
-      const nextSt = Math.min(base + 6, stage + 1);
+      const prog = Math.max(0, Math.min(chLen, stage - base));
+      const nextSt = Math.min(base + chLen, stage + 1);
       const cls = done ? 'done' : unlocked ? 'cur' : 'lock';
       const wRow = (WORLDS && WORLDS[idx]) || [];
-      const wName = wRow[1] || ('Monde ' + (idx + 1));
+      const wName = wRow[1] || ('Chapitre ' + (idx + 1));
       const bossId = wRow[2] || '';
       let bossC = null;
       try { if (byId && bossId) bossC = byId(bossId); } catch (e) { }
-      const elCol = (bossC && ELS[bossC.el] && ELS[bossC.el].c) || sealCols[idx] || '#ffd166';
+      const elCol = (bossC && ELS[bossC.el] && ELS[bossC.el].c) || sealCols[idx % 5] || '#ffd166';
       const porHtml = bossC && pic ? `<div class="oh-por" style="--ec:${elCol}">${pic(bossC)}</div>` : '';
-      const loreTxt = ch.i ? (ch.i.length > 155 ? ch.i.slice(0, 152).trim() + '…' : ch.i) : '';
-      const stepsHtml = [1, 2, 3, 4, 5, 6].map(n => {
+      const loreTxt = ch.i ? (ch.i.length > 175 ? ch.i.slice(0, 172).trim() + '…' : ch.i) : '';
+      const stepsHtml = Array.from({ length: chLen }, (_, k) => k + 1).map(n => {
         const sCls = n <= prog ? 'ok' : (unlocked && n === prog + 1) ? 'cur' : '';
-        return `<span class="oh-dot${sCls ? ' ' + sCls : ''}${n === 6 ? ' boss' : ''}">${n === 6 ? 'Boss' : n}</span>`;
+        return `<span class="oh-dot${sCls ? ' ' + sCls : ''}${n === chLen ? ' boss' : ''}">${n === chLen ? 'Boss' : n}</span>`;
       }).join('');
-      const cineId = done ? ('fin-' + idx) : ('monde-' + idx);
+      const cineMap = { 0: 'cine_03', 1: 'cine_04', 2: 'cine_05', 3: 'cine_06', 4: 'cine_07', 5: 'cine_08', 9: 'cine_10' };
+      const cineId = (idx === 9 && !done) ? 'monde-9' : cineMap[idx] || (idx < 10 ? (done ? ('fin-' + idx) : ('monde-' + idx)) : 'cine_09');
       const btnPlay = unlocked
-        ? `<button class="oh-go" data-onb-st="${done ? base + 6 : nextSt}">${done ? 'Rejouer le boss' : `Jouer · Étape ${prog + 1}/6`}</button>`
+        ? `<button class="oh-go" data-onb-st="${done ? base + chLen : nextSt}">${done ? 'Rejouer le boss' : `Jouer · Étape ${prog + 1}/${chLen}`}</button>`
         : `<button class="oh-go" disabled>Verrouillé</button>`;
       const btnCine = `<button class="oh-cine" data-onb-cine="${cineId}"${unlocked ? '' : ' disabled'}>▶ Cinématique</button>`;
+      const rewTxt = idx < 5 ? `🎁 1 Coffre d’or garanti${done ? ' ✓' : ''}` : `⚔ Chapitre de la Coalition${done ? ' ✓' : ''}`;
       return `<div class="oh-ch ${cls}">
         ${porHtml}
         <div class="oh-body">
           <b>${ch.t}</b>
-          <small>${wName} · Boss : ${bossC ? bossC.name : 'Ancien'}${idx === 0 && !done ? ' · Débloque la Campagne !' : ''}</small>
+          <small>${wName} · Boss : ${bossC ? bossC.name : 'Seigneur'}${idx === 0 && !done ? ' · Débloque la carte complète !' : ''}</small>
           ${loreTxt ? `<p class="oh-lore">${loreTxt}</p>` : ''}
           <div class="oh-steps">${stepsHtml}</div>
-          <span class="oh-rew">🎁 Récompense : 1 Coffre d’or garanti${done ? ' ✓' : ''}</span>
+          <span class="oh-rew">${rewTxt}</span>
         </div>
         <div class="oh-btns">
           ${btnPlay}
@@ -686,24 +895,28 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
       </div>`;
     }).join('');
     el.innerHTML = `<div id="onb-hist-panel">
-      <div class="oh-top"><h2>✦ Mode Histoire</h2><button class="oh-x" id="onb-hist-close">Fermer</button></div>
+      <div class="oh-top"><h2>✦ Le Pacte de l’Abîme</h2><button class="oh-x" id="onb-hist-close">Fermer</button></div>
       <div class="oh-act">
         <div class="oh-act-l">
-          <b>Acte I — La Chute du Sceau</b>
+          <b>${curAct.title}</b>
           <div class="oh-gems">${gemsHtml}</div>
         </div>
         <div class="oh-act-r">
           <button class="oh-cine" id="onb-replay-open">▶ Cinématique d’ouverture</button>
           ${window.CineAAA ? '<button class="oh-cine" id="onb-cine-gal">🎬 Les 10 Cinématiques</button>' : ''}
-          <button class="oh-cine" id="onb-replay-pro">⚔ Rejouer le Prologue (Nihil)</button>
+          <button class="oh-cine" id="onb-replay-pro">⚔ Rejouer le Prologue (5 Fondateurs)</button>
           ${(window.Histoire2 && (!window.Debloc || Debloc.ok('h2'))) ? '<button class="oh-cine" id="onb-h2-open">Histoire à deux</button>' : ''}
         </div>
       </div>
-      <p class="oh-sub">Progression propre au <b>Mode Histoire</b> (indépendante de la Campagne). Termine le <b>Chapitre 1</b> pour débloquer la <b>Campagne</b> ! Chaque chapitre offre un <b>Coffre d’or</b>, et tes <b>2 premiers coffres</b> garantissent un <b>nouveau dragon à coup sûr</b>.</p>
+      <div class="oh-acts-nav">${actTabs}</div>
+      <p class="oh-sub"><b>Une seule histoire fluide</b> : ta progression est partagée entre le <b>Mode Histoire</b> et la <b>Campagne</b>. ${curAct.sub}.</p>
       <div class="oh-list">${rows}</div>
     </div>`;
     document.body.appendChild(el);
     document.getElementById('onb-hist-close').onclick = () => { st.histOpen = false; removeEl('onb-hist-modal'); };
+    el.querySelectorAll('[data-oh-act]').forEach(b => {
+      b.onclick = () => openStoryModal(+b.dataset.ohAct);
+    });
     const bOpen = document.getElementById('onb-replay-open');
     if (bOpen) bOpen.onclick = () => {
       st.histOpen = false;
@@ -734,9 +947,8 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
         const cid = b.dataset.onbCine;
         st.histOpen = false;
         removeEl('onb-hist-modal');
-        const m = /^monde-(\d+)$/.exec(cid);
-        if (m && window.CineAAA && +m[1] >= 0 && +m[1] < 5) {
-          CineAAA.play('cine_0' + (+m[1] + 3));
+        if (/^cine_\d+$/.test(cid) && window.CineAAA) {
+          CineAAA.play(cid);
         } else if (window.Histoire && Histoire.jouer) {
           Histoire.jouer(cid);
         }
@@ -755,7 +967,8 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
   function startStoryChapter() {
     const SV = J('SV');
     if (!SV) return;
-    const nextStage = Math.max(1, Math.min(30, getHistStage(SV) + 1));
+    const maxSt = (J('NSTAGE') | 0) || 100;
+    const nextStage = Math.max(1, Math.min(maxSt, getHistStage(SV) + 1));
     startStoryStage(nextStage);
   }
 
@@ -869,11 +1082,11 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
         b.id = 'onb-pro-banner';
         document.body.appendChild(b);
       }
-      b.textContent = 'PROLOGUE · Affronte Nihil avec tes 5 Légendaires !';
+      b.textContent = 'PROLOGUE · IL Y A 1 000 ANS · Les 5 Fondateurs vs Abysmalis';
       if (!SV.tutDone && !st.proCrushing && !st.proTutFerme) {
         const abTarget = document.querySelector('button[data-ab="ult"]:not(:disabled)') || document.querySelector('button[data-ab="special"]:not(:disabled)') || document.querySelector('button[data-ab="basic"]:not(:disabled)');
-        showTut('Prologue — Découvre le combat !',
-          'Clique sur une attaque en bas (de base, spéciale ou <b>Ultime</b>) pour frapper <b>Nihil</b> !',
+        showTut('Prologue — Scelle Abysmalis !',
+          'Déchaîne les <b>Ultimes</b> des <b>5 Fondateurs Primordiaux</b> pour écraser <b>Abysmalis</b> et l’enfermer dans le Donjon !',
           { top: true, cbt: true, skipLabel: 'Fermer', onSkip: () => { st.proTutFerme = true; }, pointTo: abTarget });
       } else {
         removeEl('onb-ptr');
@@ -891,9 +1104,11 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
       const qrFn = J('qready');
       const qr = qrFn ? (qrFn() | 0) : 0;
       const hsNow = getHistStage(SV);
-      const chIdx = Math.min(5, Math.floor(hsNow / 6) + 1);
-      const stInCh = Math.min(6, (hsNow % 6) + 1);
-      const histSub = hsNow >= 30 ? '5/5 Chapitres terminés ✓' : `Chapitre ${chIdx} · Étape ${stInCh}/6`;
+      const maxStD = (J('NSTAGE') | 0) || 100;
+      const chIdx = Math.floor(hsNow / 6) + 1;
+      const stInCh = (hsNow % 6) + 1;
+      const actLbl = hsNow < 30 ? 'Acte I' : hsNow < 60 ? 'Acte II' : hsNow < 90 ? 'Acte III' : 'Acte IV';
+      const histSub = hsNow >= maxStD ? 'Histoire complète terminée ✓' : `${actLbl} · Ch. ${chIdx} (${stInCh}/6)`;
       const showHistBtn = !storyOnly;
       const questsOk = !window.Debloc || Debloc.ok('quests');
       const dockKey = `${ds.ready ? 1 : 0}:${showHistBtn ? 1 : 0}:${questsOk ? 1 : 0}:${qr}:${hsNow}`;
@@ -977,8 +1192,8 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
           'Tu as un coffre prêt ! Tes <b>2 premiers coffres</b> garantissent un <b>nouveau dragon à coup sûr</b> + de l’équipement.',
           { cta: 'Ouvrir mes coffres', onCta: () => { try { J('leave')('chests'); } catch (e) { } }, pointTo: '#onb-cta' });
       } else if (hs === 0) {
-        showTut('Chapitre 1 — L’Histoire commence',
-          'Nihil a brisé le Sceau ! Clique sur <b>Mode Histoire</b> pour jouer le Chapitre 1, gagner des coffres et débloquer la <b>Campagne</b>.',
+        showTut('Chapitre 1 — La Colère du Brasier',
+          'Nihil a scellé un Pacte de Sang avec Abysmalis : les cinq Clans se déchirent ! Clique sur <b>Mode Histoire</b> pour forger l’Union et débloquer la carte complète.',
           { cta: 'Ouvrir l’Histoire', onCta: () => openStoryModal(), pointTo: document.getElementById('onb-hist-cta') ? '#onb-hist-cta' : '#onb-btn-hist' });
       } else if (ds.ready) {
         showTut('Récupère ton Cadeau du Jour !',
@@ -1013,8 +1228,17 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
       try {
         const G = J('G'), S = J('S'), SV = J('SV');
         proCam(!!(S && S.screen === 'battle' && G && G.kind === 'prologue'));
-        if (st.inPrologue && S && S.screen === 'battle' && G && G.kind === 'prologue' && !G.over && !st.proCrushing) {
-          if ((G.turn | 0) >= 4) triggerNihilCrush();
+        if (st.inPrologue && S && S.screen === 'battle' && G && G.kind === 'prologue' && !st.proCrushing) {
+          const bossU = (G.units || []).find(u => u.team === 1);
+          // Protège les 5 Fondateurs pendant le Prologue et déclenche le Scellement dès qu'Abysmalis plie !
+          const eq = (G.units || []).filter(u => u.team === 0);
+          eq.forEach(u => { if (!u.dead && u.hp < u.max * 0.35) u.hp = Math.round(u.max * 0.55); });
+          /* v278 : le Scellement part quand les 5 Fondateurs ont joué (ou qu'Abysmalis plie) */
+          if (!st.proVus) st.proVus = new Set();
+          if (st.proAct && st.proAct !== G.active && st.proAct.team === 0) st.proVus.add(st.proAct);
+          st.proAct = G.active || st.proAct;
+          const bossLow = !bossU || bossU.dead || bossU.hp <= bossU.max * 0.2;
+          if (bossLow || st.proVus.size >= eq.filter(u => !u.dead).length || (G.turn | 0) >= 12) triggerAbysmalisSeal();
           else if (st.ptrTarget) positionPointer(st.ptrTarget);
         } else if (S && S.screen === 'home' && isFreshSave(SV) && !st.inPrologue && !bootBlocking()) {
           startPrologue();
@@ -1029,6 +1253,7 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
   function init(ev) {
     EV = ev;
     injectCSS();
+    registerFounders();
     try { const SV0 = J('SV'); if (SV0 && isFreshSave(SV0)) proReady(); } catch (e) { }
     startWatcher();
 
@@ -1053,7 +1278,10 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
 
   window.Onboarding = {
     init,
+    registerFounders,
+    dressFounder3D,
     startPrologue,
+    triggerAbysmalisSeal,
     triggerNihilCrush,
     openStoryModal,
     openDailyModal,

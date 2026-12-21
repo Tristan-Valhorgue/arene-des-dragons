@@ -83,7 +83,7 @@
       reqEl: 'lumiere', foeEl: 'ombre', env: 'cieux', kind: 'el_shards'
     },
     {
-      id: 'sh_omb', cat: 'el', name: 'Faille du Néant', sub: 'Éclats de dragons Ombre',
+      id: 'sh_omb', cat: 'el', name: 'Faille de l’Abîme', sub: 'Éclats de dragons Ombre',
       ico: 'ombre', art: 'img/dragons/nocturne-bd.webp', col: '#c084fc', cycle: 7, active: 3, offset: 0, tries: 3, tiers: 6,
       reqEl: 'ombre', foeEl: 'lumiere', env: 'nuit', kind: 'el_shards'
     },

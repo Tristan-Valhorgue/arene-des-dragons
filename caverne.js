@@ -47,11 +47,11 @@ const REG={
 };
 const NR=30,NE=10,ET=i=>Math.max(0,Math.min(2,Math.floor(i/NE))),LO=i=>i-ET(i)*NE,PA=()=>Math.round((1-REG.boss.armure)*100);
 const ETAGES=[
- {nom:'Les Galeries hautes',court:'Galeries',conseil:'25 à 35',intro:'Les galeries où la meute monte la garde : des rires aigus, des archers sur les corniches, et un contremaître qui tient la mine.',
+ {nom:'Les Galeries hautes',court:'Galeries',conseil:'25 à 35',intro:'Les galeries où la meute monte la garde : des rires aigus, des archers sur les corniches, et un contremaître qui tire de la roche le fer noir des chaînes à dragons.',
   neuf:'Meute, archers à couvert, brute à bouclier, tambour, embuscade',fog:'#08070c',lum:'#8ad8ff',cri:['#7ae0ff','#c890ff','#a0ff9a']},
  {nom:'Les Puits noyés',court:'Puits',conseil:'45 à 60',intro:'Plus bas, des puits noyés de fumée verte. Les chamans y relèvent les morts, les sapeurs y posent leurs barils, et Ossegrise y garde les âmes.',
   neuf:'Chaman qui relève, voleurs, sapeurs et barils de poudre',fog:'#050b0a',lum:'#7affc8',cri:['#7affc8','#a0ff9a','#c8ff7a']},
- {nom:'La Cité de fonte',court:'Cité',conseil:'75 à 90',intro:'Au cœur de la montagne, la cité de Mâchefer : des forges qui ronflent, une garde royale qui ne recule jamais, et le trône de ferraille.',
+ {nom:'La Cité de fonte',court:'Cité',conseil:'75 à 90',intro:'Au cœur de la montagne, la cité de Mâchefer : des forges qui ronflent, une garde royale qui ne recule jamais, du fer noir battu en chaînes à dragons, et le trône de ferraille.',
   neuf:'Souffleurs de forge, garde royale qui se venge',fog:'#120806',lum:'#ffb070',cri:['#ffb070','#ff7a2a','#ffd166']}];
 let B=null;const C={};const J=n=>B(n),F=n=>C[n]||(C[n]=B(n));
 /* ====================== LES GOBELINS ====================== */
@@ -243,7 +243,7 @@ const RENC=[
  {id:'antichambre',t:'L’antichambre du trône',txt:'Les dernières portes. Deux souffleurs, une brute, et les deux meilleurs gardes du roi.',
   regle:{n:'Forge · Vengeance · Bouclier',d:'Les souffleurs soignent, la brute protège, les gardes se vengent. Un ennemi à la fois, dans le bon ordre.'},
   v:[[SF,GR,BR,GR,SF]],conseil:'Un souffleur à la fois, puis les gardes, puis la brute quand son bouclier est baissé.'},
- {id:'roi',t:'Le trône de Mâchefer',txt:'Au fond de la cité, sur un trône de ferraille, le roi des gobelins lève son marteau de forge.',boss:'roi',
+ {id:'roi',t:'Le trône de Mâchefer',txt:'Au fond de la cité, sur un trône de ferraille, le roi des gobelins lève le marteau qui forge les chaînes des dragons.',boss:'roi',
   regle:{n:'Boss · Le roi Mâchefer',get c(){return`Armure tant que ses 2 souffleurs vivent : abats-les. Marteau annoncé : brise sa garde ou provoque-le.`},d:`Armure de fonte tant que ses 2 souffleurs vivent (−${PA()} % de dégâts, et elle renvoie les coups). Marteau annoncé ${REG.boss.charge} tours avant : brise sa garde (${pc(REG.boss.rupture)} % de ses PV) ou provoque-le. Renforts sous ${pc(REG.boss.p2)} %, fureur sous ${pc(REG.boss.p3)} %, et la mine s’effondre si le combat traîne.`},
   v:[[SF,ROI,SF]],conseil:''}
 ];
@@ -527,7 +527,7 @@ const modTx=(k,f)=>{let T=null;try{T=window.Rangs&&Rangs.modtx?Rangs.modtx():nul
 const lootTxt=r=>r?`+${r.gold} or · +${r.gems} gemme${r.gems>1?'s':''} · +${r.steel} acier${r.chest?' · '+J('CH')[r.chest].n.toLowerCase():''}${r.gear?' · 1 module':''}`:'';
 const HIST={contre:'Pioche-Dure s’effondre entre ses rails. Par une galerie latérale arrive un courant d’air salé : la mer n’est pas loin. Plus bas, un puits noyé descend vers l’étage 2.',
  osse:'Les fils verts se rompent et Ossegrise tombe en poussière d’os. Derrière son trône de crânes, un escalier de fer descend vers la cité de Mâchefer.',
- roi:'Mâchefer s’effondre sur son trône de ferraille. La Caverne des gobelins est à toi, de la première galerie jusqu’au trône.'};
+ roi:'Mâchefer s’effondre sur son trône de ferraille. La mine de fer noir est fermée : plus aucune chaîne à dragons n’en sortira.'};
 /* boîte de fin (reprise ensuite par l'écran de gains animé) */
 function finBox(){
  {const K=KG(J('G'));if(K)return K.finBox()}

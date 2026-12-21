@@ -31,7 +31,7 @@ const SCENES={
    {
     t:'scene',bg:'img/decors/volcan_cendres-fond.webp',ms:5400,
     lieu:'Zone I · Les Plages de Cendre',
-    texte:'Au-delà des brisants, la mer s’évapore contre le basalte noir. Ici commencent les Terres Volcaniques, un rivage de soufre où le Voile a réveillé des feux oubliés.',
+    texte:'Au-delà des brisants, la mer s’évapore contre le basalte noir. Ici commencent les Terres Volcaniques, un front de soufre ravagé par le déséquilibre du Pacte de Nihil.',
     sfx:'magma',shake:180,pan:[1.02,1.15,-2,1.5],tint:'rgba(255,148,64,.22)'
    },
    {
@@ -43,7 +43,7 @@ const SCENES={
    {
     t:'scene',bg:'img/decors/volcan_caldeira-fond.webp',ms:5200,
     lieu:'Zone III · Le Cœur de la Caldeira',
-    texte:'Et tout au sommet du cratère, Cataclysme s’éveille. Lieur, rassemble tes dragons : si le cœur du volcan cède, le Sceau brûlera avec lui.',
+    texte:'Et tout au sommet du cratère, Cataclysme s’éveille sous l’influence du Donjon. Lieur, rassemble la Coalition : si le cœur du volcan cède, l’équilibre brûlera avec lui.',
     sfx:'eruption',shake:460,pan:[1.05,1.20,0,-2.5],tint:'rgba(255,64,18,.34)'
    }
   ]
@@ -71,7 +71,7 @@ const SCENES={
    {
     t:'scene',bg:'img/decors/volcan_forges-fond.webp',ms:6200,
     qui:'Vulcanor',
-    texte:'Nul dragon ne franchira mes bassins de cendre. Votre lien sera brisé sur mon enclume comme le fer gris !',
+    texte:'Nul dragon ne franchira mes bassins de cendre. Votre lien sera brisé sur mon enclume comme le fer noir !',
     sfx:'roar',shake:520,pan:[1.12,1.22,0,-2],tint:'rgba(255,110,32,.32)'
    }
   ]
@@ -121,13 +121,13 @@ const SCENES={
    {
     t:'scene',bg:'img/decors/volcan_caldeira-fond.webp',ms:5600,
     lieu:'Le Trône du Cratère · Étape 30',
-    texte:'La montagne entière se fissure dans un fracas de tonnerre. Sous la caldeira en fusion, un colosse né avant même les Anciens déploie ses ailes de magma et d’obsidienne.',
+    texte:'La montagne entière se fissure dans un fracas de tonnerre. Sous la caldeira en fusion, un colosse né avant même les Cinq Fondateurs déploie ses ailes de magma et d’obsidienne.',
     sfx:'quake',shake:560,pan:[1.02,1.16,-2,1.5],tint:'rgba(255,90,22,.32)'
    },
    {
     t:'scene',bg:'img/decors/volcan_caldeira-fond.webp',ms:5400,
     qui:'Cataclysme',
-    texte:'Mille ans de silence sous la pierre… et vous osez troubler mon trône de feu ! Je réduirai votre Sceau et vos dragons en cendres !',
+    texte:'Mille ans de silence sous la pierre… et vous osez troubler mon trône de feu ! Je réduirai votre Union et vos dragons en cendres !',
     sfx:'roar',shake:620,pan:[1.14,1.24,1,-2],tint:'rgba(255,48,10,.38)'
    },
    {

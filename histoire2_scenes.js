@@ -20,7 +20,7 @@
       plans: [
         { t: 'carte', titre: 'Chroniques à deux voix', sous: 'Chapitre 1 : La cloche qui ne sonne plus', ms: 3000, son: 'swipe' },
         { t: '3d', decor: 'nuit', fx: 'sceau', cam: 'monte', acteurs: [{ id: 'clairon', x: 0, z: -1, jeu: 'entre' }], face: 'cam',
-          texte: 'Mille ans que le Sceau veille sous l’Arène. Chaque soir, sa cloche le tient éveillé et ouvre les combats.' },
+          texte: 'Mille ans que le Sceau des Fondateurs veille sous l’Arène. Chaque soir, sa cloche le tient éveillé et ouvre les combats.' },
         { t: '3d', decor: 'nuit', cam: 'face', acteurs: [{ id: 'clairon', x: 0, z: 0, jeu: 'rugit' }], face: 'cam',
           qui: 'Clairon', texte: 'Mesdames, messieurs, dragons de tout poil… voici les Lieurs !', son: 'lvl' },
         { t: '3d', decor: 'nuit', cam: 'travelling', acteurs: [{ id: A, x: -4, z: .5, jeu: 'entre' }, { id: B, x: 4, z: .5, jeu: 'entre' }, { id: 'clairon', x: 0, z: -3 }], face: 'cam',

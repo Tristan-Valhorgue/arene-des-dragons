@@ -9,7 +9,7 @@
     'Astuce : sauvegarde jusqu’à 3 compositions favorites dans le sélecteur d’équipe.',
     'Astuce : en Arène 5v5, réclame chaque jour ta récompense de Rang (Bronze → Légende).',
     'Astuce : dans le Donjon, abats les 3 Têtes de Thalassor pour exposer son Corps !',
-    'Astuce : le 1er emplacement de ton équipe est le ★ Chef et active son aura pour tout le combat.'
+    'Astuce : le 1er emplacement de ton équipe est le ★ Chef et active son aura pour tout le combat.', 'Chronique : il y a mille ans, les Cinq Fondateurs ont scellé Abysmalis au fond du Donjon.'
   ];
 
   const PBR_TEX = [
@@ -76,7 +76,7 @@
     const SV = _('SV');
     const isFresh = SV && !SV.prologueDone && !(SV.stage | 0) && !(SV.cx | 0);
     const teamIds = isFresh
-      ? ['solarion', 'astrae', 'gaia', 'leviathan', 'kaldera', 'nihil']
+      ? ['brasero', 'maelstrom', 'sylve']
       : (SV && Array.isArray(SV.team) ? SV.team : ['brasero', 'maelstrom', 'sylve']).filter(Boolean).slice(0, 5);
     const dragonGlbs = teamIds.map(id => (window.Creat && Creat.url) ? Creat.url(id) : `models/creatures2/${id}.glb?v=147`);
 
