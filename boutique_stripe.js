@@ -2,7 +2,7 @@
    - Onglet dédié « Offres & Gemmes » dans la Boutique :
      1. Packs Spéciaux (Bienvenue -75%, Aventurier, Conquérant, Coffres Magiques ×3)
      2. Packs de Gemmes (6 paliers de 0,99 € à 49,99 €)
-     3. Dragons Légendaires Directs (Kaldera, Léviathan, Gaïa, Solarion, Nocturne)
+     3. Dragons Légendaires Directs (Kaldera, Léviathan, Gaïa, Solarion, Noxar)
    - Paiement sur la page de Stripe (Checkout), ouverte par le serveur du jeu : POST /api/boutique/commande
    - Un achat est rattaché au COMPTE en ligne du joueur (il faut être connecté pour acheter). Le serveur garde la
      liste des commandes payées (GET /api/boutique/achats) ; le jeu donne les récompenses de celles qu'il n'a pas
@@ -133,10 +133,10 @@
       rew: { dragon: 'solarion', shardsIfOwned: 50, gems: 400, gold: 8000, chests: { or: 1 } }
     },
     {
-      id: 'dragon_nocturne', cat: 'dragon', dragonId: 'nocturne', el: 'ombre', accent: '#c084fc',
-      name: 'Nocturne · Légendaire', price: '12,99 €', cents: 1299, ribbon: 'OMBRE · STAR', ribbonCol: '#7c3aed',
-      perks: ['Débloque Nocturne (ou +50 éclats)', '400 gemmes', '8 000 or', '1 Coffre d’or'],
-      rew: { dragon: 'nocturne', shardsIfOwned: 50, gems: 400, gold: 8000, chests: { or: 1 } }
+      id: 'dragon_noxar', cat: 'dragon', dragonId: 'noxar', el: 'ombre', accent: '#c084fc',
+      name: 'Noxar · Légendaire', price: '12,99 €', cents: 1299, ribbon: 'OMBRE · STAR', ribbonCol: '#7c3aed',
+      perks: ['Débloque Noxar (ou +50 éclats)', '400 gemmes', '8 000 or', '1 Coffre d’or'],
+      rew: { dragon: 'noxar', shardsIfOwned: 50, gems: 400, gold: 8000, chests: { or: 1 } }
     }
   ];
 
