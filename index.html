@@ -3047,17 +3047,22 @@ SFX={
  win:(t,d)=>[[0,72],[.13,76],[.26,79],[.42,84],[.42,76],[.42,79]].forEach(([x,n])=>{auT(t+x,NOTE(n),x>.4?.9:.2,'triangle',.2,d,.006);auT(t+x,NOTE(n),x>.4?.8:.16,'square',.04,d,.006,0,2200)}),
  lose:(t,d)=>[[0,69],[.22,65],[.44,62],[.7,57]].forEach(([x,n])=>auT(t+x,NOTE(n),x>.6?1:.32,'triangle',.2,d,.01)),
  chest:(t,d)=>{auN(t,.12,.25,d,'lowpass',1400,300);[88,91,95,100,103].forEach((n,i)=>auT(t+.1+i*.06,NOTE(n),.4,'sine',.1,d,.004))}};
-const SONS_VRAIS=false;
+const SONS_VRAIS=true,SFV=1;/* SFV : volume general des bruitages en fichiers (1 = normal) */
+/* bruitages en fichiers (choix de Tristan, 22/12) : vrai si le son n vient d'un fichier de snd/ (joue, ou avale parce que trop rapproche) ; faux = pas de fichier charge, le son fabrique prend le relais */
+function sfxF(n,o,now){
+ const k=n==='cast'?'cast.'+o:n;if(n==='ult'){if(!SBUF.ult&&!SBUF['cast.'+o])return false}else if(!SBUF[k])return false;
+ const L=AU.lf=AU.lf||{};if(now-(L[n]||-9)<(n==='ui'?.04:n==='hit'||n==='coin'?.03:.07))return true;L[n]=now;
+ try{if(n==='ult'){smp('ult',now);smp('cast.'+o,now+.5)}else smp(k,now)}catch(e){}return true}
 function sfx(n,o){
- const c=AU.ctx;if(!c||!SV.snd||c.state!=='running')return;const now=c.currentTime;if(!SONS_VRAIS&&window.SonsAAA&&SonsAAA.play(n,o,c))return;if(now-(AU.last[n]||-9)<(n==='ui'?.04:.07))return;AU.last[n]=now;
+ const c=AU.ctx;if(!c||!SV.snd||c.state!=='running')return;const now=c.currentTime;if(SONS_VRAIS&&sfxF(n,o,now))return;if(window.SonsAAA&&SonsAAA.play(n,o,c))return;if(now-(AU.last[n]||-9)<(n==='ui'?.04:.07))return;AU.last[n]=now;
  try{if(n==='ult'){const a=smp('ult',now),b=smp('cast.'+o,now+.5);if(a||b)return}else if(smp(n==='cast'?'cast.'+o:n,now))return;
   (SFX[n]||(n==='lvl'?SFX.buff:n==='coin'?SFX.ui:SFX.hit))(now+.005,AU.sg,1+(Math.random()-.5)*.14,o)}catch(e){}}
 /* ---------- vrais sons ---------- fichiers snd/<nom>.mp3 : bruitages (SND) et musiques (MUS). Liste, auteurs et licences : snd/CREDITS.md.
    Un fichier absent ou illisible = le son synthétisé d'avant prend le relais. */
 const SNDD='snd/',SBUF={},MOK={},
- SND={ui:['ui1'],hit:['hit1','hit2','hit3'],crit:['crit1'],miss:['miss1','miss2'],swipe:['swipe1','swipe2','swipe3'],heal:['heal1'],buff:['buff1'],debuff:['debuff1'],
-  death:['death1','death2','death3'],ult:['roar1','roar2'],'cast.feu':['feu1','feu2'],'cast.eau':['eau1','eau2'],'cast.nature':['nature1'],'cast.lumiere':['lumiere1'],'cast.ombre':['ombre1'],
-  win:['win1'],lose:['lose1'],chest:['chest1'],lvl:['lvl1'],coin:['coin1','coin2','coin3']},
+ SND={ui:['ui12'],hit:['hit12'],crit:['crit13'],miss:['miss11'],swipe:['swipe12'],heal:['heal13'],buff:['buff13'],debuff:['debuff12'],
+  death:['death12'],ult:['roar12'],'cast.feu':['feu11'],'cast.eau':['eau11'],'cast.nature':['nature12'],'cast.lumiere':['lumiere13'],'cast.ombre':['ombre1'],
+  win:['win11'],lose:['lose1'],chest:['chest12'],lvl:['lvl13'],coin:['coin13']},
  SVOL={ui:.3,hit:.75,crit:.95,miss:.45,swipe:.5,heal:.55,buff:.5,debuff:.5,death:.65,ult:.85,cast:.7,win:.6,lose:.6,chest:.65,lvl:.55,coin:.4},
  MUS={menu:'m-menu',battle:'m-combat',boss:'m-boss'},
  MVOL={menu:.5,battle:.38,boss:.42};
@@ -3068,7 +3073,7 @@ function smp(k,t){
  const l=SBUF[k];if(!l||!l.length)return false;const c=AU.ctx,s=c.createBufferSource(),g=c.createGain(),long=k==='lvl'||k==='win'||k==='lose'||k==='chest',p=long&&AU.cur&&AU.cur[k];
  if(p)try{p.g.gain.setTargetAtTime(0,t,.03);p.s.stop(t+.25)}catch(e){}
  s.buffer=l[Math.random()*l.length|0];s.playbackRate.value=long?1:1+(Math.random()-.5)*.08;
- g.gain.value=SVOL[k]||SVOL[k.split('.')[0]]||.8;s.connect(g);g.connect(AU.sg);s.start(t);if(long)(AU.cur=AU.cur||{})[k]={s,g};return true}
+ g.gain.value=(SVOL[k]||SVOL[k.split('.')[0]]||.8)*SFV;s.connect(g);g.connect(AU.sg);s.start(t);if(long)(AU.cur=AU.cur||{})[k]={s,g};return true}
 /* musique en fichier : un seul lecteur, branché sur le volume du jeu, qui change de morceau en fondu */
 function musEl(){
  if(AU.el)return AU.el;const el=new Audio();el.loop=true;el.preload='auto';
@@ -3076,7 +3081,7 @@ function musEl(){
  return AU.el=el}
 function synthOn(w){const t=AU.ctx.currentTime;AU.trk=w;AU.step=0;AU.nt=t+.5;AU.mg.gain.setTargetAtTime(TRK[w].vol,t+.5,.25)}
 const popSnd=p=>{const k=p.cls;if(k==='info'||k==='eff')return;sfx(k==='crit'?'crit':k==='heal'?'heal':k==='buff'?'buff':k==='debuff'?'debuff':/ESQUIV|RAT/i.test(p.text||'')?'miss':'hit')},
- abSnd=(u,k)=>{if(window.SonsAAA&&SonsAAA.playAb&&AU.ctx&&SV.snd&&AU.ctx.state==='running'&&SonsAAA.playAb(u,k,AU.ctx))return;sfx(k==='ult'?'ult':k==='special'?'cast':'swipe',u.tpl.el)},
+ abSnd=(u,k)=>{const f=k==='ult'?'ult':/^special/.test(k)?'cast':'swipe';if(SONS_VRAIS&&SBUF[f==='cast'?'cast.'+u.tpl.el:f]){sfx(f,u.tpl.el);return}if(window.SonsAAA&&SonsAAA.playAb&&AU.ctx&&SV.snd&&AU.ctx.state==='running'&&SonsAAA.playAb(u,k,AU.ctx))return;sfx(k==='ult'?'ult':k==='special'?'cast':'swipe',u.tpl.el)},
  endSnd=()=>{if(G&&!G.auto&&G.mode==='rank')return sfx(G.winner===0?'win':'lose');if(G&&!G.auto)sfx(G.mode==='pvp'?(G.rew&&G.rew.win?'win':'lose'):G.mode==='solo'&&G.winner!==0?'lose':'win')};
 /* musique : boucle de quatre mesures en doubles croches, programmée un quart de seconde à l'avance */
 const TRK={
@@ -4172,7 +4177,7 @@ function vHome(){
  if(window.QG3D)return QG3D.vue();
  const st=Math.min(NSTAGE,SV.stage+1),own=Object.keys(SV.owned).length,nc=nChests(),
   L=[['camp','Campagne',SV.stage>=NSTAGE?'Terminée · rejoue pour gagner du butin':`${WORLDS[Math.floor((st-1)/6)][1]} · étape ${st}/${NSTAGE}`,'main'],['exp','Expédition',`${Math.min(10,SV.ex.node)}/10 · perles`],['tri','Épreuves légendaires',(window.Camps?'Champions des 5 camps · médailles':'Astraé, Nihil · médailles')],['dragons','Mes dragons',`${own} sur ${R.filter(c=>!c.npc).length}`],['chests','Coffres',nc?nc+' à ouvrir':'aucun pour l’instant',nc?'hot':''],['shop','Boutique','Coffres, forge, éclats, reliques'],['pvp','Arène en ligne',(window.Classement?'Duel en direct · arène classée':'3 contre 3, chacun son appareil')]];if(window.Donjon)L.push(Donjon.lieu());if(window.Caverne)L.push(Caverne.lieu());if(window.Titans)L.push(Titans.lieu());
- return `<div class="hub"><header class="hubtop"><h1 class="logo">Arène des Dragons<small class="ver">v283</small></h1><div class="hubres"><span class="gold">${SV.gold} or</span><span class="gem">${SV.gems} gemmes</span><span class="st">${SV.steel} acier</span><span class="pe">${SV.pearl} perles</span><span class="md">${SV.medal} médailles</span></div>${window.Compte?Compte.puce():''}</header>
+ return `<div class="hub"><header class="hubtop"><h1 class="logo">Arène des Dragons<small class="ver">v284</small></h1><div class="hubres"><span class="gold">${SV.gold} or</span><span class="gem">${SV.gems} gemmes</span><span class="st">${SV.steel} acier</span><span class="pe">${SV.pearl} perles</span><span class="md">${SV.medal} médailles</span></div>${window.Compte?Compte.puce():''}</header>
  ${S.toast?`<p class="toast hubtoast">${S.toast}</p>`:''}
  <nav class="hubl" aria-label="Menu principal">${L.map((x,i)=>`<button class="hl ${x[3]||''}" data-go="${x[0]}" data-h="${i}"><b>${x[1]}</b><span>${x[2]}</span></button>`).join('')}</nav>
  <footer class="hubbar">${window.Donjon?'':'<button class="btn ghost hot" data-go="dj">Donjon</button>'}${window.Histoire?Histoire.bouton():''}${window.Atelier?Atelier.bouton():''}<button class="btn ghost hot" data-go="quests">Quêtes${qready()?`<span class="badge">${qready()}</span>`:''}</button>${window.Camps?'<button class="btn ghost hot" data-go="camps">Camps</button>':''}<button class="btn ghost" data-go="duel">Duel local</button>${window.Compte?'':'<button class="btn ghost" data-go="acct">Compte</button>'}<button class="btn ghost fsb" data-x="fs" aria-label="Plein écran" title="Plein écran">${FSI}<span>${fsEl()?'Quitter le plein écran':'Plein écran'}</span></button><button class="btn ghost sndb" data-x="snd">${['Son coupé','Effets seuls','Son + musique'][SV.snd||0]}</button><button class="btn ghost" data-act="gfx">Graphismes : ${['bas','moyens','élevés'][QL]}</button><details class="hrules"><summary class="btn ghost">Règles</summary>${(vHome0().match(/<ul class="rules">[\s\S]*?<\/ul>/)||[''])[0]}</details><span class="hubhint">Fais glisser pour tourner · clique un lieu ou son étiquette</span></footer></div>`;

@@ -57,3 +57,11 @@ Tous les fichiers ont été modifiés : coupés, parfois superposés, volume ég
 | m-menu.mp3 | Ascending the Vale | Kevin MacLeod (incompetech.com) | CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/) | https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600064 |
 | m-combat.mp3 | Five Armies | Kevin MacLeod (incompetech.com) | CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/) | https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100875 |
 | m-boss.mp3 | Volatile Reaction | Kevin MacLeod (incompetech.com) | CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/) | https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400039 |
+
+## Bruitages et voix fabriqués avec ElevenLabs (22/12/2026)
+
+Ces fichiers ne viennent d'aucune banque de sons : ils ont été fabriqués pour le jeu avec ElevenLabs (compte de l'auteur du jeu), à partir de descriptions écrites pour l'occasion. Aucun crédit n'est exigé ; ils sont listés ici pour mémoire.
+
+- Bruitages joués par le jeu : `roar12`, `swipe12`, `hit12`, `crit13`, `miss11`, `death12`, `feu11`, `eau11`, `nature12`, `lumiere13`, `heal13`, `buff13`, `debuff12`, `ui12`, `chest12`, `coin13`, `lvl13`, `win11` (.mp3).
+- Voix des cinématiques : `cine/c01_1.mp3` à `cine/c10_3.mp3` (voix de la bibliothèque ElevenLabs).
+- Les sons `ombre1.mp3` et `lose1.mp3` du tableau ci-dessus restent joués par le jeu ; les autres fichiers du tableau ne sont plus joués mais restent dans le dossier.
