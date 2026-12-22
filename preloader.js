@@ -82,7 +82,7 @@
 
     /* v251 : un nouveau joueur commence par le combat du Prologue, pas par l'accueil. Ses 6 dragons passent donc avant
        les bâtiments de l'accueil (environ 12 Mo) : sur un réseau lent ils arrivaient en dernier. */
-    const allUrls = isFresh ? dragonGlbs.concat(PBR_TEX, QG_GLBS) : PBR_TEX.concat(QG_GLBS, dragonGlbs);
+    const allUrls = isFresh ? ['models/ennemis_aaa/dj_abysmalis.glb'].concat(dragonGlbs, PBR_TEX, QG_GLBS) : PBR_TEX.concat(QG_GLBS, dragonGlbs);
     const total = allUrls.length;
     let loaded = 0;
 
@@ -94,6 +94,7 @@
         const idx = cursor++;
         const url = allUrls[idx];
         await fetchQuiet(url);
+        if (isFresh && idx === 0) { try { _("b3One(R.find(x=>x.id==='dj_abysmalis'))"); } catch (e) { } }
         loaded++;
         const ratio = loaded / total;
         const pct = 15 + ratio * 72;

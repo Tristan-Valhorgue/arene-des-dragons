@@ -127,7 +127,26 @@
   if(!GLB_PROM[key]){
    GLB_PROM[key]=fetch(url)
     .then(r=>r.ok?r.arrayBuffer():null)
-    .then(buf=>{if(!buf)return null;const sc=parseGLB(buf);if(sc)GLB_CACHE[key]=sc;return sc;})
+    .then(async buf=>{
+     if(!buf)return null;
+     let sc=null;
+     try{
+      const dv=new DataView(buf);
+      if(dv.byteLength>20&&dv.getUint32(0,true)===0x46546C67){
+       const jLen=dv.getUint32(12,true);
+       const jStr=new TextDecoder().decode(new Uint8Array(buf,20,Math.min(jLen,buf.byteLength-20)));
+       if(jStr.indexOf('KHR_draco_mesh_compression')>=0&&window.MoteurAAA&&MoteurAAA.parseDracoGLB){
+        sc=await MoteurAAA.parseDracoGLB(buf);
+       }
+      }
+     }catch(e){}
+     if(!sc)sc=parseGLB(buf);
+     if(sc){
+      if(window.MoteurAAA&&MoteurAAA.enhanceModel)MoteurAAA.enhanceModel(sc,1.15);
+      GLB_CACHE[key]=sc;
+     }
+     return sc;
+    })
     .catch(()=>null);
   }
   GLB_PROM[key].then(sc=>{if(sc)cb(sc);});

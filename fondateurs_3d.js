@@ -1,65 +1,90 @@
-/* Arène des Dragons — Modèles 3D Royaux Sculptés & Textures PBR des 5 Dragons Fondateurs Primordiaux
+/* Arène des Dragons — Orchestrateur 3D Royal des 5 Dragons Fondateurs Primordiaux
    (Pyrothar, Océanar, Sylvérian, Aurélios, Nocthéris).
-   Enrichit directement le squelette articulé du dragon (buildDragon) pour conserver 100 % des animations
-   de vol, respiration, rugissement et attaques tout en offrant 5 silhouettes impériales uniques. */
+   - Génère des textures PBR 512x512 (Albedo + Normal Map relief d'écailles + Emissive Veins) par Fondateur
+   - Assemble 4 modules anatomiques dédiés :
+     1) fondateurs_tete.js    (Têtes, mâchoires, couronnes, ramures, auréole, croissant lunaire)
+     2) fondateurs_torse.js   (Plastrons stratifiés, gorgerins, crêtes dorsales/cou, queues royales)
+     3) fondateurs_ailes.js   (Membranes PBR élémentaires, armatures, griffes d'aile, plumes/cristaux)
+     4) fondateurs_membres.js (Épaulières, brassards, cuissards, grèves et griffes élémentaires)
+   Conserve 100 % des animations du squelette articulé (vol, respiration, rugissement, attaques). */
 (function () {
   'use strict';
 
   const TEX_CACHE = {};
 
-  /* ==================== 1. TEXTURES PBR PROCÉDURALES 512x512 PAR FONDATEUR ==================== */
+  /* ==================== 1. TEXTURES PBR 512x512 (ALBEDO + NORMAL + EMISSIVE) ==================== */
   function getFounderMaps(id) {
     if (TEX_CACHE[id]) return TEX_CACHE[id];
     const SZ = 512;
     const cCol = document.createElement('canvas'); cCol.width = cCol.height = SZ;
     const cLum = document.createElement('canvas'); cLum.width = cLum.height = SZ;
-    const xC = cCol.getContext('2d'), xL = cLum.getContext('2d');
+    const cHgt = document.createElement('canvas'); cHgt.width = cHgt.height = SZ;
+    const xC = cCol.getContext('2d'), xL = cLum.getContext('2d'), xH = cHgt.getContext('2d');
 
     const PAL = {
-      fond_feu:     { base: '#4a170e', hi: '#8c2c14', edge: '#1f0805', vein: '#ff6a14', vein2: '#ffd166', lum: '#ff5500' },
-      fond_eau:     { base: '#124673', hi: '#277ab8', edge: '#072038', vein: '#38bdf8', vein2: '#e0f7ff', lum: '#22d3ee' },
-      fond_nature:  { base: '#1a5730', hi: '#348c50', edge: '#0c2916', vein: '#4ade80', vein2: '#facc15', lum: '#22c55e' },
-      fond_lumiere: { base: '#f3ebd8', hi: '#ffffff', edge: '#c4a86b', vein: '#f5b82e', vein2: '#fff7d6', lum: '#ffca42' },
-      fond_ombre:   { base: '#2c1854', hi: '#522c96', edge: '#130926', vein: '#cbd5e1', vein2: '#c084fc', lum: '#a855f7' }
+      fond_feu:     { base: '#4f180e', hi: '#9c3216', edge: '#1e0704', vein: '#ff6a14', vein2: '#ffd166', lum: '#ff5500' },
+      fond_eau:     { base: '#124a78', hi: '#2b86c9', edge: '#072038', vein: '#38bdf8', vein2: '#e0f7ff', lum: '#22d3ee' },
+      fond_nature:  { base: '#1b5c33', hi: '#389656', edge: '#0c2916', vein: '#4ade80', vein2: '#facc15', lum: '#22c55e' },
+      fond_lumiere: { base: '#f4ece0', hi: '#ffffff', edge: '#c6aa6e', vein: '#f5b82e', vein2: '#fff7d6', lum: '#ffca42' },
+      fond_ombre:   { base: '#2e1959', hi: '#5a31a6', edge: '#130926', vein: '#cbd5e1', vein2: '#c084fc', lum: '#a855f7' }
     }[id] || { base: '#333', hi: '#666', edge: '#111', vein: '#ffd166', vein2: '#fff', lum: '#ffd166' };
 
     xC.fillStyle = PAL.base; xC.fillRect(0, 0, SZ, SZ);
     xL.fillStyle = '#000000'; xL.fillRect(0, 0, SZ, SZ);
+    xH.fillStyle = '#202020'; xH.fillRect(0, 0, SZ, SZ);
 
-    // Écailles draconiques royales en quinconce + veines élémentaires incandescentes
     const rows = 14, cols = 10, rw = SZ / cols, rh = SZ / rows;
     for (let r = -1; r <= rows; r++) {
       for (let c = -1; c <= cols; c++) {
         const cx = (c + (r & 1) * 0.5) * rw;
         const cy = r * rh;
-        const g = xC.createRadialGradient(cx, cy - rh * 0.12, rw * 0.06, cx, cy, rw * 0.72);
+
+        const pathScale = ctx => {
+          ctx.beginPath();
+          ctx.moveTo(cx, cy - rh * 0.56);
+          ctx.quadraticCurveTo(cx + rw * 0.56, cy - rh * 0.1, cx + rw * 0.44, cy + rh * 0.46);
+          ctx.lineTo(cx, cy + rh * 0.70);
+          ctx.lineTo(cx - rw * 0.44, cy + rh * 0.46);
+          ctx.quadraticCurveTo(cx - rw * 0.56, cy - rh * 0.1, cx, cy - rh * 0.56);
+          ctx.closePath();
+        };
+
+        // Albedo
+        const g = xC.createRadialGradient(cx, cy - rh * 0.1, rw * 0.05, cx, cy, rw * 0.72);
         g.addColorStop(0, PAL.hi);
-        g.addColorStop(0.62, PAL.base);
+        g.addColorStop(0.6, PAL.base);
         g.addColorStop(1, PAL.edge);
         xC.fillStyle = g;
-        xC.beginPath();
-        xC.moveTo(cx, cy - rh * 0.55);
-        xC.quadraticCurveTo(cx + rw * 0.56, cy - rh * 0.1, cx + rw * 0.44, cy + rh * 0.45);
-        xC.lineTo(cx, cy + rh * 0.68);
-        xC.lineTo(cx - rw * 0.44, cy + rh * 0.45);
-        xC.quadraticCurveTo(cx - rw * 0.56, cy - rh * 0.1, cx, cy - rh * 0.55);
-        xC.closePath();
+        pathScale(xC);
         xC.fill();
 
+        // Height (pour relief normal map 3D)
+        const gh = xH.createRadialGradient(cx, cy - rh * 0.06, rw * 0.05, cx, cy + rh * 0.08, rw * 0.72);
+        gh.addColorStop(0, '#f2f2f2');
+        gh.addColorStop(0.7, '#999999');
+        gh.addColorStop(1, '#141414');
+        xH.fillStyle = gh;
+        pathScale(xH);
+        xH.fill();
+        xH.strokeStyle = '#080808';
+        xH.lineWidth = 2.5;
+        xH.stroke();
+
+        // Veines & filigranes royaux
         const hot = ((r * 7 + c * 13) % 4) === 0;
         xC.strokeStyle = hot ? PAL.vein2 : PAL.vein;
         xC.lineWidth = hot ? 2.4 : 1.25;
-        xC.globalAlpha = id === 'fond_lumiere' ? 0.6 : (hot ? 0.85 : 0.42);
+        xC.globalAlpha = id === 'fond_lumiere' ? 0.62 : (hot ? 0.86 : 0.42);
         xC.stroke();
         xC.globalAlpha = 1;
 
         if (hot || id === 'fond_feu') {
           xL.strokeStyle = hot ? PAL.vein2 : PAL.lum;
-          xL.lineWidth = id === 'fond_feu' ? 2.2 : 1.6;
-          xL.globalAlpha = hot ? 0.9 : 0.42;
+          xL.lineWidth = id === 'fond_feu' ? 2.2 : 1.65;
+          xL.globalAlpha = hot ? 0.92 : 0.42;
           xL.beginPath();
           xL.moveTo(cx - rw * 0.42, cy + rh * 0.42);
-          xL.lineTo(cx, cy + rh * 0.66);
+          xL.lineTo(cx, cy + rh * 0.68);
           xL.lineTo(cx + rw * 0.42, cy + rh * 0.42);
           xL.stroke();
           xL.globalAlpha = 1;
@@ -67,17 +92,29 @@
       }
     }
 
-    // Filigranes royaux subtils le long de la colonne
-    xC.strokeStyle = PAL.vein2;
-    xL.strokeStyle = PAL.lum;
-    for (let k = 0; k < 4; k++) {
-      const rx = (k + 0.5) * (SZ / 4);
-      xC.globalAlpha = 0.25; xC.lineWidth = 2.4;
-      xC.beginPath(); xC.moveTo(rx, 0); xC.lineTo(rx, SZ); xC.stroke();
-      xL.globalAlpha = 0.35; xL.lineWidth = 1.8;
-      xL.beginPath(); xL.moveTo(rx, 0); xL.lineTo(rx, SZ); xL.stroke();
+    // Dérivation Sobel -> Normal Map (256x256 rapide et ultra-nette)
+    const NS = 256;
+    const cNrm = document.createElement('canvas'); cNrm.width = cNrm.height = NS;
+    const xN = cNrm.getContext('2d');
+    const cTmp = document.createElement('canvas'); cTmp.width = cTmp.height = NS;
+    const xT = cTmp.getContext('2d');
+    xT.drawImage(cHgt, 0, 0, NS, NS);
+    const src = xT.getImageData(0, 0, NS, NS).data;
+    const out = xN.createImageData(NS, NS), d = out.data;
+    const H = (x, y) => src[(((y + NS) % NS) * NS + ((x + NS) % NS)) * 4] / 255;
+    for (let y = 0; y < NS; y++) {
+      for (let x = 0; x < NS; x++) {
+        const dx = (H(x + 1, y) - H(x - 1, y)) * 2.8;
+        const dy = (H(x, y + 1) - H(x, y - 1)) * 2.8;
+        const inv = 1 / Math.hypot(dx, dy, 1);
+        const k = (y * NS + x) * 4;
+        d[k]     = ((-dx * inv) * 0.5 + 0.5) * 255;
+        d[k + 1] = ((-dy * inv) * 0.5 + 0.5) * 255;
+        d[k + 2] = (inv * 0.5 + 0.5) * 255;
+        d[k + 3] = 255;
+      }
     }
-    xC.globalAlpha = 1; xL.globalAlpha = 1;
+    xN.putImageData(out, 0, 0);
 
     const mkTex = (cv, srgb) => {
       const t = new THREE.CanvasTexture(cv);
@@ -88,28 +125,30 @@
       t.needsUpdate = true;
       return t;
     };
-    return (TEX_CACHE[id] = { col: mkTex(cCol, true), lum: mkTex(cLum, true) });
+    return (TEX_CACHE[id] = { col: mkTex(cCol, true), nrm: mkTex(cNrm, false), lum: mkTex(cLum, true) });
   }
 
-  /* ==================== 2. SCULPTURE 3D IMPÉRIALE PAR FONDATEUR ==================== */
+  /* ==================== 2. ORCHESTRATION DES 4 SCULPTEURS ANATOMIQUES ==================== */
   function dress(m, c) {
     if (!m || !c || !window.THREE) return;
     const T = THREE, PI = Math.PI;
     const mats = m.mats || [];
     const maps = getFounderMaps(c.id);
 
-    // Applique les textures PBR royales sur la peau du dragon SANS double-assombrissement vertexColors !
+    // Enrichit la peau articulée du dragon (Albedo + Normal Map relief + Emissive Veins)
     m.outer.traverse(o => {
       if (o.isSkinnedMesh && o.material) {
         const mt = o.material;
         mt.vertexColors = false;
         mt.color.set('#ffffff');
         mt.map = maps.col;
+        mt.normalMap = maps.nrm;
+        mt.normalScale = new T.Vector2(1.15, 1.15);
         mt.emissiveMap = maps.lum;
         mt.emissive = new T.Color('#ffffff');
-        mt.emissiveIntensity = c.id === 'fond_feu' ? 0.82 : c.id === 'fond_lumiere' ? 0.24 : 0.52;
-        mt.roughness = c.id === 'fond_lumiere' ? 0.28 : c.id === 'fond_eau' ? 0.26 : 0.36;
-        mt.metalness = c.id === 'fond_lumiere' ? 0.38 : c.id === 'fond_feu' ? 0.32 : 0.24;
+        mt.emissiveIntensity = c.id === 'fond_feu' ? 0.85 : c.id === 'fond_lumiere' ? 0.25 : 0.55;
+        mt.roughness = c.id === 'fond_lumiere' ? 0.26 : c.id === 'fond_eau' ? 0.24 : 0.34;
+        mt.metalness = c.id === 'fond_lumiere' ? 0.40 : c.id === 'fond_feu' ? 0.34 : 0.26;
         mt.needsUpdate = true;
         if (mt.userData) mt.userData.e = mt.emissive.clone();
       }
@@ -121,185 +160,135 @@
       mats.push(mt);
       return mt;
     };
-    const ME = (col, em, ei, opt) => M(col, Object.assign({ emissive: em || col, emissiveIntensity: ei == null ? 1.5 : ei, roughness: 0.16, metalness: 0.35 }, opt || {}));
+    const ME = (col, em, ei, opt) => M(col, Object.assign({ emissive: em || col, emissiveIntensity: ei == null ? 1.55 : ei, roughness: 0.16, metalness: 0.35 }, opt || {}));
+    const FD = [];
     const add = (geo, mat, par, pos, rot, sc) => {
       const o = new T.Mesh(geo, mat);
       if (pos) o.position.set(pos[0], pos[1], pos[2]);
       if (rot) o.rotation.set(rot[0], rot[1], rot[2]);
       if (sc) o.scale.set(sc[0], sc[1], sc[2]);
       o.castShadow = true;
-      par.add(o);
+      par.add(o); FD.push(o);
       return o;
     };
-
-    // IMPORTANT : buildDragon ne retourne pas m.bi, mais m.ch (chB) est enfant direct de bi !
-    const head = m.head || m.body;
-    const bi = (m.ch && m.ch.parent) ? m.ch.parent : m.body;
-    const armL = m.armL;
-    const armR = m.armR;
-    const nk = m.nsg || [];
-    const tsg = m.tsg || [];
+    const UP = new T.Vector3(0, 1, 0);
+    const seg = (a, b, r1, r2, mat, par, rs) => {
+      const va = Array.isArray(a) ? new T.Vector3(a[0], a[1], a[2]) : a;
+      const vb = Array.isArray(b) ? new T.Vector3(b[0], b[1], b[2]) : b;
+      const d = new T.Vector3().subVectors(vb, va), len = d.length();
+      if (len < 1e-4) return null;
+      const g = new T.CylinderGeometry(r2, r1, len, rs || 8, 1);
+      g.applyMatrix4(new T.Matrix4().makeRotationFromQuaternion(new T.Quaternion().setFromUnitVectors(UP, d.normalize())));
+      g.translate((va.x + vb.x) / 2, (va.y + vb.y) / 2, (va.z + vb.z) / 2);
+      const o = new T.Mesh(g, mat);
+      o.castShadow = true;
+      par.add(o); FD.push(o);
+      return o;
+    };
 
     const gold = M('#f0b92b', { metalness: 0.92, roughness: 0.18 });
     const silver = M('#d8e2f0', { metalness: 0.9, roughness: 0.16 });
     const obs = M('#221114', { metalness: 0.72, roughness: 0.3 });
 
-    // Helper : gorgerin + écusson pectoral épousant parfaitement le poitrail du dragon (jamais un gros cylindre!)
-    const addChestArmor = (plateMat, trimMat, gemMat) => {
-      // Collier royal autour de la base du cou (bi: np[0] = (0, 1.42, 0.62))
-      add(new T.TorusGeometry(0.31, 0.042, 8, 20), trimMat, bi, [0, 1.42, 0.56], [PI * 0.36, 0, 0], [1.08, 0.92, 1]);
-      // Plastron pectoral profilé en V plaqué sur l'avant du torse (poitrail = (0, 1.2, 0.3), avant = z 0.76)
-      add(new T.SphereGeometry(0.36, 10, 8), plateMat, bi, [0, 1.18, 0.56], [0.18, 0, 0], [1.05, 1.05, 0.62]);
-      add(new T.ConeGeometry(0.24, 0.42, 4), trimMat, bi, [0, 1.02, 0.74], [PI + 0.2, PI / 4, 0], [1.15, 1, 0.35]);
-      // Gemme de cœur élémentaire sertie sur le poitrail
-      add(new T.OctahedronGeometry(0.115), gemMat, bi, [0, 1.22, 0.80], [0, 0, 0], [0.85, 1.25, 0.65]);
-    };
-
-    // Helper : épaulières royales fixées directement sur armL et armR (bougent avec les pattes avant !)
-    const addPauldrons = (plateMat, trimMat, spikeMat, style) => {
-      [[-1, armL], [1, armR]].forEach(([s, arm]) => {
-        if (!arm) return;
-        add(new T.SphereGeometry(0.23, 10, 8), plateMat, arm, [s * 0.06, 0.10, 0.02], [0, 0, -s * 0.22], [0.95, 0.82, 1.22]);
-        add(new T.TorusGeometry(0.21, 0.028, 6, 16), trimMat, arm, [s * 0.06, 0.10, 0.02], [0, PI / 2, 0]);
-        if (style === 'spike') {
-          add(new T.ConeGeometry(0.06, 0.40, 5), spikeMat, arm, [s * 0.18, 0.28, -0.02], [-0.2, 0, -s * 0.55]);
-          add(new T.ConeGeometry(0.04, 0.28, 5), trimMat, arm, [s * 0.14, 0.30, 0.10], [0.12, 0, -s * 0.32]);
-        } else if (style === 'fin') {
-          add(new T.ConeGeometry(0.065, 0.46, 4), spikeMat, arm, [s * 0.16, 0.28, -0.06], [-0.55, 0, -s * 0.48], [0.42, 1, 1.45]);
-        } else if (style === 'crystal') {
-          add(new T.OctahedronGeometry(0.14), spikeMat, arm, [s * 0.15, 0.26, 0.0], [0, 0, -s * 0.42], [0.65, 1.45, 0.65]);
-        } else if (style === 'wing') {
-          add(new T.ConeGeometry(0.055, 0.44, 4), spikeMat, arm, [s * 0.16, 0.30, -0.04], [-0.32, 0, -s * 0.4], [0.4, 1, 1.35]);
-          add(new T.ConeGeometry(0.045, 0.32, 4), trimMat, arm, [s * 0.22, 0.22, 0.04], [-0.1, 0, -s * 0.72], [0.4, 1, 1.2]);
-        }
-      });
-    };
-
-    /* ---------- 1. PYROTHAR — EMPEREUR DU BRASIER (Obsidienne, Or martelé & Magma) ---------- */
-    if (c.id === 'fond_feu') {
-      const magma = ME('#ff6a14', '#ff4500', 1.9);
-      const amber = ME('#ffd166', '#ff9900', 1.65);
-
-      // Couronne impériale de 5 pointes d'obsidienne et de magma balayées vers l'arrière (derrière le front, jamais sur le museau !)
-      [-2, -1, 0, 1, 2].forEach(i => {
-        const h = i === 0 ? 0.50 : Math.abs(i) === 1 ? 0.58 : 0.42;
-        const mSp = i === 0 ? amber : magma;
-        add(new T.ConeGeometry(0.052, h, 5), obs, head, [i * 0.095, 0.26 + (2 - Math.abs(i)) * 0.035, -0.06 - Math.abs(i) * 0.04], [-0.55, 0, -i * 0.24]);
-        add(new T.ConeGeometry(0.032, h * 0.76, 5), mSp, head, [i * 0.095, 0.32 + (2 - Math.abs(i)) * 0.035, -0.11 - Math.abs(i) * 0.04], [-0.55, 0, -i * 0.24]);
-      });
-      // Joyau frontal de braise en V entre les arcades
-      add(new T.OctahedronGeometry(0.075), amber, head, [0, 0.23, 0.14], [0, 0, 0], [0.7, 1.2, 0.55]);
-
-      addChestArmor(obs, gold, magma);
-      addPauldrons(obs, gold, magma, 'spike');
-
-      // Crête dorsale incandescente le long du cou et du dos
-      nk.forEach((n, idx) => add(new T.ConeGeometry(0.045, 0.34 + idx * 0.05, 4), magma, n, [0, 0.20, -0.20], [-0.75, 0, 0]));
-      for (let k = 0; k < 4; k++) add(new T.ConeGeometry(0.058, 0.40 - k * 0.04, 4), k % 2 ? amber : magma, bi, [0, 1.68 - k * 0.04, 0.26 - k * 0.22], [-0.45, 0, 0]);
-      if (tsg[4]) add(new T.OctahedronGeometry(0.22), magma, tsg[4], [0, 0.04, -0.22], [0, 0, 0], [0.65, 0.65, 1.5]);
-    }
-
-    /* ---------- 2. OCÉANAR — SOUVERAIN DES MARÉES (Saphir, Platine & Crêtes Abyssales) ---------- */
-    else if (c.id === 'fond_eau') {
-      const saph = M('#0e497a', { metalness: 0.72, roughness: 0.22 });
-      const aqua = ME('#38bdf8', '#0ea5e9', 1.75, { transparent: true, opacity: 0.92 });
-      const ice = ME('#e0f7ff', '#7ee8ff', 1.65, { transparent: true, opacity: 0.88 });
-
-      // Diadème royal de cristaux saphir en éventail + nageoires-joues bioluminescentes
-      [-2, -1, 0, 1, 2].forEach(i => {
-        const h = i === 0 ? 0.64 : Math.abs(i) === 1 ? 0.50 : 0.36;
-        add(new T.ConeGeometry(0.048, h, 4), i === 0 ? ice : aqua, head, [i * 0.10, 0.26, -0.08 - Math.abs(i) * 0.04], [-0.48, 0, -i * 0.28], [0.55, 1, 1.4]);
-      });
-      [-1, 1].forEach(s => {
-        add(new T.ConeGeometry(0.055, 0.44, 4), aqua, head, [s * 0.24, 0.05, -0.10], [-0.3, s * 0.4, -s * 1.15], [0.4, 1, 1.5]);
-      });
-      add(new T.OctahedronGeometry(0.075), ice, head, [0, 0.23, 0.14], [0, 0, 0], [0.7, 1.3, 0.55]);
-
-      addChestArmor(saph, silver, ice);
-      addPauldrons(saph, silver, aqua, 'fin');
-
-      nk.forEach((n, idx) => add(new T.ConeGeometry(0.045, 0.40 + idx * 0.05, 4), ice, n, [0, 0.22, -0.22], [-0.8, 0, 0], [0.35, 1, 1.5]));
-      for (let k = 0; k < 5; k++) add(new T.ConeGeometry(0.052, 0.48 - k * 0.04, 4), k % 2 ? ice : aqua, bi, [0, 1.70 - k * 0.04, 0.30 - k * 0.20], [-0.6, 0, 0], [0.35, 1, 1.6]);
-      if (tsg[4]) add(new T.ConeGeometry(0.22, 0.78, 4), aqua, tsg[4], [0, 0.04, -0.32], [-PI / 2, 0, 0], [0.35, 1, 1.4]);
-    }
-
-    /* ---------- 3. SYLVÉRIAN — GARDIEN DES ORIGINES (Jade, Or vivant & Ramures d'Émeraude) ---------- */
-    else if (c.id === 'fond_nature') {
-      const bark = M('#5a3e24', { metalness: 0.25, roughness: 0.55 });
-      const jade = M('#1b663c', { metalness: 0.48, roughness: 0.3 });
-      const emer = ME('#4ade80', '#22c55e', 1.85);
-      const leafG = ME('#facc15', '#ca8a04', 1.25);
-
-      // Grandes ramures de cerf dorées/écorce sculptées + cristaux d'émeraude sertis !
-      [-1, 1].forEach(s => {
-        const ant = new T.Group();
-        ant.position.set(s * 0.16, 0.20, -0.08);
-        add(new T.CylinderGeometry(0.038, 0.065, 0.68, 7), bark, ant, [s * 0.18, 0.30, -0.06], [-0.24, 0, -s * 0.48]);
-        add(new T.CylinderGeometry(0.026, 0.042, 0.48, 6), gold, ant, [s * 0.38, 0.66, -0.14], [-0.14, 0, -s * 0.16]);
-        add(new T.CylinderGeometry(0.022, 0.034, 0.38, 6), bark, ant, [s * 0.24, 0.58, 0.06], [0.28, 0, -s * 0.65]);
-        add(new T.OctahedronGeometry(0.115), emer, ant, [s * 0.26, 0.48, -0.04], [0.2, 0.4, 0], [0.7, 1.4, 0.7]);
-        add(new T.OctahedronGeometry(0.085), emer, ant, [s * 0.40, 0.84, -0.12], [0, 0.2, 0.3], [0.7, 1.35, 0.7]);
-        add(new T.TorusGeometry(0.068, 0.016, 6, 12), leafG, ant, [s * 0.16, 0.26, -0.04], [PI / 2, 0, 0]);
-        head.add(ant);
-      });
-      add(new T.OctahedronGeometry(0.085), emer, head, [0, 0.23, 0.14], [0, 0, 0], [0.75, 1.25, 0.65]);
-
-      addChestArmor(jade, gold, emer);
-      addPauldrons(jade, gold, emer, 'crystal');
-
-      for (let k = 0; k < 4; k++) add(new T.OctahedronGeometry(0.12 - k * 0.012), emer, bi, [0, 1.66 - k * 0.03, 0.24 - k * 0.22], [-0.4, 0, 0], [0.6, 1.5, 0.6]);
-    }
-
-    /* ---------- 4. AURÉLIOS — LAME DE LA PREMIÈRE AUBE (Ivoires, Or Séraphique & Auréole Solaire) ---------- */
-    else if (c.id === 'fond_lumiere') {
-      const ivory = M('#f8f3e8', { metalness: 0.38, roughness: 0.22 });
-      const solar = ME('#ffd166', '#ffb703', 1.85);
-      const pure = ME('#ffffff', '#fff7d6', 1.65);
-
-      // Joyau solaire frontal en V (propre, pas de cercle sur le museau)
-      add(new T.OctahedronGeometry(0.085), solar, head, [0, 0.24, 0.14], [0, 0, 0], [0.75, 1.3, 0.55]);
-
-      // Auréole solaire séraphique finement ciselée juste derrière la tête (8 rayons d'or)
-      const haloG = new T.Group();
-      haloG.position.set(0, 0.28, -0.34);
-      add(new T.TorusGeometry(0.46, 0.025, 8, 32), gold, haloG);
-      add(new T.TorusGeometry(0.36, 0.014, 6, 28), pure, haloG);
-      for (let k = 0; k < 8; k++) {
-        const a = (k / 8) * PI * 2;
-        const len = k % 2 === 0 ? 0.30 : 0.17;
-        add(new T.ConeGeometry(0.032, len, 4), k % 2 === 0 ? solar : gold, haloG, [Math.cos(a) * (0.46 + len * 0.45), Math.sin(a) * (0.46 + len * 0.45), 0], [0, 0, a - PI / 2]);
+    const PALS = {
+      fond_feu: {
+        gold, silver, obs,
+        plate: M('#241010', { metalness: 0.76, roughness: 0.28 }),
+        trim: gold,
+        glow: ME('#ff6a14', '#ff4500', 1.9),
+        glow2: ME('#ffd166', '#ff9900', 1.65),
+        accent: M('#7a1f10', { metalness: 0.55, roughness: 0.35 }),
+        hex: { main: '#ff6a14', hi: '#ffd166', dark: '#241010' }
+      },
+      fond_eau: {
+        gold, silver, obs,
+        plate: M('#0f4b7e', { metalness: 0.74, roughness: 0.20 }),
+        trim: silver,
+        glow: ME('#38bdf8', '#0ea5e9', 1.75, { transparent: true, opacity: 0.92 }),
+        glow2: ME('#e0f7ff', '#7ee8ff', 1.65, { transparent: true, opacity: 0.88 }),
+        accent: M('#1565a8', { metalness: 0.62, roughness: 0.22 }),
+        hex: { main: '#38bdf8', hi: '#e0f7ff', dark: '#0c3559' }
+      },
+      fond_nature: {
+        gold, silver, obs,
+        plate: M('#1b663c', { metalness: 0.48, roughness: 0.30 }),
+        trim: gold,
+        glow: ME('#4ade80', '#22c55e', 1.85),
+        glow2: ME('#facc15', '#ca8a04', 1.3),
+        accent: M('#5a3e24', { metalness: 0.22, roughness: 0.56 }),
+        hex: { main: '#4ade80', hi: '#facc15', dark: '#143d24' }
+      },
+      fond_lumiere: {
+        gold, silver, obs,
+        plate: M('#f8f3e8', { metalness: 0.38, roughness: 0.20 }),
+        trim: gold,
+        glow: ME('#ffd166', '#ffb703', 1.85),
+        glow2: ME('#ffffff', '#fff7d6', 1.65),
+        accent: M('#e8cfa0', { metalness: 0.65, roughness: 0.22 }),
+        hex: { main: '#ffd166', hi: '#ffffff', dark: '#f2eadc' }
+      },
+      fond_ombre: {
+        gold, silver, obs,
+        plate: M('#2d1858', { metalness: 0.74, roughness: 0.24 }),
+        trim: silver,
+        glow: ME('#c084fc', '#a855f7', 1.9),
+        glow2: ME('#e2e8f0', '#94a3b8', 1.05),
+        accent: M('#462285', { metalness: 0.62, roughness: 0.28 }),
+        hex: { main: '#c084fc', hi: '#e2e8f0', dark: '#1f103d' }
       }
-      head.add(haloG);
+    };
 
-      addChestArmor(ivory, gold, solar);
-      addPauldrons(gold, ivory, pure, 'wing');
+    const bi = (m.ch && m.ch.parent) ? m.ch.parent : m.body;
+    const ctx = { T, PI, M, ME, add, seg, bi, pal: PALS[c.id] || PALS.fond_feu };
 
-      for (let k = 0; k < 4; k++) add(new T.ConeGeometry(0.048, 0.38 - k * 0.03, 4), gold, bi, [0, 1.68 - k * 0.03, 0.24 - k * 0.22], [-0.55, 0, 0], [0.4, 1, 1.4]);
+    try { if (window.FondateursTete) FondateursTete.build(m, c, ctx); } catch (e) { console.error('FondateursTete', c.id, e); }
+    try { if (window.FondateursTorse) FondateursTorse.build(m, c, ctx); } catch (e) { console.error('FondateursTorse', c.id, e); }
+    try { if (window.FondateursAiles) FondateursAiles.build(m, c, ctx); } catch (e) { console.error('FondateursAiles', c.id, e); }
+    try { if (window.FondateursMembres) FondateursMembres.build(m, c, ctx); } catch (e) { console.error('FondateursMembres', c.id, e); }
+    if (!window.__fdSansFusion) try { fusion(T, FD); } catch (e) { console.error('Fondateurs fusion', c.id, e); }
+  }
+
+  /* v283 : les ornements d'un Fondateur (une centaine de petites pièces) sont soudés par os et par matière : même image,
+     deux à trois fois moins d'objets à dessiner au Prologue, le premier écran d'un nouveau joueur. Aucune pièce n'est animée seule. */
+  function fusion(T, L) {
+    const G = new Map();
+    for (let i = 0; i < L.length; i++) {
+      const o = L[i], g = o.geometry, mt = o.material;
+      if (!o.parent || o.children.length || !o.visible || !g || !g.attributes || !g.attributes.position || !mt || Array.isArray(mt) || mt.vertexColors) continue;
+      if (o.isSkinnedMesh || (g.morphAttributes && Object.keys(g.morphAttributes).length)) continue;
+      const k = o.parent.uuid + '|' + mt.uuid + '|' + (o.renderOrder || 0) + '|' + (o.castShadow ? 1 : 0) + '|' + (o.receiveShadow ? 1 : 0);
+      let a = G.get(k); if (!a) G.set(k, a = []); a.push(o);
     }
-
-    /* ---------- 5. NOCTHÉRIS — GARDIEN DU PREMIER CRÉPUSCULE (Améthyste, Argent lunaire & Étoile) ---------- */
-    else if (c.id === 'fond_ombre') {
-      const ameth = M('#2d1858', { metalness: 0.72, roughness: 0.24 });
-      const vio = ME('#c084fc', '#a855f7', 1.9);
-      const moon = ME('#e2e8f0', '#94a3b8', 0.95);
-
-      // Croissant lunaire d'argent encadrant une étoile améthyste à 4 pointes entre les cornes
-      const cres = new T.Group();
-      cres.position.set(0, 0.36, -0.10);
-      add(new T.TorusGeometry(0.36, 0.042, 8, 28, PI * 1.28), moon, cres, [0, 0.12, 0], [0, 0, PI * 0.86]);
-      add(new T.OctahedronGeometry(0.115), vio, cres, [0, 0.24, 0]);
-      add(new T.ConeGeometry(0.032, 0.34, 4), vio, cres, [0, 0.42, 0]);
-      add(new T.ConeGeometry(0.032, 0.34, 4), vio, cres, [0, 0.06, 0], [PI, 0, 0]);
-      add(new T.ConeGeometry(0.026, 0.28, 4), vio, cres, [0.16, 0.24, 0], [0, 0, -PI / 2]);
-      add(new T.ConeGeometry(0.026, 0.28, 4), vio, cres, [-0.16, 0.24, 0], [0, 0, PI / 2]);
-      head.add(cres);
-
-      addChestArmor(ameth, silver, vio);
-      addPauldrons(ameth, silver, vio, 'spike');
-
-      nk.forEach((n, idx) => add(new T.ConeGeometry(0.042, 0.32 + idx * 0.04, 4), vio, n, [0, 0.22, -0.20], [-0.65, 0, 0]));
-      for (let k = 0; k < 4; k++) add(new T.ConeGeometry(0.05, 0.36 - k * 0.03, 4), k % 2 ? silver : vio, bi, [0, 1.66 - k * 0.03, 0.24 - k * 0.22], [-0.55, 0, 0]);
-    }
+    G.forEach(a => {
+      if (a.length < 2) return;
+      const parts = []; let n = 0;
+      for (let i = 0; i < a.length; i++) {
+        const o = a[i]; o.updateMatrix();
+        const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+        if (!g.attributes.normal) g.computeVertexNormals();
+        g.applyMatrix4(o.matrix);
+        if (o.matrix.determinant() < 0) {   /* pièce en miroir : on remet les triangles à l'endroit */
+          ['position', 'normal', 'uv'].forEach(nm => {
+            const at = g.attributes[nm]; if (!at) return; const A = at.array, s = at.itemSize;
+            for (let v = 0; v + 2 < at.count; v += 3) for (let c = 0; c < s; c++) { const x = A[(v + 1) * s + c]; A[(v + 1) * s + c] = A[(v + 2) * s + c]; A[(v + 2) * s + c] = x; }
+          });
+        }
+        parts.push(g); n += g.attributes.position.count;
+      }
+      const P = new Float32Array(n * 3), N = new Float32Array(n * 3), U = new Float32Array(n * 2); let q = 0;
+      for (let i = 0; i < parts.length; i++) {
+        const g = parts[i], c = g.attributes.position.count;
+        P.set(g.attributes.position.array, q * 3); N.set(g.attributes.normal.array, q * 3);
+        if (g.attributes.uv && g.attributes.uv.itemSize === 2) U.set(g.attributes.uv.array, q * 2);
+        q += c;
+      }
+      const bg = new T.BufferGeometry();
+      bg.setAttribute('position', new T.BufferAttribute(P, 3)); bg.setAttribute('normal', new T.BufferAttribute(N, 3)); bg.setAttribute('uv', new T.BufferAttribute(U, 2));
+      const o0 = a[0], par = o0.parent, me = new T.Mesh(bg, o0.material);
+      me.castShadow = o0.castShadow; me.receiveShadow = o0.receiveShadow; me.renderOrder = o0.renderOrder;
+      for (let i = 0; i < a.length; i++) par.remove(a[i]);
+      par.add(me);
+    });
   }
 
   window.Fondateurs3D = { dress };
