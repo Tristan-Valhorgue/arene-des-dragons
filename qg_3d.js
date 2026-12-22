@@ -96,8 +96,8 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
     rules: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.8 2.1c-.9.5-1.3 1-1.3 1.9"/><circle cx="12" cy="17.2" r=".8" fill="currentColor"/></svg>'
   };
 
-  /* ---------- ligne de côte Est élargie (océan pour x > coastX(z)) ---------- */
-  const coastX = z => 25.0 + Math.sin(z * 0.13) * 2.8 + Math.cos(z * 0.06) * 1.4;
+  /* ---------- ligne de côte Est élargie (océan pour x > coastX(z), promontoire sec sous le Donjon) ---------- */
+  const coastX = z => 25.0 + Math.sin(z * 0.13) * 2.8 + Math.cos(z * 0.06) * 1.4 + 5.6 * Math.exp(-((z + 18.5) * (z + 18.5)) / 78.0);
 
   /* ---------- 1 badge discret et moderne par monument 3D du QG ---------- */
   function lieux() {
@@ -876,7 +876,9 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
         g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
         g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));   // lot qg 19/12 : bords fondus par le dégradé rond du jeu
         g.computeVertexNormals();
-        const m = nod(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, map: glowT(), roughness: 1, transparent: true, opacity: 0.62, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })));
+        const gpMat = new THREE.MeshStandardMaterial({ vertexColors: true, map: glowT(), roughness: 1, transparent: true, opacity: 0.48, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+        racMat(gpMat, false);
+        const m = nod(new THREE.Mesh(g, gpMat));
         m.receiveShadow = true; base.add(m);
       }
 
@@ -1400,65 +1402,101 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
     /* --- 5. PORT D'EXPÉDITION SUR UN VRAI OCÉAN ANIMÉ -> Expédition (Est) --- */
     {
       const g = grp(29.5, -1.5, 'exp', -0.18);
-      // VRAI OCÉAN HD en coordonnées monde : houle 3D, reflets solaires scintillants, caustiques et double écume
+      // VRAI OCÉAN HD en coordonnées monde : houle fine, teintes harmonisées au couchant + fusion 100 % sans couture avec le panorama peint (qgFond)
       const ocMat = new THREE.ShaderMaterial({
-        uniforms: { uT: { value: 0 } },
+        uniforms: Object.assign({ uT: { value: 0 } }, RAC || {}),
         vertexShader: `
           uniform float uT; varying vec3 vW;
           void main(){
             vec4 w = modelMatrix * vec4(position, 1.0);
-            float cx = 25.0 + sin(w.z * 0.13) * 2.8 + cos(w.z * 0.06) * 1.4;
+            float dj = exp(-((w.z + 18.5) * (w.z + 18.5)) / 78.0) * 5.6;
+            float cx = 25.0 + sin(w.z * 0.13) * 2.8 + cos(w.z * 0.06) * 1.4 + dj;
             float sh = max(0.0, w.x - cx);
-            float swell = (sin(w.x * 0.34 + uT * 1.55 + cos(w.z * 0.22)) * 0.14 + cos(w.z * 0.42 - uT * 1.15) * 0.09) * smoothstep(1.5, 11.0, sh);
+            float swell = (sin(w.x * 0.42 + uT * 1.45 + cos(w.z * 0.28)) * 0.09 + cos(w.z * 0.52 - uT * 1.05) * 0.06) * smoothstep(1.5, 10.0, sh) * (1.0 - smoothstep(38.0, 75.0, length(w.xz)));
             w.y += swell;
             vW = w.xyz;
             gl_Position = projectionMatrix * viewMatrix * w;
           }`,
         fragmentShader: `
-          uniform float uT; varying vec3 vW;
+          uniform float uT;
+          uniform sampler2D uPm; uniform vec3 uPT; uniform vec2 uPN; uniform vec4 uPF;
+          uniform float uPR, uPY, uPH, uRot, uOn;
+          varying vec3 vW;
+          vec3 samplePano(vec3 w){
+            float cs = cos(uRot), sn = sin(uRot);
+            vec3 p = vec3(w.x * cs - w.z * sn, w.y, w.x * sn + w.z * cs);
+            vec3 c = vec3(cameraPosition.x * cs - cameraPosition.z * sn, cameraPosition.y, cameraPosition.x * sn + cameraPosition.z * cs);
+            vec3 d = p - c;
+            float a = max(dot(d.xz, d.xz), 1e-4), b = dot(c.xz, d.xz), k = dot(c.xz, c.xz) - uPR * uPR;
+            float tt = (-b + sqrt(max(0.0, b * b - a * k))) / a;
+            vec3 q = c + d * tt;
+            float u = fract(atan(q.x, q.z) / 6.2831853), v = clamp((q.y - uPY) / uPH, 0.002, 0.6);
+            return texture2D(uPm, vec2(abs(fract(u * uPN.x + uPN.y) * 2.0 - 1.0), v)).rgb * uPT;
+          }
           void main(){
-            float cx = 25.0 + sin(vW.z * 0.13) * 2.8 + cos(vW.z * 0.06) * 1.4;
+            float dj = exp(-((vW.z + 18.5) * (vW.z + 18.5)) / 78.0) * 5.6;
+            float cx = 25.0 + sin(vW.z * 0.13) * 2.8 + cos(vW.z * 0.06) * 1.4 + dj;
             float shore = vW.x - cx;
-            if (shore < -1.5) discard;
-            float w1 = sin(vW.x * 0.56 + uT * 1.85 + sin(vW.z * 0.32)) * 0.5 + 0.5;
-            float w2 = sin(vW.z * 0.72 - uT * 1.35 + vW.x * 0.24) * 0.5 + 0.5;
-            float w3 = sin((vW.x - vW.z) * 1.15 + uT * 2.3) * 0.5 + 0.5;
-            float crest = pow(w1 * 0.48 + w2 * 0.36 + w3 * 0.16, 2.3);
-            vec3 shallow = vec3(0.11, 0.72, 0.80);
-            vec3 mid     = vec3(0.04, 0.44, 0.69);
-            vec3 deep    = vec3(0.02, 0.20, 0.44);
-            vec3 col = mix(shallow, mid, smoothstep(0.0, 11.0, shore));
-            col = mix(col, deep, smoothstep(9.0, 32.0, shore));
-            // Caustiques douces près du rivage sableux
-            float caust = pow(w1 * w3, 2.0) * (1.0 - smoothstep(1.0, 11.0, shore));
-            col += vec3(0.45, 0.92, 0.96) * caust * 0.36;
-            // Normale analytique + scintillement solaire doré (spéculaire Fresnel)
+            if (shore < -1.4) discard;
+
+            // Multi-octave fines rides d'eau (plus de grosses bandes blanches/cyan artificielles)
+            vec2 wp = vW.xz;
+            float w1 = sin(wp.x * 1.15 + uT * 1.55 + sin(wp.y * 0.65) * 1.3) * 0.5 + 0.5;
+            float w2 = sin(wp.y * 1.42 - uT * 1.18 + cos(wp.x * 0.52) * 1.1) * 0.5 + 0.5;
+            float w3 = sin((wp.x * 0.85 - wp.y * 1.1) * 1.65 + uT * 1.9) * 0.5 + 0.5;
+            float w4 = sin((wp.x * 1.3 + wp.y * 0.9) * 2.2 - uT * 1.6) * 0.5 + 0.5;
+            float ripple = (w1 * 0.34 + w2 * 0.28 + w3 * 0.22 + w4 * 0.16);
+            float crest = smoothstep(0.62, 0.92, ripple);
+
+            // Palette côtière harmonisée à l'heure dorée du QG
+            vec3 shallow = vec3(0.22, 0.56, 0.62);
+            vec3 mid     = vec3(0.18, 0.44, 0.58);
+            vec3 deep    = vec3(0.24, 0.44, 0.56);
+            vec3 col = mix(shallow, mid, smoothstep(0.0, 9.5, shore));
+            col = mix(col, deep, smoothstep(8.0, 28.0, shore));
+
+            // Caustiques subtiles près du rivage
+            float caust = pow(w1 * w3, 2.4) * (1.0 - smoothstep(0.8, 8.5, shore));
+            col += vec3(0.42, 0.78, 0.82) * caust * 0.20;
+
+            // Normale analytique + reflets ciel doré / scintillement doux
             vec3 n = normalize(vec3(
-              cos(vW.x * 0.62 + uT * 1.9) * 0.14 + cos((vW.x + vW.z) * 1.3 - uT * 2.5) * 0.08,
+              cos(wp.x * 1.18 + uT * 1.6) * 0.08 + cos((wp.x + wp.y) * 1.9 - uT * 2.1) * 0.05,
               1.0,
-              cos(vW.z * 0.75 - uT * 1.45) * 0.14 + sin((vW.x - vW.z) * 1.4 + uT * 2.1) * 0.08
+              cos(wp.y * 1.35 - uT * 1.25) * 0.08 + sin((wp.x - wp.y) * 1.8 + uT * 1.7) * 0.05
             ));
             vec3 V = normalize(cameraPosition - vW);
             vec3 L = normalize(vec3(-0.42, 0.76, 0.49));
             vec3 H = normalize(L + V);
-            float spec = pow(max(dot(n, H), 0.0), 72.0);
-            float fres = pow(1.0 - max(dot(n, V), 0.0), 3.0);
-            col = mix(col, vec3(0.62, 0.86, 0.98), fres * 0.38);
-            col += vec3(0.65, 0.92, 1.0) * crest * 0.26;
-            col += vec3(1.0, 0.93, 0.74) * spec * 1.15;
-            // Double ligne d'écume blanche animée qui lèche la plage
-            float waveLine1 = sin(shore * 1.4 - uT * 2.45 + sin(vW.z * 0.45) * 1.6) * 0.5 + 0.5;
-            float waveLine2 = sin(shore * 2.3 - uT * 1.85 + cos(vW.z * 0.62) * 1.2) * 0.5 + 0.5;
-            float foamMask = smoothstep(-0.6, 0.8, shore) * (1.0 - smoothstep(1.4, 5.8, shore));
-            float foam = foamMask * smoothstep(0.32, 0.82, max(waveLine1, waveLine2 * 0.88));
-            float surfEdge = (1.0 - smoothstep(-0.2, 1.1, shore)) * smoothstep(-0.9, 0.2, shore);
-            col = mix(col, vec3(0.95, 0.99, 1.0), clamp(foam * 0.85 + surfEdge * 0.55, 0.0, 0.95));
-            // Fondu progressif dans la brume dorée de l'horizon (zéro ligne droite coupée !)
-            float hor = smoothstep(38.0, 128.0, length(vW.xz));
-            col = mix(col, vec3(0.81, 0.70, 0.54), hor * 0.88);
-            float distFade = 1.0 - smoothstep(82.0, 155.0, length(vW.xz));
-            float edgeA = smoothstep(-1.0, 1.1, shore);
-            gl_FragColor = vec4(col, edgeA * distFade * 0.96);
+            float spec = pow(max(dot(n, H), 0.0), 84.0);
+            float fres = pow(1.0 - max(dot(n, V), 0.0), 3.2);
+            col = mix(col, vec3(0.76, 0.84, 0.88), fres * 0.36);
+            col += vec3(0.62, 0.84, 0.92) * crest * 0.12;
+            col += vec3(1.0, 0.91, 0.72) * spec * 0.72;
+
+            // Écume côtière fine & organique uniquement au bord du sable (s'estompe au loin pour ne jamais couper l'horizon)
+            float rad = length(wp);
+            float nearMask = 1.0 - smoothstep(26.0, 44.0, rad);
+            float waveL1 = sin(shore * 1.9 - uT * 2.1 + sin(wp.y * 0.55) * 1.8) * 0.5 + 0.5;
+            float waveL2 = sin(shore * 2.8 - uT * 1.65 + cos(wp.y * 0.78) * 1.3) * 0.5 + 0.5;
+            float foamMask = smoothstep(-0.3, 0.7, shore) * (1.0 - smoothstep(1.1, 3.6, shore)) * nearMask;
+            float foam = foamMask * smoothstep(0.45, 0.88, max(waveL1, waveL2 * 0.85));
+            float surfEdge = (1.0 - smoothstep(-0.15, 0.95, shore)) * smoothstep(-0.75, 0.15, shore) * nearMask;
+            col = mix(col, vec3(0.92, 0.95, 0.96), clamp(foam * 0.52 + surfEdge * 0.38, 0.0, 0.68));
+
+            // Fusion ultra-large & organique avec la couleur EXACTE du panorama peint derrière le phare et le Donjon !
+            float nz = sin(wp.x * 0.09 + wp.y * 0.08) * 5.2 + cos(wp.x * 0.16 - wp.y * 0.13) * 2.8;
+            float rMod = rad + nz + max(0.0, -wp.y - 2.0) * 0.58;
+            float tP = clamp((rMod - 28.0) / 42.0, 0.0, 1.0);
+            float panoF = tP * tP * tP * (tP * (tP * 6.0 - 15.0) + 10.0);
+            if (uOn > 0.5 && panoF > 0.001) {
+              vec3 pc = samplePano(vW);
+              col = mix(col, pc, panoF);
+            } else {
+              col = mix(col, vec3(0.76, 0.69, 0.58), panoF * 0.92);
+            }
+            float edgeA = smoothstep(-0.9, 1.45, shore);
+            gl_FragColor = vec4(col, clamp(edgeA * (1.0 - smoothstep(60.0, 96.0, rMod)) * 0.94, 0.0, 0.94));
           }`,
         transparent: true, depthWrite: false
       });
@@ -1475,6 +1513,18 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
       });
       HUB.an.push(t => {
         ocMat.uniforms.uT.value = t;
+        if (RAC && ocMat.uniforms.uOn) {
+          ocMat.uniforms.uOn.value = RAC.uOn.value;
+          ocMat.uniforms.uRot.value = RAC.uRot.value;
+          if (RAC.uPm.value && ocMat.uniforms.uPm.value !== RAC.uPm.value) {
+            ocMat.uniforms.uPm.value = RAC.uPm.value;
+            ocMat.uniforms.uPT.value.copy(RAC.uPT.value);
+            ocMat.uniforms.uPN.value.copy(RAC.uPN.value);
+            ocMat.uniforms.uPR.value = RAC.uPR.value;
+            ocMat.uniforms.uPY.value = RAC.uPY.value;
+            ocMat.uniforms.uPH.value = RAC.uPH.value;
+          }
+        }
         lPiv.rotation.y = t * 0.7;
         rip.forEach((r, i) => {
           const p = (t * 0.34 + i / 3) % 1;
@@ -1800,7 +1850,11 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
   const RAC_F = '\nuniform sampler2D uPm;uniform vec3 uPT;uniform vec2 uPN;uniform vec4 uPF;uniform float uPR,uPY,uPH,uRot,uOn;varying vec3 vQgW;\n' +
     'vec3 qgFond(vec3 w,out float f){float cs=cos(uRot),sn=sin(uRot);' +
     'vec3 p=vec3(w.x*cs-w.z*sn,w.y,w.x*sn+w.z*cs),c=vec3(cameraPosition.x*cs-cameraPosition.z*sn,cameraPosition.y,cameraPosition.x*sn+cameraPosition.z*cs);' +
-    'float r=length(p.xz);f=smoothstep(uPF.x,uPF.y,r)+smoothstep(uPF.z,uPF.w,p.y)*smoothstep(uPF.x-18.,uPF.x+6.,r)*.55;f=clamp(f,0.,1.);' +
+    'float nz=sin(p.x*0.11+p.z*0.07)*4.4+cos(p.x*0.19-p.z*0.15)*2.6+sin((p.x+p.z)*0.31)*1.2;' +
+    'float r=length(p.xz)+nz;' +
+    'float tt0=clamp((r-uPF.x)/(uPF.y-uPF.x),0.,1.);' +
+    'float fR=tt0*tt0*tt0*(tt0*(tt0*6.-15.)+10.);' +
+    'f=fR+smoothstep(uPF.z,uPF.w,p.y)*smoothstep(uPF.x-16.,uPF.x+8.,r)*.45;f=clamp(f,0.,1.);' +
     'if(f<=0.)return vec3(0.);vec3 d=p-c;float a=max(dot(d.xz,d.xz),1e-4),b=dot(c.xz,d.xz),k=dot(c.xz,c.xz)-uPR*uPR;float t=(-b+sqrt(max(0.,b*b-a*k)))/a;' +
     'vec3 q=c+d*t;float u=fract(atan(q.x,q.z)/6.2831853),v=clamp((q.y-uPY)/uPH,.002,.6);' +
     'return texture2D(uPm,vec2(abs(fract(u*uPN.x+uPN.y)*2.-1.),v)).rgb*uPT;}\n';
@@ -1824,8 +1878,8 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
     const T3 = _('T3'), E = T3.env, HUB = _('HUB'); if (!E || !window.THREE) return;
     if (!RAC) RAC = {
       uPm: { value: null }, uPT: { value: new THREE.Vector3(1, 1, 1) }, uPN: { value: new THREE.Vector2(1, 0) },
-      // fondu doux 3D -> 2D : commence dès 34 m (juste après les monuments) et se dissout intégralement dans le panorama peint à 66 m !
-      uPF: { value: new THREE.Vector4(34, 66, 1.2, 7.2) },
+      // fondu organique quintique 3D -> 2D : transition très large et bruitée (24 m -> 62 m) pour effacer toute couture d'horizon !
+      uPF: { value: new THREE.Vector4(24, 62, 1.4, 7.6) },
       uPR: { value: 178 }, uPY: { value: 0 }, uPH: { value: 1 }, uRot: { value: 0 }, uOn: { value: 0 }
     };
     RAC.uOn.value = 0; RAC.uRot.value = E.rotation.y; RAC.fond = null;
@@ -1845,24 +1899,30 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
         return b;
       };
       const hb = flou(flou(h0, 3), 3), dl = new Float32Array(n);
-      const cT = new THREE.Color('#9a9452'), cF = new THREE.Color('#b89e62'), cS = new THREE.Color('#dbc38c'), c = new THREE.Color();
+      const cT = new THREE.Color('#9c9550'), cF = new THREE.Color('#c2a562'), cS = new THREE.Color('#d8c18c'), cBed = new THREE.Color('#5a7a78'), c = new THREE.Color();
       const csE = Math.cos(E.rotation.y), snE = Math.sin(E.rotation.y);
       for (let i = 0; i < n; i++) {
-        const x = P.getX(i), z = P.getZ(i), r = Math.hypot(x, z), w = smst(32, 52, r);
+        const x = P.getX(i), z = P.getZ(i), r = Math.hypot(x, z);
+        const nz = Math.sin(x * 0.11 + z * 0.07) * 4.4 + Math.cos(x * 0.19 - z * 0.15) * 2.6;
+        const rn = r + nz, w = smst(22, 48, rn);
         // Coordonnées monde pour creuser le bassin océanique à l'Est + plage sableuse naturelle
         const wx = x * csE + z * snE, wz = -x * snE + z * csE;
         const sh = wx - coastX(wz);
         let h = h0[i];
         if (w > 0) {
-          let t = hb[i] * (1 - 0.78 * smst(38, 76, r));
-          t = t + (Math.min(t, 0.8) - t) * smst(72, 115, r);
+          let t = hb[i] * (1 - 0.82 * smst(32, 72, rn));
+          t = t + (Math.min(t, 0.7) - t) * smst(64, 108, rn);
           h = h0[i] + (t - h0[i]) * w;
         }
         c.setRGB(Co.getX(i), Co.getY(i), Co.getZ(i));
-        if (w > 0) c.lerp(cT, 0.65 * w * smst(34, 62, r)).lerp(cF, 0.6 * smst(56, 92, r));
-        if (sh > -5.5) {
-          const sandK = smst(-5.5, -0.2, sh);
-          c.lerp(cS, sandK * 0.92);
+        // Transition progressive herbe verte -> prairie dorée -> sable/colline de l'horizon
+        const warmK = smst(18, 46, rn);
+        if (warmK > 0) c.lerp(cT, 0.58 * warmK).lerp(cF, 0.72 * smst(34, 66, rn));
+        if (sh > -6.5) {
+          const sandK = smst(-6.5, -0.4, sh);
+          c.lerp(cS, sandK * 0.90);
+          const bedK = smst(0.2, 6.5, sh);
+          c.lerp(cBed, bedK * 0.85);
           const seaK = smst(-0.8, 7.0, sh);
           h = h * (1 - seaK) + (-2.8) * seaK;
         }

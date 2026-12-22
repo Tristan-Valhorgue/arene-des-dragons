@@ -252,17 +252,17 @@
 .caaa-ov{position:fixed;inset:0;z-index:2147483400;background:#04020a;color:#fff;overflow:hidden;font-family:Inter,system-ui,sans-serif;user-select:none;-webkit-user-select:none;opacity:0;animation:caaaIn .38s ease-out forwards}
 .caaa-ov.out{opacity:0!important;transition:opacity .42s ease;pointer-events:none}
 @keyframes caaaIn{to{opacity:1}}
-.caaa-stage{position:absolute;inset:0;overflow:hidden;background:#04020a}
+.caaa-stage{position:absolute;left:0;right:0;top:clamp(30px,5.6vh,48px);bottom:clamp(30px,5.6vh,48px);overflow:hidden;background:#04020a}
 .caaa-stage.shk{animation:caaaShake .42s cubic-bezier(.36,.07,.19,.97)}
 @keyframes caaaShake{0%,100%{transform:translate3d(0,0,0)}15%{transform:translate3d(-9px,5px,0)}30%{transform:translate3d(8px,-6px,0)}45%{transform:translate3d(-6px,-4px,0)}60%{transform:translate3d(5px,4px,0)}75%{transform:translate3d(-3px,2px,0)}}
 
 .caaa-shot{position:absolute;inset:0;overflow:hidden;opacity:0;transition:opacity .65s ease}
 .caaa-shot.on{opacity:1}
-.caaa-img{position:absolute;inset:-4%;width:108%;height:108%;object-fit:cover;object-position:center;will-change:transform;transform:scale(var(--s0,1.04)) translate(var(--x0,0%),var(--y0,0%)) rotate(var(--r0,0deg))}
+.caaa-img{position:absolute;inset:-2%;width:104%;height:104%;object-fit:cover;object-position:50% 22%;will-change:transform;transform:scale(var(--s0,1.02)) translate(var(--x0,0%),var(--y0,0%)) rotate(var(--r0,0deg))}
 .caaa-shot.on .caaa-img{animation:caaaPan var(--ms,5200ms) linear forwards}
-@keyframes caaaPan{from{transform:scale(var(--s0,1.04)) translate(var(--x0,0%),var(--y0,0%)) rotate(var(--r0,0deg))}to{transform:scale(var(--s1,1.16)) translate(var(--x1,0%),var(--y1,0%)) rotate(var(--r1,0deg))}}
+@keyframes caaaPan{from{transform:scale(var(--s0,1.02)) translate(var(--x0,0%),var(--y0,0%)) rotate(var(--r0,0deg))}to{transform:scale(var(--s1,1.10)) translate(var(--x1,0%),var(--y1,0%)) rotate(var(--r1,0deg))}}
 
-.caaa-vig{position:absolute;inset:0;pointer-events:none;z-index:2;background:radial-gradient(ellipse 84% 72% at 50% 46%,transparent 34%,rgba(4,2,10,.62) 84%,rgba(4,2,10,.92) 100%),linear-gradient(180deg,rgba(4,2,10,.68) 0%,transparent 22%,transparent 62%,rgba(4,2,10,.92) 100%)}
+.caaa-vig{position:absolute;left:0;right:0;top:clamp(30px,5.6vh,48px);bottom:clamp(30px,5.6vh,48px);pointer-events:none;z-index:2;background:radial-gradient(ellipse 88% 78% at 50% 44%,transparent 42%,rgba(4,2,10,.52) 86%,rgba(4,2,10,.86) 100%),linear-gradient(180deg,rgba(4,2,10,.46) 0%,transparent 12%,transparent 68%,rgba(4,2,10,.88) 100%)}
 .caaa-flash{position:absolute;inset:0;pointer-events:none;z-index:6;opacity:0}
 .caaa-flash.go{animation:caaaFl .62s ease-out forwards}
 @keyframes caaaFl{0%{opacity:.92}100%{opacity:0}}
@@ -274,8 +274,8 @@
 @keyframes caaaDrift{0%{transform:translate3d(0,0,0) scale(.6);opacity:0}18%{opacity:.85}82%{opacity:.75}100%{transform:translate3d(var(--dx,30px),-115vh,0) scale(1.1);opacity:0}}
 @keyframes caaaFall{0%{transform:translate3d(0,0,0) scale(.7);opacity:0}15%{opacity:.85}85%{opacity:.7}100%{transform:translate3d(var(--dx,-35px),115vh,0) scale(1);opacity:0}}
 
-/* Barres cinéma 2.35:1 */
-.caaa-bar{position:absolute;left:0;right:0;height:clamp(38px,9.5vh,76px);background:linear-gradient(180deg,#030208,#090612);z-index:5;display:flex;align-items:center;justify-content:space-between;padding:0 clamp(14px,3vw,28px)}
+/* Barres cinéma fines (ne mangent jamais la tête des dragons en haut !) */
+.caaa-bar{position:absolute;left:0;right:0;height:clamp(30px,5.6vh,48px);background:linear-gradient(180deg,#030208,#090612);z-index:5;display:flex;align-items:center;justify-content:space-between;padding:0 clamp(14px,3vw,28px)}
 .caaa-bar.top{top:0;border-bottom:1px solid color-mix(in srgb,var(--ac,#ffd166) 40%,transparent)}
 .caaa-bar.bot{bottom:0;border-top:1px solid color-mix(in srgb,var(--ac,#ffd166) 40%,transparent);justify-content:center}
 
@@ -302,7 +302,7 @@
 .caaa-h1{margin:0;font:400 clamp(34px,6.4vw,70px)/1 Anton,Impact,sans-serif;letter-spacing:2.5px;background:linear-gradient(180deg,#ffffff 0%,#ffefad 48%,var(--ac,#ffd166) 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 22px rgba(0,0,0,.92))}
 
 /* Sous-titres cinéma */
-.caaa-subwrap{position:absolute;left:50%;bottom:calc(clamp(38px,9.5vh,76px) + 14px);transform:translateX(-50%);z-index:5;width:min(820px,92vw);pointer-events:none}
+.caaa-subwrap{position:absolute;left:50%;bottom:calc(clamp(30px,5.6vh,48px) + 12px);transform:translateX(-50%);z-index:5;width:min(820px,92vw);pointer-events:none}
 .caaa-subbox{padding:12px 20px;border-radius:16px;background:linear-gradient(180deg,rgba(10,6,22,.82),rgba(6,3,15,.92));border:1px solid color-mix(in srgb,var(--ac,#ffd166) 42%,rgba(255,255,255,.16));box-shadow:0 12px 34px rgba(0,0,0,.72);text-align:center;animation:caaaSub .4s ease-out}
 @keyframes caaaSub{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 .caaa-qui{display:block;font:800 11.5px/1 Inter,sans-serif;letter-spacing:1.8px;text-transform:uppercase;color:var(--ac,#ffd166);margin-bottom:5px}
@@ -577,7 +577,12 @@
       ov.innerHTML = `
         <div class="caaa-stage" id="caaa-st">
           ${c.plans.map((p, i) => {
-            const [s0, s1, x0, x1, r0, r1] = p.pan || [1.04, 1.15, 0, 0, 0, 0];
+            const [s0r, s1r, x0r, x1r, r0, r1] = p.pan || [1.03, 1.12, 0, 0, 0, 0];
+            // Zoom Ken Burns maîtrisé (max ~1.10) pour ne jamais rogner les têtes/cornes en haut de l'image
+            const s0 = (1 + (s0r - 1) * 0.5).toFixed(3);
+            const s1 = (1 + (s1r - 1) * 0.5).toFixed(3);
+            const x0 = ((x0r || 0) * 0.6).toFixed(2);
+            const x1 = ((x1r || 0) * 0.6).toFixed(2);
             return `<div class="caaa-shot" data-s="${i}" style="--ms:${p.ms}ms;--s0:${s0};--s1:${s1};--x0:${x0}%;--x1:${x1}%;--y0:0%;--y1:0%;--r0:${r0 || 0}deg;--r1:${r1 || 0}deg"><img class="caaa-img" src="${p.img}" alt="${c.title}"></div>`;
           }).join('')}
         </div>

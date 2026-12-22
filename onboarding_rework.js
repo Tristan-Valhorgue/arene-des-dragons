@@ -390,7 +390,7 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
       {
         id: 'fond_feu', name: 'Pyrothar, Premier du Brasier', role: 'Fondateur · Feu', el: 'feu', rar: 'L', cls: 'Attaquant', npc: 1, x: 1, fondateur: 1,
         hp: 2600, atk: 245, def: 78, spd: 260, crit: 0.35,
-        look: { c: '#1b0b08', c2: '#ffb830', c3: '#ff5214', wc: '#5c1406', eye: '#ffd166', horn: 'curved', wing: 'big', tip: 'spade', spk: 'cone', size: 1.32, neck: 1.24, tailL: 1.35, metal: 1, glow: 1 },
+        look: { c: '#5c180e', c2: '#ffb830', c3: '#ff5214', wc: '#8c220c', eye: '#ffd166', horn: 'curved', wing: 'big', tip: 'spade', spk: 'cone', size: 1.32, neck: 1.24, tailL: 1.35, glow: 1 },
         basic:   { n: 'Griffe de Caldeira', t: 'enemy', d: '160 % de dégâts + BRÛLURE.', f: (u, t) => { if (hit(u, t, 1.6).ok) addEff(t, 'burn', 2); }, a: ['claw', { c: ['#ff5214', '#ffd166'] }] },
         special: { n: 'Météore Royal', cd: 2, t: 'enemy', d: '240 % de dégâts + DÉF−.', f: (u, t) => { if (hit(u, t, 2.4).ok) { addEff(t, 'burn', 2); addEff(t, 'defDown', 2); } }, a: ['proj', { c: ['#ff5214', '#ffd166'], arc: 0 }] },
         ult:     { n: 'Jugement de la Première Flamme', t: 'enemy', d: 'Cataclysme de magma royal (420 % + BRÛLURE & DÉF−).', f: (u, t) => { if (hit(u, t, 4.2).ok) { addEff(t, 'burn', 3); addEff(t, 'defDown', 2); } }, a: ['meteor', { c: ['#ff5214', '#ffd166'] }] },
@@ -399,7 +399,7 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
       {
         id: 'fond_eau', name: 'Océanar, Souverain des Marées', role: 'Fondateur · Eau', el: 'eau', rar: 'L', cls: 'Contrôle', npc: 1, x: 1, fondateur: 1,
         hp: 2550, atk: 225, def: 82, spd: 252, crit: 0.30,
-        look: { c: '#07223d', c2: '#b8f2ff', c3: '#38bdf8', wc: '#0e3c66', eye: '#7ee8ff', horn: 'crystal', wing: 'fin', tip: 'fin', spk: 'crystal', size: 1.30, neck: 1.32, tailL: 1.42, glow: 1 },
+        look: { c: '#134875', c2: '#b8f2ff', c3: '#38bdf8', wc: '#1b6aa8', eye: '#7ee8ff', horn: 'crystal', wing: 'fin', tip: 'fin', spk: 'crystal', size: 1.30, neck: 1.32, tailL: 1.42, glow: 1 },
         basic:   { n: 'Croc des Abysses', t: 'enemy', d: '150 % de dégâts et −20 % jauge.', f: (u, t) => { if (hit(u, t, 1.5).ok) tm(t, -20); }, a: ['bite', { c: ['#38bdf8', '#e0f7ff'] }] },
         special: { n: 'Maelström Primordial', cd: 2, t: 'enemy', d: '220 % de dégâts + ATQ−.', f: (u, t) => { if (hit(u, t, 2.2).ok) { addEff(t, 'offDown', 2); tm(t, -30); } }, a: ['wave', { c: ['#38bdf8', '#b8f2ff'] }] },
         ult:     { n: 'Déluge des Origines', t: 'enemy', d: 'Raz-de-marée saphir (390 % + −40 % jauge).', f: (u, t) => { if (hit(u, t, 3.9).ok) { tm(t, -40); addEff(t, 'offDown', 2); } }, a: ['storm', { c: ['#38bdf8', '#e0f7ff'] }] },
@@ -408,7 +408,7 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
       {
         id: 'fond_nature', name: 'Sylvérian, Gardien des Origines', role: 'Fondateur · Nature', el: 'nature', rar: 'L', cls: 'Soutien', npc: 1, x: 1, fondateur: 1,
         hp: 2800, atk: 215, def: 88, spd: 240, crit: 0.28,
-        look: { c: '#113420', c2: '#d4af37', c3: '#4ade80', wc: '#1b4d2e', eye: '#a3ff88', horn: 'antler', wing: 'leaf', tip: 'leaf', spk: 'thorn', size: 1.32, bulk: 1.12, tailL: 1.30, glow: 1 },
+        look: { c: '#1d5c32', c2: '#d4af37', c3: '#4ade80', wc: '#2a7a46', eye: '#a3ff88', horn: 'curved', wing: 'leaf', tip: 'leaf', spk: 'thorn', size: 1.32, bulk: 1.12, tailL: 1.30, glow: 1 },
         basic:   { n: 'Ronce Millénaire', t: 'enemy', d: '150 % de dégâts + Poison.', f: (u, t) => { if (hit(u, t, 1.5).ok) addEff(t, 'scandal', 2); }, a: ['proj', { c: ['#4ade80', '#ffd166'] }] },
         special: { n: 'Sève des Fondateurs', cd: 2, t: 'allAllies', d: 'Soigne et protège les 5 Fondateurs.', f: (u) => { allies(u).forEach(a => { heal(a, 0.25); shield(a, 0.22); addEff(a, 'offUp', 2); }); }, a: ['aura', { c: ['#4ade80', '#ffd166'] }] },
         ult:     { n: 'Courroux de l’Arbre-Monde', t: 'enemy', d: '360 % de dégâts + soin et bouclier aux alliés.', f: (u, t) => { hit(u, t, 3.6); allies(u).forEach(a => { heal(a, 0.2); shield(a, 0.2); }); }, a: ['bloom', { c: ['#4ade80', '#ffd166'] }] },
@@ -417,7 +417,7 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
       {
         id: 'fond_lumiere', name: 'Aurélios, Lame de la Première Aube', role: 'Fondateur · Lumière', el: 'lumiere', rar: 'L', cls: 'Meneur', npc: 1, x: 1, fondateur: 1,
         hp: 2650, atk: 240, def: 84, spd: 272, crit: 0.35,
-        look: { c: '#f2eadc', c2: '#ffd166', c3: '#ffffff', wc: '#ffe7a0', eye: '#fff8d6', horn: 'halo', wing: 'feather', tip: 'star', spk: 'fin', size: 1.34, neck: 1.25, tailL: 1.32, metal: 1, glow: 1 },
+        look: { c: '#f2eadc', c2: '#ffd166', c3: '#ffffff', wc: '#ffe7a0', eye: '#fff8d6', horn: 'curved', wing: 'feather', tip: 'star', spk: 'fin', size: 1.34, neck: 1.25, tailL: 1.32, glow: 1 },
         basic:   { n: 'Éclat du Zénith', t: 'enemy', d: '160 % de dégâts et +15 % jauge.', f: (u, t) => { hit(u, t, 1.6); tm(u, 15, 1); }, a: ['beam', { c: ['#ffd166', '#ffffff'] }] },
         special: { n: 'Serment de l’Aube', cd: 2, t: 'allAllies', d: 'ATQ+ et +25 % jauge aux 5 Fondateurs.', f: (u) => { allies(u).forEach(a => { addEff(a, 'offUp', 2); if (a !== u) tm(a, 25, 1); }); }, a: ['aura', { c: ['#ffd166', '#ffffff'] }] },
         ult:     { n: 'Sentence Solaire', t: 'enemy', d: 'Rayon séraphique pur (440 % + Purge & DÉF−).', f: (u, t) => { dispel(t); if (hit(u, t, 4.4).ok) addEff(t, 'defDown', 2); }, a: ['beam', { c: ['#ffd166', '#ffffff'] }] },
@@ -426,7 +426,7 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
       {
         id: 'fond_ombre', name: 'Nocthéris, Gardien du Premier Crépuscule', role: 'Fondateur · Ombre', el: 'ombre', rar: 'L', cls: 'Attaquant', npc: 1, x: 1, fondateur: 1,
         hp: 2550, atk: 245, def: 78, spd: 248, crit: 0.35,
-        look: { c: '#1a0f33', c2: '#d8e2f0', c3: '#c084fc', wc: '#2a1650', eye: '#e9d5ff', horn: 'curved', wing: 'bat', tip: 'star', spk: 'crystal', size: 1.30, neck: 1.24, tailL: 1.35, glow: 1 },
+        look: { c: '#351d66', c2: '#d8e2f0', c3: '#c084fc', wc: '#4f2894', eye: '#e9d5ff', horn: 'curved', wing: 'bat', tip: 'star', spk: 'crystal', size: 1.30, neck: 1.24, tailL: 1.35, glow: 1 },
         basic:   { n: 'Griffe de Minuit', t: 'enemy', d: '160 % de dégâts + DÉF−.', f: (u, t) => { if (hit(u, t, 1.6).ok) addEff(t, 'defDown', 2); }, a: ['claw', { c: ['#c084fc', '#e2e8f0'] }] },
         special: { n: 'Voile d’Argent', cd: 2, t: 'enemy', d: '235 % de dégâts + ATQ−.', f: (u, t) => { if (hit(u, t, 2.35).ok) { addEff(t, 'offDown', 2); addEff(t, 'defDown', 2); } }, a: ['proj', { c: ['#c084fc', '#e2e8f0'], arc: 0 }] },
         ult:     { n: 'Éclipse des Fondateurs', t: 'enemy', d: 'Frappe lunaire souveraine (420 % + DÉF− & ATQ−).', f: (u, t) => { if (hit(u, t, 4.2).ok) { addEff(t, 'defDown', 2); addEff(t, 'offDown', 2); } }, a: ['devour', { c: ['#c084fc', '#e2e8f0'] }] },
@@ -436,87 +436,12 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
     list.forEach(d => { if (!R.some(x => x.id === d.id)) R.push(d); });
   }
 
-  /* Ornements 3D royaux uniques pour distinguer visuellement les 5 Fondateurs de tous les autres dragons ! */
+  /* Ornements 3D royaux sculptés & textures PBR dédiées aux 5 Fondateurs (délégués à fondateurs_3d.js) */
   function dressFounder3D(m, c) {
-    if (!m || !c || !window.THREE) return;
-    const T = THREE;
-    const em = (col, ei) => new T.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: ei || 1.4, metalness: 0.75, roughness: 0.2 });
-    const glowRing = (r1, r2, col, op) => new T.Mesh(
-      new T.TorusGeometry(r1, r2, 8, 36),
-      new T.MeshBasicMaterial({ toneMapped: false, color: col, transparent: true, opacity: op || 0.88, blending: T.AdditiveBlending, depthWrite: false })
-    );
-    const crownGroup = new T.Group();
-    const head = m.head || m.bi || m.outer;
-    const body = m.bi || m.body || m.outer;
-    let spinObj = null;
-
-    if (c.id === 'fond_feu') {
-      // Couronne de pointes d'or en fusion + anneau de magma derrière les épaules
-      for (let i = -2; i <= 2; i++) {
-        const sp = new T.Mesh(new T.ConeGeometry(0.08, 0.34 - Math.abs(i) * 0.04, 5), em('#ff8c1a', 1.7));
-        sp.position.set(i * 0.14, 0.34, 0.02); sp.rotation.z = -i * 0.22;
-        crownGroup.add(sp);
-      }
-      head.add(crownGroup);
-      spinObj = glowRing(1.05, 0.045, '#ff6a1a', 0.85);
-      spinObj.position.set(0, 1.9, -0.45);
-      body.add(spinObj);
-    } else if (c.id === 'fond_eau') {
-      // Diadème de cristaux saphir + anneau de vagues lumineuses
-      for (let i = -2; i <= 2; i++) {
-        const cr = new T.Mesh(new T.OctahedronGeometry(0.11 - Math.abs(i) * 0.015), em('#5be0ff', 1.6));
-        cr.position.set(i * 0.16, 0.32 + (2 - Math.abs(i)) * 0.05, 0.0);
-        crownGroup.add(cr);
-      }
-      head.add(crownGroup);
-      spinObj = glowRing(1.12, 0.04, '#38bdf8', 0.82);
-      spinObj.position.set(0, 1.85, -0.42);
-      body.add(spinObj);
-    } else if (c.id === 'fond_nature') {
-      // Cristaux d'émeraude flottants autour des ramures + anneau runique doré
-      for (let i = 0; i < 6; i++) {
-        const a = (i / 6) * Math.PI * 2;
-        const gem = new T.Mesh(new T.OctahedronGeometry(0.10), em('#4ade80', 1.7));
-        gem.position.set(Math.cos(a) * 0.52, 0.42 + (i % 2) * 0.14, Math.sin(a) * 0.25);
-        crownGroup.add(gem);
-      }
-      head.add(crownGroup);
-      spinObj = glowRing(1.15, 0.04, '#86efac', 0.82);
-      spinObj.position.set(0, 1.85, -0.42);
-      body.add(spinObj);
-    } else if (c.id === 'fond_lumiere') {
-      // Grande auréole séraphique d'or pur derrière la tête (double anneau)
-      const g = new T.Group();
-      const h1 = glowRing(0.88, 0.045, '#ffd166', 0.95);
-      const h2 = glowRing(0.64, 0.028, '#ffffff', 0.9);
-      g.add(h1, h2);
-      for (let i = 0; i < 4; i++) {
-        const a = (i / 4) * Math.PI * 2;
-        const ray = new T.Mesh(new T.ConeGeometry(0.06, 0.36, 4), em('#ffd166', 1.9));
-        ray.position.set(Math.cos(a) * 1.0, Math.sin(a) * 1.0, 0);
-        ray.rotation.z = a - Math.PI / 2;
-        g.add(ray);
-      }
-      g.position.set(0, 0.26, -0.35);
-      head.add(g);
-      spinObj = g;
-    } else if (c.id === 'fond_ombre') {
-      // Croissant lunaire d'argent + étoile violette flottant entre les cornes
-      const g = new T.Group();
-      const moon = new T.Mesh(
-        new T.TorusGeometry(0.55, 0.055, 8, 28, Math.PI * 1.35),
-        em('#e2e8f0', 1.35)
-      );
-      moon.rotation.z = Math.PI * 0.82;
-      const star = new T.Mesh(new T.OctahedronGeometry(0.16), em('#c084fc', 2.0));
-      star.position.set(0, 0.22, 0);
-      g.add(moon, star);
-      g.position.set(0, 0.42, -0.15);
-      head.add(g);
-      spinObj = star;
+    if (!m || !c) return;
+    if (window.Fondateurs3D && typeof Fondateurs3D.dress === 'function') {
+      Fondateurs3D.dress(m, c);
     }
-    // Garde idleAnim (battement d'ailes & respiration de dragon intact !), pas d'override de m.djAnim
-    m.founderSpin = spinObj;
   }
 
   function proCam(on) {
