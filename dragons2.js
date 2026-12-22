@@ -138,7 +138,7 @@
           f: (u, t) => {
             const m = fortA(foes(u).filter(x => !isBoss(x) && x.tpl.ult && x.tpl.ult.f && x.tpl.id !== 'simulacre'));
             if (!m) { hit(u, t, 3.2); return }
-            const ab = m.tpl.ult; log(`${N(u)} usurpe <i>${ab.n}</i> de ${N(m)} !`); pop(u, 'USURPATION', 'buff');
+            const ab = m.tpl.ult; log(window.estAdv && estAdv(u) ? `${N(u)} usurpe l’ultime de ${N(m)} !` : `${N(u)} usurpe <i>${ab.n}</i> de ${N(m)} !`); pop(u, 'USURPATION', 'buff');
             const cible = ab.t === 'ally' ? weakest(allies(u)) : (t && !t.dead && t.team !== u.team ? t : foes(u)[0]);
             const a0 = u.atk; u.atk = a0 * K.usurpe; try { if (cible || ab.t !== 'enemy') ab.f(u, cible) } finally { u.atk = u.atk - a0 * K.usurpe + a0 }
           }, a: ['nova', { c: ['#ffffff', '#2a2230'] }] },

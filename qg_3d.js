@@ -71,6 +71,7 @@
 html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(640px,88vh)}
 .short .qg-ico{width:44px;height:44px;border-radius:12px}
 .short .qg-corner{gap:6px}
+@media(max-width:980px){body:has(#onb-tut:not(.top):not(.cbt)) .qg-corner [data-x="mus"]{display:none}}
 .short .qg-hint{display:none}
 @media (max-width:640px){.qg-brand small{display:none}.qg-res{gap:5px;padding:4px 8px}.qg-res span{font-size:12px;padding:3px 7px;gap:4px}}
 `;
@@ -91,6 +92,8 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
     atelier: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.2 2.2-3-3z"/></svg>',
     chests: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M3 13h18M10 13v3h4v-3"/></svg>',
     sndOn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>',
+    musOn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>',
+    musOff: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" opacity=".55"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/><path d="M3 3l18 18" opacity="1"/></svg>',
     sndMid: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>',
     sndOff: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M22 9l-6 6M16 9l6 6"/></svg>',
     rules: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.8 2.1c-.9.5-1.3 1-1.3 1.9"/><circle cx="12" cy="17.2" r=".8" fill="currentColor"/></svg>'
@@ -2099,6 +2102,7 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
       <div class="qg-hint">Glisse pour tourner · touche un lieu du village</div>
       <div class="qg-corner">
         <button class="qg-ico" data-x="snd" aria-label="${sndLbl}" title="${sndLbl}">${sndIco}</button>
+        <button class="qg-ico" data-x="mus" aria-label="${snd >= 2 ? 'Couper la musique' : 'Remettre la musique'}" title="${snd >= 2 ? 'Couper la musique' : 'Remettre la musique'}">${snd >= 2 ? I.musOn : I.musOff}</button>
         <button class="qg-ico" data-x="qg:rules" aria-label="Règles" title="Règles">${I.rules}</button>
         <button class="qg-ico" data-x="fs" aria-label="${fsl}" title="${fsl}">${_('FSI')}</button>
       </div>

@@ -251,6 +251,9 @@
   const CSS = `
 .caaa-ov{position:fixed;inset:0;z-index:2147483400;background:#04020a;color:#fff;overflow:hidden;font-family:Inter,system-ui,sans-serif;user-select:none;-webkit-user-select:none;opacity:0;animation:caaaIn .38s ease-out forwards}
 .caaa-ov.out{opacity:0!important;transition:opacity .42s ease}
+.caaa-ov.net{animation:none;opacity:1}
+.caaa-cbtn .caaa-n{display:none}
+@media(max-width:760px){.caaa-cbtn .caaa-w{display:none}.caaa-cbtn .caaa-n{display:inline}}
 @keyframes caaaIn{to{opacity:1}}
 .caaa-stage{position:absolute;left:0;right:0;top:clamp(30px,5.6vh,48px);bottom:clamp(30px,5.6vh,48px);overflow:hidden;background:#04020a}
 .caaa-stage.shk{animation:caaaShake .42s cubic-bezier(.36,.07,.19,.97)}
@@ -393,22 +396,33 @@ html.short .caaa-txt{font-size:13px}
     } catch (e) { }
   }
 
-  function stopVoice() {
+  /* v287 : une voix coupée s'éteint en 150 ms (plus de coupure sèche) */
+  function fonduVoix(a) {
+    try {
+      a.onended = a.onerror = null;
+      const v0 = a.volume; let k = 0;
+      const iv = setInterval(() => {
+        k++;
+        try { a.volume = Math.max(0, v0 * (1 - k / 5)); } catch (e) { }
+        if (k >= 5) { clearInterval(iv); try { a.pause(); a.currentTime = 0; a.src = ''; } catch (e) { } }
+      }, 30);
+    } catch (e) { try { a.pause(); } catch (_) { } }
+  }
+
+  /* garde = une autre voix suit : la musique reste baissée au lieu de remonter puis redescendre à chaque plan */
+  function stopVoice(garde) {
     clearTimeout(_voixTm);
     _voixTm = 0;
-    if (_voix) {
-      try { _voix.pause(); _voix.currentTime = 0; _voix.src = ''; } catch (e) { }
-      _voix = null;
-    }
-    duckMusic(false);
+    if (_voix) { const a = _voix; _voix = null; fonduVoix(a); }
+    if (!garde) duckMusic(false);
   }
 
   function playVoiceFor(imgPath) {
-    stopVoice();
     const SV = _('SV');
-    if (!_voixOn || (SV && SV.snd === 0)) return;
     const src = String(imgPath || '').replace('img/cine/', 'snd/cine/').replace(/\.webp$/i, '.mp3');
-    if (!src.endsWith('.mp3')) return;
+    const va = _voixOn && !(SV && SV.snd === 0) && src.endsWith('.mp3');
+    stopVoice(va);
+    if (!va) return;
     _voixTm = setTimeout(() => {
       _voixTm = 0;
       try {
@@ -424,29 +438,32 @@ html.short .caaa-txt{font-size:13px}
     }, 380);
   }
 
-  function stopAudio() {
-    stopVoice();
+  function stopAudio(gardeVoix) {
+    if (!gardeVoix) stopVoice();
     if (!_aud) return;
     clearInterval(_aud.iv);
     try {
       const t = _aud.ctx.currentTime;
       _aud.master.gain.cancelScheduledValues(t);
-      _aud.master.gain.setTargetAtTime(0.0001, t, 0.14);
+      _aud.master.gain.setTargetAtTime(0.0001, t, 0.2);   /* v287 : s'éteint en une seconde, débranchée seulement une fois inaudible */
       const m = _aud.master;
-      setTimeout(() => { try { m.disconnect(); } catch (e) { } }, 500);
+      setTimeout(() => { try { m.disconnect(); } catch (e) { } }, 1400);
     } catch (e) { }
     _aud = null;
   }
 
-  function startAudio(mood) {
-    stopAudio();
+  /* la musique du jeu (accueil, carte) se tait pendant une cinématique et revient en douceur après */
+  function musJeu(bas) { try { const f = _('musBaisse'); if (f) f(bas); } catch (e) { } }
+
+  function startAudio(mood, gardeVoix) {
+    stopAudio(gardeVoix);
     const SV = _('SV'), AU = _('AU');
     if (!SV || !SV.snd || !AU || !AU.ctx || AU.ctx.state !== 'running') return;
     const ctx = AU.ctx;
     const master = ctx.createGain();
     master.gain.value = 0.0001;
     master.connect(ctx.destination);
-    master.gain.setTargetAtTime(SV.snd >= 2 ? 0.28 : 0.0001, ctx.currentTime, 0.35);
+    master.gain.setTargetAtTime(SV.snd >= 2 ? (gardeVoix && _voix && !_voix.ended ? 0.11 : 0.28) : 0.0001, ctx.currentTime, 0.35);
 
     const lp = ctx.createBiquadFilter();
     lp.type = 'lowpass';
@@ -557,6 +574,8 @@ html.short .caaa-txt{font-size:13px}
 
   /* =================== LECTEUR CINÉMA =================== */
   let activeClose = null;
+  const musOn = () => { const SV = _('SV'); return !!SV && SV.snd >= 2; };
+  const musLbl = () => (musOn() ? '🎵' : '🔇<span class="caaa-n">🎵</span>') + '<span class="caaa-w"> Musique</span>';
 
   function markSeen(id) {
     const SV = _('SV');
@@ -585,7 +604,7 @@ html.short .caaa-txt{font-size:13px}
 
     return new Promise(resolve => {
       const ov = document.createElement('div');
-      ov.className = 'caaa-ov';
+      ov.className = 'caaa-ov' + (opts.net ? ' net' : '');
       ov.style.setProperty('--ac', c.accent);
       ov.innerHTML = `
         <div class="caaa-stage" id="caaa-st">
@@ -611,6 +630,7 @@ html.short .caaa-txt{font-size:13px}
           </div>
           <div class="caaa-ctrls">
             <button type="button" class="caaa-cbtn" id="caaa-voix">${_voixOn ? '🔊 Voix' : '🔇 Voix'}</button>
+            <button type="button" class="caaa-cbtn" id="caaa-mus" aria-label="Musique" title="Couper ou remettre la musique">${musLbl()}</button>
             <button type="button" class="caaa-cbtn" id="caaa-pause">Pause</button>
             <button type="button" class="caaa-cbtn" id="caaa-skip">Passer ✕</button>
           </div>
@@ -624,11 +644,15 @@ html.short .caaa-txt{font-size:13px}
       const tc = ov.querySelector('#caaa-tc');
       const sw = ov.querySelector('#caaa-sw');
       const btnVoix = ov.querySelector('#caaa-voix');
+      const btnMus = ov.querySelector('#caaa-mus');
+      const nee = Date.now();   /* une cinématique qui en suit une autre n'écoute pas le 2e clic d'un double-clic sur « Passer » */
+      const tropTot = () => !!opts.suite && Date.now() - nee < 650;
       const btnPause = ov.querySelector('#caaa-pause');
       const btnSkip = ov.querySelector('#caaa-skip');
 
       let cur = -1, tm = 0, paused = false, rem = 0, shotAt = 0, closed = false, voixDue = false;
 
+      musJeu(true);
       startAudio(c.mood);
 
       const finish = (immediate, skipCallback) => {
@@ -640,18 +664,43 @@ html.short .caaa-txt{font-size:13px}
         try { document.removeEventListener('visibilitychange', onVis); } catch (e) { }
         if (activeClose === finish) activeClose = null;
         if (immediate) {
+          musJeu(false);
           ov.remove();
           resolve();
           return;
         }
         markSeen(c.id);
-        ov.classList.add('out');
-        setTimeout(() => {
-          ov.remove();
-          try { const S = _('S'); if (S && (S.screen === 'home' || S.screen === 'camp')) _('render')(); } catch (e) { }
+        /* v287 : une autre cinématique attend sur cet écran (la 2 après la 1) : elle prend le relais par-dessus celle-ci,
+           l'accueil ne se voit plus entre les deux */
+        let nx = null;
+        if (opts.auto && !opts.seule) { try { nx = pickAuto(true); } catch (e) { nx = null; } if (nx === c.id) nx = null; }
+        if (nx) {
           if (!skipCallback && opts.onDone) { try { opts.onDone(); } catch (e) { } }
           resolve();
-        }, 420);
+          play(nx, { auto: true, suite: 1 });
+          setTimeout(() => ov.remove(), 520);
+          return;
+        }
+        musJeu(false);
+        /* une scène d'Histoire attend sur cet écran : elle s'ouvre (sur du noir) derrière l'image avant que celle-ci ne s'efface */
+        let sc = false;
+        if (opts.auto && !opts.seule && !opts.couvre) { try { sc = !!(window.Histoire && Histoire.suit && Histoire.suit()); } catch (e) { sc = false; } }
+        const sortie = () => {
+          ov.classList.add('out');
+          setTimeout(() => {
+            ov.remove();
+            if (opts.couvre) return;
+            try { const S = _('S'); if (!sc && S && (S.screen === 'home' || S.screen === 'camp')) _('render')(); } catch (e) { }
+            if (!skipCallback && opts.onDone) { try { opts.onDone(); } catch (e) { } }
+            resolve();
+          }, 420);
+        };
+        /* couvre = ce qui suit (un combat) se met en place derrière l'image avant qu'elle ne s'efface */
+        if (opts.couvre) {
+          if (!skipCallback && opts.onDone) { try { opts.onDone(); } catch (e) { } }
+          resolve();
+          setTimeout(sortie, 480);
+        } else sortie();
       };
       activeClose = finish;
 
@@ -720,6 +769,7 @@ html.short .caaa-txt{font-size:13px}
           fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go');
         }
         if (p.sfx) cineSfx(p.sfx);
+        if (!_aud && musOn()) startAudio(c.mood, true);
         playVoiceFor(p.img);
 
         clearTimeout(tm);
@@ -735,7 +785,17 @@ html.short .caaa-txt{font-size:13px}
         else if (cur >= 0 && c.plans[cur] && !paused) playVoiceFor(c.plans[cur].img);
       };
 
-      btnSkip.onclick = e => { e.stopPropagation(); finish(false); };
+      if (btnMus) btnMus.onclick = e => {
+        e.stopPropagation();
+        const f = _('musSet'); if (!f) return;
+        try { f(); } catch (_) { }
+        btnMus.innerHTML = musLbl();
+        if (closed) return;
+        if (musOn()) startAudio(c.mood, true); else stopAudio(true);
+        if (musOn() && !_aud) setTimeout(() => { if (!closed && musOn() && !_aud) startAudio(c.mood, true); }, 180);
+      };
+
+      btnSkip.onclick = e => { e.stopPropagation(); if (tropTot()) return; finish(false); };
       btnPause.onclick = e => {
         e.stopPropagation();
         if (closed) return;
@@ -760,6 +820,7 @@ html.short .caaa-txt{font-size:13px}
 
       ov.addEventListener('click', e => {
         if (e.target.closest('.caaa-bar,.caaa-end')) return;
+        if (tropTot()) return;
         if (paused) { btnPause.click(); return; }
         clearTimeout(tm);
         showShot(cur + 1);
@@ -767,10 +828,11 @@ html.short .caaa-txt{font-size:13px}
 
       const onKey = e => {
         e.stopImmediatePropagation();
-        if (e.key === 'Escape') { e.preventDefault(); finish(false); }
+        if (e.key === 'Escape') { e.preventDefault(); if (!tropTot()) finish(false); }
         else if (e.key === ' ' || e.key === 'ArrowRight' || e.key === 'Enter') {
           if (ov.querySelector('.caaa-end')) { if (!ov.contains(document.activeElement)) e.preventDefault(); return; }
           e.preventDefault();
+          if (tropTot()) return;
           if (paused) { btnPause.click(); return; }
           clearTimeout(tm); showShot(cur + 1);
         }
@@ -815,14 +877,15 @@ html.short .caaa-txt{font-size:13px}
 
   /* =================== DÉCLENCHEMENT AUTOMATIQUE AUX MOMENTS CLÉS =================== */
   let autoTimer = 0;
-  function pickAuto() {
+  function pickAuto(suite) {   /* suite = on sort d'une cinématique ou d'une scène : elle-même ne compte pas comme « écran occupé » */
     const SV = _('SV'), S = _('S');
     if (!SV || !S) return null;
     if (SV.hist && SV.hist.off) return null;
     if (S.pvp || document.hidden) return null;
     /* nouvelle histoire : les cinématiques ont gardé leurs numéros ; on oublie une fois celles « déjà vues » de l'ancienne série */
     if (!SV.cinePacte) { SV.cinePacte = 1; if (SV.cineAAA && Object.keys(SV.cineAAA).length) SV.cineAAA = {}; }
-    if (activeClose || document.querySelector('.caaa-ov,.niv-ov,.dbov,.cpov,.hs,#onb-timecard')) return null;
+    if (document.querySelector('.niv-ov,.dbov,.cpov,.hs:not(.sort),#onb-timecard')) return null;
+    if (!suite && (activeClose || document.querySelector('.caaa-ov'))) return null;
     const seen = SV.cineAAA || {};
     if (S.screen === 'home' && (SV.prologueDone || SV.tutDone || (SV.stage | 0) > 0) && !seen.cine_01) return 'cine_01';   /* joueur d'avant le Prologue : le Siège de la Nuit, une fois */
     if (S.screen === 'home' && (SV.prologueDone || SV.tutDone || (SV.stage | 0) > 0) && !seen.cine_02) return 'cine_02';
@@ -847,6 +910,17 @@ html.short .caaa-txt{font-size:13px}
     }, 650);
   }
 
+  /* v287 : appelé par histoire.js quand une scène vient de finir. Si une cinématique attend sur cet écran, elle part tout de
+     suite, sur fond noir, par-dessus la scène qui s'efface : l'accueil ne se voit pas entre les deux. */
+  function suit() {
+    let id = null;
+    try { if (!activeClose && !document.querySelector('.caaa-ov')) id = pickAuto(true); } catch (e) { id = null; }
+    if (!id) return false;
+    clearTimeout(autoTimer);
+    play(id, { auto: true, net: 1, suite: 1 });
+    return true;
+  }
+
   function x(a) {
     if (a === 'all') return playAll();
     if (a === 'gal') {
@@ -863,6 +937,7 @@ html.short .caaa-txt{font-size:13px}
     playAll,
     galleryHtml,
     apres,
+    suit,
     x,
     list: CINES,
     isActive: () => !!activeClose

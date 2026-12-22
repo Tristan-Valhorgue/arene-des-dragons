@@ -67,6 +67,10 @@ function apres(){
  if(!J||H.on||H.att||!libre())return;
  const ec=Sx().screen,id=prochaine(ec);if(!id)return;
  H.att=setTimeout(()=>{H.att=0;if(libre()&&Sx().screen===ec&&prochaine(ec)===id)jouer(id)},450)}
+function suit(){
+ if(!J||!LORE||H.on||etat().off)return false;const S=Sx();
+ if(!(S.screen==='home'||S.screen==='camp')||S.fsAsk||S.fsHelp||S.modal||document.hidden)return false;
+ const id=prochaine(S.screen);if(!id)return false;clearTimeout(H.att);H.att=0;jouer(id);return true}
 /* avant le combat contre le boss d'un monde (étapes 6, 12, …) : la scène, puis le combat */
 function avant(s){
  if(H.on||!LORE||!J||etat().off||(s-1)%6!==5)return false;
@@ -324,6 +328,7 @@ function fin(complet){
  const ecran=H.ecran,res=H.res;Object.assign(H,{on:0,fini:0,sc:null,res:null,i:-1,decor:''});
  try{F('auScene')()}catch(e){}
  try{if(o.ensuite)o.ensuite();else restaurer(ecran)}catch(e){console.warn('Histoire :',e);try{F('render')()}catch(x){}}
+ try{if(!o.ensuite&&window.CineAAA&&CineAAA.suit)CineAAA.suit()}catch(e){}
  if(res)res(!!complet)}
 function restaurer(ecran){
  const S=Sx();
@@ -442,5 +447,5 @@ body.hs-on #onb-tut,body.hs-on #onb-ptr,body.hs-on #onb-pro-banner,body.hs-on #o
 
 /* ---------- branchement ---------- */
 function init(ev){J=ev;style();charger()}
-window.Histoire={init,apres,avant,jouer,page,ajouter,vu,vue,x,bouton,musique,frame,actif:()=>!!H.on&&!!H.sc&&F('V'),_H:H,_etat:etat};
+window.Histoire={init,apres,suit,avant,jouer,page,ajouter,vu,vue,x,bouton,musique,frame,actif:()=>!!H.on&&!!H.sc&&F('V'),_H:H,_etat:etat};
 })();
