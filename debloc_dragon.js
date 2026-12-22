@@ -124,6 +124,21 @@
   #dd-ov .dd-name{font-size:26px}
   #dd-ov .dd-hint{display:none}
 }
+#dd-ov .dd-act{position:sticky;bottom:0}
+html.short #dd-ov .dd-top{top:8px;left:12px;right:12px}
+html.short #dd-ov .dd-card{left:auto;right:10px;top:48px;bottom:8px;width:min(340px,calc(var(--vw)*48));max-height:none;padding:10px 12px 0;transform:translateX(40px)}
+html.short #dd-ov.reveal .dd-card{transform:none}
+html.short #dd-ov .dd-head{gap:10px;margin-bottom:8px}
+html.short #dd-ov .dd-por{width:52px;height:52px;flex-basis:52px;border-radius:12px}
+html.short #dd-ov .dd-pills{gap:4px;margin-bottom:3px}
+html.short #dd-ov .dd-name{font-size:22px}
+html.short #dd-ov .dd-desc{margin-bottom:8px;font-size:12px}
+html.short #dd-ov .dd-stats{gap:5px;margin-bottom:8px}
+html.short #dd-ov .dd-st{padding:4px 2px}
+html.short #dd-ov .dd-ult{padding:6px 9px;margin-bottom:4px}
+html.short #dd-ov .dd-act{margin:0 -12px;padding:8px 12px 10px;background:#0c0820}
+html.short #dd-ov .dd-next{min-height:44px}
+html.short #dd-ov .dd-hint{display:none}
 `;
 
   function injectCSS() {
@@ -156,7 +171,7 @@
       T3.view.add(m.outer);
 
       // Décale légèrement le dragon vers la gauche sur grand écran pour laisser respirer la fiche à droite
-      const wide = window.innerWidth > 860;
+      const wide = window.innerWidth > 860 || document.documentElement.classList.contains('short');
       m.outer.position.set(wide ? -1.45 : 0, 0, 0);
 
       VW.u = { m, team: 0, dead: false, tpl: c, eff: [], sh: 0, en: 0 };
@@ -223,8 +238,9 @@
     resize();
     window.addEventListener('resize', resize);
 
-    const cx = () => (W > 860 ? W * 0.34 : W * 0.5);
-    const cy = () => (W > 860 ? H * 0.50 : H * 0.34);
+    const large = () => W > 860 || document.documentElement.classList.contains('short');
+    const cx = () => (large() ? W * (document.documentElement.classList.contains('short') ? 0.27 : 0.34) : W * 0.5);
+    const cy = () => (large() ? H * 0.50 : H * 0.34);
 
     // Particules ambiantes élémentaires + éclats d'explosion initiale
     const parts = [];

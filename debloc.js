@@ -124,7 +124,7 @@
     const d = document.createElement('div');
     d.className = 'dbov'; d.setAttribute('role', 'alertdialog'); d.setAttribute('aria-live', 'assertive'); d.dataset.k = k;
     d.innerHTML = `<div class="dbray"></div><div class="dbbox"><div class="dbico">${ICO[k] || ''}</div><small>Nouveau lieu</small><b>${NOM[k][1]}</b>`
-      + `<span>Niveau ${n} : tu as débloqué ${NOM[k][0]}</span>`
+      + `<span>${k === 'camp' ? '' : `Niveau ${n} : `}${k === 'camp' ? 'Tu' : 'tu'} as débloqué ${NOM[k][0]}</span>`
       + (aussi.length ? `<i>Et aussi : ${aussi.map(x => NOM[x][1]).join(', ')}</i>` : '')
       + `<em>Touche pour continuer</em></div>`;
     document.body.appendChild(d); st.ov = d;

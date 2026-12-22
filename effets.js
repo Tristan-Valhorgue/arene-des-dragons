@@ -409,6 +409,11 @@
       }
       const c = choisir(it, cands); poser(it, c); poses.push(c);
     }
+    if (etatBulle.uid != null && (!etatBulle.ancre || !etatBulle.ancre.isConnected)) {
+      const fini = (B && B.G && B.G.over) || document.querySelector('.hs,.caaa-ov');
+      const neuve = fini ? null : document.querySelector('#hud .lb[data-uid="' + etatBulle.uid + '"]:not(.dead)');
+      if (neuve) etatBulle.ancre = neuve; else cacheBulle();
+    }
     if (etatBulle.uid != null && etatBulle.suit) posBulle();
   }
   /* rectangle d'une fiche, calculé d'après la position que le jeu vient d'écrire (sans relire la page à chaque image) :
@@ -461,7 +466,8 @@
     bulle.style.transform = `translate3d(${Math.round(x)}px,${Math.round(y)}px,0)`;
   }
   function montreBulle(uid, ancre) {
-    const u = unite(uid); if (!u || u.dead || !bulle) return;
+    if (ancre && !ancre.isConnected) ancre = document.querySelector('#hud .lb[data-uid="' + uid + '"]:not(.dead)');
+    const u = unite(uid); if (!u || u.dead || !bulle || !ancre || !ancre.isConnected) return;
     if (document.body.classList.contains('cine')) return;
     if (window.Boutons && Boutons.cacher) Boutons.cacher();   // une seule bulle à la fois (celle des cases d'attaque se ferme)
     etatBulle.uid = uid; etatBulle.ancre = ancre; etatBulle.suit = !!(ancre.closest && ancre.closest('.efr'));
@@ -491,6 +497,7 @@
     });
     document.addEventListener('pointerdown', e => {
       if (e.pointerType === 'mouse' || !B || !B.S || B.S.screen !== 'battle') return;
+      if (etatBulle.uid != null) cacheBulle();
       const a = cibleDe(e.target); finAppui(); if (!a) return;
       appui = { a, x: e.clientX, y: e.clientY, id: e.pointerId, fait: 0 };
       appui.t = setTimeout(() => { if (!appui) return; appui.fait = 1; montreBulle(a.dataset.uid, a); bloque = { uid: a.dataset.uid, t: maintenant() + 1e9 } }, 350);
@@ -516,6 +523,7 @@
 #efx{position:fixed;inset:0;z-index:3;pointer-events:none;contain:layout style}
 body:not(.battle) #efx,body:not(.battle) #efb{display:none!important}
 body.cine #efx{opacity:.25;transition:opacity .3s}
+body:has(.hs) #efx,body:has(.hs) #efb,body:has(.caaa-ov) #efb,body:has(.end) #efb{display:none!important}
 .efr{position:absolute;left:0;top:0;transform-origin:0 0;display:flex;gap:2px;align-items:flex-end;justify-content:center;white-space:nowrap;pointer-events:auto;will-change:transform;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
 .efi{position:relative;display:inline-grid;place-items:center;flex:none;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.28),rgba(255,255,255,0) 60%),var(--c);box-shadow:0 0 0 1.5px var(--o),0 2px 5px rgba(0,0,0,.7);font-style:normal;line-height:1;vertical-align:middle;cursor:help}
 .efi svg{width:76%;height:76%;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;overflow:visible;filter:drop-shadow(0 1px 1px rgba(0,0,0,.55))}

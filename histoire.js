@@ -62,7 +62,7 @@ function prochaine(ecran){
  for(const id of ['astrae','nihil'])if(!v[id]&&ouvert(id))return id;
  if(ecran==='camp'){const w=F('campW')();if(w>=0&&w<n&&!v['monde-'+w]&&ouvert('monde-'+w))return 'monde-'+w}
  return ''}
-function libre(){const S=Sx();return !H.on&&LORE&&J&&!etat().off&&(S.screen==='home'||S.screen==='camp')&&!S.fsAsk&&!S.fsHelp&&!S.modal&&!document.hidden}
+function libre(){const S=Sx();return !H.on&&LORE&&J&&!etat().off&&(S.screen==='home'||S.screen==='camp')&&!S.fsAsk&&!S.fsHelp&&!S.modal&&!document.hidden&&!document.querySelector('.caaa-ov')}
 function apres(){
  if(!J||H.on||H.att||!libre())return;
  const ec=Sx().screen,id=prochaine(ec);if(!id)return;
@@ -90,7 +90,7 @@ function scMonde(w,k){
   {t:'3d',decor:env,cam:'survol',zoom:.82,acteurs:act1.map((id,i)=>({id,x:(i-1)*3.8,z:i===1?-1.6:.7,jeu:i===1?'gris rugit':'gris'})),face:'cam',texte:M.intro[0]+' '+M.intro[1]},
   {t:'3d',decor:env,cam:'epique',acteurs:[{id:boss,x:0,z:-5.8,taille:1.75,jeu:'gris rugit'}],face:'cam',qui:nomDe(boss),texte:M.intro[2],son:'debuff:'+el}]};
  if(k==='boss')return{titre:'Avant le combat : '+nomDe(boss),musique:'boss',plans:[
-  {t:'3d',decor:env,cam:'contre',zoom:1.35,haut:1.25,acteurs:[{id:boss,x:0,z:-5,taille:1.85,jeu:'entre gris rugit'}],face:'cam',qui:nomDe(boss),texte:M.avant,son:'ult:'+el},
+  {t:'3d',decor:env,cam:'contre',zoom:1.35,haut:document.documentElement.classList.contains('short')?.55:.8,acteurs:[{id:boss,x:0,z:-5,taille:1.85,jeu:'entre gris rugit'}],face:'cam',qui:nomDe(boss),texte:M.avant,son:'ult:'+el},
   {t:'tableau',img:boss,qui:nomDe(boss),texte:M.citation},
   {t:'carte',titre:'Combat !',sous:nomDe(boss)+' · étape '+(6*w+6),ms:1700,son:'crit'}]};
  if(k==='fin'){const team=((SVx()||{}).team||[]).filter(id=>(SVx().owned||{})[id]).slice(0,3),P=[

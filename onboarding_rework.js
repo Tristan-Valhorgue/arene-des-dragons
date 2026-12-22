@@ -149,7 +149,11 @@ body.onb-story-only [data-go="quests"] { display: none !important; pointer-event
 #onb-tut.cbt .onb-tx > b{font-size:12.5px;margin-bottom:1px}
 #onb-tut.cbt .onb-tx p{font-size:11.5px;line-height:1.35}
 #onb-tut.cbt .onb-skip{padding:3px 9px}
-html.short #onb-tut.cbt{top:44px;width:min(380px,calc(100vw - 24px))}
+html.short #onb-tut.cbt{--w:min(330px,calc(100% - 350px));top:auto;bottom:4px;width:var(--w);left:calc(100% - 6px - var(--w) / 2);gap:8px;padding:5px 8px}
+html.short #onb-tut.cbt .onb-ic{display:none}
+html.short #onb-tut.cbt .onb-tx>b{font-size:12px;margin:0}
+html.short #onb-tut.cbt .onb-tx p{font-size:10.5px;line-height:1.25}
+html.short #onb-pro-banner{display:none}
 /* grand écran : la bulle va dans la barre du bas, à droite des attaques (place libre), et ne cache plus rien du combat */
 @media (min-width:1040px){html:not(.short) #onb-tut.cbt{top:auto;bottom:10px;left:calc(100% - 172px);width:320px;flex-wrap:wrap;gap:4px 8px;padding:8px 11px}
 html:not(.short) #onb-tut.cbt .onb-ic{display:none}
@@ -170,6 +174,21 @@ html.short .endbox .loot.hloot .lt{padding:6px 8px;font-size:13px}
 #onb-tut .onb-skip{border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:4px 10px;font:700 11px Inter,system-ui,sans-serif;
   cursor:pointer;background:transparent;color:#c9bfe0}
 
+/* 3. telephone : fenetre du Mode Histoire plus serree, « Jouer » en haut du chapitre */
+html.short #onb-hist-modal{padding:6px}
+html.short #onb-hist-panel{max-height:calc(var(--zh,100vh) - 12px);padding:8px 12px}
+html.short .oh-top{margin-bottom:5px}
+html.short .oh-top h2{font-size:19px}
+html.short .oh-act{padding:6px 10px;margin-bottom:6px;gap:6px}
+html.short .oh-cine{padding:4px 9px;font-size:11px}
+html.short .oh-acts-nav{margin-bottom:6px}
+html.short .oh-atab{padding:4px 10px}
+html.short .oh-sub{display:none}
+html.short .oh-ch{align-items:flex-start;padding:8px 10px;gap:10px}
+html.short #onb-tut .onb-btn,html.short #onb-tut .onb-skip{min-height:36px}
+#onb-tut .onb-btn.vise{animation:onbVise 1.1s ease-in-out infinite}
+@keyframes onbVise{0%,100%{box-shadow:0 0 0 0 rgba(255,209,102,.9)}50%{box-shadow:0 0 0 6px rgba(255,209,102,.2)}}
+
 /* Pointeur de tutoriel : cercle lumineux qui tourne/pulse + doigt qui clique ! */
 #onb-ptr{position:fixed;z-index:72;pointer-events:none;transform:translate(-50%,-50%)}
 #onb-ptr .onb-ring{position:absolute;left:50%;top:50%;width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:50%;
@@ -188,7 +207,7 @@ html.short .endbox .loot.hloot .lt{padding:6px 8px;font-size:13px}
   color:#f5eaff;font:800 12px Inter,system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 4px 20px rgba(155,77,255,.4)}
 
 /* CTA central pendant la phase Histoire uniquement */
-#onb-hist-cta{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:35;
+body:has(.qg-modal-bg) #onb-hist-cta{display:none!important}#onb-hist-cta{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:35;
   display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 28px;border-radius:20px;border:2.5px solid #ffd166;
   background:linear-gradient(160deg,rgba(62,28,108,.96),rgba(24,11,48,.96));color:#fff6ec;font-family:Inter,system-ui,sans-serif;
   box-shadow:0 10px 36px rgba(0,0,0,.65),0 0 32px rgba(255,209,102,.45);cursor:pointer;animation:onbPulse 1.8s ease-in-out infinite}
@@ -355,8 +374,7 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
     if (!SV) return false;
     if (SV.prologueDone) return false;
     if ((SV.stage | 0) > 0 || (SV.histStage | 0) > 0 || (SV.cx | 0) > 0 || SV.pvp || SV.guild) return false;
-    const ct = SV.ct || {};
-    if (Object.keys(ct).some(k => (ct[k] | 0) > 0)) return false;
+    /* v282 : SV.ct (compteurs de quêtes) monte pendant le Prologue lui-même : ne plus le regarder, sinon recharger au milieu du Prologue le faisait perdre pour toujours */
     return true;
   }
 
@@ -447,8 +465,18 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
   function proCam(on) {
     try {
       const T3 = J('T3'), c = T3 && T3.cam0; if (!c) return;
+      proVue(on);
       if (on && !c.proRecul) { c.multiplyScalar(PRO_CAM[0]); c.y += PRO_CAM[1]; c.proRecul = 1; }
       else if (!on && c.proRecul) { c.y -= PRO_CAM[1]; c.multiplyScalar(1 / PRO_CAM[0]); c.proRecul = 0; }
+    } catch (e) { }
+  }
+  /* au telephone, le combat est remonte de 16 % (resize) : pendant le Prologue il ne l'est que de 4 % */
+  function proVue(on) {
+    try {
+      const T3 = J('T3'), c = T3 && T3.camera, v = c && c.view; if (!v || !v.enabled) return;
+      const y = v.fullHeight * 0.04;
+      if (on && document.documentElement.classList.contains('short')) { if (Math.abs(v.offsetY - y) > .5) { c.proVo = v.offsetY; v.offsetY = y; c.updateProjectionMatrix(); } }
+      else if (c.proVo != null) { if (Math.abs(v.offsetY - y) <= .5) { v.offsetY = c.proVo; c.updateProjectionMatrix(); } c.proVo = null; }
     } catch (e) { }
   }
   function proReady() { return true; }
@@ -502,11 +530,11 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
     tc.innerHTML = `<small>Chroniques de la Citadelle</small><h1>1 000 ANS PLUS TARD…</h1><p>Les descendants des Cinq Fondateurs ont oublié leur serment. La guerre des Clans embrase le monde.</p>`;
     document.body.appendChild(tc);
     setTimeout(() => {
-      tc.classList.add('out');
+      try { if (onDone) onDone(); } catch (e) { console.error('Onboarding carton', e); }
       setTimeout(() => {
-        tc.remove();
-        if (onDone) onDone();
-      }, 560);
+        tc.classList.add('out');
+        setTimeout(() => tc.remove(), 560);
+      }, 420);
     }, 2800);
   }
 
@@ -514,6 +542,10 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
     if (st.proCrushing) return;
     st.proCrushing = true;
     const G = J('G'), SV = J('SV');
+    /* plus aucun tour ni clic pendant la scene (checkEnd() rend la main tant que G.waving) */
+    if (G) { G.waving = true; G.busy = true; G.sel = null; }
+    removeEl('onb-tut'); removeEl('onb-ptr'); st.ptrTarget = null;
+    try { const r0 = J('render'); if (r0) r0(); } catch (e) { }
     try {
       const banner = J('banner'), shake = J('shake'), flash = J('flash'), wait = J('wait'), sfx = J('sfx'), leave = J('leave'), save = J('save'), render = J('render'), wp = J('wp');
       if (banner) banner('« PAR LES CINQ ÉLÉMENTS — SCELLEZ-LE ! »', 0, 'Les Cinq Fondateurs unissent leurs flammes contre Abysmalis');
@@ -565,7 +597,9 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
         if (save) save();
       }
       proCam(false);
-      if (leave) leave('home');
+      /* v279 : le carton noir d'abord, l'accueil ensuite. La construction de l'accueil 3D (1 à 4 s d'image figée la première fois)
+         se fait derrière le carton, au lieu de figer la fin du combat. Le carton rappelle onDone bien après (2,8 s). */
+      setTimeout(() => { try { if (leave) leave('home'); } catch (e) { console.error('Onboarding accueil', e); } }, 640);
 
       // Transition cinéma « 1 000 ANS PLUS TARD… » -> Cinématique 01 (Nihil brise le Donjon & Pacte de Sang)
       showTimeJumpCard(() => {
@@ -591,11 +625,23 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
   }
   const triggerNihilCrush = triggerAbysmalisSeal;
 
+  /* appele par next() avant de donner le tour suivant : memes conditions que la surveillance ci-dessous */
+  function finPrologue() {
+    const G = J('G');
+    if (!st.inPrologue || st.proCrushing || !G || G.kind !== 'prologue') return false;
+    if (!st.proVus) st.proVus = new Set();
+    if (G.active && G.active.team === 0) st.proVus.add(G.active);
+    const boss = (G.units || []).find(u => u.team === 1), vivants = (G.units || []).filter(u => u.team === 0 && !u.dead);
+    if (!(!boss || boss.dead || boss.hp <= boss.max * 0.2 || st.proVus.size >= vivants.length || (G.turn | 0) >= 11)) return false;
+    triggerAbysmalisSeal();
+    return true;
+  }
+
   /* ==================== 2. ÉCRAN DÉDIÉ « HISTOIRE » (PROGRESSION PROPRE SV.histStage, INDÉPENDANTE DE LA CAMPAGNE) ==================== */
   /* v250 : le Chapitre 1 est celui où l'on apprend. Ses ennemis gardent leurs attaques, mais ont moins de vie et de
      force que dans la Campagne (qui garde ses chiffres) : un débutant aux dragons de niveau 1 doit pouvoir le finir.
      [vie, force] par étape, réglés au banc d'essai essais/v250/banc.py (voir CLAUDE.md, 19/12). */
-  const HIST_EASE = { 1: [.7, .85], 2: [.6, .78], 3: [.5, .65], 4: [.55, .7], 5: [.45, .65], 6: [.36, .5] };
+  const HIST_EASE = { 1: [.7, .85], 2: [.6, .78], 3: [.5, .65], 4: [.55, .7], 5: [.41, .59], 6: [.34, .47] };
   function histWaves(sNum, waves) {
     const z = HIST_EASE[sNum];
     if (!z || (z[0] === 1 && z[1] === 1)) return waves;
@@ -608,6 +654,11 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
     const maxSt = (J('NSTAGE') | 0) || 100;
     if (!SV || !stageDef || !beginBattle) return;
     sNum = Math.max(1, Math.min(maxSt, sNum | 0));
+    if (!(SV.team || []).some(id => SV.owned[id])) {
+      const go = J('leave'); if (go) go('dragons');
+      if (window.EnergieReliques) EnergieReliques.showToast('Ton équipe est vide : ajoute un dragon, puis relance l’étape.');
+      return;
+    }
     // Cinématiques automatiques au début de chaque chapitre et avant chaque boss
     if (!skipCine) {
       const w = ((sNum - 1) / 6) | 0;
@@ -937,11 +988,19 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
       ptr.innerHTML = `<span class="onb-ring"></span><span class="onb-ring2"></span>${HAND_SVG}`;
       document.body.appendChild(ptr);
     }
+    /* cible dans la bulle : le bouton lui-meme clignote, pas de main (elle cachait « Passer le tuto ») */
+    if (target.closest('#onb-tut')) { removeEl('onb-ptr'); target.classList.add('vise'); st.ptrTarget = selector; return; }
     let px = rect.left + rect.width / 2, py = rect.top + rect.height / 2;
     /* v265 : page tournée (html.rot) : un élément « fixed » se place dans le repère de la page tournée, pas dans celui de l'écran */
     if (document.documentElement.classList.contains('rot')) { const h = document.body.offsetHeight; [px, py] = [py, h - px]; }
     ptr.style.left = Math.round(px) + 'px';
     ptr.style.top = Math.round(py) + 'px';
+    const sk = document.getElementById('onb-skip'), hd = ptr.querySelector('.onb-hand');
+    if (hd) {
+      let gene = false;
+      if (sk) { const a = sk.getBoundingClientRect(), h = hd.getBoundingClientRect(); gene = h.left < a.right + 12 && h.right > a.left - 12 && h.top < a.bottom + 12 && h.bottom > a.top - 12; }
+      hd.style.visibility = gene ? 'hidden' : '';
+    }
     st.ptrTarget = selector;
   }
 
@@ -954,13 +1013,14 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
       document.body.appendChild(box);
     }
     box.className = (opts.top ? 'top' : '') + (opts.cbt ? ' cbt' : '');
-    box.innerHTML = `
+    const sig = [title, body, opts.cta || '', opts.skipLabel || ''].join('|');
+    if (box.dataset.k !== sig) { box.dataset.k = sig; box.innerHTML = `
       <div class="onb-ic">✦</div>
       <div class="onb-tx"><b>${title}</b><p>${body}</p></div>
       <div class="onb-act">
         ${opts.cta ? `<button class="onb-btn" id="onb-cta">${opts.cta}</button>` : ''}
         <button class="onb-skip" id="onb-skip">${opts.skipLabel || 'Passer le tuto'}</button>
-      </div>`;
+      </div>`; }
     const btnCta = document.getElementById('onb-cta');
     if (btnCta && opts.onCta) btnCta.onclick = opts.onCta;
     const btnSkip = document.getElementById('onb-skip');
@@ -1008,13 +1068,14 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
         document.body.appendChild(b);
       }
       b.textContent = 'PROLOGUE · IL Y A 1 000 ANS · Les 5 Fondateurs vs Abysmalis';
+      if (G.busy && G.active && G.active.team === 0) st.proTutFerme = true;
       if (!SV.tutDone && !st.proCrushing && !st.proTutFerme) {
         const abTarget = document.querySelector('button[data-ab="ult"]:not(:disabled)') || document.querySelector('button[data-ab="special"]:not(:disabled)') || document.querySelector('button[data-ab="basic"]:not(:disabled)');
         showTut('Prologue — Scelle Abysmalis !',
           'Déchaîne les <b>Ultimes</b> des <b>5 Fondateurs Primordiaux</b> pour écraser <b>Abysmalis</b> et l’enfermer dans le Donjon !',
           { top: true, cbt: true, skipLabel: 'Fermer', onSkip: () => { st.proTutFerme = true; }, pointTo: abTarget });
       } else {
-        removeEl('onb-ptr');
+        removeEl('onb-tut'); removeEl('onb-ptr'); st.ptrTarget = null;
       }
       return;
     } else {
@@ -1084,16 +1145,17 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
         document.body.appendChild(cta);
       }
       const nextSt = Math.min(6, getHistStage(SV) + 1);
-      cta.innerHTML = `<b>✦ MODE HISTOIRE</b><small>Chapitre 1 · Étape ${nextSt}/6 (Clique pour jouer)</small>`;
+      if (cta.dataset.k !== String(nextSt)) { cta.dataset.k = nextSt; cta.innerHTML = `<b>✦ MODE HISTOIRE</b><small>Chapitre 1 · Étape ${nextSt}/6 (Clique pour jouer)</small>`; }
       cta.onclick = () => openStoryModal();
     } else {
       removeEl('onb-hist-cta');
     }
 
     // 4. Tutoriel guidé pas-à-pas avec cercle animé + doigt qui clique
-    if (SV.tutDone || histActif || st.histOpen || st.dailyOpen) {
+    if (SV.tutDone || histActif || st.histOpen || st.dailyOpen || document.querySelector('.fsov')) {
       removeEl('onb-tut');
       removeEl('onb-ptr');
+      st.ptrTarget = null;
       return;
     }
 
@@ -1208,6 +1270,7 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
     startPrologue,
     triggerAbysmalisSeal,
     triggerNihilCrush,
+    finPrologue,
     openStoryModal,
     openDailyModal,
     claimDailyGift,

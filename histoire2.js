@@ -701,7 +701,7 @@
     G.h2bt = (G.h2bt | 0) + 1;
     // les instruments tués (Cloches, Diapason) reviennent au bout de « cloche » tours du chef (même unité, 50 % des PV)
     const releve = c => {
-      Object.assign(c, { dead: false, hp: Math.max(1, Math.round(c.max * .5)), eff: [], sh: 0, tm: 0, en: 0, cd: 0, cd2: 0, h2mort: null });
+      Object.assign(c, { dead: false, hp: Math.max(1, Math.round(c.max * .5)), eff: [], sh: 0, tm: 0, en: 0, cd: 0, cd2: c.v2 ? 9999 : 0, h2mort: null });
       c.fell = 0; if (V && c.m) { try { _('rm')(c.m.outer); c.m = _('buildChar')(c) } catch (er) { } }
       _('pop')(c, 'DE RETOUR', 'heal');
     };

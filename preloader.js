@@ -31,7 +31,31 @@
   let done = false;
   let curPct = 8;
 
+  /* v279 : le premier écran (accueil, ou Prologue pour un nouveau joueur) n'est plus construit dès l'ouverture : index.html le
+     confie à premier(fn, neuf) et il est lancé ici, quand les programmes de rendu préparés en arrière-plan par fluide.js sont
+     prêts (ou après quelques secondes). lance() ne l'appelle qu'une fois ; finish() l'appelle toujours avant d'ouvrir le rideau. */
+  let premierFn = null, premierNeuf = false;
+  function premier(fn, neuf) { premierFn = fn; premierNeuf = !!neuf; }
+  function lance() { const f = premierFn; premierFn = null; if (f) { try { f(); } catch (e) { try { console.error('premier écran', e); } catch (x) { } } } }
+  const pause = ms => new Promise(r => setTimeout(r, ms));
+  const image = () => new Promise(r => { let ok = false; const f = () => { if (!ok) { ok = true; r(); } }; requestAnimationFrame(f); setTimeout(f, 400); });
+  /* attend le préchauffage du premier écran (window.Fluide.pre : faits >= seuil), au plus maxMs */
+  async function chauffe(maxMs, de, a, label) {
+    const t0 = performance.now();
+    for (;;) {
+      const p = window.Fluide && Fluide.pre, dt = performance.now() - t0;
+      if (done || !p || dt > maxMs) return;
+      if (p.etat !== 'attente' && p.etat !== 'en cours') return;
+      if (p.etat === 'en cours' && p.faits >= p.seuil) return;
+      const k = p.etat === 'en cours' && p.seuil ? Math.min(1, p.faits / p.seuil) : 0;
+      setProgress(de + (a - de) * Math.max(k, Math.min(1, dt / maxMs) * .5), label);
+      await pause(50);
+    }
+  }
+
+  let base0 = 0;
   function setProgress(pct, label) {
+    if (base0) pct = base0 + (100 - base0) * pct / 100;   // v282 : la barre repart d'où le filet du rideau l'a laissée
     curPct = Math.max(curPct, Math.min(100, Math.round(pct)));
     const bar = document.getElementById('ad-boot-fill');
     const txt = document.getElementById('ad-boot-txt');
@@ -44,6 +68,7 @@
   function finish() {
     if (done) return;
     done = true;
+    lance();
     setProgress(100, 'Prêt !');
     const el = document.getElementById('ad-boot');
     if (!el) return;
@@ -61,6 +86,8 @@
 
   async function run(ev) {
     const _ = c => { try { return ev ? ev(c) : null; } catch (e) { return null; } };
+    try { const p0 = parseInt((document.getElementById('ad-boot-pct') || {}).textContent, 10); if (p0 > 8 && p0 < 60) base0 = p0; } catch (e) { }
+    window.__bootPris = 1;   // v282 : le filet du rideau (petit script d'index.html) sait que le chargement a démarré
     const tipEl = document.getElementById('ad-boot-tip');
     if (tipEl) tipEl.textContent = TIPS[Math.floor(Math.random() * TIPS.length)];
 
@@ -70,6 +97,8 @@
     setTimeout(() => { if (!done && skipBtn) skipBtn.style.opacity = '1'; }, 4000);
     setTimeout(() => { if (!done) finish(); }, 9500);
 
+    await Promise.resolve();   // v279 : laisse le script principal finir (c'est lui qui appelle premier())
+    if (done) return;
     setProgress(14, 'Chargement des textures PBR & décors 3D…');
 
     // Récupère la liste des dragons à précharger (Prologue pour les nouveaux joueurs, équipe active sinon)
@@ -82,7 +111,44 @@
 
     /* v251 : un nouveau joueur commence par le combat du Prologue, pas par l'accueil. Ses 6 dragons passent donc avant
        les bâtiments de l'accueil (environ 12 Mo) : sur un réseau lent ils arrivaient en dernier. */
-    const allUrls = isFresh ? ['models/ennemis_aaa/dj_abysmalis.glb'].concat(dragonGlbs, PBR_TEX, QG_GLBS) : PBR_TEX.concat(QG_GLBS, dragonGlbs);
+    const allUrls = isFresh ? dragonGlbs.concat(PBR_TEX, QG_GLBS) : PBR_TEX.concat(QG_GLBS, dragonGlbs);
+    /* v283 : le Prologue affiche le vrai modèle d'Abysmalis (6 Mo). Pour un nouveau joueur il part en premier, seul, et il est
+       monté dès qu'il est reçu ; s'il n'est pas là à temps, le jeu montre l'Empereur dessiné en code puis le remplace. */
+    const BOSS = 'models/ennemis_aaa/dj_abysmalis.glb';
+    const bossPret = () => { try { return _('B3OK.dj_abysmalis') === 1; } catch (e) { return true; } };
+    if (isFresh) fetchQuiet(BOSS).then(() => { try { _("b3One(R.find(x=>x.id==='dj_abysmalis'))"); } catch (e) { } });
+
+    /* v279 : nouveau joueur lancé directement dans le Prologue. Les Fondateurs sont dessinés en code et le boss a un dessin
+       de secours : le rideau n'attend plus les 12 Mo de l'accueil. Ils sont téléchargés ensuite, en
+       arrière-plan et deux par deux, pendant le Prologue : l'accueil les trouve dans le cache du navigateur à la fin. */
+    if (premierFn && premierNeuf) {
+      await chauffe(4500, 16, 70, 'Éveil des Cinq Fondateurs…');
+      for (let w = 0; w < 15 && !done && !bossPret(); w++) await pause(100);   // v283 : jusqu'à 1,5 s de plus si le boss finit d'arriver
+      /* « Passer » touché pendant l'attente : le Prologue est déjà lancé, mais les téléchargements de fond ci-dessous restent à faire */
+      if (!done) {
+        setProgress(74, 'Il y a mille ans…');
+        lance();
+        for (let f = 0; f < 5 && !done; f++) { await image(); setProgress(78 + f * 4, 'Il y a mille ans…'); }
+        finish();
+      }
+      await pause(2500);
+      /* v282 : les images et la voix des deux cinématiques qui suivent le Prologue passent en premier (1,2 Mo) : sur un réseau
+         lent elles n'étaient pas arrivées et les cinématiques défilaient sur fond noir, sans voix. */
+      const CINE = [];
+      for (const c of ['c01', 'c02']) for (const n of [1, 2, 3]) CINE.push('img/cine/' + c + '_' + n + '.webp');
+      for (const n of [1, 2, 3]) CINE.push('snd/cine/c01_' + n + '.mp3');
+      allUrls.unshift(...CINE);
+      let k = 0;
+      const fond = async () => { while (k < allUrls.length) { const u = allUrls[k++]; await fetchQuiet(u); await pause(120); } };
+      /* une fois tout reçu (pendant le carton ou les cinématiques) : les 3 dragons de départ et le coffre sont montés d'avance */
+      Promise.all([fond(), fond()]).then(() => {
+        try { if (window.Creat && Creat.pre) Creat.pre(teamIds); } catch (e) { }
+        try { if (window.AAA && AAA.charge) AAA.charge('coffre', () => { }); } catch (e) { }
+      });
+      return;
+    }
+    /* joueur qui revient : l'accueil est construit dès que ses programmes de rendu sont prêts (3,5 s au plus), pendant que ses fichiers se téléchargent */
+    const ecran = chauffe(3500, 14, 14, null).then(lance);
     const total = allUrls.length;
     let loaded = 0;
 
@@ -94,7 +160,6 @@
         const idx = cursor++;
         const url = allUrls[idx];
         await fetchQuiet(url);
-        if (isFresh && idx === 0) { try { _("b3One(R.find(x=>x.id==='dj_abysmalis'))"); } catch (e) { } }
         loaded++;
         const ratio = loaded / total;
         const pct = 15 + ratio * 72;
@@ -109,6 +174,7 @@
     const workers = [];
     for (let i = 0; i < concurrency; i++) workers.push(worker());
     await Promise.all(workers);
+    await ecran;
     if (done) return;
 
     // Attend que tous les bâtiments 3D du QG soient parsés & montés (max 3 s) pour éviter tout pop-in / freeze après le rideau
@@ -133,5 +199,5 @@
     finish();
   }
 
-  window.Preloader = { run, finish, setProgress };
+  window.Preloader = { run, finish, setProgress, premier };
 })();

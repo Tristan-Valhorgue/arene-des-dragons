@@ -250,7 +250,7 @@
   /* =================== STYLES CINÉMA 2.35:1 + GALERIE =================== */
   const CSS = `
 .caaa-ov{position:fixed;inset:0;z-index:2147483400;background:#04020a;color:#fff;overflow:hidden;font-family:Inter,system-ui,sans-serif;user-select:none;-webkit-user-select:none;opacity:0;animation:caaaIn .38s ease-out forwards}
-.caaa-ov.out{opacity:0!important;transition:opacity .42s ease;pointer-events:none}
+.caaa-ov.out{opacity:0!important;transition:opacity .42s ease}
 @keyframes caaaIn{to{opacity:1}}
 .caaa-stage{position:absolute;left:0;right:0;top:clamp(30px,5.6vh,48px);bottom:clamp(30px,5.6vh,48px);overflow:hidden;background:#04020a}
 .caaa-stage.shk{animation:caaaShake .42s cubic-bezier(.36,.07,.19,.97)}
@@ -343,6 +343,18 @@
   .caaa-subbox{padding:8px 14px;border-radius:12px}
   .caaa-txt{font-size:13px}
 }
+html.short .caaa-bar.top{height:44px}
+html.short .caaa-bar.bot{height:30px}
+html.short .caaa-stage,html.short .caaa-vig{top:44px;bottom:30px}
+html.short .caaa-cbtn{position:relative;min-height:36px;min-width:64px;padding:0 14px}
+html.short .caaa-cbtn::after{content:"";position:absolute;inset:-4px}
+html.short .caaa-segs{width:min(200px,calc(var(--vw)*24))}
+html.short .caaa-tcard{width:min(860px,calc(var(--vw)*90));top:33%}
+html.short .caaa-h1{font-size:clamp(28px,calc(var(--vw)*5.4),56px)}
+html.short .caaa-kicker{font-size:11px;margin-bottom:6px}
+html.short .caaa-subwrap{width:min(820px,calc(var(--vw)*92));bottom:36px}
+html.short .caaa-subbox{padding:8px 14px;border-radius:12px}
+html.short .caaa-txt{font-size:13px}
 `;
 
   function ensureCss() {
@@ -398,6 +410,7 @@
     const src = String(imgPath || '').replace('img/cine/', 'snd/cine/').replace(/\.webp$/i, '.mp3');
     if (!src.endsWith('.mp3')) return;
     _voixTm = setTimeout(() => {
+      _voixTm = 0;
       try {
         const a = new Audio(src);
         a.volume = 0.96;
@@ -568,7 +581,7 @@
     // Précharge les 3 plans immédiatement pour des transitions fluides
     c.plans.forEach(p => { const im = new Image(); im.src = p.img; });
 
-    markSeen(c.id);
+    try { if (document.activeElement) document.activeElement.blur(); } catch (e) { }
 
     return new Promise(resolve => {
       const ov = document.createElement('div');
@@ -614,7 +627,7 @@
       const btnPause = ov.querySelector('#caaa-pause');
       const btnSkip = ov.querySelector('#caaa-skip');
 
-      let cur = -1, tm = 0, paused = false, rem = 0, shotAt = 0, closed = false;
+      let cur = -1, tm = 0, paused = false, rem = 0, shotAt = 0, closed = false, voixDue = false;
 
       startAudio(c.mood);
 
@@ -631,9 +644,11 @@
           resolve();
           return;
         }
+        markSeen(c.id);
         ov.classList.add('out');
         setTimeout(() => {
           ov.remove();
+          try { const S = _('S'); if (S && (S.screen === 'home' || S.screen === 'camp')) _('render')(); } catch (e) { }
           if (!skipCallback && opts.onDone) { try { opts.onDone(); } catch (e) { } }
           resolve();
         }, 420);
@@ -643,6 +658,7 @@
       function showEndCard() {
         clearTimeout(tm);
         stopVoice();
+        markSeen(c.id);
         if (opts.chain && nextCine) {
           finish(true, true);
           play(nextCine.id, opts);
@@ -729,11 +745,14 @@
         if (paused) {
           clearTimeout(tm);
           rem = Math.max(400, rem - (Date.now() - shotAt));
+          voixDue = !!_voixTm; clearTimeout(_voixTm); _voixTm = 0;
           if (_voix) { try { _voix.pause(); } catch (_) { } }
         } else {
           shotAt = Date.now();
           tm = setTimeout(() => showShot(cur + 1), rem);
-          if (_voix && _voixOn) { try { _voix.play(); } catch (_) { } }
+          if (voixDue) playVoiceFor(c.plans[cur].img);
+          else if (_voix && _voixOn && !_voix.ended) { try { _voix.play(); } catch (_) { } }
+          voixDue = false;
         }
       };
       const onVis = () => { if (closed) { document.removeEventListener('visibilitychange', onVis); return; } if (document.hidden && !paused) btnPause.click(); };
@@ -747,10 +766,13 @@
       });
 
       const onKey = e => {
+        e.stopImmediatePropagation();
         if (e.key === 'Escape') { e.preventDefault(); finish(false); }
         else if (e.key === ' ' || e.key === 'ArrowRight' || e.key === 'Enter') {
-          if (ov.querySelector('.caaa-end')) return;
-          e.preventDefault(); clearTimeout(tm); showShot(cur + 1);
+          if (ov.querySelector('.caaa-end')) { if (!ov.contains(document.activeElement)) e.preventDefault(); return; }
+          e.preventDefault();
+          if (paused) { btnPause.click(); return; }
+          clearTimeout(tm); showShot(cur + 1);
         }
       };
       window.addEventListener('keydown', onKey, true);
@@ -802,7 +824,7 @@
     if (!SV.cinePacte) { SV.cinePacte = 1; if (SV.cineAAA && Object.keys(SV.cineAAA).length) SV.cineAAA = {}; }
     if (activeClose || document.querySelector('.caaa-ov,.niv-ov,.dbov,.cpov,.hs,#onb-timecard')) return null;
     const seen = SV.cineAAA || {};
-    if (S.screen === 'home' && (SV.tutDone || (SV.stage | 0) > 0) && !seen.cine_01) return 'cine_01';   /* joueur d'avant le Prologue : le Siège de la Nuit, une fois */
+    if (S.screen === 'home' && (SV.prologueDone || SV.tutDone || (SV.stage | 0) > 0) && !seen.cine_01) return 'cine_01';   /* joueur d'avant le Prologue : le Siège de la Nuit, une fois */
     if (S.screen === 'home' && (SV.prologueDone || SV.tutDone || (SV.stage | 0) > 0) && !seen.cine_02) return 'cine_02';
     if (S.screen === 'camp') {
       const campW = _('campW');
@@ -819,7 +841,7 @@
   function apres() {
     clearTimeout(autoTimer);
     const id = pickAuto();
-    if (!id) return;
+    if (!id) { if (!activeClose && document.querySelector('.niv-ov,.dbov,.cpov,.hs,#onb-timecard')) autoTimer = setTimeout(apres, 900); return; }
     autoTimer = setTimeout(() => {
       if (pickAuto() === id) play(id, { auto: true });
     }, 650);
