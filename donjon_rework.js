@@ -511,7 +511,7 @@ html:not(.short) .djr-bbar{left:max(270px,min(50%,calc(100% - 280px - min(440px,
 
     fxBurst(boss, col);
     pop(boss, sk.n.toUpperCase(), 'debuff');
-    log(`<b style="color:${col}">✦ [Phase ${st.phase}] ${fi.title} — ${sk.n} !</b> ${sk.d}`);
+    log(`<b style="color:${col}">✦ [Phase ${st.phase}] ${fi.title} :</b> ${sk.d}`);
 
     if (window.DonjonBoss3D && DonjonBoss3D.playSkill) DonjonBoss3D.playSkill(boss, sk.k, fi.col);
 

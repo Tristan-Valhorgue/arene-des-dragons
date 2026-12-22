@@ -850,7 +850,7 @@ html.short body .tui-slot b,html.short body .tui-card small,html.short body .en2
 <script src="donjon_audio.js?v=249"></script>
 <script src="donjon_reliques.js?v=265"></script>
 <script src="donjon_boss_3d.js?v=175"></script>
-<script src="donjon_rework.js?v=278"></script>
+<script src="donjon_rework.js?v=287"></script>
 <script src="caverne.js?v=278"></script>
 <script src="titans.js?v=278"></script>
 <script src="cote.js?v=278"></script>
@@ -2155,7 +2155,7 @@ const U={
 };
 /* ---------- cinématique d'ultime + ralenti ---------- */
 async function ultIntro(u,ab){
- const m=u.m,col=ELS[u.tpl.el].c,vu=G&&(G._uv=G._uv||{}),court=!!(vu&&vu[u.uid]);if(vu)vu[u.uid]=1;document.body.classList.add('cine');banner(ab.n,u.team,u.tpl.name);cutin(u);
+ const m=u.m,col=ELS[u.tpl.el].c,vu=G&&(G._uv=G._uv||{}),court=!!(vu&&vu[u.uid]);if(vu)vu[u.uid]=1;document.body.classList.add('cine');banner(estAdv(u)?'ULTIME':ab.n,u.team,u.tpl.name);cutin(u);
  {const bg=m.size>1.6;T3.foc.off.set((u.team?-1:1)*(bg?3.2:1.6),.9,bg?9.5:4.6);camFocus(wp(u,bg?1.35:1.9*m.size),.9,300)}ts=.45;m.fly=1;jaw(u,1);pose(u,{r:-.5,l:-.5,b:-.55},300);
  ringFx(upos(u),col,5,900);ringFx(upos(u),'#ffffff',3,700);pillar(upos(u),col,9,1.7,1200,.22);
  for(let i=0;i<(court?2:3);i++){burstAt(upos(u),col,8,1);shake(120);await realWait(court?160:200)}
@@ -3170,6 +3170,8 @@ function sndSet(){SV.snd=((SV.snd||0)+2)%3;save();auWake();const c=AU.ctx;if(c&&
 
 function pop(u,text,cls){pops.push({u,text,cls})}
 function log(h){G.log.unshift(h);if(G.log.length>30)G.log.pop()}
+const NOMADV=false;/* v286 : true = le journal et les bandeaux nomment de nouveau les attaques du camp adverse */
+function estAdv(u){return !NOMADV&&!!G&&!!u&&G.mode!=='duel'&&u.team!==(G.mode==='pvp'?G.me:0)}
 function addEff(t,k,n){
  if(!t||t.dead||!EFF[k])return;
  if(k==='stun'&&(t.tpl.stunImmune||t.boss||t.pvSoude>0)){pop(t,'IMMUNISÉ','info');return}
@@ -3397,7 +3399,9 @@ async function use(k,t){
  const g=G,u=G.active,ab=u&&u.tpl&&u.tpl[k];if(!ab){G.busy=false;render();return}
  const ty=ab.t,ult=k==='ult';G.busy=true;G.sel=null;
  try{
-  log(`${N(u)} ${ult?'déchaîne':'utilise'} ${window.Att?Att.ico(u.tpl.id,k,0,'l'):''}<i>${ab.n}</i>${t&&t!==u&&(ty==='enemy'||ty==='ally')?` sur ${N(t)}`:''}.`);
+  {const sur=t&&t!==u&&(ty==='enemy'||ty==='ally')?N(t):'';
+  if(estAdv(u))log(ult?`${N(u)} déchaîne son ultime${sur?` sur ${sur}`:''}.`:k==='basic'?`${N(u)} attaque${sur&&ty==='enemy'?` ${sur}`:''}.`:`${N(u)} lance une capacité${sur?` sur ${sur}`:''}.`);
+  else log(`${N(u)} ${ult?'déchaîne':'utilise'} ${window.Att?Att.ico(u.tpl.id,k,0,'l'):''}<i>${ab.n}</i>${sur?` sur ${sur}`:''}.`)}
   if(ult)u.en=0;if(window.Camps&&Camps.lance)Camps.lance(u,k);if(window.Dragons2)Dragons2.lance(u,k);if(ult&&window.Quetes)Quetes.ult(u,G);
   render();
  }catch(e){console.error('use pre',u.tpl.id,k,e)}
@@ -3413,7 +3417,7 @@ async function use(k,t){
     if(ult){if(cine)await animGarde(ultCine(u,t,ab,ap,fn),14000);else{await animGarde(ultIntro(u,ab),5000);if(G!==g)return;await animGarde(fn(u,t,ap),11000)}}
     else{
      if(k==='special'||k==='special2'){
-      banner(ab.n,u.team);
+      if(!estAdv(u))banner(ab.n,u.team);
       if(cine){const s=u.team?1:-1;shot(wp(u,1.3),new V3(-s*2.8,.5,5.2),300);ringFx(upos(u),col,3.2,520);gather(wp(u,1.6),col,12,480);pose(u,{b:-.3},260);await animGarde(realWait(520),2000);if(G!==g)return;pose(u,{b:0},160)}
       shot(ty==='enemy'||ty==='ally'?upos(t).clone().lerp(upos(u),.4).setY(1.2):new V3(0,1.2,.5),DEFOFF(),300,ty==='enemy'?.34:.2);
      }
@@ -4229,7 +4233,7 @@ function vHome(){
  if(window.QG3D)return QG3D.vue();
  const st=Math.min(NSTAGE,SV.stage+1),own=Object.keys(SV.owned).length,nc=nChests(),
   L=[['camp','Campagne',SV.stage>=NSTAGE?'Terminée · rejoue pour gagner du butin':`${WORLDS[Math.floor((st-1)/6)][1]} · étape ${st}/${NSTAGE}`,'main'],['exp','Expédition',`${Math.min(10,SV.ex.node)}/10 · perles`],['tri','Épreuves légendaires',(window.Camps?'Champions des 5 camps · médailles':'Astraé, Nihil · médailles')],['dragons','Mes dragons',`${own} sur ${R.filter(c=>!c.npc).length}`],['chests','Coffres',nc?nc+' à ouvrir':'aucun pour l’instant',nc?'hot':''],['shop','Boutique','Coffres, forge, éclats, reliques'],['pvp','Arène en ligne',(window.Classement?'Duel en direct · arène classée':'3 contre 3, chacun son appareil')]];if(window.Donjon)L.push(Donjon.lieu());if(window.Caverne)L.push(Caverne.lieu());if(window.Titans)L.push(Titans.lieu());
- return `<div class="hub"><header class="hubtop"><h1 class="logo">Arène des Dragons<small class="ver">v285</small></h1><div class="hubres"><span class="gold">${SV.gold} or</span><span class="gem">${SV.gems} gemmes</span><span class="st">${SV.steel} acier</span><span class="pe">${SV.pearl} perles</span><span class="md">${SV.medal} médailles</span></div>${window.Compte?Compte.puce():''}</header>
+ return `<div class="hub"><header class="hubtop"><h1 class="logo">Arène des Dragons<small class="ver">v287</small></h1><div class="hubres"><span class="gold">${SV.gold} or</span><span class="gem">${SV.gems} gemmes</span><span class="st">${SV.steel} acier</span><span class="pe">${SV.pearl} perles</span><span class="md">${SV.medal} médailles</span></div>${window.Compte?Compte.puce():''}</header>
  ${S.toast?`<p class="toast hubtoast">${S.toast}</p>`:''}
  <nav class="hubl" aria-label="Menu principal">${L.map((x,i)=>`<button class="hl ${x[3]||''}" data-go="${x[0]}" data-h="${i}"><b>${x[1]}</b><span>${x[2]}</span></button>`).join('')}</nav>
  <footer class="hubbar">${window.Donjon?'':'<button class="btn ghost hot" data-go="dj">Donjon</button>'}${window.Histoire?Histoire.bouton():''}${window.Atelier?Atelier.bouton():''}<button class="btn ghost hot" data-go="quests">Quêtes${qready()?`<span class="badge">${qready()}</span>`:''}</button>${window.Camps?'<button class="btn ghost hot" data-go="camps">Camps</button>':''}<button class="btn ghost" data-go="duel">Duel local</button>${window.Compte?'':'<button class="btn ghost" data-go="acct">Compte</button>'}<button class="btn ghost fsb" data-x="fs" aria-label="Plein écran" title="Plein écran">${FSI}<span>${fsEl()?'Quitter le plein écran':'Plein écran'}</span></button><button class="btn ghost sndb" data-x="snd">${['Son coupé','Effets seuls','Son + musique'][SV.snd||0]}</button><button class="btn ghost" data-act="gfx">Graphismes : ${['bas','moyens','élevés'][QL]}</button><details class="hrules"><summary class="btn ghost">Règles</summary>${(vHome0().match(/<ul class="rules">[\s\S]*?<\/ul>/)||[''])[0]}</details><span class="hubhint">Fais glisser pour tourner · clique un lieu ou son étiquette</span></footer></div>`;
