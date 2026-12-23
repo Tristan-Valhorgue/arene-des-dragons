@@ -605,7 +605,43 @@ html.short .coin.xl.ui-art-wrap,html.short .gic.xl.ui-art-wrap{width:76px!import
 }
 `;
 
- const st=document.createElement('style');st.id='icones-ui-css';st.textContent=css;
+  const ICO_SRC=k=>k.startsWith('shop:')?`img/shop/${k.slice(5)}.webp`:`img/icons/${k}.webp`;
+  const rpgImg=(k,cls='',alt='')=>`<img class="rpg-ic${cls?' '+cls:''}" src="${ICO_SRC(k)}" alt="${alt}" loading="lazy" draggable="false">`;
+  const EL_ICO_IMG={feu:rpgImg('el_feu','sm'),eau:rpgImg('el_eau','sm'),nature:rpgImg('el_nature','sm'),lumiere:rpgImg('el_lumiere','sm'),ombre:rpgImg('el_ombre','sm')};
+
+/* === Icônes RPG peintes (.rpg-ic) === */
+const EXTRA_IC_CSS=`
+.rpg-ic{display:inline-block;width:1.28em;height:1.28em;object-fit:cover;border-radius:6px;vertical-align:-.24em;flex:none;box-shadow:0 1px 4px rgba(0,0,0,.62),0 0 0 1px rgba(255,216,130,.36);pointer-events:none}
+.rpg-ic.xs{width:16px;height:16px;border-radius:4px;vertical-align:-3px}
+.rpg-ic.sm{width:19px;height:19px;border-radius:5px;vertical-align:-4px}
+.rpg-ic.md{width:24px;height:24px;border-radius:7px;vertical-align:-6px}
+.rpg-ic.lg{width:38px;height:38px;border-radius:10px;vertical-align:middle}
+.rpg-ic.xl{width:54px;height:54px;border-radius:13px;vertical-align:middle}
+.rpg-ic.hero{width:62px;height:62px;border-radius:14px;vertical-align:middle}
+.rpg-ic.round{border-radius:50%}
+.rpg-gear-img{display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit;pointer-events:none}
+.eq-fk .rpg-gear-img{width:24px;height:24px;border-radius:6px}
+.sfx-slot-pill .rpg-gear-img{width:14px!important;height:14px!important;flex:none;border-radius:3px}
+.gic{position:relative;padding:0!important;background:#100a24!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 3px 10px rgba(0,0,0,.55)!important}
+.gic.eq-vide{opacity:.48;filter:saturate(.35) brightness(.78)}
+.gic.r0{border:1.5px solid rgba(180,192,212,.55)!important}
+.gic.r1{border:1.5px solid #4ade80!important;box-shadow:0 0 10px rgba(74,222,128,.35),0 3px 10px rgba(0,0,0,.55)!important}
+.gic.r2{border:1.5px solid #c084fc!important;box-shadow:0 0 12px rgba(192,132,252,.45),0 3px 10px rgba(0,0,0,.55)!important}
+.gic.r3{border:1.5px solid #ffd166!important;box-shadow:0 0 14px rgba(255,209,102,.58),0 3px 10px rgba(0,0,0,.55)!important}
+.gic>i{z-index:2;box-shadow:0 1px 4px rgba(0,0,0,.85)}
+.gic.ui-art-wrap{overflow:hidden}
+.ui-art-wrap img{display:block;width:100%;height:100%;object-fit:cover;border-radius:12px;box-shadow:0 4px 14px rgba(0,0,0,.62),0 0 0 1.5px rgba(255,216,130,.38)}
+.coin.ui-art-wrap img{border-radius:9px}
+.chest.ui-art-wrap{width:96px!important;height:96px!important}
+.chest.sm.ui-art-wrap{width:42px!important;height:42px!important}
+.wico-img{width:18px;height:18px;border-radius:5px;object-fit:cover;vertical-align:-4px;margin-right:4px;box-shadow:0 1px 3px rgba(0,0,0,.55),0 0 0 1px rgba(255,216,130,.3);flex:none}
+.res>span,.hubres>span{display:inline-flex;align-items:center;gap:5px}
+.res .gold::before,.res .gem::before,.hubres .gold::before,.hubres .gem::before{display:none!important;content:none!important}
+.ui-ico{display:inline-flex;align-items:center;width:16px;height:16px;margin-right:4px;vertical-align:-3px}
+.ui-ico img{width:100%;height:100%;object-fit:cover;border-radius:4px;box-shadow:0 1px 3px rgba(0,0,0,.65)}
+`;
+
+ const st=document.createElement('style');st.id='icones-ui-css';st.textContent=css+EXTRA_IC_CSS;
  (document.head||document.documentElement).appendChild(st);
 
  const EL_MAP={feu:'feu',eau:'eau',nature:'nature','lumière':'lumiere',lumiere:'lumiere',ombre:'ombre'};
@@ -613,63 +649,75 @@ html.short .coin.xl.ui-art-wrap,html.short .gic.xl.ui-art-wrap{width:76px!import
  function enhance(root){
   if(!root||!root.querySelectorAll)return;
 
-  // 1) Emblèmes d'éléments (.el)
+  // 1) Emblèmes d'éléments peints (.el)
   const els=root.querySelectorAll('.el:not([data-ui-ico])');
   for(let i=0;i<els.length;i++){
    const el=els[i];
    el.setAttribute('data-ui-ico','1');
    const txt=(el.textContent||'').trim().toLowerCase();
    const k=EL_MAP[txt];
-   if(k&&SVG[k]){
+   if(k&&EL_ICO_IMG[k]){
     const sp=document.createElement('span');
-    sp.className='ui-ico';sp.innerHTML=SVG[k];
+    sp.className='ui-ico';sp.innerHTML=EL_ICO_IMG[k];
     el.prepend(sp);
    }
   }
 
-  // 2) Pièces d'or, Bourses, Gemmes, Perles, Médailles & Acier (.coin — grand ET petit format butin !)
+  // 2) Pièces d'or, Bourses, Gemmes, Perles, Médailles & Acier (.coin — icônes RPG peintes)
   const coins=root.querySelectorAll('.coin:not([data-ui-art])');
   for(let i=0;i<coins.length;i++){
    const el=coins[i];
    el.setAttribute('data-ui-art','1');
    el.classList.add('ui-art-wrap');
-   if(el.classList.contains('gm'))el.innerHTML=gemSVG();
-   else if(el.classList.contains('pe'))el.innerHTML=pearlSVG();
-   else if(el.classList.contains('md'))el.innerHTML=medalSVG();
-   else if(el.classList.contains('st'))el.innerHTML=steelSVG();
-   else if(el.classList.contains('xl'))el.innerHTML=goldPouchSVG();
-   else el.innerHTML=coinGoldSVG();
+   if(el.classList.contains('gm'))el.innerHTML=rpgImg('res_gem');
+   else if(el.classList.contains('pe'))el.innerHTML=rpgImg('res_pearl');
+   else if(el.classList.contains('md'))el.innerHTML=rpgImg('res_medal');
+   else if(el.classList.contains('st'))el.innerHTML=rpgImg('res_steel');
+   else if(el.classList.contains('xl'))el.innerHTML=rpgImg('shop:gold_500');
+   else el.innerHTML=rpgImg('res_gold');
   }
 
-  // 3) Coffres 3D illustrés (.chest et .chest.sm dans le butin)
+  // 3) Coffres peints (.chest et .chest.sm dans le butin)
   const chests=root.querySelectorAll('.chest:not([data-ui-art])');
   for(let i=0;i<chests.length;i++){
    const el=chests[i];
    el.setAttribute('data-ui-art','1');
-   const col=el.style.getPropertyValue('--c')||getComputedStyle(el).getPropertyValue('--c')||'#ffd166';
+   const col=(el.style.getPropertyValue('--c')||getComputedStyle(el).getPropertyValue('--c')||'#ffd166').trim().toLowerCase();
+   let key='shop:chest_or';
+   if(el.classList.contains('mg'))key='shop:chest_magique';
+   else if(col==='#a8744a')key='shop:chest_bois';
+   else if(col==='#c9d3e0')key='shop:chest_argent';
+   else if(col==='#c77dff')key='shop:chest_legende';
+   else if(col==='#3fe0d0')key='shop:chest_magique';
    el.classList.add('ui-art-wrap');
-   el.innerHTML=chestSVG(col,el.classList.contains('mg'));
+   el.innerHTML=rpgImg(key);
   }
 
-  // 4) Icônes de Boutique & Butin : Tome, Forge, Recyclage, Fragments, Cartes, Équipements (.gic)
+  // 4) Icônes de Boutique & Butin : Tome, Forge, Recyclage, Fragments, Cartes (.gic sans image déjà montée)
   const gics=root.querySelectorAll('.gic:not([data-ui-art])');
   for(let i=0;i<gics.length;i++){
    const el=gics[i];
    el.setAttribute('data-ui-art','1');
+   if(el.querySelector('img'))continue;
    const card=el.closest('.chestc,.bt-g,.lt,.gi');
    const title=(card?(card.querySelector('h3,b,.bt-tx')||card).textContent:'').toLowerCase();
    const raw=(el.textContent||'').trim();
    const rar=el.classList.contains('r3')?'r3':el.classList.contains('r2')?'r2':el.classList.contains('r1')?'r1':'r0';
-   let art=null;
-   if(raw==='★'||title.includes('tome'))art=tomeSVG();
-   else if(title.includes('forge')||title.includes('caisse de ma'))art=forgeSVG(rar==='r3'||title.includes('maître'));
-   else if(title.includes('recycl'))art=recycleSVG();
-   else if(title.includes('série')&&!title.match(/griffe|écaille|ecaille|corne|aile|cœur|coeur|amulette/)||title.includes('fragment'))art=fragSVG();
-   else if(title.includes('carte'))art=cardSVG();
-   else if(card&&(card.classList.contains('bt-eq')||title.match(/griffe|écaille|ecaille|corne|aile|cœur|coeur|amulette/)))art=gearSVG(title,rar);
-   if(art){
+   let key=null;
+   if(raw==='★'||title.includes('tome'))key='shop:rel_tome';
+   else if(title.includes('forge')||title.includes('caisse de ma'))key=(rar==='r3'||title.includes('maître'))?'shop:forge_maitre':'shop:forge_caisse';
+   else if(title.includes('recycl'))key='shop:forge_recyclage';
+   else if(title.includes('fragment'))key='shop:frag_0';
+   else if(title.includes('griffe')||title.includes('croc'))key='gear_griffes';
+   else if(title.includes('écaille')||title.includes('ecaille')||title.includes('cuirasse'))key='gear_ecailles';
+   else if(title.includes('aile'))key='gear_ailes';
+   else if(title.includes('cœur')||title.includes('coeur'))key='gear_coeur';
+   else if(title.includes('corne'))key='gear_cornes';
+   else if(title.includes('amulette')||title.includes('talisman'))key='gear_amulette';
+   if(!key&&title.includes('carte')){el.classList.add('ui-art-wrap');el.innerHTML=cardSVG();continue}
+   if(key){
     el.classList.add('ui-art-wrap');
-    el.innerHTML=art;
+    el.innerHTML=rpgImg(key);
    }
   }
  }
@@ -686,5 +734,5 @@ html.short .coin.xl.ui-art-wrap,html.short .gic.xl.ui-art-wrap{width:76px!import
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});
  else start();
 
- window.IconesUI={svg:SVG,enhance,goldPouchSVG,gemSVG,tomeSVG,chestSVG};
+ window.IconesUI={img:rpgImg,src:ICO_SRC,svg:SVG,enhance,goldPouchSVG,gemSVG,tomeSVG,chestSVG};
 })();

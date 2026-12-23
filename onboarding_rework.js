@@ -16,15 +16,16 @@
   };
 
   /* ==================== CADEAU DU JOUR (CALENDRIER 7 JOURS AAA) ==================== */
+  const onbImg = (p, cls = '') => `<img class="onb-art${cls ? ' ' + cls : ''}" src="${p}" alt="" loading="lazy" draggable="false">`;
   const DAILY_SVG = {
-    gift: `<svg viewBox="0 0 36 36" width="26" height="26" fill="none" style="flex:none"><rect x="5" y="15" width="26" height="17" rx="3" fill="#c026d3" stroke="#f5d0fe" stroke-width="1.6"/><rect x="3" y="10" width="30" height="6" rx="2" fill="#e879f9" stroke="#fae8ff" stroke-width="1.5"/><path d="M18 10v22M18 10c-2-5-8-6-8-2s6 2 8 2zm0 0c2-5 8-6 8-2s-6 2-8 2z" stroke="#ffd166" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
-    d1: `<svg viewBox="0 0 48 48" fill="none"><circle cx="24" cy="24" r="18" fill="#ffd166" stroke="#fff4c4" stroke-width="2.2"/><circle cx="24" cy="24" r="13" stroke="#92400e" stroke-width="1.5" stroke-dasharray="3 2" opacity=".6"/><path d="M24 13l3.2 6.5 7.2 1-5.2 5.1 1.2 7.2L24 29.4l-6.4 3.4 1.2-7.2-5.2-5.1 7.2-1z" fill="#fff7d6" stroke="#b45309" stroke-width="1.4"/></svg>`,
-    d2: `<svg viewBox="0 0 48 48" fill="none"><circle cx="20" cy="25" r="12" fill="#94a3b8" stroke="#e2e8f0" stroke-width="2.2"/><circle cx="20" cy="25" r="5" fill="#1e1b4b" stroke="#cbd5e1" stroke-width="1.8"/><path d="M20 9v4M20 37v4M4 25h4M32 25h4M9 14l3 3M28 33l3 3M31 14l-3 3M12 33l-3 3" stroke="#e2e8f0" stroke-width="3" stroke-linecap="round"/><circle cx="35" cy="17" r="7.5" fill="#7ee8ff" stroke="#e0f7ff" stroke-width="1.8"/><circle cx="32.5" cy="14.5" r="2.2" fill="#fff" opacity=".85"/></svg>`,
-    d3: `<svg viewBox="0 0 48 48" fill="none"><rect x="7" y="18" width="34" height="21" rx="4" fill="#94a3b8" stroke="#f1f5f9" stroke-width="2.2"/><path d="M7 22h34M12 18l3-7h18l3 7" fill="#cbd5e1" stroke="#f8fafc" stroke-width="2" stroke-linejoin="round"/><rect x="20" y="21" width="8" height="8" rx="2" fill="#ffd166" stroke="#fff3b0" stroke-width="1.5"/></svg>`,
-    d4: `<svg viewBox="0 0 48 48" fill="none"><path d="M14 9h20l9 11-19 22L5 20l9-11z" fill="#38bdf8" stroke="#bae6fd" stroke-width="2.2" stroke-linejoin="round"/><path d="M5 20h38M14 9l5 11 5 22 5-22 5-11" stroke="#e0f2fe" stroke-width="1.6" opacity=".8"/></svg>`,
-    d5: `<svg viewBox="0 0 48 48" fill="none"><path d="M24 5l16 6v12c0 10.5-6.8 17.5-16 20-9.2-2.5-16-9.5-16-20V11l16-6z" fill="#6366f1" stroke="#c7d2fe" stroke-width="2.4"/><path d="M24 12l7 7-7 14-7-14 7-7z" fill="#a5b4fc" stroke="#fff" stroke-width="1.4"/></svg>`,
-    d6: `<svg viewBox="0 0 48 48" fill="none"><rect x="7" y="18" width="34" height="21" rx="4" fill="#d97706" stroke="#ffe8a3" stroke-width="2.2"/><path d="M7 22h34M11 18l4-8h18l4 8" fill="#fbbf24" stroke="#fff3b0" stroke-width="2" stroke-linejoin="round"/><rect x="20" y="20" width="8" height="9" rx="2" fill="#fff7d6" stroke="#92400e" stroke-width="1.5"/><path d="M24 5v3M12 7l2 2M36 7l-2 2" stroke="#ffd166" stroke-width="2.4" stroke-linecap="round"/></svg>`,
-    d7: `<svg viewBox="0 0 56 56" fill="none"><circle cx="28" cy="28" r="24" fill="#c084fc" opacity=".2"/><rect x="9" y="21" width="38" height="24" rx="5" fill="#7c3aed" stroke="#ffd166" stroke-width="2.5"/><path d="M9 26h38M14 21l4-9h20l4 9" fill="#a855f7" stroke="#ffe8a3" stroke-width="2.2" stroke-linejoin="round"/><rect x="23" y="23" width="10" height="11" rx="2.5" fill="#ffd166" stroke="#fff7d6" stroke-width="1.8"/><path d="M28 5v4M14 8l3 3M42 8l-3 3M6 17l3 1M50 17l-3 1" stroke="#ffd166" stroke-width="2.4" stroke-linecap="round"/></svg>`
+    gift: onbImg('img/icons/dock_cadeau.webp', 'hd'),
+    d1: onbImg('img/shop/chest_bois.webp'),
+    d2: onbImg('img/icons/res_steel.webp'),
+    d3: onbImg('img/shop/chest_argent.webp'),
+    d4: onbImg('img/shop/gems_320.webp'),
+    d5: onbImg('img/icons/gear_ecailles.webp'),
+    d6: onbImg('img/shop/chest_or.webp'),
+    d7: onbImg('img/shop/chest_legende.webp', 'gr')
   };
   const DAILY_GIFTS = [
     { day: 1, title: 'Jour 1', desc: '400 or + 1 Coffre en bois', col: '#d4a373', ico: DAILY_SVG.d1, give: (SV) => { SV.gold += 400; SV.chests.bois = (SV.chests.bois | 0) + 1; } },
@@ -154,6 +155,7 @@ html.short #onb-tut.cbt .onb-ic{display:none}
 html.short #onb-tut.cbt .onb-tx>b{font-size:12px;margin:0}
 html.short #onb-tut.cbt .onb-tx p{font-size:10.5px;line-height:1.25}
 html.short #onb-pro-banner{display:none}
+@media(max-width:1499px){#onb-pro-banner{display:none}}
 /* grand écran : la bulle va dans la barre du bas, à droite des attaques (place libre), et ne cache plus rien du combat */
 @media (min-width:1040px){html:not(.short) #onb-tut.cbt{top:auto;bottom:10px;left:calc(100% - 172px);width:320px;flex-wrap:wrap;gap:4px 8px;padding:8px 11px}
 html:not(.short) #onb-tut.cbt .onb-ic{display:none}
@@ -325,7 +327,16 @@ html.short #onb-qg-dock .od-ico{font-size:14px}
 .od-ic{width:50px;height:50px;border-radius:14px;display:grid;place-items:center;flex:none;
   background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--dc,#ffd166) 28%,transparent),rgba(8,5,20,.55));
   border:1px solid color-mix(in srgb,var(--dc,#ffd166) 42%,transparent)}
-.od-ic svg{width:38px;height:38px;display:block;filter:drop-shadow(0 3px 6px rgba(0,0,0,.45))}
+.od-ic svg,.od-ic img.onb-art{width:46px;height:46px;display:block;border-radius:11px;object-fit:cover;box-shadow:0 4px 12px rgba(0,0,0,.55),0 0 0 1.5px rgba(255,216,130,.38)}
+.od-card.grand .od-ic img.onb-art{width:58px;height:58px;border-radius:13px;box-shadow:0 4px 16px rgba(192,132,252,.5),0 0 0 2px #ffd166}
+.onb-art.hd{width:30px;height:30px;border-radius:8px;object-fit:cover;flex:none;box-shadow:0 2px 8px rgba(0,0,0,.5),0 0 0 1px rgba(255,209,102,.5)}
+#onb-qg-dock .oh-hico{overflow:hidden;padding:0}
+#onb-qg-dock .oh-hico img{width:100%;height:100%;object-fit:cover;display:block;border-radius:inherit}
+#onb-qg-dock .od-ico{display:inline-flex;align-items:center}
+#onb-qg-dock .od-ico img{width:20px;height:20px;border-radius:5px;object-fit:cover;display:block;box-shadow:0 1px 4px rgba(0,0,0,.6),0 0 0 1px rgba(255,216,130,.35)}
+html.short .od-ic img.onb-art{width:32px;height:32px;border-radius:8px}
+html.short .od-card.grand .od-ic img.onb-art{width:40px;height:40px}
+html.short #onb-qg-dock .od-ico img{width:16px;height:16px}
 .od-txt{display:flex;flex-direction:column;gap:4px;min-width:0}
 .od-card small{font-size:12px;font-weight:700;color:#f3eeff;line-height:1.28}
 .od-card em{font-style:normal;font-size:11px;font-weight:800;color:#9ca3af}
@@ -516,7 +527,7 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
     }
     try {
       const banner = J('banner');
-      if (banner) setTimeout(() => { if (st.inPrologue) banner('IL Y A 1 000 ANS · ABYSMALIS', 1, 'Déchaîne les ultimes des 5 Fondateurs pour le sceller !'); }, 350);
+      if (banner) { let n = 0; const quand = () => { if (!st.inPrologue) return; if (document.getElementById('ad-boot') && ++n < 100) { setTimeout(quand, 150); return; } setTimeout(() => { if (st.inPrologue) banner('IL Y A 1 000 ANS · ABYSMALIS', 1, 'Déchaîne les ultimes des 5 Fondateurs pour le sceller !'); }, 350); }; setTimeout(quand, 350); }
     } catch (e) { }
     if (render) render();
     updateOverlays();
@@ -1107,14 +1118,14 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
         dock.dataset.k = dockKey;
         dock.innerHTML = `
           ${showHistBtn ? `<button id="onb-btn-hist" class="oh-hero">
-            <span class="oh-hico">✦</span>
+            <span class="oh-hico">${onbImg('img/icons/dock_histoire.webp')}</span>
             <span class="oh-htxt"><b>MODE HISTOIRE</b><small>${histSub}</small></span>
             <span class="oh-arr">›</span>
           </button>` : ''}
           <div class="od-row">
-            <button id="onb-btn-evt"><span class="od-ico">📅</span> Événements${window.Evenements && Evenements.activeCount() ? `<span class="od-dot">${Evenements.activeCount()}</span>` : ''}</button>
-            ${questsOk ? `<button id="onb-btn-quests"><span class="od-ico">📜</span> Quêtes du jour${qr > 0 ? `<span class="od-dot">${qr}</span>` : ''}</button>` : ''}
-            <button id="onb-btn-daily"><span class="od-ico">🎁</span> Cadeau du jour${ds.ready ? '<span class="od-dot">!</span>' : ''}</button>
+            <button id="onb-btn-evt"><span class="od-ico">${onbImg('img/icons/dock_evt.webp')}</span> Événements${window.Evenements && Evenements.activeCount() ? `<span class="od-dot">${Evenements.activeCount()}</span>` : ''}</button>
+            ${questsOk ? `<button id="onb-btn-quests"><span class="od-ico">${onbImg('img/icons/dock_quetes.webp')}</span> Quêtes du jour${qr > 0 ? `<span class="od-dot">${qr}</span>` : ''}</button>` : ''}
+            <button id="onb-btn-daily"><span class="od-ico">${onbImg('img/icons/dock_cadeau.webp')}</span> Cadeau du jour${ds.ready ? '<span class="od-dot">!</span>' : ''}</button>
           </div>`;
         const bh = document.getElementById('onb-btn-hist');
         if (bh) bh.onclick = () => openStoryModal();

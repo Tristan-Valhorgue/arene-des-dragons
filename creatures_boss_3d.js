@@ -203,6 +203,8 @@
     o.material=Array.isArray(o.material)?cloned:cloned[0];
    });
    bi.add(cl);
+   if(urlPrefix==='models/titans_aaa/'&&window.TitansAAA3D){try{TitansAAA3D.dress(tid,bi,cl,mats);}catch(e){console.error('TitansAAA3D',tid,e);}}
+   else if((urlPrefix==='models/prisme_aaa/'||urlPrefix==='models/lumiere_aaa/')&&window.DragonsAAA3D){try{const c=E&&E.R&&E.R.find(x=>x.id===tid);if(c){outer.userData._drgAaaDone=0;DragonsAAA3D.dress({outer,bi,ch,mats,titanGlb:1},c);}}catch(e){}}
   };
 
   loadGLBUrl(tid,urlPrefix+tid+'.glb',mountScene);

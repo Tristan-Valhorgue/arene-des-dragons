@@ -14,7 +14,8 @@
   let query = '';
   let modalEl = null;
 
-  const EL_ICO = { feu: '🔥', eau: '💧', nature: '🌿', lumiere: '✨', ombre: '🌑' };
+  const tImg = k => `<img class="rpg-ic xs" src="img/icons/${k}.webp" alt="" draggable="false">`;
+  const EL_ICO = { feu: tImg('el_feu'), eau: tImg('el_eau'), nature: tImg('el_nature'), lumiere: tImg('el_lumiere'), ombre: tImg('el_ombre') };
 
   const CSS = `
 /* Barre compacte dans les écrans existants (Campagne, Donjon, Arène, Guilde...) */
@@ -202,10 +203,10 @@ html.short .tui-ok{flex:none;padding:8px 20px}
     const key = o.key || 'team';
     return `<div class="tui-bar" data-tui-key="${esc(key)}">
       <div class="tui-bar-top">
-        <span class="tui-bar-pow">⚔️ ${pow.toLocaleString('fr-FR')} · ${valid.length}/${max || 5} dragons</span>
+        <span class="tui-bar-pow">${tImg('qg_camp')} ${pow.toLocaleString('fr-FR')} · ${valid.length}/${max || 5} dragons</span>
         <div class="tui-bar-acts">
-          <button type="button" class="tui-btn" data-tui-best="${esc(key)}" data-tui-max="${max || 5}">⚡ Meilleurs</button>
-          <button type="button" class="tui-btn pri" data-tui-open="${esc(key)}" data-tui-max="${max || 5}">🔄 Choisir l’équipe</button>
+          <button type="button" class="tui-btn" data-tui-best="${esc(key)}" data-tui-max="${max || 5}">${tImg('res_en_camp')} Meilleurs</button>
+          <button type="button" class="tui-btn pri" data-tui-open="${esc(key)}" data-tui-max="${max || 5}">${tImg('qg_sanctuaire')} Choisir l’équipe</button>
         </div>
       </div>
       <div class="tui-slots" style="grid-template-columns:repeat(${Math.min(5, max || 5)},minmax(0,1fr))">${slotsHtml(valid, max || 5, false)}</div>
@@ -242,7 +243,7 @@ html.short .tui-ok{flex:none;padding:8px 20px}
       <div class="tui-hd">
         <h2>🐉 ${esc(activeCtx.title || 'Choisir ton équipe')} (${list.length}/${max})</h2>
         <div class="tui-hd-r">
-          <span class="tui-bar-pow">⚔️ ${pow.toLocaleString('fr-FR')}</span>
+          <span class="tui-bar-pow">${tImg('qg_camp')} ${pow.toLocaleString('fr-FR')}</span>
           <button type="button" class="tui-x" data-tui-close>Fermer</button>
         </div>
       </div>
@@ -260,7 +261,7 @@ html.short .tui-ok{flex:none;padding:8px 20px}
           }).join('')}
         </div>
         <div class="tui-bar-acts">
-          <button type="button" class="tui-btn pri" data-tui-mbest>⚡ Meilleurs ${max}</button>
+          <button type="button" class="tui-btn pri" data-tui-mbest>${tImg('res_en_camp')} Meilleurs ${max}</button>
           <button type="button" class="tui-btn" data-tui-mclear>🗑️ Vider</button>
         </div>
       </div>
@@ -269,7 +270,7 @@ html.short .tui-ok{flex:none;padding:8px 20px}
         <input type="text" class="tui-search" id="tui-q" placeholder="🔍 Rechercher un dragon…" value="${esc(query)}">
         <button type="button" class="tui-chip${!filterEl ? ' on' : ''}" data-tui-el="">Tous</button>
         ${eo.map(e => `<button type="button" class="tui-chip${filterEl === e ? ' on' : ''}" data-tui-el="${e}">${EL_ICO[e] || ''} ${esc(ELS[e].n)}</button>`).join('')}
-        <button type="button" class="tui-chip${sortBy === 'power' ? ' on' : ''}" data-tui-sort="power">⚔️ Puissance</button>
+        <button type="button" class="tui-chip${sortBy === 'power' ? ' on' : ''}" data-tui-sort="power">${tImg('qg_camp')} Puissance</button>
         <button type="button" class="tui-chip${sortBy === 'lvl' ? ' on' : ''}" data-tui-sort="lvl">Niv.</button>
         <button type="button" class="tui-chip${sortBy === 'star' ? ' on' : ''}" data-tui-sort="star">★</button>
       </div>

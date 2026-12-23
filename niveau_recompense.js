@@ -36,7 +36,8 @@
 .niv-rew.gold{border-color:rgba(255,209,102,.7);background:linear-gradient(160deg,rgba(255,209,102,.2),rgba(255,159,67,.08))}
 .niv-rew.gem{border-color:rgba(91,180,255,.55);background:linear-gradient(160deg,rgba(91,180,255,.16),rgba(91,149,255,.06))}
 .niv-rew.chest{border-color:rgba(199,125,255,.65);background:linear-gradient(160deg,rgba(199,125,255,.2),rgba(130,70,220,.08))}
-.niv-rew .ico{font-size:24px;line-height:1;display:block;margin-bottom:4px}
+.niv-rew .ico{display:flex;justify-content:center;margin-bottom:6px}
+.niv-rew .ico img,.exsim-it .ei img{width:40px;height:40px;border-radius:10px;object-fit:cover;box-shadow:0 3px 10px rgba(0,0,0,.55),0 0 0 1.5px rgba(255,216,130,.45)}
 .niv-rew b{display:block;font-size:17px;font-weight:800;color:#fff}
 .niv-rew.gold b{color:#ffe082}
 .niv-rew small{display:block;font-size:11.5px;color:#cfc5ec}
@@ -100,17 +101,17 @@
         <p class="niv-sub">${isPalier ? 'Bonus de palier ×2 or débloqué !' : 'Ta puissance de dresseur grandit.'}</p>
         <div class="niv-rews">
           <div class="niv-rew gold" style="animation-delay:.14s">
-            <span class="ico">🪙</span>
+            <span class="ico"><img src="img/icons/res_gold.webp" alt=""></span>
             <b id="nivGold">+0</b>
             <small>Pièces d’or</small>
           </div>
           ${gems > 0 ? `<div class="niv-rew gem" style="animation-delay:.24s">
-            <span class="ico">💎</span>
+            <span class="ico"><img src="img/icons/res_gem.webp" alt=""></span>
             <b>+${gems}</b>
             <small>Gemmes</small>
           </div>` : ''}
           ${chests > 0 ? `<div class="niv-rew chest" style="animation-delay:.34s">
-            <span class="ico">🎁</span>
+            <span class="ico"><img src="img/shop/chest_argent.webp" alt=""></span>
             <b>+${chests}</b>
             <small>Coffre${chests > 1 ? 's' : ''} d’argent</small>
           </div>` : ''}
@@ -238,7 +239,7 @@
 .exsim-it.gold{border-color:rgba(255,209,102,.65);background:linear-gradient(160deg,rgba(255,209,102,.2),rgba(180,100,20,.1))}
 .exsim-it.steel{border-color:rgba(148,163,184,.55);background:linear-gradient(160deg,rgba(148,163,184,.18),rgba(51,65,85,.12))}
 .exsim-it.boss{border-color:rgba(255,209,102,.9);background:linear-gradient(160deg,rgba(255,195,70,.3),rgba(199,125,255,.16));box-shadow:0 0 18px rgba(255,209,102,.25)}
-.exsim-it .ei{font-size:26px;line-height:1;display:block;margin-bottom:5px}
+.exsim-it .ei{display:flex;justify-content:center;margin-bottom:6px}
 .exsim-it b{display:block;font-size:18px;font-weight:800;color:#fff}
 .exsim-it.gold b{color:#ffe28a}.exsim-it.pearl b{color:#9beeff}
 .exsim-it small{display:block;font-size:11.5px;color:#cbd5e1;margin-top:2px}
@@ -258,15 +259,16 @@
 
     const from = Math.max(0, (tot.fromNode | 0));
     const to = Math.min(10, from + (tot.steps | 0));
+    const exIco = p => `<img src="${p}" alt="" draggable="false">`;
     const items = [];
-    if (tot.pearl) items.push({ cls: 'pearl', ico: '🫧', id: 'exPearl', val: tot.pearl, lbl: 'Perles' });
-    if (tot.gold) items.push({ cls: 'gold', ico: '🪙', id: 'exGold', val: tot.gold, lbl: 'Pièces d’or' });
-    if (tot.steel) items.push({ cls: 'steel', ico: '⚙️', id: 'exSteel', val: tot.steel, lbl: 'Acier' });
-    if (tot.frN) items.push({ cls: '', ico: '🔷', val: tot.frN, lbl: 'Fragments' });
-    if (tot.relCote) items.push({ cls: 'pearl', ico: '🐚', val: tot.relCote, lbl: 'Rel. Côte' });
-    if (tot.gears) items.push({ cls: '', ico: '🛡️', val: tot.gears, lbl: tot.gears > 1 ? 'Modules' : 'Module' });
-    if (tot.rgN) items.push({ cls: '', ico: '📦', val: tot.rgN, lbl: 'Craft' });
-    if (tot.chest) items.push({ cls: 'boss', ico: '🎁', val: tot.chest, lbl: 'Coffre d’or !' });
+    if (tot.pearl) items.push({ cls: 'pearl', ico: exIco('img/icons/res_pearl.webp'), id: 'exPearl', val: tot.pearl, lbl: 'Perles' });
+    if (tot.gold) items.push({ cls: 'gold', ico: exIco('img/icons/res_gold.webp'), id: 'exGold', val: tot.gold, lbl: 'Pièces d’or' });
+    if (tot.steel) items.push({ cls: 'steel', ico: exIco('img/icons/res_steel.webp'), id: 'exSteel', val: tot.steel, lbl: 'Acier' });
+    if (tot.frN) items.push({ cls: '', ico: exIco('img/shop/frag_0.webp'), val: tot.frN, lbl: 'Fragments' });
+    if (tot.relCote) items.push({ cls: 'pearl', ico: exIco('img/icons/res_rel_cote.webp'), val: tot.relCote, lbl: 'Rel. Côte' });
+    if (tot.gears) items.push({ cls: '', ico: exIco('img/icons/gear_ecailles.webp'), val: tot.gears, lbl: tot.gears > 1 ? 'Modules' : 'Module' });
+    if (tot.rgN) items.push({ cls: '', ico: exIco('img/shop/forge_caisse.webp'), val: tot.rgN, lbl: 'Craft' });
+    if (tot.chest) items.push({ cls: 'boss', ico: exIco('img/shop/chest_or.webp'), val: tot.chest, lbl: 'Coffre d’or !' });
 
     const trackHtml = Array.from({ length: 10 }, (_, i) =>
       `<span class="exsim-nd${i < from ? ' done' : ''}" data-nd="${i}">${i === 9 ? '👑' : (i + 1)}</span>`

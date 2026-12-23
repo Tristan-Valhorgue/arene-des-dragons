@@ -11,17 +11,17 @@
   const REFILL_COST = 50;
   const REFILL_MAX_DAY = 4;
 
-  /* Vraies icônes SVG sans IDs dupliqués */
+  /* Icônes RPG peintes (WebP dans img/icons/) */
   const EN_SVG = {
-    camp: `<svg class="en2-svg" viewBox="0 0 24 24" fill="none"><path d="M13.6 2L4.5 13.4h6.3L9.8 22l9.7-11.8h-6.4L13.6 2z" fill="#ffd166" stroke="#fff7d6" stroke-width="1.35" stroke-linejoin="round"/><path d="M12.7 4.6L7 12.2h4.4L10.8 18.6l6.2-7.5h-4.4l.1-6.5z" fill="#ff9f1c" opacity=".55"/></svg>`,
-    cav: `<svg class="en2-svg" viewBox="0 0 24 24" fill="none"><path d="M12 2.2l6.8 6.4-2.5 11.4L12 22l-4.3-2-2.5-11.4L12 2.2z" fill="#34d399" stroke="#d1fae5" stroke-width="1.3" stroke-linejoin="round"/><path d="M12 2.2l6.8 6.4-6.8 3.2-6.8-3.2L12 2.2z" fill="#6ee7b7" opacity=".65"/><path d="M12.6 6.4L8.8 12h3.1l-.6 4.8 3.9-5.7h-3.1l.5-4.7z" fill="#06283d" opacity=".9"/></svg>`,
-    gem: `<svg class="en2-svg sm" viewBox="0 0 24 24" fill="none"><path d="M7 4h10l5 6-10 11L2 10l5-6z" fill="#38bdf8" stroke="#bae6fd" stroke-width="1.5" stroke-linejoin="round"/><path d="M2 10h20M7 4l2.5 6L12 21l2.5-11L17 4" stroke="#e0f2fe" stroke-width="1" opacity=".75"/></svg>`
+    camp: `<img class="en2-svg rpg-ic" src="img/icons/res_en_camp.webp" alt="" draggable="false">`,
+    cav: `<img class="en2-svg rpg-ic" src="img/icons/res_en_cav.webp" alt="" draggable="false">`,
+    gem: `<img class="en2-svg sm rpg-ic" src="img/icons/res_gem.webp" alt="" draggable="false">`
   };
 
   const REL_SVG = {
-    cav: `<svg class="en2-rsvg" viewBox="0 0 24 24" fill="none"><path d="M12 2l6 6-3 12-3 2-3-2-3-12 6-6z" fill="#4ade80" stroke="#dcfce7" stroke-width="1.4" stroke-linejoin="round"/><path d="M12 2v20M6 8l6 3 6-3" stroke="#bbf7d0" stroke-width="1.1" opacity=".75"/></svg>`,
-    cote: `<svg class="en2-rsvg" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.4"/><path d="M12 5.5c3 2.5 4.5 5 4.5 7.5a4.5 4.5 0 1 1-9 0c0-2.5 1.5-5 4.5-7.5z" fill="#e0f2fe" opacity=".78"/></svg>`,
-    vol: `<svg class="en2-rsvg" viewBox="0 0 24 24" fill="none"><path d="M12.5 2.5c2.2 3.4 6.5 6.4 6.5 11.2a7 7 0 1 1-14 0c0-3 1.8-5.8 3.6-7.6.2 1.8 1.2 2.8 2.1 3.1-.5-2.6.4-5 1.8-6.7z" fill="#ff7043" stroke="#ffedd5" stroke-width="1.35" stroke-linejoin="round"/><path d="M12 12c1.4 1.6 2.5 3 2.5 4.8a2.5 2.5 0 0 1-5 0c0-1.8 1.1-3.2 2.5-4.8z" fill="#ffd166"/></svg>`
+    cav: `<img class="en2-rsvg rpg-ic" src="img/icons/res_rel_cav.webp" alt="" draggable="false">`,
+    cote: `<img class="en2-rsvg rpg-ic" src="img/icons/res_rel_cote.webp" alt="" draggable="false">`,
+    vol: `<img class="en2-rsvg rpg-ic" src="img/icons/res_rel_vol.webp" alt="" draggable="false">`
   };
 
   const RELIQUES = {

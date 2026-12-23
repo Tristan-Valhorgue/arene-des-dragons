@@ -53,15 +53,16 @@
     { or: 18000, acier: 180, perles: 60, medailles: 12, relCote: 8, niv: 50, et: 4 },
     { or: 35000, acier: 320, perles: 110, medailles: 30, relCote: 10, relVol: 8, niv: 65, et: 5 },
     { or: 65000, acier: 500, perles: 180, medailles: 55, gemmes: 10, relVol: 16, niv: 80, et: 5 }];
+  const mIc = k => `<img class="rpg-ic xs" src="img/icons/${k}.webp" alt="" draggable="false"> `;
   const RES = {
-    or: ['gold', 'or'],
-    acier: ['steel', 'acier'],
-    perles: ['pearl', 'perles'],
-    medailles: ['medal', 'médailles'],
-    gemmes: ['gems', 'gemmes'],
-    relCav: ['mrel.cav', '🔮 Rel. Cavernes'],
-    relCote: ['mrel.cote', '🐚 Rel. Côte'],
-    relVol: ['mrel.vol', '🔥 Rel. Volcan']
+    or: ['gold', mIc('res_gold') + 'or'],
+    acier: ['steel', mIc('res_steel') + 'acier'],
+    perles: ['pearl', mIc('res_pearl') + 'perles'],
+    medailles: ['medal', mIc('res_medal') + 'médailles'],
+    gemmes: ['gems', mIc('res_gem') + 'gemmes'],
+    relCav: ['mrel.cav', mIc('res_rel_cav') + 'Rel. Cavernes'],
+    relCote: ['mrel.cote', mIc('res_rel_cote') + 'Rel. Côte'],
+    relVol: ['mrel.vol', mIc('res_rel_vol') + 'Rel. Volcan']
   };
   const getRes = (sv, key) => {
     if (key.indexOf('mrel.') === 0) return (sv.mrel && sv.mrel[key.slice(5)]) | 0;
@@ -645,7 +646,7 @@
     for (const r in RES) if (C[r]) { const v = getRes(sv, RES[r][0]); res.push({ r, v: C[r], a: v, ok: v >= C[r] }) }
     const pauvre = res.filter(x => !x.ok);
     const missRel = pauvre.find(x => x.r === 'relCav' || x.r === 'relCote' || x.r === 'relVol');
-    return { n, max: false, C, res, manque, missRel: missRel ? missRel.r : null, ok: !manque.length && !pauvre.length, pourquoi: manque.length ? 'Il faut : ' + manque.join(' et ') + '.' : pauvre.length ? 'Il te manque ' + pauvre.map(x => `${x.v - x.a} ${RES[x.r][1]}`).join(', ') + '.' : '' };
+    return { n, max: false, C, res, manque, missRel: missRel ? missRel.r : null, ok: !manque.length && !pauvre.length, pourquoi: manque.length ? 'Il faut : ' + manque.join(' et ') + '.' : pauvre.length ? 'Il te manque ' + pauvre.map(x => `${x.v - x.a} ${RES[x.r][1].replace(/<[^>]*>\s*/g, '')}`).join(', ') + '.' : '' };
   }
   function ameliorer(id, k) {
     const i = KS.indexOf(k) >= 0 ? KS.indexOf(k) : k === 'passive' ? 3 : -1; if (i < 0 || !B) return;

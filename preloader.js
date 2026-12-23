@@ -95,7 +95,9 @@
     const skipBtn = document.getElementById('ad-boot-skip');
     if (skipBtn) skipBtn.onclick = finish;
     setTimeout(() => { if (!done && skipBtn) skipBtn.style.opacity = '1'; }, 4000);
-    setTimeout(() => { if (!done) finish(); }, 9500);
+    const tRun = performance.now(); let enLancement = 0;
+    setTimeout(() => { if (!done && !enLancement) finish(); }, 9500);
+    setTimeout(() => { if (!done) finish(); }, 14000);
 
     await Promise.resolve();   // v279 : laisse le script principal finir (c'est lui qui appelle premier())
     if (done) return;
@@ -122,12 +124,12 @@
        de secours : le rideau n'attend plus les 12 Mo de l'accueil. Ils sont téléchargés ensuite, en
        arrière-plan et deux par deux, pendant le Prologue : l'accueil les trouve dans le cache du navigateur à la fin. */
     if (premierFn && premierNeuf) {
-      await chauffe(4500, 16, 70, 'Éveil des Cinq Fondateurs…');
-      for (let w = 0; w < 15 && !done && !bossPret(); w++) await pause(100);   // v283 : jusqu'à 1,5 s de plus si le boss finit d'arriver
+      await chauffe(6000, 16, 66, 'Éveil des Cinq Fondateurs…');
+      for (let w = 0; w < 50 && !done && !bossPret() && performance.now() - tRun < 7500; w++) { setProgress(66 + w * .14, 'Abysmalis sort de l’Abîme…'); await pause(100); }   /* v289 : jusqu'à 5 s (avant : 1,5 s), sans dépasser 7,5 s depuis le début */   // v283 : jusqu'à 1,5 s de plus si le boss finit d'arriver
       /* « Passer » touché pendant l'attente : le Prologue est déjà lancé, mais les téléchargements de fond ci-dessous restent à faire */
       if (!done) {
         setProgress(74, 'Il y a mille ans…');
-        lance();
+        enLancement = 1; lance();
         for (let f = 0; f < 5 && !done; f++) { await image(); setProgress(78 + f * 4, 'Il y a mille ans…'); }
         finish();
       }

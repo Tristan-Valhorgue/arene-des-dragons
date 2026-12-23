@@ -787,13 +787,14 @@
   }
 
   /* ==================== SAUVEGARDE LOCALE ==================== */
+  const gImg = k => `<img class="gld-ico rpg-ic xs" src="img/icons/${k}.webp" alt="" draggable="false">`;
   const GICO = {
-    hub: '<svg class="gld-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10l9-6 9 6"/><path d="M5 10v9M9 10v9M15 10v9M19 10v9M3 19h18"/></svg>',
-    raid: '<svg class="gld-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19L19 5M14 5h5v5M5 5l14 14"/></svg>',
-    camp: '<svg class="gld-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20l6-12 4 7 3-4 5 9z"/></svg>',
-    shop: '<svg class="gld-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l2-4h14l2 4"/><path d="M4 9v11h16V9"/><path d="M9 14h6"/></svg>',
-    guild: '<svg class="gld-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/></svg>',
-    tok: '<svg class="gld-ico" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9.5" fill="#c084fc" stroke="#f3e8ff" stroke-width="1.6"/><path d="M12 5.8l5 3v4.4c0 2.9-2 5.2-5 6.4-3-1.2-5-3.5-5-6.4V8.8l5-3z" fill="#3b0764"/></svg>'
+    hub: gImg('qg_sanctuaire'),
+    raid: gImg('qg_pvp'),
+    camp: gImg('qg_camp'),
+    shop: gImg('qg_shop'),
+    guild: gImg('qg_guilde'),
+    tok: gImg('res_guild_tok')
   };
   function gldToday() {
     const d = new Date(), p2 = n => (n < 10 ? '0' : '') + n;

@@ -12,12 +12,13 @@
   let autoTimer = 0;
   let cssInjected = false;
 
+  const ddEl = k => `<img class="rpg-ic xs" src="img/icons/el_${k}.webp" alt="" draggable="false">`;
   const EL_CFG = {
-    feu:     { col: '#ff6b35', col2: '#ffd166', icon: '🔥', style: 'ember' },
-    eau:     { col: '#38bdf8', col2: '#bae6fd', icon: '💧', style: 'crystal' },
-    nature:  { col: '#4ade80', col2: '#bef264', icon: '🌿', style: 'petal' },
-    lumiere: { col: '#fbbf24', col2: '#fef08a', icon: '✨', style: 'star' },
-    ombre:   { col: '#a855f7', col2: '#e879f9', icon: '🌑', style: 'wisp' }
+    feu:     { col: '#ff6b35', col2: '#ffd166', icon: ddEl('feu'), style: 'ember' },
+    eau:     { col: '#38bdf8', col2: '#bae6fd', icon: ddEl('eau'), style: 'crystal' },
+    nature:  { col: '#4ade80', col2: '#bef264', icon: ddEl('nature'), style: 'petal' },
+    lumiere: { col: '#fbbf24', col2: '#fef08a', icon: ddEl('lumiere'), style: 'star' },
+    ombre:   { col: '#a855f7', col2: '#e879f9', icon: ddEl('ombre'), style: 'wisp' }
   };
 
   const RAR_CFG = {

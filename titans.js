@@ -861,7 +861,7 @@ function monte(G){
  let k=REG.taille;try{const b=new THREE.Box3().setFromObject(m.outer),h=b.max.y-b.min.y;if(h>0)k=clamp(REG.hauteur/h,.75,REG.taille)}catch(e){}
  m.outer.scale.setScalar(k);m.hk=(m.hk||1)*k;
  /* repère « affaibli » (cône rouge du jeu) : juste au-dessus du sommet réel du titan, quel que soit son modèle */
- try{m.outer.updateMatrixWorld(true);const bb=new THREE.Box3(),sk=[m.blob,m.base,m.deb,m.bub,m.halo],vu=o=>{if(sk.indexOf(o)>=0||!o.visible)return;
+ try{m.outer.updateMatrixWorld(true);const bb=new THREE.Box3(),sk=[m.blob,m.base,m.deb,m.bub,m.halo],vu=o=>{if(sk.indexOf(o)>=0||!o.visible||/^tit_aaa_/.test(o.name||''))return;
   if(o.isMesh&&o.geometry&&o.geometry.attributes&&o.geometry.attributes.position){const g=o.geometry;if(!g.boundingBox)g.computeBoundingBox();bb.union(g.boundingBox.clone().applyMatrix4(o.matrixWorld))}o.children.forEach(vu)};
   vu(m.outer);const top=(bb.max.y-m.outer.position.y)/k;if(isFinite(top)&&top>0&&top<60)m.dky=top+.45/k}catch(e){}
  try{initCombatFx(G,u,t)}catch(e){console.warn('Titans (cercle) :',e)}
@@ -902,7 +902,7 @@ function cataclysme(u){
  const G=J('G'),R=G.tit,t=TI(R.id),pv=foes(u).find(x=>has(x,'taunt'));R.cata++;u.tC=0;u._cataWait=0;
  if(pv){log(`${Nn(pv)} encaisse seul ${t.cata} !`);hit(u,pv,REG.coupProv/.55)}
  else{log(`<b>${t.cata}</b> s’abat sur toute ton équipe !`);foes(u).forEach(x=>hit(u,x,REG.coupTous/.55))}
- if(J('V')){F('shake')(900);F('flash')(t.col+'55');fxCataclysmeImpact(u,pv)}
+ if(J('V')){F('shake')(900);F('flash')(t.col+'55');fxCataclysmeImpact(u,pv);if(window.MoteurAAA){const tp=pv&&pv.m?F('upos')(pv):new THREE.Vector3(-4.5,0,0);MoteurAAA.ultImpact(tp,t.col,1.75);}}
 }
 function carapace(u,R){
  if(u.dead)return;shield(u,REG.carapace);u.tCar=1;pop(u,'CARAPACE DE SCORIES','buff');log(`${Nn(u)} se couvre d’une <b>carapace de scories</b> : elle renvoie ${Math.round(REG.carapaceRenvoi*100)} % des coups tant qu’elle tient.`);
@@ -1119,6 +1119,7 @@ async function sortieDeTerre(){
   pushLairFx(760,q=>{pil.scale.set(1+q*1.8,1,1+q*1.8);pMat.opacity=.72*(1-q)},()=>disposeNode(pil));
  }
  cleanEmerge();
+ if(window.MoteurAAA)MoteurAAA.impact({x:0,y:0.4,z:-2},t.col,1.55);
  await pause(1450);if(g!==E.gen)return;msg(null);cine(0);F('render')();
 }
 async function lancer(){

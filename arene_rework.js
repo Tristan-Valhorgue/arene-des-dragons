@@ -12,15 +12,18 @@
   let cssDone = false;
 
   const DAILY_BATTLES = 5;
+  const arImg = (k, cls = 'sm') => `<img class="rpg-ic ${cls}" src="${k.startsWith('shop:') ? `img/shop/${k.slice(5)}.webp` : `img/icons/${k}.webp`}" alt="" loading="lazy" draggable="false">`;
+  const rkImg = (r, cls = 'sm') => arImg(`rank_${r.id}`, cls);
+
   const RANKS = [
-    { id: 'bronze',   n: 'Bronze',       ico: '🥉', col: '#cd7f32', min: 0,    lv: 14, rew: { gold: 500,  gems: 4,  pearl: 8,  medal: 18,  chest: '' } },
-    { id: 'argent',   n: 'Argent',       ico: '🥈', col: '#cbd5e1', min: 1100, lv: 24, rew: { gold: 800,  gems: 6,  pearl: 12, medal: 28,  chest: '' } },
-    { id: 'or',       n: 'Or',           ico: '🥇', col: '#fbbf24', min: 1300, lv: 36, rew: { gold: 1200, gems: 9,  pearl: 18, medal: 42,  chest: 'bois' } },
-    { id: 'platine',  n: 'Platine',      ico: '💠', col: '#38bdf8', min: 1550, lv: 48, rew: { gold: 1800, gems: 12, pearl: 25, medal: 60,  chest: 'bois' } },
-    { id: 'diamant',  n: 'Diamant',      ico: '💎', col: '#818cf8', min: 1850, lv: 60, rew: { gold: 2500, gems: 16, pearl: 34, medal: 80,  chest: 'argent' } },
-    { id: 'maitre',   n: 'Maître',       ico: '👑', col: '#c084fc', min: 2200, lv: 72, rew: { gold: 3400, gems: 22, pearl: 45, medal: 100, chest: 'argent' } },
-    { id: 'grand',    n: 'Grand Maître', ico: '🔥', col: '#f97316', min: 2600, lv: 82, rew: { gold: 4400, gems: 28, pearl: 55, medal: 120, chest: 'or' } },
-    { id: 'legende',  n: 'Légende',      ico: '🌟', col: '#fde047', min: 3100, lv: 90, rew: { gold: 5500, gems: 35, pearl: 68, medal: 145, chest: 'or' } }
+    { id: 'bronze',   n: 'Bronze',       ico: 'Bronze',       col: '#cd7f32', min: 0,    lv: 14, rew: { gold: 500,  gems: 4,  pearl: 8,  medal: 18,  chest: '' } },
+    { id: 'argent',   n: 'Argent',       ico: 'Argent',       col: '#cbd5e1', min: 1100, lv: 24, rew: { gold: 800,  gems: 6,  pearl: 12, medal: 28,  chest: '' } },
+    { id: 'or',       n: 'Or',           ico: 'Or',           col: '#fbbf24', min: 1300, lv: 36, rew: { gold: 1200, gems: 9,  pearl: 18, medal: 42,  chest: 'bois' } },
+    { id: 'platine',  n: 'Platine',      ico: 'Platine',      col: '#38bdf8', min: 1550, lv: 48, rew: { gold: 1800, gems: 12, pearl: 25, medal: 60,  chest: 'bois' } },
+    { id: 'diamant',  n: 'Diamant',      ico: 'Diamant',      col: '#818cf8', min: 1850, lv: 60, rew: { gold: 2500, gems: 16, pearl: 34, medal: 80,  chest: 'argent' } },
+    { id: 'maitre',   n: 'Maître',       ico: 'Maître',       col: '#c084fc', min: 2200, lv: 72, rew: { gold: 3400, gems: 22, pearl: 45, medal: 100, chest: 'argent' } },
+    { id: 'grand',    n: 'Grand Maître', ico: 'Grand Maître', col: '#f97316', min: 2600, lv: 82, rew: { gold: 4400, gems: 28, pearl: 55, medal: 120, chest: 'or' } },
+    { id: 'legende',  n: 'Légende',      ico: 'Légende',      col: '#fde047', min: 3100, lv: 90, rew: { gold: 5500, gems: 35, pearl: 68, medal: 145, chest: 'or' } }
   ];
 
   // Pool de 36 dresseurs de toutes forces (aucun tag "robot" !)
@@ -57,9 +60,11 @@
 .ar-card{padding:15px 17px;border-radius:16px;background:linear-gradient(155deg,rgba(22,14,48,.90),rgba(12,8,26,.94));
   border:1.5px solid rgba(255,209,102,.32);box-shadow:0 10px 30px rgba(0,0,0,.45)}
 .ar-rk{display:flex;align-items:center;gap:14px}
-.ar-rk-ico{width:58px;height:58px;border-radius:16px;display:grid;place-items:center;font-size:32px;flex:none;
+.ar-rk-ico{width:64px;height:64px;border-radius:16px;display:grid;place-items:center;overflow:hidden;flex:none;
   background:radial-gradient(circle,color-mix(in srgb,var(--rc,#fbbf24) 32%,#120a24),#0b0618);
   border:2px solid var(--rc,#fbbf24);box-shadow:0 0 20px color-mix(in srgb,var(--rc,#fbbf24) 40%,transparent)}
+.ar-rk-ico img{width:100%;height:100%;object-fit:cover;display:block;border-radius:0;box-shadow:none}
+.ar-daily-rew span{display:inline-flex;align-items:center;gap:5px}
 .ar-rk-info h3{margin:0;font:400 24px/1.05 Anton,Impact,sans-serif;color:var(--rc,#fbbf24);letter-spacing:.4px}
 .ar-rk-info p{margin:4px 0 0;font-size:12.5px;color:#d6cef0}
 .ar-prog{height:8px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden;margin-top:8px}
@@ -323,7 +328,7 @@
     _('save')();
     try { _('sfx')('lvl'); } catch (e) { }
     const chestTxt = rw.chest ? ` + 1 Coffre ${rw.chest}` : '';
-    st.msg = `🎁 Récompense quotidienne (${rk.ico} ${rk.n}) reçue : +${rw.gold} or, +${rw.gems} gemmes, +${rw.pearl} perles, +${rw.medal} médailles${chestTxt} !`;
+    st.msg = `🎁 Récompense quotidienne (${rk.n}) reçue : +${rw.gold} or, +${rw.gems} gemmes, +${rw.pearl} perles, +${rw.medal} médailles${chestTxt} !`;
     _('render')();
   }
 
@@ -349,7 +354,7 @@
       arenaOpp: opp
     });
     const G = _('G');
-    G.log = [`<b>Arène classée 5 contre 5</b> — ${myName} vs ${opp.name} (${opp.rank.ico} ${opp.rank.n} · ${opp.pts} pts)`];
+    G.log = [`<b>Arène classée 5 contre 5</b> — ${myName} vs ${opp.name} (${opp.rank.n} · ${opp.pts} pts)`];
     _('render')();
   }
 
@@ -390,22 +395,22 @@
     if (!r) return '';
     const ar = ensureAR();
     return `<div class="endbox ${r.win ? 't0' : 't1'}">
-      <h2>${r.win ? '🏆 Victoire en Arène 5 contre 5 !' : '⚔️ Défaite en Arène 5 contre 5'}</h2>
-      <p class="sub">${r.newRk.ico} <b>${r.newRk.n}</b> · <b>${ar.pts} pts</b> (${r.delta >= 0 ? '+' : ''}${r.delta} pts)${r.streak >= 3 ? ` · 🔥 Série ×${r.streak}` : ''}</p>
-      ${r.promoted ? `<p style="color:#ffd166;font-weight:800;margin:6px 0">✨ Promotion au rang ${r.newRk.ico} ${r.newRk.n} ! Tes récompenses quotidiennes augmentent !</p>` : ''}
-      <p class="rew">${r.gold ? `+${r.gold} or · ` : ''}+${r.medal} médailles d’arène</p>
+      <h2>${r.win ? `${arImg('qg_tri', 'md')} Victoire en Arène 5 contre 5 !` : `${arImg('qg_pvp', 'md')} Défaite en Arène 5 contre 5`}</h2>
+      <p class="sub">${rkImg(r.newRk, 'md')} <b>${r.newRk.n}</b> · <b>${ar.pts} pts</b> (${r.delta >= 0 ? '+' : ''}${r.delta} pts)${r.streak >= 3 ? ` · Série ×${r.streak}` : ''}</p>
+      ${r.promoted ? `<p style="color:#ffd166;font-weight:800;margin:6px 0">Promotion au rang ${rkImg(r.newRk, 'sm')} ${r.newRk.n} ! Tes récompenses quotidiennes augmentent !</p>` : ''}
+      <p class="rew">${r.gold ? `${arImg('res_gold', 'xs')} +${r.gold} or · ` : ''}${arImg('res_medal', 'xs')} +${r.medal} médailles d’arène</p>
       <div class="rowb"><button class="btn big" data-go="pvp">Retour à l’Arène</button></div>
     </div>`;
   }
 
   function rewBadges(rw) {
     const out = [
-      `<span>🪙 ${rw.gold.toLocaleString('fr-FR')} or</span>`,
-      `<span>💎 ${rw.gems} gemmes</span>`,
-      `<span>🫧 ${rw.pearl} perles</span>`,
-      `<span>🏅 ${rw.medal} méd.</span>`
+      `<span>${arImg('res_gold', 'xs')} ${rw.gold.toLocaleString('fr-FR')} or</span>`,
+      `<span>${arImg('res_gem', 'xs')} ${rw.gems} gemmes</span>`,
+      `<span>${arImg('res_pearl', 'xs')} ${rw.pearl} perles</span>`,
+      `<span>${arImg('res_medal', 'xs')} ${rw.medal} méd.</span>`
     ];
-    if (rw.chest) out.push(`<span>🧰 1 Coffre ${rw.chest}</span>`);
+    if (rw.chest) out.push(`<span>${arImg('shop:chest_' + rw.chest, 'xs')} 1 Coffre ${rw.chest}</span>`);
     return out.join('');
   }
 
@@ -439,15 +444,15 @@
       if (st.sub === 'defis') {
         const bLeft = battlesLeft();
         inner = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:13px;font-weight:700;color:#d9d0f2">
-          <span>⚔️ Combats classés restants aujourd’hui : <b style="color:${bLeft > 0 ? '#ffd166' : '#ff6b6b'}">${bLeft} / ${DAILY_BATTLES}</b></span>
+          <span>${arImg('qg_pvp', 'xs')} Combats classés restants aujourd’hui : <b style="color:${bLeft > 0 ? '#ffd166' : '#ff6b6b'}">${bLeft} / ${DAILY_BATTLES}</b></span>
           <span style="opacity:.78">Réinitialisation chaque jour à minuit</span>
         </div><div class="ar-grid">${st.opps.map((o, i) => `
           <div class="ar-opp">
             <div class="ar-opp-top">
               <div class="ar-opp-name"><b>${esc(o.name)}</b></div>
-              <span class="ar-rk-tag" style="--rc:${o.rank.col}">${o.rank.ico} ${o.rank.n} · ${o.pts} pts</span>
+              <span class="ar-rk-tag" style="--rc:${o.rank.col}">${rkImg(o.rank, 'xs')} ${o.rank.n} · ${o.pts} pts</span>
             </div>
-            <div class="ar-opp-meta"><span>${o.tag} · 5 contre 5</span><span class="pow">⚔️ ${o.pow.toLocaleString('fr-FR')}</span></div>
+            <div class="ar-opp-meta"><span>${o.tag} · 5 contre 5</span><span class="pow">${arImg('qg_camp', 'xs')} ${o.pow.toLocaleString('fr-FR')}</span></div>
             <div class="ar-opp-team">${o.specs.map(sp => {
               const c = byId(sp.id);
               return c ? `<div class="ar-opp-d">${pic(c)}<small>n.${sp.l}</small></div>` : '';
@@ -462,14 +467,14 @@
         inner = `<ol class="ar-lb">${rows.map((r, i) => `
           <li class="${r.me ? 'me' : ''}">
             <span class="num">#${i + 1}</span>
-            <div class="who"><b>${esc(r.name)}${r.me ? ' (Toi)' : ''}</b><small>${r.rank.ico} ${r.rank.n}</small></div>
+            <div class="who"><b>${esc(r.name)}${r.me ? ' (Toi)' : ''}</b><small>${rkImg(r.rank, 'xs')} ${r.rank.n}</small></div>
             <span class="ar-rk-tag" style="--rc:${r.rank.col}">${r.rank.n}</span>
             <span class="pts">${r.pts} pts</span>
           </li>`).join('')}</ol>`;
       } else {
         inner = `<div class="ar-rew-tbl">${RANKS.map(r => `
           <div class="ar-rew-row${r.id === rk.id ? ' cur' : ''}">
-            <div><b style="color:${r.col};font-size:15px">${r.ico} ${r.n}</b> <small style="color:#b8aed6">(${r.min}+ pts)</small></div>
+            <div style="display:flex;align-items:center;gap:8px">${rkImg(r, 'lg')}<div><b style="color:${r.col};font-size:15px">${r.n}</b> <small style="color:#b8aed6">(${r.min}+ pts)</small></div></div>
             <div class="ar-daily-rew">${rewBadges(r.rew)}</div>
           </div>`).join('')}</div>`;
       }
@@ -477,15 +482,15 @@
       body = `
         <div class="ar-hero">
           <div class="ar-card ar-rk" style="--rc:${rk.col}">
-            <div class="ar-rk-ico">${rk.ico}</div>
+            <div class="ar-rk-ico">${rkImg(rk, 'hero')}</div>
             <div class="ar-rk-info" style="flex:1;min-width:0">
               <h3>${rk.n} · ${ar.pts} pts</h3>
-              <p>${ar.w | 0}V / ${ar.l | 0}D${ar.streak >= 2 ? ` · 🔥 Série ×${ar.streak}` : ''}${nxt ? ` · Prochain : ${nxt.ico} ${nxt.n} (${nxt.min} pts)` : ' · Rang maximum !'}</p>
+              <p>${ar.w | 0}V / ${ar.l | 0}D${ar.streak >= 2 ? ` · Série ×${ar.streak}` : ''}${nxt ? ` · Prochain : ${rkImg(nxt, 'xs')} ${nxt.n} (${nxt.min} pts)` : ' · Rang maximum !'}</p>
               <div class="ar-prog"><i style="width:${pct}%"></i></div>
             </div>
           </div>
           <div class="ar-card ar-daily">
-            <div class="ar-daily-h"><b>🎁 Récompense quotidienne (${rk.ico} ${rk.n})</b></div>
+            <div class="ar-daily-h"><b>${arImg('dock_cadeau', 'sm')} Récompense quotidienne (${rkImg(rk, 'xs')} ${rk.n})</b></div>
             <div class="ar-daily-rew">${rewBadges(rk.rew)}</div>
             <button type="button" class="ar-claim" data-ar="claim"${canClaim && playedToday() ? '' : ' disabled'}>${!canClaim ? '✓ Déjà récupérée aujourd’hui — reviens demain !' : playedToday() ? `Réclamer ma récompense (${rk.n})` : 'Joue 1 combat classé pour débloquer'}</button>
           </div>
@@ -494,11 +499,11 @@
         ${teamBar}
         <div class="ar-tabs">
           <div class="ar-tab-g">
-            <button type="button" class="ar-tab${st.sub === 'defis' ? ' on' : ''}" data-ar="sub:defis">⚔️ Adversaires à 5 contre 5</button>
-            <button type="button" class="ar-tab${st.sub === 'classement' ? ' on' : ''}" data-ar="sub:classement">📊 Classement</button>
-            <button type="button" class="ar-tab${st.sub === 'recompenses' ? ' on' : ''}" data-ar="sub:recompenses">🎁 Récompenses par rang</button>
+            <button type="button" class="ar-tab${st.sub === 'defis' ? ' on' : ''}" data-ar="sub:defis">${arImg('qg_pvp', 'xs')} Adversaires à 5 contre 5</button>
+            <button type="button" class="ar-tab${st.sub === 'classement' ? ' on' : ''}" data-ar="sub:classement">${arImg('qg_tri', 'xs')} Classement</button>
+            <button type="button" class="ar-tab${st.sub === 'recompenses' ? ' on' : ''}" data-ar="sub:recompenses">${arImg('dock_cadeau', 'xs')} Récompenses par rang</button>
           </div>
-          ${st.sub === 'defis' ? '<button type="button" class="ar-tab" data-ar="refresh">🔄 Nouveaux adversaires</button>' : ''}
+          ${st.sub === 'defis' ? '<button type="button" class="ar-tab" data-ar="refresh">Nouveaux adversaires</button>' : ''}
         </div>
         ${inner}`;
     } else {
@@ -527,8 +532,8 @@
 
     return nav('Arène 5 contre 5') + `<main class="ar-wrap">
       <div class="ar-modes">
-        <button type="button" class="ar-mode${st.mode === 'classee' ? ' on' : ''}" data-ar="mode:classee">🏆 Partie Classée<small>5 contre 5 · Rangs et récompenses chaque jour</small></button>
-        <button type="button" class="ar-mode${st.mode === 'privee' ? ' on' : ''}" data-ar="mode:privee">🔒 Partie Privée<small>5 contre 5 en direct contre un ami, avec un code</small></button>
+        <button type="button" class="ar-mode${st.mode === 'classee' ? ' on' : ''}" data-ar="mode:classee">${arImg('qg_tri', 'md')} Partie Classée<small>5 contre 5 · Rangs et récompenses chaque jour</small></button>
+        <button type="button" class="ar-mode${st.mode === 'privee' ? ' on' : ''}" data-ar="mode:privee">${arImg('qg_pvp', 'md')} Partie Privée<small>5 contre 5 en direct contre un ami, avec un code</small></button>
       </div>
       ${body}
     </main>`;

@@ -256,6 +256,7 @@
    /* yeux du jeu (m.eyes) masqués quand le modèle a ses propres yeux ailleurs sur la tête (sinon : 4 yeux) */
    if((e.x.yeux===0||SANS_YEUX.indexOf(id)>=0)&&m.eyes)m.eyes.visible=false;
    m.mats.push(mat);m.cr=id;m.crR=null;C.stats.poses++;
+   if(window.DragonsAAA3D&&DragonsAAA3D.dressV2)try{DragonsAAA3D.dressV2(m,x,mat,id)}catch(er){}
   }catch(err){C.stats.rates++;if(!averti[id+'p']){averti[id+'p']=1;console.warn('creatures.js : '+id+' : modèle non posé, dessin d\'origine gardé',err)}}
  }
  C.pose=(m,id)=>{

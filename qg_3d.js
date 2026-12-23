@@ -39,6 +39,11 @@
 .qg-pin .qgi{width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:radial-gradient(circle at 30% 25%,rgba(255,255,255,.45),var(--pc,#ffc94d) 70%);color:#190f05;flex:none;box-shadow:0 2px 6px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.5)}
 .qg-pin.t-dj .qgi,.qg-pin.t-guilde .qgi,.qg-pin.t-pvp .qgi,.qg-pin.t-tit .qgi{color:#fff}
 .qg-pin .qgi svg{width:14px;height:14px;display:block;filter:drop-shadow(0 1px 1px rgba(0,0,0,.22))}
+.qg-pin .qgi{overflow:hidden}
+.qg-pin .qgi img{width:100%;height:100%;object-fit:cover;display:block;border-radius:inherit}
+.qg-card .ci{overflow:hidden}
+.qg-card .ci img{width:100%;height:100%;object-fit:cover;display:block;border-radius:inherit}
+.qg-ico img{width:28px;height:28px;object-fit:cover;display:block;border-radius:8px}
 .qg-pin .qgb{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 4px;border-radius:99px;background:linear-gradient(180deg,#ff5e6c,#d92638);color:#fff;font:800 10px/18px Inter,sans-serif;text-align:center;border:1.5px solid rgba(255,255,255,.75);box-shadow:0 2px 8px rgba(0,0,0,.55)}
 .qg-corner{position:fixed;right:calc(10px + var(--sr,0px));bottom:calc(10px + var(--sb,0px));display:flex;align-items:center;gap:8px;z-index:7;pointer-events:auto}
 .qg-ico{position:relative;width:46px;height:46px;border-radius:14px;border:1.5px solid rgba(255,209,102,.45);background:rgba(14,10,28,.8);color:#fff3d6;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.45);backdrop-filter:blur(6px);transition:transform .12s,border-color .15s;-webkit-tap-highlight-color:transparent}
@@ -76,21 +81,22 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
 @media (max-width:640px){.qg-brand small{display:none}.qg-res{gap:5px;padding:4px 8px}.qg-res span{font-size:12px;padding:3px 7px;gap:4px}}
 `;
 
-  /* ---------- icônes SVG sobres ---------- */
+  /* ---------- icônes RPG peintes des lieux & actions du QG ---------- */
+  const qgImg = p => `<img src="${p}" alt="" loading="lazy" draggable="false">`;
   const I = {
-    camp: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20l6-12 4 7 3-4 5 9z"/></svg>',
-    cav: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20a8 8 0 0 1 16 0"/><path d="M8 20a4 4 0 0 1 8 0"/></svg>',
-    dj: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 21V7l2-2h8l2 2v14"/><path d="M6 7h12M10 21v-5a2 2 0 0 1 4 0v5"/></svg>',
-    shop: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l2-4h14l2 4"/><path d="M4 9v11h16V9"/><path d="M9 14h6"/></svg>',
-    exp: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l2 3h14l2-3H3z"/><path d="M12 4v13M12 4l6 9h-6"/></svg>',
-    tri: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10l9-6 9 6"/><path d="M5 10v9M9 10v9M15 10v9M19 10v9M3 19h18"/></svg>',
-    sanctuaire: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l3 5 5 1-3.5 4 1 5.5L12 16l-5.5 2.5 1-5.5L4 9l5-1z"/></svg>',
-    guilde: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/></svg>',
-    pvp: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19L19 5M14 5h5v5M5 5l14 14"/></svg>',
-    tit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7"/><path d="M12 5v4M12 15v4M5 12h4M15 12h4"/></svg>',
-    quests: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h11a2 2 0 0 1 2 2v13a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>',
-    atelier: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.2 2.2-3-3z"/></svg>',
-    chests: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M3 13h18M10 13v3h4v-3"/></svg>',
+    camp: qgImg('img/icons/qg_camp.webp'),
+    cav: qgImg('img/icons/qg_cav.webp'),
+    dj: qgImg('img/icons/qg_dj.webp'),
+    shop: qgImg('img/icons/qg_shop.webp'),
+    exp: qgImg('img/icons/qg_exp.webp'),
+    tri: qgImg('img/icons/qg_tri.webp'),
+    sanctuaire: qgImg('img/icons/qg_sanctuaire.webp'),
+    guilde: qgImg('img/icons/qg_guilde.webp'),
+    pvp: qgImg('img/icons/qg_pvp.webp'),
+    tit: qgImg('img/icons/qg_tit.webp'),
+    quests: qgImg('img/icons/dock_quetes.webp'),
+    atelier: qgImg('img/shop/forge_caisse.webp'),
+    chests: qgImg('img/shop/chest_or.webp'),
     sndOn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>',
     musOn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>',
     musOff: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" opacity=".55"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/><path d="M3 3l18 18" opacity="1"/></svg>',
@@ -1715,6 +1721,7 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
     _('stepFx')(t, dt);
     const c = T3.camera;
     HUB.ms.forEach((m, i) => _('idleAnim')(m, t + i * 1.7, c.position));
+    if (window.DragonsAAA3D) try { DragonsAAA3D.step(t, dt); } catch (e) {}
     HUB.an.forEach(f => f(t, dt));
     if (HUB.fire) { T3.fl.color.set('#ff8a3a'); T3.fl.position.copy(HUB.fire); T3.fl.intensity = 1.6 + Math.sin(t * 18) * 0.25 }
     if (t > HUB.nr && HUB.us.length) { HUB.nr = t + 11 + Math.random() * 8; _('roar')(HUB.us[Math.random() * HUB.us.length | 0]) }
@@ -2093,7 +2100,7 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
     return `<div class="qg-wrap">
       <header class="qg-top">
         <div class="qg-brand"><b>Arène des Dragons</b><small>QG</small></div>
-        <div class="qg-res"><span class="gold"><svg class="wico" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9.5" fill="#ffd166" stroke="#fff3b0" stroke-width="1.6"/><path d="M12 6.5l1.6 3.3 3.6.5-2.6 2.5.6 3.6-3.2-1.7-3.2 1.7.6-3.6-2.6-2.5 3.6-.5z" fill="#b45309"/></svg>${(SV.gold|0).toLocaleString('fr-FR')}<em class="qgw"> or</em></span><span class="gem"><svg class="wico" viewBox="0 0 24 24" fill="none"><path d="M7 4h10l5 6-10 11L2 10l5-6z" fill="#38bdf8" stroke="#bae6fd" stroke-width="1.5" stroke-linejoin="round"/><path d="M2 10h20M7 4l2.5 6L12 21l2.5-11L17 4" stroke="#e0f2fe" stroke-width="1" opacity=".75"/></svg>${(SV.gems|0).toLocaleString('fr-FR')}<em class="qgw"> gemmes</em></span><span class="st"><svg class="wico" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="7" fill="#94a3b8" stroke="#e2e8f0" stroke-width="1.8"/><circle cx="12" cy="12" r="3" fill="#0f172a"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2" stroke="#e2e8f0" stroke-width="2" stroke-linecap="round"/></svg>${(SV.steel|0).toLocaleString('fr-FR')}<em class="qgw"> acier</em></span><span class="pe"><svg class="wico" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" fill="#7ee8ff" stroke="#e0f7ff" stroke-width="1.6"/><circle cx="9" cy="8.5" r="2.2" fill="#fff" opacity=".85"/></svg>${(SV.pearl|0).toLocaleString('fr-FR')}<em class="qgw"> perles</em></span><span class="md"><svg class="wico" viewBox="0 0 24 24" fill="none"><path d="M8 2h8l-2 7h-4L8 2z" fill="#a855f7" stroke="#e9d5ff" stroke-width="1.3"/><circle cx="12" cy="15" r="6.5" fill="#ffd166" stroke="#fff3b0" stroke-width="1.6"/></svg>${(SV.medal|0).toLocaleString('fr-FR')}<em class="qgw"> méd.</em></span></div>
+        <div class="qg-res"><span class="gold"><img class="wico rpg-ic xs" src="img/icons/res_gold.webp" alt="">${(SV.gold|0).toLocaleString('fr-FR')}<em class="qgw"> or</em></span><span class="gem"><img class="wico rpg-ic xs" src="img/icons/res_gem.webp" alt="">${(SV.gems|0).toLocaleString('fr-FR')}<em class="qgw"> gemmes</em></span><span class="st"><img class="wico rpg-ic xs" src="img/icons/res_steel.webp" alt="">${(SV.steel|0).toLocaleString('fr-FR')}<em class="qgw"> acier</em></span><span class="pe"><img class="wico rpg-ic xs" src="img/icons/res_pearl.webp" alt="">${(SV.pearl|0).toLocaleString('fr-FR')}<em class="qgw"> perles</em></span><span class="md"><img class="wico rpg-ic xs" src="img/icons/res_medal.webp" alt="">${(SV.medal|0).toLocaleString('fr-FR')}<em class="qgw"> méd.</em></span></div>
         <div class="qg-acct">${window.Compte ? Compte.puce() : '<button class="btn ghost" data-go="acct">Compte</button>'}</div>
       </header>
       ${window.EnergieReliques && EnergieReliques.qgHtml ? EnergieReliques.qgHtml() : ''}

@@ -7,17 +7,19 @@
   let EV = null;
   const _ = c => EV ? EV(c) : null;
 
+  const relImg = (id, cls = 'lg') => `<img class="rpg-ic ${cls}" src="img/icons/${id}.webp" alt="" loading="lazy" draggable="false">`;
+
   const RELICS = [
-    { id: 'rel_valkor',    boss: 'dj_valkor',    ico: '💀', col: '#c084fc', n: 'Phylactère de Valkor',    stat: { atkP: 0.15 }, d: '+15 % ATQ · Dans le Donjon, 1 fois par combat : revient à la vie avec 35 % de ses PV et +50 % de jauge de tour.' },
-    { id: 'rel_glaciaris', boss: 'dj_glaciaris', ico: '❄️', col: '#38bdf8', n: 'Carapace de Glaciaris',   stat: { defP: 0.18 }, d: '+18 % DÉF · Dans le Donjon, après le tour de chaque ennemi : 55 % de chances de lui infliger 28 % de l’ATQ du porteur et −10 % de jauge de tour.' },
-    { id: 'rel_mycora',    boss: 'dj_mycora',    ico: '🍄', col: '#4ade80', n: 'Spore-Mère de Mycora',    stat: { hpP:  0.15 }, d: '+15 % PV · Dans le Donjon, à la fin du tour du porteur : 50 % de chances d’empoisonner le premier ennemi encore debout (2 tours) ; le porteur inflige +20 % de dégâts aux ennemis empoisonnés.' },
-    { id: 'rel_malefor',   boss: 'dj_malefor',   ico: '⚔️', col: '#ffd166', n: 'Lame de Maléfor',         stat: { crit: 0.12 }, d: '+12 % Crit · Dans le Donjon, à la fin du tour du porteur : 35 % de chances de retirer les bonus et la Protection du premier ennemi encore debout, et de gagner +15 % de jauge de tour.' },
-    { id: 'rel_thalassor', boss: 'dj_thalassor', ico: '🌊', col: '#2dd4bf', n: 'Écaille de Thalassor',    stat: { hpP:  0.14 }, d: '+14 % PV · Dans le Donjon, à la fin de chaque tour du porteur : il récupère 7 % de ses PV max.' },
-    { id: 'rel_vulkrag',   boss: 'dj_vulkrag',   ico: '🔥', col: '#ff6a2a', n: 'Cœur de Vulkrag',         stat: { atkP: 0.18 }, d: '+18 % ATQ · Dans le Donjon, à la fin du tour du porteur : 50 % de chances de brûler le premier ennemi encore debout (2 tours) ; le porteur inflige +18 % de dégâts aux ennemis brûlés.' },
-    { id: 'rel_chronovex', boss: 'dj_chronovex', ico: '⏳', col: '#818cf8', n: 'Sablier de Chronovex',    stat: { spd:  14   }, d: '+14 VIT · Démarre le combat avec +30 % jauge de tour et +15 énergie.' },
-    { id: 'rel_nyxaroth',  boss: 'dj_nyxaroth',  ico: '🗡️', col: '#a855f7', n: 'Voile de Nyxaroth',       stat: { evade: 0.10 }, d: '+10 % Esquive (45 % au plus) · Dans le Donjon : les coups critiques du porteur infligent +20 % de dégâts, et chaque esquive lui donne +15 % de jauge de tour.' },
-    { id: 'rel_sylvanok',  boss: 'dj_sylvanok',  ico: '🌿', col: '#22c55e', n: 'Graine de Sylvanok',      stat: { hpP:  0.16 }, d: '+16 % PV · Dans le Donjon, à la fin de chaque tour du porteur : il récupère 6 % de ses PV max.' },
-    { id: 'rel_abysmalis', boss: 'dj_abysmalis', ico: '👑', col: '#ff3a6a', n: 'Couronne d’Abysmalis',    stat: { atkP: 0.15, hpP: 0.15, spd: 10 }, d: '+15 % ATQ et PV · +10 VIT · Dans le Donjon : l’ultime du porteur inflige +25 % de dégâts.' }
+    { id: 'rel_valkor',    boss: 'dj_valkor',    ico: relImg('rel_valkor', 'sm'),    col: '#c084fc', n: 'Phylactère de Valkor',    stat: { atkP: 0.15 }, d: '+15 % ATQ · Dans le Donjon, 1 fois par combat : revient à la vie avec 35 % de ses PV et +50 % de jauge de tour.' },
+    { id: 'rel_glaciaris', boss: 'dj_glaciaris', ico: relImg('rel_glaciaris', 'sm'), col: '#38bdf8', n: 'Carapace de Glaciaris',   stat: { defP: 0.18 }, d: '+18 % DÉF · Dans le Donjon, après le tour de chaque ennemi : 55 % de chances de lui infliger 28 % de l’ATQ du porteur et −10 % de jauge de tour.' },
+    { id: 'rel_mycora',    boss: 'dj_mycora',    ico: relImg('rel_mycora', 'sm'),    col: '#4ade80', n: 'Spore-Mère de Mycora',    stat: { hpP:  0.15 }, d: '+15 % PV · Dans le Donjon, à la fin du tour du porteur : 50 % de chances d’empoisonner le premier ennemi encore debout (2 tours) ; le porteur inflige +20 % de dégâts aux ennemis empoisonnés.' },
+    { id: 'rel_malefor',   boss: 'dj_malefor',   ico: relImg('rel_malefor', 'sm'),   col: '#ffd166', n: 'Lame de Maléfor',         stat: { crit: 0.12 }, d: '+12 % Crit · Dans le Donjon, à la fin du tour du porteur : 35 % de chances de retirer les bonus et la Protection du premier ennemi encore debout, et de gagner +15 % de jauge de tour.' },
+    { id: 'rel_thalassor', boss: 'dj_thalassor', ico: relImg('rel_thalassor', 'sm'), col: '#2dd4bf', n: 'Écaille de Thalassor',    stat: { hpP:  0.14 }, d: '+14 % PV · Dans le Donjon, à la fin de chaque tour du porteur : il récupère 7 % de ses PV max.' },
+    { id: 'rel_vulkrag',   boss: 'dj_vulkrag',   ico: relImg('rel_vulkrag', 'sm'),   col: '#ff6a2a', n: 'Cœur de Vulkrag',         stat: { atkP: 0.18 }, d: '+18 % ATQ · Dans le Donjon, à la fin du tour du porteur : 50 % de chances de brûler le premier ennemi encore debout (2 tours) ; le porteur inflige +18 % de dégâts aux ennemis brûlés.' },
+    { id: 'rel_chronovex', boss: 'dj_chronovex', ico: relImg('rel_chronovex', 'sm'), col: '#818cf8', n: 'Sablier de Chronovex',    stat: { spd:  14   }, d: '+14 VIT · Démarre le combat avec +30 % jauge de tour et +15 énergie.' },
+    { id: 'rel_nyxaroth',  boss: 'dj_nyxaroth',  ico: relImg('rel_nyxaroth', 'sm'),  col: '#a855f7', n: 'Voile de Nyxaroth',       stat: { evade: 0.10 }, d: '+10 % Esquive (45 % au plus) · Dans le Donjon : les coups critiques du porteur infligent +20 % de dégâts, et chaque esquive lui donne +15 % de jauge de tour.' },
+    { id: 'rel_sylvanok',  boss: 'dj_sylvanok',  ico: relImg('rel_sylvanok', 'sm'),  col: '#22c55e', n: 'Graine de Sylvanok',      stat: { hpP:  0.16 }, d: '+16 % PV · Dans le Donjon, à la fin de chaque tour du porteur : il récupère 6 % de ses PV max.' },
+    { id: 'rel_abysmalis', boss: 'dj_abysmalis', ico: relImg('rel_abysmalis', 'sm'), col: '#ff3a6a', n: 'Couronne d’Abysmalis',    stat: { atkP: 0.15, hpP: 0.15, spd: 10 }, d: '+15 % ATQ et PV · +10 VIT · Dans le Donjon : l’ultime du porteur inflige +25 % de dégâts.' }
   ];
 
   const byId = id => RELICS.find(r => r.id === id) || null;
@@ -179,7 +181,8 @@
 .djrel-card.own{border-color:color-mix(in srgb,var(--rc,#ffd166) 65%,transparent);background:color-mix(in srgb,var(--rc,#ffd166) 8%,rgba(18,10,36,.85))}
 .djrel-card.lock{opacity:.58}
 .djrel-hd{display:flex;align-items:center;gap:8px}
-.djrel-ico{font-size:24px;width:36px;height:36px;display:flex;align-items:center;justify-content:center;border-radius:10px;background:rgba(0,0,0,.35)}
+.djrel-ico{width:46px;height:46px;flex:none;display:flex;align-items:center;justify-content:center;border-radius:11px;overflow:hidden;background:rgba(0,0,0,.45);border:1.5px solid color-mix(in srgb,var(--rc,#ffd166) 65%,rgba(255,255,255,.2));box-shadow:0 3px 10px rgba(0,0,0,.5)}
+.djrel-ico img{width:100%;height:100%;object-fit:cover;display:block;border-radius:0;box-shadow:none}
 .djrel-nm{font:800 13px/1.2 Inter,sans-serif;color:#fff}
 .djrel-sub{font:700 10.5px Inter,sans-serif;color:var(--rc,#ffd166)}
 .djrel-desc{font-size:11.5px;line-height:1.35;color:#d9d0f0}
@@ -206,7 +209,7 @@
       const bTpl = byDragon(r.boss);
       return `<div class="djrel-card ${tier ? 'own' : 'lock'}" style="--rc:${r.col}">
         <div class="djrel-hd">
-          <div class="djrel-ico">${r.ico}</div>
+          <div class="djrel-ico">${relImg(r.id, 'lg')}</div>
           <div>
             <div class="djrel-nm">${r.n}</div>
             <div class="djrel-sub">${tier ? `Débloquée · Tier ${'I'.repeat(tier)} (×${tierMul(tier)})` : `🔒 Butin : ${bTpl ? bTpl.name.split(',')[0] : r.boss}`}</div>
@@ -221,7 +224,7 @@
     ov.id = 'djrel-ov'; ov.className = 'djrel-ov';
     ov.innerHTML = `<div class="djrel-box">
       <div class="djrel-top">
-        <h2>🏺 Reliques du Donjon (${ownedCount}/10)</h2>
+        <h2>${relImg('rel_abysmalis', 'md')} Reliques du Donjon (${ownedCount}/10)</h2>
         <button class="btn ghost" type="button" id="djrel-x">Fermer</button>
       </div>
       <p style="margin:0 0 12px;font-size:12.5px;color:#cfc4eb">Chaque boss du Donjon donne sa <b>relique unique</b> à ta première victoire ; le battre aux étages 11 à 20, puis 21 à 30, la fait passer au Tier II, puis III (chiffres affichés : Tier I ; Tier II : ×1,25 ; Tier III : ×1,5). Une relique par dragon : ses bonus de statistiques comptent dans tous tes combats contre l’ordinateur, son effet spécial seulement dans le Donjon.</p>
@@ -252,7 +255,7 @@
   function buttonHtml() {
     const st = ensureSV();
     const n = Object.keys(st.own).length;
-    return `<button class="djrel-btn" type="button" onclick="window.DonjonReliques&&DonjonReliques.openModal()">🏺 Reliques (${n}/10)</button>`;
+    return `<button class="djrel-btn" type="button" onclick="window.DonjonReliques&&DonjonReliques.openModal()">${relImg('rel_abysmalis', 'xs')} Reliques (${n}/10)</button>`;
   }
 
   function init(ev) {
