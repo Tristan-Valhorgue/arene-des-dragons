@@ -96,7 +96,7 @@
     if (skipBtn) skipBtn.onclick = finish;
     setTimeout(() => { if (!done && skipBtn) skipBtn.style.opacity = '1'; }, 4000);
     const tRun = performance.now(); let enLancement = 0;
-    setTimeout(() => { if (!done && !enLancement) finish(); }, 9500);
+    setTimeout(() => { if (!done && !enLancement) finish(); }, 10500);
     setTimeout(() => { if (!done) finish(); }, 14000);
 
     await Promise.resolve();   // v279 : laisse le script principal finir (c'est lui qui appelle premier())
@@ -119,13 +119,21 @@
     const BOSS = 'models/ennemis_aaa/dj_abysmalis.glb';
     const bossPret = () => { try { return _('B3OK.dj_abysmalis') === 1; } catch (e) { return true; } };
     if (isFresh) fetchQuiet(BOSS).then(() => { try { _("b3One(R.find(x=>x.id==='dj_abysmalis'))"); } catch (e) { } });
+    /* v290 : ce que montre la première scène (sol et fond de l'arène, icônes des 15 attaques, 6 portraits : 0,75 Mo) part tout de suite */
+    const EL5 = ['feu', 'eau', 'nature', 'lumiere', 'ombre'];
+    const SCENE1 = ['img/decors/nuit-sol.webp', 'img/decors/nuit-fond.webp', 'img/decors/nuit-sol-lueur.webp', 'img/dragons/dj_abysmalis-pp.webp']
+      .concat(EL5.map(e => 'img/dragons/fond_' + e + '-pp.webp'), ...EL5.map(e => [1, 2, 3].map(n => 'img/attaques/fond_' + e + '-' + n + '.webp')));
+    const DECOR1 = ['models/nuit.glb', 'models/aaa/pilier.glb', 'models/aaa/mur.glb', 'models/aaa/cristal.glb', 'models/aaa/arbre_mort.glb'];   // les objets de l'arène (2,6 Mo) : juste après Abysmalis
+    if (isFresh) SCENE1.forEach(fetchQuiet);
+    /* v290 : tant que la première scène attend son boss, decors.js et aaa.js retiennent le préchargement des décors des autres mondes (9 Mo qui passaient avant lui) */
+    if (isFresh) { window.__sceneUne = 1; setTimeout(() => { window.__sceneUne = 0; }, 30000); }
 
     /* v279 : nouveau joueur lancé directement dans le Prologue. Les Fondateurs sont dessinés en code et le boss a un dessin
        de secours : le rideau n'attend plus les 12 Mo de l'accueil. Ils sont téléchargés ensuite, en
        arrière-plan et deux par deux, pendant le Prologue : l'accueil les trouve dans le cache du navigateur à la fin. */
     if (premierFn && premierNeuf) {
       await chauffe(6000, 16, 66, 'Éveil des Cinq Fondateurs…');
-      for (let w = 0; w < 50 && !done && !bossPret() && performance.now() - tRun < 7500; w++) { setProgress(66 + w * .14, 'Abysmalis sort de l’Abîme…'); await pause(100); }   /* v289 : jusqu'à 5 s (avant : 1,5 s), sans dépasser 7,5 s depuis le début */   // v283 : jusqu'à 1,5 s de plus si le boss finit d'arriver
+      for (let w = 0; w < 50 && !done && !bossPret() && performance.now() - tRun < 9000; w++) { setProgress(66 + w * .14, 'Abysmalis sort de l’Abîme…'); await pause(100); }   /* v289 : jusqu'à 5 s (avant : 1,5 s), sans dépasser 9 s depuis le début (v290) */   // v283 : jusqu'à 1,5 s de plus si le boss finit d'arriver
       /* « Passer » touché pendant l'attente : le Prologue est déjà lancé, mais les téléchargements de fond ci-dessous restent à faire */
       if (!done) {
         setProgress(74, 'Il y a mille ans…');
@@ -134,12 +142,14 @@
         finish();
       }
       await pause(2500);
+      for (let w = 0; w < 80 && !bossPret() && !_('SV.prologueDone||(window.Scellement&&Scellement.actif)'); w++) await pause(200);   /* v290 : Abysmalis (6 Mo) d'abord ; les fichiers de fond attendent qu'il soit monté (16 s au plus, ou jusqu'au Scellement si le Prologue est passé) */
+      window.__sceneUne = 0;
       /* v282 : les images et la voix des deux cinématiques qui suivent le Prologue passent en premier (1,2 Mo) : sur un réseau
          lent elles n'étaient pas arrivées et les cinématiques défilaient sur fond noir, sans voix. */
       const CINE = [];
       for (const c of ['c01', 'c02']) for (const n of [1, 2, 3]) CINE.push('img/cine/' + c + '_' + n + '.webp');
       for (const n of [1, 2, 3]) CINE.push('snd/cine/c01_' + n + '.mp3');
-      allUrls.unshift(...CINE);
+      allUrls.unshift(...CINE, ...DECOR1);
       let k = 0;
       const fond = async () => { while (k < allUrls.length) { const u = allUrls[k++]; await fetchQuiet(u); await pause(120); } };
       /* une fois tout reçu (pendant le carton ou les cinématiques) : les 3 dragons de départ et le coffre sont montés d'avance */

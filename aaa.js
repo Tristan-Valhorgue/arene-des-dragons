@@ -527,7 +527,7 @@
  }
  /* préchargement : le coffre 3 s après l'ouverture (tous appareils, 500 Ko), puis sur ordinateur les objets des décors, un par un */
  const libre=f=>(window.requestIdleCallback||(g=>setTimeout(g,50)))(f,{timeout:4000});
- function suite(l){if(l.length)libre(()=>charge(l[0],()=>setTimeout(()=>suite(l.slice(1)),300)))}
+ function suite(l){if(!l.length)return;if(window.__sceneUne){setTimeout(()=>suite(l),400);return}libre(()=>charge(l[0],()=>setTimeout(()=>suite(l.slice(1)),300)))}
  addEventListener('load',()=>setTimeout(()=>suite(PETIT?['coffre']:['coffre','arbre','mur','pilier','statue','brasero','caisse','tonneau','torche','wagon','stalagmite','trone','ancre','ponton','recif','tonneau_p']),3000));
  /* ---- la Caverne des gobelins (tunnel des rencontres et salle de combat), appelé par caverne.js ----
     AAA.grotte(racine, {mode:'tunnel', NP, cote, dirP, NR, roi, q, T3}) : le long du chemin, entre les rencontres

@@ -559,44 +559,50 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
     try { const r0 = J('render'); if (r0) r0(); } catch (e) { }
     try {
       const banner = J('banner'), shake = J('shake'), flash = J('flash'), wait = J('wait'), sfx = J('sfx'), leave = J('leave'), save = J('save'), render = J('render'), wp = J('wp');
-      if (banner) banner('« PAR LES CINQ ÉLÉMENTS — SCELLEZ-LE ! »', 0, 'Les Cinq Fondateurs unissent leurs flammes contre Abysmalis');
-      if (sfx) sfx('ult');
-      if (wait) await wait(550);
+      /* v290 : la vraie scène du Scellement (scellement.js, ≈ 12 s). Elle rend la main avec le même état que l'ancien bloc
+         (Abysmalis à terre, G.over, G.winner = 0). Sans ce fichier : l'ancienne scène courte, telle quelle. */
+      if (window.Scellement && Scellement.joue) {
+        await Scellement.joue({ J, G, st });
+      } else {
+        if (banner) banner('« PAR LES CINQ ÉLÉMENTS — SCELLEZ-LE ! »', 0, 'Les Cinq Fondateurs unissent leurs flammes contre Abysmalis');
+        if (sfx) sfx('ult');
+        if (wait) await wait(550);
 
-      // 5 rayons élémentaires des 5 Fondateurs convergent sur Abysmalis !
-      const bossU = G && G.units ? G.units.find(u => u.team === 1) : null;
-      const bossPos = bossU && wp ? wp(bossU, 1.4) : null;
-      const cols = ['#ff6a2a', '#38bdf8', '#4ade80', '#ffd166', '#c084fc'];
-      if (flash) flash('#ffd166aa');
-      if (shake) shake(1200);
-      if (window.Vfx && bossPos && G && G.units) {
-        G.units.filter(u => u.team === 0).forEach((u, idx) => {
-          try {
-            const c = cols[idx % cols.length];
-            if (Vfx.beam && wp) Vfx.beam(wp(u, 1.8), bossPos, c, 0.28, 750);
-            if (Vfx.impact) Vfx.impact(bossPos, c, 14);
-          } catch (e) { }
-        });
-      }
-      if (wait) await wait(650);
+        // 5 rayons élémentaires des 5 Fondateurs convergent sur Abysmalis !
+        const bossU = G && G.units ? G.units.find(u => u.team === 1) : null;
+        const bossPos = bossU && wp ? wp(bossU, 1.4) : null;
+        const cols = ['#ff6a2a', '#38bdf8', '#4ade80', '#ffd166', '#c084fc'];
+        if (flash) flash('#ffd166aa');
+        if (shake) shake(1200);
+        if (window.Vfx && bossPos && G && G.units) {
+          G.units.filter(u => u.team === 0).forEach((u, idx) => {
+            try {
+              const c = cols[idx % cols.length];
+              if (Vfx.beam && wp) Vfx.beam(wp(u, 1.8), bossPos, c, 0.28, 750);
+              if (Vfx.impact) Vfx.impact(bossPos, c, 14);
+            } catch (e) { }
+          });
+        }
+        if (wait) await wait(650);
 
-      // Abysmalis s'enfonce dans le puits d'obsidienne du Donjon !
-      if (bossU) {
-        bossU.hp = 0; bossU.dead = true;
-        if (bossU.m && bossU.m.outer) {
-          const y0 = bossU.m.outer.position.y;
-          for (let k = 1; k <= 18; k++) {
-            bossU.m.outer.position.y = y0 - (k / 18) * 6.5;
-            bossU.m.outer.rotation.y += 0.22;
-            if (wait) await wait(32);
+        // Abysmalis s'enfonce dans le puits d'obsidienne du Donjon !
+        if (bossU) {
+          bossU.hp = 0; bossU.dead = true;
+          if (bossU.m && bossU.m.outer) {
+            const y0 = bossU.m.outer.position.y;
+            for (let k = 1; k <= 18; k++) {
+              bossU.m.outer.position.y = y0 - (k / 18) * 6.5;
+              bossU.m.outer.rotation.y += 0.22;
+              if (wait) await wait(32);
+            }
           }
         }
+        if (flash) flash('#ffffffcc');
+        if (sfx) sfx('win');
+        if (banner) banner('ABYSMALIS EST SCELLÉ AU FOND DU DONJON', 0, 'Le Puits se referme… la paix des Cinq Fondateurs commence.');
+        if (G) { G.over = true; G.winner = 0; }
+        if (wait) await wait(1650);
       }
-      if (flash) flash('#ffffffcc');
-      if (sfx) sfx('win');
-      if (banner) banner('ABYSMALIS EST SCELLÉ AU FOND DU DONJON', 0, 'Le Puits se referme… la paix des Cinq Fondateurs commence.');
-      if (G) { G.over = true; G.winner = 0; }
-      if (wait) await wait(1650);
 
       st.inPrologue = false;
       if (SV) {

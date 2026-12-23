@@ -199,7 +199,7 @@
  /* préchargement : le volcan 2 s après l'ouverture, puis (ordinateur) tous les autres un par un quand le navigateur est libre,
     ou (téléphone) seulement le monde de campagne en cours, lu dans la sauvegarde ; les autres se chargent à la demande */
  const libre=f=>(window.requestIdleCallback||(g=>setTimeout(g,50)))(f,{timeout:4000});
- function suite(l){if(l.length)libre(()=>lit(l[0],()=>setTimeout(()=>suite(l.slice(1)),300)))}
+ function suite(l){if(!l.length)return;if(window.__sceneUne){setTimeout(()=>suite(l),400);return}libre(()=>lit(l[0],()=>setTimeout(()=>suite(l.slice(1)),300)))}
  addEventListener('load',()=>setTimeout(()=>{
   let l=['volcan'];
   if(!PETIT)l=l.concat(Object.keys(KITS).filter(k=>k!=='volcan'));

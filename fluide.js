@@ -23,7 +23,7 @@
   'use strict';
   if (typeof THREE === 'undefined' || window.Fluide) return;
   var tactile = false; try { tactile = matchMedia('(pointer:coarse)').matches; } catch (e) { }
-  var F = window.Fluide = { K: tactile ? 6 : 7, PIN: tactile ? 400 : 900, pre: { etat: 'attente', total: 0, faits: 0, rates: 0, ms: 0, seuil: 0 }, lum: { n: 0, masquees: 0, hausses: 0 }, v: '289' };
+  var F = window.Fluide = { K: tactile ? 6 : 7, PIN: tactile ? 400 : 900, pre: { etat: 'attente', total: 0, faits: 0, rates: 0, ms: 0, seuil: 0 }, lum: { n: 0, masquees: 0, hausses: 0 }, v: '290' };
   try { if (/[?&]fluide=0/.test(location.search)) { F.off = 1; return; } } catch (e) { }
 
   /* ------------------------------------------------------------------ 1. lumières ponctuelles : registre + budget */
