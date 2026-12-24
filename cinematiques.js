@@ -7062,26 +7062,30 @@ async function pilierDeMousse(u,t,ap,ab,big){
  const g=B.grp();let hitDone=false;const doHit=()=>{if(!hitDone){hitDone=true;ap()}};
  try{
   await B.faceTo(u,cPos);B.pose(u,{b:-.4,r:-1.2,l:-1.2},220);B.jaw(u,1);
-  const mMen=mkSh(`${GLSL_N}uniform float uG,uA;void main(){
-   float n=fbm(vU*8.);
-   vec3 stone=mix(vec3(.14,.18,.16),vec3(.26,.46,.28),n);
-   float rune=smoothstep(.66,.82,sin(vU.y*28.)*sin(vU.x*16.+1.2))*uG;
-   gl_FragColor=vec4(stone+vec3(.28,1.,.58)*rune*2.0,uA);
-  }`,{uG:{value:0},uA:{value:1}},true,true);
+  /* v294 : faisceaux légers (plan tourné vers la caméra, bords et sommet fondus, sève qui monte) */
+  const mMen=mkSh(`${GLSL_N}uniform float uG,uA,uT;void main(){
+   float x=abs(vU.x*2.-1.);
+   float bord=pow(max(0.,1.-x),1.6),coeur=smoothstep(.22,0.,x);
+   float haut=pow(max(0.,1.-vU.y),.9)*smoothstep(0.,.04,vU.y);
+   float n=fbm(vec2(vU.x*5.,vU.y*7.-uT*5.));
+   float a=(bord*(.3+.5*n)+coeur*.35)*haut*(.55+.45*uG)*uA;
+   gl_FragColor=vec4(mix(vec3(.10,.62,.30),vec3(.72,1.,.72),coeur*.7+n*.2),clamp(a,0.,.8));
+  }`,{uG:{value:0},uA:{value:1},uT:{value:0}});
   const pillars=[],rad=big?3.6:2.85,h=big?5.2:4.2;
   for(let i=0;i<3;i++){
    const ang=i/3*Math.PI*2+.4;
    const x=cPos.x+Math.cos(ang)*rad,z=cPos.z+Math.sin(ang)*rad;
-   const pl=new THREE.Mesh(GEO.cyl,mMen);
-   pl.scale.set(.68,h,.68);pl.position.set(x,-h*.6,z);g.add(pl);
+   const pl=new THREE.Mesh(GEO.plane,mMen);
+   pl.scale.set(.55,.01,1);pl.position.set(x,.05,z);g.add(pl);
    pillars.push({m:pl,x,z});
   }
+  const face=()=>{const c=B.T3.camera.position;pillars.forEach(pl=>{pl.m.rotation.y=Math.atan2(c.x-pl.x,c.z-pl.z)})};
   const mWave=mkSh(`uniform float uA;void main(){gl_FragColor=vec4(vec3(.32,1.,.62)*1.8,uA);}`,{uA:{value:0}});
   const wave=new THREE.Mesh(GEO.torus,mWave);
   wave.rotation.x=Math.PI/2;wave.position.set(cPos.x,.7,cPos.z);wave.scale.setScalar(.5);g.add(wave);
   await B.tw(380,p=>{
-   pillars.forEach(pl=>pl.m.position.y=-h*.6+p*h*1.08);
-   mMen.uniforms.uG.value=p;
+   pillars.forEach(pl=>{pl.m.scale.y=Math.max(.01,h*.5*p);pl.m.position.y=.05+pl.m.scale.y});face();
+   mMen.uniforms.uG.value=p;mMen.uniforms.uT.value=p*.4;
   },B.easeOut);
   pillars.forEach(pl=>{
    if(window.Vfx)Vfx.ring(V3(pl.x,.15,pl.z),'#34d399',2.6,420);
@@ -7092,7 +7096,7 @@ async function pilierDeMousse(u,t,ap,ab,big){
   await B.tw(540,p=>{
    wave.scale.setScalar(.5+p*(big?6.8:5.4));
    mWave.uniforms.uA.value=(1-p)*.95;
-   mMen.uniforms.uG.value=1+Math.sin(p*18)*.35;
+   mMen.uniforms.uG.value=1+Math.sin(p*18)*.35;mMen.uniforms.uT.value=.4+p*.6;face();
    if(p>.18&&!hitDone){doHit();list.forEach(x=>B.hopU(x,isAlly?.5:(big?.95:.7),400));}
    if(p>.65)mMen.uniforms.uA.value=1-(p-.65)/.35;
   },B.easeOut);

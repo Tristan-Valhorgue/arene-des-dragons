@@ -407,7 +407,6 @@
         {
           "t": "tableau",
           "img": "nihil",
-          "qui": "Nihil",
           "son": "ult:ombre",
           "texte": "Acculé sous la Citadelle, Nihil est descendu dans le Donjon sceller un Pacte de Sang avec Abysmalis, l'Empereur de l'Abîme."
         },
@@ -466,7 +465,6 @@
             }
           ],
           "face": "cam",
-          "qui": "Braséro",
           "texte": "Toi, tu n'as aucun Clan. Juste trois survivants issus de lignées ennemies : Braséro, Maelström et Sylve."
         },
         {
@@ -529,6 +527,12 @@
           "son": "ult:lumiere",
           "acteurs": [
             {
+              "id": "maelstrom",
+              "x": 3.2,
+              "z": 0,
+              "jeu": "rugit2"
+            },
+            {
               "id": "brasero",
               "x": -3.2,
               "z": 0,
@@ -538,12 +542,6 @@
               "id": "sylve",
               "x": 0,
               "z": -2
-            },
-            {
-              "id": "maelstrom",
-              "x": 3.2,
-              "z": 0,
-              "jeu": "rugit2"
             }
           ],
           "face": "cam",
@@ -553,7 +551,6 @@
         {
           "t": "tableau",
           "img": "nihil",
-          "qui": "Nihil",
           "texte": "À l'écart, Nihil observe le puits du Donjon : « Mon pacte est rompu, Lieur. Mais tant qu'Abysmalis respire en bas, rien n'est fini. »"
         },
         {

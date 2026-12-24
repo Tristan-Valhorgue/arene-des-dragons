@@ -58,7 +58,7 @@ function prochaine(ecran){
  const h=etat(),v=h.v,n=NW();
  if(ecran==='home'&&!v.ouverture&&(!window.Onboarding||SVx().prologueDone))return 'ouverture';
  for(let w=0;w<n;w++)if(!v['fin-'+w]&&ouvert('fin-'+w))return 'fin-'+w;
- if(!v.epilogue&&ouvert('epilogue'))return 'epilogue';
+ if(!v.epilogue&&ouvert('epilogue'))return window.CineAAA&&v['fin-9']&&(SVx().stage|0)>=60&&!(SVx().cineAAA||{}).cine_10?'':'epilogue';   /* la fin de la cinématique 10 d'abord (voir pickAuto) */
  for(const id of ['astrae','nihil'])if(!v[id]&&ouvert(id))return id;
  if(ecran==='camp'){const w=F('campW')();if(w>=0&&w<n&&!v['monde-'+w]&&ouvert('monde-'+w))return 'monde-'+w}
  return ''}
@@ -86,20 +86,22 @@ function fmt(s,o){
   if(k.startsWith('titans.'))return (L.titans||{})[k.slice(7)]||'';
   const v=C[k.slice(5)];return v?nomDe(v):(/boss/.test(k)?'un geôlier':'un dragon captif')})}
 function idDe(x,o){if(x==='{dragon}')return o&&o.dragon;if(x==='{boss}')return o&&o.boss;return x}
+/* nom à afficher au-dessus d'un texte du boss : seulement si c'est lui qui parle (réplique qui commence par « ), pas sur un récit */
+const parle=(boss,t)=>/^\s*«/.test(t||'')?nomDe(boss):'';
 function scMonde(w,k){
  const L=LORE,M=(L.mondes||[])[w],ST=F('STORY')[w],W=F('WORLDS')[w];if(!M||!ST||!W)return null;
  const env=W[0],boss=W[2],el=(F('WEL')||[])[w]||'ombre',cre=((F('CRE')||[])[w]||[]).filter(id=>{try{return !!F('byId')(id)}catch(e){return false}}),act1=cre.slice(0,3),ch=ST.t.split(/\s+[—-]\s+/);
  if(k==='monde')return{titre:ST.t,musique:'menu',plans:[
   {t:'carte',titre:ch[1]||ST.t,sous:ch[0]+' · '+W[1],ms:2900,son:'swipe'},
   {t:'3d',decor:env,cam:'survol',zoom:.82,acteurs:act1.map((id,i)=>({id,x:(i-1)*3.8,z:i===1?-1.6:.7,jeu:i===1?'gris rugit':'gris'})),face:'cam',texte:M.intro[0]+' '+M.intro[1]},
-  {t:'3d',decor:env,cam:'epique',acteurs:[{id:boss,x:0,z:-5.8,taille:1.75,jeu:'gris rugit'}],face:'cam',qui:nomDe(boss),texte:M.intro[2],son:'debuff:'+el}]};
+  {t:'3d',decor:env,cam:'epique',acteurs:[{id:boss,x:0,z:-5.8,taille:1.75,jeu:'gris rugit'}],face:'cam',texte:M.intro[2],son:'debuff:'+el}]};
  if(k==='boss')return{titre:'Avant le combat : '+nomDe(boss),musique:'boss',plans:[
-  {t:'3d',decor:env,cam:'contre',zoom:1.35,haut:document.documentElement.classList.contains('short')?.55:.8,acteurs:[{id:boss,x:0,z:-5,taille:1.85,jeu:'entre gris rugit'}],face:'cam',qui:nomDe(boss),texte:M.avant,son:'ult:'+el},
-  {t:'tableau',img:boss,qui:nomDe(boss),texte:M.citation},
+  {t:'3d',decor:env,cam:'contre',zoom:1.35,haut:document.documentElement.classList.contains('short')?.55:.8,acteurs:[{id:boss,x:0,z:-5,taille:1.85,jeu:'entre gris rugit'}],face:'cam',texte:M.avant,son:'ult:'+el},
+  {t:'tableau',img:boss,qui:parle(boss,M.citation),texte:M.citation},
   {t:'carte',titre:'Combat !',sous:nomDe(boss)+' · étape '+(6*w+6),ms:1700,son:'crit'}]};
  if(k==='fin'){const team=((SVx()||{}).team||[]).filter(id=>(SVx().owned||{})[id]).slice(0,3),P=[
   {t:'3d',decor:env,cam:'orbite',acteurs:[{id:boss,x:0,z:-4,taille:1.7,jeu:'tombe'}].concat(team.map((id,i)=>({id,x:(i-1)*3.2,z:3,face:[0,-4]}))),face:'aucun',texte:M.fin[0],son:'cast:lumiere'},
-  {t:'tableau',img:boss,qui:nomDe(boss),texte:M.fin[1]}];
+  {t:'tableau',img:boss,qui:parle(boss,M.fin[1]),texte:M.fin[1]}];
   if(w<5)P.push({t:'carte',titre:'Serment d’Union '+(w+1)+' / 5',sous:w<4?'Encore '+(4-w)+(w<3?' Clans':' Clan')+' à rallier.':'Les cinq Clans sont unis.',ms:2600,son:'lvl'});
   if(M.carte_fin)P.push({t:'carte',titre:M.carte_fin[0],sous:M.carte_fin[1],ms:3400,son:'win'});
   else if(w>=5)P.push({t:'carte',titre:nomDe(boss)+' vaincu',sous:w===NW()-1?'La dernière page de l’histoire se tourne.':'Les captifs sont libres.',ms:2400,son:'win'});
@@ -110,6 +112,7 @@ function construire(id,o){
  if((m=/^(monde|boss|fin)-(\d+)$/.exec(id)))return scMonde(+m[2],m[1]);
  const sc=LORE.scenes[id];if(!sc)return null;
  if(id==='liberation'&&!(o&&o.dragon))return null;
+ if(id==='epilogue'&&window.CineAAA&&CineAAA.apresDuel&&CineAAA.apresDuel())return Object.assign({},sc,{plans:sc.plans.filter(p=>p.img!=='nihil')});
  return sc}
 
 /* ---------- lecteur ---------- */

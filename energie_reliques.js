@@ -60,7 +60,6 @@
         const s = Compte.session();
         if (s && s.nom) noms.push(s.nom);
       }
-      if (SV.name) noms.push(SV.name);
       if (!noms.some(n => GIFT_USERS.has(normNom(n)))) return;
       const now = Date.now();
       SV.en2[GIFT_KEY] = 1;
@@ -387,6 +386,9 @@
 .en2-gc b{display:block;font-size:13px;color:#fff}
 .en2-gc small{display:block;font-size:11.5px;color:#c7bce6;line-height:1.3}
 .en2-gc .btn{min-height:36px;padding:5px 12px;font-size:12px;flex:none}
+html.rot .en2-ov{padding:8px}html.rot .en2-box{box-sizing:border-box;width:min(520px,calc(var(--vw)*92));max-height:calc(var(--zh) - 16px);overflow:auto;padding:12px 20px}
+html.rot .en2-bico{width:40px;height:40px;margin-bottom:6px}html.rot .en2-bico .en2-svg{width:24px;height:24px}html.rot .en2-ask{margin-bottom:8px}html.rot .en2-reg{margin-bottom:8px}html.rot .en2-warn{margin:0 0 8px}
+html.rot .en2-row{position:sticky;bottom:-12px;margin:0 -20px -12px;padding:6px 20px 12px;background:rgba(18,12,38,.97)}
 @media (max-width:600px){.en2-qg{gap:5px}.en2-pill.sm{min-width:124px}.en2-pill.sm .en2-toprow b{display:none}}
 @media (prefers-reduced-motion:reduce){.en2-ov{animation:none}.en2-track i,.en2-plus{transition:none}}
 `;
@@ -470,7 +472,7 @@
           if (G && G._mrelLoot && h) {
             const m = RELIQUES[G._mrelLoot.k];
             if (h.includes('class="bt-grid"')) {
-              const card = `<div class="bt-g" style="border:1.5px solid ${m.col};--d:60ms"><span style="width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:rgba(255,255,255,.07);flex:none">${m.ico}</span><span class="bt-t"><b>+${G._mrelLoot.n} ${m.short}</b><small>Relique de Maîtrise</small></span></div>`;
+              const card = `<div class="bt-g bt-w2" style="border:1.5px solid ${m.col};--d:60ms"><span style="width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:rgba(255,255,255,.07);flex:none">${m.ico}</span><span class="bt-tx"><b>+${G._mrelLoot.n} ${m.short}</b><small>Relique de Maîtrise</small></span></div>`;
               h = h.replace(/<div class="bt-grid"[^>]*>/, match => match + card);
             } else if (h.includes('<div class="loot">')) {
               const tag = `<div class="lt new"><span style="width:44px;display:grid;place-items:center;flex:none">${m.ico}</span><span><b>+${G._mrelLoot.n} ${m.n}</b><small>Pour améliorer les capacités</small></span></div>`;

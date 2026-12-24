@@ -32,6 +32,7 @@
 #dd-ov{position:fixed;inset:0;z-index:12000;overflow:hidden;user-select:none;-webkit-user-select:none;
   font-family:Inter,system-ui,sans-serif;color:#fff;pointer-events:auto;opacity:0;transition:opacity .28s ease}
 #dd-ov.on{opacity:1}
+body.dd3d #gl{display:block}body.dd3d #app{visibility:hidden}
 #dd-ov *{box-sizing:border-box}
 #dd-ov .dd-vig{position:absolute;inset:0;pointer-events:none;
   background:linear-gradient(180deg,rgba(6,4,18,.82) 0%,transparent 16%),
@@ -86,7 +87,7 @@
 #dd-ov .dd-name{margin:0;font:400 32px/1.02 Anton,Impact,sans-serif;letter-spacing:.6px;
   text-shadow:0 2px 0 rgba(0,0,0,.45),0 0 22px var(--rg,rgba(255,209,102,.55))}
 #dd-ov.is-L .dd-name{background:linear-gradient(180deg,#fff9db 10%,#ffd166 55%,#f59e0b 100%);
-  -webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 10px rgba(251,191,36,.45))}
+  -webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 2px 10px rgba(251,191,36,.45))}
 
 #dd-ov .dd-desc{margin:0 0 14px;font-size:13px;line-height:1.42;color:#d6cef0}
 #dd-ov .dd-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
@@ -163,6 +164,8 @@ html.short #dd-ov .dd-hint{display:none}
       const tw = J('tw'), back = J('back'), easeOut = J('easeOut'), ringFx = J('ringFx'), pillar = J('pillar');
       const burstAt = J('burstAt'), roar = J('roar'), shake = J('shake'), V3 = J('V3');
       if (!V || !T3 || !VW || !viewClear || !buildModel) return;
+      /* v294 : page ordinaire (Quêtes, Boutique…) : on montre la scène 3D et on cache la page le temps de la cérémonie */
+      if (!document.body.classList.contains('viewer') && !document.body.classList.contains('battle')) document.body.classList.add('dd3d');
 
       viewClear((ELENV && ELENV[c.el]) || 'nuit');
       const m = buildModel(c.look, 0, 1.22);
@@ -468,7 +471,7 @@ html.short #dd-ov .dd-hint{display:none}
         stopFX();
         try { if (sfx) sfx('ui'); } catch (e) {}
         ov.classList.remove('on');
-        setTimeout(() => { ov.remove(); resolve(action); }, 240);
+        setTimeout(() => { ov.remove(); document.body.classList.remove('dd3d'); resolve(action); }, 240);
       }
 
       const onKey = e => {

@@ -1,7 +1,7 @@
 /* Arène des Dragons — Refonte complète de l'Arène 5v5 (window.AreneRework).
    - 5v5 uniquement partout (fini le 3v3)
    - Deux modes clairs : "Partie Classée" et "Partie Privée"
-   - Adversaires de toutes forces (du débutant au Grand Maître) SANS aucun tag "robot"
+   - Adversaires de toutes forces (du débutant au Grand Maître), jouées par l'ordinateur : l'écran le dit
    - Rangs (Bronze → Légende) avec récompenses quotidiennes par Rang réclamables tous les jours
    - Intégré avec TeamUI (barre 5 emplacements + éditeur plein écran) et Arene3D */
 (function () {
@@ -26,12 +26,14 @@
     { id: 'legende',  n: 'Légende',      ico: 'Légende',      col: '#fde047', min: 3100, lv: 90, rew: { gold: 5500, gems: 35, pearl: 68, medal: 145, chest: 'or' } }
   ];
 
-  // Pool de 36 dresseurs de toutes forces (aucun tag "robot" !)
-  const ROSTER_NAMES = [
-    'Kaelen', 'Lyra', 'Dorian', 'Soraia', 'Marek', 'Elina', 'Théo_Drk', 'Nora_V', 'Vexis', 'Alya',
-    'Ronan', 'Chloé97', 'ZéphyrX', 'Inès_L', 'Tarik', 'Maëlys', 'Soren', 'Kira_Sol', 'Bastien', 'Yuna',
-    'Orphée', 'Lucas_F', 'Méline', 'DracoV', 'Sasha', 'Enzo_88', 'Camille', 'Valen', 'Noémie', 'Jules_K',
-    'Aurelia', 'NéoFire', 'Léna_G', 'Matteo', 'Clara_S', 'Viktor'
+  // 36 adversaires joués par l'ordinateur : [nom, score]. Un seul score par nom, le même dans la liste des adversaires et au classement
+  const ROSTER = [
+    ['Aurelia', 3340], ['DracoV', 3180], ['NéoFire', 3040], ['Viktor', 2920], ['Lyra', 2810], ['Soraia', 2710],
+    ['Kaelen', 2540], ['Dorian', 2460], ['Kira_Sol', 2380], ['ZéphyrX', 2240], ['Théo_Drk', 2160], ['Orphée', 2080],
+    ['Nora_V', 2010], ['Marek', 1940], ['Alya', 1880], ['Elina', 1820], ['Bastien', 1755], ['Ronan', 1690],
+    ['Yuna', 1635], ['Chloé97', 1580], ['Méline', 1520], ['Vexis', 1460], ['Sasha', 1405], ['Maëlys', 1350],
+    ['Valen', 1295], ['Tarik', 1240], ['Noémie', 1195], ['Soren', 1150], ['Jules_K', 1105], ['Inès_L', 1060],
+    ['Léna_G', 1020], ['Lucas_F', 980], ['Matteo', 945], ['Camille', 910], ['Clara_S', 875], ['Enzo_88', 840]
   ];
 
   const st = {
@@ -40,6 +42,7 @@
     opps: null,
     board: null,
     privCode: '',
+    lien: '',            // dernier code de lien d'invitation déjà repris
     msg: ''
   };
 
@@ -85,6 +88,7 @@
   color:#dfd6f8;font:700 12.5px Inter,sans-serif;cursor:pointer}
 .ar-tab.on{background:rgba(255,209,102,.2);border-color:#ffd166;color:#ffd166}
 
+.ar-note{margin:0 0 10px;font-size:13px;line-height:1.4;color:#d9d0f2}
 .ar-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:11px}
 .ar-opp{display:flex;flex-direction:column;gap:9px;padding:13px 14px;border-radius:15px;
   background:linear-gradient(155deg,rgba(24,16,50,.88),rgba(13,9,28,.92));
@@ -268,7 +272,6 @@
     const myPts = ar.pts | 0;
     const myRk = rankOf(myPts);
     const baseLv = Math.max(myRk.lv || 14, Math.round((myAvgLv + (myRk.lv || 14)) / 2));
-    const names = ROSTER_NAMES.slice().sort(() => Math.random() - 0.5);
 
     const profiles = [
       { tag: 'Accessible',   lv: Math.max(8, Math.round(baseLv * 0.80)),     st: 1, gear: 10,  ptsOff: -120, win: 12, lose: -28 },
@@ -281,12 +284,20 @@
       { tag: 'Légende MAX',  lv: 90,                                         st: 5, gear: 110, ptsOff: 460,  win: 40, lose: -14, max: 1 }
     ];
 
+    const libres = ROSTER.slice(), choisis = [];
+    for (const pr of profiles.slice().reverse()) {   // les « MAX » d'abord : ils demandent un score d'au moins 2800
+      const vise = myPts + pr.ptsOff, ok = pr.max ? libres.filter(n => n[1] >= 2800) : libres;
+      const n = ok.slice().sort((a, b) => Math.abs(a[1] - vise) - Math.abs(b[1] - vise))[Math.floor(Math.random() * 3)];
+      libres.splice(libres.indexOf(n), 1); choisis.push(n);
+    }
+    choisis.sort((a, b) => a[1] - b[1]);
+
     st.opps = profiles.map((pr, i) => {
-      const pts = Math.max(pr.max ? 2800 : 800, myPts + pr.ptsOff + Math.round((Math.random() - 0.5) * 40));
+      const pts = choisis[i][1];
       const rk = rankOf(pts);
       const specs = buildSquadAtLevel(pr.lv, pr.st, pr.gear, (Date.now() + i * 7919) | 0, !!pr.max);
       return {
-        name: names[i % names.length],
+        name: choisis[i][0],
         pts,
         rank: rk,
         tag: pr.tag,
@@ -298,16 +309,10 @@
     });
   }
 
-  /* Tableau de classement réaliste couvrant tous les rangs (sans aucun tag robot) */
+  /* Classement d'entraînement : les scores fixes de ROSTER et le joueur, placé d'après ses vrais points */
   function getLeaderboard() {
     const SV = _('SV'), ar = ensureAR(), myName = (SV.name || 'Toi').slice(0, 16);
-    const fixed = [
-      ['Aurelia', 3340], ['DracoV', 3180], ['Viktor', 2920], ['Soraia', 2710], ['Kaelen', 2540],
-      ['Kira_Sol', 2380], ['ZéphyrX', 2240], ['Orphée', 2080], ['Marek', 1940], ['Elina', 1820],
-      ['Ronan', 1690], ['Chloé97', 1580], ['Vexis', 1460], ['Maëlys', 1350], ['Tarik', 1240],
-      ['Soren', 1150], ['Inès_L', 1060], ['Lucas_F', 980], ['Camille', 910], ['Enzo_88', 840]
-    ];
-    const rows = fixed.map(([name, pts]) => ({ name, pts, me: false, rank: rankOf(pts) }));
+    const rows = ROSTER.map(([name, pts]) => ({ name, pts, me: false, rank: rankOf(pts) }));
     rows.push({ name: myName, pts: ar.pts | 0, me: true, rank: rankOf(ar.pts | 0) });
     rows.sort((a, b) => b.pts - a.pts);
     return rows;
@@ -342,6 +347,7 @@
     }
     const ar = ensureAR();
     ar.bUsed = (ar.bUsed | 0) + 1;
+    st.msg = '';
     _('save')();
     const SV = _('SV'), gearB = _('gearB'), envs = Object.keys(_('ENVS') || { plaine: 1 });
     const mySpecs = teamIds.map((id, i) => ({
@@ -390,6 +396,21 @@
     try { _('qct')('pvp'); } catch (e) { }
   }
 
+  /* combat classé quitté avant la fin (appelé par leave() d'index.html) : une défaite, sans les médailles de consolation */
+  function quitte() {
+    const G = _('G'), ar = ensureAR();
+    if (!G || G.kind !== 'arena5' || G.over || G.arRew) return;
+    const opp = G.arenaOpp || { losePts: -15, name: 'l’adversaire' }, avant = ar.pts | 0;
+    ar.pts = Math.max(0, avant + opp.losePts);
+    ar.l = (ar.l | 0) + 1;
+    ar.streak = 0;
+    G.arRew = { win: false, delta: ar.pts - avant, quitte: true };
+    st.opps = null;
+    st.mode = 'classee';
+    st.msg = `Combat quitté contre ${opp.name} : il compte comme une défaite (${ar.pts - avant} pts).`;
+    _('save')();
+  }
+
   function finBox() {
     const G = _('G'), r = G && G.arRew;
     if (!r) return '';
@@ -423,6 +444,9 @@
        qui affiche le code de la partie, le lien d'invitation, « Annuler » et l'état de la liaison */
     if (S.pvp) return (window.Duel && Duel.vue && Duel.vue()) || '';
 
+    /* lien d'invitation (?c=CODE, rangé dans S.pcode) : on ouvre « Partie Privée » avec le code, une seule fois */
+    if (S.pcode && S.pcode !== st.lien) { st.lien = S.pcode; st.mode = 'privee'; st.privCode = String(S.pcode); st.msg = ''; }
+
     const ar = ensureAR();
     const rk = rankOf(ar.pts | 0);
     const nxt = nextRankOf(ar.pts | 0);
@@ -443,7 +467,7 @@
       let inner = '';
       if (st.sub === 'defis') {
         const bLeft = battlesLeft();
-        inner = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:13px;font-weight:700;color:#d9d0f2">
+        inner = `<p class="ar-note"><b>Entraînement classé :</b> ces équipes sont jouées par l’ordinateur. Tes points, ton rang et tes récompenses comptent vraiment. Quitter = défaite.</p><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:13px;font-weight:700;color:#d9d0f2">
           <span>${arImg('qg_pvp', 'xs')} Combats classés restants aujourd’hui : <b style="color:${bLeft > 0 ? '#ffd166' : '#ff6b6b'}">${bLeft} / ${DAILY_BATTLES}</b></span>
           <span style="opacity:.78">Réinitialisation chaque jour à minuit</span>
         </div><div class="ar-grid">${st.opps.map((o, i) => `
@@ -464,10 +488,11 @@
           </div>`).join('')}</div>`;
       } else if (st.sub === 'classement') {
         const rows = getLeaderboard();
-        inner = `<ol class="ar-lb">${rows.map((r, i) => `
+        const place = rows.findIndex(r => r.me) + 1;
+        inner = `<p class="ar-note"><b>Tu es ${place === 1 ? '1er' : place + 'e'} sur ${rows.length}.</b> Classement d’entraînement : les autres dresseurs sont joués par l’ordinateur et leur score ne change pas.</p><ol class="ar-lb">${rows.map((r, i) => `
           <li class="${r.me ? 'me' : ''}">
             <span class="num">#${i + 1}</span>
-            <div class="who"><b>${esc(r.name)}${r.me ? ' (Toi)' : ''}</b><small>${rkImg(r.rank, 'xs')} ${r.rank.n}</small></div>
+            <div class="who"><b>${esc(r.name)}${r.me && r.name !== 'Toi' ? ' (Toi)' : ''}</b><small>${rkImg(r.rank, 'xs')} ${r.rank.n}</small></div>
             <span class="ar-rk-tag" style="--rc:${r.rank.col}">${r.rank.n}</span>
             <span class="pts">${r.pts} pts</span>
           </li>`).join('')}</ol>`;
@@ -514,6 +539,9 @@
             <h3 style="margin:0 0 6px;color:#ffd166;font-size:18px">🔒 Partie Privée à 5 contre 5, en direct</h3>
             <p style="margin:0;font-size:13px;color:#d6cef0">Affronte un ami en temps réel en <b>5 contre 5</b> : crée une salle et partage le code à 5 lettres, ou entre le code reçu.</p>
             <div class="ar-priv-row">
+              <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700">Ton pseudo <input id="pn" class="ar-inp" style="width:190px;text-transform:none;letter-spacing:0" maxlength="16" autocomplete="off" placeholder="${esc(_('nomMoi()') || 'Joueur')}" value="${esc(S.pname != null && window.nomNet(S.pname) === (SV.name || '') ? S.pname : SV.name || '')}"></label>
+            </div>
+            <div class="ar-priv-row">
               <button type="button" class="btn big" data-ar="priv-create">Créer une partie privée (5 contre 5)</button>
               <input id="ar-priv-code" class="ar-inp" maxlength="5" autocomplete="off" placeholder="CODE" value="${esc(st.privCode)}">
               <button type="button" class="btn ghost" data-ar="priv-join">Rejoindre</button>
@@ -532,11 +560,25 @@
 
     return nav('Arène 5 contre 5') + `<main class="ar-wrap">
       <div class="ar-modes">
-        <button type="button" class="ar-mode${st.mode === 'classee' ? ' on' : ''}" data-ar="mode:classee">${arImg('qg_tri', 'md')} Partie Classée<small>5 contre 5 · Rangs et récompenses chaque jour</small></button>
+        <button type="button" class="ar-mode${st.mode === 'classee' ? ' on' : ''}" data-ar="mode:classee">${arImg('qg_tri', 'md')} Partie Classée<small>Contre l’ordinateur · rangs et récompenses chaque jour</small></button>
         <button type="button" class="ar-mode${st.mode === 'privee' ? ' on' : ''}" data-ar="mode:privee">${arImg('qg_pvp', 'md')} Partie Privée<small>5 contre 5 en direct contre un ami, avec un code</small></button>
       </div>
       ${body}
     </main>`;
+  }
+
+  /* pseudo de la partie privée (champ « pn » de cet onglet et de l'écran d'attente) */
+  let pnT = 0;
+  function pseudoTape(v) {
+    const S = _('S'), SV = _('SV'); if (!S || !SV) return;
+    S.pname = v; const n = window.nomNet(v);
+    if (n === SV.name) return;
+    SV.name = n; clearTimeout(pnT);
+    pnT = setTimeout(() => {
+      _('save')();
+      const P = _('S').pvp;
+      if (P && P.code && (P.state === 'wait' || P.state === 'play' || P.state === 'fin')) _('netSet')({ n: _('nomMoi()') || 'Joueur' });
+    }, 300);
   }
 
   function bindEvents() {
@@ -579,10 +621,12 @@
         SV.pvp5 = myTeam5();
         _('save')();
         if (window.Duel && Duel.dispo && Duel.dispo() && code.length === 5) return Duel.rejoindre(code);
+        if (code.length === 4 && _('NET').kind === 'srv' && _('peerCharge()')) _('NET').kind = 'p2p';
         return _('pvpJoin')(code, false, 5);
       }
     });
     document.addEventListener('input', e => {
+      if (e.target && e.target.id === 'pn') pseudoTape(e.target.value);
       if (e.target && e.target.id === 'ar-priv-code') {
         st.privCode = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
         if (e.target.value !== st.privCode) e.target.value = st.privCode;
@@ -596,5 +640,5 @@
     bindEvents();
   }
 
-  window.AreneRework = { init, vue, fin, finBox, openTeamEditor, applyTeam5, dailyReady, battlesLeft, RANKS };
+  window.AreneRework = { init, vue, fin, finBox, quitte, oublie: () => { st.msg = ''; }, openTeamEditor, applyTeam5, dailyReady, battlesLeft, RANKS };
 })();

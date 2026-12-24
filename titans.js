@@ -1345,6 +1345,7 @@ html.short .ti-rg,html.short .ti-r,html.short .ti-reg{font-size:11px;line-height
 html.short .ti-tm{margin-top:4px}html.short .ti-a{margin-top:6px}html.short .ti-a .btn{min-height:38px}html.short .ti-a .btn.big{font-size:15px;padding:6px 10px}/* v251 : sur petit téléphone le panneau défile et « Préparer les équipes » restait sous le bord : la rangée des boutons reste collée en bas */html.short .ti-a{position:sticky;bottom:-9px;z-index:2;margin:6px -11px -9px;padding:6px 11px 9px;background:rgba(15,11,17,.97);border-radius:0 0 16px 16px}html.short .ti-pal{height:30px;min-width:38px}
 html.short .ti-g{gap:3px;top:calc(50% + 16px)}html.short .ti-g button{width:40px;height:40px;border-radius:10px}html.short .ti-msg{top:14%}html.short .ti-msg p{font-size:13px}
 html.short .ti-eq{padding:46px 4px 4px}html.short .ti-eqs{display:none}html.short .ti-cp .por,html.short .ti-cp .ti-vide{width:22px;height:22px}html.short .ti-col{padding:4px 6px}
+html.rot .ti-p{width:min(380px,calc(var(--vw)*50));max-height:calc(var(--zh) - 56px)}html.rot .ti-msg{width:min(760px,calc(var(--vw)*92))}/* v294 : téléphone debout, tailles comptées sur le jeu tourné */
 html.w759:not(.short) .ti-p{width:auto;right:76px}html.w759 .ti-cols{grid-template-columns:1fr}
 @media(prefers-reduced-motion:reduce){.ti-msg,.ti-p{transition:none}.ti-urg{animation:none}}`;document.head.appendChild(s);
 }

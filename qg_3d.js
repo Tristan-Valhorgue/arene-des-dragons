@@ -1912,8 +1912,8 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
       const tp = document.querySelector('.qg-top'), eq = document.getElementById('en2Qg'), dk = document.getElementById('onb-qg-dock'), co = document.querySelector('.qg-corner'), hi = document.querySelector('.qg-hint');
       HUB.top = 8 + (tp ? tp.offsetHeight : 34) + 6;
       HUB.obs = [];
-      if (eq && eq.offsetWidth) { const r = eq.getBoundingClientRect(); HUB.obs.push([r.left - 6, r.top - 6, r.width + 12, r.height + 12]); }
-      if (dk && dk.offsetWidth) { const r = dk.getBoundingClientRect(); HUB.obs.push([r.left - 6, r.top - 6, r.width + 12, r.height + 12]); }
+      if (eq && eq.offsetWidth) { const r = eq.getBoundingClientRect(); HUB.obs.push(document.documentElement.classList.contains('rot') ? [r.top - 6, innerWidth - r.right - 6, r.height + 12, r.width + 12] : [r.left - 6, r.top - 6, r.width + 12, r.height + 12]); }
+      if (dk && dk.offsetWidth) { const r = dk.getBoundingClientRect(); HUB.obs.push(document.documentElement.classList.contains('rot') ? [r.top - 6, innerWidth - r.right - 6, r.height + 12, r.width + 12] : [r.left - 6, r.top - 6, r.width + 12, r.height + 12]); }
       if (co) HUB.obs.push([w - 16 - co.offsetWidth, h - 16 - co.offsetHeight, co.offsetWidth + 16, co.offsetHeight + 16]);
       if (hi && hi.offsetWidth) HUB.obs.push([4, h - 16 - hi.offsetHeight, hi.offsetWidth + 14, hi.offsetHeight + 16]);
     }

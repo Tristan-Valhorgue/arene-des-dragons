@@ -144,6 +144,7 @@ body.onb-story-only [data-go="quests"] { display: none !important; pointer-event
   box-shadow:0 8px 34px rgba(0,0,0,.65),0 0 24px rgba(255,209,102,.28);font-family:Inter,system-ui,sans-serif;
   display:flex;align-items:center;gap:12px;animation:onbIn .3s cubic-bezier(.2,1.4,.4,1) both}
 #onb-tut.top{bottom:auto;top:64px}
+html.rot #onb-tut:not(.cbt){--w:min(540px,calc(var(--zw) - 172px));width:var(--w);left:min(50%,calc(var(--zw) - 162px - var(--w) / 2))}
 /* v250 : pendant un combat la bulle est petite et tient entre le journal (à gauche) et la vie du boss (à droite) */
 #onb-tut.cbt{width:min(430px,calc(100vw - 24px));padding:7px 11px;gap:9px;top:60px;border-width:1.5px}
 #onb-tut.cbt .onb-ic{width:26px;height:26px;font-size:13px}
@@ -209,7 +210,7 @@ html.short #onb-tut .onb-btn,html.short #onb-tut .onb-skip{min-height:36px}
   color:#f5eaff;font:800 12px Inter,system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 4px 20px rgba(155,77,255,.4)}
 
 /* CTA central pendant la phase Histoire uniquement */
-body:has(.qg-modal-bg) #onb-hist-cta{display:none!important}#onb-hist-cta{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:35;
+body:has(.qg-rules) #onb-tut{display:none!important}body:has(.qg-modal-bg) #onb-hist-cta{display:none!important}#onb-hist-cta{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:35;
   display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 28px;border-radius:20px;border:2.5px solid #ffd166;
   background:linear-gradient(160deg,rgba(62,28,108,.96),rgba(24,11,48,.96));color:#fff6ec;font-family:Inter,system-ui,sans-serif;
   box-shadow:0 10px 36px rgba(0,0,0,.65),0 0 32px rgba(255,209,102,.45);cursor:pointer;animation:onbPulse 1.8s ease-in-out infinite}
@@ -304,6 +305,7 @@ html.short #onb-qg-dock .od-ico{font-size:14px}
 .oh-go:disabled{opacity:.45;cursor:default}
 .oh-x{border:1.5px solid rgba(255,255,255,.3);background:transparent;color:#fff;border-radius:999px;padding:6px 14px;font:700 13px Inter,system-ui,sans-serif;cursor:pointer}
 @media(max-width:600px){.oh-ch{flex-wrap:wrap}.oh-btns{width:100%;flex-direction:row;justify-content:flex-end}}
+html.rot .oh-ch{flex-wrap:nowrap}html.rot .oh-btns{width:auto;flex-direction:column;justify-content:flex-start}
 
 .od-prog{display:flex;align-items:center;gap:12px;margin:0 0 14px;padding:8px 14px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,209,102,.22);font-size:12.5px;color:#dfd7f7}
 .od-prog b{color:#ffd166}
@@ -657,8 +659,10 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
   /* ==================== 2. ÉCRAN DÉDIÉ « HISTOIRE » (PROGRESSION PROPRE SV.histStage, INDÉPENDANTE DE LA CAMPAGNE) ==================== */
   /* v250 : le Chapitre 1 est celui où l'on apprend. Ses ennemis gardent leurs attaques, mais ont moins de vie et de
      force que dans la Campagne (qui garde ses chiffres) : un débutant aux dragons de niveau 1 doit pouvoir le finir.
-     [vie, force] par étape, réglés au banc d'essai essais/v250/banc.py (voir CLAUDE.md, 19/12). */
-  const HIST_EASE = { 1: [.7, .85], 2: [.6, .78], 3: [.5, .65], 4: [.55, .7], 5: [.41, .59], 6: [.34, .47] };
+     [vie, force] par étape, réglés au banc d'essai essais/v250/banc.py (voir CLAUDE.md, 19/12).
+     v294 : le début du Chapitre 2 (étapes 7 à 9, et un peu la 11) aussi, sinon l'étape 9 arrête presque tous les nouveaux joueurs.
+     Les étapes 10 et 12 se gagnent déjà sans aide (mesures : essais/v294/equil/RAPPORT.md). */
+  const HIST_EASE = { 1: [.7, .85], 2: [.6, .78], 3: [.5, .65], 4: [.55, .7], 5: [.41, .59], 6: [.34, .47], 7: [.95, .96], 8: [.82, .88], 9: [.64, .76], 11: [.92, .95] };
   function histWaves(sNum, waves) {
     const z = HIST_EASE[sNum];
     if (!z || (z[0] === 1 && z[1] === 1)) return waves;
@@ -789,8 +793,8 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
     if (r.lost) {
       /* v250 : la défaite dit quoi faire et y mène d'un clic (coffres d'abord tant qu'ils garantissent un dragon) */
       const SVd = J('SV') || {}, nCh = J('nChests') ? (J('nChests')() | 0) : 0, nT = (SVd.team || []).filter(id => SVd.owned && SVd.owned[id]).length, nO = Object.keys(SVd.owned || {}).length;
-      const coffreDabord = nCh > 0 && ((SVd.firstChests | 0) < 2 || nT < 5);
-      const conseil = (nCh > 0 ? `Tu as <b>${nCh} coffre${nCh > 1 ? 's' : ''}</b> à ouvrir${(SVd.firstChests | 0) < 2 ? ' : un <b>nouveau dragon</b> t’y attend' : ''}. ` : '')
+      const coffreDabord = nCh > 0 && (((SVd.firstChests | 0) < 2 && nAutres(SVd) > 0) || nT < 5);
+      const conseil = (nCh > 0 ? `Tu as <b>${nCh} coffre${nCh > 1 ? 's' : ''}</b> à ouvrir${(SVd.firstChests | 0) < 2 && nAutres(SVd) > 0 ? ' : un <b>nouveau dragon</b> t’y attend' : ''}. ` : '')
         + (nT < 5 && nO > nT ? `Ton équipe peut compter <b>5 dragons</b> (tu en alignes ${nT}). ` : '')
         + 'Monte le <b>niveau</b> de tes dragons avec ton or, puis retente l’étape.';
       const bDr = `<button class="btn${coffreDabord ? '' : ' big'}" data-go="dragons">Améliorer mes dragons</button>`, bCo = nCh > 0 ? `<button class="btn${coffreDabord ? ' big' : ''}" data-go="chests">Ouvrir mes coffres (${nCh})</button>` : '';
@@ -1021,6 +1025,9 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
     st.ptrTarget = selector;
   }
 
+  /* v294 : coffres du joueur, magique (hors règle des 2 premiers coffres) et autres */
+  const nMagique = SV => ((SV && SV.chests && SV.chests.magique) | 0);
+  const nAutres = SV => Object.entries((SV && SV.chests) || {}).reduce((n, [k, v]) => k === 'magique' ? n : n + (v | 0), 0);
   function showTut(title, body, opts = {}) {
     injectCSS();
     let box = document.getElementById('onb-tut');
@@ -1114,7 +1121,8 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
       const histSub = hsNow >= maxStD ? 'Histoire complète terminée ✓' : `${actLbl} · Ch. ${chIdx} (${stInCh}/6)`;
       const showHistBtn = !storyOnly;
       const questsOk = !window.Debloc || Debloc.ok('quests');
-      const dockKey = `${ds.ready ? 1 : 0}:${showHistBtn ? 1 : 0}:${questsOk ? 1 : 0}:${qr}:${hsNow}`;
+      const evN = window.Evenements ? Evenements.activeCount() : 0;
+      const dockKey = `${ds.ready ? 1 : 0}:${showHistBtn ? 1 : 0}:${questsOk ? 1 : 0}:${qr}:${hsNow}:${evN}`;
       if (!dock) {
         dock = document.createElement('div');
         dock.id = 'onb-qg-dock';
@@ -1129,7 +1137,7 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
             <span class="oh-arr">›</span>
           </button>` : ''}
           <div class="od-row">
-            <button id="onb-btn-evt"><span class="od-ico">${onbImg('img/icons/dock_evt.webp')}</span> Événements${window.Evenements && Evenements.activeCount() ? `<span class="od-dot">${Evenements.activeCount()}</span>` : ''}</button>
+            <button id="onb-btn-evt"><span class="od-ico">${onbImg('img/icons/dock_evt.webp')}</span> Événements${evN ? `<span class="od-dot">${evN}</span>` : ''}</button>
             ${questsOk ? `<button id="onb-btn-quests"><span class="od-ico">${onbImg('img/icons/dock_quetes.webp')}</span> Quêtes du jour${qr > 0 ? `<span class="od-dot">${qr}</span>` : ''}</button>` : ''}
             <button id="onb-btn-daily"><span class="od-ico">${onbImg('img/icons/dock_cadeau.webp')}</span> Cadeau du jour${ds.ready ? '<span class="od-dot">!</span>' : ''}</button>
           </div>`;
@@ -1183,17 +1191,28 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
       showTut('Guide de combat',
         'Touche un <b>ennemi</b> pour le viser, puis une <b>attaque</b> en bas. L’<b>Ultime</b> se lance quand l’énergie est à 100 %. <i>Feu › Nature › Eau › Feu.</i>',
         { top: true, cbt: true, skipLabel: 'Compris', onSkip: () => { st.guideG = J('G'); }, pointTo: abTarget });
-    } else if (S.screen === 'chests' && (SV.firstChests | 0) < 2) {
+    } else if (S.screen === 'chests' && (SV.firstChests | 0) < 2 && (nAutres(SV) > 0 || !nMagique(SV))) {
       const chBtn = document.querySelector('button[data-chest]:not(:disabled)');
-      showTut('Ouvre ton coffre !',
-        'Clique sur <b>Ouvrir</b> : tes <b>2 premiers coffres</b> garantissent un <b>nouveau dragon à coup sûr</b> !',
-        { pointTo: chBtn });
+      /* v294 : plus rien à ouvrir = le tutoriel passe à la suite (ou se tait une fois l'Histoire commencée) */
+      if (chBtn) {
+        showTut('Ouvre ton coffre !',
+          'Clique sur <b>Ouvrir</b> : tes <b>2 premiers coffres</b>' + (nMagique(SV) ? ' (hors coffre magique)' : '') + ' garantissent un <b>nouveau dragon à coup sûr</b> !',
+          { pointTo: chBtn });
+      } else if (hs === 0) {
+        showTut('Retourne au village',
+          'Tu n’as plus de coffre à ouvrir. Touche <b>← Menu</b> : la suite t’attend dans le <b>Mode Histoire</b>.',
+          { pointTo: document.querySelector('#app header.top [data-go="home"]') });
+      } else {
+        removeEl('onb-tut');
+        removeEl('onb-ptr');
+        st.ptrTarget = null;
+      }
     } else if (S.screen === 'home' && SV.prologueDone) {
       const nCh = J('nChests') ? J('nChests')() : 0;
       const ds = dailyState(SV);
-      if (nCh > 0 && (SV.firstChests | 0) < 2) {
+      if (nAutres(SV) > 0 && (SV.firstChests | 0) < 2) {
         showTut('Ouvre ton coffre !',
-          'Tu as un coffre prêt ! Tes <b>2 premiers coffres</b> garantissent un <b>nouveau dragon à coup sûr</b> + de l’équipement.',
+          'Tu as un coffre prêt ! Tes <b>2 premiers coffres</b>' + (nMagique(SV) ? ' (hors coffre magique)' : '') + ' garantissent un <b>nouveau dragon à coup sûr</b> + de l’équipement.',
           { cta: 'Ouvrir mes coffres', onCta: () => { try { J('leave')('chests'); } catch (e) { } }, pointTo: '#onb-cta' });
       } else if (hs === 0) {
         showTut('Chapitre 1 — La Colère du Brasier',

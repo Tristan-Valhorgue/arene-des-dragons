@@ -54,6 +54,12 @@
   .niv-sub{margin-bottom:10px;font-size:12.5px}
   .niv-rew{padding:7px 9px}
 }
+html.rot .niv-ov{padding:6px}
+html.rot .niv-card{width:min(460px,calc(var(--vw)*92));max-height:calc(var(--zh) - 12px);overflow:auto;box-sizing:border-box;padding:14px 16px 12px;border-radius:18px}
+html.rot .niv-badge{width:76px;height:76px;margin:2px auto 6px}
+html.rot .niv-badge b{font-size:34px}
+html.rot .niv-sub{margin-bottom:10px;font-size:12.5px}
+html.rot .niv-rew{padding:7px 9px}
 `;
 
   function ensureCss() {
@@ -226,6 +232,7 @@
 .exsim-ov{position:fixed;inset:0;z-index:1850;display:grid;place-items:center;padding:16px;background:radial-gradient(ellipse at 50% 42%,rgba(16,52,88,.93),rgba(8,5,18,.96));cursor:pointer;animation:nivFadeIn .26s ease-out;overflow:hidden}
 .exsim-ov.out{opacity:0;transition:opacity .36s ease;pointer-events:none}
 .exsim-card{position:relative;z-index:2;width:min(540px,94vw);max-height:90vh;overflow:auto;padding:24px 24px 20px;border-radius:24px;text-align:center;background:linear-gradient(165deg,rgba(22,36,74,.98),rgba(12,10,32,.99));border:2px solid rgba(110,225,255,.72);box-shadow:0 22px 54px rgba(0,0,0,.72),0 0 42px rgba(79,216,255,.24),inset 0 1px 0 rgba(255,255,255,.22);animation:nivPop .46s cubic-bezier(.18,1.25,.32,1);cursor:default}
+html.rot .exsim-card{width:min(540px,calc(var(--vw)*94));max-height:calc(var(--zh)*.94);padding:12px 20px}html.rot .exsim-tag{margin-bottom:6px}html.rot .exsim-sub{margin-bottom:8px}html.rot .exsim-track{margin-bottom:10px}html.rot .exsim-grid{margin-bottom:10px}
 .exsim-tag{display:inline-block;padding:4px 14px;border-radius:99px;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#061a2b;background:linear-gradient(90deg,#9be8ff,#ffd166);margin-bottom:10px}
 .exsim-card h2{margin:0 0 4px;font:400 clamp(24px,4.5vw,34px)/1.05 Anton,Impact,sans-serif;color:#fff;text-shadow:0 3px 0 #091426}
 .exsim-sub{margin:0 0 14px;font-size:13.5px;color:#b8d7f5}

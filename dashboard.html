@@ -388,7 +388,14 @@
   const DEFAULT_SRV = 'https://arene.tcnrenov.fr';
   const K_KEY = 'arene-dash-key';
   const params = new URLSearchParams(location.search);
-  const SRV = (params.get('srv') || DEFAULT_SRV).replace(/\/+$/, '');
+  const SRV = (() => {   // la clé part à cette adresse : serveur du jeu, ou essai local depuis une page locale, rien d'autre
+    const local = h => /^(localhost|127\.0\.0\.1)$/.test(h);
+    try {
+      const u = new URL(params.get('srv') || DEFAULT_SRV);
+      if (/^https?:$/.test(u.protocol) && local(u.hostname) && (local(location.hostname) || location.protocol === 'file:')) return u.origin;
+    } catch (e) { }
+    return DEFAULT_SRV;
+  })();
 
   const $ = id => document.getElementById(id);
   const state = {

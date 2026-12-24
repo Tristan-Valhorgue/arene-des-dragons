@@ -351,6 +351,7 @@ html.short body.bh .djr-hud{bottom:calc(8px + var(--sb,0px))}
 html.short .djr-bbar{top:calc(47px + var(--st,0px));left:calc(8px + var(--sl,0px));transform:none;width:min(420px,calc(100vw - 340px));padding:4px 10px 6px}
 html.short .djr-btop{font-size:10.5px;margin-bottom:3px}
 html.short .djr-btrack{height:9px}
+html.rot .djr-hud{max-width:min(520px,calc(var(--zw) - 110px))}html.rot .djr-bbar{width:min(420px,calc(var(--zw) - 340px))}@media(min-height:780px){html.rot .djr-bbar{width:236px}html.rot .djr-btop{flex-wrap:wrap}}
 html:not(.short) .djr-bbar{left:max(270px,min(50%,calc(100% - 280px - min(440px,48vw))))}
 .djr-bbar{position:fixed;top:calc(54px + var(--st,0px));left:50%;transform:translateX(-50%);z-index:11;width:min(520px,calc(100vw - 24px));
   padding:7px 12px 9px;border-radius:14px;background:rgba(12,7,26,.88);border:1.5px solid color-mix(in srgb,var(--dc,#ffd166) 65%,transparent);
@@ -925,7 +926,10 @@ html:not(.short) .djr-bbar{left:max(270px,min(50%,calc(100% - 280px - min(440px,
       rw.djChest = fr.chest;
     }
     if (fr.craft && window.Rangs && Rangs.coffreLoot) {
-      for (let i = 0; i < fr.craft; i++) Rangs.coffreLoot(fr.chest === 'legende' ? 'legende' : 'or');
+      const pc = {};
+      for (let i = 0; i < fr.craft; i++) (Rangs.coffreLoot(fr.chest === 'legende' ? 'legende' : 'or') || []).forEach(o => { pc[o.p] = (pc[o.p] | 0) + o.n; });
+      const l = Object.keys(pc).map(p => ({ p, n: pc[p] }));
+      if (l.length) rw.rg = l;   /* montrés par l'écran de butin */
     }
   }
 

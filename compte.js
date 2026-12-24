@@ -6,7 +6,7 @@
    Le mot de passe n'est jamais gardé ni envoyé : sur l'appareil, une empreinte PBKDF2-SHA256 salée (310 000 tours) ;
    vers le serveur, seulement une « clé de connexion » PBKDF2-SHA256 (310 000 tours, sel fixe tiré du nom), et
    seulement à la création, à la connexion, au changement de mot de passe et à la suppression.
-   Un invité (pas connecté) n'envoie jamais rien. SERVEUR vide = aucune requête, comme avant. */
+   Un invité (pas connecté) n'envoie rien d'ici ; presence.js envoie, lui, un signal « Invité ». SERVEUR vide = aucune requête, comme avant. */
 (function () {
   'use strict';
   /* Adresse du serveur des comptes, ex. 'https://arene.tcnrenov.fr'. VIDE = comptes sur l'appareil seulement.
@@ -650,6 +650,7 @@
     if (!ses) return ''; const l = ls.get(KSEC + ses.cle) || []; if (!l.length) return '';
     return `<details class="cpsec"><summary>Parties mises de côté (${l.length})</summary><ul>${l.map((x, i) => { const r = resume(x.partie); return `<li><span>${x.de === 'en ligne' ? 'Venue d’en ligne' : 'De cet appareil'}, mise de côté ${quand(x.t)} · niveau ${r.niv} · ${r.dr} dragons · étape ${r.st}</span><button class="btn ghost" data-cpt="sec:${i}">Reprendre celle-ci</button></li>` }).join('')}</ul><p class="sub">Reprendre une partie met celle en cours de côté à son tour.</p></details>`;
   }
+  const CONF = '<a href="confidentialite.html" target="_blank" rel="noopener" style="color:var(--gold,#ffd166)">Confidentialité et mentions</a>';
   function vue() {
     const nv = niveau(SV().cx), b = etat.busy, enLigne = !!base(), msg = etat.msg ? `<p class="note${etat.bad ? ' bad' : ''}" role="status">${esc(etat.msg)}</p>` : '',
       ici = enLigne ? '<p class="sub cpici">Ton compte est gardé en ligne : sur un autre appareil, connecte-toi avec le même nom et le même mot de passe pour retrouver ta partie. Mot de passe oublié : impossible à retrouver (il n’y a pas d’e-mail), note-le bien.</p>'
@@ -664,7 +665,7 @@
       <div class="rowb l"><button class="btn" data-cpt="mdp">Changer le mot de passe</button><button class="btn ghost" data-cpt="out"${b ? ' disabled' : ''}>Se déconnecter</button>${enLigne ? '<button class="btn ghost cpdel" data-cpt="sup">Supprimer le compte</button>' : ''}</div>
       ${etat.mdp ? `<form class="cpf" data-cpf="pw" autocomplete="on"><input type="text" name="username" autocomplete="username" value="${esc(ses.nom)}" hidden readonly><div class="accf"><label>Mot de passe actuel<input id="cpa" type="password" autocomplete="current-password" required></label><label>Nouveau mot de passe, 6 caractères au moins<input id="cpm" type="password" autocomplete="new-password" minlength="6" required></label><label>Confirme le nouveau<input id="cpm2" type="password" autocomplete="new-password" minlength="6" required></label></div><div class="rowb l"><button class="btn big" type="submit"${b ? ' disabled' : ''}>${b ? 'Vérification…' : 'Changer'}</button></div></form>` : ''}
       ${etat.sup ? `<form class="cpf" data-cpf="sup" autocomplete="off"><p class="note bad">Supprimer le compte efface sa partie en ligne et sur cet appareil. C’est définitif.</p><div class="accf cpact"><label>Retape ton mot de passe pour confirmer<input id="cpd" type="password" autocomplete="current-password" required></label></div><div class="rowb l"><button class="btn" type="submit"${b ? ' disabled' : ''}>${b ? 'Vérification…' : 'Supprimer définitivement'}</button><button class="btn ghost" type="button" data-cpt="sup">Annuler</button></div></form>` : ''}
-      ${secoursHTML()}${ici}${fich}`;
+      ${secoursHTML()}${ici}${fich}${enLigne ? `<p class="sub">${CONF}</p>` : ''}`;
     } else {
       const cr = etat.onglet === 'cr', autres = Stock.liste();
       h = `<p class="lead">Tu joues en <b>invité</b> (niveau de compte ${nv.n}). Crée un compte pour garder ta partie sous ton nom : ta partie actuelle lui sera rattachée.</p>
@@ -674,7 +675,7 @@
       <label>Nom de joueur<input id="cpn" name="username" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="16" required value="${esc(etat.nom || '')}" placeholder="3 à 16 caractères"></label>
       <label>Mot de passe${cr ? ', 6 caractères au moins' : ''}<input id="cpm" name="password" type="password" autocomplete="${cr ? 'new-password' : 'current-password'}" minlength="6" required></label>
       ${cr ? '<label>Confirme le mot de passe<input id="cpm2" name="password2" type="password" autocomplete="new-password" minlength="6" required></label>' : ''}
-      </div><div class="rowb l"><button class="btn big" type="submit"${b ? ' disabled' : ''}>${b ? 'Vérification…' : cr ? 'Créer mon compte' : 'Se connecter'}</button><button class="btn ghost" type="button" data-go="home">Jouer en invité</button></div></form>
+      </div>${cr && enLigne ? `<p class="sub cpconf">Le serveur garde ton nom de joueur, une empreinte de ton mot de passe (jamais le mot de passe) et ta partie. Prends un nom inventé, pas ton vrai nom. Si tu es jeune, demande d’abord à un parent. ${CONF}</p>` : ''}<div class="rowb l"><button class="btn big" type="submit"${b ? ' disabled' : ''}>${b ? 'Vérification…' : cr ? 'Créer mon compte' : 'Se connecter'}</button><button class="btn ghost" type="button" data-go="home">Jouer en invité</button></div></form>
       ${autres.length && !cr ? `<p class="sub">Comptes sur cet appareil : ${autres.map(n => `<button class="chip" type="button" data-cpt="pre:${esc(n)}">${esc(n)}</button>`).join(' ')}</p>` : ''}
       ${ici}${fich}`;
     }

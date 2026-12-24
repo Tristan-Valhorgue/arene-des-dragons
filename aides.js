@@ -156,7 +156,8 @@
       return;
     }
     const taille = W + 'x' + H;
-    if (rot || (!force && carte.place === taille)) return;
+    if (rot) { el.style.left = el.style.top = el.style.width = ''; carte.place = null; return }   // page tournée : place fixe (CSS html.rot)
+    if (!force && carte.place === taille) return;
     carte.place = taille;
     const w = el.offsetWidth, h = el.offsetHeight, m = 8, haut = 62;
     const coins = [[(W - w) / 2, H - h - m], [W - w - m, H - h - m], [m, H - h - m], [W - w - m, haut], [(W - w) / 2, haut], [m, haut]];

@@ -289,8 +289,8 @@ function combat(i){
  const d=xdef(i,team);E.pend=null;
  if(F('beginBattle')('solo',[team,d.waves[0]],'caverne',['Toi','Les gobelins'],{kind:'cav',cavI:i,waves:d.waves,wave:0,stage:0,xd:d,envv:0})===false)return;
  const G=J('G');if(d.amb)G.units.forEach(u=>{if(u.team)u.tm=60});
- G.log=[`<b>${d.t}</b> — <b>${d.regle.n}</b> : ${d.regle.d}`];{const x=d.bt==='osse'&&lie();if(x)G.log.push(`Ossegrise lie son âme à <b>${x.tpl.name}</b> : abats-le d’abord.`)}
- if(J('V')){const g=G;setTimeout(()=>{if(J('G')===g)F('banner')(d.t,1,sousT(i))},500);setTimeout(()=>{if(J('G')===g&&!g.over)F('banner')(d.regle.n,1,d.boss?'Règle du boss':'Règle de la salle')},2600);
+ const encart=J('V')&&!F('SHORT')();G.log=[encart?`<b>${d.t}</b> — ${d.txt}`:`<b>${d.t}</b> — <b>${d.regle.n}</b> : ${d.regle.d}`];{const x=d.bt==='osse'&&lie();if(x)G.log.push(`Ossegrise lie son âme à <b>${x.tpl.name}</b> : abats-le d’abord.`)}
+ if(J('V')){const g=G;setTimeout(()=>{if(J('G')===g)F('banner')(d.t,1,sousT(i))},500);setTimeout(()=>{if(J('G')!==g||g.over)return;const el=encart&&document.getElementById('cv-regle');if(el)el.classList.add('neuf');else F('banner')(d.regle.n,1,d.boss?'Règle du boss':'Règle de la salle')},2600);
   if(d.bt==='osse')setTimeout(()=>{const x=lie();if(J('G')===g&&!g.over&&x)F('banner')('Lien des âmes',1,`Âme liée : ${x.tpl.name} · abats-le, sinon elle ne prend que ${pc(REG.osse.part)} % des coups`)},4700)}
  F('render')();
 }
@@ -1196,6 +1196,7 @@ function style(){
 .cv-skip{position:fixed;right:max(14px,var(--sr,0px));bottom:14px;display:none;pointer-events:auto}
 body.cv-cine .cv-p,body.cv-cine .cv-g,body.cv-cine .cv-hint{opacity:0;pointer-events:none;transform:translateY(14px)}body.cv-cine .cv-g{transform:translateY(-46%)}body.cv-cine .cv-skip{display:block}body.cv-cine .cv-eq{display:none}
 .cv-eq{position:fixed;inset:0;background:rgba(6,4,4,.82);display:grid;place-items:center;pointer-events:auto;padding:64px 8px 8px;box-sizing:border-box;z-index:5}
+body:has(.cv-eq) .en2-bar.fixed{display:none}
 .cv-eqin{width:min(840px,100%);max-height:100%;overflow:auto;box-sizing:border-box;background:rgba(22,16,12,.97);border:1px solid rgba(138,255,154,.4);border-radius:16px;padding:12px 14px}
 .cv-eqh{display:flex;align-items:center;gap:10px;margin-bottom:4px}.cv-eqh h3{margin:0;flex:1}.cv-eqs{margin:0 0 8px;font-size:12.5px;color:var(--muted)}
 .cv-chs{display:flex;gap:4px;margin:0 0 6px}.cv-chs button{flex:1;padding:3px 6px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:#e8e0d0;font:700 11.5px Inter,system-ui,sans-serif;cursor:pointer}.cv-chs .on{background:#8aff9a;color:#10220e;border-color:#8aff9a}html.short .cv-chs button{font-size:10.5px;padding:2px 4px}
@@ -1206,11 +1207,13 @@ html.short .cv-g3{grid-template-columns:repeat(3,32px)}html.short .cv-g3 button{
 .cv-m{font-weight:800}.cv-urg{animation:cvb .9s ease-in-out infinite}.ef.cv-ok{background:#2a5a1a;color:#d0ffb0}@keyframes cvb{50%{filter:brightness(1.7);transform:scale(1.06)}}
 #cv-regle{position:fixed;right:max(14px,var(--sr,0px));top:calc(var(--st,0px) + 80px);z-index:3;max-width:min(320px,34vw);text-align:left;padding:5px 12px;border-radius:12px;background:rgba(14,10,8,.72);border:1px solid rgba(138,255,154,.3);font-size:12px;line-height:1.3;color:#e8e0d0;pointer-events:none;text-align:center}
 #cv-regle b{color:#a8ffb0;display:block}body.cine #cv-regle{opacity:0}
+#cv-regle.neuf{animation:cvRegle .8s ease-in-out 3}@keyframes cvRegle{50%{border-color:#a8ffb0;box-shadow:0 0 22px rgba(138,255,154,.75)}}
 html.short #cv-regle{top:48px;font-size:10.5px;padding:3px 9px;max-width:40vw}html.short #cv-regle span{display:none}
 html.short .cv-p{width:min(360px,46vw);padding:8px 11px 9px;bottom:8px;left:max(8px,var(--sl,0px));max-height:calc(100vh - 60px)}html.short .cv-n{font-size:20px}html.short .cv-ti{font-size:15px;margin:3px 0 1px}
 html.short .cv-rg,html.short .cv-r,html.short .cv-t{font-size:11px;line-height:1.28}html.short .cv-rg{padding:4px 7px;margin:3px 0}html.short .cv-en{margin:3px 0 1px}html.short .cv-en .por{width:24px;height:24px}html.short .cv-en small{font-size:11px}
 html.short .cv-tmp .por{width:22px;height:22px}html.short .cv-tm{margin-top:4px}html.short .cv-a{margin-top:6px;position:sticky;bottom:-9px;margin-bottom:-9px;padding:5px 0 9px;background:rgba(14,10,8,.94);z-index:2}html.short .cv-a .btn{min-height:38px}html.short .cv-a .btn.big{font-size:15px;padding:6px 10px}
 html.short .cv-g{gap:2px;top:calc(50% + 16px)}/* v251 : cases un peu plus grandes pour le doigt (32 x 22 avant) */html.short .cv-g button{height:24px;width:40px;font-size:12px}html.short .cv-hint{display:none}html.short .cv-msg{top:16%}html.short .cv-msg p{font-size:13px}html.short .cv-eq{padding:50px 4px 4px}html.short .cv-eqs{display:none}
+html.rot .cv-p{width:min(360px,calc(var(--vw)*46));max-height:calc(var(--zh) - 60px)}html.rot #cv-regle{max-width:calc(var(--vw)*40)}html.rot .cv-msg{width:min(740px,calc(var(--vw)*92))}/* v294 : téléphone debout, tailles comptées sur le jeu tourné */
 html.w759:not(.short) .cv-p{width:auto;right:60px}
 @media(prefers-reduced-motion:reduce){.cv-msg,.cv-p{transition:none}.cv-urg{animation:none}}`;document.head.appendChild(s);
 }

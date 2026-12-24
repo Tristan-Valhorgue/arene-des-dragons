@@ -264,7 +264,7 @@
   let A,Z;const s0=o.s;try{o.s=avant;A=mes();o.s=apres;Z=mes()}finally{o.s=s0}
   const rows=[['PV',A.pv,Z.pv],['Attaque',A.atq,Z.atq],['Puissance',A.pui,Z.pui]];
   let deb='';
-  try{const n=(B.TRI||[]).reduce((a,T)=>a+T.m.filter(x=>x.st===apres).length,0);if(n)deb=`Débloque : tu remplis la condition d’étoiles de <b>${n} mission${n>1?'s':''} à ${apres}★</b> des Épreuves légendaires.`}catch(e){}
+  try{const n=(B.TRI||[]).reduce((a,T)=>a+T.m.filter(x=>Math.max(5,x.st||5)===apres).length,0);if(n)deb=`Débloque : tu remplis la condition d’étoiles de <b>${n} mission${n>1?'s':''} à ${apres}★</b> des Épreuves légendaires.`}catch(e){}
   if(apres>=5)deb=(deb?deb+'<br>':'')+'<b>Étoiles au maximum.</b> Les prochains doublons donneront des gemmes.';
 
   const d=document.createElement('div');d.id='etc';d.setAttribute('role','dialog');d.setAttribute('aria-label',`${c.name} gagne une étoile`);

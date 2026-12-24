@@ -118,6 +118,7 @@
     }
     if (m.t === 'pair') {
       if (m.p) { D.vuPair = true; D.parti = false } else if (D.vuPair && s.pvp && (s.pvp.state === 'play' || s.pvp.state === 'fin')) D.parti = true;
+      if (m.p && m.p.n != null) m.p.n = window.nomNet(m.p.n);      // nom de l'autre joueur : nettoyé dès l'arrivée
       D.pair = m.p; D.la = !!m.la; D.frais = true;
       return peers();
     }

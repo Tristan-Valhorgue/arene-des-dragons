@@ -1,28 +1,27 @@
 # Arène des Dragons
 
-Jeu de combat au tour par tour dans le navigateur : campagne en cinq chapitres, expédition, épreuves légendaires, équipement, boutiques, duel local à deux sur le même écran.
+Jeu de combat de dragons au tour par tour, en 3D, dans le navigateur. Rien à installer.
 
-Tout le jeu tient dans `index.html`. Il n'y a rien à installer ni à compiler.
+**Jouer : https://tristan-valhorgue.github.io/arene-des-dragons/**
 
-## Mettre en ligne avec GitHub Pages
+C'est un projet personnel, gratuit. On y suit une histoire, on réunit des dragons, on affronte des boss, seul ou à deux. Le compte est facultatif : il sert à retrouver sa partie sur un autre appareil. Sur téléphone, le jeu se joue à l'horizontale.
 
-1. Dépose `index.html` (et `.nojekyll`) à la racine du dépôt, sur la branche `main`.
-2. Dans le dépôt : **Settings → Pages → Build and deployment → Deploy from a branch**, branche `main`, dossier `/ (root)`.
-3. Après une à deux minutes, le jeu est à l'adresse `https://<ton-identifiant>.github.io/<nom-du-dépôt>/`.
+## Fichiers principaux
 
-Le dépôt doit être public pour que Pages fonctionne avec un compte gratuit.
+- `index.html` : la page du jeu et le cœur du combat ; les autres fichiers `.js` de la racine ajoutent chacun un lieu, un écran ou des effets.
+- `models/`, `img/`, `snd/` : modèles 3D, images, sons et voix.
+- `confidentialite.html` : ce que le jeu garde, où, et comment le faire supprimer.
 
-## Ce qui fonctionne hors de claude.ai
+Il n'y a pas d'étape de construction : GitHub Pages publie la branche `main` telle quelle. Le programme principal du serveur (comptes, parties en ligne) n'est pas dans ce dépôt ; deux morceaux y sont : `arene_serveur_dashboard.py` (signal de présence, tableau de bord) et `arene_serveur_stripe.py` (ancien essai de boutique, pas utilisé).
 
-- Campagne, expédition, épreuves, boutiques, équipement, duel local.
-- La sauvegarde, enregistrée dans le navigateur : elle est propre à chaque appareil et à chaque adresse.
+## Crédits
 
-## Ce qui ne fonctionne pas encore hors de claude.ai
+- Musiques : « Ascending the Vale », « Five Armies » et « Volatile Reaction » de Kevin MacLeod (incompetech.com), licence [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/).
+- Bruitages : Fantasy Sound Effects Library de Little Robot Sound Factory (www.littlerobotsoundfactory.com), licence [Creative Commons Attribution 3.0](https://creativecommons.org/licenses/by/3.0/) ; Kenney, rubberduck, artisticdude, JaggedStone, qubodup, PWL et Oiboo (CC0) ; d'autres bruitages et les voix des cinématiques sont faits avec ElevenLabs.
+- Les sons ont été coupés et convertis pour le jeu : détail fichier par fichier dans [snd/CREDITS.md](snd/CREDITS.md).
+- Illustrations des dragons créées avec Gemini.
+- Bibliothèques : three.js r128 et PeerJS 1.5.5 (licence MIT). Polices Anton et Inter, depuis Google Fonts.
 
-- L'arène en ligne entre deux appareils.
-- La sauvegarde partagée entre appareils.
+## Questions, données personnelles
 
-## Dépendances chargées depuis Internet
-
-- three.js r128, depuis cdnjs.
-- Les polices Anton et Inter, depuis Google Fonts.
+[Confidentialité et mentions](https://tristan-valhorgue.github.io/arene-des-dragons/confidentialite.html). Pour une question ou une demande de suppression : page [Issues](https://github.com/Tristan-Valhorgue/arene-des-dragons/issues) (publique).

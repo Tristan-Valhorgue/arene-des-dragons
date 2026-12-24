@@ -306,10 +306,11 @@
   function gcPair() {
     if (!GC.on) return null;
     const D = duelEtat();
-    if (D && D.pair && D.la) return D.pair;
+    const net = p => { if (p && p.n != null) p.n = window.nomNet(p.n); return p };   // nom de l'allié : jamais de balise, 16 caractères au plus
+    if (D && D.pair && D.la) return net(D.pair);
     const NET = _('NET');
     const found = (NET && NET.peers || []).find(x => x.p && (x.p.fx || x.p.mo === 'gld'));
-    return found ? found.p : null;
+    return found ? net(found.p) : null;
   }
   const gcDeux = () => !!(GC.on && !GC.seul && gcPair() && gcPair().fx);
   const gcLocal = () => !GC.on || !!GC.seul;
@@ -1546,7 +1547,7 @@
 
     const G = _('G');
     G.units.forEach((u, i) => { if (u.team === 0 && combinedSpecs[i]) u.gOwn = combinedSpecs[i].gOwn | 0 });
-    G.log = [`<b>Campagne Coop · Étape ${stg.id}/15 — ${stg.n}</b> (${combinedSpecs.length} dragons : ${p0Name} + ${p1Name}).`];
+    G.log = [`<b>Campagne Coop · Étape ${stg.id}/15 — ${stg.n}</b> (${combinedSpecs.length} dragons : ${_('esc')(p0Name)} + ${_('esc')(p1Name)}).`];
     if (_('V')) {
       const g = G;
       setTimeout(() => { if (_('G') === g) _('banner')(`ÉTAPE ${stg.id} · ${stg.n}`, 1, ch.title) }, 450);
@@ -1675,7 +1676,7 @@
       if (G.active.team === 0) {
         const isMine = (G.active.gOwn | 0) === GC.moi;
         const who = (G.active.gOwn | 0) === 0 ? G.gcoop.p0Name : G.gcoop.p1Name;
-        extra += `<div class="gld-turn-banner">${isMine ? `✦ À toi : ${G.active.tpl.name}` : `⏳ Tour de ${who} (${G.active.tpl.name})…`}${!isMine ? '<button class="btn ghost" style="padding:3px 9px;font-size:11px" data-x="gld:seul">Finir seul</button>' : ''}</div>`;
+        extra += `<div class="gld-turn-banner">${isMine ? `✦ À toi : ${G.active.tpl.name}` : `⏳ Tour de ${_('esc')(who)} (${G.active.tpl.name})…`}${!isMine ? '<button class="btn ghost" style="padding:3px 9px;font-size:11px" data-x="gld:seul">Finir seul</button>' : ''}</div>`;
       } else if (G.waitNet) {
         extra += `<div class="gld-turn-banner">⏳ Tour ${window.deNom ? deNom(G.active.tpl.name) : 'de ' + G.active.tpl.name}… <button class="btn ghost" style="padding:3px 9px;font-size:11px" data-x="gld:seul">Finir seul</button></div>`;
       }

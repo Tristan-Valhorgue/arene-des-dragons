@@ -1,6 +1,6 @@
 /* Arène des Dragons — Boutique Premium & Paiement Stripe (window.BoutiqueStripe)
    - Onglet dédié « Offres & Gemmes » dans la Boutique :
-     1. Packs Spéciaux (Bienvenue -75%, Aventurier, Conquérant, Coffres Magiques ×3)
+     1. Packs Spéciaux (Bienvenue, Aventurier, Conquérant, Coffres Magiques ×3)
      2. Packs de Gemmes (6 paliers de 0,99 € à 49,99 €)
      3. Dragons Légendaires Directs (Kaldera, Léviathan, Gaïa, Solarion, Noxar)
    - Paiement sur la page de Stripe (Checkout), ouverte par le serveur du jeu : POST /api/boutique/commande
@@ -48,7 +48,10 @@
       ETAT.su = true;
     } catch (e) {
       if (e && e.st === 404) { ETAT.ouverte = false; ETAT.mode = 'ferme'; }   // serveur sans boutique
-      else ETAT.quand = Date.now() - 270000;                                   // panne passagère : nouvel essai dans 30 s
+      else {   // panne passagère : nouvel essai dans 30 s
+        ETAT.quand = Date.now() - 270000;
+        setTimeout(() => { if (document.querySelector('.bs-wrap')) lireEtat(); }, 31000);
+      }
     }
     if (avant !== ETAT.ouverte + '|' + ETAT.mode + '|' + ETAT.su) redessine();
   }
@@ -56,7 +59,7 @@
   const vendue = o => !ETAT.su || !!ETAT.prix[o.id];   // une offre que le serveur ne connaît pas n'est pas proposée
   function bouton(o, texte, deja) {
     if (deja) return '<button class="bs-btn" disabled>Déjà acheté ✓</button>';
-    if (ETAT.ouverte === false) return '<button class="bs-btn" disabled>Bientôt disponible</button>';
+    if (ETAT.ouverte !== true) return '<button class="bs-btn" disabled>Bientôt disponible</button>';
     return `<button class="bs-btn" data-bs-buy="${o.id}">${texte}</button>`;
   }
 
@@ -72,75 +75,97 @@
     /* === 1. PACKS SPÉCIAUX === */
     {
       id: 'pack_bienvenue', cat: 'pack', name: 'Pack Bienvenue', price: '1,99 €', cents: 199,
-      ribbon: '-75% · 1×', ribbonCol: '#ef4444', accent: '#ffd166', once: true,
+      ribbon: '1 seule fois', ribbonCol: '#ef4444', accent: '#ffd166', once: true,
       desc: 'Idéal pour démarrer fort dès ce soir',
-      perks: ['150 gemmes', '2 500 or', '1 Coffre d’or', '1 Dragon Épique garanti'],
+      perks: ['150 gemmes', '2 500 or', '1 Coffre d’or'],
       rew: { gems: 150, gold: 2500, chests: { or: 1 }, epicRandom: 1 }
     },
     {
       id: 'pack_aventurier', cat: 'pack', name: 'Pack Aventurier', price: '4,99 €', cents: 499,
-      ribbon: 'POPULAIRE', ribbonCol: '#f59e0b', accent: '#38bdf8',
+      accent: '#38bdf8',
       desc: 'Ressources + énergie pour enchaîner les modes',
       perks: ['450 gemmes', '6 000 or', '2 Coffres d’or', '+120 Énergie Campagne & Aventure'],
       rew: { gems: 450, gold: 6000, chests: { or: 2 }, energy: 120 }
     },
     {
       id: 'pack_conquerant', cat: 'pack', name: 'Pack Conquérant', price: '14,99 €', cents: 1499,
-      ribbon: 'VALEUR ×3', ribbonCol: '#a855f7', accent: '#c084fc',
+      accent: '#c084fc',
       desc: 'Gros boost de puissance & Maîtrise',
       perks: ['1 400 gemmes', '20 000 or', '2 Coffres Légendaires', '15 Reliques de chaque zone'],
       rew: { gems: 1400, gold: 20000, chests: { legende: 2 }, relics: 15 }
     },
     {
       id: 'pack_magique_x3', cat: 'pack', name: 'Trio Coffres Magiques', price: '19,99 €', cents: 1999,
-      ribbon: '3 LÉGENDAIRES', ribbonCol: '#ec4899', accent: '#f472b6',
-      desc: '3 Coffres Magiques (1er tirage toujours Légendaire)',
-      perks: ['3 Coffres Magiques', '500 gemmes', '10 000 or'],
+      accent: '#f472b6',
+      desc: 'Dans chaque coffre, le 1er tirage est légendaire : 55 % de chances d’un dragon entier (50 éclats si tu les as tous), sinon 10 éclats',
+      perks: ['3 Coffres Magiques', '500 gemmes', '10 000 or', 'Légendaire tiré déjà à 5★ : gemmes ou éclats épiques à la place'],
       rew: { gems: 500, gold: 10000, chests: { magique: 3 } }
     },
 
     /* === 2. GEMMES === */
-    { id: 'gems_100',  cat: 'gem', name: 'Poignée de Gemmes',  amount: 100,  bonus: 0,    price: '0,99 €',  cents: 99,   rew: { gems: 100 } },
-    { id: 'gems_320',  cat: 'gem', name: 'Bourse de Gemmes',   amount: 320,  bonus: 20,   price: '2,99 €',  cents: 299,  rew: { gems: 320 } },
-    { id: 'gems_680',  cat: 'gem', name: 'Sachet de Gemmes',   amount: 680,  bonus: 80,   price: '5,99 €',  cents: 599,  ribbon: 'POPULAIRE', ribbonCol: '#f59e0b', rew: { gems: 680 } },
-    { id: 'gems_1500', cat: 'gem', name: 'Coffre de Gemmes',   amount: 1500, bonus: 300,  price: '11,99 €', cents: 1199, rew: { gems: 1500 } },
-    { id: 'gems_3400', cat: 'gem', name: 'Trésor de Gemmes',   amount: 3400, bonus: 900,  price: '24,99 €', cents: 2499, rew: { gems: 3400 } },
-    { id: 'gems_7500', cat: 'gem', name: 'Montagne de Gemmes', amount: 7500, bonus: 2500, price: '49,99 €', cents: 4999, ribbon: 'MEILLEURE OFFRE', ribbonCol: '#10b981', rew: { gems: 7500 } },
+    { id: 'gems_100',  cat: 'gem', name: 'Poignée de Gemmes',  amount: 100,  price: '0,99 €',  cents: 99,   rew: { gems: 100 } },
+    { id: 'gems_320',  cat: 'gem', name: 'Bourse de Gemmes',   amount: 320,  price: '2,99 €',  cents: 299,  rew: { gems: 320 } },
+    { id: 'gems_680',  cat: 'gem', name: 'Sachet de Gemmes',   amount: 680,  price: '5,99 €',  cents: 599,  rew: { gems: 680 } },
+    { id: 'gems_1500', cat: 'gem', name: 'Coffre de Gemmes',   amount: 1500, price: '11,99 €', cents: 1199, rew: { gems: 1500 } },
+    { id: 'gems_3400', cat: 'gem', name: 'Trésor de Gemmes',   amount: 3400, price: '24,99 €', cents: 2499, rew: { gems: 3400 } },
+    { id: 'gems_7500', cat: 'gem', name: 'Montagne de Gemmes', amount: 7500, price: '49,99 €', cents: 4999, rew: { gems: 7500 } },
 
     /* === 3. DRAGONS LÉGENDAIRES DIRECTS === */
     {
       id: 'dragon_kaldera', cat: 'dragon', dragonId: 'kaldera', el: 'feu', accent: '#fb923c',
       name: 'Kaldera · Légendaire', price: '9,99 €', cents: 999, ribbon: 'FEU · LÉGENDAIRE', ribbonCol: '#ea580c',
-      perks: ['Débloque Kaldera (ou +50 éclats)', '300 gemmes', '5 000 or'],
+      perks: ['300 gemmes', '5 000 or'],
       rew: { dragon: 'kaldera', shardsIfOwned: 50, gems: 300, gold: 5000 }
     },
     {
       id: 'dragon_leviathan', cat: 'dragon', dragonId: 'leviathan', el: 'eau', accent: '#38bdf8',
       name: 'Léviathan · Légendaire', price: '9,99 €', cents: 999, ribbon: 'EAU · LÉGENDAIRE', ribbonCol: '#0284c7',
-      perks: ['Débloque Léviathan (ou +50 éclats)', '300 gemmes', '5 000 or'],
+      perks: ['300 gemmes', '5 000 or'],
       rew: { dragon: 'leviathan', shardsIfOwned: 50, gems: 300, gold: 5000 }
     },
     {
       id: 'dragon_gaia', cat: 'dragon', dragonId: 'gaia', el: 'nature', accent: '#4ade80',
       name: 'Gaïa · Légendaire', price: '9,99 €', cents: 999, ribbon: 'NATURE · LÉGENDAIRE', ribbonCol: '#16a34a',
-      perks: ['Débloque Gaïa (ou +50 éclats)', '300 gemmes', '5 000 or'],
+      perks: ['300 gemmes', '5 000 or'],
       rew: { dragon: 'gaia', shardsIfOwned: 50, gems: 300, gold: 5000 }
     },
     {
       id: 'dragon_solarion', cat: 'dragon', dragonId: 'solarion', el: 'lumiere', accent: '#ffd166',
-      name: 'Solarion · Légendaire', price: '12,99 €', cents: 1299, ribbon: 'LUMIÈRE · STAR', ribbonCol: '#d97706',
-      perks: ['Débloque Solarion (ou +50 éclats)', '400 gemmes', '8 000 or', '1 Coffre d’or'],
+      name: 'Solarion · Légendaire', price: '12,99 €', cents: 1299, ribbon: 'LUMIÈRE · LÉGENDAIRE', ribbonCol: '#d97706',
+      perks: ['400 gemmes', '8 000 or', '1 Coffre d’or'],
       rew: { dragon: 'solarion', shardsIfOwned: 50, gems: 400, gold: 8000, chests: { or: 1 } }
     },
     {
       id: 'dragon_noxar', cat: 'dragon', dragonId: 'noxar', el: 'ombre', accent: '#c084fc',
-      name: 'Noxar · Légendaire', price: '12,99 €', cents: 1299, ribbon: 'OMBRE · STAR', ribbonCol: '#7c3aed',
-      perks: ['Débloque Noxar (ou +50 éclats)', '400 gemmes', '8 000 or', '1 Coffre d’or'],
+      name: 'Noxar · Légendaire', price: '12,99 €', cents: 1299, ribbon: 'OMBRE · LÉGENDAIRE', ribbonCol: '#7c3aed',
+      perks: ['400 gemmes', '8 000 or', '1 Coffre d’or'],
       rew: { dragon: 'noxar', shardsIfOwned: 50, gems: 400, gold: 8000, chests: { or: 1 } }
     }
   ];
 
   const byOfferId = id => OFFERS.find(o => o.id === id);
+
+  /* Ce que CE joueur recevra vraiment (mêmes règles que grantOffer) : à 5★, addSh change chaque lot de 10 éclats en 8 gemmes. */
+  const epiques = () => (_('R') || []).filter(c => !c.npc && !c.djOnly && !c.x && c.rar === 'E');
+  const enGemmes = n => Math.floor(n / 10) * 8;
+  function etatDragon(o) {   // 'neuf', 'eclats' (déjà possédé) ou 'max' (déjà à 5★)
+    const SV = _('SV'), d = SV && SV.owned && SV.owned[o.dragonId];
+    return !d ? 'neuf' : (d.s | 0) >= 5 ? 'max' : 'eclats';
+  }
+  function perksDe(o) {
+    const l = (o.perks || []).slice(), r = o.rew || {}, SV = _('SV') || {}, own = SV.owned || {};
+    if (r.epicRandom) {
+      const E = epiques();
+      l.push(E.some(c => !own[c.id]) ? '1 dragon épique que tu n’as pas encore'
+        : E.every(c => (own[c.id].s | 0) >= 5) ? `${enGemmes(30)} gemmes (tes dragons épiques sont tous à 5★)`
+        : '30 éclats d’un dragon épique (tu les as tous)' + (E.some(c => (own[c.id].s | 0) >= 5) ? `, ou ${enGemmes(30)} gemmes s’il est à 5★` : ''));
+    }
+    if (r.dragon) {
+      const c = _('byId') && _('byId')(r.dragon), n = c ? c.name : o.name, e = etatDragon(o), q = r.shardsIfOwned || 50;
+      l.unshift(e === 'neuf' ? `Le dragon ${n}` : e === 'max' ? `${enGemmes(q)} gemmes (${n} est déjà à 5★)` : `${q} éclats de ${n}`);
+    }
+    return l;
+  }
 
   /* =================== STYLES =================== */
   function injectCSS() {
@@ -228,6 +253,7 @@
       .bs-stripe-foot{display:flex;align-items:center;justify-content:center;gap:8px;font-size:12px;color:#b2a8d2;padding:12px 16px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09)}
       .bs-ov{position:fixed;inset:0;z-index:2147483200;background:rgba(8,5,18,.84);backdrop-filter:blur(7px);display:flex;align-items:center;justify-content:center;padding:16px}
       .bs-mod{width:min(450px,94vw);background:radial-gradient(circle at 50% 0%,rgba(255,209,102,.18),transparent 52%),linear-gradient(165deg,#28164d,#120a24);border:2px solid #ffd166;border-radius:22px;padding:24px;box-shadow:0 22px 60px rgba(0,0,0,.7);color:#fff;text-align:center;display:flex;flex-direction:column;gap:12px}
+      html.rot .bs-mod{width:min(450px,calc(var(--vw)*94));max-height:calc(var(--zh) - 24px);overflow:auto;box-sizing:border-box}
       .bs-mod h3{margin:0;font:400 25px/1.1 Anton,Impact,sans-serif;color:#ffd166;letter-spacing:.6px}
       .bs-mod p{margin:0;font-size:13.5px;color:#ddd6f3;line-height:1.45}
       .bs-mod-rew{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:4px 0}
@@ -272,7 +298,7 @@
           <div>
             <h4 class="bs-title">${o.name}</h4>
             <p class="bs-desc">${o.desc}</p>
-            <div class="bs-chips">${o.perks.map(p => `<span class="bs-chip">${p}</span>`).join('')}</div>
+            <div class="bs-chips">${perksDe(o).map(p => `<span class="bs-chip">${p}</span>`).join('')}</div>
           </div>
           ${bouton(o, 'Obtenir · ' + prix(o), bought)}
         </div>
@@ -284,9 +310,8 @@
       <div class="bs-gem-stage"><img class="bs-gem-img" loading="lazy" src="${SHOP_IMG}${o.id}.webp" alt="${o.name}"></div>
       <div class="bs-card-body">
         <div class="bs-gem-info">
-          <div class="bs-gem-num">${o.amount.toLocaleString('fr-FR')}</div>
+          <div class="bs-gem-num">${o.rew.gems.toLocaleString('fr-FR')}</div>
           <div class="bs-desc">${o.name}</div>
-          ${o.bonus ? `<span class="bs-gem-bon">+${o.bonus.toLocaleString('fr-FR')} offertes</span>` : '<span style="height:22px"></span>'}
         </div>
         ${bouton(o, prix(o))}
       </div>
@@ -294,7 +319,7 @@
 
     const dragonHtml = dragons.map(o => {
       const c = byId && byId(o.dragonId);
-      const owned = !!(SV && SV.owned && SV.owned[o.dragonId]);
+      const etat = etatDragon(o);
       return `<div class="bs-card feat dragon" style="--ac:${o.accent || '#ffd166'}">
         <span class="bs-rib" style="background:${o.ribbonCol}">${o.ribbon}</span>
         <div class="bs-drag-banner">
@@ -304,10 +329,10 @@
           <div>
             <div class="bs-drag-meta">
               <h4 class="bs-title">${c ? c.name : o.name}</h4>
-              ${owned ? '<span class="bs-drag-owned">+50 éclats</span>' : ''}
+              ${etat === 'neuf' ? '' : `<span class="bs-drag-owned">${etat === 'max' ? 'Déjà à 5★' : 'Déjà à toi'}</span>`}
             </div>
-            <p class="bs-desc">${owned ? 'Déjà dans ta réserve → +50 éclats bonus' : 'Déblocage immédiat + bonus royal'}</p>
-            <div class="bs-chips">${o.perks.map(p => `<span class="bs-chip">${p}</span>`).join('')}</div>
+            <p class="bs-desc">${etat === 'max' ? 'Déjà à 5★ : tu reçois des gemmes à la place du dragon' : etat === 'eclats' ? 'Déjà dans ta réserve : tu reçois ses éclats à la place' : 'Rejoint ta réserve au niveau 1, sans étoile'}</p>
+            <div class="bs-chips">${perksDe(o).map(p => `<span class="bs-chip">${p}</span>`).join('')}</div>
           </div>
           ${bouton(o, 'Invoquer · ' + prix(o))}
         </div>
@@ -320,7 +345,7 @@
         <div class="bs-hero-txt">
           <span class="bs-hero-kicker">${SVG_CROWN} Salle du Trésor Royal</span>
           <h2>Gemmes, Coffres & Dragons Légendaires</h2>
-          <p>Renforce ton équipe dès maintenant. Livraison automatique et instantanée après paiement sécurisé Stripe (CB, Apple Pay, Google Pay).</p>
+          <p>${ETAT.ouverte === true ? 'Paiement par carte bancaire sur la page sécurisée de Stripe. Ton achat arrive dans ta partie à ton retour dans le jeu.' : 'Voici les offres prévues. Elles ne sont pas encore en vente.'}</p>
         </div>
         <div class="bs-hero-bal">
           ${SVG_GEM}
@@ -328,15 +353,15 @@
         </div>
       </div>
 
-      ${ETAT.ouverte === false ? '<div class="bs-stripe-foot" style="border-color:rgba(255,209,102,.5);color:#ffe899"><b>Les achats ouvrent bientôt.</b> Rien ne peut être payé pour l’instant.</div>' : ''}
+      ${ETAT.ouverte !== true ? '<div class="bs-stripe-foot" style="border-color:rgba(255,209,102,.5);color:#ffe899"><b>Les achats ouvrent bientôt.</b> Rien ne peut être payé pour l’instant.</div>' : ''}
       ${ETAT.mode === 'test' ? '<div class="bs-stripe-foot" style="border-color:rgba(56,189,248,.6);color:#9beeff"><b>Mode essai.</b> Aucun vrai paiement : carte de test de Stripe seulement.</div>' : ''}
-      <div class="bs-sec-h"><h3>${SVG_CHEST} Packs Royaux</h3><small>Meilleur rapport contenu / prix</small></div>
+      <div class="bs-sec-h"><h3>${SVG_CHEST} Packs Royaux</h3><small>Gemmes, or et coffres</small></div>
       <div class="bs-grid">${packHtml}</div>
 
       <div class="bs-sec-h"><h3>${SVG_GEM} Réserves de Gemmes</h3><small>Coffres, énergie & boutique</small></div>
       <div class="bs-grid gems">${gemHtml}</div>
 
-      <div class="bs-sec-h"><h3>${SVG_CROWN} Dragons Légendaires Directs</h3><small>Collection 5★ · Déblocage immédiat</small></div>
+      <div class="bs-sec-h"><h3>${SVG_CROWN} Dragons Légendaires Directs</h3><small>Livrés au niveau 1, sans étoile</small></div>
       <div class="bs-grid dragons">${dragonHtml}</div>
 
       <div class="bs-stripe-foot">${SVG_LOCK} Paiement chiffré géré par <b>Stripe</b> · Aucune coordonnée bancaire ne passe par le jeu · Achats rattachés à ton compte${ETAT.ouverte === true ? ' · <a href="cgv.html" target="_blank" rel="noopener" style="color:#9beeff">Conditions de vente</a>' : ''}</div>
@@ -395,8 +420,8 @@
     if (!enLigne()) { demandeCompte(); return; }
 
     const perksHtml = offer.perks
-      ? `<div class="bs-mod-rew">${offer.perks.map(p => `<span>${p}</span>`).join('')}</div>`
-      : `<div class="bs-mod-rew"><span>+${offer.amount.toLocaleString('fr-FR')} gemmes</span></div>`;
+      ? `<div class="bs-mod-rew">${perksDe(offer).map(p => `<span>${p}</span>`).join('')}</div>`
+      : `<div class="bs-mod-rew"><span>+${offer.rew.gems.toLocaleString('fr-FR')} gemmes</span></div>`;
 
     showModal(
       `${offer.name} · ${prix(offer)}`,
@@ -446,6 +471,10 @@
     const r = offer.rew || {};
     const recap = [];
     const tente = f => { try { f(); } catch (e) { try { console.warn('[boutique] récompense non donnée', e); } catch (e2) { } } };
+    const eclats = (id, n, nom) => {
+      const g0 = SV.gems | 0; addSh(id, n); const dg = (SV.gems | 0) - g0;
+      recap.push(`+${n} éclats de ${nom}` + (dg > 0 ? ` (au-delà de 5★ : changés en ${dg} gemmes)` : ''));
+    };
 
     tente(() => {
     if (r.gems) { SV.gems = (SV.gems | 0) + r.gems; recap.push(`+${r.gems.toLocaleString('fr-FR')} gemmes`); }
@@ -494,8 +523,7 @@
           if (window.DeblocDragon) DeblocDragon.file(pick.id);
           recap.push(`Dragon Épique : ${pick.name}`);
         } else if (addSh) {
-          addSh(pick.id, 30);
-          recap.push(`+30 éclats de ${pick.name}`);
+          eclats(pick.id, 30, pick.name);
         }
       }
     }
@@ -508,8 +536,7 @@
         if (window.DeblocDragon) DeblocDragon.file(r.dragon);
         recap.push(`Dragon Légendaire : ${c ? c.name : r.dragon}`);
       } else if (addSh) {
-        addSh(r.dragon, r.shardsIfOwned || 50);
-        recap.push(`+${r.shardsIfOwned || 50} éclats de ${c ? c.name : r.dragon}`);
+        eclats(r.dragon, r.shardsIfOwned || 50, c ? c.name : r.dragon);
       }
     }
 
@@ -615,6 +642,7 @@
     startCheckout,
     checkStripeReturn,
     verifierAchats,
-    etat: () => ({ ouverte: ETAT.ouverte, mode: ETAT.mode })
+    etat: () => ({ ouverte: ETAT.ouverte, mode: ETAT.mode }),
+    vend: id => ETAT.ouverte === true && OFFERS.some(o => o.dragonId === id && vendue(o))
   };
 })();

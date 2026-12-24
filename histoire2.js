@@ -988,7 +988,7 @@
     } else if (enCours) {
       const e = C.et, pp = C.pp, autre = pp && pp.n ? esc(pp.n) : 'ton partenaire';
       const txt = e.t === 's' ? (C.pr >= e.n ? (C.on && !C.seul ? `Cinématique terminée. En attente ${de(autre)}…` : 'Un instant…') : 'Cinématique…')
-        : C.pr >= e.n ? `En attente ${de(autre)}…` : C.msg || 'Le combat se prépare…';
+        : C.pr >= e.n ? `En attente ${de(autre)}…` : esc(C.msg || 'Le combat se prépare…');
       const bas = `<p class="h2txt">${S.h2charge ? 'Les ennemis arrivent…' : txt}</p><div class="rowb">${e.t === 's' && C.pr < e.n && !(window.Histoire && Histoire._H && Histoire._H.on) ? '<button class="btn" data-x="h2:revoirsc">Voir la cinématique</button>' : ''}<button class="btn ghost" data-x="h2:quitter">Quitter la partie</button></div>`;
       corps = chapPanel(pos(e.ch), { mini: 1, lib: 'En ce moment', bas });
     } else if (C.on || C.solo) corps = salonHtml();

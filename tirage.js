@@ -59,14 +59,17 @@
 #tir .tbit.or{border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3b0,#ffd166 45%,#b8860b)}
 #tir .tbit.gm{border-radius:3px;transform:rotate(45deg);background:linear-gradient(135deg,#e8fbff,#5fd8ff 45%,#1f7fb5)}
 #tir .tbit.pe{border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#e6dcff 50%,#9d8fd0)}
-#tir .tchips{position:absolute;left:0;top:0;display:flex;gap:8px;transform:translateX(-50%);pointer-events:none}
+#tir .tbit.st{border-radius:3px;background:linear-gradient(135deg,#f1f5f9,#94a3b8 50%,#475569)}
+#tir .tchips.tmin{gap:4px}#tir .tmin .tchip{font-size:12px;gap:5px;padding:1px 9px 1px 3px;border-width:1px}#tir .tmin .tchip>:first-child:not(.tv){width:23px!important;height:23px!important}#tir .tmin .tchip>:first-child:not(.tv) img{width:100%!important;height:100%!important}
+#tir .tmin .tbo{display:none}
+#tir .tchips{position:absolute;left:0;top:0;display:flex;flex-wrap:wrap-reverse;justify-content:center;align-items:center;gap:8px;width:max-content;max-width:calc(100% - 24px);transform:translateX(-50%);pointer-events:none}
 #tir .tchip{display:flex;align-items:center;gap:7px;font:800 15px Inter,system-ui,sans-serif;color:#fff6ec;background:rgba(16,10,32,.82);border:2px solid rgba(255,209,102,.55);border-radius:999px;padding:4px 12px 4px 5px;white-space:nowrap;opacity:0;transform:scale(.6);transition:opacity .25s,transform .3s cubic-bezier(.2,1.6,.4,1)}
 #tir .tchip.on{opacity:1;transform:scale(1)}
 #tir .tchip.bump{transform:scale(1.12)}
 #tir .tchip .coin{width:22px;height:22px}
 #tir .tbig{position:absolute;left:0;right:0;text-align:center;font:400 clamp(30px,calc(var(--vw,1vw)*6),64px) Anton,Impact,sans-serif;letter-spacing:.03em;color:#ffd166;text-shadow:0 4px 0 #3a1c00,0 0 30px #ff9a2a;opacity:0;pointer-events:none;transform:scale(1.6)}
 #tir .tbig small{display:block;font:800 clamp(12px,calc(var(--vw,1vw)*1.4),17px) Inter,system-ui,sans-serif;color:#fff6ec;letter-spacing:.12em;text-shadow:0 2px 6px #000}
-html.short #tir .tpass{top:52px;padding:6px 13px;font-size:13px}
+html.short #tir .tpass{top:auto;bottom:max(10px,env(safe-area-inset-bottom,0px));padding:6px 13px;font-size:13px}
 html.short #tir .tchip{font-size:13px;padding:3px 10px 3px 4px}html.short #tir .tchip .coin{width:18px;height:18px}
 `;
   document.head.appendChild(s);
@@ -192,14 +195,14 @@ html.short #tir .tchip{font-size:13px;padding:3px 10px 3px 4px}html.short #tir .
   /* ---- monnaies : gerbes + compteurs ---- */
   const chips=document.createElement('div');chips.className='tchips';chips.style.left=cx+'px';chips.style.top=Math.max(court?46:60,rowY-ch*(gi>=0?.62:.5)-(court?40:50))+'px';ov.appendChild(chips);
   const monnaie=async(it,k)=>{
-   const t=it.txt||'',m=t.match(/\+(\d+)/),v=m?+m[1]:0,kind=/perle/.test(t)?'pe':it.kind==='gold'?'or':'gm';
+   const t=it.txt||'',m=t.match(/^\+(\d+)/),v=m?+m[1]:0,kind={gold:'or',gem:'gm',steel:'st',pearl:'pe'}[it.kind]||'';
    const c=document.createElement('div');c.className='tchip';
-   c.innerHTML=`<span class="coin${kind==='or'?'':' gm'}"${kind==='pe'?' style="background:radial-gradient(circle at 35% 30%,#fff,#e6dcff 50%,#9d8fd0);border-radius:50%;transform:none"':''}></span><span class="tv">${v?'+0':esc(t)}</span>${v?' '+esc(t.replace(/^\+\d+\s*/,'')):''}`;
+   c.innerHTML=`${kind?`<span class="coin${kind==='or'?'':' '+kind}"></span>`:B.lootIco?B.lootIco(it):''}<span class="tv">${v?'+0':esc(t).replace(/ (\([^()]*\))$/,' <span class="tbo">$1</span>')}</span>${v?' '+esc(t.replace(/^\+\d+\s*/,'')):''}`;
    chips.appendChild(c);await H.wait(D(80*k));
    /* cible dans le repère du calque (marche aussi quand l'écran est tourné : on mesure dans le calque) */
    const tx=c.offsetLeft+chips.offsetLeft-chips.offsetWidth/2+14,ty=chips.offsetTop+c.offsetTop+c.offsetHeight/2;
    if(!H.skip){c.classList.add('on');son('coin')}
-   const nb=H.skip?0:(court?9:13),bits=[];
+   const nb=H.skip||!kind?0:(court?9:13),bits=[];
    for(let i=0;i<nb;i++){const b=document.createElement('div');b.className='tbit '+kind;ov.appendChild(b);bits.push({b,dx:(Math.random()-.5)*W*.22,up:60+Math.random()*90,d:i*28})}
    const tv=c.querySelector('.tv');
    const dur=D(700);
@@ -217,6 +220,12 @@ html.short #tir .tchip{font-size:13px;padding:3px 10px 3px 4px}html.short #tir .
    c.classList.add('on');if(!H.skip){c.classList.add('bump');setTimeout(()=>c.classList.remove('bump'),160)}
   };
   const mPromise=Promise.all(mo.map((it,k)=>monnaie(it,k)));
+  /* v294 (34 à 36 = bas de l'en-tête au téléphone : on descend de 18 au plus pour ne pas le couvrir) : toutes les étiquettes sont posées : la rangée reste entière à l'écran, une 2e ligne monte au lieu de descendre sur les cartes */
+  {const bas0=chips.offsetTop+(court?48:50);
+   const pose=()=>{let bas=bas0;chips.classList.remove('tmin');if(chips.offsetHeight>bas-(court?36:6)){chips.classList.add('tmin');bas-=12}
+    const l=chips.offsetWidth/2+12;chips.style.left=cl(cx,l,Math.max(l,W-l))+'px';chips.style.top='auto';chips.style.bottom=Math.min(Hh-bas,Hh-6-chips.offsetHeight,court?Math.max(Hh-bas-18,Hh-34-chips.offsetHeight):Hh)+'px'};
+   try{window.IconesUI&&IconesUI.enhance(chips)}catch(e){}
+   pose();if(window.ResizeObserver)new ResizeObserver(()=>{if(chips.isConnected)pose()}).observe(chips);else setTimeout(pose,900)}   // le compteur s'élargit de +0 à +2 077 et les icônes peintes arrivent après : on repose à chaque changement de taille
 
   /* ---- dragons, l'un après l'autre ---- */
   const cards=[];

@@ -230,15 +230,15 @@
   const ECLATS_DEJA = 20;                     // champion déjà possédé : éclats au premier succès du dernier palier
   const MISSIONS = [
     { id: 'pyrrhos', cp: 'feu', t: 'L’Épreuve du Brasier', env: 'volcan', gh: 5, q: '« Montre-moi un feu qui ne s’éteint pas. »',
-      i: 'Pyrrhos ne se lie qu’au Clan du Brasier. Quatre paliers où seuls les dragons de feu peuvent entrer, chacun plus exigeant : étoiles et niveau demandés pour chaque dragon aligné.',
+      i: 'Pyrrhos ne se lie qu’au Clan du Brasier. Quatre paliers où seuls les dragons de feu peuvent entrer, chacun plus exigeant : chaque dragon aligné doit être à 5★ et au niveau demandé.',
       o: 'Pyrrhos s’incline au milieu des cendres. « Ton feu tient. Le mien brûlera à côté. » Il rejoint ta réserve.',
-      m: [['Les braises', 'Les gardiens du cratère éprouvent tes flammes.'], ['La coulée', 'Une nuée de salamandres, puis leur gardien.'], ['Les forges ardentes', 'Deux champions du volcan, puis un vétéran.'], ['Face au Ravageur', 'Pyrrhos descend lui-même dans l’arène.']] },
+      m: [['Les braises', 'Les gardiens du cratère éprouvent tes flammes.'], ['La coulée', 'Une nuée surgit du cratère, puis son gardien.'], ['Les forges ardentes', 'Deux champions du volcan, puis un vétéran.'], ['Face au Ravageur', 'Pyrrhos descend lui-même dans l’arène.']] },
     { id: 'nerys', cp: 'eau', t: 'L’Épreuve des Marées', env: 'plage', gh: 5, q: '« La mer garde ce qu’elle prend. »',
-      i: 'Nérys ne répond qu’au Clan des Marées. Quatre paliers où seuls les dragons d’eau peuvent entrer, chacun plus exigeant : étoiles et niveau demandés pour chaque dragon aligné.',
+      i: 'Nérys ne répond qu’au Clan des Marées. Quatre paliers où seuls les dragons d’eau peuvent entrer, chacun plus exigeant : chaque dragon aligné doit être à 5★ et au niveau demandé.',
       o: 'Nérys referme les yeux et la marée se calme. « Tu sais attendre. Je viendrai. » Elle rejoint ta réserve.',
       m: [['Le reflux', 'Les gardiens de la grève testent ta patience.'], ['Les brisants', 'Une vague de petites bêtes, puis ce qui les pousse.'], ['La fosse', 'Deux champions remontent des profondeurs.'], ['Face à la Dame des abysses', 'Nérys sort de l’eau, immense.']] },
     { id: 'sylvaris', cp: 'nature', t: 'L’Épreuve de la Forêt', env: 'foret', gh: 5, q: '« La forêt ne pardonne pas aux pressés. »',
-      i: 'Sylvaris ne suit que le Clan de la Forêt. Quatre paliers où seuls les dragons de nature peuvent entrer, chacun plus exigeant : étoiles et niveau demandés pour chaque dragon aligné.',
+      i: 'Sylvaris ne suit que le Clan de la Forêt. Quatre paliers où seuls les dragons de nature peuvent entrer, chacun plus exigeant : chaque dragon aligné doit être à 5★ et au niveau demandé.',
       o: 'Sylvaris replie ses crocs. « Tes racines sont profondes. Je pousserai avec toi. » Il rejoint ta réserve.',
       m: [['La lisière', 'Les guetteurs des sous-bois t’attendent.'], ['Les ronciers', 'Une nuée sort des buissons, puis son gardien.'], ['La canopée', 'Deux champions tombent des arbres.'], ['Face au Venin', 'Sylvaris se déroule entre les troncs.']] }
   ];
@@ -457,7 +457,7 @@ ${pas.length ? `<p class="sub">Tes dragons ${esc(K.du)} pas encore prêts (ce qu
   /* ---------- affichage : fiche, cartes, règles, écran Camps ---------- */
   function origine(c) {
     if (isChamp(c.id)) return `champion du ${CAMPS[c.el].n} : à gagner dans sa mission de camp (Épreuves)`;
-    if (B.LEG.includes(c.id)) return 'à recruter avec les perles des quêtes';
+    if (B.LEG.includes(c.id)) return 'à recruter avec les perles des quêtes' + (window.BoutiqueStripe && BoutiqueStripe.vend && BoutiqueStripe.vend(c.id) ? ', ou en vente directe dans la Boutique' : '');
     if (c.x) return 'à gagner dans les Épreuves légendaires';
     return 'à trouver dans les coffres ou la boutique d’éclats';
   }

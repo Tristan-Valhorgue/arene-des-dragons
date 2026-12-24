@@ -143,8 +143,37 @@
     return { open, cycleId, remTxt };
   }
 
+  /* v294 : palier le plus haut à la portée du joueur = autant de dragons admis que d'adversaires, tous au niveau du palier (-1 : aucun) */
+  const nFoes = tIdx => tIdx === 0 ? 3 : tIdx <= 2 ? 4 : 5;
+  function palierOk(ev) {
+    const SV = _('SV'), byId = _('byId'), own = SV.owned || {};
+    const lv = Object.keys(own).filter(id => { const c = byId(id); return c && !c.npc && (!ev.reqEl || c.el === ev.reqEl); })
+      .map(id => own[id].l | 0).sort((a, b) => b - a);
+    let r = -1;
+    for (let i = 0; i < ev.tiers; i++) if ((lv[nFoes(i) - 1] | 0) >= TIER_LVL[i]) r = i;
+    return r;
+  }
+  /* ce qui est neuf dans une épreuve : son cycle en cours + ce palier ; null = rien à y gagner pour l'instant */
+  function neuf(ev) {
+    const ci = cycleInfo(ev);
+    if (!ci.open || triesLeft(ev) <= 0) return null;
+    const p = palierOk(ev);
+    return p < 0 ? null : `${ci.cycleId}:${p}`;
+  }
+  const aVoir = ev => { const n = neuf(ev); return n && (db().vu || {})[ev.id] !== n ? n : null; };
+  /* pastille de l'accueil : épreuves nouvelles et à sa portée, pas encore vues */
   function activeCount() {
-    return EVENTS.filter(e => cycleInfo(e).open).length;
+    try { return EVENTS.filter(aVoir).length; } catch (e) { return 0; }
+  }
+  /* l'écran a été ouvert : la pastille s'efface */
+  function marqueVu() {
+    try {
+      const L = EVENTS.map(ev => [ev.id, aVoir(ev)]).filter(a => a[1]);
+      if (!L.length) return;
+      const d = db(); if (!d.vu || typeof d.vu !== 'object') d.vu = {};
+      L.forEach(a => { d.vu[a[0]] = a[1]; });
+      _('save')();
+    } catch (e) { }
   }
 
   /* ---------- sauvegarde SV.evt ---------- */
@@ -232,7 +261,7 @@
     const src = pool.length >= 3 ? pool : fallback;
     const bossPool = src.filter(c => c.rar === 'L' || c.rar === 'E');
     const boss = bossPool[tIdx % Math.max(1, bossPool.length)] || src[0];
-    const count = tIdx === 0 ? 3 : tIdx <= 2 ? 4 : 5;
+    const count = nFoes(tIdx);
     const list = [], used = new Set();
     for (let i = 0; i < count; i++) {
       let c = i === 0 ? boss : src[(tIdx * 3 + i * 2) % src.length];
@@ -523,6 +552,7 @@
   /* ---------- rendu de l'écran Événements ---------- */
   function vue() {
     const nav = _('nav'), pic = _('pic'), byId = _('byId'), SV = _('SV'), pOwn = _('pOwn');
+    marqueVu();
     if (st.sel) return vueDetail();
 
     const list = EVENTS.filter(e => st.tab === 'all' || e.cat === st.tab)
@@ -718,7 +748,7 @@
         <div class="evt-tiers">${tiersHtml}</div>
         <div class="evt-box">
           <div>
-            <h3 style="margin:0 0 10px">Récompenses — Palier ${ROMAN[tIdx]}${first ? '<span class="evt-first-tag">+50 % 1RE VICTOIRE</span>' : ''}</h3>
+            <h3 style="margin:0 0 10px">Récompenses — Palier ${ROMAN[tIdx]}${first ? '<span class="evt-first-tag">+25 % 1RE VICTOIRE</span>' : ''}</h3>
             <div class="evt-rewgrid">${rewCards.join('')}</div>
           </div>
           <div class="evt-simpanel${stars === 3 ? ' rdy' : ''}">

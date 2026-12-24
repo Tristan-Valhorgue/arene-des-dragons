@@ -75,7 +75,7 @@
       for (const id of team) { try { power += pOwn(id) | 0; } catch (e) { } }
     }
     const scr = S && S.screen ? String(S.screen) : 'hub';
-    const nom = (ses && ses.nom) || (SV && SV.name) || 'Invité';
+    const nom = (ses && ses.nom) || 'Invité';   // sans compte : jamais le pseudo tapé dans l'Arène (voir confidentialite.html)
     return {
       sid: getSid(),
       nom: String(nom).slice(0, 24),

@@ -21,6 +21,8 @@
     cur(r.gold, '', 'or', 'or'); cur(r.gems, 'gm', 'gemme'); cur(r.pearl, 'pe', 'perle');
     cur(r.medal, 'md', 'médaille'); cur(r.steel, 'st', 'acier', 'acier');
     if (r.chest) L.push({ t: 'chest', k: typeof r.chest === 'string' ? r.chest : 'or', n: 1 });
+    if (r.djChest) L.push({ t: 'chest', k: r.djChest, n: 1 });   // Donjon : coffre de palier
+    if (r.djRelic) L.push({ t: 'relique', h: String(r.djRelic) });   // Donjon : relique du boss
     [].concat(r.gear || []).forEach(g => g && L.push({ t: 'gear', g }));
     if (r.fr) L.push({ t: 'fr', s: r.fr[0], n: r.fr[1] });
     if (window.Rangs && Rangs.butinItems) Rangs.butinItems(r).forEach(it => L.push(it));   // morceaux de pièces (rangs d'équipement)
@@ -47,6 +49,8 @@
     if (it.t === 'cur') return `<div class="bt-g" ${st}><span class="coin ${it.cls}"></span><span class="bt-tx">${num(it.n)}<small>${it.l}</small></span></div>`;
     if (it.t === 'chest') { const c = B.CH[it.k] || { n: 'Coffre', c: '#a8744a' };
       return `<div class="bt-g bt-new" ${st}><span class="chest sm" style="--c:${c.c}"><i></i></span><span class="bt-tx"><b>+${it.n}</b><small>${esc(it.n > 1 ? c.n.replace(/^Coffre/, 'Coffres') : c.n)}</small></span></div>` }
+    if (it.t === 'relique') { const m = /^(<img[^>]*>)?\s*(.*?)\s*(?:\((Tier [IVX]+)\))?$/.exec(it.h) || ['', '', it.h];
+      return `<div class="bt-g bt-new bt-w2" ${st}><span class="gic r3">${m[1] || ''}</span><span class="bt-tx"><b>${esc(m[2])}</b><small>Relique du Donjon${m[3] ? ' · ' + m[3] : ''}</small></span></div>` }
     if (it.t === 'sim') return `<div class="bt-g" ${st}><span class="gic r1">${B.IC.card}</span><span class="bt-tx">${num(it.n)}<small>${pl(it.n, 'carte')} de simulation</small></span></div>`;
     if (it.t === 'fr') { const S = B.SETS[it.s];
       return `<div class="bt-g" ${st}><span class="gic r2">${B.IC.frag}</span><span class="bt-tx">${num(it.n)}<small>${pl(it.n, 'fragment')} ${S ? esc(S[0]) : ''}</small></span></div>` }
@@ -306,7 +310,7 @@ html.short .bt-grid{grid-template-columns:repeat(auto-fill,minmax(120px,1fr));ga
 html.short .bt-g{min-height:44px;padding:4px 7px;gap:7px}
 html.short .bt-g .coin{width:26px;height:26px}html.short .bt-g .gic{width:30px;height:30px}html.short .bt-g .gic svg{width:20px;height:20px}html.short .bt-g .por{width:34px;height:34px}
 html.short .bt-tx b{font-size:15px}html.short .bt-eq .bt-tx b{font-size:13px}html.short .bt-tx small{font-size:11px}
-html.short .bt-story{font-size:12px;max-height:3.9em;margin-bottom:5px}
+html.short .bt-story{font-size:12px;max-height:none;margin-bottom:5px}
 html.short .bt-info{font-size:12px}
 html.short .bt-act .btn{min-height:40px;padding:8px 14px;font-size:14px}html.short .bt-act .btn.big{font-size:15px;padding:8px 18px}
 html.short .bt-skip{bottom:-17px}

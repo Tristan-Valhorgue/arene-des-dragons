@@ -22,12 +22,11 @@
   const TEINTES = ['#aab3bd', '#5fd47a', '#c77dff', '#ffd166'];    // rang 1 : bleu -> VERT (à valider ; remettre '#5b95ff' pour garder le bleu)
   const FONTE = [2, 4, 8, 16];      // fragments de sa série rendus par une pièce libre fondue, selon sa couleur (à valider)
                                     // règle simple : « 4 pièces d'une couleur ≈ 1 cran » (coût d'un cran dans le jeu : FRC = 8, 16, 30)
-  const INV_MAX = 90;               // copie du plafond d'inventaire de rollGear (au-delà, la plus faible pièce libre est recyclée)
+  const invTxt = n => `${n} module${n > 1 ? 's' : ''}`;   // v294 : l'inventaire n'a pas de plafond (rollGear)
   // Copies des règles du jeu (lues dans index.html, à garder égales ; contrôlées par essais/atelier/essai.py) :
   const CHANCES = [[80, 18, 2, 0], [55, 35, 9, 1], [30, 42, 23, 5], [10, 35, 40, 15]];   // = W de rollGear (% gris/vert/violet/or)
   const TIER = d => Math.max(0, Math.min(3, Math.floor((d.s - 1) / 8) + (d.giant ? 1 : 0)));   // = 1er argument de rollGear dans stageLoot
   const ANTI = 450;                 // ms entre deux gestes qui changent la partie (anti double appui)
-  const ALERTE = 6;                 // « inventaire presque plein » à partir de INV_MAX - ALERTE pièces
   const VISEE = 2;                 // « meilleur endroit » = plus forte chance d'une pièce de la série en Violet ou mieux
   /* ===================================================================================== */
 
@@ -317,7 +316,7 @@ ${w ? `<span class="atl-who" title="Porté par ${esc(w.name)}">${g.pic(w)}</span
     const back = A.from === 'equip' ? ['equip', 'Équipement'] : A.from === 'camp' ? ['camp', 'Campagne'] : ['home', 'Menu'];
     const inv = g.SV.gear.length;
     const tabs = `<div class="atl-tabs" role="tablist"><button class="atl-tab${A.tab === 'ou' ? ' on' : ''}" data-x="atlt:ou" role="tab">Où trouver les modules</button><button class="atl-tab${A.tab === 'up' ? ' on' : ''}" data-x="atlt:up" role="tab">Améliorer</button></div>
-<p class="atl-res"><span>${g.SV.sim} carte${g.SV.sim > 1 ? 's' : ''} de simulation</span><span>${g.SV.steel} acier</span><span class="${inv >= INV_MAX - 6 ? 'plein' : ''}">Inventaire ${inv}/${INV_MAX}</span></p>${A.msg ? `<p class="toast atl-msg">${A.msg}</p>` : ''}`;
+<p class="atl-res"><span>${g.SV.sim} carte${g.SV.sim > 1 ? 's' : ''} de simulation</span><span>${g.SV.steel} acier</span><span>Inventaire : ${invTxt(inv)}</span></p>${A.msg ? `<p class="toast atl-msg">${A.msg}</p>` : ''}`;
     const corps = A.tab === 'up' ? `<div class="atl-up${A.sel != null ? ' sel' : ''}"><div class="atl-list">${lignesUp()}</div>${carte()}</div>` : ongletModules();
     plan();
     return g.nav('Atelier des modules', back[0], back[1]) + `<div class="atl atl-on-${A.tab}"><div class="atl-in">${tabs}${corps}</div></div>`;
@@ -336,10 +335,9 @@ ${w ? `<span class="atl-who" title="Porté par ${esc(w.name)}">${g.pic(w)}</span
     if (m) h = h.replace(simb, '');
     const e = etapes().find(x => x.s === A.go), pt = e && A.t != null ? part(e, A.t) : '';
     const quoi = A.t != null && g.SETS[A.t] ? `on cherche : <b>${esc(g.setN(A.t))}</b>${pt && pt !== 'toutes les pièces' ? ` (ici ${pt})` : ''}` : 'on cherche des modules';
-    const inv = g.SV.gear.length, plein = inv >= INV_MAX - ALERTE;
-    const alerte = plein ? `<p class="atl-plein">Inventaire ${inv >= INV_MAX ? 'plein' : 'presque plein'} : au-delà de ${INV_MAX}, chaque nouvelle pièce recycle en acier ta pièce libre la plus faible. Fonds d’abord tes pièces en trop à l’Atelier.</p>` : '';
+    const inv = g.SV.gear.length;
     const rec = A.rec && A.rec.n ? `<p class="atl-plein">${A.rec.n} pièce${A.rec.n > 1 ? 's' : ''} libre${A.rec.n > 1 ? 's' : ''} recyclée${A.rec.n > 1 ? 's' : ''} : +${A.rec.a} acier (compté dans les gains).</p>` : '';
-    const bloc = `<div class="atl-go-b"><div class="atl-go-h"><button class="btn ghost" data-x="atlo">← Atelier</button><span>${quoi} · <span class="${plein ? 'atl-inv-p' : ''}">inventaire ${inv}/${INV_MAX}</span></span></div>${simb}${alerte}${rec}</div>`;
+    const bloc = `<div class="atl-go-b"><div class="atl-go-h"><button class="btn ghost" data-x="atlo">← Atelier</button><span>${quoi} · <span>inventaire : ${invTxt(inv)}</span></span></div>${simb}${rec}</div>`;
     const j = h.indexOf(ti);
     return h.slice(0, j + ti.length) + bloc + h.slice(j + ti.length);
   }

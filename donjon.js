@@ -393,7 +393,9 @@ function msg(t,s,cls){E.msg=t?{t,s,cls}:null;montreMsg()}
 function montreMsg(){const el=document.querySelector('.dq-msg');if(!el)return;const m=E.msg;el.className='dq-msg'+(m?' on '+(m.cls||''):'');if(m)el.innerHTML=`<h2>${m.t}</h2>${m.s?`<p>${m.s}</p>`:''}`}
 function fondu(on){const el=document.querySelector('.dq-fade');if(el)el.classList.toggle('on',!!on)}
 const modTx=(k,f)=>{let T=null;try{T=window.Rangs&&Rangs.modtx?Rangs.modtx():null}catch(e){}const t=T&&T[k],p=t?t[f?0:1]:0;return p>=100?' · 1 module':p?` · module (${p} %)`:''};
-const lootTxt=r=>r?`+${r.gold} or · +${r.pearl} perles${r.gems?` · +${r.gems} gemmes`:''}${r.medal?` · +${r.medal} médailles`:''} · +${r.steel} acier · +${r.fr?r.fr[1]:0} fragments · +${r.sim} carte${r.sim>1?'s':''}${r.gear?' · 1 module':''}`:'';
+const lootTxt=r=>r?`+${r.gold} or · +${r.pearl} perles${r.gems?` · +${r.gems} gemmes`:''}${r.medal?` · +${r.medal} médailles`:''} · +${r.steel} acier · +${r.fr?r.fr[1]:0} fragments · +${r.sim} carte${r.sim>1?'s':''}${r.gear?' · 1 module':''}${gainsPalier(r)}`:'';
+/* bonus de palier : coffre, relique du boss, morceaux de pièces */
+function gainsPalier(r){const n=(r.rg||[]).reduce((a,o)=>a+o.n,0),c=r.djChest&&B.CH&&B.CH[r.djChest];return `${n?` · +${n} morceau${n>1?'x':''}`:''}${r.djChest?' · 1 '+(c?c.n.toLowerCase():'coffre'):''}${r.djRelic?' · '+String(r.djRelic).replace(/<[^>]*>/g,'').trim():''}`}
 function eclats(fl){
  const D=fl.door,c=new V3(0,fl.hs*.6,fl.ZG-.1);fl.g.localToWorld(c);const col=TEINTE(fl.f).sc;
  const sm=new T.MeshBasicMaterial({color:col,transparent:true,opacity:1,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide,toneMapped:false}),geo=new T.CircleGeometry(.32,3),bits=[];
@@ -713,6 +715,9 @@ html.short .dq-p{width:min(345px,45vw);padding:8px 11px 9px;bottom:8px;left:max(
 html.short .dq-b{margin:5px 0 2px}html.short .dq-b .por{width:36px;height:36px}html.short .dq-b b{font-size:15px}html.short .dq-b small,html.short .dq-r,html.short .dq-t{font-size:11.5px;line-height:1.3}
 html.short .dq-a{margin-top:7px}html.short .dq-a .btn{min-height:40px}html.short .dq-a .btn.big{font-size:16px;padding:6px 10px}
 html.short .dq-g{gap:3px;top:calc(50% + 18px)}html.short .dq-g button{height:22px;width:32px;font-size:11.5px}html.short .dq-hint{display:none}html.short .dq-msg{top:17%}html.short .dq-msg p{font-size:13px}
+/* v294 : téléphone : le panneau commence sous la barre du haut (il en sortait : nom du boss illisible), son contenu défile, les boutons restent en bas */
+html.short .dq-p{max-height:calc(var(--zh,100vh) - 60px);overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}html.short .dq-a{position:sticky;bottom:-9px;z-index:2;margin:16px -11px -9px;padding:6px 11px 9px;background:rgba(13,9,24,.97);border-radius:0 0 15px 15px}html.short .dq-a::before{content:'';position:absolute;left:0;right:0;bottom:100%;height:16px;background:linear-gradient(rgba(13,9,24,0),rgba(13,9,24,.97));pointer-events:none}
+html.rot .dq-p{width:min(345px,calc(var(--vw)*45))}html.rot .dq-msg{width:min(720px,calc(var(--vw)*92))}
 html.w759:not(.short) .dq-p{width:auto;right:60px}
 @media(prefers-reduced-motion:reduce){.dq-msg,.dq-p{transition:none}}`;document.head.appendChild(s);
 }

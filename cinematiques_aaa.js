@@ -27,12 +27,12 @@
         {
           img: 'img/cine/c01_2.webp', ms: 14000,
           pan: [1.07, 1.22, -1.5, 1.5, -0.4, 0.4], shake: 540, flash: 'rgba(244,63,94,.52)', sfx: 'shatter',
-          qui: 'Nihil', txt: '« Vous vouliez nous brûler ? Alors regardez ce que j’ai ramené du Donjon ! » Sous la Citadelle, Nihil scella un Pacte de Sang avec Abysmalis.'
+          qui: 'Nihil', txt: '« Vous vouliez nous brûler ? Alors regardez ce que j’ai ramené du Donjon ! »', suite: ['Chroniqueur', 'Sous la Citadelle, Nihil scella un Pacte de Sang avec Abysmalis.']
         },
         {
           img: 'img/cine/c01_3.webp', ms: 11700,
           pan: [1.15, 1.04, 1.8, -1.5, 0, 0], shake: 480, flash: 'rgba(192,132,252,.52)', sfx: 'impact',
-          qui: 'Solarion', txt: 'L’onde pourpre brisa le siège… et fracassa l’équilibre du monde. La Brume Noire engloutit les cinq Clans dans la haine et le sang.'
+          qui: 'Chroniqueur', txt: 'L’onde pourpre brisa le siège… et fracassa l’équilibre du monde. La Brume Noire engloutit les cinq Clans dans la haine et le sang.'
         }
       ]
     },
@@ -221,7 +221,7 @@
       ]
     },
     {
-      id: 'cine_10', num: '10', tag: 'ACTE II · FINAL · NIHIL', title: 'Le Roi Damné & l’Aube Nouvelle',
+      id: 'cine_10', apres: 2, /* lancée toute seule (après la victoire) : commence à ce plan */ num: '10', tag: 'ACTE II · FINAL · NIHIL', title: 'Le Roi Damné & l’Aube Nouvelle',
       sub: 'Le duel tragique de Nihil et le serment de la Coalition',
       accent: '#f43f5e', mood: 'void', fx: 'void', dur: '38 s',
       plans: [
@@ -239,7 +239,7 @@
         {
           img: 'img/cine/c10_3.webp', ms: 14500,
           pan: [1.14, 1.02, 0, 0, 0, 0], flash: 'rgba(255,220,140,.58)', sfx: 'bloom',
-          qui: 'Nihil', txt: 'Le pacte rompu, l’aube se lève sur les cinq Clans réconciliés. À l’écart, Nihil fixe le puits : « Tant qu’Abysmalis respire en bas… rien n’est fini. »'
+          qui: 'Chroniqueur', txt: 'Le pacte rompu, l’aube se lève sur les cinq Clans réconciliés. À l’écart, Nihil fixe le puits : « Tant qu’Abysmalis respire en bas… rien n’est fini. »'
         }
       ]
     }
@@ -302,7 +302,7 @@
 .caaa-tcard.on{opacity:1;animation:caaaTitle 1.05s cubic-bezier(.16,.84,.3,1) both}
 @keyframes caaaTitle{from{opacity:0;transform:translate(-50%,-44%) scale(1.08);letter-spacing:.18em}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
 .caaa-kicker{display:inline-block;padding:5px 16px;border-radius:99px;background:rgba(8,4,20,.72);border:1px solid var(--ac,#ffd166);color:#ffeaa0;font:800 clamp(10px,1.5vw,13px)/1 Inter,sans-serif;letter-spacing:2.4px;text-transform:uppercase;margin-bottom:10px}
-.caaa-h1{margin:0;font:400 clamp(34px,6.4vw,70px)/1 Anton,Impact,sans-serif;letter-spacing:2.5px;background:linear-gradient(180deg,#ffffff 0%,#ffefad 48%,var(--ac,#ffd166) 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 22px rgba(0,0,0,.92))}
+.caaa-h1{margin:-.08em 0 0;padding-top:.25em;font:400 clamp(34px,6.4vw,70px)/1 Anton,Impact,sans-serif;letter-spacing:2.5px;background:linear-gradient(180deg,#ffffff 0%,#ffefad 48%,var(--ac,#ffd166) 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 22px rgba(0,0,0,.92))}
 
 /* Sous-titres cinéma */
 .caaa-subwrap{position:absolute;left:50%;bottom:calc(clamp(30px,5.6vh,48px) + 12px);transform:translateX(-50%);z-index:5;width:min(820px,92vw);pointer-events:none}
@@ -574,6 +574,7 @@ html.short .caaa-txt{font-size:13px}
 
   /* =================== LECTEUR CINÉMA =================== */
   let activeClose = null;
+  let apresDuel = false;   /* la fin de la cinématique 10 vient de passer : l'épilogue ne redit pas la même phrase de Nihil */
   const musOn = () => { const SV = _('SV'); return !!SV && SV.snd >= 2; };
   const musLbl = () => (musOn() ? '🎵' : '🔇<span class="caaa-n">🎵</span>') + '<span class="caaa-w"> Musique</span>';
 
@@ -592,8 +593,10 @@ html.short .caaa-txt{font-size:13px}
     ensureCss();
     if (activeClose) { try { activeClose(true); } catch (e) { } activeClose = null; }
 
-    const c = byCineId(id);
-    if (!c) return Promise.resolve();
+    const c0 = byCineId(id);
+    if (!c0) return Promise.resolve();
+    const c = opts.auto && c0.apres ? Object.assign({}, c0, { plans: c0.plans.slice(c0.apres) }) : c0;
+    if (c !== c0) apresDuel = true;
     const idxAll = CINES.findIndex(x => x.id === c.id);
     const nextCine = opts.chain && idxAll >= 0 && idxAll + 1 < CINES.length ? CINES[idxAll + 1] : null;
 
@@ -758,7 +761,7 @@ html.short .caaa-txt{font-size:13px}
         }
 
         // Sous-titres cinéma
-        sw.innerHTML = `<div class="caaa-subbox">${p.qui ? `<span class="caaa-qui">${p.qui}</span>` : ''}<p class="caaa-txt">${p.txt}</p></div>`;
+        sw.innerHTML = `<div class="caaa-subbox">${p.qui ? `<span class="caaa-qui">${p.qui}</span>` : ''}<p class="caaa-txt">${p.txt}</p>${p.suite ? `<span class="caaa-qui" style="margin-top:8px">${p.suite[0]}</span><p class="caaa-txt">${p.suite[1]}</p>` : ''}</div>`;
 
         // Secousse & flash d'impact
         if (p.shake) {
@@ -886,7 +889,8 @@ html.short .caaa-txt{font-size:13px}
     if (!SV.cinePacte) { SV.cinePacte = 1; if (SV.cineAAA && Object.keys(SV.cineAAA).length) SV.cineAAA = {}; }
     if (document.querySelector('.niv-ov,.dbov,.cpov,.hs:not(.sort),#onb-timecard')) return null;
     if (!suite && (activeClose || document.querySelector('.caaa-ov'))) return null;
-    const seen = SV.cineAAA || {};
+    const seen = SV.cineAAA || {}, hv = (SV.hist && SV.hist.v) || {};
+    if ((S.screen === 'home' || S.screen === 'camp') && (SV.stage | 0) >= 60 && !seen.cine_10 && hv['fin-9'] && !hv.epilogue) return 'cine_10';
     if (S.screen === 'home' && (SV.prologueDone || SV.tutDone || (SV.stage | 0) > 0) && !seen.cine_01) return 'cine_01';   /* joueur d'avant le Prologue : le Siège de la Nuit, une fois */
     if (S.screen === 'home' && (SV.prologueDone || SV.tutDone || (SV.stage | 0) > 0) && !seen.cine_02) return 'cine_02';
     if (S.screen === 'camp') {
@@ -895,7 +899,6 @@ html.short .caaa-txt{font-size:13px}
       const map = ['cine_03', 'cine_04', 'cine_05', 'cine_06', 'cine_07'];
       if (w >= 0 && w < 5 && !seen[map[w]]) return map[w];
       if (w >= 5 && w < 9 && !seen.cine_08) return 'cine_08';
-      if ((SV.stage | 0) >= 60 && !seen.cine_10) return 'cine_10';
     }
     if ((S.screen === 'dj' || S.screen === 'tit') && !seen.cine_09) return 'cine_09';
     return null;
@@ -940,6 +943,7 @@ html.short .caaa-txt{font-size:13px}
     suit,
     x,
     list: CINES,
-    isActive: () => !!activeClose
+    isActive: () => !!activeClose,
+    apresDuel: () => { const a = apresDuel; apresDuel = false; return a; }
   };
 })();

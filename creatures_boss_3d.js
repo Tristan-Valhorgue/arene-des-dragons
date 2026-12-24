@@ -12,6 +12,32 @@
  'use strict';
  let E=null;
  const GLB_CACHE={},GLB_PROM={};
+ /* v294 : ménage de la mémoire graphique. Chaque modèle d'ennemi pèse 25 Mo d'images en moyenne et rien n'était jamais rendu
+    (939 Mo après 12 étapes). Boss3D.menage(), appelé en quittant un écran et à la mise en place d'un combat (jamais pendant),
+    rend à la carte graphique les images et les formes des modèles vus il y a le plus longtemps au-delà de GARDE_MO. Ce qui est
+    dans la scène n'est jamais touché. Le modèle reste en mémoire ordinaire : three.js renvoie ses images tout seul s'il ressert. */
+ const VUS=[],GARDE_MO=window.matchMedia&&matchMedia('(pointer:coarse)').matches?100:300;
+ const vu=key=>{const i=VUS.indexOf(key);if(i>0)VUS.splice(i,1);if(i)VUS.unshift(key)};
+ const contenu=(o3,tx,geo)=>o3.traverse(o=>{
+  if(o.geometry)geo.add(o.geometry);
+  if(o.material)(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{if(m)for(const k in m){const t=m[k];if(t&&t.isTexture)tx.add(t)}});
+ });
+ function menage(){
+  const T3=E&&E.T3;if(!T3||!T3.renderer||!T3.scene)return 0;
+  const pr=T3.renderer.properties,tx0=new Set(),geo0=new Set();let mo=0,n=0;
+  contenu(T3.scene,tx0,geo0);
+  VUS.forEach(key=>{
+   const sc=GLB_CACHE[key];if(!sc)return;
+   const tx=new Set(),geo=new Set();contenu(sc,tx,geo);
+   let p=0,pris=false;
+   tx.forEach(t=>{if(tx0.has(t))pris=true;const im=t.image;if(im&&im.width&&pr.get(t).__webglTexture)p+=im.width*im.height*5.33/1e6});
+   geo.forEach(g=>{if(geo0.has(g))pris=true});
+   mo+=p;
+   if(pris||mo<=GARDE_MO)return;
+   mo-=p;n++;tx.forEach(t=>t.dispose());geo.forEach(g=>g.dispose());
+  });
+  return n;
+ }
 
  function parseGLB(buf){
   const dv=new DataView(buf);
@@ -123,6 +149,7 @@
  }
 
  function loadGLBUrl(key,url,cb){
+  vu(key);
   if(GLB_CACHE[key]){cb(GLB_CACHE[key]);return;}
   if(!GLB_PROM[key]){
    GLB_PROM[key]=fetch(url)
@@ -635,6 +662,7 @@
  window.Boss3D={
   init(ctx){E=ctx},
   build,
+  menage,
   detectKind,
   detectTitanId
  };

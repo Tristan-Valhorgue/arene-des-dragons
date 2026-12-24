@@ -174,6 +174,7 @@
 .djrel-ov{position:fixed;inset:0;z-index:99990;background:rgba(7,4,18,.82);backdrop-filter:blur(7px);display:flex;align-items:center;justify-content:center;padding:16px}
 .djrel-box{width:min(860px,100%);max-height:88vh;overflow:auto;background:linear-gradient(180deg,#1a1033,#0e081f);border:1.5px solid rgba(255,209,102,.5);
   border-radius:18px;padding:18px 20px;color:#f4eeff;box-shadow:0 20px 60px rgba(0,0,0,.75);font-family:Inter,system-ui,sans-serif}
+html.rot .djrel-box{max-height:calc(var(--zh)*.88)}
 .djrel-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
 .djrel-top h2{margin:0;font:400 24px Anton,sans-serif;color:#ffd166;letter-spacing:.4px}
 .djrel-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(245px,1fr));gap:10px}
