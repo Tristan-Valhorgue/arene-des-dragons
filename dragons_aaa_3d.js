@@ -260,70 +260,12 @@
     const mGlow1 = ME(cfg.c1, cfg.c1, isLight ? 0.50 : 1.35);
     const mGlow2 = ME(cfg.c2, cfg.c2, isLight ? 0.58 : 1.25);
 
-    // 1) Halo dorsal élémentaire contre-rotatif (Épiques & Légendaires, hors Fondateurs déjà équipés)
-    if (!c.fondateur && (rar === 'E' || rar === 'L')) {
-      const hy = minY + H * 0.72;
-      const hz = cz - R * 0.52;
-      const hRad = Math.max(0.46, Math.min(0.76, R * 0.64));
-      const halo = new T.Group();
-      halo.position.set(cx, hy, hz);
-      halo.userData.cr2 = 1;
-      g.add(halo);
-
-      if (rar === 'E') {
-        const r1 = add(new T.TorusGeometry(hRad * 0.88, 0.022, 6, 32), mMet, halo);
-        const r2 = new T.Group(); r2.userData.cr2 = 1; halo.add(r2);
-        for (let k = 0; k < 4; k++) {
-          const a = (k / 4) * PI * 2;
-          add(new T.OctahedronGeometry(0.065, 0), k % 2 ? mGlow2 : mGlow1, r2,
-            [Math.cos(a) * hRad * 0.94, Math.sin(a) * hRad * 0.94, 0], [0, 0, a], [0.65, 1.55, 0.65]);
-        }
-        anims.push(t => {
-          r1.rotation.z = t * 0.55;
-          r2.rotation.z = -t * 0.90;
-          halo.position.y = hy + Math.sin(t * 2.1) * 0.04;
-        });
-      } else {
-        // Légendaire : double couronne élémentaire souveraine + éclats orbitaux
-        const r1 = new T.Group(); r1.userData.cr2 = 1; halo.add(r1);
-        const r2 = new T.Group(); r2.userData.cr2 = 1; halo.add(r2);
-        if (el === 'ombre') {
-          add(new T.TorusGeometry(hRad * 1.06, 0.026, 8, 36, PI * 1.38), mMet, r1, null, [0, 0, PI * 0.8]);
-          add(new T.TorusGeometry(hRad * 0.78, 0.018, 6, 32), mGlow1, r2, null, [0.32, 0, 0]);
-        } else {
-          add(new T.TorusGeometry(hRad * 1.02, 0.026, 8, 36), mMet, r1);
-          add(new T.TorusGeometry(hRad * 0.76, 0.018, 6, 32), mGlow1, r2);
-        }
-        const nSp = el === 'lumiere' ? 12 : 6;
-        for (let k = 0; k < nSp; k++) {
-          const a = (k / nSp) * PI * 2;
-          const len = (el === 'lumiere' && k % 2 === 0) ? 0.25 : 0.17;
-          add(new T.ConeGeometry(0.028, len, 4), k % 2 === 0 ? mGlow2 : mMet, r1,
-            [Math.cos(a) * (hRad * 1.02 + len * 0.45), Math.sin(a) * (hRad * 1.02 + len * 0.45), 0],
-            [0, 0, a - PI / 2]);
-        }
-        for (let k = 0; k < 4; k++) {
-          const a = (k / 4) * PI * 2 + 0.4;
-          add(new T.OctahedronGeometry(0.062, 0), k % 2 ? mGlow1 : mDark, r2,
-            [Math.cos(a) * hRad * 0.78, Math.sin(a) * hRad * 0.78, 0.03]);
-        }
-        // Anneau d'aura élémentaire discret au ras du sol
-        const gr = add(new T.TorusGeometry(R * 1.02, 0.016, 6, 36), mGlow1, g, [cx, minY + 0.06, cz], [PI / 2, 0, 0]);
-        anims.push(t => {
-          r1.rotation.z = t * 0.48;
-          r2.rotation.z = -t * 0.92;
-          r2.rotation.x = Math.sin(t * 0.8) * 0.26;
-          halo.position.y = hy + Math.sin(t * 2.0) * 0.05;
-          gr.rotation.z = -t * 0.35;
-        });
-      }
-    }
-
-    // 2) Aura Niagara 100 % GPU (Rares : 14, Épiques : 26, Légendaires : 42)
+    // Aucun anneau/halo flottant sur les dragons : uniquement la vraie silhouette sculptée,
+    // le Lumen PBR, les shaders GPU élémentaires animés et une aura Niagara discrète !
     let ql = 2; try { const q = window.MoteurAAA && MoteurAAA._ev ? MoteurAAA._ev('QL') : null; if (typeof q === 'number') ql = q; } catch (e) { }
-    if ((rar === 'R' || rar === 'E' || rar === 'L') && ql >= 1) {
-      const cnt = rar === 'L' ? (ql >= 2 ? 42 : 22) : rar === 'E' ? (ql >= 2 ? 26 : 14) : (ql >= 2 ? 14 : 8);
-      const aura = makeDragonAura(cfg, R * 1.08, H * 1.15, cnt);
+    if ((rar === 'E' || rar === 'L') && ql >= 1) {
+      const cnt = rar === 'L' ? (ql >= 2 ? 22 : 12) : (ql >= 2 ? 14 : 8);
+      const aura = makeDragonAura(cfg, R * 1.05, H * 1.05, cnt);
       aura.position.set(cx, minY + 0.08, cz);
       g.add(aura);
     }

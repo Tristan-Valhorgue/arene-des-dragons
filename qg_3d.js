@@ -367,37 +367,91 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
     const mats = (json.materials || []).map(m => {
       const p = m.pbrMetallicRoughness || {}, c = p.baseColorFactor || [0.8, 0.8, 0.8, 1];
       const ef = m.emissiveFactor || [0, 0, 0], es = (m.extensions && m.extensions.KHR_materials_emissive_strength && m.extensions.KHR_materials_emissive_strength.emissiveStrength) || 1;
+      const mn = m.name || '';
       const isEm = (ef[0] + ef[1] + ef[2]) > 0.02;
       const met = p.metallicFactor != null ? p.metallicFactor : 0.05;
+      const isGold = mn === 'gd' || mn === 'gold';
+      const isRoof = mn === 'cl_rf' || mn === 'rf';
+      const isWallPlaster = mn === 'wl';
+      const isTimber = mn === 'wd' || mn === 'wd1' || mn === 'wd2' || mn === 'wd_dk';
+      const isStone = mn === 'st' || mn === 'st1' || mn === 'st2' || mn === 'st3' || mn === 'mb1' || mn === 'mb2' || mn === 'st_snd';
+      const isTrim = isGold || isEm || mn === 'wm' || mn === 'win' || mn === 'cr' || mn.indexOf('bn') === 0 || mn === 'cl_sl';
       const opt = {
         color: new THREE.Color(c[0], c[1], c[2]),
         roughness: p.roughnessFactor != null ? p.roughnessFactor : 0.72,
         metalness: met,
         emissive: new THREE.Color(ef[0], ef[1], ef[2]),
-        emissiveIntensity: isEm ? es * 0.78 : 0,
-        envMapIntensity: 0.92, side: THREE.DoubleSide
+        emissiveIntensity: isEm ? es * 0.92 : 0,
+        envMapIntensity: isGold ? 1.65 : isRoof ? 0.95 : 0.82,
+        side: isWallPlaster ? THREE.FrontSide : THREE.DoubleSide
       };
-      const kind = inferPBRKind(m.name, met, isEm);
-      const q = !isEm && MATIERE[id] && MATIERE[id][m.name];   // lot qg 19/12 : matière propre à ce monument
+      // Décalage de profondeur par couche architecturale : élimine tout Z-fighting (clignotement bois/crépi/pierre)
+      if (isWallPlaster) { opt.polygonOffset = true; opt.polygonOffsetFactor = 2.5; opt.polygonOffsetUnits = 2.5; }
+      else if (isStone) { opt.polygonOffset = true; opt.polygonOffsetFactor = 0.5; opt.polygonOffsetUnits = 0.5; }
+      else if (isRoof) { opt.polygonOffset = true; opt.polygonOffsetFactor = -1.0; opt.polygonOffsetUnits = -1.0; }
+      else if (isTimber) { opt.polygonOffset = true; opt.polygonOffsetFactor = -1.5; opt.polygonOffsetUnits = -1.5; }
+      else if (isTrim) { opt.polygonOffset = true; opt.polygonOffsetFactor = -2.5; opt.polygonOffsetUnits = -2.5; }
+
+      const kind = inferPBRKind(mn, met, isEm);
+      const q = !isEm && MATIERE[id] && MATIERE[id][mn];   // lot qg 19/12 : matière propre à ce monument
       if (q && q[0]) opt.color = new THREE.Color(q[0]);
       if (q && q[1]) {
         const mm = matiereMaps()[q[1]];
         opt.map = mm.col; opt.normalMap = mm.nrm; opt.normalScale = new THREE.Vector2(q[3], q[3]);
-        opt.roughness = q[2]; opt.metalness = 0; opt.envMapIntensity = 0.5;
+        opt.roughness = isRoof ? Math.min(q[2], 0.66) : q[2]; opt.metalness = isRoof ? 0.08 : 0;
+        opt.envMapIntensity = isRoof ? 0.96 : 0.72;
       } else if (kind && shared[kind]) {
         opt.map = details[kind] || details.stone;
         opt.normalMap = shared[kind].nrm;
         opt.normalScale = new THREE.Vector2(shared[kind].s * 1.25, shared[kind].s * 1.25);
         opt.roughnessMap = shared[kind].rgh;
       }
-      const mt = new THREE.MeshStandardMaterial(opt); mt.name = m.name || '';
+      if (isGold && !isEm) { opt.metalness = 0.88; opt.roughness = 0.22; opt.envMapIntensity = 1.65; }
+      const mt = new THREE.MeshStandardMaterial(opt); mt.name = mn;
+      // Lumen AAA architectural : contact AO au pied du bâtiment + Fresnel doré couchant + rebond ciel/prairie
+      if (!isEm && !mt.userData._qgLumen) {
+        mt.userData._qgLumen = 1;
+        const rimK = isGold ? 0.42 : isRoof ? 0.34 : 0.24;
+        const aoK = (id === 'exp' || isRoof) ? 0.14 : 0.26;
+        mt.onBeforeCompile = function (sh) {
+          sh.vertexShader = 'varying float vBldY;\n' + sh.vertexShader.replace(
+            '#include <project_vertex>',
+            '#include <project_vertex>\nvBldY = (modelMatrix * vec4(transformed, 1.0)).y;'
+          );
+          sh.fragmentShader = 'varying float vBldY;\n' + sh.fragmentShader
+            .replace(
+              '#include <dithering_fragment>',
+              `{
+                vec3 _bn = normalize(normal);
+                vec3 _bv = normalize(vViewPosition);
+                float _bFr = pow(clamp(1.0 - abs(dot(_bn, _bv)), 0.0, 1.0), 3.0);
+                float _bUp = clamp(_bn.y * 0.5 + 0.5, 0.0, 1.0);
+                float _bAo = mix(${(1.0 - aoK).toFixed(2)}, 1.0, smoothstep(0.05, 1.75, vBldY));
+                gl_FragColor.rgb *= _bAo;
+                gl_FragColor.rgb += vec3(1.0, 0.88, 0.62) * (_bFr * ${rimK.toFixed(2)} * (0.28 + 0.72 * _bUp));
+                gl_FragColor.rgb += vec3(0.40, 0.52, 0.28) * ((1.0 - _bUp) * 0.055 * (1.0 - smoothstep(0.0, 5.5, vBldY)));
+              }
+              #include <dithering_fragment>`
+            );
+        };
+        mt.customProgramCacheKey = () => 'qglum_' + rimK.toFixed(2) + '_' + aoK.toFixed(2);
+      }
       return mt;
     });
     const root = new THREE.Group();
     (json.meshes || []).forEach(ms => {
       (ms.primitives || []).forEach(pr => {
         const g = new THREE.BufferGeometry();
-        const pos = acc(pr.attributes.POSITION); g.setAttribute('position', new THREE.BufferAttribute(pos.arr, 3));
+        const mat = pr.material != null ? mats[pr.material] : new THREE.MeshStandardMaterial({ color: 0xcccccc });
+        const pos = acc(pr.attributes.POSITION);
+        // Correctif géométrique définitif Guilde : le crépi (wl) et les colombages bois (wd) partageaient le même plan X = ±3.05 m.
+        // On rentre wl de 2.2 % (~6.5 cm) derrière la charpente bois : Z-fighting mathématiquement impossible sous tout angle !
+        if (id === 'guilde' && mat && mat.name === 'wl') {
+          const pa = new Float32Array(pos.arr);
+          for (let i = 0; i < pa.length; i += 3) { pa[i] *= 0.978; pa[i + 2] *= 0.978; }
+          pos.arr = pa;
+        }
+        g.setAttribute('position', new THREE.BufferAttribute(pos.arr, 3));
         if (pr.attributes.NORMAL != null) { const nor = acc(pr.attributes.NORMAL); g.setAttribute('normal', new THREE.BufferAttribute(nor.arr, 3)); }
         else g.computeVertexNormals();
         if (pr.attributes.TEXCOORD_0 != null) { const uv = acc(pr.attributes.TEXCOORD_0); g.setAttribute('uv', new THREE.BufferAttribute(uv.arr, 2)); }
@@ -419,7 +473,6 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
           hasVC = true;
         }
         if (pr.indices != null) { const idx = acc(pr.indices); g.setIndex(new THREE.BufferAttribute(idx.arr, 1)); }
-        const mat = pr.material != null ? mats[pr.material] : new THREE.MeshStandardMaterial({ color: 0xcccccc });
         if (hasVC && !mat.vertexColors) { mat.vertexColors = true; mat.needsUpdate = true; }
         const mesh = new THREE.Mesh(g, mat);
         mesh.castShadow = mesh.receiveShadow = true;
@@ -439,7 +492,7 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
   function loadUHQ(id, cb) {
     if (UHQ_CACHE[id]) { cb(UHQ_CACHE[id]); return; }
     if (!UHQ_PROM[id]) {
-      UHQ_PROM[id] = fetch('models/qg_uhq/' + id + '.glb?v=201')
+      UHQ_PROM[id] = fetch('models/qg_uhq/' + id + '.glb?v=293')
         .then(r => r.ok ? r.arrayBuffer() : null)
         .then(ab => { const sc = ab ? parseGLB(ab, id) : null; if (sc && id === 'dj') finDonjon(sc); if (sc) UHQ_CACHE[id] = sc; return sc; })
         .catch(e => { console.error('UHQ_ERR', id, e); return null; });
@@ -851,55 +904,129 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
         m.castShadow = !!sh; m.receiveShadow = true; m.frustumCulled = false; nod(m); base.add(m); return m;
       };
       const qm = qgMaps();
-      const cobCol = qm._v251a || (qm._v251a = qm.cobCol.clone()); // v251 : copie gardée d'une construction à l'autre cobCol.repeat.set(3.2, 3.2); cobCol.needsUpdate = true;
-      const cobNrm = qm._v251b || (qm._v251b = qm.cobNrm.clone()); // v251 cobNrm.repeat.set(3.2, 3.2); cobNrm.needsUpdate = true;
-      const pathM = SM('#e8dcc6', { map: cobCol, normalMap: cobNrm, normalScale: new THREE.Vector2(0.85, 0.85), roughness: 0.86, envMapIntensity: 0.7 });
-      const aveCol = qm._v251c || (qm._v251c = qm.cobCol.clone()); // v251 aveCol.repeat.set(1.2, 4.2); aveCol.needsUpdate = true;
-      const aveNrm = qm._v251d || (qm._v251d = qm.cobNrm.clone()); // v251 aveNrm.repeat.set(1.2, 4.2); aveNrm.needsUpdate = true;
-      const aveM = SM('#dfcfb4', { map: aveCol, normalMap: aveNrm, normalScale: new THREE.Vector2(0.8, 0.8), roughness: 0.88, envMapIntensity: 0.65 });
-      // Place centrale pavée HD + avenues pavées (bordure de pierre taillée posée plus bas sans doublon)
+      const cobCol = qm._v251a || (qm._v251a = qm.cobCol.clone()); // v251 : copie gardée d'une construction à l'autre
+      cobCol.repeat.set(3.2, 3.2); cobCol.needsUpdate = true;
+      const cobNrm = qm._v251b || (qm._v251b = qm.cobNrm.clone()); // v251
+      cobNrm.repeat.set(3.2, 3.2); cobNrm.needsUpdate = true;
+      const pathM = SM('#e8dcc6', { map: cobCol, normalMap: cobNrm, normalScale: new THREE.Vector2(0.88, 0.88), roughness: 0.78, envMapIntensity: 0.85, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+      const aveCol = qm._v251c || (qm._v251c = qm.cobCol.clone()); // v251
+      aveCol.repeat.set(1.2, 4.2); aveCol.needsUpdate = true;
+      const aveNrm = qm._v251d || (qm._v251d = qm.cobNrm.clone()); // v251
+      aveNrm.repeat.set(1.2, 4.2); aveNrm.needsUpdate = true;
+      // Avenues pavées à bords fondus organiques (zéro découpe rectangulaire ni Z-fighting aux croisements !)
+      const aveM = SM('#e2d3b8', { map: aveCol, normalMap: aveNrm, normalScale: new THREE.Vector2(0.85, 0.85), roughness: 0.82, envMapIntensity: 0.8, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+      aveM.onBeforeCompile = function (sh) {
+        sh.vertexShader = 'varying vec2 vAvUv;\n' + sh.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\nvAvUv = uv;');
+        sh.fragmentShader = 'varying vec2 vAvUv;\n' + sh.fragmentShader.replace(
+          '#include <map_fragment>',
+          `#include <map_fragment>
+          {
+            float _ex = min(vAvUv.x, 1.0 - vAvUv.x);
+            float _ey = min(vAvUv.y, 1.0 - vAvUv.y);
+            float _nz = sin(vAvUv.x * 21.0 + vAvUv.y * 29.0) * 0.042 + cos(vAvUv.x * 35.0 - vAvUv.y * 19.0) * 0.026;
+            float _mk = smoothstep(0.02, 0.22, _ex + _nz) * smoothstep(0.01, 0.14, _ey + _nz);
+            diffuseColor.rgb = mix(vec3(0.24, 0.34, 0.14), diffuseColor.rgb, smoothstep(0.0, 0.55, _mk));
+            diffuseColor.a *= _mk;
+            if (diffuseColor.a < 0.025) discard;
+          }`
+        );
+      };
+      aveM.customProgramCacheKey = () => 'qg_ave_feather_v2';
+      // Place centrale pavée HD + avenues pavées fondues étagées sans Z-fighting
       nod(cyl(base, pathM, 5.2, 5.6, 0.14, 0, 0.02, 0.5, 48));
-      [[0, -7.2, 2.4, 14, 0], [-6.5, 0, 12.5, 2.1, 0], [6.8, 2.2, 12, 2.0, -0.25], [0, 5.5, 2.5, 9, 0], [-6.5, 5.0, 11, 1.9, 0.62], [6.5, -5.2, 12, 2.0, 0.65], [-7.2, -5.6, 12, 2.0, -0.68]].forEach(([x, z, w, d, ry]) => {
-        nod(box(base, aveM, w, 0.1, d, x, 0.01, z, 0, ry, 0));
+      [[0, -7.2, 2.7, 14.4, 0], [-6.5, 0, 12.8, 2.4, 0], [6.8, 2.2, 12.4, 2.3, -0.25], [0, 5.5, 2.8, 9.4, 0], [-6.5, 5.0, 11.4, 2.2, 0.62], [6.5, -5.2, 12.4, 2.3, 0.65], [-7.2, -5.6, 12.4, 2.3, -0.68]].forEach(([x, z, w, d, ry], idx) => {
+        const av = new THREE.Mesh(new THREE.PlaneGeometry(w, d), aveM);
+        av.rotation.order = 'YXZ'; av.rotation.set(-Math.PI / 2, ry, 0);
+        av.position.set(x, 0.032 + idx * 0.004, z);
+        av.receiveShadow = true; nod(av); base.add(av);
       });
 
-      // Taches d'herbe lumineuse & prairie dorée (plaine plus riche, moins uniforme)
+      // Niagara 100 % GPU : pétales de cerisier délicats & fines poussières dorées du couchant
       {
-        const P = [], C = [], U = [], c = new THREE.Color();
-        const greens = ['#6fa342', '#5b8f38', '#84b24e', '#68983e', '#93b654', '#79a646'];
-        for (let n = 0; n < 56; n++) {
-          const a = RR(0, 6.283), r = RR(13.5, 34.0), cx = Math.cos(a) * r, cz = Math.sin(a) * r + 1;
-          if (cx > coastX(cz) - 3.5) continue;
-          const y = gy(cx, cz) + 0.05, rad = RR(1.8, 4.4);
-          c.set(pick(greens));
-          const seg = 18, rr = []; for (let i = 0; i < seg; i++) rr.push(rad * (0.85 + Math.sin(i * 0.9 + n) * 0.12 + RR(-0.05, 0.05)));
-          for (let i = 0; i < seg; i++) {
-            const a0 = i / seg * 6.283, a1 = (i + 1) / seg * 6.283, r0 = rr[i], r1 = rr[(i + 1) % seg];
-            P.push(cx, y, cz, cx + Math.cos(a1) * r1, y, cz + Math.sin(a1) * r1, cx + Math.cos(a0) * r0, y, cz + Math.sin(a0) * r0);
-            for (let q = 0; q < 3; q++) C.push(c.r, c.g, c.b);
-            U.push(0.5, 0.5, 0.5 + Math.cos(a1) * 0.5, 0.5 + Math.sin(a1) * 0.5, 0.5 + Math.cos(a0) * 0.5, 0.5 + Math.sin(a0) * 0.5);
-          }
+        const qL = _('QL');
+        const cnt = qL >= 2 ? 110 : qL === 1 ? 65 : 28;
+        const pPos = new Float32Array(cnt * 3), pSeed = new Float32Array(cnt * 4);
+        for (let i = 0; i < cnt; i++) {
+          const ang = RR(0, 6.283), rad = RR(3.0, 26.0);
+          pPos[i * 3] = Math.cos(ang) * rad;
+          pPos[i * 3 + 1] = RR(0.8, 9.5);
+          pPos[i * 3 + 2] = Math.sin(ang) * rad;
+          pSeed[i * 4] = RR(0, 6.283);
+          pSeed[i * 4 + 1] = RR(0.45, 1.05);
+          pSeed[i * 4 + 2] = rnd(); // <0.58 pétale de cerisier rose, >=0.58 fine poussière dorée
+          pSeed[i * 4 + 3] = RR(0.60, 1.15);
         }
-        const g = new THREE.BufferGeometry();
-        g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
-        g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
-        g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));   // lot qg 19/12 : bords fondus par le dégradé rond du jeu
-        g.computeVertexNormals();
-        const gpMat = new THREE.MeshStandardMaterial({ vertexColors: true, map: glowT(), roughness: 1, transparent: true, opacity: 0.48, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-        racMat(gpMat, false);
-        const m = nod(new THREE.Mesh(g, gpMat));
-        m.receiveShadow = true; base.add(m);
+        const pg = new THREE.BufferGeometry();
+        pg.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+        pg.setAttribute('aSeed', new THREE.BufferAttribute(pSeed, 4));
+        const pm = new THREE.ShaderMaterial({
+          uniforms: { uT: { value: 0 }, uK: { value: Math.min(window.devicePixelRatio || 1, 2) * 260 } },
+          vertexShader: `
+            attribute vec4 aSeed; uniform float uT, uK;
+            varying float vKind, vAlp, vAng;
+            void main() {
+              float t = uT * aSeed.y;
+              vec3 p = position;
+              vKind = aSeed.z;
+              vAng = t * 1.9 + aSeed.x;
+              if (vKind < 0.58) {
+                p.y = mod(p.y - t * 0.52 + 10.0, 9.5) + 0.35;
+                p.x += sin(t * 0.85 + aSeed.x) * 2.0 + mod(t * 0.42, 12.0) - 6.0;
+                p.z += cos(t * 0.72 + aSeed.x * 1.4) * 1.5;
+              } else {
+                p.y = mod(p.y + t * 0.22 + 9.0, 10.0) + 0.6;
+                p.x += sin(t * 0.50 + aSeed.x) * 1.3;
+                p.z += cos(t * 0.46 + aSeed.x * 1.2) * 1.3;
+              }
+              float hFade = smoothstep(0.3, 1.3, p.y) * (1.0 - smoothstep(7.5, 10.0, p.y));
+              vAlp = hFade * (0.55 + 0.45 * sin(t * 2.2 + aSeed.x));
+              vec4 mv = modelViewMatrix * vec4(p, 1.0);
+              float sz = (vKind < 0.58 ? 0.46 : 0.24) * aSeed.w;
+              gl_PointSize = clamp(sz * uK / max(6.0, -mv.z), 1.5, 9.0);
+              gl_Position = projectionMatrix * mv;
+            }
+          `,
+          fragmentShader: `
+            varying float vKind, vAlp, vAng;
+            void main() {
+              vec2 uv = gl_PointCoord - 0.5;
+              if (vKind < 0.58) {
+                float cs = cos(vAng), sn = sin(vAng);
+                vec2 r = vec2(uv.x * cs - uv.y * sn, uv.x * sn + uv.y * cs);
+                float d = length(vec2(r.x * 1.55, r.y * 2.5));
+                if (d > 1.0) discard;
+                vec3 c = mix(vec3(0.98, 0.64, 0.80), vec3(1.0, 0.90, 0.95), smoothstep(0.9, 0.1, d));
+                gl_FragColor = vec4(c, smoothstep(1.0, 0.22, d) * vAlp * 0.72);
+              } else {
+                float d = length(uv) * 2.0;
+                if (d > 1.0) discard;
+                float g = pow(1.0 - d, 2.4);
+                gl_FragColor = vec4(vec3(1.0, 0.90, 0.62), g * vAlp * 0.48);
+              }
+            }
+          `,
+          transparent: true, depthWrite: false, blending: THREE.NormalBlending, fog: false, toneMapped: false
+        });
+        const pts = nod(new THREE.Points(pg, pm));
+        pts.frustumCulled = false; pts.renderOrder = 4; base.add(pts);
+        HUB.an.push(t => { pm.uniforms.uT.value = t; });
+      }
+      // Éclairage d'appoint héroïque doré sur l'autel du Sanctuaire (met en valeur nos 3 dragons d'équipe)
+      if (_('QL') >= 1) {
+        const sLight = new THREE.PointLight('#ffd288', 0.95, 20, 1.6);
+        sLight.position.set(0, 4.4, 11.2);
+        base.add(sLight);
       }
 
-      // Sentiers de terre battue de la place jusqu'à chaque lieu, bordés de galets
+      // Sentiers de terre battue fondus organiquement dans l'herbe, bordés de galets
       const seg = [], peb = [], lant = [];
       const stop = { camp: 3.2, cav: 5.6, dj: 4.4, exp: 6.9, tri: 4.7, guilde: 3.8, pvp: 4.3, tit: 3.9 };
       lieux().forEach(L => {
         if (!(L.id in stop)) return;
         const x = L.pos[0], z = L.pos[2], r = Math.hypot(x, z), dx = x / r, dz = z / r, ry = Math.atan2(dx, dz), end = r - stop[L.id];
-        for (let s = 12.6; s < end; s += 1.45) {
+        for (let s = 12.6; s < end; s += 1.35) {
           const sx = dx * s, sz = dz * s, y = gy(sx, sz);
-          seg.push([sx, y + 0.03, sz, 2.0, 1, 1.6, 0, ry + RR(-0.05, 0.05), 0, pick(['#b39a72', '#a88f68', '#bba27a'])]);
+          seg.push([sx, y + 0.045, sz, 2.45, 1, 2.05, 0, ry + RR(-0.08, 0.08), 0, pick(['#b9a17a', '#ae966f', '#c2aa84'])]);
           [-1, 1].forEach(side => {
             if (rnd() < 0.25) return;
             const px = sx + dz * side * 1.25 + RR(-0.2, 0.2), pz = sz - dx * side * 1.25 + RR(-0.2, 0.2), k = RR(0.16, 0.28);
@@ -910,7 +1037,24 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
         lant.push([dx * end + dz * 1.5, dz * end - dx * 1.5]);
       });
       const rockGeo = rocGeo();
-      IM(new THREE.BoxGeometry(1, 0.06, 1), SM('#ffffff', { map: qm.cobCol, normalMap: qm.cobNrm, normalScale: new THREE.Vector2(0.7, 0.7), roughness: 0.92 }), seg, false);
+      const segGeo = new THREE.PlaneGeometry(1, 1); segGeo.rotateX(-Math.PI / 2);
+      const segMat = SM('#ffffff', { map: qm.cobCol, normalMap: qm.cobNrm, normalScale: new THREE.Vector2(0.65, 0.65), roughness: 0.92, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+      segMat.onBeforeCompile = function (sh) {
+        sh.vertexShader = 'varying vec2 vSgUv;\n' + sh.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\nvSgUv = uv;');
+        sh.fragmentShader = 'varying vec2 vSgUv;\n' + sh.fragmentShader.replace(
+          '#include <map_fragment>',
+          `#include <map_fragment>
+          {
+            float _r = length((vSgUv - 0.5) * vec2(2.0, 1.85));
+            float _nz = sin(vSgUv.x * 16.0 + vSgUv.y * 19.0) * 0.12;
+            float _a = smoothstep(0.96, 0.36, _r + _nz);
+            diffuseColor.a *= _a * 0.86;
+            if (diffuseColor.a < 0.03) discard;
+          }`
+        );
+      };
+      segMat.customProgramCacheKey = () => 'qg_seg_feather_v2';
+      IM(segGeo, segMat, seg, false);
       IM(rockGeo, SM('#ffffff', { map: rk.col, normalMap: rk.nrm, roughness: 0.88 }), peb, false);
 
       // Zone d'exclusion autour de chaque monument pour éviter tout chevauchement d'arbres/rochers/herbe
@@ -1273,11 +1417,11 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
       box(g, gd, 0.85, 1.15, 0.98, 0, 9.3, 1.68);
       // Passage lumineux tourbillonnant + anneau runique doré
       const portal = new THREE.Mesh(new THREE.CircleGeometry(2.55, 36), new THREE.MeshBasicMaterial({ toneMapped: false, map: glowT(), color: '#ffb050', transparent: true, opacity: 0.78, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false }));
-      portal.position.set(0, 3.6, 0.85); portal.scale.set(1.05, 1.35, 1); portal.userData.keep = 1; g.add(portal);
+      portal.position.set(0, 4.0, 0.85); portal.scale.set(1.05, 1.05, 1); portal.userData.keep = 1; g.add(portal);
       const pRing = new THREE.Mesh(new THREE.TorusGeometry(2.2, 0.08, 8, 36), gd);
       pRing.position.set(0, 3.6, 1.05); g.add(pRing);
-      glo(g, '#ff9a3a', 7.0, 0, 3.6, 1.1, 0.32);
-      HUB.an.push(t => { portal.rotation.z = t * 0.3; pRing.rotation.z = -t * 0.45; portal.scale.set(1.05 + Math.sin(t * 1.8) * 0.05, 1.35 + Math.cos(t * 1.5) * 0.06, 1) });
+      glo(g, '#ff9a3a', 7.0, 0, 4.0, 1.1, 0.32);
+      HUB.an.push(t => { portal.rotation.z = t * 0.3; pRing.rotation.z = -t * 0.45; portal.scale.set(1.05 + Math.sin(t * 1.8) * 0.05, 1.05 + Math.cos(t * 1.5) * 0.06, 1) });
     }
 
     /* --- 2. TROU DANS LA MONTAGNE -> Caverne des Gobelins (Nord-Ouest) --- */
@@ -1411,7 +1555,7 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
     /* --- 5. PORT D'EXPÉDITION SUR UN VRAI OCÉAN ANIMÉ -> Expédition (Est) --- */
     {
       const g = grp(29.5, -1.5, 'exp', -0.18);
-      // VRAI OCÉAN HD en coordonnées monde : houle fine, teintes harmonisées au couchant + fusion 100 % sans couture avec le panorama peint (qgFond)
+      // VRAI OCÉAN AAA en coordonnées monde : houle fine, reflets couchant Lumen, caustiques + fusion 100 % sans aucune bande verticale !
       const ocMat = new THREE.ShaderMaterial({
         uniforms: Object.assign({ uT: { value: 0 } }, RAC || {}),
         vertexShader: `
@@ -1421,7 +1565,7 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
             float dj = exp(-((w.z + 18.5) * (w.z + 18.5)) / 78.0) * 5.6;
             float cx = 25.0 + sin(w.z * 0.13) * 2.8 + cos(w.z * 0.06) * 1.4 + dj;
             float sh = max(0.0, w.x - cx);
-            float swell = (sin(w.x * 0.42 + uT * 1.45 + cos(w.z * 0.28)) * 0.09 + cos(w.z * 0.52 - uT * 1.05) * 0.06) * smoothstep(1.5, 10.0, sh) * (1.0 - smoothstep(38.0, 75.0, length(w.xz)));
+            float swell = (sin(w.x * 0.42 + uT * 1.45 + cos(w.z * 0.28)) * 0.085 + cos(w.z * 0.52 - uT * 1.05) * 0.055) * smoothstep(1.2, 9.5, sh) * (1.0 - smoothstep(48.0, 95.0, length(w.xz)));
             w.y += swell;
             vW = w.xyz;
             gl_Position = projectionMatrix * viewMatrix * w;
@@ -1431,7 +1575,7 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
           uniform sampler2D uPm; uniform vec3 uPT; uniform vec2 uPN; uniform vec4 uPF;
           uniform float uPR, uPY, uPH, uRot, uOn;
           varying vec3 vW;
-          vec3 samplePano(vec3 w){
+          vec3 qgFondOc(vec3 w, out float f){
             float cs = cos(uRot), sn = sin(uRot);
             vec3 p = vec3(w.x * cs - w.z * sn, w.y, w.x * sn + w.z * cs);
             vec3 c = vec3(cameraPosition.x * cs - cameraPosition.z * sn, cameraPosition.y, cameraPosition.x * sn + cameraPosition.z * cs);
@@ -1439,73 +1583,91 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
             float a = max(dot(d.xz, d.xz), 1e-4), b = dot(c.xz, d.xz), k = dot(c.xz, c.xz) - uPR * uPR;
             float tt = (-b + sqrt(max(0.0, b * b - a * k))) / a;
             vec3 q = c + d * tt;
-            float u = fract(atan(q.x, q.z) / 6.2831853), v = clamp((q.y - uPY) / uPH, 0.002, 0.6);
-            return texture2D(uPm, vec2(abs(fract(u * uPN.x + uPN.y) * 2.0 - 1.0), v)).rgb * uPT;
+            float vRaw = (q.y - uPY) / uPH;
+            float nz = sin(p.x * 0.07 + p.z * 0.06) * 5.5 + cos(p.x * 0.13 - p.z * 0.11) * 3.0;
+            float r = length(p.xz) + nz;
+            // On laisse l'océan s'étendre loin derrière le Donjon et le Phare, puis fondre doucement uniquement vers l'horizon réel !
+            float tDist = clamp((r - 58.0) / 56.0, 0.0, 1.0);
+            float fDist = tDist * tDist * tDist * (tDist * (tDist * 6.0 - 15.0) + 10.0);
+            float fHor = smoothstep(-0.08, 0.05, vRaw);
+            f = clamp(fDist * mix(0.35, 1.0, fHor), 0.0, 1.0);
+            if (f <= 0.0) return vec3(0.0);
+            float u = fract(atan(q.x, q.z) / 6.2831853);
+            float v = clamp(vRaw, 0.032, 0.60);
+            // Filtre doux multi-tap près du bas du panorama pour supprimer toute rayure verticale
+            vec3 s0 = texture2D(uPm, vec2(abs(fract(u * uPN.x + uPN.y) * 2.0 - 1.0), v)).rgb;
+            if (vRaw < 0.06) {
+              vec3 s1 = texture2D(uPm, vec2(abs(fract((u - 0.016) * uPN.x + uPN.y) * 2.0 - 1.0), 0.045)).rgb;
+              vec3 s2 = texture2D(uPm, vec2(abs(fract((u + 0.016) * uPN.x + uPN.y) * 2.0 - 1.0), 0.045)).rgb;
+              s0 = mix((s0 + s1 + s2) / 3.0, s0, smoothstep(-0.04, 0.06, vRaw));
+            }
+            return s0 * uPT;
           }
           void main(){
             float dj = exp(-((vW.z + 18.5) * (vW.z + 18.5)) / 78.0) * 5.6;
             float cx = 25.0 + sin(vW.z * 0.13) * 2.8 + cos(vW.z * 0.06) * 1.4 + dj;
-            float shore = vW.x - cx;
-            if (shore < -1.4) discard;
+            float cNz = sin(vW.z * 0.37 + vW.x * 0.23) * 0.85 + cos(vW.z * 0.81 - vW.x * 0.51) * 0.42;
+            float shore = vW.x - cx + cNz * 0.65;
+            if (shore < -1.1) discard;
 
-            // Multi-octave fines rides d'eau (plus de grosses bandes blanches/cyan artificielles)
+            // Multi-octave fines rides d'eau AAA
             vec2 wp = vW.xz;
-            float w1 = sin(wp.x * 1.15 + uT * 1.55 + sin(wp.y * 0.65) * 1.3) * 0.5 + 0.5;
-            float w2 = sin(wp.y * 1.42 - uT * 1.18 + cos(wp.x * 0.52) * 1.1) * 0.5 + 0.5;
-            float w3 = sin((wp.x * 0.85 - wp.y * 1.1) * 1.65 + uT * 1.9) * 0.5 + 0.5;
-            float w4 = sin((wp.x * 1.3 + wp.y * 0.9) * 2.2 - uT * 1.6) * 0.5 + 0.5;
-            float ripple = (w1 * 0.34 + w2 * 0.28 + w3 * 0.22 + w4 * 0.16);
-            float crest = smoothstep(0.62, 0.92, ripple);
+            float w1 = sin(wp.x * 1.25 + uT * 1.55 + sin(wp.y * 0.68) * 1.35) * 0.5 + 0.5;
+            float w2 = sin(wp.y * 1.48 - uT * 1.22 + cos(wp.x * 0.56) * 1.15) * 0.5 + 0.5;
+            float w3 = sin((wp.x * 0.88 - wp.y * 1.12) * 1.85 + uT * 1.95) * 0.5 + 0.5;
+            float w4 = sin((wp.x * 1.35 + wp.y * 0.92) * 2.45 - uT * 1.72) * 0.5 + 0.5;
+            float ripple = (w1 * 0.32 + w2 * 0.28 + w3 * 0.22 + w4 * 0.18);
+            float crest = smoothstep(0.60, 0.92, ripple);
 
-            // Palette côtière harmonisée à l'heure dorée du QG
-            vec3 shallow = vec3(0.22, 0.56, 0.62);
-            vec3 mid     = vec3(0.18, 0.44, 0.58);
-            vec3 deep    = vec3(0.24, 0.44, 0.56);
-            vec3 col = mix(shallow, mid, smoothstep(0.0, 9.5, shore));
-            col = mix(col, deep, smoothstep(8.0, 28.0, shore));
+            // Eau cristalline turquoise près du sable -> bleu azur royal au large
+            vec3 shallow = vec3(0.18, 0.58, 0.64);
+            vec3 mid     = vec3(0.12, 0.40, 0.58);
+            vec3 deep    = vec3(0.14, 0.33, 0.50);
+            vec3 col = mix(shallow, mid, smoothstep(0.2, 8.5, shore));
+            col = mix(col, deep, smoothstep(7.5, 28.0, shore));
 
-            // Caustiques subtiles près du rivage
-            float caust = pow(w1 * w3, 2.4) * (1.0 - smoothstep(0.8, 8.5, shore));
-            col += vec3(0.42, 0.78, 0.82) * caust * 0.20;
+            // Caustiques dorées/turquoise visibles en eau peu profonde
+            float caust = pow(w1 * w3, 2.3) * (1.0 - smoothstep(0.6, 8.0, shore));
+            col += vec3(0.42, 0.78, 0.82) * caust * 0.22;
 
-            // Normale analytique + reflets ciel doré / scintillement doux
+            // Normale analytique + reflet ciel heure dorée & scintillement solaire maîtrisé (sans flash blanc Bloom)
             vec3 n = normalize(vec3(
-              cos(wp.x * 1.18 + uT * 1.6) * 0.08 + cos((wp.x + wp.y) * 1.9 - uT * 2.1) * 0.05,
+              cos(wp.x * 1.24 + uT * 1.62) * 0.085 + cos((wp.x + wp.y) * 2.05 - uT * 2.15) * 0.05,
               1.0,
-              cos(wp.y * 1.35 - uT * 1.25) * 0.08 + sin((wp.x - wp.y) * 1.8 + uT * 1.7) * 0.05
+              cos(wp.y * 1.42 - uT * 1.28) * 0.085 + sin((wp.x - wp.y) * 1.92 + uT * 1.78) * 0.05
             ));
             vec3 V = normalize(cameraPosition - vW);
-            vec3 L = normalize(vec3(-0.42, 0.76, 0.49));
+            vec3 L = normalize(vec3(-0.43, 0.77, 0.48));
             vec3 H = normalize(L + V);
-            float spec = pow(max(dot(n, H), 0.0), 84.0);
+            float spec = pow(max(dot(n, H), 0.0), 110.0);
+            float glint = pow(max(dot(n, H), 0.0), 28.0) * crest;
             float fres = pow(1.0 - max(dot(n, V), 0.0), 3.2);
-            col = mix(col, vec3(0.76, 0.84, 0.88), fres * 0.36);
-            col += vec3(0.62, 0.84, 0.92) * crest * 0.12;
-            col += vec3(1.0, 0.91, 0.72) * spec * 0.72;
+            vec3 skyRef = mix(vec3(0.58, 0.74, 0.84), vec3(0.88, 0.78, 0.60), smoothstep(0.2, 0.95, fres));
+            col = mix(col, skyRef, fres * 0.38);
+            col += vec3(0.52, 0.78, 0.86) * crest * 0.09;
+            col += vec3(0.95, 0.86, 0.66) * (spec * 0.48 + glint * 0.16);
 
-            // Écume côtière fine & organique uniquement au bord du sable (s'estompe au loin pour ne jamais couper l'horizon)
+            // Écume côtière dentelée fine qui lèche le sable mouillé
             float rad = length(wp);
-            float nearMask = 1.0 - smoothstep(26.0, 44.0, rad);
-            float waveL1 = sin(shore * 1.9 - uT * 2.1 + sin(wp.y * 0.55) * 1.8) * 0.5 + 0.5;
-            float waveL2 = sin(shore * 2.8 - uT * 1.65 + cos(wp.y * 0.78) * 1.3) * 0.5 + 0.5;
-            float foamMask = smoothstep(-0.3, 0.7, shore) * (1.0 - smoothstep(1.1, 3.6, shore)) * nearMask;
-            float foam = foamMask * smoothstep(0.45, 0.88, max(waveL1, waveL2 * 0.85));
-            float surfEdge = (1.0 - smoothstep(-0.15, 0.95, shore)) * smoothstep(-0.75, 0.15, shore) * nearMask;
-            col = mix(col, vec3(0.92, 0.95, 0.96), clamp(foam * 0.52 + surfEdge * 0.38, 0.0, 0.68));
+            float nearMask = 1.0 - smoothstep(32.0, 56.0, rad);
+            float waveL1 = sin(shore * 2.1 - uT * 2.2 + sin(wp.y * 0.58) * 1.9) * 0.5 + 0.5;
+            float waveL2 = sin(shore * 3.1 - uT * 1.7 + cos(wp.y * 0.82) * 1.4) * 0.5 + 0.5;
+            float foamMask = smoothstep(-0.2, 0.65, shore) * (1.0 - smoothstep(1.0, 3.2, shore)) * nearMask;
+            float foam = foamMask * smoothstep(0.46, 0.88, max(waveL1, waveL2 * 0.85));
+            float surfEdge = (1.0 - smoothstep(-0.1, 0.85, shore)) * smoothstep(-0.65, 0.15, shore) * nearMask;
+            col = mix(col, vec3(0.92, 0.95, 0.96), clamp(foam * 0.52 + surfEdge * 0.40, 0.0, 0.68));
 
-            // Fusion ultra-large & organique avec la couleur EXACTE du panorama peint derrière le phare et le Donjon !
-            float nz = sin(wp.x * 0.09 + wp.y * 0.08) * 5.2 + cos(wp.x * 0.16 - wp.y * 0.13) * 2.8;
-            float rMod = rad + nz + max(0.0, -wp.y - 2.0) * 0.58;
-            float tP = clamp((rMod - 28.0) / 42.0, 0.0, 1.0);
-            float panoF = tP * tP * tP * (tP * (tP * 6.0 - 15.0) + 10.0);
+            // Brume atmosphérique dorée au large -> fondu imperceptible dans le panorama à l'horizon
+            float mistF = smoothstep(42.0, 108.0, rad);
+            col = mix(col, vec3(0.68, 0.66, 0.56), mistF * 0.55);
+            float panoF = 0.0;
+            vec3 pc = qgFondOc(vW, panoF);
             if (uOn > 0.5 && panoF > 0.001) {
-              vec3 pc = samplePano(vW);
               col = mix(col, pc, panoF);
-            } else {
-              col = mix(col, vec3(0.76, 0.69, 0.58), panoF * 0.92);
             }
-            float edgeA = smoothstep(-0.9, 1.45, shore);
-            gl_FragColor = vec4(col, clamp(edgeA * (1.0 - smoothstep(60.0, 96.0, rMod)) * 0.94, 0.0, 0.94));
+            float edgeA = smoothstep(-0.85, 1.35, shore);
+            float farA = 1.0 - smoothstep(95.0, 138.0, rad);
+            gl_FragColor = vec4(col, clamp(edgeA * farA * 0.96, 0.0, 0.96));
           }`,
         transparent: true, depthWrite: false
       });
@@ -1857,29 +2019,107 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
      3) rayons de lumière du décor retirés (bandes pâles) ; feuillages un peu adoucis à distance (texture lue plus floue).
      Tout se fait sur le décor du QG (T3.env), une seule fois par décor construit. */
   let RAC = null;
+  // qgFond ANTI-RAYURES : ne clamp JAMAIS le bas du panorama sur 1 ligne de pixels (v=0.002) !
+  // Tant que le rayon tape sous la ligne d'horizon du cylindre (vRaw < 0), la vraie prairie 3D dorée reste visible
+  // et ne se fond dans le tableau peint QU'À l'approche réelle des collines (filtre doux anti-bandes verticales).
   const RAC_F = '\nuniform sampler2D uPm;uniform vec3 uPT;uniform vec2 uPN;uniform vec4 uPF;uniform float uPR,uPY,uPH,uRot,uOn;varying vec3 vQgW;\n' +
     'vec3 qgFond(vec3 w,out float f){float cs=cos(uRot),sn=sin(uRot);' +
     'vec3 p=vec3(w.x*cs-w.z*sn,w.y,w.x*sn+w.z*cs),c=vec3(cameraPosition.x*cs-cameraPosition.z*sn,cameraPosition.y,cameraPosition.x*sn+cameraPosition.z*cs);' +
-    'float nz=sin(p.x*0.11+p.z*0.07)*4.4+cos(p.x*0.19-p.z*0.15)*2.6+sin((p.x+p.z)*0.31)*1.2;' +
+    'vec3 d=p-c;float a=max(dot(d.xz,d.xz),1e-4),b=dot(c.xz,d.xz),k=dot(c.xz,c.xz)-uPR*uPR;float t=(-b+sqrt(max(0.,b*b-a*k)))/a;' +
+    'vec3 q=c+d*t;float vRaw=(q.y-uPY)/uPH;' +
+    'float nz=sin(p.x*0.07+p.z*0.06)*5.5+cos(p.x*0.13-p.z*0.11)*3.0+sin((p.x+p.z)*0.21)*1.4;' +
     'float r=length(p.xz)+nz;' +
     'float tt0=clamp((r-uPF.x)/(uPF.y-uPF.x),0.,1.);' +
     'float fR=tt0*tt0*tt0*(tt0*(tt0*6.-15.)+10.);' +
-    'f=fR+smoothstep(uPF.z,uPF.w,p.y)*smoothstep(uPF.x-16.,uPF.x+8.,r)*.45;f=clamp(f,0.,1.);' +
-    'if(f<=0.)return vec3(0.);vec3 d=p-c;float a=max(dot(d.xz,d.xz),1e-4),b=dot(c.xz,d.xz),k=dot(c.xz,c.xz)-uPR*uPR;float t=(-b+sqrt(max(0.,b*b-a*k)))/a;' +
-    'vec3 q=c+d*t;float u=fract(atan(q.x,q.z)/6.2831853),v=clamp((q.y-uPY)/uPH,.002,.6);' +
-    'return texture2D(uPm,vec2(abs(fract(u*uPN.x+uPN.y)*2.-1.),v)).rgb*uPT;}\n';
-  function racMat(m, leaf) {
+    'float fH=max(smoothstep(-0.07,0.045,vRaw),smoothstep(74.0,132.0,r));' +
+    'f=clamp(fR*mix(0.0,1.0,fH)+smoothstep(uPF.z,uPF.w,p.y)*smoothstep(uPF.x-16.,uPF.x+8.,r)*.45,0.,1.);' +
+    'if(f<=0.)return vec3(0.);' +
+    'float u=fract(atan(q.x,q.z)/6.2831853),v=clamp(vRaw,.032,.6);' +
+    'vec3 s0=texture2D(uPm,vec2(abs(fract(u*uPN.x+uPN.y)*2.-1.),v)).rgb;' +
+    'if(vRaw<0.07){vec3 s1=texture2D(uPm,vec2(abs(fract((u-0.018)*uPN.x+uPN.y)*2.-1.),0.045)).rgb;vec3 s2=texture2D(uPm,vec2(abs(fract((u+0.018)*uPN.x+uPN.y)*2.-1.),0.045)).rgb;s0=mix((s0+s1+s2)/3.0,s0,smoothstep(-0.02,0.07,vRaw));}' +
+    'return s0*uPT;}\n';
+  // Fusion 360° par pixel du sol (ter) : prairie émeraude riche et veloutée -> pâturages dorés -> collines du panorama (zéro bande verticale !)
+  const TER_BLEND = `
+    #include <map_fragment>
+    {
+      vec2 _wp = vQgW.xz;
+      float _rad = length(_wp);
+      // Multi-octaves organiques (macro prairie + micro grain d'herbe au premier plan)
+      float _n1 = sin(_wp.x * 0.13 + _wp.y * 0.10) * 0.5 + 0.5;
+      float _n2 = cos(_wp.x * 0.27 - _wp.y * 0.21 + _n1 * 2.2) * 0.5 + 0.5;
+      float _n3 = sin((_wp.x * 0.65 + _wp.y * 0.53) + _n2 * 1.8) * 0.5 + 0.5;
+      float _micro = sin(_wp.x * 2.4 + _wp.y * 1.9 + _n3 * 2.6) * 0.5 + 0.5;
+      float _micro2 = cos(_wp.x * 4.8 - _wp.y * 3.9 + _micro * 1.9) * 0.5 + 0.5;
+      float _fbm = _n1 * 0.50 + _n2 * 0.32 + _n3 * 0.18;
+      float _farT = smoothstep(22.0, 58.0, _rad);
+
+      // Palette prairie AAA riche (vert émeraude profond <-> vert printanier <-> herbe dorée des collines)
+      vec3 _gDeep = vec3(0.052, 0.145, 0.028);
+      vec3 _gLush = vec3(0.095, 0.195, 0.036);
+      vec3 _gSun  = vec3(0.155, 0.215, 0.048);
+      vec3 _gGold = vec3(0.265, 0.215, 0.072);
+      vec3 _gFar  = vec3(0.315, 0.235, 0.084);
+
+      vec3 _meadow = mix(_gDeep, _gLush, smoothstep(0.18, 0.72, _fbm));
+      _meadow = mix(_meadow, _gSun, smoothstep(0.55, 0.92, _fbm) * 0.65);
+      // Grain organique d'herbe fine au premier plan qui s'adoucit naturellement vers l'horizon
+      float _texLum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+      float _detail = mix(0.84 + (_micro * 0.55 + _micro2 * 0.45) * 0.26 + (_texLum - 0.5) * 0.22, 0.94 + _fbm * 0.12, _farT);
+      _meadow *= clamp(_detail, 0.72, 1.24);
+
+      // Transition ultra-progressive prairie verte -> herbes dorées des collines (accordée exactement au panorama peint !)
+      float _rMod = _rad + (_fbm - 0.5) * 14.0;
+      float _goldK = smoothstep(26.0, 56.0, _rMod);
+      float _farK  = smoothstep(48.0, 88.0, _rMod);
+      vec3 _baseCol = mix(_meadow, _gGold, _goldK * 0.82);
+      _baseCol = mix(_baseCol, _gFar, _farK * 0.78);
+
+      // Côte & plage par pixel (exactement synchronisée avec coastX et ocMat : zéro dentelure, zéro flash spéculaire !)
+      float _dj = exp(-((_wp.y + 18.5) * (_wp.y + 18.5)) / 78.0) * 5.6;
+      float _cx = 25.0 + sin(_wp.y * 0.13) * 2.8 + cos(_wp.y * 0.06) * 1.4 + _dj;
+      float _cNz = sin(_wp.y * 0.37 + _wp.x * 0.23) * 0.85 + cos(_wp.y * 0.81 - _wp.x * 0.51) * 0.42;
+      float _sh = _wp.x - _cx + _cNz * 0.65;
+      float _dune = smoothstep(-5.8, -1.2, _sh);
+      float _wet  = smoothstep(-0.75, 0.75, _sh) * (1.0 - smoothstep(1.1, 4.0, _sh));
+      float _bed  = smoothstep(0.65, 5.2, _sh);
+      float _sandMicro = 0.91 + 0.18 * (_micro * 0.6 + _micro2 * 0.4);
+      vec3 _cDry = vec3(0.36, 0.28, 0.15) * _sandMicro;
+      vec3 _cWet = vec3(0.18, 0.13, 0.075);
+      vec3 _cBed = vec3(0.06, 0.18, 0.21);
+      _baseCol = mix(_baseCol, _cDry, _dune * 0.95);
+      _baseCol = mix(_baseCol, _cWet, _wet * 0.52);
+      _baseCol = mix(_baseCol, _cBed, _bed * 0.92);
+
+      // Contact AO subtil au cœur du village
+      float _vilAo = mix(0.90, 1.0, smoothstep(5.0, 18.0, _rad));
+      diffuseColor.rgb = _baseCol * _vilAo;
+    }`;
+  function racMat(m, leaf, isTer) {
     if (!m || m.userData.qgRac || !m.isMeshStandardMaterial) return;
     m.userData.qgRac = 1;
     const prev = m.onBeforeCompile, pk = m.customProgramCacheKey, dflt = prev === THREE.Material.prototype.onBeforeCompile;
-    const key = (dflt ? '' : (pk ? pk.call(m) : 'p')) + '|qgrac' + (leaf ? 'L' : '');
+    const key = (dflt ? '' : (pk ? pk.call(m) : 'p')) + '|qgrac' + (leaf ? 'L' : '') + (isTer ? 'T3' : '');
     m.onBeforeCompile = function (s, r) {
       if (!dflt) prev.call(this, s, r);
       Object.assign(s.uniforms, RAC);
       s.vertexShader = 'varying vec3 vQgW;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvQgW=(modelMatrix*vec4(transformed,1.0)).xyz;');
-      s.fragmentShader = s.fragmentShader.replace('void main() {', RAC_F + 'void main() {')
-        .replace('#include <map_fragment>', leaf ? THREE.ShaderChunk.map_fragment.replace('texture2D( map, vUv )', 'texture2D( map, vUv, clamp((length(vQgW-cameraPosition)-28.)/30.,0.,1.)*1.3*uOn )') : '#include <map_fragment>')
-        .replace('#include <fog_fragment>', '#include <fog_fragment>\nif(uOn>0.){float qf;vec3 qc=qgFond(vQgW,qf);gl_FragColor.rgb=mix(gl_FragColor.rgb,qc,qf*uOn);}');
+      let fs = s.fragmentShader.replace('void main() {', RAC_F + 'void main() {');
+      if (isTer) {
+        fs = fs.replace('#include <map_fragment>', TER_BLEND)
+          .replace('#include <color_fragment>', '/* per-pixel terrain color active */')
+          .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+            {
+              float _djR = exp(-((vQgW.z + 18.5) * (vQgW.z + 18.5)) / 78.0) * 5.6;
+              float _cxR = 25.0 + sin(vQgW.z * 0.13) * 2.8 + cos(vQgW.z * 0.06) * 1.4 + _djR;
+              float _shR = vQgW.x - _cxR;
+              float _wetR = smoothstep(-0.7, 0.8, _shR) * (1.0 - smoothstep(1.2, 3.8, _shR));
+              roughnessFactor = mix(max(roughnessFactor, 0.90), 0.66, _wetR * 0.70);
+            }`);
+      } else if (leaf) {
+        fs = fs.replace('#include <map_fragment>', THREE.ShaderChunk.map_fragment.replace('texture2D( map, vUv )', 'texture2D( map, vUv, clamp((length(vQgW-cameraPosition)-28.)/30.,0.,1.)*1.3*uOn )'));
+      }
+      fs = fs.replace('#include <fog_fragment>', '#include <fog_fragment>\nif(uOn>0.){float qf;vec3 qc=qgFond(vQgW,qf);gl_FragColor.rgb=mix(gl_FragColor.rgb,qc,qf*uOn);}');
+      s.fragmentShader = fs;
     };
     m.customProgramCacheKey = () => key;
     m.needsUpdate = true;
@@ -1888,8 +2128,8 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
     const T3 = _('T3'), E = T3.env, HUB = _('HUB'); if (!E || !window.THREE) return;
     if (!RAC) RAC = {
       uPm: { value: null }, uPT: { value: new THREE.Vector3(1, 1, 1) }, uPN: { value: new THREE.Vector2(1, 0) },
-      // fondu organique quintique 3D -> 2D : transition très large et bruitée (24 m -> 62 m) pour effacer toute couture d'horizon !
-      uPF: { value: new THREE.Vector4(24, 62, 1.4, 7.6) },
+      // fondu organique quintique 3D -> 2D calé sur le vrai pied des collines (46 m -> 98 m, zéro rayure verticale !)
+      uPF: { value: new THREE.Vector4(46, 98, 1.4, 7.6) },
       uPR: { value: 178 }, uPY: { value: 0 }, uPH: { value: 1 }, uRot: { value: 0 }, uOn: { value: 0 }
     };
     RAC.uOn.value = 0; RAC.uRot.value = E.rotation.y; RAC.fond = null;
@@ -1909,37 +2149,26 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
         return b;
       };
       const hb = flou(flou(h0, 3), 3), dl = new Float32Array(n);
-      const cT = new THREE.Color('#9c9550'), cF = new THREE.Color('#c2a562'), cS = new THREE.Color('#d8c18c'), cBed = new THREE.Color('#5a7a78'), c = new THREE.Color();
       const csE = Math.cos(E.rotation.y), snE = Math.sin(E.rotation.y);
       for (let i = 0; i < n; i++) {
         const x = P.getX(i), z = P.getZ(i), r = Math.hypot(x, z);
-        const nz = Math.sin(x * 0.11 + z * 0.07) * 4.4 + Math.cos(x * 0.19 - z * 0.15) * 2.6;
+        const nz = Math.sin(x * 0.09 + z * 0.07) * 5.0 + Math.cos(x * 0.16 - z * 0.13) * 3.0;
         const rn = r + nz, w = smst(22, 48, rn);
-        // Coordonnées monde pour creuser le bassin océanique à l'Est + plage sableuse naturelle
         const wx = x * csE + z * snE, wz = -x * snE + z * csE;
         const sh = wx - coastX(wz);
         let h = h0[i];
         if (w > 0) {
-          let t = hb[i] * (1 - 0.82 * smst(32, 72, rn));
-          t = t + (Math.min(t, 0.7) - t) * smst(64, 108, rn);
+          let t = hb[i] * (1 - 0.84 * smst(32, 72, rn));
+          t = t + (Math.min(t, 0.65) - t) * smst(62, 104, rn);
           h = h0[i] + (t - h0[i]) * w;
         }
-        c.setRGB(Co.getX(i), Co.getY(i), Co.getZ(i));
-        // Transition progressive herbe verte -> prairie dorée -> sable/colline de l'horizon
-        const warmK = smst(18, 46, rn);
-        if (warmK > 0) c.lerp(cT, 0.58 * warmK).lerp(cF, 0.72 * smst(34, 66, rn));
         if (sh > -6.5) {
-          const sandK = smst(-6.5, -0.4, sh);
-          c.lerp(cS, sandK * 0.90);
-          const bedK = smst(0.2, 6.5, sh);
-          c.lerp(cBed, bedK * 0.85);
-          const seaK = smst(-0.8, 7.0, sh);
+          const seaK = smst(-1.0, 6.8, sh);
           h = h * (1 - seaK) + (-2.8) * seaK;
         }
         dl[i] = h0[i] - h; P.setY(i, h);
-        Co.setXYZ(i, c.r, c.g, c.b);
       }
-      P.needsUpdate = true; Co.needsUpdate = true; g.computeVertexNormals(); g.computeBoundingSphere();
+      P.needsUpdate = true; g.computeVertexNormals(); g.computeBoundingSphere();
       // rochers et arbres posés sur ces collines : ils descendent avec le sol
       const bil = (x, z) => {
         const fx = Math.max(0, Math.min(N - 1.001, (x - x0) / dx)), fz = Math.max(0, Math.min(N - 1.001, (z - z0) / dz)), ix = fx | 0, iz = fz | 0, u = fx - ix, v = fz - iz, i = iz * N + ix;
@@ -1954,8 +2183,8 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
         if (k) { Q.needsUpdate = true; G.computeBoundingSphere(); G.computeBoundingBox() }
       });
     }
-    // fondu vers le tableau : sol, rochers, troncs, feuillages (pas le sol peint de l'arène ni le village)
-    E.children.forEach(o => { if (o === ter || (o.isMesh && !o.isInstancedMesh && o.material && o.geometry && !o.geometry.parameters && o.position.lengthSq() < 1e-6)) racMat(o.material, !!o.customDepthMaterial) });
+    // fondu vers le tableau : sol (mode par pixel isTer=true), rochers, troncs, feuillages
+    E.children.forEach(o => { if (o === ter || (o.isMesh && !o.isInstancedMesh && o.material && o.geometry && !o.geometry.parameters && o.position.lengthSq() < 1e-6)) racMat(o.material, !!o.customDepthMaterial, o === ter) });
     // rayons de lumière du décor (cônes additifs) : retirés au QG, ils faisaient des bandes pâles devant le tableau,
     // qui a déjà ses propres rayons de soleil peints
     E.children.forEach(o => {
@@ -2006,19 +2235,19 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
       dl.shadow.mapSize.set(2048, 2048);
       if (dl.shadow.map) { dl.shadow.map.dispose(); dl.shadow.map = null; }
     }
-    dl.shadow.bias = -0.0004;
-    dl.shadow.normalBias = 0.045;
-    dl.color.set('#ffe8be');
-    dl.intensity = (T3.lb ? T3.lb.d : dl.intensity) * 1.48;
+    dl.shadow.bias = -0.00032;
+    dl.shadow.normalBias = 0.036;
+    dl.color.set('#ffe5b4');
+    dl.intensity = (T3.lb ? T3.lb.d : dl.intensity) * 1.54;
     if (T3.hemi) {
       if (!dl.userData.qgHemi) dl.userData.qgHemi = [T3.hemi.color.getHex(), T3.hemi.groundColor.getHex(), T3.hemi.intensity];
-      T3.hemi.color.set('#b0e0ff');
-      T3.hemi.groundColor.set('#5e6d40');
-      T3.hemi.intensity = (T3.lb ? T3.lb.h : T3.hemi.intensity) * 1.32;
+      T3.hemi.color.set('#a8dcff');
+      T3.hemi.groundColor.set('#506a38');
+      T3.hemi.intensity = (T3.lb ? T3.lb.h : T3.hemi.intensity) * 1.36;
     }
     if (T3.scene) {
       if (!dl.userData.qgFogSaved) { dl.userData.qgFogSaved = true; dl.userData.qgFog = T3.scene.fog; }
-      T3.scene.fog = new THREE.FogExp2('#cfa982', 0.0034);
+      T3.scene.fog = new THREE.FogExp2('#c4a064', 0.0024);
     }
     clearInterval(veille);
     veille = setInterval(() => {
@@ -2027,7 +2256,7 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
       if (RAC) { RAC.uOn.value = 0; RAC.fond = null }   // hors du QG : plus de fondu vers le tableau du QG
       const u = dl.userData.qg; if (!u) return; dl.userData.qg = null;
       // v252 : si l'écran suivant a déjà posé sa lumière et son brouillard (buildEnv), on ne lui remet pas ceux d'avant l'accueil
-      const qgLum = T3.hemi && T3.hemi.color.getHexString() === 'b0e0ff', fg = T3.scene && T3.scene.fog, qgFog = fg && fg.isFogExp2 && Math.abs(fg.density - 0.0034) < 1e-6;
+      const qgLum = T3.hemi && T3.hemi.color.getHexString() === 'a8dcff', fg = T3.scene && T3.scene.fog, qgFog = fg && fg.isFogExp2 && Math.abs(fg.density - 0.0024) < 1e-6;
       if (dl.userData.qgHemi && T3.hemi) { if (qgLum) { T3.hemi.color.setHex(dl.userData.qgHemi[0]); T3.hemi.groundColor.setHex(dl.userData.qgHemi[1]); T3.hemi.intensity = dl.userData.qgHemi[2]; } dl.userData.qgHemi = null; }
       if (dl.userData.qgFogSaved && T3.scene) { if (qgFog) T3.scene.fog = dl.userData.qgFog; dl.userData.qgFogSaved = false; }
       if (dl.position.x === SOL[0] && dl.position.y === SOL[1] && dl.position.z === SOL[2]) dl.position.copy(u.p);

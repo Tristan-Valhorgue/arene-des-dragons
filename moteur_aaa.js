@@ -85,7 +85,7 @@
     volcan:  { c1: '#ff6a14', c2: '#ffd166', mist: '#b83c10', ray: '#ff9640', rayOp: 0.14, vy: 2.45, vx: 0.90, swirl: 2.0, sz: 0.52, op: 0.88 },
     glacier: { c1: '#e0f7ff', c2: '#7ee8ff', mist: '#5ca9d6', ray: '#b8e8ff', rayOp: 0.10, vy: -1.85, vx: 1.55, swirl: 0.9, sz: 0.42, op: 0.78 },
     foret:   { c1: '#ffe885', c2: '#86efac', mist: '#5aa664', ray: '#ffe9a8', rayOp: 0.12, vy: 0.65, vx: 0.30, swirl: 1.1, sz: 0.38, op: 0.72 },
-    hub:     { c1: '#ffe599', c2: '#ffd166', mist: '#d8b470', ray: '#ffdf96', rayOp: 0.08, vy: 0.52, vx: 0.40, swirl: 0.9, sz: 0.42, op: 0.66 },
+    hub:     { c1: '#ffe599', c2: '#ffd166', mist: '#d8b470', ray: '#ffdf96', rayOp: 0.065, vy: 0.42, vx: 0.35, swirl: 0.85, sz: 0.28, op: 0.42 },
     cieux:   { c1: '#fff4bd', c2: '#ffd166', mist: '#e8d8a8', ray: '#fff0b8', rayOp: 0.14, vy: 1.15, vx: 0.55, swirl: 1.2, sz: 0.44, op: 0.76 },
     plage:   { c1: '#e0f7ff', c2: '#ffe599', mist: '#7ac6d8', ray: '#ffe9b8', rayOp: 0.09, vy: 0.55, vx: 1.25, swirl: 0.8, sz: 0.36, op: 0.58 },
     caverne: { c1: '#5be0ff', c2: '#c084fc', mist: '#3d6ea8', ray: '#7ce0ff', rayOp: 0.12, vy: 0.85, vx: 0.25, swirl: 1.0, sz: 0.40, op: 0.72 }
@@ -154,7 +154,7 @@
     const q = QL == null ? 2 : QL;
 
     // Couche 1 : Particules GPU météo/élémentaires
-    const count = q >= 2 ? 560 : q === 1 ? 280 : 110;
+    const count = key === 'hub' ? (q >= 2 ? 140 : q === 1 ? 80 : 36) : (q >= 2 ? 560 : q === 1 ? 280 : 110);
     const span = key === 'hub' ? 46 : 26;
     const hMax = key === 'hub' ? 18 : 13;
 
