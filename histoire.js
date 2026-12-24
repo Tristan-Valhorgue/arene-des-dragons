@@ -136,6 +136,7 @@ function demarrer(id,sc,o,res){
  d.querySelector('.hs-skip').addEventListener('click',e=>{e.stopPropagation();fin(false)});
  d.addEventListener('pointerup',e=>{if(e.target.closest('.hs-ctrl'))return;avance()});
  if(V()){const T3=F('T3');H.g=new THREE.Group();T3.scene.add(H.g)}
+ try{sc.plans.forEach(p=>enRetard(p).forEach(c=>F('b3One')(c)))}catch(e){}
  try{F('auScene')()}catch(e){}
  // l'ouverture attend un toucher si le son n'a pas encore le droit de jouer (les navigateurs l'exigent)
  const AU=F('AU'),SV=SVx();H.attente=id==='ouverture'&&SV.snd&&!(AU.ctx&&AU.ctx.state==='running');
@@ -155,12 +156,15 @@ function avance(){
  const tEnd=finFrappe();if(H.t<tEnd)H.t=tEnd;else aller(H.i+1)}
 const VIT=30;
 function finFrappe(){return 350+H.tx.length*VIT}
+/* v295 : ennemis d'un plan dont le vrai modèle 3D n'est pas encore là */
+const enRetard=p=>{try{return p.t==='3d'&&V()?(p.acteurs||[]).map(a=>F('byId')(idDe(a.id,H.o))).filter(c=>c&&F('b3K')(c)==='enn'&&F('B3OK')[c.id]!==1):[]}catch(e){return[]}};
 function duree(p){return p.ms||clamp(1900+H.tx.length*VIT,3000,7500)}
 function aller(i){
  if(!H.on)return;const sc=H.sc;if(i>=sc.plans.length)return fin(true);
  const p=sc.plans[i],noir=H.el.querySelector('.hs-noir'),prev=sc.plans[H.i],lourd=p.t==='3d'&&V()&&(p.decor||H.o.decor||'')!==H.decor;
  H.trans=1;noir.classList.add('on');
- setTimeout(()=>{if(!H.on)return;try{monter(i)}catch(e){console.warn('Histoire :',e)}H.trans=0;requestAnimationFrame(()=>noir.classList.remove('on'))},prev||lourd?280:40)}
+ const montre=n=>{if(!H.on||H.fini||H.sc!==sc)return;if(n&&enRetard(p).length)return setTimeout(montre,100,n-1);try{monter(i)}catch(e){console.warn('Histoire :',e)}H.trans=0;requestAnimationFrame(()=>noir.classList.remove('on'))};
+ setTimeout(montre,prev||lourd?280:40,25)}
 function monter(i){
  const sc=H.sc,p=sc.plans[i],o=H.o,d=H.el;H.i=i;H.t=0;H.ev={};H.fovPunch=0;
  [...d.querySelectorAll('.hs-prog i')].forEach((x,k)=>x.className=k<i?'ok':k===i?'cur':'');
@@ -191,7 +195,7 @@ function monter(i){
  if(t==='3d')scene3d(q);
  if(p.son)son(p.son,p);
  // prépare l'image du plan suivant (une seule à la fois)
- const nx=sc.plans[i+1];if(nx){const id2=idDe(nx.img,o)||(nx.t==='3d'&&!V()?idDe(((nx.acteurs||[])[0]||{}).id,o):'');if(id2){const im=new Image();im.src=F('ARTD')+id2+'.webp'}}}
+ const nx=sc.plans[i+1];if(nx){const id2=idDe(nx.img,o)||(nx.t==='3d'&&!V()?idDe(((nx.acteurs||[])[0]||{}).id,o):'');if(id2&&(F('ART')||{})[id2]!=null){const im=new Image();im.src=F('ARTD')+id2+'.webp'}}}
 function tableau(id){
  const d=H.el,im=d.querySelector('.hs-img'),fl=d.querySelector('.hs-flou'),ART=F('ART')||{},src=F('ARTD')+id+'.webp';
  const y=ART[id]!=null?clamp(Math.round((ART[id]-9)/.8),0,100):28;

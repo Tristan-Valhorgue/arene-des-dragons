@@ -2604,7 +2604,7 @@
    }finally{doHit();J.pose(u,{r:0,l:0,b:0},100)}
   },
 
-  /* Raz-de-marée (refait le 14/12, demande de Tristan « c'est pas beau » ; dernière correction du relecteur) : une VRAIE
+  /* Raz-de-marée (refait le 14/12, demande du propriétaire « c'est pas beau » ; dernière correction du relecteur) : une VRAIE
      vague en volume (EauVague3D), vue de TROIS QUARTS (46° avec l'axe de la caméra) : elle arrive du large, du fond et du
      côté opposé à Thalassa ; son corps se dresse derrière le camp adverse ; son bout proche (côté extérieur) est coupé
      net : on y lit le profil en C de l'icône (pied, face qui se creuse, lèvre qui s'enroule loin devant le pied, rouleau
@@ -2766,7 +2766,7 @@
  const K3=EauMoteur.kit(3),K9=EauMoteur.kit(9);
  const VIOLET='#6a5ad8';
  const vivants=l=>(l||[]).filter(x=>x&&!x.dead&&x.m);
- /* ---- ultime « Abysse » (refaite le 14/12, demande de Tristan : « l'écran s'assombrit, et l'ennemi tombe dans un trou
+ /* ---- ultime « Abysse » (refaite le 14/12, demande du propriétaire : « l'écran s'assombrit, et l'ennemi tombe dans un trou
     noir en tourbillonnant ») : on déplace les VRAIS modèles ennemis. Nœud animé : m.fig (racine du dessin, sous
     m.inner) : m.outer (position, plaques de vie, anneau de cible) et m.inner (sauts, recul, mort) ne sont jamais touchés.
     Tout ce qui change est noté AVANT (position, rotation, échelle, visibilité de m.fig ; voile ; lumière) et rendu à
@@ -3019,7 +3019,7 @@
      écume au centre et à la place de chacun, ils jaillissent, retombent à leur place, l'écran se rallume.
      Minutage d'origine (ereGlaciaire) : faceTo, pose 260 (sans attendre), tw 320 easeOut, tw 780 lin dégâts à
      p>.45, tw 260 easeIn. Graphismes bas : même idée, moitié moins de gouttes, d'écume et de rubans.
-     Chute rendue lisible (14/12 au soir, Tristan : « le gouffre est pas assez gros et l'ennemi ne tombe pas dedans ») :
+     Chute rendue lisible (14/12 au soir, le propriétaire : « le gouffre est pas assez gros et l'ennemi ne tombe pas dedans ») :
      l'ultime est ALLONGÉE (accord du chantier : +1,2 s en cinématique longue, +0,8 s en courte, dégâts décalés d'autant :
      tw 320, puis tw 780+EXT dégâts à (351+EXT)/(780+EXT), puis tw 260) ; chaque adversaire, géants / boss / titans compris,
      est arraché de sa place, fait plus d'un tour de spirale sur le gouffre en se penchant et en tournant sur lui-même, laisse

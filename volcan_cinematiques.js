@@ -108,14 +108,14 @@ const SCENES={
  volcan_boss_cataclysme:{
   id:'volcan_boss_cataclysme',
   titre:'Cataclysme, Dragon-Volcan Primordial',
-  sous:'Maxi-Boss Final · ~20 s',
-  badge:'🌋 Maxi-Boss Final',
+  sous:'Boss final · ~20 s',
+  badge:'🌋 Boss final',
   ambiance:'caldeira',
   plans:[
    {
     t:'titre',bg:'img/decors/volcan_caldeira-fond.webp',ms:3400,
     titre:'Cataclysme',sous:'Le Dragon-Volcan Primordial',
-    accroche:'Maxi-Boss du Chapitre III',
+    accroche:'Boss final du Chapitre III',
     sfx:'eruption',shake:520,pan:[1.03,1.15,0,-1.5]
    },
    {
@@ -185,7 +185,7 @@ function startVolcanicScore(mode){
   const AC=window.AudioContext||window.webkitAudioContext;
   if(!AC)return;
   if(!_ac||_ac.state==='closed')_ac=new AC();
-  if(_ac.state==='suspended')_ac.resume().catch(()=>{});
+  if(_ac.state==='suspended'||_ac.state==='interrupted')_ac.resume().catch(()=>{});
   const ctx=_ac,now=ctx.currentTime;
 
   // Bus master cinématique volcan (chaleureux, grave, avec réverb douce)
@@ -587,7 +587,7 @@ function jouer(id){
   </div>
   <div class="vcine-title"><h2></h2><h3></h3><p></p></div>
   <div class="vcine-sub"><b class="vcine-qui"></b><span class="vcine-tx"></span></div>
-  <div class="vcine-hint">Touche l’écran pour avancer · Échap pour passer</div>
+  <div class="vcine-hint">Touche l’écran pour avancer${window.matchMedia&&matchMedia('(pointer:coarse)').matches?'':' · Échap pour passer'}</div>
  `;
  document.body.appendChild(el);
  ST.el=el;

@@ -50,7 +50,7 @@
         {
           img: 'img/cine/c02_2.webp', ms: 10800,
           pan: [1.06, 1.18, 0, 0, 0, 0], flash: 'rgba(255,236,160,.48)', sfx: 'bloom',
-          qui: 'Sylve', txt: 'Trois œufs abandonnés de trois clans ennemis ont éclos le même soir pour un seul Lieur : Feu, Eau et Forêt dans un même souffle.'
+          qui: 'Chroniqueur', txt: 'Trois œufs abandonnés de trois clans ennemis ont éclos le même soir pour un seul Lieur : Feu, Eau et Forêt dans un même souffle.'
         },
         {
           img: 'img/cine/c02_3.webp', ms: 8400,
@@ -181,14 +181,14 @@
       plans: [
         {
           img: 'img/cine/c08_1.webp', ms: 12000,
-          kicker: 'Acte II · Le Déséquilibre', title: 'LA COALITION',
+          kicker: 'Acte II · La Coalition des Peuples', title: 'LA COALITION',
           pan: [1.03, 1.14, -1.8, 1.5, 0, 0], sfx: 'rumble',
           qui: 'Chroniqueur', txt: 'La Côte affamée, les marais empoisonnés, le Nord gelé, les forges d’Urgak asservies : le Pacte de Nihil écrasait chaque race du monde.'
         },
         {
           img: 'img/cine/c08_2.webp', ms: 10700,
           pan: [1.05, 1.18, 1.5, -1.5, 0, 0], flash: 'rgba(255,209,102,.42)', sfx: 'horn',
-          qui: 'Kaldera & les Clans', txt: 'Pour la première fois de l’Histoire, les cinq Clans enterrèrent leur haine et tendirent la main aux marins, aux sorcières, au Nord et aux orques.'
+          qui: 'Chroniqueur', txt: 'Pour la première fois de l’Histoire, les cinq Clans enterrèrent leur haine et tendirent la main aux marins, aux sorcières, au Nord et aux orques.'
         },
         {
           img: 'img/cine/c08_3.webp', ms: 10200,
@@ -206,12 +206,12 @@
           img: 'img/cine/c09_1.webp', ms: 14600,
           kicker: 'Le Donjon · Les Profondeurs', title: 'L’ABÎME',
           pan: [1.04, 1.19, -1.2, 1.2, 0, 0], shake: 480, flash: 'rgba(34,211,238,.48)', sfx: 'wave',
-          qui: 'Thalassor & les Seigneurs', txt: 'Valkor, Thalassor, Mycora, Vulkrag, Glaciaris… Les Neuf Seigneurs du Donjon remontent des abysses pour dévorer la surface !'
+          qui: 'Chroniqueur', txt: 'Valkor, Thalassor, Mycora, Vulkrag, Glaciaris… Les Neuf Seigneurs du Donjon remontent des abysses pour dévorer la surface !'
         },
         {
           img: 'img/cine/c09_2.webp', ms: 10100,
           pan: [1.06, 1.22, 0, 0, -0.4, 0.4], shake: 560, flash: 'rgba(255,150,40,.55)', sfx: 'impact',
-          qui: 'Gorgefonte', txt: 'Secoués par le déséquilibre élémentaire, les Cinq Titans primordiaux s’éveillent fous de douleur et fracturent les montagnes !'
+          qui: 'Chroniqueur', txt: 'Secoués par le déséquilibre élémentaire, les Cinq Titans primordiaux s’éveillent fous de douleur et fracturent les montagnes !'
         },
         {
           img: 'img/cine/c09_3.webp', ms: 12300,
@@ -229,7 +229,7 @@
           img: 'img/cine/c10_1.webp', ms: 11500,
           kicker: 'Acte II · Chapitre 10 · Le Cœur du Néant', title: 'NIHIL',
           pan: [1.03, 1.15, 0, 0, 0, 0.5], sfx: 'gong',
-          qui: 'Érèbe', txt: 'Tandis que toutes les races tiennent la ligne dehors, tu descends seul face au trône brisé de Nihil : « Ne le tue pas par haine… brise son pacte. »'
+          qui: 'Chroniqueur', txt: 'Tandis que toutes les races tiennent la ligne dehors, tu descends seul face au trône brisé de Nihil.', suite: ['Érèbe', '« Ne le tue pas par haine… brise son pacte. »']
         },
         {
           img: 'img/cine/c10_2.webp', ms: 11500,
@@ -576,7 +576,15 @@ html.short .caaa-txt{font-size:13px}
   let activeClose = null;
   let apresDuel = false;   /* la fin de la cinématique 10 vient de passer : l'épilogue ne redit pas la même phrase de Nihil */
   const musOn = () => { const SV = _('SV'); return !!SV && SV.snd >= 2; };
-  const musLbl = () => (musOn() ? '🎵' : '🔇<span class="caaa-n">🎵</span>') + '<span class="caaa-w"> Musique</span>';
+  /* v295 : mêmes dessins que les boutons Son et Musique de l'accueil */
+  const DESSIN = {
+    son: '<svg viewBox="0 0 24 24" width="15" height="15" style="vertical-align:-3px" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>',
+    muet: '<svg viewBox="0 0 24 24" width="15" height="15" style="vertical-align:-3px" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M22 9l-6 6M16 9l6 6"/></svg>',
+    mus: '<svg viewBox="0 0 24 24" width="15" height="15" style="vertical-align:-3px" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>',
+    musNon: '<svg viewBox="0 0 24 24" width="15" height="15" style="vertical-align:-3px" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" opacity=".55"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/><path d="M3 3l18 18"/></svg>'
+  };
+  const voixLbl = () => (_voixOn ? DESSIN.son : DESSIN.muet) + ' Voix';
+  const musLbl = () => (musOn() ? DESSIN.mus : DESSIN.musNon) + '<span class="caaa-w"> Musique</span>';
 
   function markSeen(id) {
     const SV = _('SV');
@@ -632,7 +640,7 @@ html.short .caaa-txt{font-size:13px}
             <div class="caaa-segs">${c.plans.map((p, i) => `<span class="caaa-seg" data-sg="${i}" style="--ms:${p.ms}ms"><i></i></span>`).join('')}</div>
           </div>
           <div class="caaa-ctrls">
-            <button type="button" class="caaa-cbtn" id="caaa-voix">${_voixOn ? '🔊 Voix' : '🔇 Voix'}</button>
+            <button type="button" class="caaa-cbtn" id="caaa-voix">${voixLbl()}</button>
             <button type="button" class="caaa-cbtn" id="caaa-mus" aria-label="Musique" title="Couper ou remettre la musique">${musLbl()}</button>
             <button type="button" class="caaa-cbtn" id="caaa-pause">Pause</button>
             <button type="button" class="caaa-cbtn" id="caaa-skip">Passer ✕</button>
@@ -783,7 +791,7 @@ html.short .caaa-txt{font-size:13px}
         e.stopPropagation();
         _voixOn = !_voixOn;
         try { localStorage.setItem('ad_cine_voix', _voixOn ? '1' : '0'); } catch (_) { }
-        btnVoix.textContent = _voixOn ? '🔊 Voix' : '🔇 Voix';
+        btnVoix.innerHTML = voixLbl();
         if (!_voixOn) stopVoice();
         else if (cur >= 0 && c.plans[cur] && !paused) playVoiceFor(c.plans[cur].img);
       };
@@ -858,7 +866,7 @@ html.short .caaa-txt{font-size:13px}
     const nSeen = CINES.filter(c => seen[c.id]).length;
     return `<div class="caaa-gal-head">
       <div>
-        <h3>Cinémathèque AAA · 10 Cinématiques</h3>
+        <h3>Cinémathèque · 10 cinématiques</h3>
         <p>Découvre l’histoire complète d’Arène des Dragons en 10 cinématiques illustrées et sonorisées (${nSeen}/10 vues).</p>
       </div>
       <button type="button" class="btn big" data-x="caaa:all">▶ Regarder le film complet</button>

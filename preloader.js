@@ -89,7 +89,7 @@
     try { const p0 = parseInt((document.getElementById('ad-boot-pct') || {}).textContent, 10); if (p0 > 8 && p0 < 60) base0 = p0; } catch (e) { }
     window.__bootPris = 1;   // v282 : le filet du rideau (petit script d'index.html) sait que le chargement a démarré
     const tipEl = document.getElementById('ad-boot-tip');
-    if (tipEl) tipEl.textContent = TIPS[Math.floor(Math.random() * TIPS.length)];
+    if (tipEl) { const s = _('SV') || {}, deb = !s.owned || Math.max(s.stage | 0, s.histStage | 0) < 6, L = deb ? ['Astuce : Feu bat Nature, Nature bat Eau, Eau bat Feu.', 'Astuce : l’ultime d’un dragon se lance quand sa jauge est à 100 %.', TIPS[4], TIPS[5]] : TIPS; tipEl.textContent = L[Math.floor(Math.random() * L.length)]; }   // v295 : pas de Donjon ni d’Arène 5v5 pour un débutant
 
     // Bouton "Passer" discret après 4 s + sécurité absolue à 9 s (jamais bloqué !)
     const skipBtn = document.getElementById('ad-boot-skip');

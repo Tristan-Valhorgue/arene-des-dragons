@@ -1396,7 +1396,7 @@
   moodApplique();return fin;
  }
 
- /* ------------------------------------------------------------------ AMBIANCE (15/12, retour de Tristan : « joue avec l'assombrissement
+ /* ------------------------------------------------------------------ AMBIANCE (15/12, retour du propriétaire : « joue avec l'assombrissement
     du terrain ») : le DÉCOR s'assombrit (sol, ciel, brouillard, objets du décor, lumières ponctuelles du décor) ; les dragons
     (T3.units), les effets (T3.fx), l'interface (DOM) ne sont pas touchés. L'état d'origine est relevé au premier appel et remis
     à l'identique dès que plus aucune ambiance ne vit : fin normale, coupure (fin()), mort de la cible, autre ambiance par-dessus
@@ -1900,7 +1900,7 @@
 
 /* ===== ombre_miasme.js ===== */
 /* Miasme (wyverne venimeuse : violet, vert acide, dard). N'appelle que OmbreMoteur (+ l'animation d'origine du jeu, rejouée telle quelle).
-   Retour de Tristan (15/12) : « garde les bases ». Chaque attaque REJOUE son animation d'origine (mêmes durées, même moment des
+   Retour du propriétaire (15/12) : « garde les bases ». Chaque attaque REJOUE son animation d'origine (mêmes durées, même moment des
    dégâts, puisque c'est elle qui appelle ap) et on ajoute par-dessus des couches en volume, au sol, de lumière et de particules.
    basic  « Morsure venimeuse » (miasme.basic : course, morsure) : bave verte qui goutte pendant la course ; à la morsure, une mâchoire
                              fantôme de crocs d'ivoire (vrais crocs en volume) se referme sur le flanc de la cible, venin qui gicle,
@@ -2108,7 +2108,7 @@
 /* ===== ombre_nocturne.js ===== */
 /* Nocturne (dragon de la nuit : indigo, violet profond, lueur lavande, membrane étoilée). N'appelle que OmbreMoteur (+ l'animation
    d'origine du jeu, rejouée telle quelle : mêmes durées, même moment des dégâts).
-   Retour de Tristan (15/12) : « garde les bases ». On rejoue l'animation d'origine et on ajoute par-dessus :
+   Retour du propriétaire (15/12) : « garde les bases ». On rejoue l'animation d'origine et on ajoute par-dessus :
    basic  « Voile d'ombre » (proj : orbe violet) : l'orbe tire un voile de nuit étoilé ; à l'impact le voile enveloppe brièvement la cible
                              puis retombe en flaque de nuit au sol, poussière d'étoiles et éclats de nuit lancés sur les côtés.
    special « Terreur » (lameDeMinuit : arc blanc-violet) : la nuit tombe d'un coup, une tête d'ombre cornue aux yeux lavande (comme
@@ -2487,7 +2487,7 @@
 /* ===== ombre_erebe.js ===== */
 /* Érèbe (bastion du néant, légendaire : écailles noires, ventre violet, cristaux violets, cornes d'os, yeux magenta).
    N'appelle que OmbreMoteur (+ l'animation d'origine du jeu, rejouée telle quelle : mêmes durées, même moment des dégâts).
-   Retour de Tristan (15/12) : « garde les bases ». On rejoue l'animation d'origine et on ajoute par-dessus :
+   Retour du propriétaire (15/12) : « garde les bases ». On rejoue l'animation d'origine et on ajoute par-dessus :
    basic  « Griffe du vide » (claw : course, entaille magenta) : quatre serres d'obsidienne en volume (comme l'icône) se forment au-dessus
                              du flanc de la cible et la ratissent ; fissures violettes au sol, éclats de cristal noir lancés sur les côtés ;
                              la Protection gagnée : quelques éclats violets tournent doucement aux pieds d'Érèbe.
@@ -2514,7 +2514,7 @@
   const f=ab&&ab.a&&((k==='ult'?J.U[ab.a[0]]:null)||J.A[ab.a[0]]||J.U[ab.a[0]]);return f?f(u,t,ap,ab.a[1]):J.melee(u,t,ap)}
  function suite(c,etat,fn){const g=c.jeu.G();(async()=>{try{await fn(()=>etat.fini||c.jeu.G()!==g)}catch(e){console.error('OmbreMoteur '+ID,e)}})()}
 
- /* ---------------------------------------------------------------- v252 (Tristan, 16/12 : « on vois pas bien l'ulti » ; audit du 19/12 :
+ /* ---------------------------------------------------------------- v252 (le propriétaire, 16/12 : « on vois pas bien l'ulti » ; audit du 19/12 :
     « la couronne d'éclipse n'apparaît que 0,4 s et elle est coupée par le haut de l'écran ; ensuite 1 s sans rien »)
     La couronne d'éclipse (disque noir cerclé de lumière lilas) est maintenant le fil de toute l'ultime : elle naît au-dessus d'Érèbe
     pendant la charge, file au-dessus du camp adverse, grossit, puis FRAPPE : elle flamboie, une déchirure du vide descend d'elle sur
@@ -2630,7 +2630,7 @@
    const fs=J.foes(u).filter(x=>x&&!x.dead&&x.m);
    // v252 : plus de « dézoom maximal » (T3.zk 1,48 + plan forcé sur toute l'arène) : le cadrage du jeu suit maintenant le lanceur
    // et les cibles ; la couronne est gardée dans l'image par un faux combattant ajouté au cadrage après le coup (voir ap2)
-   // v145 (Tristan, 16/12 : « on vois pas bien l'ulti ») : sur un décor déjà sombre le noir cachait le trou noir (boule noire sur fond
+   // v145 (le propriétaire, 16/12 : « on vois pas bien l'ulti ») : sur un décor déjà sombre le noir cachait le trou noir (boule noire sur fond
    // noir) → assombrissement très léger sur décor sombre, et une couronne d'éclipse lumineuse autour du trou (voir plus bas)
    const sb=!!(c.sombre&&c.sombre());
    const ap2=()=>{if(coup)return;coup=true;ap();
@@ -2820,7 +2820,7 @@
 
    ATTENTION, constaté le 15/12 : dans le jeu en ligne, les TROIS attaques de Nihil jouent la même animation,
    boss_nihil_effacement de boss_attaques_3d.js (Antigravity) : la table ROUTE de ce fichier vise l'id « nihil », pensé pour le
-   boss de l'Épreuve, mais l'id est aussi celui du dragon jouable. Temps d'origine (les seuls que Tristan voit) : 12 aiguilles
+   boss de l'Épreuve, mais l'id est aussi celui du dragon jouable. Temps d'origine (les seuls que le propriétaire voit) : 12 aiguilles
    qui convergent en 480 ms → coup → 420 ms. On garde ces temps pour les trois attaques.
    Le moteur rend la main à OmbreMoteur pour l'attaque de base (aiguillage général de Cine.pick pour basic / special2).
 
@@ -2829,7 +2829,7 @@
    special « Silence »         : GARDE l'idée d'origine (les aiguilles du néant qui convergent sur la cible) en vrais pieux noirs à
                                 liseré rouge, venus de derrière et des côtés ; + l'icône : chaînes qui sortent du sol et ligotent la
                                 cible, orbe noir scellé derrière elle, runes rouges au sol ; au coup les maillons sautent.
-   ult « Fin de toute chose »  : REFAIT (demande de Tristan). Le néant avale la lumière, le terrain et le son, puis rend tout d'un coup :
+   ult « Fin de toute chose »  : REFAIT (demande du propriétaire). Le néant avale la lumière, le terrain et le son, puis rend tout d'un coup :
                                 la lumière baisse, le sol des ennemis se fend et noircit, un astre noir s'ouvre entre les camps et
                                 aspire les lueurs ; des tentacules de vide sortent derrière chaque ennemi ; des éclats du « monde »
                                 tournent autour de l'astre (l'icône : la sphère qui se fend). Au coup tout est rendu : l'astre éclate,
@@ -3448,7 +3448,7 @@
 
 /* ===== ombre_hantise.js ===== */
 /* Hantise (dragon spectre, gris-bleu brumeux, yeux et lueurs menthe). N'appelle que OmbreMoteur.
-   Bases d'origine GARDÉES (retour de Tristan : « garde les mm base, surtout l'ult de Hantise »), peaufinées :
+   Bases d'origine GARDÉES (retour du propriétaire : « garde les mm base, surtout l'ult de Hantise »), peaufinées :
    basic  « Frôlement » (proj, tir droit 340 ms) : le tir menthe devient une MAIN DE SPECTRE en volume (paume, cinq doigts
           griffus) qui file tout droit de la gueule dans un sillage de brume menthe ; au coup, griffure menthe, sol qui se fêle,
           lueurs et brume projetées sur les côtés.
@@ -3577,7 +3577,7 @@
   },
 
   /* ------------------------------------------------------------ Cauchemar (corr. 1) : l'ANIMATION D'ORIGINE (miroirDuCauchemar) JOUE
-     TELLE QUELLE (losanges violets en ronde, fissures, feuillets à glyphes, grand éclat au coup : Tristan la trouve « bien stylée »)
+     TELLE QUELLE (losanges violets en ronde, fissures, feuillets à glyphes, grand éclat au coup : le propriétaire la trouve « bien stylée »)
      et on l'habille par-dessus sans rien lui enlever : nuit de cauchemar (plus douce sur un décor déjà sombre), brouillard au pied du
      premier rang, cercle de runes violettes sous chaque cible, TOURBILLON DE SPECTRES VERTS (visages menthe de bonne taille) qui
      tournent derrière et sur les côtés des cibles pendant la ronde ; au coup : éclats de verre violet en volume projetés vers
@@ -3626,7 +3626,7 @@
 
 /* ===== ombre_simulacre.js ===== */
 /* Simulacre (dragon des faux-semblants : écailles prune-noir comme un miroir, masque de porcelaine fêlée, ailes de plumes,
-   cristaux violets). N'appelle que OmbreMoteur. Bases d'origine GARDÉES (retour de Tristan), peaufinées avec les icônes :
+   cristaux violets). N'appelle que OmbreMoteur. Bases d'origine GARDÉES (retour du propriétaire), peaufinées avec les icônes :
    basic  « Faux pas » (claw : melee, coup à ~660 ms) : course dans un sillage de fumée prune et de plumes ; une main d'ombre
           griffue sort du sol à côté de la cible et se referme, une aiguille d'horloge dorée tourne à l'envers au-dessus d'un
           cadran doré tracé au sol (l'icône : il vole du temps, 10 % de jauge) ; entaille lilas, éclats de miroir ; une lueur

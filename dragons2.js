@@ -8,7 +8,7 @@
   let B = null;
   const IDS = ['fumerolle', 'calcine', 'remous', 'thalweg', 'bouture', 'lierre', 'clairon', 'gnomon', 'hantise', 'simulacre'];
 
-  /* ---------- réglages (chiffres à valider par Tristan) ---------- */
+  /* ---------- réglages (chiffres à valider par le propriétaire) ---------- */
   const K = {
     boum: .9,          // Fumerolle : explosion à sa chute (part de son ATQ, sur chaque adversaire)
     soupape: .12,      // Fumerolle : PV sacrifiés par Soupape (part des PV max)
@@ -85,7 +85,7 @@
           f: u => foes(u).forEach(x => { hit(u, x, 1.6); if (x.dead) return; const n = (x.eff || []).filter(e => B.EFF[e.k] && B.EFF[e.k].buff).length; if (!n) return; x.eff = x.eff.filter(e => !B.EFF[e.k] || !B.EFF[e.k].buff); pop(x, 'REFLUX', 'debuff'); tm(x, -15 * n) }), a: ['storm', { c: ['#5be0c8', '#1f6f7a'] }] },
         passive: { n: 'Remous', d: 'Quand on le frappe, l’attaquant perd 10% de jauge de tour.' },
         cp: { hurt(t, u) { if (!u.dead) tm(u, -10, 1) } } },
-      { id: 'thalweg', name: 'Thalweg', role: 'Dragon des grands fonds', el: 'eau', rar: 'L', cls: 'Protecteur', hp: 1500, atk: 98, def: 56, spd: 100,
+      { id: 'thalweg', name: 'Thalweg', role: 'Dragon des grands fonds', el: 'eau', rar: 'L', cls: 'Protectrice', hp: 1500, atk: 98, def: 56, spd: 100,
         look: { c: '#0d2a3a', c2: '#6fa8b8', c3: '#a8f0ff', wc: '#163a4e', eye: '#a8f0ff', horn: 'rock', wing: 'big', tip: 'club', spk: 'rock', size: 1.32, bulk: 1.25, neck: .9, glow: 1, bg: '#0d2a3a' },
         basic: { n: 'Houle sourde', t: 'enemy', d: '90% de dégâts. Gagne une Protection de 6% de ses PV.', f: (u, t) => { hit(u, t, .9); shield(u, .06) }, a: ['claw', { c: ['#a8f0ff'] }] },
         special: { n: 'Grand fond', cd: 3, t: 'allAllies', d: 'PROVOC et DÉF+ (2 tours), et se soigne de 12%.', f: u => { addEff(u, 'taunt', 2); addEff(u, 'defUp', 2); heal(u, .12) }, a: ['aura', { c: ['#a8f0ff', '#0d2a3a'] }] },

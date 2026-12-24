@@ -13,7 +13,7 @@
      l'écran annonce le classement et propose l'entraînement contre des robots locaux, sans rien envoyer. */
   const URL = 'https://arene.tcnrenov.fr';
 
-  /* ---------- CHIFFRES (à valider par Tristan) ----------
+  /* ---------- CHIFFRES (à valider par le propriétaire) ----------
      Les points, la variation, les attaques par jour et les robots du classement sont réglés côté serveur
      (arene-serveur/app.py, en haut). Ici : ce que le jeu donne et ses délais. */
   const CHIFFRES = {
@@ -545,5 +545,13 @@ html.short .cltab li{min-height:50px}
       if (c.enc && base()) setTimeout(() => envoyer().then(o => { if (o && !o.attente && B.S.toast == null && o.va != null) { B.S.toast = `Combat classé en attente envoyé : ${plus(o.va)} points.`; B.render() } }), 1500);
     } catch (e) { console.warn('Classement :', e) }
   }
-  window.Classement = { init, vue, fin, finBox, quitte, decore, regle, CHIFFRES, base, pseudo };
+  /* suppression du compte (compte.js) : le pseudo, l'équipe et les points quittent aussi le classement du serveur */
+  const inscrit = () => !!(B && ident());
+  async function retirer() {
+    const b = base(), i = ident(); if (!i) return false;
+    try { await api('DELETE', '/api/moi') } catch (er) { if (er.st !== 401) throw er }   // 401 : déjà parti
+    const x = cl().ids[b]; if (x && x.id === i.id) delete cl().ids[b];   // la partie a pu changer pendant l'attente
+    E.moi = null; return true;
+  }
+  window.Classement = { init, vue, fin, finBox, quitte, decore, regle, CHIFFRES, base, pseudo, inscrit, retirer };
 })();

@@ -336,9 +336,14 @@
     setTimeout(() => {
       const G = B.G; if (G !== g) return;
       g.cp.chef.forEach((c, t) => { if (c) g.log.push(`${COURONNE} Chef ${t ? 'adverse' : ''} : <b class="c${t}">${esc(B.byId(c.id).name)}</b> — <i>${esc(CHEFS[c.id].n)}</i> (palier ${ROMAIN[c.pal - 1]}).`) });
-      let box = document.getElementById('cpann'); if (box) box.remove();
-      box = document.createElement('div'); box.id = 'cpann'; box.innerHTML = L.join(''); document.body.appendChild(box);
-      setTimeout(() => box.classList.add('out'), 4200); setTimeout(() => box.remove(), 5000);
+      const montre = () => {
+        if (B.G !== g || g.over) return;
+        let box = document.getElementById('cpann'); if (box) box.remove();
+        box = document.createElement('div'); box.id = 'cpann'; box.innerHTML = L.join(''); document.body.appendChild(box);
+        setTimeout(() => box.classList.add('out'), 4200); setTimeout(() => box.remove(), 5000);
+      };
+      /* v295 : Caverne : après le titre (jusqu'à 2 s), et après l'annonce de la règle quand elle passe aussi en grand titre (téléphone) */
+      if (g.cav) setTimeout(montre, document.documentElement.classList.contains('short') ? 4200 : 2100); else montre();
     }, 0);
   }
 
@@ -433,7 +438,7 @@ ${pas.length ? `<p class="sub">Tes dragons ${esc(K.du)} pas encore prêts (ce qu
     const pure = ch && ch.pure && list.length >= PURE_MIN && pleine === list.length;
     const pal = kind === 'pvp' ? PALIER_EN_LIGNE : palierSv(lead.id);
     return `<div class="cpbar"><div class="cpteam">${list.map((id, i) => { const c = B.byId(id), ok = ch && (tous || c.el === camp ? 'ok' : demi ? 'mi' : 'no');
-      return `<button class="cpm${i ? '' : ' cplead'} ${ch ? ok : ''}" data-x="cpchef:${kind}:${id}"${i ? '' : ' disabled'} aria-label="${i ? 'Nommer ' + esc(c.name) + ' chef' : esc(c.name) + ' est le chef'}">${i ? '' : COURONNE}${B.pic(c)}<small>${i ? esc(c.name) : 'Chef'}</small>${window.Pouvoirs ? Pouvoirs.roleMini(id) : ''}</button>` }).join('')}</div>
+      return `<button class="cpm${i ? '' : ' cplead'} ${ch ? ok : ''}" data-x="cpchef:${kind}:${id}"${i ? '' : ' disabled'} aria-label="${i ? 'Nommer ' + esc(c.name) + ' chef' : esc(c.name) + ' est le chef'}">${i ? '' : COURONNE}${B.pic(c)}<small>${esc(c.name)}</small>${window.Pouvoirs ? Pouvoirs.roleMini(id) : ''}</button>` }).join('')}</div>
       <p class="cpt">${ch ? `${COURONNE}<b>${esc(lead.name)} · ${esc(ch.n)}</b> <small class="cppx">palier ${ROMAIN[pal - 1]}${kind === 'pvp' ? ' (en ligne : tous les paliers pour tous)' : ''}</small>${paliersHtml(ch, pal, 'mini')}<small>${tous ? (ch.cinq ? (nEl >= 5 ? `5/5 éléments réunis : Harmonie active pour toute l’équipe !` : `${nEl}/5 éléments différents — ajoute 1 dragon de chaque élément pour activer le bonus`) : ch.mix ? `Tous tes dragons en profitent · ${nEl} élément${nEl > 1 ? 's' : ''} différent${nEl > 1 ? 's' : ''}` : 'Chef pour tous les types : tous tes dragons en profitent') : `${emb(camp)} ${pleine} dragon${pleine > 1 ? 's' : ''} ${esc(K.du)} en profite${pleine > 1 ? 'nt' : ''} pleinement${demi ? `, ${demi} à moitié pour le palier I (${esc(ch.a)})` : ch.champ || ch.seul ? ' ; les autres camps : rien' : ''}${ch.pure ? (pure ? ' · équipe pure : bonus actif' : ` · équipe pure (${PURE_MIN} dragons ${esc(K.du)} ou plus, rien d’autre) : bonus en plus`) : ''}`}.</small>`
         : `${COURONNE}<b>${esc(lead.name)}</b> n’a pas de capacité de chef. <small>Touche un autre dragon de l’équipe pour le nommer chef.</small>`}</p></div>`;
   }
@@ -514,7 +519,7 @@ ${pas.length ? `<p class="sub">Tes dragons ${esc(K.du)} pas encore prêts (ce qu
 .cpan.t1{border-color:rgba(255,128,72,.6)}.cpan .cpx{display:grid}.cpan small{color:var(--muted);font-size:11px}.cpan .cpc{width:20px;height:20px}
 @keyframes cpin{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
 .cpv{max-width:1100px;margin:0 auto;padding:8px max(2vw,10px) 24px}
-.cptabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.cptabs .chip{display:flex;align-items:center;gap:4px}.cptabs small{color:var(--muted);font-size:11px}
+.cptabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.cptabs .chip{display:flex;align-items:center;gap:4px}.cptabs small{color:var(--muted);font-size:11px}.cptabs .chip.on small{color:inherit}
 .cphead{display:flex;gap:12px;align-items:center;margin-bottom:8px}.cphead h2{margin:0;color:var(--e)}.cphead .sub{margin:2px 0}
 .cpbarre{display:block;height:6px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden;margin:4px 0;width:min(260px,100%)}.cpbarre i{display:block;height:100%;background:var(--gold)}
 .cpgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px;margin-bottom:10px}

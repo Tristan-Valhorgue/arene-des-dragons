@@ -106,9 +106,9 @@
       if (p.hv !== H2().H2V || p.hr !== H2().empreinte() || (p.r || '') !== _('pvpR')() || p.v !== _('PVPV')) {
         // version du mode (H2V) : on sait qui est en retard ; sinon (mêmes H2V, règles différentes) : les deux rechargent
         const nom = p.n ? String(p.n).slice(0, 16) : 'Ton partenaire';
-        return refus(+p.hv < H2().H2V ? nom + ' n’a pas la dernière version du jeu : ' + nom + ' doit recharger la page (Ctrl+F5), puis vous recommencez.'
-          : +p.hv > H2().H2V ? 'Ton jeu n’est pas à jour : recharge la page (Ctrl+F5), puis vous recommencez.'
-          : 'Vous n’avez pas la même version du jeu : rechargez la page tous les deux (Ctrl+F5).');
+        return refus(+p.hv < H2().H2V ? nom + ' n’a pas la dernière version du jeu : ' + nom + ' doit recharger la page, puis vous recommencez.'
+          : +p.hv > H2().H2V ? 'Ton jeu n’est pas à jour : recharge la page, puis vous recommencez.'
+          : 'Vous n’avez pas la même version du jeu : rechargez la page tous les deux.');
       }
     }
     // erreur du serveur pendant la partie (trop de messages…) = départ

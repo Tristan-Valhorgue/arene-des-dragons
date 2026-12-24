@@ -128,7 +128,7 @@
   if(!B)return null;const SV=B.SV,c=B.byId(id),o=SV.owned[id];if(!c||!o||o.s>=5)return null;
   try{
    if(!c.x&&c.rar!=='C'&&B.shardOffer().some(d=>d.id===id))return{x:'sh:'+id,n:5,prix:B.SHP[c.rar],mon:'perles',a:SV.pearl};
-   if(c.x&&!c.npc)return{x:'sh2:'+id,n:5,prix:80,mon:'médailles',a:SV.medal};
+   if(c.x&&!c.npc)return{x:'sh2:'+id,n:10,prix:80,mon:'médailles',a:SV.medal};
    if(B.LEG&&B.LEG.includes(id))return{x:'qbuy:'+id,n:1,prix:B.LEGP,mon:'perles',a:SV.pearl};
   }catch(e){}
   return null;

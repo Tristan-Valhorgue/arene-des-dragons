@@ -60,7 +60,7 @@ const TIT=[
   txt:'Un colosse de scories et de lave, pilier du feu du monde. Depuis le Pacte, la douleur le fait marcher : chacun de ses pas fait couler la roche.',
   look:{k:'human',golem:1,c:'#2c1c16',c2:'#140c08',c3:'#ff6a1a',eye:'#ffd166',size:1.25,thick:2.1},
   st:[2000,120,60,96],cata:'Coulée de lave',
-  meca:{n:'Carapace de scories',d:`Tous les ${REG.carapaceCycle} tours et à chaque phase, il se couvre d’une carapace (protection de ${Math.round(REG.carapace*100)} % de ses PV). Tant qu’elle tient, elle renvoie ${Math.round(REG.carapaceRenvoi*100)} % des coups. Brise-la vite : il est alors à découvert (DÉF▼).`},
+  meca:{n:'Carapace de scories',d:`Tous les ${REG.carapaceCycle} tours et à chaque phase, il se couvre d’une carapace (protection de ${Math.round(REG.carapace*100)} % de ses PV). Tant qu’elle tient, elle renvoie ${Math.round(REG.carapaceRenvoi*100)} % des coups. Brise-la vite : il est alors à découvert (DÉF−).`},
   sp:{n:'Souffle de forge',cd:3,t:'enemy',d:'90% de dégâts à tous et BRÛLURE (2 tours).',f:u=>foes(u).forEach(x=>{if(hit(u,x,.9).ok)addEff(x,'burn',2)}),a:['aoeBreath',{c:['#ff7a2a','#ffd08a']}]},
   ba:{n:'Poing de magma',a:['charge',{c:['#ff8a2a']}]},ua:['quake',{c:['#ff5a1a','#ffd08a']}]},
  {id:'ti_ondulame',k:'ondulame',nom:'Ondulame',ep:'la Marée sans fond',el:'eau',monde:'glacier',col:'#3ac8ff',
@@ -912,8 +912,8 @@ function carapace(u,R){
 function veille(){
  const G=J('G');if(!G||G.kind!=='tit'||G.over||!G.tit)return;const R=G.tit,u=titan(G),V=J('V');if(!u||u.dead)return;let ch=0;const t=TI(R.id);
  if(u.tC>0){const d=u.tH0-(u.hp+u.sh);if(d>=R.rup){u.tC=0;u._cataWait=0;u.en=0;R.brises++;ch=1;addEff(u,'defDown',REG.sonne);tmv(u,-50,true);pop(u,'TITAN SONNÉ','debuff');
-  log(`<b>${t.nom} est sonné !</b> ${t.cata} retombe à vide (DÉF▼, −25 % de jauge).`);F('sfx')('crit');if(V){F('banner')('Titan sonné !',0,t.cata+' est brisé');F('flash')();F('shake')(500);fxCataBrise(u)}}}
- if(u.tCar&&!u.sh){u.tCar=0;ch=1;addEff(u,'defDown',2);pop(u,'CARAPACE BRISÉE','debuff');log(`<b>La carapace de ${Nn(u)} vole en éclats !</b> Il est à découvert (DÉF▼).`);F('sfx')('crit');if(V){F('banner')('Carapace brisée',0,'Gorgefonte est à découvert');fxCarapaceBris(u)}}
+  log(`<b>${t.nom} est sonné !</b> ${t.cata} retombe à vide (DÉF−, −25 % de jauge).`);F('sfx')('crit');if(V){F('banner')('Titan sonné !',0,t.cata+' est brisé');F('flash')();F('shake')(500);fxCataBrise(u)}}}
+ if(u.tCar&&!u.sh){u.tCar=0;ch=1;addEff(u,'defDown',2);pop(u,'CARAPACE BRISÉE','debuff');log(`<b>La carapace de ${Nn(u)} vole en éclats !</b> Il est à découvert (DÉF−).`);F('sfx')('crit');if(V){F('banner')('Carapace brisée',0,'Gorgefonte est à découvert');fxCarapaceBris(u)}}
  if(R.ph===1&&u.hp<u.max*REG.phases[0]){R.ph=2;R.phM*=REG.ph2;majAtq(u,R);ch=1;log(`<b>Phase 2</b> — ${t.nom} se met en colère : il frappe plus fort.`);if(V){F('banner')(t.nom+' se met en colère',1,'Phase 2');fxPhaseTransition(u,2)}F('sfx')('debuff');if(R.id==='gorgefonte')carapace(u,R)}
  if(R.ph===2&&u.hp<u.max*REG.phases[1]){R.ph=3;R.phM*=REG.ph3;majAtq(u,R);ch=1;log(`<b>Phase 3</b> — Fureur du titan : il joue plus souvent et son cataclysme ne prévient plus qu’un tour avant.`);if(V){F('banner')('Fureur du titan',1,'Phase 3');fxPhaseTransition(u,3)}F('sfx')('debuff');if(R.id==='gorgefonte')carapace(u,R)}
  if(ch)F('render')();
@@ -1243,7 +1243,7 @@ function vue(){
  <div class="ti-pals"><span>Palier</span>${pals}<small>niveau ${P.L} · ${nb(pv)} PV</small></div>
  <p class="ti-rg"><b>${t.meca.n}</b>${t.meca.d}</p>
  <details class="ti-reg"${SHORT?'':' open'}><summary>Règles de tous les titans</summary><p>Fureur : +${Math.round(REG.fureur*100)} % d’attaque à chacun de ses tours, remise à zéro quand une équipe entre. Phases à ${Math.round(REG.phases[0]*100)} % et ${Math.round(REG.phases[1]*100)} % de PV. <b>${t.cata}</b> est annoncé ${REG.charge} tours avant (1 en phase 3) : inflige-lui ${nb(rupt(t.k,p))} PV pendant la charge pour le sonner, ou un dragon qui PROVOQUE l’encaisse seul. Peau de titan : un coup ne lui retire jamais plus de ${Math.round(REG.plafond*100)} % de ses PV ; brûlure, poison et renvois ne lui font que ${Math.round(REG.peau*100)} %.</p></details>
- <p class="ti-r">${done?'Déjà apaisé':'1re victoire'} : ${done?'—':`<b>${nb(A.gold)} or</b> · <b>${A.gems} gemmes</b> · <b>${A.medal} médailles</b> · ${A.pearl} perles · ${CH[A.chest]?CH[A.chest].n.toLowerCase():''}`}<br>Dégâts (100 % des PV) : <b>${nb(D.gold)} or</b> · ${D.gems} gemmes · <b>${D.medal} médailles</b> · ${D.steel} acier · ${rest}/${REG.tentatives} tentatives récompensées aujourd’hui${best?` · record ${pc(best)} %`:''}</p>
+ <p class="ti-r">${done?'':`1re victoire : <b>${nb(A.gold)} or</b> · <b>${A.gems} gemmes</b> · <b>${A.medal} médailles</b> · ${A.pearl} perles · ${CH[A.chest]?CH[A.chest].n.toLowerCase():''}<br>`}Dégâts (100 % des PV) : <b>${nb(D.gold)} or</b> · ${D.gems} gemmes · <b>${D.medal} médailles</b> · ${D.steel} acier · ${rest}/${REG.tentatives} tentatives récompensées aujourd’hui${best?` · record ${pc(best)} %`:''}</p>
  <div class="ti-tm">${eq.map((x,i)=>`<span class="ti-tmp" title="Équipe ${i+1}"><em>${i+1}</em>${x.length?x.map(id=>pic(byId(id))).join(''):'<i class="ti-vide"></i>'}</span>`).join('')}<button class="btn ghost ti-tmb" data-x="tit:prep:1">${SHORT?'Équipes':'Changer les équipes'}</button></div>
  <div class="ti-a">${btn}</div></aside>
  <nav class="ti-g" aria-label="Titans">${TIT.map(x=>{const vv=vaincus(x.k);return`<button class="${x.k===t.k?'on':''}" data-x="tit:sel:${x.k}" style="--tc:${x.col}" aria-label="${x.nom}">${pic(byId(x.id))}<small>${vv}/${REG.paliers.length}</small></button>`}).join('')}</nav>

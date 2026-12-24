@@ -14,7 +14,7 @@
    Sans ce fichier, le jeu marche exactement comme avant (toutes les accroches sont gardées par window.Caverne). */
 (()=>{
 'use strict';
-/* ====================== RÉGLAGES (tout ce qui se règle est ici ; chiffres à valider par Tristan) ====================== */
+/* ====================== RÉGLAGES (tout ce qui se règle est ici ; chiffres à valider par le propriétaire) ====================== */
 const REG={
  ouvre:3,                         // (sans window.Debloc seulement) étape de campagne à finir pour entrer ; sinon niveau de compte 10 (index.html, DEBLOC)
  /* niveau FIXE des gobelins, rencontre par rencontre (comme le Volcan) : il ne suit plus tes dragons */
@@ -24,7 +24,7 @@ const REG={
  etage:[{pv:1.0,atq:1.0,g:{spd:4,def:6}},{pv:2.33,atq:2.33,g:{spd:30,def:40}},{pv:3.03,atq:3.03,g:{spd:55,def:75}}],
  dur:{0:1.55,1:1.01,2:1.07,3:1.44,4:0.82,5:0.62,6:0.93,7:0.8,8:0.94,9:0.79,10:1.09,11:1.11,12:1.7,13:1.08,14:0.68,15:1.16,16:1.31,17:0.78,18:0.79,19:0.67,20:0.92,21:1.72,22:0.88,23:1.14,24:0.66,25:0.86,26:1.0,27:0.8,28:0.96,29:0.97},   // en plus, rencontre par rencontre (rang 0 à 29) : PV et attaque, réglé par simulation (essais/caverne30/regle_auto.py)
  hx:{cv_soufflet:2.4,chauvesouris:.4,cv_archer:.5},ax:{},                   // multiplicateurs par sorte de gobelin (ex. hx:{cv_soufflet:1.2})
- sapeur:{meche:3,boum:.22},       // sapeur : son baril explose à son 3e tour (22 % des PV max à tes dragons, moitié avec DÉF▲) ; abattu avant = baril désamorcé
+ sapeur:{meche:3,boum:.22},       // sapeur : son baril explose à son 3e tour (22 % des PV max à tes dragons, moitié avec DÉF+) ; abattu avant = baril désamorcé
  garde:{rage:.2,max:3,jauge:25},  // garde royal : chaque gobelin qui tombe lui donne +20 % d'attaque (3 fois au plus) et +25 % de jauge
  contreP2:.5,                     // contremaître : sous 50 % de ses PV, il siffle ses mineurs (renforts, une fois)
  osse:{eh:3,part:.2,brise:.2,change:4,tient:.5,relien:2,relien2:1,p2:.5,releve:2,rage:16,rageDeg:.12,rageAjout:.06},  // Ossegrise (voir la règle du boss plus bas)
@@ -49,7 +49,7 @@ const NR=30,NE=10,ET=i=>Math.max(0,Math.min(2,Math.floor(i/NE))),LO=i=>i-ET(i)*N
 const ETAGES=[
  {nom:'Les Galeries hautes',court:'Galeries',conseil:'25 à 35',intro:'Les galeries où la meute monte la garde : des rires aigus, des archers sur les corniches, et un contremaître qui tire de la roche le fer noir des chaînes à dragons.',
   neuf:'Meute, archers à couvert, brute à bouclier, tambour, embuscade',fog:'#08070c',lum:'#8ad8ff',cri:['#7ae0ff','#c890ff','#a0ff9a']},
- {nom:'Les Puits noyés',court:'Puits',conseil:'45 à 60',intro:'Plus bas, des puits noyés de fumée verte. Les chamans y relèvent les morts, les sapeurs y posent leurs barils, et Ossegrise y garde les âmes.',
+ {nom:'Les Puits noyés',court:'Puits',conseil:'45 à 60',plus:'3★, équipement rang 3, maîtrise 3 et modules violets +3',intro:'Plus bas, des puits noyés de fumée verte. Les chamans y relèvent les morts, les sapeurs y posent leurs barils, et Ossegrise y garde les âmes.',
   neuf:'Chaman qui relève, voleurs, sapeurs et barils de poudre',fog:'#050b0a',lum:'#7affc8',cri:['#7affc8','#a0ff9a','#c8ff7a']},
  {nom:'La Cité de fonte',court:'Cité',conseil:'75 à 90',intro:'Au cœur de la montagne, la cité de Mâchefer : des forges qui ronflent, une garde royale qui ne recule jamais, du fer noir battu en chaînes à dragons, et le trône de ferraille.',
   neuf:'Souffleurs de forge, garde royale qui se venge',fog:'#120806',lum:'#ffb070',cri:['#ffb070','#ff7a2a','#ffd166']}];
@@ -74,20 +74,20 @@ const TPL=[
  {id:'cv_archer',name:'Archer gobelin',role:'Tireur du surplomb',el:'ombre',rar:'R',cls:'Assassin',hp:760,atk:116,def:20,spd:110,
   look:Object.assign({k:'human',hat:'hood',skin:'#7aa03a',c:'#3a3a2a',c2:'#2a2a1e',c3:'#a8d84a',eye:'#ffe14d',size:.98,thick:.9,cvArc:1},EAR),
   basic:{n:'Flèche',t:'enemy',d:'100% de dégâts. Vise ton dragon le plus fragile.',f:(u,t)=>hit(u,t,1),a:['proj',{c:['#c8b48a','#ffffff'],arc:.25}]},
-  special:{n:'Flèche marquante',cd:3,t:'enemy',d:'120% de dégâts et MARQUE la cible : DÉF▼ (2 tours).',f:(u,t)=>{if(hit(u,t,1.2).ok){addEff(t,'defDown',2);pop(t,'MARQUÉ','debuff')}},a:['proj',{c:['#ff5a3a','#ffd08a'],arc:.2}]},
+  special:{n:'Flèche marquante',cd:3,t:'enemy',d:'120% de dégâts et MARQUE la cible : DÉF− (2 tours).',f:(u,t)=>{if(hit(u,t,1.2).ok){addEff(t,'defDown',2);pop(t,'MARQUÉ','debuff')}},a:['proj',{c:['#ff5a3a','#ffd08a'],arc:.2}]},
   ult:{n:'Volée de flèches',t:'enemy',d:'110% de dégâts à tous.',f:(u,t)=>foes(u).forEach(x=>hit(u,x,1.1)),a:['storm',{c:['#c8b48a','#7a5a3a']}]},
   passive:{n:'À couvert',get d(){return`Tant qu’un petit gobelin ou une brute est debout, l’archer est à couvert : −${100-Math.round(REG.couvert*100)} % de dégâts reçus.`}}},
  {id:'cv_brute',name:'Brute à bouclier',role:'Mur vivant',el:'nature',rar:'R',cls:'Rempart',hp:1500,atk:98,def:48,spd:76,
   look:Object.assign({k:'human',hat:'helm',wp:'sword',shield:1,skin:'#6f9a34',c:'#6a5a44',c2:'#3a2e20',c3:'#9a8a6a',eye:'#ffcf5a',size:1.16,thick:1.7},EAR),
-  basic:{n:'Coup de bouclier',t:'enemy',d:'100% de dégâts, puis baisse son bouclier : DÉF▼ jusqu’à son prochain tour.',f:(u,t)=>{hit(u,t,1);baisse(u)},a:['charge',{c:['#d9cdb8']}]},
-  special:{n:'Bouclier levé',cd:2,t:'self',d:'PROVOC et DÉF▲ jusqu’à son prochain tour, et une protection de 8% à ses alliés.',f:u=>leve(u),a:['aura',{c:['#d9cdb8','#8a7a5a']}]},
+  basic:{n:'Coup de bouclier',t:'enemy',d:'100% de dégâts, puis baisse son bouclier : DÉF− jusqu’à son prochain tour.',f:(u,t)=>{hit(u,t,1);baisse(u)},a:['charge',{c:['#d9cdb8']}]},
+  special:{n:'Bouclier levé',cd:2,t:'self',d:'PROVOC et DÉF+ jusqu’à son prochain tour, et une protection de 8% à ses alliés.',f:u=>leve(u),a:['aura',{c:['#d9cdb8','#8a7a5a']}]},
   ult:{n:'Charge du mur',t:'enemy',d:'100% de dégâts à tous, puis baisse son bouclier.',f:u=>{foes(u).forEach(x=>hit(u,x,1));baisse(u)},a:['quake',{c:['#d9cdb8','#8a7a5a']}]},
-  passive:{n:'Bouclier levé, bouclier baissé',d:'Un tour sur deux, elle lève son bouclier (PROVOC, DÉF▲) ; le tour suivant, elle frappe et se découvre (DÉF▼).'}},
+  passive:{n:'Bouclier levé, bouclier baissé',d:'Un tour sur deux, elle lève son bouclier (PROVOC, DÉF+) ; le tour suivant, elle frappe et se découvre (DÉF−).'}},
  {id:'cv_tambour',name:'Tambour de guerre',role:'Bat la charge',el:'feu',rar:'R',cls:'Meneur',hp:720,atk:74,def:22,spd:118,
   look:Object.assign({k:'human',hat:'band',skin:'#86a83a',c:'#7a2a1a',c2:'#3a2210',c3:'#e0b050',eye:'#ffe14d',size:.82,thick:1.15,cvDrum:1},EAR),
   basic:{n:'Baguette',t:'enemy',d:'90% de dégâts.',f:(u,t)=>hit(u,t,.9),a:['claw',{c:['#ffffff']}]},
-  special:{n:'Battement',cd:1,t:'allAllies',d:'Les petits gobelins : +25% de jauge et ATQ▲. Au 3e battement : FRÉNÉSIE (+30% d’attaque).',f:u=>battement(u),a:['aura',{c:['#ff7a2a','#ffd166']}]},
-  ult:{n:'Roulement de guerre',t:'allAllies',d:'ATQ▲ (2 tours) et +20% de jauge à tous les alliés.',f:u=>allies(u).forEach(x=>{addEff(x,'offUp',2);if(x!==u)tmv(x,20,true)}),a:['bless',{c:['#ff7a2a','#ffd166']}]},
+  special:{n:'Battement',cd:1,t:'allAllies',d:'Les petits gobelins : +25% de jauge et ATQ+. Au 3e battement : FRÉNÉSIE (+30% d’attaque).',f:u=>battement(u),a:['aura',{c:['#ff7a2a','#ffd166']}]},
+  ult:{n:'Roulement de guerre',t:'allAllies',d:'ATQ+ (2 tours) et +20% de jauge à tous les alliés.',f:u=>allies(u).forEach(x=>{addEff(x,'offUp',2);if(x!==u)tmv(x,20,true)}),a:['bless',{c:['#ff7a2a','#ffd166']}]},
   passive:{n:'Rythme de guerre',d:'À chaque tour il bat le tambour : les petits accélèrent. Au 3e battement ils entrent en frénésie.'}},
  {id:'cv_chaman',name:'Chaman des os',role:'Relève les morts',el:'ombre',rar:'E',cls:'Soutien',hp:780,atk:86,def:24,spd:104,
   look:Object.assign({k:'human',hat:'hood',wp:'staff',skin:'#7a9a3a',c:'#3a2a3a',c2:'#5a4a3a',c3:'#c8ff7a',eye:'#c8ff7a',size:.84,thick:.95,cvOs:1},EAR),
@@ -106,7 +106,7 @@ const TPL=[
   look:Object.assign({k:'human',hat:'helm',skin:'#6f9a34',c:'#7a6a4a',c2:'#4a3a2a',c3:'#e0c060',eye:'#ffcf5a',size:1.18,thick:1.6,cvPioche:1},EAR),
   basic:{n:'Pioche et fouet',t:'enemy',d:'100% de dégâts. Ses gobelins gagnent +15% de jauge.',f:(u,t)=>{hit(u,t,1);allies(u).forEach(x=>x!==u&&tmv(x,15,true))},a:['charge',{c:['#e0c060']}]},
   special:{n:'Coup dans la paroi',cd:2,t:'self',d:'Fait trembler la grotte : ÉBOULEMENT à son prochain tour.',f:u=>{u.cvE=1;pop(u,'LA PAROI CRAQUE','debuff')},a:['aura',{c:['#8a7a5a','#d9cdb8']}]},
-  ult:{n:'Éboulement',t:'enemy',d:'La roche tombe : 25% de leurs PV max à tes dragons (moitié avec DÉF▲), 10% à ses gobelins.',f:u=>eboulement(u),a:['quake',{c:['#8a7a5a','#d9cdb8']}]},
+  ult:{n:'Éboulement',t:'enemy',d:'La roche tombe : 25% de leurs PV max à tes dragons (moitié avec DÉF+), 10% à ses gobelins.',f:u=>eboulement(u),a:['quake',{c:['#8a7a5a','#d9cdb8']}]},
   passive:{n:'Éboulement',d:'Tous les 3 tours il frappe la paroi ; au tour suivant la roche tombe sur tout le monde. Insensible à l’étourdissement.'}},
  {id:'cv_roi',name:'Mâchefer, roi des gobelins',role:'Roi des tunnels',el:'feu',rar:'L',cls:'Meneur',hp:1600,atk:118,def:44,spd:98,stunImmune:1,fatalImmune:1,noExec:1,
   look:Object.assign({k:'human',hat:'helm',arm:1,cape:1,skin:'#6a9a30',c:'#4a4248',c2:'#7a1f1a',c3:'#e0b040',eye:'#ff7a2a',size:1.25,thick:1.75,cvCouronne:1,cvMarteau:1},EAR),
@@ -120,12 +120,12 @@ const TPL=[
   basic:{n:'Pétard',t:'enemy',d:'90% de dégâts.',f:(u,t)=>hit(u,t,.9),a:['proj',{c:['#ff9a2a','#ffd08a'],arc:.5}]},
   special:{n:'Allume la mèche',cd:3,t:'self',d:'Allume la mèche de son baril.',f:u=>{u.cvM=REG.sapeur.meche;pop(u,'MÈCHE ALLUMÉE','debuff')},a:['aura',{c:['#ff9a2a','#ffd166']}]},
   ult:{n:'Grenade',t:'enemy',d:'100% de dégâts à tous.',f:u=>foes(u).forEach(x=>hit(u,x,1)),a:['storm',{c:['#ff7a2a','#ffd08a']}]},
-  passive:{n:'Baril de poudre',get d(){return`Son baril explose à son ${REG.sapeur.meche}e tour : ${Math.round(REG.sapeur.boum*100)} % de leurs PV max à tes dragons (moitié avec DÉF▲). Abats-le avant : le baril est désamorcé.`}}},
+  passive:{n:'Baril de poudre',get d(){return`Son baril explose à son ${REG.sapeur.meche}e tour : ${Math.round(REG.sapeur.boum*100)} % de leurs PV max à tes dragons (moitié avec DÉF+). Abats-le avant : le baril est désamorcé.`}}},
  /* étage 3 : la garde royale */
  {id:'cv_garde',name:'Garde royal',role:'Ne recule jamais',el:'ombre',rar:'E',cls:'Rempart',hp:1600,atk:112,def:50,spd:92,
   look:Object.assign({k:'human',hat:'helm',arm:1,wp:'sword',shield:1,skin:'#5f8a2c',c:'#3a3640',c2:'#7a1f1a',c3:'#e0b040',eye:'#ff7a2a',size:1.08,thick:1.5},EAR),
   basic:{n:'Hallebarde',t:'enemy',d:'100% de dégâts.',f:(u,t)=>hit(u,t,1),a:['charge',{c:['#e0b040']}]},
-  special:{n:'Coup de garde',cd:3,t:'enemy',d:'140% de dégâts et DÉF▼ (2 tours).',f:(u,t)=>{if(hit(u,t,1.4).ok)addEff(t,'defDown',2)},a:['charge',{c:['#ff7a2a','#e0b040']}]},
+  special:{n:'Coup de garde',cd:3,t:'enemy',d:'140% de dégâts et DÉF− (2 tours).',f:(u,t)=>{if(hit(u,t,1.4).ok)addEff(t,'defDown',2)},a:['charge',{c:['#ff7a2a','#e0b040']}]},
   ult:{n:'Charge royale',t:'enemy',d:'120% de dégâts à tous.',f:u=>foes(u).forEach(x=>hit(u,x,1.2)),a:['quake',{c:['#e0b040','#7a1f1a']}]},
   passive:{n:'Serment de vengeance',get d(){return`Chaque fois qu’un gobelin tombe, le garde gagne +${Math.round(REG.garde.rage*100)} % d’attaque (${REG.garde.max} fois au plus) et +${REG.garde.jauge} % de jauge. Abats les gardes d’abord, ou tout le monde à la fois.`}},
   onAllyDeath:(u,t)=>{if(u.dead||t===u||!J('G')||J('G').kind!=='cav')return;tmv(u,REG.garde.jauge,true);if((u.cvV|0)<REG.garde.max){u.cvV=(u.cvV|0)+1;u.atk*=1+REG.garde.rage;pop(u,'VENGEANCE '+u.cvV,'debuff')}}},
@@ -134,8 +134,8 @@ const TPL=[
   look:Object.assign({k:'human',hat:'hood',wp:'staff',cape:1,skin:'#6a8a3a',c:'#2a2232',c2:'#4a3a5a',c3:'#c8ff7a',eye:'#c8ff7a',size:1.12,thick:1.15,cvOs:1,cvCouronne:1},EAR),
   basic:{n:'Os maudit',t:'enemy',d:'100% de dégâts.',f:(u,t)=>hit(u,t,1),a:['proj',{c:['#c8ff7a','#ffffff'],arc:.5}]},
   special:{n:'Lien des âmes',cd:0,t:'self',d:'Lie son âme à l’un de ses gobelins.',f:u=>lier(u),a:['bloom',{c:['#c8ff7a','#7a5aff']}]},
-  ult:{n:'Cri des âmes',t:'enemy',d:'140% de dégâts à tous et ATQ▼ (1 tour).',f:u=>foes(u).forEach(x=>{if(hit(u,x,1.4).ok)addEff(x,'offDown',1)}),a:['storm',{c:['#c8ff7a','#7a5aff']}]},
-  passive:{n:'Lien des âmes',get d(){return`Son âme est liée à l’un de ses gobelins (marqué ÂME LIÉE) : tant qu’il vit, elle ne prend que ${Math.round(REG.osse.part*100)} % des coups. Abats le gobelin lié : âme brisée, elle perd ${Math.round(REG.osse.brise*100)} % de ses PV et se découvre (DÉF▼). Insensible à l’étourdissement et aux coups fatals.`}}}
+  ult:{n:'Cri des âmes',t:'enemy',d:'140% de dégâts à tous et ATQ− (1 tour).',f:u=>foes(u).forEach(x=>{if(hit(u,x,1.4).ok)addEff(x,'offDown',1)}),a:['storm',{c:['#c8ff7a','#7a5aff']}]},
+  passive:{n:'Lien des âmes',get d(){return`Son âme est liée à l’un de ses gobelins (marqué ÂME LIÉE) : tant qu’il vit, elle ne prend que ${Math.round(REG.osse.part*100)} % des coups. Abats le gobelin lié : âme brisée, elle perd ${Math.round(REG.osse.brise*100)} % de ses PV et se découvre (DÉF−). Insensible à l’étourdissement et aux coups fatals.`}}}
 ];
 const IDS=TPL.map(t=>t.id);
 /* défenses dynamiques : couvert des archers, armure du roi */
@@ -161,20 +161,20 @@ const RENC=[
   regle:{n:'À couvert',d:`Les archers visent ton dragon le plus fragile. Tant qu’un petit gobelin est debout, ils sont à couvert : −${COUV()} % de dégâts.`},
   v:[[P,P,P,A,A]],conseil:'Tue d’abord les petits gobelins : tant qu’ils sont debout, les archers ne prennent presque rien. Soigne le dragon qu’ils visent.'},
  {id:'mur',t:'Le mur de boucliers',txt:'Une brute énorme bouche le tunnel derrière son bouclier de porte de mine.',
-  regle:{n:'Bouclier levé, bouclier baissé',d:'Un tour sur deux, la brute lève son bouclier (PROVOC, DÉF▲, protège ses alliés). Le tour suivant, elle frappe et se découvre (DÉF▼).'},
-  v:[[P,BR,P,A]],conseil:'Frappe la brute quand son bouclier est baissé (DÉF▼) ; quand il est levé, prépare-toi ou soigne.'},
+  regle:{n:'Bouclier levé, bouclier baissé',d:'Un tour sur deux, la brute lève son bouclier (PROVOC, DÉF+, protège ses alliés). Le tour suivant, elle frappe et se découvre (DÉF−).'},
+  v:[[P,BR,P,A]],conseil:'Frappe la brute quand son bouclier est baissé (DÉF−) ; quand il est levé, prépare-toi ou soigne.'},
  {id:'tambour',t:'Les tambours de guerre',txt:'Boum. Boum. Plus le tambour bat, plus les petits deviennent fous.',
-  regle:{n:'Rythme de guerre',d:`À chaque battement, les petits gagnent de la vitesse et ATQ▲. Au ${REG.battements}e battement : frénésie (+${pc(REG.frenesie-1)} % d’attaque). Fais taire le tambour.`},
+  regle:{n:'Rythme de guerre',d:`À chaque battement, les petits gagnent de la vitesse et ATQ+. Au ${REG.battements}e battement : frénésie (+${pc(REG.frenesie-1)} % d’attaque). Fais taire le tambour.`},
   v:[[P,P,P,TB,P]],conseil:'Fais taire le tambour avant son 3e battement, sinon les petits deviennent enragés.'},
  {id:'tunnels',t:'Les tunnels obscurs',txt:'Les torches s’éteignent. Des ailes, puis des dagues, dans le noir.',amb:1,
   regle:{n:'Embuscade',d:'Ils t’attendaient : les ennemis jouent les premiers, en deux vagues (chauves-souris, puis pillards).'},caps:['Les ailes dans le noir','Les pillards'],
-  v:[[CS,CS,CS],[PI,P,P,PI]],conseil:'Ils jouent en premier : prends des dragons qui soignent ou protègent toute l’équipe, et garde un ultime pour la 2e vague.'},
+  v:[[CS,CS,CS],[PI,P,P,PI]],conseil:'Ils jouent en premier : prends des dragons qui soignent ou protègent toute l’équipe, et garde une ultime pour la 2e vague.'},
  {id:'barricade',t:'La double barricade',txt:'Deux brutes bouchent la galerie. Derrière leurs boucliers, des archers tirent sans se montrer.',
-  regle:{n:'Boucliers et couvert',d:`Les brutes lèvent leur bouclier un tour sur deux (PROVOC, DÉF▲). Tant qu’une brute est debout, les archers sont à couvert (−${COUV()} %).`},
+  regle:{n:'Boucliers et couvert',d:`Les brutes lèvent leur bouclier un tour sur deux (PROVOC, DÉF+). Tant qu’une brute est debout, les archers sont à couvert (−${COUV()} %).`},
   v:[[BR,A,A,BR]],conseil:'Frappe chaque brute quand son bouclier est baissé ; une fois les brutes tombées, les archers ne tiennent pas.'},
  {id:'garnison',t:'La relève de la garde',txt:'Tu as abattu les sentinelles… toute la garnison arrive au pas de course, tambour en tête.',
   regle:{n:'Deux vagues · Rythme de guerre',d:'Une meute menée par un tambour, puis la garde à bouclier. Fais taire le tambour avant son 3e battement.'},caps:['La meute au tambour','La garde'],
-  v:[[P,P,TB,P,P],[P,BR,A,P]],conseil:'Fais taire le tambour vite, et garde un ultime de zone pour la 2e vague.'},
+  v:[[P,P,TB,P,P],[P,BR,A,P]],conseil:'Fais taire le tambour vite, et garde une ultime de zone pour la 2e vague.'},
  {id:'nid',t:'Le nid des chauves-souris',txt:'Le plafond grouille. Les chauves-souris tombent sur toi, et des archers profitent du chaos.',amb:1,
   regle:{n:'Embuscade · À couvert',d:'Ils jouent les premiers. L’archer est à couvert tant qu’un petit gobelin est debout.'},
   v:[[CS,P,A,P,CS]],conseil:'Un soigneur de groupe tient l’embuscade ; abats les petits pour découvrir l’archer.'},
@@ -182,8 +182,8 @@ const RENC=[
   regle:{n:'Toutes les règles des galeries',d:'Meute, tambour, bouclier et archer ensemble. Choisis l’ordre : le tambour d’abord, puis la brute quand elle baisse son bouclier.'},
   v:[[P,TB,BR,A,P]],conseil:'Fais taire le tambour d’abord, puis frappe la brute quand son bouclier est baissé.'},
  {id:'mine',t:'La mine du contremaître',txt:'Des rails, des étais pourris, et un contremaître qui frappe tout ce qui bouge, la roche comprise.',boss:'contre',
-  regle:{n:'Boss · Pioche-Dure, le contremaître',d:`Deux vagues. Il frappe la paroi tous les ${REG.contre.cycle} tours : au tour suivant, la roche tombe (${pc(REG.contre.chute)} % de leurs PV max à tes dragons, moitié avec DÉF▲, la protection absorbe). Sous ${pc(REG.contreP2)} % de ses PV, il siffle ses mineurs.`,get c(){return`Deux vagues. Tous les ${REG.contre.cycle} tours, la roche tombe sur tes dragons ; sous ${pc(REG.contreP2)} %, il siffle ses mineurs.`}},caps:['Les mineurs','Le contremaître'],
-  v:[[P,A,P,A],[P,BR,CT,P]],conseil:'Quand le contremaître frappe la paroi, protège ton équipe (DÉF▲, protection) et garde tes soins pour après la chute. Garde un ultime pour ses renforts.'},
+  regle:{n:'Boss · Pioche-Dure, le contremaître',d:`Deux vagues. Il frappe la paroi tous les ${REG.contre.cycle} tours : au tour suivant, la roche tombe (${pc(REG.contre.chute)} % de leurs PV max à tes dragons, moitié avec DÉF+, la protection absorbe). Sous ${pc(REG.contreP2)} % de ses PV, il siffle ses mineurs.`,get c(){return`Deux vagues. Tous les ${REG.contre.cycle} tours, la roche tombe sur tes dragons ; sous ${pc(REG.contreP2)} %, il siffle ses mineurs.`}},caps:['Les mineurs','Le contremaître'],
+  v:[[P,A,P,A],[P,BR,CT,P]],conseil:'Quand le contremaître frappe la paroi, protège ton équipe (DÉF+, protection) et garde tes soins pour après la chute. Garde une ultime pour ses renforts.'},
  /* ---------- étage 2 : les Puits noyés ---------- */
  {id:'chaman',t:'Le cercle du chaman',txt:'Des os pendent au plafond. Un chaman chante, et les morts se relèvent.',
   regle:{n:'Relève',d:`Quand un gobelin tombe, le chaman des os le relève à son tour suivant (à ${pc(REG.relevePV)} % de ses PV, une fois chacun). Abats le chaman d’abord.`},
@@ -192,8 +192,8 @@ const RENC=[
   regle:{n:'Voleurs',d:`Chaque pillard s’enfuit avec sa part au bout de ${REG.fuite} de ses tours. Chaque voleur abattu avant sa fuite ajoute de l’or au butin.`},
   v:[[PI,BR,PI,PI,P]],conseil:'Les voleurs filent au bout de 4 tours : frappe-les vite, avec des attaques de zone si possible.'},
  {id:'sapeurs',t:'Les sapeurs',txt:'Des barils de poudre partout, et deux gobelins qui jouent avec des mèches allumées.',
-  regle:{n:'Baril de poudre',d:`Chaque sapeur allume la mèche de son baril : il explose à son ${REG.sapeur.meche}e tour (${pc(REG.sapeur.boum)} % de leurs PV max à tes dragons, moitié avec DÉF▲), puis il en rallume un. Abats-le avant : le baril est désamorcé.`},
-  v:[[P,SP,P,SP]],conseil:'Abats les sapeurs en premier ; si tu n’y arrives pas, donne DÉF▲ ou une protection à ton équipe juste avant l’explosion.'},
+  regle:{n:'Baril de poudre',d:`Chaque sapeur allume la mèche de son baril : il explose à son ${REG.sapeur.meche}e tour (${pc(REG.sapeur.boum)} % de leurs PV max à tes dragons, moitié avec DÉF+), puis il en rallume un. Abats-le avant : le baril est désamorcé.`},
+  v:[[P,SP,P,SP]],conseil:'Abats les sapeurs en premier ; si tu n’y arrives pas, donne DÉF+ ou une protection à ton équipe juste avant l’explosion.'},
  {id:'choeur',t:'Le chœur des os',txt:'Deux chamans chantent ensemble. Chaque gobelin qui tombe se relève aussitôt.',
   regle:{n:'Relève ×2',d:'Deux chamans relèvent les gobelins tombés (une fois chacun). Ils ne se relèvent pas entre eux : abats les chamans d’abord.'},
   v:[[P,CM,BR,CM,P]],conseil:'Abats les deux chamans d’abord : tant qu’ils vivent, tout ce que tu abats se relève.'},
@@ -208,12 +208,12 @@ const RENC=[
   v:[[PI,P,TB,P,PI]],conseil:'Fais taire le tambour, puis rattrape les pillards avant leur fuite.'},
  {id:'relais',t:'Le relais des puits',txt:'Une meute garde le relais. Derrière, un chaman veille sur deux sapeurs chargés de poudre.',
   regle:{n:'Deux vagues · Relève · Baril',d:'Une meute et ses archers, puis deux sapeurs gardés par un chaman qui relève les morts.'},caps:['La meute','Les sapeurs du chaman'],
-  v:[[P,A,P,A,P],[SP,CM,SP]],conseil:'Garde un ultime pour la 2e vague : les sapeurs d’abord, puis le chaman.'},
+  v:[[P,A,P,A,P],[SP,CM,SP]],conseil:'Garde une ultime pour la 2e vague : les sapeurs d’abord, puis le chaman.'},
  {id:'antre',t:'L’antichambre des os',txt:'Des crânes empilés jusqu’au plafond. Tout le puits s’est rassemblé ici.',
   regle:{n:'Toutes les règles du puits',d:'Brute, chaman, sapeur et archer ensemble : le chaman relève, le sapeur explose, la brute protège.'},
   v:[[BR,CM,SP,A,P]],conseil:'Le sapeur d’abord (il explose), puis le chaman (il relève), puis le reste.'},
  {id:'ossegrise',t:'Le puits d’Ossegrise',txt:'Au fond du puits, une vieille gobeline couronnée d’os tisse des fils verts entre elle et ses gardes.',boss:'osse',
-  regle:{n:'Boss · Ossegrise, la Mère des Os',get c(){return`Elle ne prend que ${pc(REG.osse.part)} % des coups tant que vit le gobelin marqué ÂME LIÉE : abats-le d’abord, puis frappe-la.`},d:`Lien des âmes : elle lie son âme à l’un de ses gobelins (marqué ÂME LIÉE). Tant qu’il vit, elle ne prend que ${pc(REG.osse.part)} % des coups. Abats le gobelin lié : âme brisée (−${pc(REG.osse.brise)} % de ses PV, DÉF▼), et elle ne se relie que ${REG.osse.relien} tours plus tard. Tous les ${REG.osse.change} tours, elle change de lien, sauf si le gobelin lié est déjà sous ${pc(REG.osse.tient)} % de ses PV : vise-le sans lâcher. Sous ${pc(REG.osse.p2)} %, elle relève ses gobelins tombés.`},
+  regle:{n:'Boss · Ossegrise, la Mère des Os',get c(){return`Elle ne prend que ${pc(REG.osse.part)} % des coups tant que vit le gobelin marqué ÂME LIÉE : abats-le d’abord, puis frappe-la.`},d:`Lien des âmes : elle lie son âme à l’un de ses gobelins (marqué ÂME LIÉE). Tant qu’il vit, elle ne prend que ${pc(REG.osse.part)} % des coups. Abats le gobelin lié : âme brisée (−${pc(REG.osse.brise)} % de ses PV, DÉF−), et elle ne se relie que ${REG.osse.relien} tours plus tard. Tous les ${REG.osse.change} tours, elle change de lien, sauf si le gobelin lié est déjà sous ${pc(REG.osse.tient)} % de ses PV : vise-le sans lâcher. Sous ${pc(REG.osse.p2)} %, elle relève ses gobelins tombés.`},
   v:[[P,A,OS,BR,P]],conseil:''},
  /* ---------- étage 3 : la Cité de fonte ---------- */
  {id:'portes',t:'Les portes de la cité',txt:'Deux gardes royaux en armure noire tiennent les portes. Ils ne reculent jamais.',
@@ -394,7 +394,7 @@ function lier(u,quiet){
 function veilleOsse(G){
  const R=G.cav,u=osse(),V=J('V'),O=REG.osse;if(!u)return;let ch=0;
  if(R.lien&&!lie()){R.lien=null;R.brises++;ch=1;R.relien=(u.cvT|0)+(R.ph>=2?O.relien2:O.relien);
-  addEff(u,'defDown',2);tmv(u,-40,true);pop(u,'ÂME BRISÉE','debuff');log(`<b>Âme brisée !</b> Le lien de ${Nn(u)} se rompt : elle se découvre (DÉF▼, −40% de jauge).`);F('sfx')('crit');
+  addEff(u,'defDown',2);tmv(u,-40,true);pop(u,'ÂME BRISÉE','debuff');log(`<b>Âme brisée !</b> Le lien de ${Nn(u)} se rompt : elle se découvre (DÉF−, −40% de jauge).`);F('sfx')('crit');
   if(V){F('banner')('Âme brisée !',0,'Ossegrise est à découvert');F('shake')(400)}
   dmg(u,Math.max(1,Math.round(u.max*O.brise)),false,'âme brisée')}
  if(!u.dead&&R.ph===1&&u.hp<u.max*O.p2){R.ph=2;ch=1;let n=0;
@@ -413,8 +413,8 @@ function veille(){
  const G=J('G');if(!G||G.kind!=='cav'||G.over||!G.cav)return;
  if(G.cav.bt==='osse')return veilleOsse(G);if(G.cav.bt==='contre')return veilleContre(G);
  const R=G.cav,u=roi(),Bb=REG.boss,V=J('V');if(!u)return;let ch=0;
- if(R.armure&&!vivant('cv_soufflet')){R.armure=0;R.tArm=u.cvT|0;ch=1;addEff(u,'defDown',Bb.sonne);pop(u,'ARMURE BRISÉE','debuff');log(`<b>L’armure de ${Nn(u)} se fend !</b> Il est à découvert (DÉF▼).`);F('sfx')('crit');if(V){F('banner')('Armure brisée',0,'Mâchefer est à découvert');F('shake')(400)}}
- if(u.cvC>0){const d=u.cvH0-(u.hp+u.sh);if(d>=u.max*Bb.rupture){u.cvC=0;u.en=0;R.brises++;ch=1;addEff(u,'defDown',Bb.sonne);tmv(u,-50,true);pop(u,'GARDE BRISÉE','debuff');log(`<b>Garde brisée !</b> Le marteau de ${Nn(u)} retombe à vide : il est sonné (DÉF▼, −50% de jauge).`);F('sfx')('crit');if(V){F('banner')('Garde brisée !',0,'Le marteau retombe à vide');F('flash')();F('shake')(500)}}}
+ if(R.armure&&!vivant('cv_soufflet')){R.armure=0;R.tArm=u.cvT|0;ch=1;addEff(u,'defDown',Bb.sonne);pop(u,'ARMURE BRISÉE','debuff');log(`<b>L’armure de ${Nn(u)} se fend !</b> Il est à découvert (DÉF−).`);F('sfx')('crit');if(V){F('banner')('Armure brisée',0,'Mâchefer est à découvert');F('shake')(400)}}
+ if(u.cvC>0){const d=u.cvH0-(u.hp+u.sh);if(d>=u.max*Bb.rupture){u.cvC=0;u.en=0;R.brises++;ch=1;addEff(u,'defDown',Bb.sonne);tmv(u,-50,true);pop(u,'GARDE BRISÉE','debuff');log(`<b>Garde brisée !</b> Le marteau de ${Nn(u)} retombe à vide : il est sonné (DÉF−, −50% de jauge).`);F('sfx')('crit');if(V){F('banner')('Garde brisée !',0,'Le marteau retombe à vide');F('flash')();F('shake')(500)}}}
  if(R.ph===1&&u.hp<u.max*Bb.p2){R.ph=2;ch=1;log('<b>Phase 2</b> — Mâchefer souffle dans son cor : la meute arrive.');if(V)F('banner')('Le roi appelle la meute',1,'Phase 2');F('sfx')('debuff');renforts(['cv_gobelot','cv_gobelot','cv_archer']);u.cvRf=u.cvT|0}
  if(R.ph===2&&u.hp<u.max*Bb.p3){R.ph=3;ch=1;u.atk*=Bb.fureur;pop(u,'FUREUR','debuff');log('<b>Phase 3</b> — Fureur du roi : il frappe plus fort et son marteau se lève plus vite.');if(V)F('banner')('Fureur du roi',1,'Phase 3');F('sfx')('debuff')}
  if(ch)F('render')();
@@ -503,13 +503,13 @@ function conseil(G){
  const R=G.cav||{},e=RENC[R.i]||RENC[0];
  if(e.boss==='osse'){
   if(!R.brises)return`Regarde le gobelin marqué ÂME LIÉE et abats-le en priorité (attaques ciblées, pas l’Auto) : tant qu’il vit, Ossegrise ne prend que ${pc(REG.osse.part)} % des coups.`;
-  if(R.rage)return'Le combat a trop duré : garde tes ultimes pour les moments où son âme est brisée (DÉF▼), et frappe-la fort à ce moment-là.';
+  if(R.rage)return'Le combat a trop duré : garde tes ultimes pour les moments où son âme est brisée (DÉF−), et frappe-la fort à ce moment-là.';
   return`Quand son âme est brisée, elle ne se relie que ${REG.osse.relien} tours plus tard : c’est le moment de la frapper avec tes ultimes. Sous ${pc(REG.osse.p2)} %, garde une attaque de zone pour les gobelins relevés.`}
  if(e.boss!=='roi')return e.conseil;
  if(R.armure)return`Abats les deux souffleurs de forge d’abord, un par un : tant qu’ils vivent, l’armure du Roi absorbe ${PA()} % des coups et te renvoie les dégâts.`;
  if(R.coups>0)return`Quand le Roi lève son marteau, frappe-le fort pendant qu’il charge (${pc(REG.boss.rupture)} % de ses PV brisent sa garde) ou mets devant un dragon qui PROVOQUE.`;
- if(R.rage)return'Le combat a trop duré et la mine s’est effondrée : garde tes ultimes pour quand sa garde est brisée (DÉF▼).';
- return'Garde tes ultimes pour quand sa garde est brisée (DÉF▼), et abats les renforts qui l’assistent.';
+ if(R.rage)return'Le combat a trop duré et la mine s’est effondrée : garde tes ultimes pour quand sa garde est brisée (DÉF−).';
+ return'Garde tes ultimes pour quand sa garde est brisée (DÉF−), et abats les renforts qui l’assistent.';
 }
 /* fin d'un combat de l'aventure (appelé par finish2 ; le gain est ajouté ici, une seule fois) */
 function fin(win){
@@ -532,7 +532,7 @@ const HIST={contre:'Pioche-Dure s’effondre entre ses rails. Par une galerie la
 function finBox(){
  {const K=KG(J('G'));if(K)return K.finBox()}
  const G=J('G'),r=G.rew||{},i=G.cav?G.cav.i:G.cavI,e=RENC[i],curLt=F('curLt'),V=J('V');
- if(r.lost)return`<div class="endbox t1"><h2>Défaite</h2><p><b>Conseil :</b> ${E.pend&&E.pend.conseil||conseil(G)}</p><div class="rowb"><button class="btn big" data-x="cav:f:${i}">Réessayer</button><button class="btn ghost" data-go="cav">Caverne</button><button class="btn ghost" data-go="dragons">Mes dragons</button></div></div>`;
+ if(r.lost)return`<div class="endbox t1"><h2>Défaite</h2><p><b>Conseil :</b> ${E.pend&&E.pend.conseil||conseil(G)}${ETAGES[ET(i)].plus?` À cet étage, vise le niveau ${ETAGES[ET(i)].conseil} avec ${ETAGES[ET(i)].plus}.`:''}</p><div class="rowb"><button class="btn big" data-x="cav:f:${i}">Réessayer</button><button class="btn ghost" data-go="cav">Caverne</button><button class="btn ghost" data-go="dragons">Mes dragons</button></div></div>`;
  const CH=J('CH'),st=[];
  if(r.vol)st.push(`<p class="story">${r.vol.pris} voleur${r.vol.pris>1?'s':''} abattu${r.vol.pris>1?'s':''}${r.vol.fuis?`, ${r.vol.fuis} enfui${r.vol.fuis>1?'s':''}`:''} : +${r.vol.b} or de trésor.</p>`);
  if(e.boss&&r.first)st.push(`<p class="story">${HIST[e.boss]}</p>`);
@@ -1122,9 +1122,9 @@ function vue(){
  const ids=[];e.v.forEach(w=>w.forEach(s=>{if(!ids.includes(s.id))ids.push(s.id)}));precharge(ids);
  const btn=k==='lock'?'<button class="btn big" disabled>Verrouillée</button>':!team.length?'<button class="btn big" disabled>Aucune équipe</button>':k==='done'?`<button class="btn big" data-x="cav:sim:1">Simuler ×1</button><button class="btn ghost" data-x="cav:sim:5">×5</button><button class="btn ghost" data-x="cav:go">Rejouer</button>`:`<button class="btn big" data-x="cav:go">Combattre</button>`;
  const pr=e.boss&&k!=='done'?REG.prime[et]:null;
- const rec=E.recap&&E.recap.i===i?(E.recap.c?`<span class="cv-ko">Conseil : ${E.recap.c}</span>`:`<span class="cv-ok">Reçu : ${E.recap.t}</span>`):`${k==='done'?'Rejouer':'1re victoire'} : <b>${r.gold+(pr?pr.gold:0)} or</b> · <b>${r.gems+(pr?pr.gems:0)} gemme${r.gems>1?'s':''}</b> · ${r.steel} acier${r.chest?' · '+J('CH')[r.chest].n.toLowerCase():''}${pr&&!sh?' (prime d’étage comprise)':''}${modTx(e.boss?'cavB':'cav',k!=='done')}`;
+ const rec=E.recap&&E.recap.i===i?(E.recap.c?`<span class="cv-ko">Conseil : ${E.recap.c}</span>`:`<span class="cv-ok">Reçu : ${E.recap.t}</span>`):`${k==='done'?'Rejouer':'1re victoire'} : <b>${(r.gold+(pr?pr.gold:0)).toLocaleString('fr-FR')} or</b> · <b>${r.gems+(pr?pr.gems:0)} gemme${r.gems>1?'s':''}</b> · ${r.steel} acier${r.chest?' · '+J('CH')[r.chest].n.toLowerCase():''}${pr&&!sh?' (prime d’étage comprise)':''}${modTx(e.boss?'cavB':'cav',k!=='done')}`;
  const ets=`<div class="cv-ets">${ETAGES.map((z,n)=>`<button class="${n===et?'on':''}${etOuvert(n)?'':' lk'}" data-x="cav:et:${n}" title="${z.nom} · niveau conseillé ${z.conseil}">${sh?'Ét. '+(n+1)+' · '+z.conseil.replace(' à ','-'):'Étage '+(n+1)+' · '+z.court}${etOuvert(n)?'':' 🔒'}</button>`).join('')}</div>`;
- const zl=`<p class="cv-z">${Z.nom} · niveau conseillé <b>${Z.conseil}</b>${sh?'':` · tes dragons : ${nivBase()}`}${etOuvert(et)?'':` · <span class="cv-ko">bats le boss de l’étage ${et}</span>`}</p>`;
+ const zl=`<p class="cv-z">${Z.nom} · niveau conseillé <b>${Z.conseil}</b>${Z.plus?` (${Z.plus})`:''}${sh?'':` · tes dragons : ${nivBase()}`}${etOuvert(et)?'':` · <span class="cv-ko">bats le boss de l’étage ${et}</span>`}</p>`;
  const intro=LO(i)===0&&!sh?`<p class="cv-tx">${Z.intro}</p><p class="cv-nw">Nouveau à cet étage : ${Z.neuf}.</p>`:'';
  return nav('Caverne des gobelins')+`<div class="cv"><aside class="cv-p ${k}" aria-live="polite">${onglets()}${ets}${zl}<div class="cv-h"><span class="cv-n">${e.boss?'Boss':'Rencontre '+(LO(i)+1)}<small>${e.boss?' · étage '+(et+1):' / '+NE}</small></span><span class="cv-s ${k}">${{done:'Vaincue',cur:'À affronter',lock:'Plus loin'}[k]}</span></div>
  <h3 class="cv-ti">${e.t}</h3>${intro}${sh||intro?'':`<p class="cv-tx">${e.txt}</p>`}<p class="cv-rg"><b>${e.regle.n}</b> ${sh&&e.regle.c?e.regle.c:e.regle.d}</p>

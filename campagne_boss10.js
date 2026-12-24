@@ -27,19 +27,19 @@
         ['Blizzard du Roi Wendigo', 'Le Roi Wendigo mène une horde glaciale de 8 créatures.', ['Les spectres du nord', 'Le Roi Wendigo & sa horde (8 ennemis)']],
         ['L’Enclume de Kragor', 'Kragor et Tecton déchaînent la forge infernale avec 8 colosses.', ['Les automates d’airain', 'Kragor & Tecton (8 ennemis)']],
         ['Jugement des Cieux Brisés', 'Khépri-Râ et Séraphon descendent des cieux avec une garde radieuse de 8 guerriers.', ['La garde solaire', 'Khépri-Râ & Séraphon (8 ennemis)']],
-        ['La Crypte du Silence', 'Trois Seigneurs d’Ombre et leur cour de 9 ennemis t’attendent dans les ténèbres.', ['L’escorte de la Brume', 'Sire Bâillon, Arachnia & Valkor (9 ennemis)']]
+        ['La Crypte du Silence', 'Trois champions d’Ombre et leur cour, 9 ennemis à la fois, t’attendent dans les ténèbres.', ['L’escorte de la Brume', 'Sire Bâillon, Arachnia & Valkor (9 ennemis)']]
       ]
     },
     {
       t: 'Acte IV — Le Panthéon des Seigneurs',
       i: 'L’ultime bataille de la Coalition : les derniers Seigneurs de l’Abîme s’unissent par groupes de 4 à 10 boss simultanés pour briser définitivement l’Union des Clans et des peuples.',
-      q: '« Dix Seigneurs, un seul cercle. Personne n’a jamais survécu à la colère de l’Abîme. »',
-      o: 'L’impossible est accompli : le Jugement des Seigneurs s’incline devant la Coalition. La guerre des Clans est close — ton nom entre dans la légende d’Arène des Dragons !',
+      q: '« Dix champions, un seul cercle. Personne n’a jamais survécu à la colère de l’Abîme. »',
+      o: 'L’impossible est accompli : le Jugement des Seigneurs s’incline devant la Coalition. La guerre des Clans est close — ton nom entre dans la légende de l’Arène !',
       s: [
-        ['Conseil I : Feu & Glace', 'Quatre Seigneurs élémentaires et leur garde — 8 ennemis en même temps.', ['Les gardiens élémentaires', '4 Seigneurs : Tecton, Kragor, Wendigo & Abyssor (8 ennemis)']],
-        ['Conseil II : Nature & Lumière', 'Quatre Seigneurs de l’Abîme et 5 gardes — 9 ennemis déchaînés.', ['Les gardiens de l’Abîme', '4 Seigneurs : Sylvarak, Malhydra, Khépri-Râ & Séraphon (9 ennemis)']],
-        ['L’Armée de l’Abîme (10 ennemis)', 'Dix adversaires à la fois dans le cercle, menés par Sourdine et 3 Seigneurs !', ['La marée noire (8 ennemis)', 'L’Armée de l’Abîme au complet (10 ennemis)']],
-        ['LE PANTHÉON DES 10 BOSS', 'L’affrontement légendaire ultime : les 12 Seigneurs en deux vagues, dont 10 BOSS ÉPIQUES EN MÊME TEMPS dans le cercle !', ['Le Prélude des 6 Seigneurs', 'LES 10 BOSS DU PANTHÉON (10 boss !)']]
+        ['Conseil I : Feu & Glace', 'Quatre champions élémentaires et leur garde — 8 ennemis en même temps.', ['Les gardiens élémentaires', '4 champions : Tecton, Kragor, Wendigo & Abyssor (8 ennemis)']],
+        ['Conseil II : Nature & Lumière', 'Quatre champions de l’Abîme et 5 gardes — 9 ennemis déchaînés.', ['Les gardiens de l’Abîme', '4 champions : Sylvarak, Malhydra, Khépri-Râ & Séraphon (9 ennemis)']],
+        ['L’Armée de l’Abîme (10 ennemis)', 'Dix adversaires à la fois dans le cercle, menés par Sourdine et 3 champions !', ['La marée noire (8 ennemis)', 'L’Armée de l’Abîme au complet (10 ennemis)']],
+        ['LE PANTHÉON DES 10 BOSS', 'L’affrontement légendaire ultime : les 12 champions de l’Abîme en deux vagues, dont 10 BOSS ÉPIQUES EN MÊME TEMPS dans le cercle !', ['Le Prélude des 6 champions', 'LES 10 BOSS DU PANTHÉON (10 boss !)']]
       ]
     }
   ];
@@ -138,6 +138,7 @@
     if (Array.isArray(ctx.WEL)) EXTRA_WEL.forEach(e => ctx.WEL.push(e));
     if (Array.isArray(ctx.WSET)) EXTRA_WSET.forEach(st => ctx.WSET.push(st));
     if (Array.isArray(ctx.STORY)) EXTRA_STORY.forEach(st => ctx.STORY.push(st));
+    try { if (window.Histoire && Histoire.ajouter) Histoire.ajouter({ pages: EXTRA_STORY.map((st, k) => ({ id: 'acte4-' + k, titre: st.t, texte: st.i + ' ' + st.o, debloque: 'etape:' + (S0 + (k ? NB : 6)) })) }) } catch (e) { }
   }
 
   function etape(s) {
@@ -150,7 +151,7 @@
     const stInfo = stStory.s[idx < 6 ? idx : idx - 6];
     const waves = def.waves.map((wv, wi) => wv.map(([id, isB, hx, ax], ki) => ({
       id, l: def.lvl, k: wi * 20 + ki + (isB ? 50 : 1),
-      boss: !!isB, eh: isB ? 2.6 : 1, hx, ax
+      boss: !!isB, eh: isB ? 2.6 : 1, hx, ax, vs: idx === 9 ? (wi ? .92 : 1.08) : 0   // v295 : taille à l'écran seulement
     })));
     const lw = waves[waves.length - 1];
     const isFinal = idx === 9;

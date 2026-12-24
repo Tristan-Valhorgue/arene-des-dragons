@@ -11,7 +11,7 @@
 (function () {
   'use strict';
 
-  /* ======================= RÉGLAGES (à valider par Tristan) ======================= */
+  /* ======================= RÉGLAGES (à valider par le propriétaire) ======================= */
   const NIV_MAX = 7;
   const NIV_EN_LIGNE = 4;              // duel en ligne et duel local : toutes les capacités de tous les dragons à ce niveau
   const NIV_EVO = [3, 5, 7];           // niveaux où la capacité évolue (3 = Éveil, 5 = Sublimation, 7 = Apothéose)
@@ -295,8 +295,8 @@
   function echelle(d, mul) {
     if (mul === 1) return d;
     /* v260 : un seul passage, pour qu'un chiffre ne soit jamais multiplié deux fois (« Protection … 420% de dégâts ») ; « PROTECTION de N% » compte aussi */
-    return String(d).replace(/(\d+)\s?% de dégâts|((?:[Ss]oigne|[Pp]rotection|PROTECTION)[^.%;]*?)(\d+)\s?%/g,
-      (m, v, a, w) => v !== undefined ? Math.round(v * mul) + '% de dégâts' : a + Math.round(w * mul) + '%');
+    return String(d).replace(/(\d+)\s?% de dégâts|((?:[Ss]oigne|[Pp]rotection|PROTECTION)[^.%;]*?)(\d+)\s?%|(\d+)%(?= aux autres| à tous les autres| si la cible est sous| si Fumerolle| par malus sur la cible)/g,
+      (m, v, a, w, x) => v !== undefined ? Math.round(v * mul) + '% de dégâts' : x !== undefined ? Math.round(x * mul) + '%' : a + Math.round(w * mul) + '%');
   }
   const cdDe = (cd, n) => {
     let c = cd;
@@ -307,19 +307,21 @@
   const roleDe = id => (window.Pouvoirs && Pouvoirs.ROLE && Pouvoirs.ROLE[id]) || 'aucun';
   /* bonus variés par niveau (au-delà du niv. 1) selon le rôle du dragon (plafonnés pour rester équilibrés jusqu'au niv. 7) */
   const VARIE_ROLE = {
-    frappeur: { dmg: .045, crit: .025, txt: d => `+${Math.round(d * 4.5)}% dégâts, +${Math.round(d * 2.5)}% critique` },
+    frappeur: { dmg: .045, crit: .025, txt: d => `+${Math.round(d * 2.5)}% critique` },
     entraveur: { stun: .035, ral: 3.5, txt: d => `+${Math.round(d * 3.5)}% ÉTOURDIR, −${Math.round(d * 3.5)}% jauge cible` },
-    soigneur: { heal: .05, healW: .025, txt: d => `+${d * 5}% soins, soigne le plus blessé de ${Math.round(d * 2.5)}%` },
+    soigneur: { heal: .05, healW: .025, txt: d => `soigne le plus blessé de ${Math.round(d * 2.5)}%` },
     rempart: { prot: .025, dmg: .02, txt: d => `+${Math.round(d * 2.5)}% Protection après action` },
     furtif: { evade: .015, tm: 3.5, txt: d => `+${Math.min(10, Math.round(d * 1.5))}% esquive, +${Math.round(d * 3.5)}% jauge` },
-    chargeur: { en: 3, dmg: .035, txt: d => `+${Math.round(d * 3.5)}% dégâts, +${d * 3} énergie` },
-    aucun: { dmg: .035, tm: 3, txt: d => `+${Math.round(d * 3.5)}% dégâts, +${d * 3}% jauge` }
+    chargeur: { en: 3, dmg: .035, txt: d => `+${d * 3} énergie` },
+    aucun: { dmg: .035, tm: 3, txt: d => `+${d * 3}% jauge` }
   };
   const varieDe = id => VARIE_ROLE[roleDe(id)] || VARIE_ROLE.aucun;
+  /* multiplicateur réel d'une capacité : la table MUL et le bonus de rôle, comme effMul dans lancer() */
+  const mulReel = (id, k, n) => { const v = varieDe(id), d = Math.max(0, n - 1); return MUL[k][n - 1] + (v.dmg || 0) * d + (v.heal || 0) * d };
   /* texte complet d'une capacité à un niveau donné (fiche et combat) */
   function desc(c, k, n, sansEvo) {
     if (k === 'passive') return c.passive.d + (n > 1 ? ' ' + txtPassif(c, n) : '');
-    const a = c[k], base = echelle(a.d, MUL[k][n - 1]), ev = evos(c, k, n);
+    const a = c[k], base = echelle(a.d, mulReel(c.id, k, n)), ev = evos(c, k, n);
     const d = Math.max(0, n - 1), v = varieDe(c.id);
     let x = base;
     if (d > 0) x += ` [Niv.${n} : ${v.txt(d)}]`;
@@ -685,7 +687,7 @@
       const l = [`PV et ATQ : +${pc(PASSIF.stat[n - 1])} % → <b>+${pc(PASSIF.stat[n])} %</b>`];
       return l.join(' · ');
     }
-    const l = [`Puissance : ${pc(MUL[k][n - 1])} % → <b>${pc(MUL[k][n])} %</b>`];
+    const l = [`Puissance : ${pc(mulReel(c.id, k, n))} % → <b>${pc(mulReel(c.id, k, n + 1))} %</b>`];
     if (k === 'special' && cdDe(c.special.cd, n + 1) !== cdDe(c.special.cd, n)) l.push(`Recharge : ${cdDe(c.special.cd, n)} → <b>${cdDe(c.special.cd, n + 1)} tours</b>`);
     if (k === 'ult' && ULT_EN[n] !== ULT_EN[n - 1]) l.push(`Énergie au départ : ${ULT_EN[n - 1]} → <b>${ULT_EN[n]}</b>`);
     return l.join(' · ');

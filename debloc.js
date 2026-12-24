@@ -213,5 +213,5 @@ html.short .dbbox{gap:3px}html.short .dbico{margin-bottom:2px}
     if (!document.getElementById('debloc-css')) { const s = document.createElement('style'); s.id = 'debloc-css'; s.textContent = CSS; document.head.appendChild(s) }
     // SV.debl est préparé au premier rendu (apres), une fois la partie et le niveau de compte chargés
   }
-  window.DeblocUI = { init, apres, masquer, prochain };
+  window.DeblocUI = { init, apres, masquer, prochain, nom: k => (NOM[k] || [''])[0] };
 })();

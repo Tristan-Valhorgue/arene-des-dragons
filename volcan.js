@@ -6,7 +6,7 @@
    models/volcan_ch3/*.glb, animations d'attaque de volcan_attaques_3d.js, reconnues par l'identifiant vc_* des ennemis).
    Sauvegarde : une seule clé, SV.volcan = {n: rencontres gagnées (0 à 30), v: victoires, d: défaites, fin: 1 quand la fin est vue, cv: cinématiques déjà vues}.
    Sans ce fichier, le jeu, la Caverne et la Côte marchent exactement comme avant.
-   Tous les chiffres et tous les noms sont dans REG (en tête) : à valider par Tristan. */
+   Tous les chiffres et tous les noms sont dans REG (en tête) : à valider par le propriétaire. */
 (()=>{
 'use strict';
 /* ====================== RÉGLAGES ====================== */
@@ -18,8 +18,8 @@ const REG={
  dur:{0:1.3,1:1.3,2:1.9,3:1.15,4:1.2,5:1.3,6:1.35,7:1.3,8:1.3,9:1.42,10:1.3,11:1.18,13:1.05,14:.93,15:.9,16:.85,17:1.15,18:.88,19:.72,20:.88,21:.93,22:1.08,23:.88,24:1.05,25:1.5,26:.93,27:.75,28:.9,29:.72}, // en plus, rencontre par rencontre (rang 0 à 29), réglé par simulation
  hx:{vc_scarabee_magma:.8},ax:{},            // en plus, par ennemi (PV, ATQ)
  sol:{cycle:3,p:.05},                        // sol brûlant : tous les 3 tours ennemis, 5% des PV max aux dragons qui ne sont pas de Feu
- geyser:{cycle:3,coup:.26},                  // geyser annoncé : 26% des PV max du dragon visé (moitié avec DÉF▲)
- cendres:{cycle:4,jauge:15},                 // pluie de cendres : −15% de jauge et ATQ▼ (1 tour) à tous tes dragons
+ geyser:{cycle:3,coup:.26},                  // geyser annoncé : 26% des PV max du dragon visé (moitié avec DÉF+)
+ cendres:{cycle:4,jauge:15},                 // pluie de cendres : −15% de jauge et ATQ− (1 tour) à tous tes dragons
  coulee:{debut:18,p:.04},                    // la lave monte : après 18 tours ennemis, 4% des PV max à tous, un tour ennemi sur deux
  bouclier:.5,                                // un golem ou un gardien debout : les autres ennemis prennent −50%
  chef:1.3,                                   // un chef debout : les autres ennemis frappent 30% plus fort
@@ -60,19 +60,19 @@ const TPL=[
  {id:'vc_golem_basalte',name:'Golem d’Orgues Basaltiques',role:'Rempart de basalte',el:'feu',rar:'R',cls:'Rempart',hp:1700,atk:96,def:52,spd:78,
   look:{k:'human',golem:1,c:'#5c5c62',c2:'#2a2a30',c3:'#ff7a1a',eye:'#ffa040',size:1.5,thick:1.8},
   basic:{n:'Poing de basalte',t:'enemy',d:'100% de dégâts.',f:(u,t)=>hit(u,t,1),a:['quake',{c:['#5c5c62']}]},
-  special:{n:'Orgues sismiques',cd:3,t:'allEnemies',d:'70% de dégâts à tous et DÉF▼ (1 tour). Il PROVOQUE (1 tour).',f:u=>{foes(u).forEach(x=>{if(hit(u,x,.7).ok&&!x.dead)addEff(x,'defDown',1)});addEff(u,'taunt',1)},a:['quake',{c:['#5c5c62','#ff7a1a']}]},
+  special:{n:'Orgues sismiques',cd:3,t:'allEnemies',d:'70% de dégâts à tous et DÉF− (1 tour). Il PROVOQUE (1 tour).',f:u=>{foes(u).forEach(x=>{if(hit(u,x,.7).ok&&!x.dead)addEff(x,'defDown',1)});addEff(u,'taunt',1)},a:['quake',{c:['#5c5c62','#ff7a1a']}]},
   ult:{n:'Carapace de lave',t:'self',d:'PROTECTION de 25% et PROVOC (2 tours).',f:u=>{shield(u,.25);addEff(u,'taunt',2)},a:['aura',{c:['#ff7a1a','#2a2a30']}]},
   passive:{n:'Orgues',d:'Lent mais très solide. Dans certaines rencontres, il abrite les autres ennemis (−50%).'}},
  {id:'vc_elem_soufre',name:'Esprit de Soufre',role:'Fumée qui étouffe',el:'lumiere',rar:'R',cls:'Contrôle',hp:820,atk:100,def:22,spd:118,
   look:{k:'human',hat:'hood',c:'#3a3a34',c2:'#c8e03a',c3:'#e8ff5a',eye:'#d8ff4a',size:1,thick:.9},
   basic:{n:'Souffle de soufre',t:'enemy',d:'90% de dégâts et POISON (1 tour).',f:(u,t)=>{if(hit(u,t,.9).ok&&!t.dead)addEff(t,'scandal',1)},a:['proj',{c:['#e8ff5a','#c8e03a'],arc:.3}]},
-  special:{n:'Nuage de soufre',cd:3,t:'allEnemies',d:'50% de dégâts à tous et ATQ▼ (2 tours).',f:u=>foes(u).forEach(x=>{if(hit(u,x,.5).ok&&!x.dead)addEff(x,'offDown',2)}),a:['storm',{c:['#e8ff5a','#3a3a34']}]},
+  special:{n:'Nuage de soufre',cd:3,t:'allEnemies',d:'50% de dégâts à tous et ATQ− (2 tours).',f:u=>foes(u).forEach(x=>{if(hit(u,x,.5).ok&&!x.dead)addEff(x,'offDown',2)}),a:['storm',{c:['#e8ff5a','#3a3a34']}]},
   ult:{n:'Geyser de soufre',t:'allEnemies',d:'130% de dégâts à tous et POISON (2 tours).',f:u=>foes(u).forEach(x=>{if(hit(u,x,1.3).ok&&!x.dead)addEff(x,'scandal',2)}),a:['aoeRain',{c:['#e8ff5a','#c8f03a']}]},
-  passive:{n:'Fumée',d:'Affaiblit ton équipe (ATQ▼) et l’empoisonne.'}},
+  passive:{n:'Fumée',d:'Affaiblit ton équipe (ATQ−) et l’empoisonne.'}},
  {id:'vc_forgeron_cendre',name:'Forgeron des Cendres',role:'Maître de l’enclume',el:'feu',rar:'E',cls:'Soutien',hp:1150,atk:104,def:38,spd:100,
   look:{k:'human',hat:'helm',arm:1,wp:'sword',c:'#4a3a32',c2:'#2a2018',c3:'#ff8a2a',eye:'#ffa040',size:.95,thick:1.7},
   basic:{n:'Coup d’enclume',t:'enemy',d:'100% de dégâts.',f:(u,t)=>hit(u,t,1),a:['quake',{c:['#ff8a2a']}]},
-  special:{n:'Forge ardente',cd:3,t:'allAllies',d:'ATQ▲ (2 tours) et PROTECTION de 10% à tous ses alliés.',f:u=>allies(u).forEach(a=>{addEff(a,'offUp',2);shield(a,.1)}),a:['aura',{c:['#ff8a2a','#ffd060']}]},
+  special:{n:'Forge ardente',cd:3,t:'allAllies',d:'ATQ+ (2 tours) et PROTECTION de 10% à tous ses alliés.',f:u=>allies(u).forEach(a=>{addEff(a,'offUp',2);shield(a,.1)}),a:['aura',{c:['#ff8a2a','#ffd060']}]},
   ult:{n:'Marteau en fusion',t:'enemy',d:'200% de dégâts et ÉTOURDIT (1 tour).',f:(u,t)=>{if(hit(u,t,2).ok&&!t.dead)addEff(t,'stun',1)},a:['quake',{c:['#ff8a2a','#ffffff']}]},
   passive:{n:'Trempe',d:'Renforce ses alliés : abats-le avant qu’il ne forge.'}},
  {id:'vc_scarabee_magma',name:'Scarabée de Magma',role:'Bombe à pattes',el:'feu',rar:'C',cls:'Kamikaze',hp:620,atk:92,def:30,spd:112,
@@ -91,8 +91,8 @@ const TPL=[
   look:{k:'beast',ears:1,nw:1,glow:1,spk:'crystal',c:'#15151c',c2:'#2a2a36',c3:'#ff7a1a',eye:'#ff4a12',size:1.3,bulk:1.05,neck:.6,snout:.9,tailL:.7,tr:1.3,hs:1.15},
   basic:{n:'Crocs d’obsidienne',t:'enemy',d:'110% de dégâts (+25% sur une cible qui BRÛLE).',f:(u,t)=>hit(u,t,1.1),a:['claw',{c:['#ff7a1a']}]},
   special:{n:'Curée',cd:3,t:'enemy',d:'160% de dégâts et BRÛLURE (2 tours).',f:(u,t)=>{if(hit(u,t,1.6).ok&&!t.dead)addEff(t,'burn',2)},a:['charge',{c:['#15151c','#ff7a1a']}]},
-  ult:{n:'Hurlement de la meute',t:'allAllies',d:'ATQ▲ (2 tours) à toute la meute et +30% de jauge.',f:u=>allies(u).forEach(a=>{addEff(a,'offUp',2);tmv(a,30,true)}),a:['aura',{c:['#ff4a12','#15151c']}]},
-  passive:{n:'Meute',d:'Les molosses attaquent ensemble. Quand l’un tombe, les autres enragent (ATQ▲).'}},
+  ult:{n:'Hurlement de la meute',t:'allAllies',d:'ATQ+ (2 tours) à toute la meute et +30% de jauge.',f:u=>allies(u).forEach(a=>{addEff(a,'offUp',2);tmv(a,30,true)}),a:['aura',{c:['#ff4a12','#15151c']}]},
+  passive:{n:'Meute',d:'Les molosses attaquent ensemble. Quand l’un tombe, les autres enragent (ATQ+).'}},
  {id:'vc_gardien_creuset',name:'Gardien du Creuset',role:'Chevalier de bronze',el:'feu',rar:'E',cls:'Rempart',hp:1650,atk:100,def:50,spd:88,
   look:{k:'human',hat:'helm',arm:1,wp:'sword',shield:1,c:'#8a5a2a',c2:'#3a2418',c3:'#ff8a2a',eye:'#ffa040',size:1.25,thick:1.35},
   basic:{n:'Hache ardente',t:'enemy',d:'100% de dégâts.',f:(u,t)=>hit(u,t,1),a:['claw',{c:['#ff8a2a']}]},
@@ -110,13 +110,13 @@ const TPL=[
   look:{k:'human',golem:1,c:'#2a2a30',c2:'#15151a',c3:'#ff7a1a',eye:'#ffa040',size:1.5,thick:1.9},
   basic:{n:'Poing d’obsidienne',t:'enemy',d:'110% de dégâts.',f:(u,t)=>hit(u,t,1.1),a:['quake',{c:['#ff7a1a']}]},
   special:{n:'Éruption des piliers',cd:3,t:'allEnemies',d:'90% de dégâts à tous et BRÛLURE (2 tours).',f:u=>foes(u).forEach(x=>{if(hit(u,x,REG.b1.erup).ok&&!x.dead)addEff(x,'burn',2)}),a:['aoeRain',{c:['#f2d21c','#ff7a1a']}]},
-  ult:{n:'Marteau de la Caldeira',t:'enemy',d:'Annoncé un tour avant : 55% des PV max du dragon visé (moitié avec DÉF▲) et ÉTOURDI.',f:(u,t)=>marteau(u,t),a:['quake',{c:['#ffffff','#ff7a1a']}]},
+  ult:{n:'Marteau de la Caldeira',t:'enemy',d:'Annoncé un tour avant : 55% des PV max du dragon visé (moitié avec DÉF+) et ÉTOURDI.',f:(u,t)=>marteau(u,t),a:['quake',{c:['#ffffff','#ff7a1a']}]},
   passive:{n:'Colosse',d:'Ses 2 piliers de soufre le protègent (−70%) et le couvrent de magma. Tous les 3 tours il lève son marteau sur ton dragon le plus fort. Sous 50%, les piliers se reforment et la terre crache le soufre. Insensible à l’étourdissement et aux coups fatals.'}},
  /* --- Igniferra et ses creusets --- */
  {id:'vc_creuset',name:'Creuset vivant',role:'Cuve de métal fondu',el:'feu',rar:'E',cls:'Soutien',hp:1300,atk:98,def:40,spd:96,
   look:P_({vcF:'creuset',c:'#3a2a22',c2:'#ff7a1a',size:1}),
   basic:{n:'Éclaboussure',t:'enemy',d:'60% de dégâts.',f:(u,t)=>hit(u,t,.6),a:['proj',{c:['#ff7a1a'],arc:.4}]},
-  special:{n:'Fonte',cd:1,t:'enemy',d:'60% de dégâts et DÉF▼ (2 tours) à ton dragon le plus résistant ; Igniferra frappe 6% plus fort (jusqu’à 8 fois).',f:(u,t)=>fonte(u,t),a:['proj',{c:['#ff7a1a','#ffd060'],arc:.4}]},
+  special:{n:'Fonte',cd:1,t:'enemy',d:'60% de dégâts et DÉF− (2 tours) à ton dragon le plus résistant ; Igniferra frappe 6% plus fort (jusqu’à 8 fois).',f:(u,t)=>fonte(u,t),a:['proj',{c:['#ff7a1a','#ffd060'],arc:.4}]},
   ult:{n:'Coulée',t:'allEnemies',d:'60% de dégâts à tous.',f:u=>foes(u).forEach(x=>hit(u,x,.6)),a:['wave',{c:['#ff7a1a']}]},
   passive:{n:'Fournaise',d:'Chaque creuset fait fondre ta défense et nourrit Igniferra. Tant qu’ils brûlent, elle prend moins de dégâts.'}},
  {id:'vc_igniferra',name:'Igniferra, la Matriarche des Forges',role:'Reine des fonderies',el:'feu',rar:'L',cls:'Meneur',hp:1950,atk:126,def:52,spd:100,stunImmune:1,fatalImmune:1,noExec:1,
@@ -140,7 +140,7 @@ const TPL=[
   passive:{n:'Aile',d:'Tant que les ailes battent, Cataclysme prend 75% de dégâts en moins (45% avec une seule).'}},
  {id:'vc_cataclysme',name:'Cataclysme, le Dragon-Volcan Primordial',role:'Le cœur de la montagne',el:'feu',rar:'L',cls:'Meneur',hp:2150,atk:132,def:56,spd:104,stunImmune:1,fatalImmune:1,noExec:1,
   look:{k:'human',hat:'helm',arm:1,cape:1,c:'#2a2024',c2:'#ff5a1a',c3:'#ffb347',eye:'#ffd08a',size:1.7,thick:1.5},
-  basic:{n:'Foudre volcanique',t:'enemy',d:'100% de dégâts. En phase 2, frappe les dragons marqués (38% de leurs PV max, moitié avec DÉF▲).',f:(u,t)=>foudre(u,t),a:['bolt',{c:['#ffffff','#ff5a1a']}]},
+  basic:{n:'Foudre volcanique',t:'enemy',d:'100% de dégâts. En phase 2, frappe les dragons marqués (38% de leurs PV max, moitié avec DÉF+).',f:(u,t)=>foudre(u,t),a:['bolt',{c:['#ffffff','#ff5a1a']}]},
   special:{n:'Éruption',cd:3,t:'allEnemies',d:'Quand la surchauffe est pleine : 160% à tous et BRÛLURE (2 tours).',f:u=>foes(u).forEach(x=>{if(hit(u,x,REG.b3.erup).ok&&!x.dead)addEff(x,'burn',2)}),a:['aoeRain',{c:['#ff5a1a','#ffd060']}]},
   ult:{n:'Apocalypse de la Caldeira',t:'allEnemies',d:'Phase 3, annoncée un tour avant : 140% de dégâts à tous.',f:u=>{foes(u).forEach(x=>hit(u,x,REG.b3.apoc));if(V_()){F('shake')(900);F('flash')('#ff5a1a55')}},a:['aoeRain',{c:['#ffffff','#ff5a1a']}]},
   passive:{n:'Dragon-Volcan',d:'Phase 1 : ses ailes le protègent, ses geysers font monter la surchauffe. Phase 2 (66%) : les ailes renaissent, la foudre marque deux dragons. Phase 3 (33%) : le cœur s’ouvre (il prend plus de dégâts) mais l’apocalypse tombe tous les 2 tours. Insensible à l’étourdissement et aux coups fatals.'}}
@@ -155,21 +155,21 @@ const SA={id:'vc_salamandre'},GO={id:'vc_golem_basalte'},ES={id:'vc_elem_soufre'
  GE={id:'vc_geyser_eruptif',r:'ch'},AI={id:'vc_aile_magma',r:'ch'},CA={id:'vc_cataclysme',r:'boss',b:'b3'};
 const REGLES={
  sol:{n:'Sol brûlant',d:()=>`Tous les ${REG.sol.cycle} tours ennemis, le sol brûle tes dragons qui ne sont pas de Feu (${Math.round(REG.sol.p*100)}% de leurs PV max).`},
- geyser:{n:'Geysers',d:()=>`Tous les ${REG.geyser.cycle} tours ennemis, un geyser jaillit sous ton dragon le plus en forme (${Math.round(REG.geyser.coup*100)}% de ses PV max, moitié avec DÉF▲). Il est annoncé un tour avant.`},
+ geyser:{n:'Geysers',d:()=>`Tous les ${REG.geyser.cycle} tours ennemis, un geyser jaillit sous ton dragon le plus en forme (${Math.round(REG.geyser.coup*100)}% de ses PV max, moitié avec DÉF+). Il est annoncé un tour avant.`},
  meche:{n:'Mèches courtes',d:()=>`Chaque scarabée explose à son ${REG.meche}e tour (${Math.round(REG.boum*100)}% des PV max de toute ton équipe). Abattu avant, il n’éclabousse que ${Math.round(REG.eclat*100)}%.`},
  bouclier:{n:'Rempart',d:()=>`Tant qu’un golem ou un gardien est debout, les autres ennemis prennent ${Math.round((1-REG.bouclier)*100)}% de dégâts en moins. Abats le rempart d’abord.`},
  chef:{n:'Le chef',d:()=>`Tant que le chef (marqué) est debout, les autres ennemis frappent ${Math.round((REG.chef-1)*100)}% plus fort. Abats-le en premier.`},
- cendres:{n:'Pluie de cendres',d:()=>`Tous les ${REG.cendres.cycle} tours ennemis, les cendres retirent ${REG.cendres.jauge}% de jauge et donnent ATQ▼ (1 tour) à tous tes dragons.`},
+ cendres:{n:'Pluie de cendres',d:()=>`Tous les ${REG.cendres.cycle} tours ennemis, les cendres retirent ${REG.cendres.jauge}% de jauge et donnent ATQ− (1 tour) à tous tes dragons.`},
  coulee:{n:'La lave monte',d:()=>`Après ${REG.coulee.debut} tours ennemis, la lave monte : ${Math.round(REG.coulee.p*100)}% des PV max à tous tes dragons, un tour ennemi sur deux. Ne traîne pas.`},
- meute:{n:'Meute',d:()=>'Les molosses attaquent ensemble, et quand l’un tombe les autres enragent (ATQ▲). Abats-les vite, ou tous à la fois.'},
+ meute:{n:'Meute',d:()=>'Les molosses attaquent ensemble, et quand l’un tombe les autres enragent (ATQ+). Abats-les vite, ou tous à la fois.'},
  embuscade:{n:'Embuscade',d:()=>'Ils t’attendaient : les ennemis jouent les premiers, en deux vagues.'},
- renforts:{n:'Renforts',d:()=>'Quand une vague tombe, la suivante arrive. Garde un ultime pour la fin.'},
+ renforts:{n:'Renforts',d:()=>'Quand une vague tombe, la suivante arrive. Garde une ultime pour la fin.'},
  vol:{n:'Ciel de scories',d:()=>'Les wyvernes esquivent 20% des coups. Les attaques de zone ne ratent pas leur cible principale plus souvent : vise juste.'}
 };
 const RENC=[
  /* ---- Zone 1 : les Plages de Cendre ---- */
  {id:'rivage',t:'Le rivage noir',txt:'Le sable est noir et chaud. Des salamandres glissent entre les orgues de basalte.',k:['sol'],v:[[SA,SA,SC,SA]]},
- {id:'bassins',t:'Les bassins de soufre',txt:'Des sources jaunes bouillonnent. La fumée prend forme et vous regarde.',k:['geyser'],v:[[ES,SA,ES,SA]]},
+ {id:'bassins',t:'Les bassins de soufre',txt:'Des sources jaunes bouillonnent. La fumée prend forme et te regarde.',k:['geyser'],v:[[ES,SA,ES,SA]]},
  {id:'epave',t:'L’épave calcinée',txt:'Un navire échoué fume encore. Sous la coque, des carapaces luisent.',k:['meche'],v:[[SC,SC,GO,SC,SC]]},
  {id:'orgues',t:'Les orgues de basalte',txt:'Des colonnes hexagonales, hautes comme des tours. L’une d’elles se met à marcher.',k:['bouclier'],v:[[SA,GO,ES,SA]]},
  {id:'brume',t:'La brume chaude',txt:'On ne voit plus ses griffes. Quelque chose rampe dans la vapeur.',k:['embuscade'],amb:1,caps:['Dans la brume','Les gardiens du gué'],v:[[SA,SC,SA],[ES,GO,ES]]},
@@ -201,14 +201,14 @@ const RENC=[
  {id:'seuil',t:'Le seuil de la Caldeira',txt:'Au-delà, le cœur de la montagne. Il respire.',k:['coulee','chef'],v:[[GA,MO,FOc,WY,GO]]},
  {id:'cataclysme',t:'Le cœur de Cataclysme',txt:'Le volcan ouvre les yeux. Un dragon de roche et de plasma, grand comme la montagne, déploie ses ailes de magma.',boss:1,v:[[AI,GE,CA,GE,AI]]}
 ];
-const BREG={vulcanor:{n:'Vulcanor, le Colosse d’Obsidienne',d:()=>`Ses 2 piliers de soufre le protègent (−${Math.round((1-REG.b1.garde)*100)}%) et le couvrent de magma à chacun de ses tours ; un pilier brisé se recristallise ${REG.b1.repousse} tours plus tard. Tous les ${REG.b1.cycle} tours il lève son marteau sur ton dragon le plus fort (annoncé : DÉF▲ ou protection). Sous ${REG.b1.p2*100}%, les piliers se reforment et le soufre jaillit.`},
+const BREG={vulcanor:{n:'Vulcanor, le Colosse d’Obsidienne',d:()=>`Ses 2 piliers de soufre le protègent (−${Math.round((1-REG.b1.garde)*100)}%) et le couvrent de magma à chacun de ses tours ; un pilier brisé se recristallise ${REG.b1.repousse} tours plus tard. Tous les ${REG.b1.cycle} tours il lève son marteau sur ton dragon le plus fort (annoncé : DÉF+ ou protection). Sous ${REG.b1.p2*100}%, les piliers se reforment et le soufre jaillit.`},
  igniferra:{n:'Igniferra, la Matriarche des Forges',d:()=>`Ses 2 creusets la protègent (−60% / −30%) et, à chacun de leurs tours, font fondre ta défense et la renforcent (+${Math.round(REG.b2.fonte*100)}% d’ATQ, ${REG.b2.fonteMax} fois au plus). Tous les ${REG.b2.chaines} tours, elle enchaîne ton dragon le plus chargé ; tous les ${REG.b2.pluie}, pluie de métal fondu (annoncée). Sous ${REG.b2.p2*100}%, elle renvoie ${Math.round(REG.b2.renvoi*100)}% des coups.`},
  cataclysme:{n:'Cataclysme, le Dragon-Volcan Primordial',d:()=>`Phase 1 : 2 ailes le protègent (−75%), 2 geysers font monter la SURCHAUFFE (à ${REG.b3.sur} : éruption sur toute ton équipe ; un geyser abattu la fait baisser de 2). Phase 2 (${Math.round(REG.b3.p2*100)}%) : les ailes renaissent et la foudre marque 2 dragons (annoncé). Phase 3 (${Math.round(REG.b3.p3*100)}%) : le cœur s’ouvre, l’apocalypse tombe tous les 2 tours (annoncée).`}};
 RENC.forEach(e=>{if(e.boss)e.regle={n:BREG[e.id].n,get d(){return BREG[e.id].d()}};else{const ks=e.k;e.regle={n:ks.map(k=>REGLES[k].n).join(' · '),get d(){return ks.map(k=>REGLES[k].d()).join(' ')}}}});
-const CONSEIL={sol:'Des dragons de Feu ne craignent pas le sol ; sinon, un soigneur de zone.',geyser:'Donne DÉF▲ ou une protection au dragon annoncé.',meche:'Abats les scarabées avant leur 3e tour, avec des attaques de zone.',
+const CONSEIL={sol:'Des dragons de Feu ne craignent pas le sol ; sinon, un soigneur de zone.',geyser:'Donne DÉF+ ou une protection au dragon annoncé.',meche:'Abats les scarabées avant leur 3e tour, avec des attaques de zone.',
  bouclier:'Abats le golem ou le gardien d’abord : tant qu’il tient, les autres ne prennent presque rien.',chef:'Vise le chef marqué en premier.',cendres:'Prends un soigneur et garde tes ultimes : la jauge recule souvent.',
  coulee:'Frappe fort et vite : au bout de 18 tours ennemis, la lave te ronge.',meute:'Les attaques de zone et les étourdissements cassent la meute.',embuscade:'Ils jouent en premier : un soigneur ou une protection de groupe aide beaucoup.',
- renforts:'Garde un ultime pour la dernière vague.',vol:'Les dragons d’Eau frappent fort ici : le Feu des forges leur résiste mal.'};
+ renforts:'Garde une ultime pour la dernière vague.',vol:'Les dragons d’Eau frappent fort ici : le Feu des forges leur résiste mal.'};
 
 /* ====================== progression, niveaux ====================== */
 const prog=()=>{const SV=J('SV');if(!SV.volcan||typeof SV.volcan!=='object')SV.volcan={n:0,v:0,d:0,fin:0};return SV.volcan};
@@ -335,8 +335,8 @@ function terrain(R,G){
  if(K.includes('sol')&&R.tk%REG.sol.cycle===0){eq().forEach(x=>{if(x.tpl.el!=='feu')dmg(x,Math.max(1,Math.round(x.max*REG.sol.p)),false,'sol brûlant')});log('<b>Le sol brûle</b> sous tes dragons.');if(V)F('flash')('#ff5a1a33')}
  if(K.includes('geyser')){const c=REG.geyser.cycle;
   if(R.tk%c===0){const t=R.gey&&!R.gey.dead?R.gey:fort(eq());R.gey=null;if(t){dmg(t,Math.max(1,Math.round(t.max*REG.geyser.coup*(has(t,'defUp')?.5:1))),false,'geyser');log(`<b>Un geyser</b> jaillit sous ${Nn(t)} !`);if(V){F('shake')(500);try{F('burstAt')(F('wp')(t,.5),'#f2d21c',24,1.6)}catch(e){}}}}
-  else if(R.tk%c===c-1){R.gey=fort(eq());if(R.gey){log(`Le sol gonfle sous <b>${Nn(R.gey)}</b> : un geyser jaillira au prochain tour ennemi.`);if(V)F('banner')('Le sol gonfle',1,`${R.gey.tpl.name} · DÉF▲ ou protection`)}}}
- if(K.includes('cendres')&&R.tk%REG.cendres.cycle===0){eq().forEach(x=>{tmv(x,-REG.cendres.jauge,true);addEff(x,'offDown',1)});log('<b>Pluie de cendres</b> : ta jauge recule.');if(V)F('banner')('Pluie de cendres',1,'Jauge −'+REG.cendres.jauge+'% · ATQ▼')}
+  else if(R.tk%c===c-1){R.gey=fort(eq());if(R.gey){log(`Le sol gonfle sous <b>${Nn(R.gey)}</b> : un geyser jaillira au prochain tour ennemi.`);if(V)F('banner')('Le sol gonfle',1,`${R.gey.tpl.name} · DÉF+ ou protection`)}}}
+ if(K.includes('cendres')&&R.tk%REG.cendres.cycle===0){eq().forEach(x=>{tmv(x,-REG.cendres.jauge,true);addEff(x,'offDown',1)});log('<b>Pluie de cendres</b> : ta jauge recule.');if(V)F('banner')('Pluie de cendres',1,'Jauge −'+REG.cendres.jauge+'% · ATQ−')}
  if(K.includes('coulee')&&R.tk>=REG.coulee.debut){if(!R.coulee){R.coulee=1;log('<b>La lave monte !</b>');if(V)F('banner')('La lave monte',1,'Elle te ronge maintenant : finis vite')}
   if(R.tk%2===0)eq().forEach(x=>dmg(x,Math.max(1,Math.round(x.max*REG.coulee.p)),false,'lave'))}
 }
@@ -373,7 +373,7 @@ function ia(u){
   const n=nbV(['vc_pilier_soufre']);if(n){shield(u,Bb.magma*n);pop(u,'MAGMA','buff')}
   if(u.vcT>=Bb.rage){u.atk*=1.1;R.rage=1;if(u.vcT===Bb.rage){log('<b>Vulcanor enrage</b> : il frappe 10% plus fort à chaque tour.');if(V_())F('banner')('Vulcanor enrage',1,'Le combat a trop duré')}}
   if(R.cible){u.en=100;R.coups++;return use('ult',R.cible.dead?fort(vs):R.cible)}
-  if(u.vcT%Bb.cycle===0){R.cible=moi().slice().sort((a,b)=>b.atk-a.atk)[0];if(R.cible){log(`Vulcanor lève son marteau au-dessus de <b>${Nn(R.cible)}</b> !`);if(V_())F('banner')('Le marteau se lève',1,`${R.cible.tpl.name} · DÉF▲ ou protection, vite`)}}
+  if(u.vcT%Bb.cycle===0){R.cible=moi().slice().sort((a,b)=>b.atk-a.atk)[0];if(R.cible){log(`Vulcanor lève son marteau au-dessus de <b>${Nn(R.cible)}</b> !`);if(V_())F('banner')('Le marteau se lève',1,`${R.cible.tpl.name} · DÉF+ ou protection, vite`)}}
   if(R.ph>=2&&u.cd===0&&u.vcT%2===0)return use('special',vs[0]);
   return use('basic',ratio(vs))}
  if(id==='vc_igniferra'){u.vcT=(u.vcT|0)+1;const Bb=REG.b2;repousses(['vc_creuset']);
@@ -388,7 +388,7 @@ function ia(u){
   if(R.sur>=Bb.sur){R.sur=0;R.erup++;u.cd=0;log('<b>La surchauffe est pleine : ÉRUPTION !</b>');if(V_())F('banner')('Éruption',1,'Abats les geysers pour faire baisser la surchauffe');return use('special',vs[0])}
   if(R.ph>=3){if(R.apocP){R.apocP=0;u.en=100;R.coups++;return use('ult',vs[0])}
    if(u.vcT%2===0){R.apocP=1;log('Le cœur de Cataclysme blanchit : <b>APOCALYPSE au prochain tour</b> !');if(V_())F('banner')('Le cœur blanchit',1,'Apocalypse au prochain tour · soigne, protège')}}
-  if(R.ph>=2&&!R.marques&&u.vcT%2===1){R.marques=moi().slice().sort((a,b)=>b.hp/b.max-a.hp/a.max).slice(0,2);if(R.marques.length){log(`La foudre marque <b>${R.marques.map(Nn).join(' et ')}</b> : elle tombera au prochain tour de Cataclysme.`);if(V_())F('banner')('La foudre vous marque',1,R.marques.map(x=>x.tpl.name).join(' · ')+' · DÉF▲ ou protection');return annonce(u,'FOUDRE','','')||true}}
+  if(R.ph>=2&&!R.marques&&u.vcT%2===1){R.marques=moi().slice().sort((a,b)=>b.hp/b.max-a.hp/a.max).slice(0,2);if(R.marques.length){log(`La foudre marque <b>${R.marques.map(Nn).join(' et ')}</b> : elle tombera au prochain tour de Cataclysme.`);if(V_())F('banner')('La foudre te marque',1,R.marques.map(x=>x.tpl.name).join(' · ')+' · DÉF+ ou protection');return annonce(u,'FOUDRE','','')||true}}
   return use('basic',ratio(vs))}
  return false;
 }
@@ -398,7 +398,7 @@ function marques(u){
  if(V_()&&u.m&&!u.m.vcDeco)habille(u.m,u.tpl.look);
  if(!R.vq&&!G.over){R.vq=1;setTimeout(()=>{const g=J('G');if(g&&g.vc){g.vc.vq=0;veille()}},0)}
  const id=u.tpl.id,sh=F('SHORT')(),ch=(t,c,ti)=>`<span class="ef ${c} cv-m" title="${ti||''}">${t}</span>`;let h='';
- if(u.team===0){if(R.gey===u)h+=ch(sh?'GEYSER !':'GEYSER AU PROCHAIN TOUR','debuff cv-urg','DÉF▲ ou protection : moitié des dégâts');if(R.cible===u)h+=ch(sh?'MARTEAU !':'MARTEAU AU PROCHAIN TOUR','debuff cv-urg','DÉF▲ ou protection');if(R.marques&&R.marques.includes(u))h+=ch(sh?'FOUDRE !':'FOUDRE · MARQUÉ','debuff cv-urg','DÉF▲ ou protection');return h}
+ if(u.team===0){if(R.gey===u)h+=ch(sh?'GEYSER !':'GEYSER AU PROCHAIN TOUR','debuff cv-urg','DÉF+ ou protection : moitié des dégâts');if(R.cible===u)h+=ch(sh?'MARTEAU !':'MARTEAU AU PROCHAIN TOUR','debuff cv-urg','DÉF+ ou protection');if(R.marques&&R.marques.includes(u))h+=ch(sh?'FOUDRE !':'FOUDRE · MARQUÉ','debuff cv-urg','DÉF+ ou protection');return h}
  if(u.vcChef)h+=ch(sh?'CHEF':'CHEF · +'+Math.round((REG.chef-1)*100)+'% AUX AUTRES','debuff cv-urg','Abats-le en premier');
  if(R.k.includes('bouclier')){if(PROT.includes(id))h+=ch(sh?'REMPART':'REMPART · ABRITE LES AUTRES','debuff');else if(!u.boss&&nbV(PROT))h+=ch(sh?'−50%':'ABRITÉ −50%','buff')}
  if(id==='vc_scarabee_magma')h+=ch(sh?`MÈCHE ${Math.max(0,REG.meche-(u.vcT|0))}`:`EXPLOSE DANS ${Math.max(0,REG.meche-(u.vcT|0))} TOUR${REG.meche-(u.vcT|0)>1?'S':''}`,REG.meche-(u.vcT|0)<=1?'debuff cv-urg':'debuff');
@@ -418,7 +418,7 @@ function marques(u){
 function conseil(G){
  const R=G.vc||{},e=RENC[R.i]||RENC[0];
  if(!e.boss)return(e.k||[]).map(k=>CONSEIL[k]).join(' ');
- if(e.id==='vulcanor')return R.coups?'Quand le marteau est annoncé, donne DÉF▲ ou une protection au dragon visé. Brise les deux piliers, puis frappe Vulcanor avant qu’ils se reforment (4 tours).':'Brise les deux piliers de soufre d’abord : tant qu’ils tiennent, Vulcanor ne prend presque rien.';
+ if(e.id==='vulcanor')return R.coups?'Quand le marteau est annoncé, donne DÉF+ ou une protection au dragon visé. Brise les deux piliers, puis frappe Vulcanor avant qu’ils se reforment (4 tours).':'Brise les deux piliers de soufre d’abord : tant qu’ils tiennent, Vulcanor ne prend presque rien.';
  if(e.id==='igniferra')return'Abats les creusets vite : chacun de leurs tours rend Igniferra plus forte. Garde une protection de groupe pour la pluie de métal annoncée, et un dragon qui retire les malus.';
  if(R.erup)return'La surchauffe a débordé : abats les geysers (chacun la fait baisser de 2), puis les ailes, puis le corps. Une équipe d’Eau bien montée et un soigneur sont indispensables.';
  return'Phase 1 : geysers d’abord (surchauffe), ailes ensuite. Phase 2 : protège les dragons marqués par la foudre. Phase 3 : soigne et protège avant chaque apocalypse annoncée.';
@@ -609,7 +609,7 @@ function scene(E){
   img('2_'+Zn.id+'-sol',t=>{if(ST.root!==root)return;const c=t.clone();c.needsUpdate=true;c.encoding=T.sRGBEncoding;c.anisotropy=8;c.wrapS=c.wrapT=T.RepeatWrapping;c.repeat.set(5,2.5);m.map=c;m.visible=true;m.needsUpdate=true;Lm.push({dispose:()=>c.dispose()})});
   img('2_'+Zn.id+'-lave',t=>{if(ST.root!==root)return;const c=t.clone();c.needsUpdate=true;c.wrapS=c.wrapT=T.RepeatWrapping;c.repeat.set(5,2.5);m.emissiveMap=c;m.emissive.set('#ff5a1c');m.emissiveIntensity=.8;m.needsUpdate=true;Lm.push({dispose:()=>c.dispose()})});
   /* le fond peint de la zone, loin derrière */
-  const fm=new T.MeshBasicMaterial({transparent:true,opacity:.95,depthWrite:false,fog:false});fm.visible=false;const f=mesh(new T.PlaneGeometry(190,107),fm,x0+41,34,-95);f.renderOrder=-5;
+  const fm=new T.MeshBasicMaterial({transparent:true,opacity:.95,depthWrite:false,fog:false});fm.visible=false;const f=mesh(new T.PlaneGeometry(190,107),fm,x0+41,34,-95);f.renderOrder=-5;if(!z)ST.toiles=[];ST.toiles.push(f);
   img(Zn.id+'-fond',t=>{if(ST.root!==root)return;fm.map=t;fm.visible=true;fm.needsUpdate=true})});
  /* le chemin : une coulée de lave sur le côté, qui grossit vers le cratère */
  const lv=mesh(new T.PlaneGeometry(300,2.2,75,1),mt('#ff5a14',{emissive:'#ff4a0a',emissiveIntensity:1.4,roughness:.4}),130,.03,8);lv.rotation.x=-Math.PI/2;rampe(lv);ST.lave=lv;
@@ -666,7 +666,7 @@ async function finale(g0){
  msg('Le volcan s’endort…','La lave refroidit sur les pentes de la Caldeira.','titre');F('sfx')('win');
  const s0=E.s;await anim(3200,p=>{E.s=O().lerp(s0,NR-.3,O().sm(p));sc.background.copy(c1).lerp(c2,p);sc.fog.color.copy(f1).lerp(f2,p);if(ST.glo)ST.glo.material.opacity=.8*(1-p)});
  if(g!==E.gen)return;
- ST.vue=1;msg('Chapitre 4 — bientôt','Du haut du cratère, on voit au loin une lueur nouvelle. La suite de l’aventure arrive bientôt.','titre');
+ ST.vue=1;msg('Chapitre 4 — à venir','Du haut du cratère, on voit au loin une lueur nouvelle. La suite de l’aventure arrive bientôt.','titre');
  await pause(4200);if(g!==E.gen)return;const c=prog();if(!c.fin){c.fin=1;F('save')()}msg(null);cine(0);F('render')();
 }
 function entrer(E){
@@ -682,11 +682,16 @@ function sortir(E){
  ST.mats.forEach(m=>m.dispose&&m.dispose());ST.mats=[];const T3=J('T3');T3.dl.castShadow=J('QL')>0;
 }
 const _c1=new THREE.Color(),_c2=new THREE.Color();
+function toilesVue(on){
+ const A=ST.toiles;if(!A||A.length<3||!!A.vue===on)return;A.vue=on;const c=A[2];
+ [[A[1],-1],[A[0],1]].forEach(([f,k])=>{if(on){f.av=[f.material,f.position.x,f.scale.x];f.material=c.material;f.position.x=c.position.x+k*190*c.scale.x;f.scale.x=-c.scale.x}else{[f.material,f.position.x,f.scale.x]=f.av}});
+}
 function frame(t,dt){
  const E=O().E,T3=J('T3'),c=T3.camera;O().camSize();
  if(!E.cine)E.s+=(E.sT-E.s)*(1-Math.exp(-dt*.004));
  if(!ST.vue)modeles();const p=new THREE.Vector3(),l=new THREE.Vector3();camNav(ST.vue?NR-.3:E.s,p,l);
- if(ST.vue){const a=t*.06;const e=NP(NR-1);p.set(e.x-4+Math.sin(a)*3,e.y+9,9);l.set(e.x+30,e.y+12,-24)}
+ if(ST.cone)ST.cone.visible=!ST.vue&&!ST.fin;toilesVue(!!ST.vue);
+ if(ST.vue){const a=t*.06;const e=NP(NR-1);p.set(e.x-4+Math.sin(a)*2,e.y+17.5,14);l.set(e.x-14,e.y+(c.aspect>1.9?19.5:21.5),-60)}
  if(T3.shake>0){T3.shake-=dt;p.x+=(Math.random()-.5)*.3;p.y+=(Math.random()-.5)*.3}c.position.copy(p);c.lookAt(l);
  /* le ciel et la brume suivent la zone */
  if(!ST.fin){const s=O().clamp(E.s,0,NR-1),z=Math.min(1.999,Math.max(0,(s-8.5)/10)),z0=Math.floor(z),k=O().sm(O().clamp((z-z0)*1.6-.3,0,1));const A=ZONES[z0],Bz=ZONES[Math.min(2,z0+1)];
@@ -733,13 +738,13 @@ function vue(){
  const E=O().E,c=lire(),V=V_(),nav=F('nav'),pic=F('pic'),byId=F('byId'),SHORT=F('SHORT');
  if(!V&&!E.live)ST.f=Math.min(c.n,NR-1);
  const bas=`<div class="cv-msg" aria-live="polite"></div><div class="cv-fade"></div><button class="btn ghost cv-skip" data-x="cav:skip">Passer ›</button>`;
- if(ST.vue)return nav('Aventure')+`<div class="cv vc"><aside class="cv-p">${O().onglets()}<div class="cv-h"><span class="cv-n">Chapitre 4</span><span class="cv-s lock">Bientôt</span></div><p class="cv-t">Le volcan s’est endormi. Du haut du cratère, on voit au loin une lueur nouvelle. La suite de l’aventure arrive bientôt.</p><p class="cv-r"><span class="cv-ok">Chapitre 3 terminé : Vulcanor, Igniferra et Cataclysme sont tombés.</span></p><div class="cv-a"><button class="btn big" data-x="cav:retour">Revoir le Volcan</button><button class="btn ghost" data-go="home">Accueil</button></div></aside>${bas}</div>`;
+ if(ST.vue)return nav('Aventure')+`<div class="cv vc"><aside class="cv-p">${O().onglets()}<div class="cv-h"><span class="cv-n">Chapitre 4</span><span class="cv-s lock">À venir</span></div><p class="cv-t">Le volcan s’est endormi. Du haut du cratère, on voit au loin une lueur nouvelle. La suite de l’aventure arrive bientôt.</p><p class="cv-r"><span class="cv-ok">Chapitre 3 terminé : Vulcanor, Igniferra et Cataclysme sont tombés.</span></p><div class="cv-a"><button class="btn big" data-x="cav:retour">Revoir le Volcan</button><button class="btn ghost" data-go="home">Accueil</button></div></aside>${bas}</div>`;
  const i=O().clamp(ST.f|0,0,NR-1),e=RENC[i],z=zo(i),k=i<c.n?'done':i===c.n?'cur':'lock',L=niv(i),r=REG.rec(i,L,k!=='done'),team=O().equipe(),tp=team.reduce((a,id)=>a+F('pOwn')(id),0);
  const ids=[];e.v.forEach(w=>w.forEach(s=>{if(!ids.includes(s.id))ids.push(s.id)}));
  const btn=k==='lock'?'<button class="btn big" disabled>Verrouillée</button>':!team.length?'<button class="btn big" disabled>Aucune équipe</button>':k==='done'?`<button class="btn big" data-x="cav:sim:1">Simuler ×1</button><button class="btn ghost" data-x="cav:sim:5">×5</button><button class="btn ghost" data-x="cav:go">Rejouer</button>`:`<button class="btn big" data-x="cav:go">Combattre</button>`;
- const rec=ST.recap&&ST.recap.i===i?(ST.recap.c?`<span class="cv-ko">Conseil : ${ST.recap.c}</span>`:`<span class="cv-ok">Reçu : ${ST.recap.t}</span>`):`${k==='done'?'Rejouer':'1re victoire'} : <b>${r.gold} or</b> · <b>${r.gems} gemmes</b> · ${r.steel} acier${r.chest?' · '+J('CH')[r.chest].n.toLowerCase():''}${modTx(e.boss?'volcB':'volc',k!=='done')}`;
+ const rec=ST.recap&&ST.recap.i===i?(ST.recap.c?`<span class="cv-ko">Conseil : ${ST.recap.c}</span>`:`<span class="cv-ok">Reçu : ${ST.recap.t}</span>`):`${k==='done'?'Rejouer':'1re victoire'} : <b>${(r.gold).toLocaleString('fr-FR')} or</b> · <b>${r.gems} gemmes</b> · ${r.steel} acier${r.chest?' · '+J('CH')[r.chest].n.toLowerCase():''}${modTx(e.boss?'volcB':'volc',k!=='done')}`;
  const zl=`<p class="vc-z">${ZONES[z].nom}${e.waves||e.v.length>1?` · ${e.v.length} vagues`:''}</p>`;
- return nav('Les Terres Volcaniques')+`<div class="cv vc"><aside class="cv-p ${k}" aria-live="polite">${O().onglets()}${zl}<div class="cv-h"><span class="cv-n">${e.boss?'Boss':'Rencontre '+(i+1)}<small> / ${NR}</small></span><span class="cv-s ${k}">${{done:'Vaincue',cur:'À affronter',lock:'Plus loin'}[k]}</span></div>
+ return nav('Les Terres Volcaniques')+`<div class="cv vc"><aside class="cv-p ${k}" aria-live="polite">${O().onglets()}${zl}<div class="cv-h"><span class="cv-n">${e.boss?'Boss':'Rencontre '+(i+1)}<small>${e.boss?' · rencontre '+(i+1):' / '+NR}</small></span><span class="cv-s ${k}">${{done:'Vaincue',cur:'À affronter',lock:'Plus loin'}[k]}</span></div>
  <h3 class="cv-ti">${e.t}</h3>${SHORT()?'':`<p class="cv-tx">${e.txt}</p>`}<p class="cv-rg"><b>${e.regle.n}</b> ${e.regle.d}</p>
  <div class="cv-en">${ids.map(id=>{const t=byId(id);return t?`<span title="${t.name}">${pic(t)}</span>`:''}).join('')}<small>${ids.map(id=>byId(id)&&byId(id).name.split(',')[0]).filter(Boolean).slice(0,3).join(', ')}${ids.length>3?'…':''} · niveau ${L}</small></div>
  <p class="cv-r">${rec}</p>

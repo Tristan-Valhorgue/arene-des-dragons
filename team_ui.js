@@ -241,7 +241,7 @@ html.short .tui-ok{flex:none;padding:8px 20px}
 
     modalEl.innerHTML = `<div id="tui-pan">
       <div class="tui-hd">
-        <h2>🐉 ${esc(activeCtx.title || 'Choisir ton équipe')} (${list.length}/${max})</h2>
+        <h2>${esc(activeCtx.title || 'Choisir ton équipe')} (${list.length}/${max})</h2>
         <div class="tui-hd-r">
           <span class="tui-bar-pow">${tImg('qg_camp')} ${pow.toLocaleString('fr-FR')}</span>
           <button type="button" class="tui-x" data-tui-close>Fermer</button>
@@ -256,18 +256,18 @@ html.short .tui-ok{flex:none;padding:8px 20px}
             const n = (pr || []).filter(id => SV.owned[id]).length;
             return `<span class="tui-pre">
               <button type="button" data-tui-pload="${i}" title="Charger l'équipe ${i + 1}">Équipe ${i + 1}${n ? ` (${n})` : ''}</button>
-              <button type="button" class="tui-save" data-tui-psave="${i}" title="Sauvegarder l'équipe actuelle dans Équipe ${i + 1}">💾</button>
+              <button type="button" class="tui-save" data-tui-psave="${i}" title="Sauvegarder l'équipe actuelle dans Équipe ${i + 1}">Garder</button>
             </span>`;
           }).join('')}
         </div>
         <div class="tui-bar-acts">
           <button type="button" class="tui-btn pri" data-tui-mbest>${tImg('res_en_camp')} Meilleurs ${max}</button>
-          <button type="button" class="tui-btn" data-tui-mclear>🗑️ Vider</button>
+          <button type="button" class="tui-btn" data-tui-mclear>Vider</button>
         </div>
       </div>
 
       <div class="tui-flt">
-        <input type="text" class="tui-search" id="tui-q" placeholder="🔍 Rechercher un dragon…" value="${esc(query)}">
+        <input type="text" class="tui-search" id="tui-q" placeholder="Rechercher un dragon…" value="${esc(query)}">
         <button type="button" class="tui-chip${!filterEl ? ' on' : ''}" data-tui-el="">Tous</button>
         ${eo.map(e => `<button type="button" class="tui-chip${filterEl === e ? ' on' : ''}" data-tui-el="${e}">${EL_ICO[e] || ''} ${esc(ELS[e].n)}</button>`).join('')}
         <button type="button" class="tui-chip${sortBy === 'power' ? ' on' : ''}" data-tui-sort="power">${tImg('qg_camp')} Puissance</button>
@@ -292,7 +292,7 @@ html.short .tui-ok{flex:none;padding:8px 20px}
       </div>
 
       <div class="tui-ft">
-        <small style="color:#b8aed6">Astuce : clique un dragon pour l’ajouter ou le retirer · le 1er emplacement est le ★ Chef d’équipe.</small>
+        <small${activeCtx.note ? ' style="color:#ffd166;font-weight:700"' : ' style="color:#b8aed6"'}>${esc(activeCtx.note || 'Astuce : touche un dragon pour l’ajouter ou le retirer · le 1er emplacement est le ★ Chef d’équipe.')}</small>
         <button type="button" class="tui-ok" data-tui-apply${list.length ? '' : ' disabled'}>✓ Valider (${list.length}/${max})</button>
       </div>
     </div>`;
@@ -382,6 +382,10 @@ html.short .tui-ok{flex:none;padding:8px 20px}
           activeCtx.list = valid;
           try { sfx && sfx('ui'); } catch (er) { }
           renderModal();
+        } else {
+          activeCtx.note = `L’équipe ${i + 1} est vide : compose ton équipe, puis touche « Garder » à côté pour l’enregistrer.`;
+          renderModal();
+          activeCtx.note = '';
         }
         return;
       }

@@ -196,7 +196,7 @@ ${mine ? `<span class="eq-who moi">${g.pic(g.byId(id))}</span>` : w ? `<span cla
     h += `<div class="eq-more"><button class="btn" data-x="gup:${p.i}"${p.l >= 5 || g.SV.steel < up ? ' disabled' : ''}>${p.l >= 5 ? 'Niveau max' : `Améliorer · ${up} acier`}</button>`
       + (fu ? `<button class="btn" data-x="gfu:${p.i}"${fr < g.FRC[p.r] ? ' disabled' : ''}>Assimiler · ${fr}/${g.FRC[p.r]}</button>` : '')
       + (p.on ? '' : `<button class="btn ghost" data-x="grec:${p.i}">Recycler · +${g.recVal(p)} acier</button>`) + `</div>
-<p class="eq-acier">${g.SV.steel} acier${p.l < 5 ? ' · améliorer : +20 % des statistiques du module' : ''}${fu ? ` · assimiler : ${g.FRC[p.r]} fragments ${g.setN(p.t)} font monter le module d’une couleur` : ''}${p.on ? ' · un module porté ne se recycle pas : retire-le d’abord' : ''}</p>`;
+<p class="eq-acier">${ent(g.SV.steel)} acier${p.l < 5 ? ' · améliorer : +20 % des statistiques du module' : ''}${fu ? ` · assimiler : ${g.FRC[p.r]} fragments ${g.setN(p.t)} font monter le module d’une couleur` : ''}${p.on ? ' · un module porté ne se recycle pas : retire-le d’abord' : ''}</p>`;
     return `<section class="eq-det">${h}</section>`;
   }
 
@@ -241,7 +241,7 @@ ${mine ? `<span class="eq-who moi">${g.pic(g.byId(id))}</span>` : w ? `<span cla
   /* Sur la fiche d'un dragon : résumé + bouton vers l'écran (remplace l'ancien bloc équipement). */
   function resume(id) {
     const g = J(), n = plein(id);
-    return `<div class="gear eq-res"><h3>Modules <small>${n}/${NB} · ${g.SV.steel} acier</small></h3>
+    return `<div class="gear eq-res"><h3>Modules <small>${n}/${NB} · ${ent(g.SV.steel)} acier</small></h3>
 <div class="eq-mini">${g.GS.map((sl, k) => { const p = surD(id, k); return p ? ico(p) : icoVide(k) }).join('')}</div>
 <p class="gsets">${setsH(id)}</p><button class="btn" data-x="eqo:${id}">Gérer les modules</button></div>` + (plan(), '');
   }

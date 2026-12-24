@@ -30,9 +30,9 @@
   const DAILY_GIFTS = [
     { day: 1, title: 'Jour 1', desc: '400 or + 1 Coffre en bois', col: '#d4a373', ico: DAILY_SVG.d1, give: (SV) => { SV.gold += 400; SV.chests.bois = (SV.chests.bois | 0) + 1; } },
     { day: 2, title: 'Jour 2', desc: '20 acier + 12 perles', col: '#94a3b8', ico: DAILY_SVG.d2, give: (SV) => { SV.steel += 20; SV.pearl += 12; } },
-    { day: 3, title: 'Jour 3', desc: '1 Coffre d’argent + 3 morceaux de pièces', col: '#cbd5e1', ico: DAILY_SVG.d3, give: (SV) => { SV.chests.argent = (SV.chests.argent | 0) + 1; if (window.Rangs && Rangs.coffreLoot) Rangs.coffreLoot('or'); } },
+    { day: 3, title: 'Jour 3', desc: '1 Coffre d’argent + 2 à 4 morceaux de pièces', col: '#cbd5e1', ico: DAILY_SVG.d3, give: (SV) => { SV.chests.argent = (SV.chests.argent | 0) + 1; if (window.Rangs && Rangs.coffreLoot) Rangs.coffreLoot('or'); } },
     { day: 4, title: 'Jour 4', desc: '12 gemmes + 800 or', col: '#38bdf8', ico: DAILY_SVG.d4, give: (SV) => { SV.gems += 12; SV.gold += 800; } },
-    { day: 5, title: 'Jour 5', desc: '1 Module Rare + 25 acier', col: '#818cf8', ico: DAILY_SVG.d5, give: (SV) => { SV.steel += 25; try { J('rollGear')(2); } catch (e) { } } },
+    { day: 5, title: 'Jour 5', desc: '1 Module + 25 acier', col: '#818cf8', ico: DAILY_SVG.d5, give: (SV) => { SV.steel += 25; try { J('rollGear')(2); } catch (e) { } } },
     { day: 6, title: 'Jour 6', desc: '1 Coffre d’or + 20 perles', col: '#ffd166', ico: DAILY_SVG.d6, give: (SV) => { SV.chests.or = (SV.chests.or | 0) + 1; SV.pearl += 20; } },
     { day: 7, title: 'Jour 7 · Grand Prix', desc: '1 Coffre Légendaire + 25 gemmes', col: '#c084fc', grand: 1, ico: DAILY_SVG.d7, give: (SV) => { SV.chests.legende = (SV.chests.legende | 0) + 1; SV.gems += 25; } }
   ];
@@ -155,8 +155,8 @@ html.short #onb-tut.cbt{--w:min(330px,calc(100% - 350px));top:auto;bottom:4px;wi
 html.short #onb-tut.cbt .onb-ic{display:none}
 html.short #onb-tut.cbt .onb-tx>b{font-size:12px;margin:0}
 html.short #onb-tut.cbt .onb-tx p{font-size:10.5px;line-height:1.25}
-html.short #onb-pro-banner{display:none}
-@media(max-width:1499px){#onb-pro-banner{display:none}}
+#onb-pro-banner{display:none}
+body:has(#onb-pro-titre) :is(.logbox,.lb){visibility:hidden}
 /* grand écran : la bulle va dans la barre du bas, à droite des attaques (place libre), et ne cache plus rien du combat */
 @media (min-width:1040px){html:not(.short) #onb-tut.cbt{top:auto;bottom:10px;left:calc(100% - 172px);width:320px;flex-wrap:wrap;gap:4px 8px;padding:8px 11px}
 html:not(.short) #onb-tut.cbt .onb-ic{display:none}
@@ -210,7 +210,7 @@ html.short #onb-tut .onb-btn,html.short #onb-tut .onb-skip{min-height:36px}
   color:#f5eaff;font:800 12px Inter,system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 4px 20px rgba(155,77,255,.4)}
 
 /* CTA central pendant la phase Histoire uniquement */
-body:has(.qg-rules) #onb-tut{display:none!important}body:has(.qg-modal-bg) #onb-hist-cta{display:none!important}#onb-hist-cta{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:35;
+body:has(.qg-rules) #onb-tut{display:none!important}body:has(.qg-modal-bg) #onb-hist-cta{display:none!important}#onb-hist-cta{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);z-index:35;
   display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 28px;border-radius:20px;border:2.5px solid #ffd166;
   background:linear-gradient(160deg,rgba(62,28,108,.96),rgba(24,11,48,.96));color:#fff6ec;font-family:Inter,system-ui,sans-serif;
   box-shadow:0 10px 36px rgba(0,0,0,.65),0 0 32px rgba(255,209,102,.45);cursor:pointer;animation:onbPulse 1.8s ease-in-out infinite}
@@ -239,12 +239,13 @@ body:has(.qg-rules) #onb-tut{display:none!important}body:has(.qg-modal-bg) #onb-
 #onb-qg-dock .oh-arr{font-size:19px;font-weight:900;color:#ffd166;opacity:.85}
 #onb-qg-dock .od-row{display:flex;flex-direction:column;gap:7px}
 #onb-qg-dock .od-ico{font-size:16px;line-height:1}
+#onb-qg-dock .od-row button:has(.od-dot){padding-right:24px}
 #onb-qg-dock .od-dot{position:absolute;top:-6px;right:-6px;min-width:19px;height:19px;padding:0 5px;border-radius:99px;background:#ff3b5c;
   color:#fff;font:900 11px/19px Inter,sans-serif;text-align:center;box-shadow:0 0 0 2px #140b26;animation:onbBounce 1.2s infinite}
 html.short #onb-qg-dock{left:calc(8px + var(--sl,0px));top:calc(46px + var(--st,0px));gap:5px}
 /* v251 : le menu de gauche ne passe plus devant une fenêtre de l'accueil (Règles, Sanctuaire…) */
 body:has(.qg-modal-bg) #onb-qg-dock{visibility:hidden}
-html.short #onb-qg-dock button{padding:6px 10px;border-radius:11px;font-size:11.5px;gap:6px}
+html.short #onb-qg-dock button{padding:6px 10px;border-radius:11px;font-size:11.5px;gap:6px}html.short #onb-qg-dock .od-row button:has(.od-dot){padding-right:24px}
 html.short #onb-qg-dock button.oh-hero{min-width:0;padding:7px 10px;border-radius:12px}
 html.short #onb-qg-dock .oh-hico{width:26px;height:26px;font-size:15px;border-radius:8px}
 html.short #onb-qg-dock .oh-htxt b{font-size:14px}
@@ -529,7 +530,7 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
     }
     try {
       const banner = J('banner');
-      if (banner) { let n = 0; const quand = () => { if (!st.inPrologue) return; if (document.getElementById('ad-boot') && ++n < 100) { setTimeout(quand, 150); return; } setTimeout(() => { if (st.inPrologue) banner('IL Y A 1 000 ANS · ABYSMALIS', 1, 'Déchaîne les ultimes des 5 Fondateurs pour le sceller !'); }, 350); }; setTimeout(quand, 350); }
+      if (banner) { let n = 0; const quand = () => { if (!st.inPrologue) return; if (document.getElementById('ad-boot') && ++n < 100) { setTimeout(quand, 150); return; } setTimeout(() => { if (st.inPrologue) banner('IL Y A 1 000 ANS · ABYSMALIS', 1, 'Déchaîne les ultimes des 5 Fondateurs pour le sceller !'); const t = st.inPrologue && [...document.querySelectorAll('#fx .cast.ult')].pop(); if (t) { t.id = 'onb-pro-titre'; document.addEventListener('click', () => t.remove(), { once: true, capture: true }); } }, 350); }; setTimeout(quand, 350); }
     } catch (e) { }
     if (render) render();
     updateOverlays();
@@ -801,13 +802,13 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
       return `<div class="endbox t1"><h2>Défaite · Histoire Ch. ${chNum} (${stepInCh}/6)</h2><p>${conseil}</p><div class="rowb">${coffreDabord ? bCo + bDr : bDr + bCo}<button class="btn" onclick="Onboarding.startStoryStage(${sNum},true)">Réessayer</button><button class="btn ghost" data-go="home">QG</button></div></div>`;
     }
     const maxStV = (J('NSTAGE') | 0) || 100;
-    const nextLabel = sNum >= maxStV ? 'Journal d’Histoire ✨' : sNum === 60 ? 'Voir l’Épilogue ✨' : sNum % 6 === 0 ? `Cinématique & Chapitre ${chNum + 1} ▶` : `Étape suivante (${stepInCh + 1}/6)`;
+    const nextLabel = sNum >= maxStV ? 'Journal d’Histoire ✨' : sNum === 60 ? 'Fin de l’Acte II ✨' : sNum % 6 === 0 ? `Cinématique & Chapitre ${chNum + 1} ▶` : `Étape suivante (${stepInCh + 1}/6)`;
     const nextBtn = `<button class="btn big" onclick="Onboarding.nextFromStoryVictory(${sNum})">${nextLabel}</button>`;
     let CHd = null, nChV = 0; try { CHd = J('CH'); nChV = J('nChests') ? (J('nChests')() | 0) : 0; } catch (e) { }
     const extraBanner = r.campUnlocked
       ? `<p class="story" style="color:#7cf2a3"><b>✦ Premier Serment arraché !</b> +1 Coffre d’or · La carte du monde et la suite au <b>Chapitre 2</b> sont débloquées !</p>`
       : r.histChest
-        ? `<p class="story" style="color:#ffd166"><b>🎁 Chapitre ${r.histChest} terminé !</b> +1 Coffre d’or garanti ajouté à tes coffres !</p>`
+        ? `<p class="story" style="color:#ffd166"><b><img class="rpg-ic xs" src="img/shop/chest_or.webp" alt="" draggable="false"> Chapitre ${r.histChest} terminé !</b> +1 Coffre d’or garanti ajouté à tes coffres !</p>`
         : '';
     return `<div class="endbox t0"><h2>Victoire · Histoire Ch. ${chNum} (${stepInCh}/6)</h2>${extraBanner}
       <div class="loot hloot">${r.gold && curLt ? curLt(r.gold, '', 'or') : ''}${r.gems ? `<div class="lt gold" style="animation-delay:.06s"><span class="coin gm"></span><span><b>+${r.gems} gemme${r.gems > 1 ? 's' : ''}</b></span></div>` : ''}${r.chest && CHd && CHd[r.chest] ? `<div class="lt new" style="animation-delay:.08s"><span class="chest sm" style="--c:${CHd[r.chest].c}"><i></i></span><span><b>1 ${CHd[r.chest].n}</b><small>${r.histChest ? 'Butin du boss' : 'À ouvrir dans tes coffres'}</small></span></div>` : ''}${r.pearl && curLt ? curLt(r.pearl, 'pe', 'perles', .1) : ''}${r.steel && curLt ? curLt(r.steel, 'st', 'acier', .15) : ''}${r.gear && gearLt ? gearLt(r.gear, .25) : ''}${r.fr && frLt ? frLt(r.fr, .3) : ''}${r.sim && simLt ? simLt(r.sim, .35) : ''}${r.histChest ? `<div class="lt new"><span class="chest sm" style="--c:#ffd166"><i></i></span><span><b>1 Coffre d’or</b><small>Récompense du Chapitre ${r.histChest}</small></span></div>` : ''}</div>
@@ -870,12 +871,12 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
         return `<span class="oh-dot${sCls ? ' ' + sCls : ''}${n === chLen ? ' boss' : ''}">${n === chLen ? 'Boss' : n}</span>`;
       }).join('');
       const cineMap = { 0: 'cine_03', 1: 'cine_04', 2: 'cine_05', 3: 'cine_06', 4: 'cine_07', 5: 'cine_08', 9: 'cine_10' };
-      const cineId = (idx === 9 && !done) ? 'monde-9' : cineMap[idx] || (idx < 10 ? (done ? ('fin-' + idx) : ('monde-' + idx)) : 'cine_09');
+      const cineId = (idx === 9 && !done) ? 'monde-9' : cineMap[idx] || (idx < 10 ? (done ? ('fin-' + idx) : ('monde-' + idx)) : idx < 15 ? (done ? 'c2-fin-' : 'c2-monde-') + idx : '');
       const btnPlay = unlocked
         ? `<button class="oh-go" data-onb-st="${done ? base + chLen : nextSt}">${done ? 'Rejouer le boss' : `Jouer · Étape ${prog + 1}/${chLen}`}</button>`
         : `<button class="oh-go" disabled>Verrouillé</button>`;
-      const btnCine = `<button class="oh-cine" data-onb-cine="${cineId}"${unlocked ? '' : ' disabled'}>▶ Cinématique</button>`;
-      const rewTxt = idx < 5 ? `🎁 1 Coffre d’or garanti${done ? ' ✓' : ''}` : `⚔ Chapitre de la Coalition${done ? ' ✓' : ''}`;
+      const btnCine = !cineId ? '' : `<button class="oh-cine" data-onb-cine="${cineId}"${unlocked ? '' : ' disabled'}>▶ Cinématique</button>`;
+      const rewTxt = idx < 5 ? `<img class="rpg-ic xs" src="img/shop/chest_or.webp" alt="" draggable="false"> 1 Coffre d’or garanti${done ? ' ✓' : ''}` : `<img class="rpg-ic xs" src="img/icons/qg_camp.webp" alt="" draggable="false"> ${idx < 10 ? 'Chapitre de la Coalition' : idx < 15 ? 'La Marée d’Abysmalis' : 'Le Jugement des Seigneurs'}${done ? ' ✓' : ''}`;
       return `<div class="oh-ch ${cls}">
         ${porHtml}
         <div class="oh-body">
@@ -900,8 +901,8 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
         </div>
         <div class="oh-act-r">
           <button class="oh-cine" id="onb-replay-open">▶ Cinématique d’ouverture</button>
-          ${window.CineAAA ? '<button class="oh-cine" id="onb-cine-gal">🎬 Les 10 Cinématiques</button>' : ''}
-          <button class="oh-cine" id="onb-replay-pro">⚔ Rejouer le Prologue (5 Fondateurs)</button>
+          ${window.CineAAA ? '<button class="oh-cine" id="onb-cine-gal">▶ Les 10 cinématiques</button>' : ''}
+          <button class="oh-cine" id="onb-replay-pro"><img class="rpg-ic xs" src="img/icons/qg_camp.webp" alt="" draggable="false"> Rejouer le Prologue (5 Fondateurs)</button>
           ${(window.Histoire2 && (!window.Debloc || Debloc.ok('h2'))) ? '<button class="oh-cine" id="onb-h2-open">Histoire à deux</button>' : ''}
         </div>
       </div>
@@ -1020,6 +1021,8 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
     if (hd) {
       let gene = false;
       if (sk) { const a = sk.getBoundingClientRect(), h = hd.getBoundingClientRect(); gene = h.left < a.right + 12 && h.right > a.left - 12 && h.top < a.bottom + 12 && h.bottom > a.top - 12; }
+      const tx = document.querySelector('#onb-tut .onb-tx');
+      if (tx && !gene) { const a = tx.getBoundingClientRect(), h = hd.getBoundingClientRect(); gene = h.left < a.right && h.right > a.left && h.top < a.bottom && h.bottom > a.top; }
       hd.style.visibility = gene ? 'hidden' : '';
     }
     st.ptrTarget = selector;
@@ -1043,7 +1046,7 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
       <div class="onb-tx"><b>${title}</b><p>${body}</p></div>
       <div class="onb-act">
         ${opts.cta ? `<button class="onb-btn" id="onb-cta">${opts.cta}</button>` : ''}
-        <button class="onb-skip" id="onb-skip">${opts.skipLabel || 'Passer le tuto'}</button>
+        <button class="onb-skip" id="onb-skip">${opts.skipLabel || 'Passer le tutoriel'}</button>
       </div>`; }
     const btnCta = document.getElementById('onb-cta');
     if (btnCta && opts.onCta) btnCta.onclick = opts.onCta;
@@ -1091,7 +1094,7 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
         b.id = 'onb-pro-banner';
         document.body.appendChild(b);
       }
-      b.textContent = 'PROLOGUE · IL Y A 1 000 ANS · Les 5 Fondateurs vs Abysmalis';
+      b.textContent = 'PROLOGUE · IL Y A 1 000 ANS · Les 5 Fondateurs contre Abysmalis';
       if (G.busy && G.active && G.active.team === 0) st.proTutFerme = true;
       if (!SV.tutDone && !st.proCrushing && !st.proTutFerme) {
         const abTarget = document.querySelector('button[data-ab="ult"]:not(:disabled)') || document.querySelector('button[data-ab="special"]:not(:disabled)') || document.querySelector('button[data-ab="basic"]:not(:disabled)');
@@ -1170,7 +1173,7 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
         document.body.appendChild(cta);
       }
       const nextSt = Math.min(6, getHistStage(SV) + 1);
-      if (cta.dataset.k !== String(nextSt)) { cta.dataset.k = nextSt; cta.innerHTML = `<b>✦ MODE HISTOIRE</b><small>Chapitre 1 · Étape ${nextSt}/6 (Clique pour jouer)</small>`; }
+      if (cta.dataset.k !== String(nextSt)) { cta.dataset.k = nextSt; cta.innerHTML = `<b>✦ MODE HISTOIRE</b><small>Chapitre 1 · Étape ${nextSt}/6 (touche pour jouer)</small>`; }
       cta.onclick = () => openStoryModal();
     } else {
       removeEl('onb-hist-cta');
@@ -1196,7 +1199,7 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
       /* v294 : plus rien à ouvrir = le tutoriel passe à la suite (ou se tait une fois l'Histoire commencée) */
       if (chBtn) {
         showTut('Ouvre ton coffre !',
-          'Clique sur <b>Ouvrir</b> : tes <b>2 premiers coffres</b>' + (nMagique(SV) ? ' (hors coffre magique)' : '') + ' garantissent un <b>nouveau dragon à coup sûr</b> !',
+          'Touche <b>Ouvrir</b> : tes <b>2 premiers coffres</b>' + (nMagique(SV) ? ' (hors coffre magique)' : '') + ' garantissent un <b>nouveau dragon</b> !',
           { pointTo: chBtn });
       } else if (hs === 0) {
         showTut('Retourne au village',
@@ -1212,19 +1215,19 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
       const ds = dailyState(SV);
       if (nAutres(SV) > 0 && (SV.firstChests | 0) < 2) {
         showTut('Ouvre ton coffre !',
-          'Tu as un coffre prêt ! Tes <b>2 premiers coffres</b>' + (nMagique(SV) ? ' (hors coffre magique)' : '') + ' garantissent un <b>nouveau dragon à coup sûr</b> + de l’équipement.',
+          'Tu as un coffre prêt ! Tes <b>2 premiers coffres</b>' + (nMagique(SV) ? ' (hors coffre magique)' : '') + ' garantissent un <b>nouveau dragon</b> + de l’équipement.',
           { cta: 'Ouvrir mes coffres', onCta: () => { try { J('leave')('chests'); } catch (e) { } }, pointTo: '#onb-cta' });
       } else if (hs === 0) {
         showTut('Chapitre 1 — La Colère du Brasier',
-          'Nihil a scellé un Pacte de Sang avec Abysmalis : les cinq Clans se déchirent ! Clique sur <b>Mode Histoire</b> pour forger l’Union et débloquer la carte complète.',
+          'Nihil a scellé un Pacte de Sang avec Abysmalis : les cinq Clans se déchirent ! Touche <b>Mode Histoire</b> pour forger l’Union et débloquer la carte complète.',
           { cta: 'Ouvrir l’Histoire', onCta: () => openStoryModal(), pointTo: document.getElementById('onb-hist-cta') ? '#onb-hist-cta' : '#onb-btn-hist' });
       } else if (ds.ready) {
         showTut('Récupère ton Cadeau du Jour !',
-          'Chaque jour un nouveau cadeau t’attend dans <b>🎁 Cadeau du jour</b> (jusqu’à un <b>Coffre Légendaire</b> au 7e jour) !',
+          'Chaque jour un nouveau cadeau t’attend dans <b><img class="rpg-ic xs" src="img/icons/dock_cadeau.webp" alt="" draggable="false"> Cadeau du jour</b> (jusqu’à un <b>Coffre Légendaire</b> au 7e jour) !',
           { cta: 'Ouvrir le cadeau', onCta: () => openDailyModal(), pointTo: '#onb-btn-daily' });
       } else if (hs >= 1 && (SV.firstChests | 0) >= 1 && !SV.tutEquipSeen) {
         showTut('Améliore et équipe tes dragons',
-          'Dans <b>Mes dragons</b> (Sanctuaire), monte leur niveau et forge leurs <b>6 équipements de rang</b>.',
+          'Dans <b>Mes dragons</b> (Sanctuaire), monte leur niveau et forge leurs <b>6 pièces d’équipement</b>.',
           {
             cta: 'Voir mes dragons',
             onCta: () => { SV.tutEquipSeen = 1; try { J('save')(); J('leave')('dragons'); } catch (e) { } },

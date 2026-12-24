@@ -1,6 +1,6 @@
 /* Arène des Dragons — RANGS D'ÉQUIPEMENT (0 à 9), pièces fabriquées avec des morceaux gagnés en campagne,
    et écran « Recherche » (où trouver une pièce, y aller en un clic).
-   Demande de Tristan du 14/12 (« oui c'est ça lance ») ; cahier des charges : essais/rangs/SPEC.md (§ 11 = corrections du critique).
+   Demande du propriétaire du 14/12 (« oui c'est ça lance ») ; cahier des charges : essais/rangs/SPEC.md (§ 11 = corrections du critique).
    Fichier séparé : le jeu marche sans lui (chaque accroche de index.html est gardée par window.Rangs).
    Sauvegarde : une seule clé neuve, SV.rg = { v, m:{pièce:morceaux}, d:{dragon:{r,c}}, vu, n, ar, arn, arv, vp }
      m : morceaux possédés · d[id].r : rang atteint · d[id].c : cases déjà fabriquées du rang suivant (bits)
@@ -13,13 +13,13 @@
      rgsee:<pièce>  Recherche sur une pièce    rgsee:manque:<dragon>  Recherche « Pour mon équipe »
      rgopen:<pièce>  déplier une pièce         rgf:<filtre>  rgp:<palier>        rgo:<étape>  « Y aller »
      rgret  retour     rgann  fermer l'annonce     rgarok  fermer le message du rattrapage
-   Tous les chiffres sont des choix de Claude, à valider par Tristan. Aucun nom, dessin ni tableau repris d'un autre jeu. */
+   Tous les chiffres sont des choix de Claude, à valider par le propriétaire. Aucun nom, dessin ni tableau repris d'un autre jeu. */
 (function () {
   'use strict';
   let EV = null; const C = {};
   const J = n => EV(n), F = n => C[n] || (C[n] = EV(n));   // J : valeur vivante (SV, S…) ; F : fonction du jeu (gardée)
 
-  /* ======================= CHIFFRES — à valider par Tristan ======================= */
+  /* ======================= CHIFFRES — à valider par le propriétaire ======================= */
   const ELS_ = ['feu', 'eau', 'nature', 'lumiere', 'ombre'];
   const FAMS = ['frappe', 'vif', 'garde', 'appui'];
   const FAMN = { frappe: 'Frappe', vif: 'Vif', garde: 'Garde', appui: 'Appui' };
@@ -35,7 +35,7 @@
   const CLASSES = {                                                   // classe du dragon (chaîne entière) -> famille (§ 1.1)
     frappe: 'Attaquant,Destructeur,Exécuteur,Fléau,Kamikaze,Bagarreur,Berserker,Empoisonneur,Parasite,Imitateur,Brute',
     vif: 'Assassin,Prédateur,Vitesse,Saboteur,Contrôle,Éclaireuse,Maître du tempo,Déplaceur de malus',
-    garde: 'Tank,Rempart,Gardien,Gardienne,Cuirassé,Paladin,Protecteur,Increvable',
+    garde: 'Tank,Rempart,Gardien,Gardienne,Cuirassé,Paladin,Protecteur,Protectrice,Increvable',
     appui: 'Soutien,Soigneur,Soigneuse,Meneur,Meneuse,Héraut,Gardien du temps,Contrôle de masse' };
   /* ================================================================================== */
 
@@ -279,7 +279,7 @@
     const col = r > 0 ? PALC[pal(r) - 1] : '#8a80a8', sz = t || 26;
     return `<svg class="rg-ecu" viewBox="0 0 24 28" width="${sz * 24 / 28}" height="${sz}" aria-hidden="true"><path d="M12 1.2l10 4v8.2c0 6.8-4.6 10.8-10 13.4C6.6 24.2 2 20.2 2 13.4V5.2z" fill="${col}" stroke="#1d1436" stroke-width="1.4"/><path d="M12 3.6l7.6 3v6.8c0 5.4-3.6 8.6-7.6 10.7" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1"/><text x="12" y="18.6" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-size="12.5" font-weight="900" fill="#1d1436">${r}</text></svg>`;
   }
-  const genre = o => o.k === 'e' ? `Pièce de ${o.el === 'lumiere' ? 'Lumière' : o.el === 'ombre' ? 'l’Ombre' : o.el === 'eau' ? 'l’Eau' : o.el === 'nature' ? 'la Nature' : 'Feu'}` : o.k === 'r' ? `Pièce de rôle ${FAMN[o.f]}` : 'Pièce commune';
+  const genre = o => o.k === 'e' ? `Pièce ${o.el === 'lumiere' ? 'de Lumière' : o.el === 'ombre' ? 'd’Ombre' : o.el === 'eau' ? 'd’Eau' : o.el === 'nature' ? 'de Nature' : 'de Feu'}` : o.k === 'r' ? `Pièce de rôle ${FAMN[o.f]}` : 'Pièce commune';
 
   /* ---------- bloc « Équipement » de la fiche d'un dragon ---------- */
   function bloc(id) {
@@ -294,25 +294,28 @@
     if (r >= 9) return h + `<p class="rg-max">Rang maximum</p></div>` + (plan(), '');
     const R = r + 1, rc = recette6(id, R), plein = rc.every((eq, i) => d.c >> i & 1);
     const dispo = {}; Object.keys(g.m).forEach(p => { dispo[p] = g.m[p] | 0 });
-    let nfab = 0;
+    let nfab = 0, npeut = 0;
     const cases = rc.map((eq, i) => {
       const on = d.c >> i & 1;
       const ok = !on && eq.ing.every(([p, q]) => (dispo[p] | 0) >= q);
       if (ok) { eq.ing.forEach(([p, q]) => { dispo[p] -= q }); nfab++ }
+      const peut = !on && eq.ing.every(([p, q]) => (g.m[p] | 0) >= q);
+      if (peut) npeut++;
       const firstMiss = !on ? (eq.ing.find(([p, q]) => (g.m[p] | 0) < q) || eq.ing[0])[0] : eq.main;
       const ingHtml = on ? '<small class="rg-cs">forgé ✓</small>' : `<div class="rg-ings">${eq.ing.map(([p, q]) => {
         const have = g.m[p] | 0;
         return `<span class="rg-ing${have >= q ? ' ok' : ''}" title="${esc(PI[p].n)}">${ico(p, 16)}<b>${Math.min(have, q)}/${q}</b></span>`;
-      }).join('')}</div>${ok ? `<button class="btn rg-fb" data-x="rgfab:${id}:${i}">Forger</button>` : `<button class="btn ghost rg-fb" data-x="rgsee:${firstMiss}">Trouver</button>`}`;
-      return `<div class="rg-case${on ? ' on' : ok ? ' ok' : ''}">${ico(eq.main, 30)}<small class="rg-cn">${esc(eq.slot.n)}</small>${ingHtml}</div>`;
+      }).join('')}</div>${peut ? `<button class="btn rg-fb" data-x="rgfab:${id}:${i}">Forger</button>` : `<button class="btn ghost rg-fb" data-x="rgsee:${firstMiss}">Trouver</button>`}`;
+      return `<div class="rg-case${on ? ' on' : peut ? ' ok' : ''}">${ico(eq.main, 30)}<small class="rg-cn">${esc(eq.slot.n)}</small>${ingHtml}</div>`;
     }).join('');
     const need = besoin(id), man = Object.keys(need).map(p => [p, need[p] - (g.m[p] | 0)]).filter(x => x[1] > 0);
     const nv = (o.l | 0) >= NIVMIN[r], or = (SV.gold | 0) >= OR[r];
     const vides = rc.filter((eq, i) => !(d.c >> i & 1)).length, nman = vides - nfab;
-    const raison = !plein ? (nman > 0 ? `Il manque ${nman} ${pl(nman, 'équipement')}${nfab ? ` · ${nfab} à forger` : ''}` : `${nfab} ${pl(nfab, 'équipement')} à forger`) : !nv ? `Niveau ${NIVMIN[r]} requis` : !or ? `Pas assez d’or (${ent(OR[r] - (SV.gold | 0))} manquants)` : '';
+    const raison = !plein ? (nman > 0 ? `Il manque ${nman} ${pl(nman, 'pièce')}${nfab ? ` · ${nfab} à forger` : ''}` : `${nfab} ${pl(nfab, 'pièce')} à forger`) : !nv ? `Niveau ${NIVMIN[r]} requis` : !or ? `Pas assez d’or (${ent(OR[r] - (SV.gold | 0))} manquants)` : '';
     const fait = rc.filter((eq, i) => d.c >> i & 1).length;
-    h += `<div class="rg-sub"><span>6 équipements du rang ${R} <b>${fait}/6</b></span><i class="rg-jg"><i style="width:${Math.round(fait / 6 * 100)}%"></i></i></div>
+    h += `<div class="rg-sub"><span>6 pièces du rang ${R} <b>${fait}/6</b></span><i class="rg-jg"><i style="width:${Math.round(fait / 6 * 100)}%"></i></i></div>
 <div class="rg-cases">${cases}</div>`;
+    if (npeut > nfab) h += '<p class="rg-man">Certaines pièces utilisent les mêmes morceaux : tu ne peux pas toutes les forger.</p>';
     if (nfab > 1) h += `<button class="btn rg-all" data-x="rgfab:${id}:all">Tout forger (${nfab})</button>`;
     if (man.length) h += `<p class="rg-man">Il te manque : ${man.map(([p, n]) => `${esc(PI[p].n)} (${n})`).join(', ')} <button class="btn ghost rg-rch" data-x="rgsee:manque:${id}">Rechercher</button></p>`;
     h += `<button class="btn big rg-up" data-x="rgup:${id}"${raison ? ' disabled' : ''}>Monter au rang ${R} · ${ent(OR[r])} or</button>${raison ? `<p class="rg-why">${raison}</p>` : ''}</div>`;
@@ -364,11 +367,11 @@ ${modOk ? '<button class="btn ghost" data-x="atlo">Où trouver les modules</butt
       corps = `<div class="rg-ets">${L.map(e => {
         const won = e.s <= st, next = e.s === st + 1, w = Math.floor((e.s - 1) / 6), W = J('WORLDS'), wn = W && W[w] ? W[w][1] : 'Monde ' + (w + 1);
         const enCost = window.EnergieReliques ? EnergieReliques.costCamp(e.s) : 6;
-        const gainTxt = `🎁 Gain : +${e.n} ${pl(e.n, 'morceau')} (+${e.n + 1} 1re fois) · or · acier${w === 0 ? ' · 🔥 Relique Volcan' : ''} · ⚡ ${enCost} énergie`;
-        const bt = won ? `<button class="btn" data-x="rgo:${e.s}">⚔️ Y aller (⚡${enCost})</button><button class="btn ghost" data-x="sim:${e.s}:1"${SV.sim < 1 ? ' disabled' : ''}>⚡ Sim ×1</button>`
-          : next ? `<button class="btn" data-x="rgo:${e.s}">⚔️ Y aller (⚡${enCost})</button>` : `<button class="btn ghost" disabled>Verrouillé</button>`;
+        const gainTxt = `Gain : +${e.n} ${pl(e.n, 'morceau')} (+${e.n + 1} 1re fois) · or · acier${w === 0 ? ' · <img class="rpg-ic xs" src="img/icons/res_rel_vol.webp" alt="" draggable="false"> Relique Volcan' : ''} · <img class="rpg-ic xs" src="img/icons/res_en_camp.webp" alt="" draggable="false"> ${enCost} énergie`;
+        const bt = won ? `<button class="btn" data-x="rgo:${e.s}"><img class="rpg-ic xs" src="img/icons/qg_camp.webp" alt="" draggable="false"> Y aller (<img class="rpg-ic xs" src="img/icons/res_en_camp.webp" alt="" draggable="false"> ${enCost})</button><button class="btn ghost" data-x="sim:${e.s}:1"${SV.sim < 1 ? ' disabled' : ''}>Simuler ×1</button>`
+          : next ? `<button class="btn" data-x="rgo:${e.s}"><img class="rpg-ic xs" src="img/icons/qg_camp.webp" alt="" draggable="false"> Y aller (<img class="rpg-ic xs" src="img/icons/res_en_camp.webp" alt="" draggable="false"> ${enCost})</button>` : `<button class="btn ghost" disabled>Verrouillé</button>`;
         return `<div class="rg-st${won ? ' won' : next ? ' nx' : ' lock'}"><span class="rg-sx"><b>Étape ${e.s}</b> · ${esc(wn)}${e.s === rapide ? ' <em>★ Recommandée</em>' : ''}<small>${gainTxt}${!won && !next ? ` · Débloque d’abord l’étape ${e.s - 1}` : ''}</small></span><span class="rg-sb">${bt}</span></div>`;
-      }).join('')}<p class="rg-ptx">💡 <b>Guide simple :</b> il faut <b>${MP[o.p - 1]} morceaux</b> pour forger cette pièce (${x >= MP[o.p - 1] ? '<b style="color:#7cf2a3">prêt !</b>' : `il t’en manque <b>${Math.max(0, MP[o.p - 1] - x)}</b>`}). Clique sur <b>⚔️ Y aller</b> ou <b>⚡ Sim ×1</b> pour en gagner directement.</p></div>`;
+      }).join('')}<p class="rg-ptx"><b>Guide simple :</b> il faut <b>${MP[o.p - 1]} morceaux</b> pour forger cette pièce (${x >= MP[o.p - 1] ? '<b style="color:#7cf2a3">prêt !</b>' : `il t’en manque <b>${Math.max(0, MP[o.p - 1] - x)}</b>`}). Touche <b>Y aller</b> ou <b>Simuler ×1</b> pour en gagner directement.</p></div>`;
     }
     return `<div class="rg-row${ok ? ' ok' : ''}${open ? ' on' : ''}" data-n="${esc(n)}" data-in="${dedans ? 1 : 0}"${hid ? ' hidden' : ''}>${head}${corps}</div>`;
   }
@@ -414,7 +417,7 @@ ${modOk ? '<button class="btn ghost" data-x="atlo">Où trouver les modules</butt
           faits.push(eq.slot.n);
         }
       });
-      if (faits.length) { sfx('coin'); S.rgmsg = { id: a, t: faits.length > 1 ? `${faits.length} équipements forgés.` : `Équipement forgé : ${esc(faits[0])}.` }; save() }
+      if (faits.length) { sfx('coin'); S.rgmsg = { id: a, t: faits.length > 1 ? `${faits.length} pièces forgées.` : `Pièce forgée : ${esc(faits[0])}.` }; save() }
       render(); return true;
     }
     if (c === 'rgup') {

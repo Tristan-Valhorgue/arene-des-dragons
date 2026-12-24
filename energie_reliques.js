@@ -133,21 +133,34 @@
     return 12;
   }
 
-  function spend(kind, cost) {
+  function spend(kind, cost, combat) {
     const st = regen(kind);
     if (st.val < cost) return false;
     const SV = ensureSV(), e = SV.en2, mx = st.max;
     const wasFull = e[kind] >= mx;
     e[kind] -= cost;
+    if (combat) e.du = { k: kind, c: cost };   // énergie du combat en cours : effacée à sa fin ; encore là au démarrage = page fermée en plein combat
     if (wasFull && e[kind] < mx) e[kind + 'T'] = Date.now();
     try { _('save')(); } catch (er) { }
     return true;
   }
 
+  function rendDue() {
+    const e = ensureSV().en2, s = e.du; delete e.du;
+    if (!s || (s.k !== 'camp' && s.k !== 'cav') || !(s.c > 0 && s.c <= 12)) return;
+    regen(s.k); e[s.k] = (e[s.k] | 0) + s.c;   // invité : enregistré dès le message ; compte connecté : à la prochaine sauvegarde normale (pas avant la réponse du serveur)
+    let n = 0; const t = setInterval(() => {
+      if (document.getElementById('ad-boot') && ++n < 120) return;
+      clearInterval(t); if (_('SV').en2 !== e) return;   // une partie plus récente est arrivée du serveur entre-temps
+      showToast(`Combat interrompu : +${s.c} ${s.k === 'camp' ? 'Énergie Campagne' : 'Énergie Aventure'} rendue.`);
+      try { if (!(window.Compte && Compte.session && Compte.session())) _('save')(); } catch (er) { }
+    }, 500);
+  }
+
   function refund(kind, cost) {
     if (!cost || cost <= 0) return;
     const SV = ensureSV(), e = SV.en2;
-    e[kind] = (e[kind] | 0) + cost;
+    delete e.du; e[kind] = (e[kind] | 0) + cost;
     try { _('save')(); } catch (er) { }
   }
 
@@ -231,6 +244,7 @@
     ov.onclick = ev => { if (ev.target === ov) close(); };
     const yesBtn = ov.querySelector('#en2Yes');
     yesBtn.onclick = () => {
+      const v = document.createElement('div'); v.style.cssText = 'position:fixed;inset:0;z-index:1900'; document.body.appendChild(v); setTimeout(() => v.remove(), 400);   // v295
       const r = refill(kind);
       close();
       showToast(r.msg);
@@ -401,6 +415,9 @@ html.rot .en2-row{position:sticky;bottom:-12px;margin:0 -20px -12px;padding:6px 
       const s = document.createElement('style'); s.id = 'en2-css'; s.textContent = CSS; document.head.appendChild(s);
     }
 
+    // 0. Combat coupé par la fermeture de la page : énergie rendue
+    try { rendDue(); } catch (e) { console.warn('EnergieReliques rendDue', e); }
+
     // 1. Envelopper beginBattle : retourne false si énergie insuffisante (évite tout crash TypeError chez les appelants !)
     try {
       const bb0 = ev('beginBattle');
@@ -408,11 +425,11 @@ html.rot .en2-row{position:sticky;bottom:-12px;margin:0 -20px -12px;padding:6px 
         let spent = null;
         if (extra && extra.kind === 'cav') {
           const c = costCav(extra.cavC || 1, extra.cavI || 0);
-          if (!spend('cav', c)) { confirmRefill('cav', c); return false; }
+          if (!spend('cav', c, 1)) { confirmRefill('cav', c); return false; }
           spent = { k: 'cav', c };
         } else if (mode === 'solo' && extra && !extra.kind && !extra.auto && extra.stage) {
           const c = costCamp(extra.stage);
-          if (!spend('camp', c)) { confirmRefill('camp', c); return false; }
+          if (!spend('camp', c, 1)) { confirmRefill('camp', c); return false; }
           spent = { k: 'camp', c };
         }
         const res = bb0.apply(this, arguments);
@@ -427,6 +444,7 @@ html.rot .en2-row{position:sticky;bottom:-12px;margin:0 -20px -12px;padding:6px 
     try {
       const fin0 = ev('finish');
       ev('f=>{finish=f}')(function () {
+        try { delete _('SV').en2.du; } catch (er) { }
         const r = fin0.apply(this, arguments);
         try {
           const G = _('G');

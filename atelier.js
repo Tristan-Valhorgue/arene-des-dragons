@@ -17,7 +17,7 @@
 (function () {
   'use strict';
 
-  /* ======================= CHIFFRES — tous à valider par Tristan ======================= */
+  /* ======================= CHIFFRES — tous à valider par le propriétaire ======================= */
   const COULEURS = ['Gris', 'Vert', 'Violet', 'Or'];               // noms des 4 rangs r = 0..3 du jeu (à valider)
   const TEINTES = ['#aab3bd', '#5fd47a', '#c77dff', '#ffd166'];    // rang 1 : bleu -> VERT (à valider ; remettre '#5b95ff' pour garder le bleu)
   const FONTE = [2, 4, 8, 16];      // fragments de sa série rendus par une pièce libre fondue, selon sa couleur (à valider)
@@ -173,7 +173,7 @@
   }
   function lieu(e) { const g = J(); return `Étape <b>${e.s}</b> · ${esc(g.WORLDS[e.w][1])} · niv. ${e.lvl}${e.giant ? ' · géante' : ''}` }
 
-  /* « Où trouver les modules » (rangs d'équipement, SPEC § 6.5) : les modules ne tombent plus en campagne.
+  /* « Où trouver les modules » (rangs d'équipement, SPEC § 6.5) : les modules ne tombent pas en campagne.
      Chances lues dans MODTX de index.html (Rangs.modtx), niveau de compte qui ouvre chaque lieu lu dans Debloc. */
   const LIEUX = [
     { n: 'Expédition', d: 'Côte des naufrageurs, 10 combats par jour · séries Chasseur et Corail', k: 'exp', a: 'exp', b: 'expB', go: 'exp', ex: ['combats', 'dernier combat'] },
@@ -200,7 +200,7 @@
       return `<div class="atl-row${ok ? '' : ' atl-ferme'}"><div class="atl-tx"><b>${esc(L.n)}</b> <small>${esc(L.d)}</small><span class="atl-lieu">${ch}</span>${ok ? '' : `<small class="atl-note">S’ouvre au niveau de compte ${seuil(L.k) || '?'}.</small>`}</div>${bt}</div>`;
     }).join('');
     const rg = window.Rangs ? `<div class="atl-cb"><button class="btn" data-x="rgsee:">Pièces d’équipement (rang) → Recherche</button></div>` : '';
-    return `<div class="atl-cons"><p>Les <b>modules</b> (griffes, écailles, ailes, cœur, cornes, collier) ne tombent plus en campagne : la campagne donne des morceaux de <b>pièces d’équipement</b> pour le rang des dragons. Les modules se gagnent ici :</p>${rg}</div>`
+    return `<div class="atl-cons"><p>Les <b>modules</b> (griffes, écailles, ailes, cœur, cornes, collier) ne tombent pas en campagne : la campagne donne des morceaux de <b>pièces d’équipement</b> pour le rang des dragons. Les modules se gagnent ici :</p>${rg}</div>`
       + `<div class="atl-list">${rows}</div><p class="atl-pied">Chances par victoire. Les modules et leurs séries comptent toujours, en plus du rang d’équipement.</p>`;
   }
   function ongletOu() {
@@ -305,7 +305,7 @@ ${w ? `<span class="atl-who" title="Porté par ${esc(w.name)}">${g.pic(w)}</span
     const eq = !w && window.Equip ? `<button class="btn ghost" data-x="atleq:${p.i}">Équiper sur un dragon</button>` : '';
     h += `<div class="atl-more"><button class="btn ghost" data-x="atlrf:${p.i}"${p.l >= 5 || g.SV.steel < up ? ' disabled' : ''}>${p.l >= 5 ? 'Renforcement max (+5)' : `Renforcer +${p.l + 1} · ${up} acier`}</button>`
       + (m && lien ? `<button class="btn ghost" data-x="atlgo:${m.s}:${p.t}">Fragments ${sN} : étape ${m.s}</button>` : '') + eq + `</div>
-<p class="atl-aide">${g.SV.steel} acier · Renforcer : +20 % des statistiques du module, sans changer sa couleur. Les fragments de série viennent de l’Expédition, du Donjon, des épreuves, ou de la fonte des modules.</p>`;
+<p class="atl-aide">${g.SV.steel.toLocaleString('fr-FR')} acier · Renforcer : +20 % des statistiques du module, sans changer sa couleur. Les fragments de série viennent de l’Expédition, du Donjon, des épreuves, ou de la fonte des modules.</p>`;
     return `<section class="atl-card">${h}</section>`;
   }
 
@@ -316,7 +316,7 @@ ${w ? `<span class="atl-who" title="Porté par ${esc(w.name)}">${g.pic(w)}</span
     const back = A.from === 'equip' ? ['equip', 'Équipement'] : A.from === 'camp' ? ['camp', 'Campagne'] : ['home', 'Menu'];
     const inv = g.SV.gear.length;
     const tabs = `<div class="atl-tabs" role="tablist"><button class="atl-tab${A.tab === 'ou' ? ' on' : ''}" data-x="atlt:ou" role="tab">Où trouver les modules</button><button class="atl-tab${A.tab === 'up' ? ' on' : ''}" data-x="atlt:up" role="tab">Améliorer</button></div>
-<p class="atl-res"><span>${g.SV.sim} carte${g.SV.sim > 1 ? 's' : ''} de simulation</span><span>${g.SV.steel} acier</span><span>Inventaire : ${invTxt(inv)}</span></p>${A.msg ? `<p class="toast atl-msg">${A.msg}</p>` : ''}`;
+<p class="atl-res"><span>${g.SV.sim} carte${g.SV.sim > 1 ? 's' : ''} de simulation</span><span>${g.SV.steel.toLocaleString('fr-FR')} acier</span><span>Inventaire : ${invTxt(inv)}</span></p>${A.msg ? `<p class="toast atl-msg">${A.msg}</p>` : ''}`;
     const corps = A.tab === 'up' ? `<div class="atl-up${A.sel != null ? ' sel' : ''}"><div class="atl-list">${lignesUp()}</div>${carte()}</div>` : ongletModules();
     plan();
     return g.nav('Atelier des modules', back[0], back[1]) + `<div class="atl atl-on-${A.tab}"><div class="atl-in">${tabs}${corps}</div></div>`;

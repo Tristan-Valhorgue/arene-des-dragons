@@ -155,9 +155,9 @@
 
   /* ==================== 5 CAPACITÉS PROGRESSIVES PAR BOSS (3 PHASES : 2 -> 4 -> 5 CAPACITÉS !) ==================== */
   const SKILL_POOL = {
-    summon:        { k: 'summon',        n: 'Appel des Gardes',         d: 'Invoque 2 renforts 3D qui protègent le Boss.' },
+    summon:        { k: 'summon',        n: 'Appel des Gardes',         d: 'Invoque 2 renforts qui protègent le Boss.' },
     necroRevive:   { k: 'necroRevive',   n: 'Nécromancie Souveraine',   d: 'Fait renaître les morts : réanime ses squelettes OU tes dragons tombés dans son camp !' },
-    portalSpawn:   { k: 'portalSpawn',   n: 'Portail des Catacombes',   d: 'Ouvre un portail nécrotique 3D et invoque de nouveaux squelettes (jusqu’à 4).' },
+    portalSpawn:   { k: 'portalSpawn',   n: 'Portail des Catacombes',   d: 'Ouvre un portail nécrotique et invoque de nouveaux squelettes (jusqu’à 4).' },
     halberdSweep:  { k: 'halberdSweep',  n: 'Fauche Latérale',          d: 'Coup de hallebarde latéral sur 180° frappant toute l’équipe + DÉF−.' },
     iceReflect:    { k: 'iceReflect',    n: 'Carapace Réfléchissante',  d: 'Bouclier de givre : renvoie les dégâts et ralentit tant qu’il n’est pas brisé !' },
     sporeEggs:     { k: 'sporeEggs',     n: 'Ponte de Spores',          d: 'Invoque des bourgeons toxiques : détruis-les avant qu’ils n’explosent et la soignent !' },
@@ -314,7 +314,7 @@
     return {
       f, bossId, bossNum, djTier, title: bObj.name + tierSuffix, col: kit.col, palier: pal,
       rule: `${TIER_LABELS[djTier]} · Boss ${bossNum}/10 · ${kit.rule}`,
-      ruleD: `Boss exclusif ultra-rapide (VIT ${bObj.spd}+) · 3 Phases débloquant 5 capacités tactiques !`,
+      ruleD: `Boss propre au Donjon, très rapide. Il a 3 phases et finit avec 5 capacités.`,
       summons: kit.summons,
       maxAdds: kit.maxAdds || 2,
       skills,
@@ -420,7 +420,7 @@ html:not(.short) .djr-bbar{left:max(270px,min(50%,calc(100% - 280px - min(440px,
     if (spawned > 0) {
       try {
         _('pop')(boss, `+${spawned} RENFORT${spawned > 1 ? 'S' : ''}`, 'debuff');
-        _('log')(`<b style="color:${fi.col}">✦ ${fi.title} invoque ${spawned} renfort${spawned > 1 ? 's' : ''} en 3D !</b>`);
+        _('log')(`<b style="color:${fi.col}">✦ ${fi.title} invoque ${spawned} renfort${spawned > 1 ? 's' : ''} !</b>`);
       } catch (e) { }
       return true;
     }
@@ -962,7 +962,7 @@ html:not(.short) .djr-bbar{left:max(270px,min(50%,calc(100% - 280px - min(440px,
   function cardHtml(f) {
     const fi = info(f);
     const d = djDef(f);
-    const chestTxt = d.first.chest === 'legende' ? ' · 🌟 1 Coffre Légendaire' : d.first.chest === 'or' ? ' · 🎁 1 Coffre d’or' : '';
+    const chestTxt = d.first.chest === 'legende' ? ' · <img class="rpg-ic xs" src="img/shop/chest_legende.webp" alt="" draggable="false"> 1 Coffre Légendaire' : d.first.chest === 'or' ? ' · <img class="rpg-ic xs" src="img/shop/chest_or.webp" alt="" draggable="false"> 1 Coffre d’or' : '';
     const relBadge = (window.DonjonReliques && DonjonReliques.badgeHtml) ? DonjonReliques.badgeHtml(fi.bossId) : '';
     const relBtn = (window.DonjonReliques && DonjonReliques.buttonHtml) ? `<div style="margin-top:5px">${DonjonReliques.buttonHtml()}</div>` : '';
     return `<div class="djr-tags" style="--dc:${fi.col}">

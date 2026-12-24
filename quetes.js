@@ -133,7 +133,7 @@
   }
   function txt(o) {
     const a = [];
-    if (o.gold) a.push(o.gold + ' or'); if (o.gems) a.push(o.gems + ' gemmes'); if (o.steel) a.push(o.steel + ' acier');
+    if (o.gold) a.push(o.gold.toLocaleString('fr-FR') + ' or'); if (o.gems) a.push(o.gems + ' gemmes'); if (o.steel) a.push(o.steel + ' acier');
     if (o.pearl) a.push(o.pearl + ' perles'); if (o.sim) a.push(o.sim + ' carte' + (o.sim > 1 ? 's' : '') + ' de simulation');
     if (o.chest) a.push('1 ' + CHN[o.chest]);
     return a.join(' + ');
@@ -203,7 +203,7 @@
     const dots = Array.from({ length: SERIE.jours }, (_, i) => `<i class="${i < (st.sr | 0) ? 'on' : ''}"></i>`).join('');
     return `<section class="qjbox"><h3>Quêtes du jour <small class="qjt">${avance ? 'horloge de l’appareil en arrière : les quêtes restent celles du ' + st.j.split('-').reverse().join('/') : 'nouvelles dans <span data-qjt>' + reste() + '</span>'}</small></h3>${m0 ? `<p class="note">${m0}</p>` : ''}
 <div class="ql qjl">${st.l.map(ligne).join('') || '<p class="sub">Aucune quête du jour pour l’instant.</p>'}
-<div class="qi qjb${st.bo ? ' done' : ''}${allc && !st.bo ? ' qjok' : ''}"><span class="qt"><b>Les 3 quêtes du jour</b><small>${st.bo ? 'Bonus reçu' : `${st.l.filter(fait).length} / ${st.l.length}`} · <span class="qjr">${txt(bo)}</span></small><span class="qjs" title="Série">${dots}<small>Série ${st.sr | 0}/${SERIE.jours} : 1 ${CHN[SERIE.coffre]} au ${SERIE.jours}e jour complet (un jour manqué n’efface rien)</small></span></span>`
+<div class="qi qjb${st.bo ? ' done' : ''}${allc && !st.bo ? ' qjok' : ''}"><span class="qt"><b>Les 3 quêtes du jour</b><small>${st.bo ? 'Bonus reçu' : `${st.l.filter(fait).length} / ${st.l.length}`} · <span class="qjr">${txt(bo)}</span></small><span class="qjs" title="Série">${dots}<small>Série ${st.sr | 0}/${SERIE.jours} : 1 ${CHN[SERIE.coffre]} et ${SERIE.gemmes} gemmes au ${SERIE.jours}e jour complet (un jour manqué n’efface rien)</small></span></span>`
       + `<button class="btn${allc && !st.bo ? '' : ' ghost'}" data-x="qj:b"${allc && !st.bo ? '' : ' disabled'}>${st.bo ? 'Reçu' : allc ? 'Bonus' : 'En cours'}</button></div></div></section>`;
   }
   const elc = e => ({ feu: '#ff6a2a', eau: '#3aa6e8', nature: '#5fbf4e', lumiere: '#ffd84d', ombre: '#a06be0' })[e] || '#fff';

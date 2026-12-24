@@ -126,6 +126,11 @@ body.dd3d #gl{display:block}body.dd3d #app{visibility:hidden}
   #dd-ov .dd-name{font-size:26px}
   #dd-ov .dd-hint{display:none}
 }
+#dd-ov.plat{background:rgba(8,4,20,.84)}
+#dd-ov .dd-ill{position:absolute;left:34%;top:52%;transform:translate(-50%,-50%);height:70%;max-width:46%;object-fit:contain;border-radius:22px;
+  border:2px solid var(--rc,#ffd166);box-shadow:0 0 60px var(--rg,rgba(255,209,102,.45)),0 20px 60px rgba(0,0,0,.6)}
+@media (max-width:860px){#dd-ov .dd-ill{left:50%;top:27%;height:34%;max-width:80%}}
+html.short #dd-ov .dd-ill{left:27%;top:55%;height:76%;max-width:44%}
 #dd-ov .dd-act{position:sticky;bottom:0}
 html.short #dd-ov .dd-top{top:8px;left:12px;right:12px}
 html.short #dd-ov .dd-card{left:auto;right:10px;top:48px;bottom:8px;width:min(340px,calc(var(--vw)*48));max-height:none;padding:10px 12px 0;transform:translateX(40px)}
@@ -432,7 +437,7 @@ html.short #dd-ov .dd-hint{display:none}
             <button type="button" class="dd-next">${nextLabel}</button>
           </div>
         </aside>
-        <div class="dd-hint">Glisse pour admirer en 3D · Entrée / clic pour continuer</div>
+        <div class="dd-hint">Glisse pour le faire tourner</div>
       `;
 
       const prev = document.getElementById('dd-ov');
@@ -440,7 +445,14 @@ html.short #dd-ov .dd-hint{display:none}
       document.body.appendChild(ov);
 
       // Lance le dragon en 3D + effets sonores + particules 2D
-      play3DShowcase(c, ec, rc);
+      const S = J('S'), B = document.body.classList, plat = !!J('V') && (B.contains('battle') || (B.contains('viewer') && !(S && (S.screen === 'open' || S.screen === 'dragon'))));
+      if (plat) {   // v295 : cette page montre déjà une scène 3D (accueil, Guilde, carte…) : on ne la vide pas, le dragon est montré par son illustration
+        ov.classList.add('plat');
+        const ART = J('ART'), im = document.createElement('img');
+        im.className = 'dd-ill'; im.alt = ''; im.onerror = () => im.remove();
+        if (ART && ART[c.id]) { im.src = (J('ARTD') || 'img/dragons/') + c.id + '.webp'; ov.insertBefore(im, ov.querySelector('.dd-top')); }
+        const h = ov.querySelector('.dd-hint'); if (h) h.remove();
+      } else play3DShowcase(c, ec, rc);
       const stopFX = startCanvasFX(ov.querySelector('.dd-cv'), ec, rc);
       try {
         if (sfx) {

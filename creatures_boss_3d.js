@@ -197,6 +197,8 @@
   return null;
  }
 
+ /* v295 : ennemis presque noirs : leurs couleurs sombres remontent vers cette clarté, teinte gardée (les parties déjà claires et les yeux ne changent pas) */
+ const ECLAIRCI={golem:.1,chasseur:.1,chauvesouris:.24,sorciere:.12};
  function buildTitanGLB(tid,L,team,mul=1,urlPrefix='models/titans_aaa/',tn=null){
   if(!E||!window.THREE)return null;
   const T3=E.T3,sph=E.sph,BM=E.BM,TEAMC=E.TEAMC,PI=Math.PI,G=()=>new THREE.Group();
@@ -223,6 +225,8 @@
      const cm=m.clone();
      cm.userData=cm.userData||{};
      if(tn&&cm.color)cm.color.multiply(new THREE.Color(tn[0],tn[1],tn[2]));
+     if(ECLAIRCI[tid]&&cm.color){const t=ECLAIRCI[tid],x=Math.max(cm.color.r,cm.color.g,cm.color.b,1e-4);if(x<t)cm.color.multiplyScalar(t*(.5+.5*Math.sqrt(x/t))/x);
+      if(tid==='chauvesouris'&&cm.color.r>12*cm.color.g&&cm.color.r<.5)cm.color.multiplyScalar(.9/cm.color.r) /* ses ailes : même rouge, plus clair */}
      cm.userData.e=cm.emissive?cm.emissive.clone():new THREE.Color(0);
      mats.push(cm);
      return cm;

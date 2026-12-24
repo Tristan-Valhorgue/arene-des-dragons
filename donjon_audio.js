@@ -30,7 +30,7 @@
       master.gain.value = 0.22;
       master.connect(ctx.destination);
     }
-    if (ctx.state === 'suspended') {
+    if (ctx.state === 'suspended' || ctx.state === 'interrupted') {
       try { ctx.resume(); } catch (e) { }
     }
     return ctx;

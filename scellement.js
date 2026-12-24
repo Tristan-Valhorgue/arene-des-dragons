@@ -1,5 +1,5 @@
 /* Arène des Dragons — scellement.js (v290) : la scène du Scellement d'Abysmalis, à la fin du Prologue (window.Scellement).
-   Demande de Tristan : « rallonge un peu la scène du scellement, fais une vraie animation ».
+   Demande du propriétaire : « rallonge un peu la scène du scellement, fais une vraie animation ».
 
    Appelée par triggerAbysmalisSeal() d'onboarding_rework.js :   await Scellement.joue({ J, G, st })
    (J = l'accès aux variables du grand script, G = le combat du Prologue). La promesse est TOUJOURS résolue, jamais rejetée.

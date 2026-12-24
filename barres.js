@@ -1,5 +1,5 @@
 /* Barres du combat masquables (Arène des Dragons) — window.Barres.
-   Demande de Tristan : « ajoute qu'on peut caché la barre du haute et pareil pour la barre du bas et mm sur ordi »,
+   Demande du propriétaire : « ajoute qu'on peut caché la barre du haute et pareil pour la barre du bas et mm sur ordi »,
    puis « non juste tu affiche sur les 3 icone d'attaque, tu met genre un oeil pour masquer ou démasquer la barre complète ».
 
    - BARRE DU BAS : un bouton œil juste à droite des icônes d'attaque. Masquée : le fond de la barre, le portrait, le nom,

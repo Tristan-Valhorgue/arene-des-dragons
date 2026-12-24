@@ -1,5 +1,5 @@
 /* Arène des Dragons — petites aides au bon moment (window.Aides).
-   Demande de Tristan : « faudra des explications pour les barres en haut et bas qu'on peut cacher + module équipement etc ».
+   Demande du propriétaire : « faudra des explications pour les barres en haut et bas qu'on peut cacher + module équipement etc ».
    Une bulle (combat) ou une carte (menus) qui ne s'affiche qu'UNE fois par partie (SV.aides = { cle: 1 }).
    Jamais pendant le Prologue, une cinématique, le chargement, un combat en ligne, ni par-dessus une autre fenêtre.
    Relire : le bouton « ? » à côté du titre de l'écran, ou « Revoir les aides » dans les Règles du jeu.
@@ -22,7 +22,8 @@
     barres: {
       titre: 'Cacher les barres',
       quand: () => {
-        const S = g('S'), G = g('G');
+        const S = g('S'), G = g('G'), SV = g('SV') || {};
+        if (!SV.tutDone && Math.max(SV.histStage | 0, SV.stage | 0) < 2) return false;   // v295 : pas pendant les deux combats guidés
         return !!S && S.screen === 'battle' && !!G && !G.over && !!q('#app .brb');
       },
       /* un moment calme : au joueur de jouer, rien ne bouge */

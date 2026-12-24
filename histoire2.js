@@ -5,7 +5,7 @@
    Le réseau et les étapes sont dans coop.js (window.Coop) ; les cinématiques dans histoire2_scenes.js (window.H2Scenes).
    Branché par index.html (patch h2lot1) : Histoire2.init(eval) au démarrage, Histoire2.apres() après chaque rendu.
    Hasard des règles : RND() du combat seulement (mêmes tirages sur les deux appareils). Le choix des ennemis (Math.random)
-   est fait par UN seul appareil (l'hôte, ou seul) puis transmis. Tous les chiffres : à valider par Tristan. */
+   est fait par UN seul appareil (l'hôte, ou seul) puis transmis. Tous les chiffres : à valider par le propriétaire. */
 (() => {
   'use strict';
   let EV = null;
@@ -13,7 +13,7 @@
   const H2V = 4;                         // +1 à chaque changement de règle du mode (deux versions différentes ne jouent pas ensemble)
                                          // 3 : équipes de 6 (3 + 3 à deux, 6 seul) ; le 2 est pris par le chantier du chapitre 2 (lot2)
                                          // 4 : chapitre au nouveau gabarit (5 combats, scènes, l'Ordre du Silence, Frère Pianissimo)
-  /* tailles d'équipe (demande de Tristan, 15/12 : « seul 5/6 dragons, à deux 3 chacun ») */
+  /* tailles d'équipe (demande du propriétaire, 15/12 : « seul 5/6 dragons, à deux 3 chacun ») */
   const TAILLE = { net: 3, solo: 6, max: 6, soloMin: 2 };
   const OR = '#ffd166', VIOLET = '#b48cff';
 
@@ -551,7 +551,7 @@
       i.el.style.transform = i.el.style.transform.replace(RXL, `translate(${i.x.toFixed(1)}px,${Y.toFixed(1)}px) translate(-50%,${i.a0 ? '0' : '-100%'})${i.m[4] ? ' scale(' + i.m[4] + ')' : ''}`);
     }
   }
-  /* ---------- boss du mode : un vrai danger (retours de Tristan, 15/12 : « le sire baillon juste il tank il fais aucun
+  /* ---------- boss du mode : un vrai danger (retours du propriétaire, 15/12 : « le sire baillon juste il tank il fais aucun
      dégat, on se fais chier rajoute des attaques et de la vitesse ») ----------
      Un boss = une entrée de BOSS (clé = champ b du chef dans CH). Pour chaque attaque :
        fr   = part des PV MAX de la cible retirée (coups « à la mesure de la cible » : vaut à tout niveau) ;
@@ -850,7 +850,7 @@
     // l'état du partenaire est DANS la rangée de boutons : l'écran de butin (butin.js) garde la fenêtre en mémoire, seule cette rangée est remise à jour (voir endBox)
     const etat = enLigne && pp ? (pp.pr >= (C.et && C.et.n) ? `<span class="h2ok">${autre} : prêt(e) ✓</span>` : '') : '';
     const ou = ouFin(G);
-    if (r.lost) return `<div class="endbox t1"><h2>Défaite</h2>${ou}<p>${cb.chef ? esc(cb.nom) : 'L’Ordre du Silence'} a gagné cette fois. ${C.solo ? 'Réessaie' : 'Réessayez'} : le Sceau aide un peu plus à chaque défaite de suite (à partir de la 2e).</p><div class="rowb">${etat}${boutons}</div></div>`;
+    if (r.lost) return `<div class="endbox t1"><h2>Défaite</h2><p>${cb.chef ? esc(cb.nom) : 'L’Ordre du Silence'} a gagné cette fois. ${C.solo ? 'Réessaie' : 'Réessayez'} : le Sceau aide un peu plus à chaque défaite de suite (à partir de la 2e).${cb.chef && cb.chef.b === 'baillon' ? ' Quand une moitié de l’équipe est bâillonnée, l’autre la libère en frappant une Cloche muette.' : ''}</p>${ou}<div class="rowb">${etat}${boutons}</div></div>`;
     const lt = [];
     if (r.gold) lt.push(curLt(r.gold, '', 'or'));
     if (r.gems) lt.push(curLt(r.gems, 'gm', 'gemmes', .12));
@@ -865,7 +865,7 @@
   function vignettes(ids, coul) { const byId = _('byId'), pic = _('pic'); return ids.map(id => { const c = byId(id); return c ? `<span class="h2v" style="--o:${coul}" title="${esc(c.name)}">${pic(c)}<small>${esc(c.name)}</small></span>` : '' }).join('') }
 
   /* ---------- menu : chapitres, parcours « Tu es ici », Chroniques ----------
-     Demande de Tristan (15/12) : « améliore le menu, qu'on vois a quel partie du chapitre on est ».
+     Demande du propriétaire (15/12) : « améliore le menu, qu'on vois a quel partie du chapitre on est ».
      Le parcours lit etapes(n) (l'ordre exact du chapitre) : un nouveau chapitre s'affiche sans rien changer ici.
      Pictogrammes dessinés (SVG, même trait que debloc.js), pas d'émoji. */
   const SVGI = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
@@ -939,7 +939,7 @@
     const sel = chapChoisi(); let html = '';
     for (let n = 1; n <= NCH; n++) {
       const ch = CH[n - 1];
-      if (!ch) { html += `<div class="h2ch lock"><b>Chapitre ${n}</b><span>${esc(TITRES_PROCHAINS[n - 2] || '')}</span><small>${ICO.lock}Bientôt</small></div>`; continue }
+      if (!ch) { html += `<div class="h2ch lock"><b>Chapitre ${n}</b><span>${esc(TITRES_PROCHAINS[n - 2] || '')}</span><small>${ICO.lock}À venir</small></div>`; continue }
       const fini = chapFini(n), ga = gagnes(n), nb = ch.combats.length, libre = n === 1 || chapFini(n - 1), cf = coffreInfo(n);
       const et = fini ? `<small class="ok">${ICO.ok}Terminé${coffreOk(n) ? `<span class="h2cf" style="color:${cf.c}" title="${esc(cf.n)} obtenu">${ICO.coffre}</span>` : ''}</small>`
         : ga || reprise(n) > 0 ? `<small class="cours">En cours · ${ga} / ${nb} combats</small>`

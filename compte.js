@@ -181,7 +181,8 @@
   }
   /* L : état de la synchronisation, en mémoire seulement (k = clé de connexion gardée le temps de la page, pour
      finir une mise en ligne quand le serveur était injoignable ; jamais écrite nulle part) */
-  const L = { etat: '', gen: 0, tm: 0, vol: 0, encore: 0, dernier: 0, echecs: 0, k: null, conflit: null, silence: 0, minuteur: 0, distant: 0, ouvert: 0 };
+  const L = { etat: '', gen: 0, tm: 0, vol: 0, encore: 0, dernier: 0, echecs: 0, k: null, conflit: null, silence: 0, minuteur: 0, distant: 0, ouvert: 0, lien: 0 };
+  const perdue = () => !!window.__ongPerdu;   // le jeu est ouvert dans une autre fenêtre : celle-ci n'enregistre plus, donc ne synchronise plus
   const recDe = () => ses ? ls.get(PFX + ses.cle) : null;
   function en() { const r = recDe(), b = base(); return r && b && r.en && r.en.o === b ? r.en : null }
   function majEn(f) {   // modifie rec.en (créé au besoin) et l'enregistre
@@ -253,7 +254,7 @@
   }
   async function envoyer(keepalive) {
     const e = en(), rec = recDe();
-    if (!e || !e.j || !e.sale || e.v == null || L.conflit || !rec || !rec.partie) return;   // v inconnue : suivre() décide d'abord
+    if (perdue() || !e || !e.j || !e.sale || e.v == null || L.conflit || !rec || !rec.partie) return;   // v inconnue : suivre() décide d'abord
     if (L.vol) { L.encore = 1; return }
     const texte = JSON.stringify(rec.partie); if (keepalive && texte.length > SYNC.keepalive) keepalive = false;
     L.vol = 1; L.dernier = Date.now(); const g = L.gen; clearTimeout(L.tm); L.tm = 0; mettre('envoi');
@@ -276,7 +277,7 @@
   }
   /* regarde si un autre appareil a joué (lecture légère), et charge sa partie si celle de l'appareil n'a rien de neuf */
   async function verifier() {
-    const e = en(); if (!ses || !e || !e.j || L.vol || L.conflit || document.hidden) return;
+    const e = en(); if (!ses || !e || !e.j || L.vol || L.conflit || document.hidden || perdue()) return;
     let d;
     try { d = await api('GET', '/api/compte', null, e.j) }
     catch (er) { if (er.st === 401) perdSession(); else if (horsLigne(er)) { L.echecs++; mettre('hors_ligne'); reessayer() } return }
@@ -299,9 +300,13 @@
     conflit(p);
   }
   function relancer() {   // serveur revenu, page revenue, minuteur
-    if (!ses || !base()) return;
+    if (!ses || !base() || perdue()) return;
     const e = en();
-    if ((!e || !e.j) && L.k) return lier(L.k).then(r => { if (r) rafraichir() }, () => { });
+    if (L.lien) return;
+    if ((!e || !e.j) && L.k) return L.lien = 1, lier(L.k).finally(() => { L.lien = 0 }).then(r => {   // compte enfin en ligne (ou nom pris) : le message d'attente ne vaut plus
+      if (!r) return; if (/Serveur injoignable/.test(etat.msg)) etat.msg = '';
+      if (surEcranCompte() && !etat.busy && !etat.mdp && !etat.sup) B.render(); else rafraichir();
+    }, () => { });
     if (!e || !e.j) return;
     if (e.sale && !L.conflit) envoyer(); else verifier();
   }
@@ -336,7 +341,7 @@
   /* ---------- deux parties : la fenêtre de choix ---------- */
   function resume(p) {
     p = p || {}; const o = p.owned || {};
-    return { niv: niveau(p.cx).n, dr: Object.keys(o).length, st: p.stage | 0, or: p.gold | 0, gem: p.gems | 0, vic: (p.ct && p.ct.win) | 0 };
+    return { niv: niveau(p.cx).n, dr: Object.keys(o).length, st: p.stage | 0, or: Math.floor(+p.gold || 0), gem: Math.floor(+p.gems || 0), vic: (p.ct && p.ct.win) | 0 };
   }
   function secours(partie, de) {
     if (!ses || !partie) return;
@@ -423,6 +428,7 @@
     L.etat = ''; L.conflit = null; L.k = null; L.distant = 0;
   }
   const dire = (t, bad) => { etat.msg = t; etat.bad = bad ? 1 : 0; etat.busy = 0; B.render() };
+  const PERDUE = 'Le jeu est ouvert dans un autre onglet : touche « Reprendre ici », tout en haut, puis recommence.';
   const MSG = {
     inconnu: 'Aucun compte à ce nom sur cet appareil. Un compte créé sur un autre appareil n’est pas encore visible ici.',
     inconnu_partout: 'Aucun compte à ce nom, ni sur cet appareil ni en ligne.',
@@ -481,6 +487,7 @@
 
   async function soumettre(f) {
     if (etat.busy) return;
+    if (perdue()) return dire(PERDUE, 1);
     if (!(window.crypto && crypto.subtle)) return dire('Ce navigateur ne sait pas chiffrer : ouvre le jeu dans un navigateur récent.', 1);
     const enLigne = !!base();
     if (f === 'cx' || f === 'cr') {
@@ -533,10 +540,13 @@
         } else if (!(await local.verifie(rec, mdp))) throw erreur('mdp');
         else if (enLigne && e && !e.pris && e.v != null) throw erreur('session', 'Ce compte est aussi en ligne : reconnecte-le d’abord (mot de passe ci-dessus), puis supprime-le.');
         local.supprimer(ses.cle); ls.del(KSEC + ses.cle); ses = null; L.etat = ''; L.conflit = null; L.k = null;
+        const K = window.Classement, avecCla = !!(K && K.inscrit && K.inscrit()), retrait = avecCla ? K.retirer().catch(() => false) : false;
         const inv = ls.get(KINV); ls.del(KINV);
         L.silence++; try { adopter(inv && inv.owned ? inv : B.fresh()) } finally { L.silence-- }
         etat.sup = 0; etat.onglet = 'cx'; etat.nom = '';
-        dire(e && e.j ? `Compte « ${n} » supprimé, en ligne et sur cet appareil. Les autres appareils gardent leur copie, sans lien en ligne.` : `Compte « ${n} » supprimé de cet appareil.`);
+        if (avecCla) { etat.msg = `Compte « ${n} » supprimé.`; etat.bad = 0; B.render() }   // l'écran quitte le compte tout de suite
+        const cla = !avecCla ? '' : (await retrait) ? ' Ton pseudo est aussi retiré du classement.' : ' Ton pseudo n’a pas pu être retiré du classement.';
+        dire(e && e.j ? `Compte « ${n} » supprimé, en ligne et sur cet appareil. Les autres appareils gardent leur copie, sans lien en ligne.${cla}` : `Compte « ${n} » supprimé de cet appareil.${cla}`);
       } catch (er) { dire(er && er.code === 'session' && er.msg ? er.msg : msgDe(er), 1) }
       return;
     }
@@ -564,6 +574,7 @@
     if (a === 'pre') { etat.onglet = 'cx'; etat.nom = v; etat.msg = ''; B.render(); const p = document.getElementById('cpm'); if (p) p.focus(); return }
     if (a === 'mdp') { etat.mdp = etat.mdp ? 0 : 1; etat.sup = 0; etat.msg = ''; return B.render() }
     if (a === 'sup') { etat.sup = etat.sup ? 0 : 1; etat.mdp = 0; etat.msg = ''; return B.render() }
+    if (perdue()) { document.querySelectorAll('.cpov').forEach(x => x.remove()); L.conflit = null; return dire(PERDUE, 1) }
     if (a === 'garde') return choisir(v);
     if (a === 'voir') return montrerConflit();
     if (a === 'sec') return reprendreSecours(+v);
@@ -574,16 +585,18 @@
       Stock.sauver(ses, copie(SV()));
       const e = en();
       if (e && e.j && L.etat !== 'hors_ligne') {   // dernier envoi si besoin, puis fermeture de la session en ligne de cet appareil
-        if (e.sale && !L.conflit) { try { await envoyer() } catch (er) { } }
+        for (let i = 0; i < 40 && L.vol; i++) await new Promise(r => setTimeout(r, 250));   // un envoi est déjà en route
+        if (en() && en().sale && !L.conflit) { try { await envoyer() } catch (er) { } }
         const j = en() && en().j; if (j) { try { await api('POST', '/api/compte/deconnexion', {}, j) } catch (er) { } }
       }
+      const parti = !!(e && e.j && en() && en().v != null && !en().sale);
       if (e && e.j) majEn(x => { x.j = null });   // hors ligne : la session reste ouverte sur le serveur (effacée au plafond ou après 180 jours)
       clearTimeout(L.tm); L.tm = 0; document.querySelectorAll('.cpov').forEach(x => x.remove());
       const n = ses.nom; Stock.deconnecter(ses); ses = null; L.etat = ''; L.conflit = null; L.k = null; L.distant = 0;
       const inv = ls.get(KINV); ls.del(KINV);
       L.silence++; try { adopter(inv && inv.owned ? inv : B.fresh()) } finally { L.silence-- }
       etat.onglet = 'cx'; etat.nom = n; etat.mdp = 0; etat.sup = 0;
-      return dire(`Déconnecté. Ta partie reste enregistrée dans le compte « ${n} »${e && e.j ? ' (sur cet appareil et en ligne)' : ''}.`);
+      return dire(`Déconnecté. Ta partie reste enregistrée dans le compte « ${n} »${parti ? ' (sur cet appareil et en ligne)' : e && e.j ? ' sur cet appareil. Tes derniers progrès n’ont pas pu partir en ligne : ils partiront à ta prochaine connexion ici' : ''}.`);
     }
   }
   document.addEventListener('submit', e => {
@@ -623,9 +636,9 @@
     const e = en(), s = L.etat;
     let t, cls = '', btn = '';
     if (L.conflit || s === 'conflit') { t = 'deux parties différentes : choisis laquelle garder.'; cls = ' bad'; btn = '<button class="btn" data-cpt="voir">Choisir</button>' }
-    else if (!e || (!e.j && !e.pris && !L.k)) { t = s === 'session' ? 'session fermée (mot de passe changé ou déconnexion ailleurs) : retape ton mot de passe ci-dessous.' : 'pas encore activée sur cet appareil : retape ton mot de passe ci-dessous.'; cls = ' bad' }
-    else if (e.pris) { t = 'ce nom est déjà pris en ligne avec un autre mot de passe : ta partie est gardée sur cet appareil seulement.'; cls = ' bad' }
-    else if (!e.j && L.k) { t = 'hors ligne : le compte sera mis en ligne dès que le serveur répondra.'; btn = '<button class="btn ghost" data-cpt="sync">Réessayer</button>' }
+    else if ((!e || (!e.j && !e.pris)) && !L.k) { t = s === 'session' ? 'session fermée (mot de passe changé ou déconnexion ailleurs) : retape ton mot de passe ci-dessous.' : 'pas encore activée sur cet appareil : retape ton mot de passe ci-dessous.'; cls = ' bad' }
+    else if (e && e.pris) { t = 'ce nom est déjà pris en ligne avec un autre mot de passe : ta partie est gardée sur cet appareil seulement.'; cls = ' bad' }
+    else if (!e || (!e.j && L.k)) { t = 'hors ligne : le compte sera mis en ligne dès que le serveur répondra.'; btn = '<button class="btn ghost" data-cpt="sync">Réessayer</button>' }
     else if (s === 'distant' || L.distant) { t = 'une partie plus récente (jouée sur un autre appareil) est en ligne.'; btn = '<button class="btn" data-cpt="charge">La charger</button>' }
     else if (s === 'hors_ligne') { t = `hors ligne : ta partie est gardée sur cet appareil${e.sale ? ' et partira dès que le serveur répondra' : ''}.`; btn = '<button class="btn ghost" data-cpt="sync">Réessayer</button>' }
     else if (s === 'trop_gros') { t = 'partie trop grosse pour le serveur : elle reste gardée sur cet appareil.'; cls = ' bad' }
@@ -641,7 +654,7 @@
       <label>Nouveau nom de joueur<input id="cpr" name="username" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="16" required placeholder="3 à 16 caractères"></label>
       <label>Mot de passe, 6 caractères au moins<input id="cpx2" name="password" type="password" autocomplete="new-password" minlength="6" required></label></div>
       <div class="rowb l"><button class="btn" type="submit"${b ? ' disabled' : ''}>${b ? 'Vérification…' : 'Mettre en ligne sous ce nom'}</button></div></form>`;
-    if (!e || (!e.j && !L.k)) return `<form class="cpf" data-cpf="act" autocomplete="on"><input type="text" name="username" autocomplete="username" value="${esc(ses.nom)}" hidden readonly><div class="accf cpact">
+    if ((!e || !e.j) && !L.k) return `<form class="cpf" data-cpf="act" autocomplete="on"><input type="text" name="username" autocomplete="username" value="${esc(ses.nom)}" hidden readonly><div class="accf cpact">
       <label>Retape ton mot de passe pour activer la sauvegarde en ligne<input id="cpx" type="password" autocomplete="current-password" minlength="6" required></label></div>
       <div class="rowb l"><button class="btn" type="submit"${b ? ' disabled' : ''}>${b ? 'Vérification…' : 'Activer'}</button></div></form>`;
     return '';
@@ -651,11 +664,13 @@
     return `<details class="cpsec"><summary>Parties mises de côté (${l.length})</summary><ul>${l.map((x, i) => { const r = resume(x.partie); return `<li><span>${x.de === 'en ligne' ? 'Venue d’en ligne' : 'De cet appareil'}, mise de côté ${quand(x.t)} · niveau ${r.niv} · ${r.dr} dragons · étape ${r.st}</span><button class="btn ghost" data-cpt="sec:${i}">Reprendre celle-ci</button></li>` }).join('')}</ul><p class="sub">Reprendre une partie met celle en cours de côté à son tour.</p></details>`;
   }
   const CONF = '<a href="confidentialite.html" target="_blank" rel="noopener" style="color:var(--gold,#ffd166)">Confidentialité et mentions</a>';
+  /* 1 : partie déjà gardée en ligne (ou invité) ; 0 : compte pas encore en ligne ; -1 : nom pris en ligne par un autre */
+  const enLigneDit = () => { const e = en(); return !ses || (e && e.j) ? 1 : e && e.pris ? -1 : e && e.v != null ? 1 : 0 };
   function vue() {
     const nv = niveau(SV().cx), b = etat.busy, enLigne = !!base(), msg = etat.msg ? `<p class="note${etat.bad ? ' bad' : ''}" role="status">${esc(etat.msg)}</p>` : '',
-      ici = enLigne ? '<p class="sub cpici">Ton compte est gardé en ligne : sur un autre appareil, connecte-toi avec le même nom et le même mot de passe pour retrouver ta partie. Mot de passe oublié : impossible à retrouver (il n’y a pas d’e-mail), note-le bien.</p>'
+      ici = enLigne ? '<p class="sub cpici">' + (enLigneDit() < 0 ? '' : !enLigneDit() ? 'Une fois ton compte en ligne, tu retrouveras ta partie sur un autre appareil en te connectant avec le même nom et le même mot de passe. ' : (ses ? 'Ton compte est gardé en ligne' : 'Un compte garde ta partie en ligne') + ' : sur un autre appareil, connecte-toi avec le même nom et le même mot de passe pour retrouver ta partie. ') + 'Mot de passe oublié : impossible à retrouver (il n’y a pas d’e-mail), note-le bien.</p>'
         : '<p class="sub cpici">Pour l’instant, ton compte est enregistré sur cet appareil seulement.</p>',
-      fich = enLigne ? `<p class="sub">Pour changer d’appareil, rien à télécharger : connecte-toi simplement avec ton nom et ton mot de passe. <button class="btn ghost" data-go="acct">Copie de secours dans un fichier (facultatif)</button></p>`
+      fich = enLigne ? `<p class="sub">${enLigneDit() < 1 ? '' : 'Pour changer d’appareil, rien à télécharger : connecte-toi simplement avec ton nom et ton mot de passe. '}<button class="btn ghost" data-go="acct">Copie de secours dans un fichier (facultatif)</button></p>`
         : `<p class="sub">Changer d’appareil : <button class="btn ghost" data-go="acct">Sauvegarde dans un fichier (e-mail + mot de passe)</button></p>`;
     let h;
     if (ses) {
@@ -664,22 +679,22 @@
       ${msg}${ligneEtat()}${formesEnLigne()}${stats()}
       <div class="rowb l"><button class="btn" data-cpt="mdp">Changer le mot de passe</button><button class="btn ghost" data-cpt="out"${b ? ' disabled' : ''}>Se déconnecter</button>${enLigne ? '<button class="btn ghost cpdel" data-cpt="sup">Supprimer le compte</button>' : ''}</div>
       ${etat.mdp ? `<form class="cpf" data-cpf="pw" autocomplete="on"><input type="text" name="username" autocomplete="username" value="${esc(ses.nom)}" hidden readonly><div class="accf"><label>Mot de passe actuel<input id="cpa" type="password" autocomplete="current-password" required></label><label>Nouveau mot de passe, 6 caractères au moins<input id="cpm" type="password" autocomplete="new-password" minlength="6" required></label><label>Confirme le nouveau<input id="cpm2" type="password" autocomplete="new-password" minlength="6" required></label></div><div class="rowb l"><button class="btn big" type="submit"${b ? ' disabled' : ''}>${b ? 'Vérification…' : 'Changer'}</button></div></form>` : ''}
-      ${etat.sup ? `<form class="cpf" data-cpf="sup" autocomplete="off"><p class="note bad">Supprimer le compte efface sa partie en ligne et sur cet appareil. C’est définitif.</p><div class="accf cpact"><label>Retape ton mot de passe pour confirmer<input id="cpd" type="password" autocomplete="current-password" required></label></div><div class="rowb l"><button class="btn" type="submit"${b ? ' disabled' : ''}>${b ? 'Vérification…' : 'Supprimer définitivement'}</button><button class="btn ghost" type="button" data-cpt="sup">Annuler</button></div></form>` : ''}
+      ${etat.sup ? `<form class="cpf" data-cpf="sup" autocomplete="off"><p class="note bad">Supprimer le compte efface sa partie en ligne et sur cet appareil. ${window.Classement && Classement.inscrit && Classement.inscrit() ? 'Ton pseudo est aussi retiré du classement en ligne. ' : ''}C’est définitif.</p><div class="accf cpact"><label>Retape ton mot de passe pour confirmer<input id="cpd" type="password" autocomplete="current-password" required></label></div><div class="rowb l"><button class="btn" type="submit"${b ? ' disabled' : ''}>${b ? 'Vérification…' : 'Supprimer définitivement'}</button><button class="btn ghost" type="button" data-cpt="sup">Annuler</button></div></form>` : ''}
       ${secoursHTML()}${ici}${fich}${enLigne ? `<p class="sub">${CONF}</p>` : ''}`;
     } else {
       const cr = etat.onglet === 'cr', autres = Stock.liste();
-      h = `<p class="lead">Tu joues en <b>invité</b> (niveau de compte ${nv.n}). Crée un compte pour garder ta partie sous ton nom : ta partie actuelle lui sera rattachée.</p>
+      h = `<p class="lead">Tu joues en <b>invité</b> (niveau de compte ${nv.n}). Ta partie est gardée seulement dans ce navigateur : effacer ses données la perd. Crée un compte pour ${enLigne ? 'la garder aussi en ligne, sous ton nom' : 'la garder sous ton nom'} : ta partie actuelle lui sera rattachée.</p>
       <div class="sortbar cptabs" role="tablist"><button class="chip${cr ? '' : ' on'}" role="tab" aria-selected="${!cr}" data-cpt="tab:cx">Connexion</button><button class="chip${cr ? ' on' : ''}" role="tab" aria-selected="${cr}" data-cpt="tab:cr">Créer un compte</button></div>
       ${msg}
       <form class="cpf" data-cpf="${cr ? 'cr' : 'cx'}" autocomplete="on"><div class="accf">
       <label>Nom de joueur<input id="cpn" name="username" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="16" required value="${esc(etat.nom || '')}" placeholder="3 à 16 caractères"></label>
       <label>Mot de passe${cr ? ', 6 caractères au moins' : ''}<input id="cpm" name="password" type="password" autocomplete="${cr ? 'new-password' : 'current-password'}" minlength="6" required></label>
       ${cr ? '<label>Confirme le mot de passe<input id="cpm2" name="password2" type="password" autocomplete="new-password" minlength="6" required></label>' : ''}
-      </div>${cr && enLigne ? `<p class="sub cpconf">Le serveur garde ton nom de joueur, une empreinte de ton mot de passe (jamais le mot de passe) et ta partie. Prends un nom inventé, pas ton vrai nom. Si tu es jeune, demande d’abord à un parent. ${CONF}</p>` : ''}<div class="rowb l"><button class="btn big" type="submit"${b ? ' disabled' : ''}>${b ? 'Vérification…' : cr ? 'Créer mon compte' : 'Se connecter'}</button><button class="btn ghost" type="button" data-go="home">Jouer en invité</button></div></form>
+      </div>${cr && enLigne ? `<p class="sub cpconf">Le serveur garde ton nom de joueur, une empreinte de ton mot de passe (jamais le mot de passe) et ta partie. Prends un nom inventé, pas ton vrai nom. Si tu es jeune, demande d’abord à un parent. Tu peux supprimer ton compte quand tu veux, depuis cet écran. ${CONF}</p>` : ''}<div class="rowb l"><button class="btn big" type="submit"${b ? ' disabled' : ''}>${b ? 'Vérification…' : cr ? 'Créer mon compte' : 'Se connecter'}</button><button class="btn ghost" type="button" data-go="home">Jouer en invité</button></div></form>
       ${autres.length && !cr ? `<p class="sub">Comptes sur cet appareil : ${autres.map(n => `<button class="chip" type="button" data-cpt="pre:${esc(n)}">${esc(n)}</button>`).join(' ')}</p>` : ''}
       ${ici}${fich}`;
     }
-    return B.nav('Compte') + `<main class="pg cpage">${h}<p class="sub cpxp">XP de compte : victoires en campagne, expédition, donjon, épreuves et arène en ligne (moins pour une étape déjà faite), et paliers de quête. Chaque niveau rapporte 10 gemmes, et un coffre d’argent tous les 5 niveaux.</p></main>`;
+    return B.nav('Compte') + `<main class="pg cpage">${h}<p class="sub cpxp">XP de compte : victoires en Mode Histoire, campagne, expédition, donjon, épreuves et arène en ligne (moins pour une étape déjà faite), et paliers de quête. Chaque niveau rapporte de l’or, 10 gemmes, et un coffre d’argent tous les 5 niveaux.</p></main>`;
   }
   /* fin de combat : XP selon le mode (appelé une fois, juste après finish()) */
   function combat(G) {

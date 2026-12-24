@@ -8,10 +8,10 @@
    - ajouter un monde = ajouter une ligne à MONDES (+ son geôlier dans GEOLIERS) : rien d'autre à réécrire.
    Sauvegarde : aucune clé nouvelle (SV.stage monte jusqu'à 90 ; les scènes vues sont rangées par histoire.js).
    Duel en ligne / arène classée : aucune règle partagée n'est touchée (aucun modèle de R n'est modifié).
-   TOUS LES CHIFFRES ET TOUS LES NOMS SONT À VALIDER PAR TRISTAN. */
+   TOUS LES CHIFFRES ET TOUS LES NOMS SONT À VALIDER PAR LE PROPRIÉTAIRE. */
 (()=>{
 'use strict';
-/* ====================== RÉGLAGES (à valider par Tristan) ====================== */
+/* ====================== RÉGLAGES (à valider par le propriétaire) ====================== */
 const REG={
  mondes:5,                        // nombre de mondes de l'Acte III ouverts (1 à 5) ; NSTAGE = 60 + 6 × mondes
  plafond:90,                      // niveau maximum des ennemis (= niveau maximum des dragons)
@@ -106,23 +106,23 @@ const MODELE=[['NNA','GAN'],['NNNNN','CNNNS'],['CAS','NLN'],['ANN'],['GAS','CNNA
 const GEOLIERS={
  capitaine:{n:'Lanternes et Bordée',
   c:'Tant qu’un Noyé Porte-Lanterne est debout, le Capitaine prend 50 % de dégâts en moins. Tous les 4 tours, une Bordée frappe toute ton équipe.',
-  d:`Brume : tant qu’au moins un Noyé Porte-Lanterne est debout, le Capitaine prend ${Math.round(REG.capitaine.brume*100)} % de dégâts en moins. Bordée : annoncée ${REG.capitaine.annonce} tours à l’avance, elle retire ${Math.round(REG.capitaine.degats*100)} % de leurs PV max à tous tes dragons (moitié avec DÉF▲ ; la protection absorbe). Une Bordée tous les ${REG.capitaine.cycle} tours.`,
-  conseil:'Éteins les lanternes d’abord, puis frappe le Capitaine. Garde une DÉF▲ ou une protection pour la Bordée.'},
+  d:`Brume : tant qu’au moins un Noyé Porte-Lanterne est debout, le Capitaine prend ${Math.round(REG.capitaine.brume*100)} % de dégâts en moins. Bordée : annoncée ${REG.capitaine.annonce} tours à l’avance, elle retire ${Math.round(REG.capitaine.degats*100)} % de leurs PV max à tous tes dragons (moitié avec DÉF+ ; la protection absorbe). Une Bordée tous les ${REG.capitaine.cycle} tours.`,
+  conseil:'Éteins les lanternes d’abord, puis frappe le Capitaine. Garde une DÉF+ ou une protection pour la Bordée.'},
  hydre:{n:'Trois têtes',
   c:'Chaque tête la rend plus forte. Un gros coup coupe une tête ; si elle brûle, la tête ne repousse pas.',
   d:`L’Hydre a ${REG.hydre.tetes} têtes ; chaque tête au-delà de la première lui donne +${Math.round(REG.hydre.atqTete*100)} % d’attaque. Si elle perd ${Math.round(REG.hydre.coupe*100)} % de ses PV max entre deux de ses tours, une tête tombe. ${REG.hydre.repousse} de ses tours plus tard, la tête repousse… sauf si l’Hydre a BRÛLURE à ce moment-là : le feu cautérise.`,
   conseil:'Un gros coup pour couper une tête, puis brûle-la pour qu’elle ne repousse pas. Le feu bat la nature.'},
  wendigo:{n:'La Faim et le Blizzard',
   c:'Quand un de tes dragons tombe, le Wendigo se soigne et devient plus fort. Son Blizzard étourdit ceux qui ne sont pas protégés.',
-  d:`Faim : chaque fois qu’un de tes dragons tombe, le Wendigo récupère ${Math.round(REG.wendigo.faim*100)} % de ses PV max et gagne +${Math.round(REG.wendigo.faimAtq*100)} % d’attaque (${REG.wendigo.faimMax} fois au plus). Blizzard : annoncé ${REG.wendigo.annonce} tours à l’avance, ${Math.round(REG.wendigo.degats*100)} % de leurs PV max à tous tes dragons, et ÉTOURDI pour ceux qui n’ont ni DÉF▲ ni protection. Un Blizzard tous les ${REG.wendigo.cycle} tours.`,
-  conseil:'Ne laisse tomber personne. Pose DÉF▲ ou une protection juste avant le Blizzard.'},
+  d:`Faim : chaque fois qu’un de tes dragons tombe, le Wendigo récupère ${Math.round(REG.wendigo.faim*100)} % de ses PV max et gagne +${Math.round(REG.wendigo.faimAtq*100)} % d’attaque (${REG.wendigo.faimMax} fois au plus). Blizzard : annoncé ${REG.wendigo.annonce} tours à l’avance, ${Math.round(REG.wendigo.degats*100)} % de leurs PV max à tous tes dragons, et ÉTOURDI pour ceux qui n’ont ni DÉF+ ni protection. Un Blizzard tous les ${REG.wendigo.cycle} tours.`,
+  conseil:'Ne laisse tomber personne. Pose DÉF+ ou une protection juste avant le Blizzard.'},
  seigneur:{n:'La forge s’emballe',
   c:'La chaleur monte à chacun de ses tours et brûle toute ton équipe. Abattre un Automate d’Airain la fait retomber à zéro.',
   d:`Chaleur : à chaque tour du Seigneur, la chaleur monte d’un cran, puis chacun de tes dragons perd ${Math.round(REG.seigneur.chaleur*100)} % de ses PV max par cran. Soupape : abattre un Automate d’Airain fait retomber la chaleur à 0. Tant que le Maître-Fondeur est debout, il reforge un Automate tous les ${REG.seigneur.reforge} de ses tours.`,
   conseil:'Abats le Fondeur d’abord, puis garde un Automate pour le casser quand la chaleur devient dangereuse.'},
  archonte:{n:'Singularité',
   c:'Il annonce une Singularité 3 tours avant. Inflige-lui 20 % de ses PV pendant le compte à rebours pour la briser.',
-  d:`Singularité : annoncée ${REG.archonte.annonce} tours à l’avance. Inflige-lui ${Math.round(REG.archonte.rupture*100)} % de ses PV max pendant le compte à rebours : il perd son tour et prend DÉF▼. Sinon : ${Math.round(REG.archonte.degats*100)} % de leurs PV max à tous tes dragons et ATQ▼. Une Singularité tous les ${REG.archonte.cycle} tours. La Brume Noire se lève : sous ${Math.round(REG.archonte.voile*100)} % de ses PV, ${REG.archonte.faucheurs} Faucheurs de la Brume arrivent.`,
+  d:`Singularité : annoncée ${REG.archonte.annonce} tours à l’avance. Inflige-lui ${Math.round(REG.archonte.rupture*100)} % de ses PV max pendant le compte à rebours : il perd son tour et prend DÉF−. Sinon : ${Math.round(REG.archonte.degats*100)} % de leurs PV max à tous tes dragons et ATQ−. Une Singularité tous les ${REG.archonte.cycle} tours. La Brume Noire se lève : sous ${Math.round(REG.archonte.voile*100)} % de ses PV, ${REG.archonte.faucheurs} Faucheurs de la Brume arrivent.`,
   conseil:'Pendant le compte à rebours, tout le monde frappe l’Archonte. Garde tes ultimes pour ce moment.'}
 };
 const ACTE={t:'Acte III — La Marée d’Abysmalis',
@@ -286,7 +286,7 @@ function veille(){
  }
  if(g&&g.geo==='archonte'){
   if(g.c2C>0){const d=g.c2H0-(g.hp+g.sh);if(d>=g.max*REG.archonte.rupture){g.c2C=0;R.brises=(R.brises|0)+1;evt(G,'brisee');F('tm')(g,REG.archonte.jauge,true);F('addEff')(g,'defDown',2);pop(g,'SINGULARITÉ BRISÉE','debuff');
-   log(`<b>Singularité brisée !</b> ${Nn(g)} perd son tour et prend DÉF▼.`);ban('Singularité brisée !','Il perd son tour');F('sfx')('crit');if(J('V')){try{F('flash')();F('shake')(500)}catch(e){}}ch=1}}
+   log(`<b>Singularité brisée !</b> ${Nn(g)} perd son tour et prend DÉF−.`);ban('Singularité brisée !','Il perd son tour');F('sfx')('crit');if(J('V')){try{F('flash')();F('shake')(500)}catch(e){}}ch=1}}
   if(!g.c2Voile&&g.hp<g.max*REG.archonte.voile){g.c2Voile=1;evt(G,'voile');let n=0;for(let k=0;k<REG.archonte.faucheurs;k++)if(renfort(G,MO('faucheur_voile')))n++;
    log(`<b>La Brume Noire se lève !</b> ${n} Faucheur${n>1?'s':''} de la Brume arrive${n>1?'nt':''}.`);ban('La Brume Noire se lève',n?`${n} Faucheurs de la Brume`:'');F('sfx')('debuff');ch=1}
  }
@@ -318,8 +318,8 @@ function ia(u){
   if(u.c2T>=P.premier&&(u.c2T-P.premier)%P.cycle===0){
    u.c2C=P.annonce;u.c2H0=u.hp+u.sh;evt(G,'annonce');
    const nm={capitaine:'Bordée',wendigo:'Blizzard',archonte:'Singularité'}[u.geo],
-    sous={capitaine:`Dans ${P.annonce} tours · DÉF▲ ou protection`,wendigo:`Dans ${P.annonce} tours · DÉF▲ ou protection`,archonte:`Dans ${P.annonce} tours · inflige-lui ${Math.round(P.rupture*100)} % de ses PV`}[u.geo];
-   log(`${Nn(u)} annonce une <b>${nm}</b> dans ${P.annonce} tours.${u.geo==='archonte'?` Inflige-lui ${Math.round(P.rupture*100)} % de ses PV pour la briser.`:' Pose DÉF▲ ou une protection.'}`);
+    sous={capitaine:`Dans ${P.annonce} tours · DÉF+ ou protection`,wendigo:`Dans ${P.annonce} tours · DÉF+ ou protection`,archonte:`Dans ${P.annonce} tours · inflige-lui ${Math.round(P.rupture*100)} % de ses PV`}[u.geo];
+   log(`${Nn(u)} annonce une <b>${nm}</b> dans ${P.annonce} tours.${u.geo==='archonte'?` Inflige-lui ${Math.round(P.rupture*100)} % de ses PV pour la briser.`:' Pose DÉF+ ou une protection.'}`);
    return tourAnnonce(u,nm.toUpperCase()+' '+P.annonce,nm+' annoncée',sous)}
   return false}
  if(u.geo==='hydre'){
@@ -392,7 +392,7 @@ function retouche(h){
  if(typeof h!=='string')return h;
  h=h.replace(/<small>((?: · (?:vue|nouvelle))?)<\/small><\/span><button([^>]*?)data-x="his:voir:(c2-(?:monde|boss|fin)-\d+)"/g,(t,v,b,id)=>`<small>${esc(sousTitre(id))}${v}</small></span><button${b}data-x="his:voir:${id}"`);
  if(h.indexOf('class="hs-pages"')<0)return h;
- const T=[ACTE.t,...MONDES.slice(0,NM).map(m=>m.st.t)].map(esc),pris=[];
+ const T=[ACTE.t,...MONDES.slice(0,NM).map(m=>m.st.t),...J('STORY').slice(10+NM).map(x=>x.t)].map(esc),pris=[];
  T.forEach(t=>{const q=t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),re=new RegExp(`<details class="hs-page"><summary>${q}</summary>[\\s\\S]*?</details>|<div class="hs-page lock"><b>${q}</b><small>[\\s\\S]*?</small></div>`);
   h=h.replace(re,x=>{pris.push(x);return''})});
  if(!pris.length)return h;

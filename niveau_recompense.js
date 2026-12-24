@@ -272,9 +272,9 @@ html.rot .exsim-card{width:min(540px,calc(var(--vw)*94));max-height:calc(var(--z
     if (tot.gold) items.push({ cls: 'gold', ico: exIco('img/icons/res_gold.webp'), id: 'exGold', val: tot.gold, lbl: 'Pièces d’or' });
     if (tot.steel) items.push({ cls: 'steel', ico: exIco('img/icons/res_steel.webp'), id: 'exSteel', val: tot.steel, lbl: 'Acier' });
     if (tot.frN) items.push({ cls: '', ico: exIco('img/shop/frag_0.webp'), val: tot.frN, lbl: 'Fragments' });
-    if (tot.relCote) items.push({ cls: 'pearl', ico: exIco('img/icons/res_rel_cote.webp'), val: tot.relCote, lbl: 'Rel. Côte' });
+    if (tot.relCote) items.push({ cls: 'pearl', ico: exIco('img/icons/res_rel_cote.webp'), val: tot.relCote, lbl: tot.relCote > 1 ? 'Reliques' : 'Relique' });
     if (tot.gears) items.push({ cls: '', ico: exIco('img/icons/gear_ecailles.webp'), val: tot.gears, lbl: tot.gears > 1 ? 'Modules' : 'Module' });
-    if (tot.rgN) items.push({ cls: '', ico: exIco('img/shop/forge_caisse.webp'), val: tot.rgN, lbl: 'Craft' });
+    if (tot.rgN) items.push({ cls: '', ico: exIco('img/shop/forge_caisse.webp'), val: tot.rgN, lbl: tot.rgN > 1 ? 'Morceaux' : 'Morceau' });
     if (tot.chest) items.push({ cls: 'boss', ico: exIco('img/shop/chest_or.webp'), val: tot.chest, lbl: 'Coffre d’or !' });
 
     const trackHtml = Array.from({ length: 10 }, (_, i) =>
@@ -287,9 +287,9 @@ html.rot .exsim-card{width:min(540px,calc(var(--vw)*94));max-height:calc(var(--z
       <div class="niv-glow"></div>
       <div class="niv-sparks">${sparksHtml(16, ['#ffd166', '#7ee8ff', '#ffffff'])}</div>
       <div class="exsim-card">
-        <span class="exsim-tag">${tot.chest ? '★ EXPÉDITION TERMINÉE ★' : '⚡ SIMULATION D’EXPÉDITION'}</span>
+        <span class="exsim-tag">${tot.chest ? '★ EXPÉDITION TERMINÉE ★' : 'SIMULATION D’EXPÉDITION'}</span>
         <h2>${tot.steps} étape${tot.steps > 1 ? 's' : ''} simulée${tot.steps > 1 ? 's' : ''} !</h2>
-        <p class="exsim-sub">${tot.chest ? 'Sarn est vaincu ! Ses chasseurs ne pilleront plus les nids. Voici tout ton butin de la Côte des Naufrageurs.' : `Étapes ${from + 1} à ${to} validées instantanément.`}</p>
+        <p class="exsim-sub">${tot.chest ? 'Sarn est vaincu ! Ses chasseurs ne pilleront plus les nids. Voici tout ton butin de la Côte des Naufrageurs.' : from + 1 === to ? `Étape ${to} validée instantanément.` : `Étapes ${from + 1} à ${to} validées instantanément.`}</p>
         <div class="exsim-track">${trackHtml}</div>
         <div class="exsim-grid">
           ${items.map((it, idx) => `<div class="exsim-it ${it.cls}" style="animation-delay:${(0.12 + idx * 0.08).toFixed(2)}s">

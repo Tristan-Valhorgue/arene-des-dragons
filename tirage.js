@@ -45,7 +45,7 @@
 #tir .tbar i{display:block;height:100%;background:linear-gradient(90deg,#c77dff,#ffd166)}
 #tir .tc.k-new .ttx em{color:var(--gold,#ffd166)}
 #tir .tc.k-st .ttx em{color:#ffd166}
-#tir .trib{position:absolute;left:50%;top:-11px;transform:translateX(-50%) scale(0);z-index:4;font:800 calc(var(--w)*.07 + 5px) Inter,system-ui,sans-serif;color:#2a1600;background:linear-gradient(180deg,#fff3b0,#ffd166);border-radius:999px;padding:3px 10px;white-space:nowrap;box-shadow:0 2px 10px rgba(0,0,0,.5),0 0 14px #ffd166;transition:transform .35s cubic-bezier(.2,1.6,.4,1)}
+#tir .trib{position:absolute;left:50%;top:5px;transform:translateX(-50%) scale(0);z-index:4;font:800 calc(var(--w)*.07 + 5px) Inter,system-ui,sans-serif;color:#2a1600;background:linear-gradient(180deg,#fff3b0,#ffd166);border-radius:999px;padding:3px 10px;white-space:nowrap;box-shadow:0 2px 10px rgba(0,0,0,.5),0 0 14px #ffd166;transition:transform .35s cubic-bezier(.2,1.6,.4,1)}
 #tir .tc.on .trib{transform:translateX(-50%) scale(1)}
 #tir .tray{position:absolute;left:50%;top:50%;width:300%;aspect-ratio:1/1;transform:translate(-50%,-50%);border-radius:50%;opacity:0;pointer-events:none;
  background:repeating-conic-gradient(from 0deg,var(--rc) 0 7deg,rgba(0,0,0,0) 7deg 22deg);-webkit-mask:radial-gradient(circle,#000 18%,rgba(0,0,0,0) 62%);mask:radial-gradient(circle,#000 18%,rgba(0,0,0,0) 62%);animation:tirspin 7s linear infinite}
@@ -69,6 +69,7 @@
 #tir .tchip .coin{width:22px;height:22px}
 #tir .tbig{position:absolute;left:0;right:0;text-align:center;font:400 clamp(30px,calc(var(--vw,1vw)*6),64px) Anton,Impact,sans-serif;letter-spacing:.03em;color:#ffd166;text-shadow:0 4px 0 #3a1c00,0 0 30px #ff9a2a;opacity:0;pointer-events:none;transform:scale(1.6)}
 #tir .tbig small{display:block;font:800 clamp(12px,calc(var(--vw,1vw)*1.4),17px) Inter,system-ui,sans-serif;color:#fff6ec;letter-spacing:.12em;text-shadow:0 2px 6px #000}
+html.short #tir .trib{top:12px}
 html.short #tir .tpass{top:auto;bottom:max(10px,env(safe-area-inset-bottom,0px));padding:6px 13px;font-size:13px}
 html.short #tir .tchip{font-size:13px;padding:3px 10px 3px 4px}html.short #tir .tchip .coin{width:18px;height:18px}
 `;

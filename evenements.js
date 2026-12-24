@@ -58,7 +58,7 @@
       reqEl: null, foeEl: 'mix', env: 'cieux', kind: 'gold'
     },
     {
-      id: 'equip', cat: 'res', name: 'Forge Ancestrale', sub: 'Équipements rares & acier',
+      id: 'equip', cat: 'res', name: 'Forge Ancestrale', sub: 'Modules rares & acier',
       ico: 'gear', art: 'img/evt_forge.jpg', col: '#ff9f43', cycle: 7, active: 3, offset: 1, tries: 3, tiers: 6,
       reqEl: null, foeEl: 'feu', env: 'volcan', kind: 'gear'
     },
@@ -90,27 +90,27 @@
     },
     // --- ÉPREUVES LÉGENDAIRES ÉLÉMENTAIRES (1 par élément, 7 paliers exponentiels) ---
     {
-      id: 'leg_feu', cat: 'leg', name: 'Éveil de Kaldera', sub: 'Éclats Légendaire Feu · Kaldera',
+      id: 'leg_feu', cat: 'leg', name: 'Éveil de Kaldera', sub: 'Éclats légendaires de Feu · Kaldera',
       ico: 'feu', art: 'img/dragons/kaldera-bd.webp', col: '#ff5722', cycle: 10, active: 3, offset: 0, tries: 3, tiers: 7,
       reqEl: 'feu', foeEl: 'nature', env: 'volcan', kind: 'leg_shards', legId: 'kaldera'
     },
     {
-      id: 'leg_eau', cat: 'leg', name: 'Appel du Léviathan', sub: 'Éclats Légendaire Eau · Léviathan',
+      id: 'leg_eau', cat: 'leg', name: 'Appel du Léviathan', sub: 'Éclats légendaires d’Eau · Léviathan',
       ico: 'eau', art: 'img/dragons/leviathan-bd.webp', col: '#0ea5e9', cycle: 10, active: 3, offset: 2, tries: 3, tiers: 7,
       reqEl: 'eau', foeEl: 'feu', env: 'glacier', kind: 'leg_shards', legId: 'leviathan'
     },
     {
-      id: 'leg_nat', cat: 'leg', name: 'Cœur de Gaïa', sub: 'Éclats Légendaire Nature · Gaïa',
+      id: 'leg_nat', cat: 'leg', name: 'Cœur de Gaïa', sub: 'Éclats légendaires de Nature · Gaïa',
       ico: 'nature', art: 'img/dragons/gaia-bd.webp', col: '#22c55e', cycle: 10, active: 3, offset: 4, tries: 3, tiers: 7,
       reqEl: 'nature', foeEl: 'eau', env: 'foret', kind: 'leg_shards', legId: 'gaia'
     },
     {
-      id: 'leg_lum', cat: 'leg', name: 'Couronne de Céleste', sub: 'Éclats Légendaire Lumière · Céleste',
+      id: 'leg_lum', cat: 'leg', name: 'Couronne de Céleste', sub: 'Éclats légendaires de Lumière · Céleste',
       ico: 'lumiere', art: 'img/dragons/celeste-bd.webp', col: '#facc15', cycle: 12, active: 3, offset: 6, tries: 3, tiers: 7,
       reqEl: 'lumiere', foeEl: 'ombre', env: 'cieux', kind: 'leg_shards', legId: 'celeste'
     },
     {
-      id: 'leg_omb', cat: 'leg', name: 'Trône d’Érèbe', sub: 'Éclats Légendaire Ombre · Érèbe',
+      id: 'leg_omb', cat: 'leg', name: 'Trône d’Érèbe', sub: 'Éclats légendaires d’Ombre · Érèbe',
       ico: 'ombre', art: 'img/dragons/erebe-bd.webp', col: '#a855f7', cycle: 12, active: 3, offset: 8, tries: 3, tiers: 7,
       reqEl: 'ombre', foeEl: 'lumiere', env: 'nuit', kind: 'leg_shards', legId: 'erebe'
     }
@@ -210,7 +210,9 @@
   function getTeam(ev) {
     const elig = eligibleIds(ev.reqEl);
     const k = ev.reqEl || 'any';
-    const saved = (db().teams[k] || []).filter(id => elig.includes(id));
+    const brut = db().teams[k];
+    if (brut && !brut.length) return [];
+    const saved = (brut || []).filter(id => elig.includes(id));
     if (saved.length) return saved.slice(0, 5);
     return elig.slice(0, 5);
   }
@@ -221,6 +223,7 @@
     const idx = cur.indexOf(id);
     if (idx >= 0) cur.splice(idx, 1);
     else if (cur.length < 5) cur.push(id);
+    else { if (window.EnergieReliques) EnergieReliques.showToast('Ton équipe est complète : retire d’abord un dragon.'); return; }
     db().teams[k] = cur;
     _('save')();
     _('render')();
@@ -437,7 +440,7 @@
       <p>${ev ? ev.name : ''} — Palier ${ROMAN[r.tIdx | 0]}${r.new3 ? ' · <b style="color:#ffd166">Simulation débloquée !</b>' : ''}</p>
       <div class="loot">${lootHtml(r.loot || {})}</div>
       <div class="rowb">
-        ${ev && triesLeft(ev) > 0 && r.stars === 3 ? `<button class="btn" data-x="evt:sim:${ev.id}:${r.tIdx | 0}:1">⚡ Simuler ×1 (${triesLeft(ev)})</button>` : ''}
+        ${ev && triesLeft(ev) > 0 && r.stars === 3 ? `<button class="btn" data-x="evt:sim:${ev.id}:${r.tIdx | 0}:1">${ico('sim')} Simuler ×1 (${triesLeft(ev)})</button>` : ''}
         ${ev && r.tIdx + 1 < ev.tiers && triesLeft(ev) > 0 ? `<button class="btn big" data-x="evt:go:${ev.id}:${r.tIdx + 1}">Palier ${ROMAN[r.tIdx + 1]}</button>` : ''}
         <button class="btn ghost" data-go="evt">Événements</button>
       </div>
@@ -457,13 +460,14 @@
 .evt-rail-wrap{position:relative;margin:0 -6px;padding:0 6px}
 .evt-rail{display:flex;flex-wrap:nowrap;gap:22px;overflow-x:auto;overflow-y:visible;padding:12px 8px 24px;scroll-snap-type:x mandatory;scroll-behavior:smooth;-webkit-overflow-scrolling:touch}
 .evt-rail::-webkit-scrollbar{height:9px}
-.evt-nav-btn{position:absolute;top:50%;transform:translateY(-50%);z-index:6;width:52px;height:52px;border-radius:50%;border:2px solid rgba(255,209,102,.68);background:rgba(14,9,30,.9);color:#ffd166;font-size:28px;line-height:1;display:grid;place-items:center;cursor:pointer;backdrop-filter:blur(10px);box-shadow:0 10px 28px rgba(0,0,0,.65);transition:transform .14s,background .14s,border-color .14s}
+.evt-nav-btn{position:absolute;top:127px;transform:translateY(-50%);z-index:6;width:52px;height:52px;border-radius:50%;border:2px solid rgba(255,209,102,.68);background:rgba(14,9,30,.9);color:#ffd166;font-size:28px;line-height:1;display:grid;place-items:center;cursor:pointer;backdrop-filter:blur(10px);box-shadow:0 10px 28px rgba(0,0,0,.65);transition:transform .14s,background .14s,border-color .14s}
 .evt-nav-btn:hover{transform:translateY(-50%) scale(1.08);background:rgba(36,24,68,.96);border-color:#ffd166}
-.evt-nav-btn.l{left:4px}.evt-nav-btn.r{right:4px}
+.evt-rail-wrap:not(.g) .evt-nav-btn.l,.evt-rail-wrap.d .evt-nav-btn.r{display:none}.evt-nav-btn.l{left:4px}.evt-nav-btn.r{right:4px}
 .evt-card{position:relative;flex:0 0 clamp(300px,31vw,360px);min-height:495px;display:flex;flex-direction:column;justify-content:space-between;padding:0;border-radius:24px;overflow:hidden;text-align:left;cursor:pointer;scroll-snap-align:start;background:linear-gradient(175deg,rgba(36,24,72,.94),rgba(14,9,32,.98));border:2px solid color-mix(in srgb,var(--ec,#ffd166) 48%,rgba(255,255,255,.16));box-shadow:0 16px 38px rgba(0,0,0,.52),inset 0 1px 0 rgba(255,255,255,.2);transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
 .evt-card:hover{transform:translateY(-7px) scale(1.015);border-color:var(--ec,#ffd166);box-shadow:0 24px 48px rgba(0,0,0,.62),0 0 34px color-mix(in srgb,var(--ec,#ffd166) 36%,transparent)}
 .evt-card.closed{opacity:.66;filter:saturate(.6)}
 .evt-hero{position:relative;height:230px;overflow:hidden;background:radial-gradient(circle at 50% 35%,color-mix(in srgb,var(--ec,#ffd166) 46%,transparent),rgba(14,9,32,.95) 78%)}
+@supports not (color:color-mix(in srgb,red,blue)){.evt-hero{background:rgba(14,9,32,.95)}}
 .evt-hero-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 24%;transition:transform .35s ease;filter:saturate(1.12) contrast(1.04)}
 .evt-card:hover .evt-hero-img{transform:scale(1.07)}
 .evt-hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,6,22,.36) 0%,transparent 35%,rgba(16,10,36,.65) 76%,rgba(16,10,36,1) 100%);pointer-events:none;z-index:1}
@@ -491,6 +495,7 @@
 .evt-cta{margin-top:auto;width:100%;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:13px 16px;border-radius:14px;text-align:center;font-weight:800;font-size:15.5px;background:linear-gradient(180deg,#ffe28a,#f2b233);color:#1c1004;box-shadow:0 6px 18px rgba(255,190,60,.28)}
 .evt-card.closed .evt-cta{background:rgba(255,255,255,.1);color:#e2d9f8;box-shadow:none}
 .evt-banner{display:flex;flex-wrap:wrap;align-items:center;gap:16px;justify-content:space-between;padding:20px 22px;border-radius:22px;margin-bottom:18px;background:linear-gradient(135deg,color-mix(in srgb,var(--ec,#ffd166) 26%,rgba(28,18,58,.94)),rgba(14,9,32,.96));border:1.5px solid color-mix(in srgb,var(--ec,#ffd166) 55%,rgba(255,255,255,.16));box-shadow:0 14px 36px rgba(0,0,0,.44)}
+@supports not (color:color-mix(in srgb,red,blue)){.evt-banner{background:rgba(28,18,58,.94)}}
 .evt-b-left{display:flex;align-items:center;gap:16px}
 .evt-b-art{width:84px;height:84px;border-radius:20px;overflow:hidden;display:grid;place-items:center;flex:none;background:radial-gradient(circle at 30% 25%,rgba(255,255,255,.35),var(--ec,#ffd166) 72%);border:2px solid var(--ec,#ffd166);box-shadow:0 8px 24px rgba(0,0,0,.48)}
 .evt-b-art img{width:100%;height:100%;object-fit:cover;object-position:50% 24%;display:block}
@@ -544,9 +549,10 @@
 .evt-simpanel b{display:flex;align-items:center;gap:7px;font-size:16px;color:#fff}
 .evt-simpanel small{display:block;font-size:13px;color:var(--muted);margin-top:2px}
 .evt-actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.evt-actions.go{position:sticky;bottom:0;z-index:4;margin:0 -22px -22px;padding:12px 22px;border-radius:0 0 22px 22px;background:linear-gradient(180deg,rgba(17,11,37,0),rgb(17,11,37) 28%)}
 .evt-actions .btn{display:inline-flex;align-items:center;gap:8px}
 @media(max-width:860px){.evt-detail{grid-template-columns:1fr}.evt-nav-btn{display:none}.evt-card{flex:0 0 285px;min-height:420px}}
-.short .evt-card{flex:0 0 265px;min-height:300px}.short .evt-hero{height:115px}.short .evt-body{padding:10px 12px 12px;gap:6px}
+.short .evt-nav-btn{display:none}.short .evt-card{flex:0 0 265px;min-height:300px}.short .evt-hero{height:115px}.short .evt-body{padding:10px 12px 12px;gap:6px}
 `;
 
   /* ---------- rendu de l'écran Événements ---------- */
@@ -573,7 +579,7 @@
       const rewSummary = ev.kind === 'gold'
         ? `${ico('gold')} ${TIER_GOLD[0].toLocaleString('fr-FR')} → ${TIER_GOLD[maxIdx].toLocaleString('fr-FR')} or`
         : ev.kind === 'gear'
-          ? `${ico('shield')} 1–3 équipements · ${ico('steel')} ${TIER_STEEL[maxIdx]}`
+          ? `${ico('shield')} 1–3 modules · ${ico('steel')} ${TIER_STEEL[maxIdx]}`
           : ev.kind === 'el_shards'
             ? `${shardIco(ev.reqEl)} ${TIER_SHARDS[0]} → ${TIER_SHARDS[maxIdx]} éclats ${req ? req.n : ''}`
             : `${ico('crown')} ${TIER_LEG[0]} → ${TIER_LEG[maxIdx]} éclats ${legC ? legC.name : 'Légendaire'}`;
@@ -597,7 +603,7 @@
           </div>
           <div class="evt-meta">
             ${req ? `<span class="evt-pill req">Équipe : ${ico(req.ico)} ${req.n}</span>` : `<span class="evt-pill">Équipe libre</span>`}
-            ${foe ? `<span class="evt-pill">vs ${ico(foe.ico)} ${foe.n}</span>` : `<span class="evt-pill">vs Mixte</span>`}
+            ${foe ? `<span class="evt-pill">contre ${ico(foe.ico)} ${foe.n}</span>` : `<span class="evt-pill">contre tous les éléments</span>`}
           </div>
           <div class="evt-prog">
             <div class="evt-prog-row"><span>${ev.tiers} paliers · Cycle ${ev.cycle}j</span><b>★ ${totStars}/${maxStars}</b></div>
@@ -613,13 +619,13 @@
       ${st.toast ? `<p class="note bad">${st.toast}</p>` : ''}
       <div class="evt-tabs">
         <button class="chip${st.tab === 'all' ? ' on' : ''}" data-x="evt:tab:all">Tous (${EVENTS.length})</button>
-        <button class="chip${st.tab === 'res' ? ' on' : ''}" data-x="evt:tab:res">${ico('gold')} Or & Équipements</button>
+        <button class="chip${st.tab === 'res' ? ' on' : ''}" data-x="evt:tab:res">${ico('gold')} Or & Modules</button>
         <button class="chip${st.tab === 'el' ? ' on' : ''}" data-x="evt:tab:el">${ico('shards_all')} Éclats Élémentaires</button>
         <button class="chip${st.tab === 'leg' ? ' on' : ''}" data-x="evt:tab:leg">${ico('crown')} Épreuves Légendaires</button>
       </div>
       <div class="evt-rail-wrap">
         <button class="evt-nav-btn l" data-x="evt:scroll:-1" aria-label="Défiler à gauche">‹</button>
-        <div id="evt-rail" class="evt-rail" onwheel="if(Math.abs(event.deltaY)>Math.abs(event.deltaX)){this.scrollLeft+=event.deltaY;event.preventDefault();}">${cards}</div>
+        <div id="evt-rail" class="evt-rail" onscroll="const c=this.parentElement.classList;c.toggle('g',this.scrollLeft>12);c.toggle('d',this.scrollLeft>this.scrollWidth-this.clientWidth-12)" onwheel="if(Math.abs(event.deltaY)>Math.abs(event.deltaX)){this.scrollLeft+=event.deltaY;event.preventDefault();}">${cards}</div>
         <button class="evt-nav-btn r" data-x="evt:scroll:1" aria-label="Défiler à droite">›</button>
       </div>
     </main>`;
@@ -650,12 +656,12 @@
       const stTxt = s ? ('★'.repeat(s) + '☆'.repeat(3 - s)) : '☆☆☆';
       const tpv = tierRewardPreview(ev, i);
       const miniRew = ev.kind === 'gold' ? `+${tpv.gold.toLocaleString('fr-FR')} or`
-        : ev.kind === 'gear' ? `${tpv.gearN} équip. · ${tpv.steel} acier`
+        : ev.kind === 'gear' ? `${tpv.gearN} module${tpv.gearN > 1 ? 's' : ''} · ${tpv.steel} acier`
           : ev.kind === 'el_shards' ? `+${tpv.shards} éclats`
             : `+${tpv.legShards} éclats`;
       return `<button class="evt-tier${i === tIdx ? ' on' : ''}" data-x="evt:tier:${i}">
         <div><b>Palier ${ROMAN[i]}</b><small>Niv. ${TIER_LVL[i]} · ${miniRew}</small></div>
-        <div class="evt-tier-r"><span class="evt-stars">${stTxt}</span>${s === 3 ? '<span class="evt-simtag">⚡ SIM</span>' : ''}</div>
+        <div class="evt-tier-r"><span class="evt-stars">${stTxt}</span>${s === 3 ? '<span class="evt-simtag">Simulable</span>' : ''}</div>
       </button>`;
     }).join('');
 
@@ -667,7 +673,7 @@
       rewCards.push(`<div class="evt-rewcard"><span class="ri-box">${shardIco(ev.reqEl, 'eico md')}</span><div><b>+${pv.shards} éclats</b><small>Dragons ${req ? req.n : ''}</small></div></div>`);
     }
     if (pv.gearN) {
-      rewCards.push(`<div class="evt-rewcard"><span class="ri-box">${ico('shield', 'eico md')}</span><div><b>+${pv.gearN} équipement${pv.gearN > 1 ? 's' : ''}</b><small>Rareté palier ${ROMAN[tIdx]}</small></div></div>`);
+      rewCards.push(`<div class="evt-rewcard"><span class="ri-box">${ico('shield', 'eico md')}</span><div><b>+${pv.gearN} module${pv.gearN > 1 ? 's' : ''}</b><small>Rareté palier ${ROMAN[tIdx]}</small></div></div>`);
     }
     if (pv.gold) {
       rewCards.push(`<div class="evt-rewcard"><span class="ri-box">${ico('gold', 'eico md')}</span><div><b>+${pv.gold.toLocaleString('fr-FR')} or</b><small>Pièces d’or</small></div></div>`);
@@ -687,16 +693,16 @@
     const slotsHtml = Array.from({ length: 5 }, (_, idx) => {
       const id = team[idx];
       if (!id) {
-        return `<div class="evt-slot${idx === 0 ? ' lead' : ''}">${idx === 0 ? '<span class="evt-lead-tag">👑 CHEF</span>' : ''}<div style="width:56px;height:56px;border-radius:50%;border:2px dashed rgba(255,255,255,.18);display:grid;place-items:center;color:rgba(255,255,255,.3);font-weight:800">#${idx + 1}</div><small>Vide</small></div>`;
+        return `<div class="evt-slot${idx === 0 ? ' lead' : ''}">${idx === 0 ? '<span class="evt-lead-tag">CHEF</span>' : ''}<div style="width:56px;height:56px;border-radius:50%;border:2px dashed rgba(255,255,255,.18);display:grid;place-items:center;color:rgba(255,255,255,.3);font-weight:800">#${idx + 1}</div><small>Vide</small></div>`;
       }
       const c = byId(id), o = SV.owned[id];
       return `<div class="evt-slot filled${idx === 0 ? ' lead' : ''}">
-        ${idx === 0 ? '<span class="evt-lead-tag">👑 CHEF</span>' : ''}
+        ${idx === 0 ? '<span class="evt-lead-tag">CHEF</span>' : ''}
         ${pic(c)}
         <b>${c.name}</b>
         <small>Niv. ${o.l}</small>
         <div class="evt-slot-acts">
-          ${idx > 0 ? `<button type="button" class="evt-slot-btn" data-x="evt:lead:${id}" title="Nommer Chef">👑 Chef</button>` : ''}
+          ${idx > 0 ? `<button type="button" class="evt-slot-btn" data-x="evt:lead:${id}" title="Nommer Chef">Chef</button>` : ''}
           <button type="button" class="evt-slot-btn rm" data-x="evt:pick:${id}" title="Retirer">✕</button>
         </div>
       </div>`;
@@ -706,18 +712,18 @@
 
     const picksHtml = elig.length ? elig.map(id => {
       const c = byId(id), pos = team.indexOf(id), on = pos >= 0, o = SV.owned[id];
-      return `<button class="evt-pk${on ? ' on' : ''}" data-x="evt:pick:${id}">${on ? `<span class="evt-pk-ord">${pos === 0 ? '👑' : (pos + 1)}</span>` : ''}${pic(c)}<b>${c.name}</b><small>Niv. ${o.l}</small></button>`;
+      return `<button class="evt-pk${on ? ' on' : ''}" data-x="evt:pick:${id}">${on ? `<span class="evt-pk-ord">${pos === 0 ? 'Chef' : (pos + 1)}</span>` : ''}${pic(c)}<b>${c.name}</b><small>Niv. ${o.l}</small></button>`;
     }).join('') : `<p class="note bad">Tu ne possèdes encore aucun dragon ${req ? req.n : ''}.</p>`;
 
     let simOverlay = '';
     if (st.simLoot) {
       const sc = st.simLoot.count || 1;
       simOverlay = `<div class="end on"><div class="endbox t0">
-        <h2>⚡ Simulation ×${sc} réussie</h2>
+        <h2>Simulation ×${sc} réussie</h2>
         <p>${st.simLoot.ev.name} — Palier ${ROMAN[st.simLoot.tIdx]} · <b>${triesLeft(ev)}/${ev.tries} essais restants</b></p>
         <div class="loot">${lootHtml(st.simLoot.loot)}</div>
         <div class="rowb">
-          ${triesLeft(ev) > 0 ? `<button class="btn" data-x="evt:sim:${ev.id}:${tIdx}:1">⚡ Simuler encore (${triesLeft(ev)})</button>` : ''}
+          ${triesLeft(ev) > 0 ? `<button class="btn" data-x="evt:sim:${ev.id}:${tIdx}:1">${ico('sim')} Simuler encore (${triesLeft(ev)})</button>` : ''}
           <button class="btn big" data-x="evt:closeSim">Fermer</button>
         </div>
       </div></div>`;
@@ -734,7 +740,7 @@
             <div class="evt-meta" style="margin-top:7px">
               <span class="evt-pill ${ci.open ? 'open' : 'wait'}">${ci.open ? `● Actif · ${ci.remTxt}` : `⏳ Revient dans ${ci.remTxt}`}</span>
               ${req ? `<span class="evt-pill req" style="--ec:${ev.col}">Équipe : ${ico(req.ico)} ${req.n}</span>` : `<span class="evt-pill">Équipe libre</span>`}
-              ${foe ? `<span class="evt-pill">vs ${ico(foe.ico)} ${foe.n}</span>` : ''}
+              ${foe ? `<span class="evt-pill">contre ${ico(foe.ico)} ${foe.n}</span>` : ''}
             </div>
           </div>
         </div>
@@ -748,7 +754,7 @@
         <div class="evt-tiers">${tiersHtml}</div>
         <div class="evt-box">
           <div>
-            <h3 style="margin:0 0 10px">Récompenses — Palier ${ROMAN[tIdx]}${first ? '<span class="evt-first-tag">+25 % 1RE VICTOIRE</span>' : ''}</h3>
+            <h3 style="margin:0 0 10px">Récompenses — Palier ${ROMAN[tIdx]}${first ? '<span class="evt-first-tag">+25 % 1RE VICTOIRE COMPRIS</span>' : ''}</h3>
             <div class="evt-rewgrid">${rewCards.join('')}</div>
           </div>
           <div class="evt-simpanel${stars === 3 ? ' rdy' : ''}">
@@ -769,15 +775,15 @@
             <div class="evt-team-hd">
               <h3 style="margin:0">Ton équipe ${req ? req.n : ''} (${team.length}/5 · puissance ${teamPwr.toLocaleString('fr-FR')})</h3>
               <div class="evt-team-tools">
-                <button type="button" class="btn ghost" data-x="evt:best">⚡ Meilleurs</button>
-                <button type="button" class="btn ghost" data-x="evt:clear">🗑️ Vider</button>
+                <button type="button" class="btn ghost" data-x="evt:best"><img class="rpg-ic xs" src="img/icons/res_en_camp.webp" alt="" draggable="false"> Meilleurs</button>
+                <button type="button" class="btn ghost" data-x="evt:clear">Vider</button>
               </div>
             </div>
             ${campBar}
             <div class="evt-slots">${slotsHtml}</div>
             <div class="evt-picks">${picksHtml}</div>
           </div>
-          <div class="evt-actions">
+          <div class="evt-actions go">
             <button class="btn big" data-x="evt:go:${ev.id}:${tIdx}"${ci.open && tr > 0 && team.length ? '' : ' disabled'}>${ico('sword')} Combattre · Palier ${ROMAN[tIdx]} (${tr}/${ev.tries})</button>
           </div>
         </div>

@@ -6,7 +6,7 @@
    Moteur : celui de la caverne (caverne.js), qui confie à ce fichier tout ce qui concerne le chapitre 2 (Caverne.chapitre).
    Sauvegarde : une seule clé, SV.cote = {n: rencontres gagnées (0 à 30), v, d, fin: 1 quand la fin de l'étage 1 est vue (pont vers le Volcan),
    fin3: 1 quand Ombrelle (boss de l'étage 3) est battue}.
-   Trois étages de dix rencontres (demande de Tristan du 15/12 « rajouter pour la plage pareil un tier 2 et 3 ») :
+   Trois étages de dix rencontres (demande du propriétaire du 15/12 « rajouter pour la plage pareil un tier 2 et 3 ») :
      1) la Grève des Brisants = les 10 rencontres d'avant, INCHANGÉES (mêmes ennemis, chiffres, geôliers, dragons libérés, récompenses) ;
      2) la Baie des Épaves (niveaux fixes 47 à 59) : canonniers (canon pointé), lanceurs de grappin (abordage), crocodiles ;
         boss : l'Amiral Corail et ses bordées ;
@@ -29,7 +29,7 @@ const REG={
  decharge:.08,                     // méduse : dégâts à ton équipe quand elle meurt (part des PV max) + étourdit celui qui l'achève
  chant:25,                         // chanteuse : énergie d'ultime volée à chaque dragon
  ressac:.5,                        // noyé : relevé à 50 % de ses PV (une fois), sauf s'il est achevé par un dragon de Feu ou de Lumière
- orage:{cycle:3,coup:.32},         // passe des tempêtes : tous les 3 tours ennemis, la foudre (32 % des PV max, moitié avec DÉF▲)
+ orage:{cycle:3,coup:.32},         // passe des tempêtes : tous les 3 tours ennemis, la foudre (32 % des PV max, moitié avec DÉF+)
  serre:.14,                        // pince et tentacule : dégâts à chaque tour au dragon étreint (part de ses PV max)
  b1:{eh:7,cit:.2,repousse:3,coqTour:3,renvoi:1,coqDef:.1,raz:1.6,p2:.5,rage:14},                              // Carapax
  b2:{eh:7.5,cou:.3,repousse:2,vase:3,seve:.05,p2:.5,p3:.25,rage:16},                                          // Vasemère
@@ -46,12 +46,12 @@ const REG={
  etage:[null,{pv:3.3,atq:3.1,g:{spd:30,def:40}},{pv:3.7,atq:4.3,g:{spd:55,def:75}}],
  dur2:[1.00,0.78,1.30,0.80,0.811,0.88,0.87,0.91,0.97,.62],                         // en plus, rencontre par rencontre (étage 2) : réglé par simulation (essais/cote30/mesure.py) ; correction 2 : rencontres 11 à 14 adoucies (le joueur arrive avec une équipe « ouverture », profil e2bas) et Amiral .66 → .62
  dur3:[0.92,1.00,0.93,0.92,1.068,1.85,0.819,0.944,0.88,.86],                // idem, étage 3 (normales baissées de 12 % au tour de correction 1 : réglées sur une équipe d’équipement atteignable, profil e3att) ; correction 2 : rencontres 21 à 24 adoucies (profil e3attbas) et récif électrique 1.96 → 1.85, Ombrelle .90 → .86
- canon:{cycle:3,coup:.4},          // canonnier : pointe son canon (tour sans attaque) puis tire au tour suivant (40 % des PV max de la cible, moitié avec DÉF▲ ; un dragon qui PROVOQUE prend le boulet à sa place) ; puis 1 tour normal
+ canon:{cycle:3,coup:.4},          // canonnier : pointe son canon (tour sans attaque) puis tire au tour suivant (40 % des PV max de la cible, moitié avec DÉF+ ; un dragon qui PROVOQUE prend le boulet à sa place) ; puis 1 tour normal
  abord:{cycle:3,max:4,total:3},    // lanceur de grappin : tous les 3 de ses tours un forban monte à bord (4 ennemis vivants au plus, 3 par grappin)
  croco:3,                          // crocodile : Roulade (ÉTREINT, comme la pince de Carapax) une fois tous les 3 de ses tours
  corail:.2,                        // corsaire de corail : sous 50 % de ses PV, protection de 20 % (une fois)
  halo:.1,                          // méduse abyssale : à chacun de ses tours, ses alliés retrouvent une protection de 10 % de leurs PV max ; abattue (la dernière), toutes leurs protections tombent
- vague:{max:4,coup:.26,jauge:25},  // sorcière des marées : la marée monte d'un cran à chacun de ses tours ; à 4, vague de fond (26 % des PV max, moitié avec DÉF▲, −25 % de jauge)
+ vague:{max:4,coup:.26,jauge:25},  // sorcière des marées : la marée monte d'un cran à chacun de ses tours ; à 4, vague de fond (26 % des PV max, moitié avec DÉF+, −25 % de jauge)
  b4:{eh:3.2,cycle:3,avance:1,coup:.1,p2:.5,fureur:1.1,rage:16},  // l'Amiral Corail : bordée tous les 3 de ses tours (avance:1 = 1re annonce dès son 2e tour, tir au 3e) (10 % des PV max par canonnier vivant), phase 2 sous 50 % (2 canonniers remontent à l'abordage), rage au 16e tour (bordée tous les 2 tours)
  phase:[600,2400],                // changement de phase des 2 boss : bannière 0,6 s après le coup (le nom d'attaque encore affiché est retiré), personne ne joue pendant 2,7 s (Auto)
  intro:10000,                      // entrée des 2 boss : personne ne joue pendant la présentation (bannière du nom, puis de la règle + 1,5 s) ; attente de 10 s au plus si elle tarde
@@ -68,7 +68,7 @@ const REG={
 const NE=10,ET=i=>Math.max(0,Math.min(2,Math.floor(i/NE))),LO=i=>i-ET(i)*NE;
 const ETAGES=[
  {nom:'La Grève des Brisants',court:'Grève',conseil:'tes dragons',intro:'',neuf:'',sky:'#9ccfe8',fog:'#cfe6ef',dens:.0105,sea:'#2a88b4',hemi:.9,dl:1.15,hc:'#fff6e0',dc:'#fff0d0'},
- {nom:'La Baie des Épaves',court:'Épaves',conseil:'45 à 60',intro:'Passé le gouffre, la baie est pleine de navires échoués. L’Amiral Corail y a planté son pavillon et vend les dragons capturés : ses forbans montent à l’abordage et ses canonniers tiennent la côte.',
+ {nom:'La Baie des Épaves',court:'Épaves',conseil:'45 à 60',plus:'3★, équipement rang 3, maîtrise 3 et modules violets +3',intro:'Passé le gouffre, la baie est pleine de navires échoués. L’Amiral Corail y a planté son pavillon et vend les dragons capturés : ses forbans montent à l’abordage et ses canonniers tiennent la côte.',
   neuf:'Canonniers (canon pointé), lanceurs de grappin (abordage), crocodiles',sky:'#e9a774',fog:'#f0c49a',dens:.012,sea:'#2a6a84',hemi:.8,dl:1.05,hc:'#ffd8b0',dc:'#ffb070'},
  {nom:'La Fosse des Tempêtes',court:'Fosse',conseil:'75 à 90',intro:'Au large, la mer s’ouvre sur une fosse sans fond et l’orage n’y cesse jamais. Le poison de Thalassor y trouble l’eau : les méduses y veillent sur leur reine, Ombrelle.',
   neuf:'Méduses abyssales (halo), sorcières des marées (vague de fond)',sky:'#2c3a52',fog:'#3a4a62',dens:.014,sea:'#1a3a5a',hemi:.55,dl:.6,hc:'#b0c8ff',dc:'#9ab0e0'}];
@@ -93,7 +93,7 @@ const DR=[
   look:{c:'#d2552a',c2:'#ffe0b0',c3:'#fff6e0',wc:'#ff9a5a',eye:'#fff1a8',horn:'halo',wing:'feather',tip:'leaf',spk:'leaf',size:1.1,neck:1.2,tailL:1.15,glow:1,bg:'#ff9a5a'},
   basic:{n:'Braise tiède',t:'enemy',d:'90% de dégâts, puis soigne de 8% l’allié le plus blessé.',f:(u,t)=>{hit(u,t,.9);const w=F('weakest')(allies(u));if(w)heal(w,.08)},a:['proj',{c:['#ffb070','#fff1c8'],arc:.3}]},
   special:{n:'Lys de cendre',cd:3,t:'allAllies',d:'Soigne tous tes dragons de 16%, retire un malus à chacun et donne RÉGÉN (2 tours).',f:u=>allies(u).forEach(a=>{heal(a,.16);F('cleanse')(a,1);addEff(a,'regen',2)}),a:['bloom',{c:['#ffb070','#fff6e0']}]},
-  ult:{n:'Aube de cendre',t:'allAllies',d:'Soigne tous tes dragons de 28%, PROTECTION de 12% et ATQ▲ (2 tours).',f:u=>allies(u).forEach(a=>{heal(a,.28);shield(a,.12);addEff(a,'offUp',2)}),a:['bless',{c:['#ff8a3a','#ffe0b0','#ffffff']}]},
+  ult:{n:'Aube de cendre',t:'allAllies',d:'Soigne tous tes dragons de 28%, PROTECTION de 12% et ATQ+ (2 tours).',f:u=>allies(u).forEach(a=>{heal(a,.28);shield(a,.12);addEff(a,'offUp',2)}),a:['bless',{c:['#ff8a3a','#ffe0b0','#ffffff']}]},
   passive:{n:'Cœur de braise',d:'Au début de chacun de ses tours, si un allié est sous 35% de PV, elle le soigne de 12%.'},
   onTurn:u=>{const w=allies(u).filter(a=>a.hp<a.max*.35).sort((a,b)=>a.hp/a.max-b.hp/b.max)[0];if(w){heal(w,.12);pop(w,'CŒUR DE BRAISE','buff')}}},
  {id:'mordeseve',x:1,cote:1,name:'Mordesève',role:'Dévoreur de sève',el:'nature',rar:'L',cls:'Attaquant',hp:1250,atk:158,def:40,spd:108,
@@ -105,7 +105,7 @@ const DR=[
  {id:'nacrelune',x:1,cote:1,name:'Nacrelune',role:'La marée qui revient',el:'eau',rar:'L',cls:'Contrôle',hp:1300,atk:128,def:46,spd:120,startTm:20,
   look:{c:'#3a6fb0',c2:'#e8f4ff',c3:'#bfe8ff',wc:'#7ab8e8',eye:'#ffffff',horn:'fin',wing:'crystal',tip:'fin',spk:'fin',size:1.12,neck:1.3,tailL:1.35,glow:1,stars:1,bg:'#3aa6e8'},
   basic:{n:'Écume d’argent',t:'enemy',d:'95% de dégâts et retire un bonus de la cible.',f:(u,t)=>{if(hit(u,t,.95).ok){const E=J('EFF'),k=t.eff.findIndex(e=>E[e.k]&&E[e.k].buff);if(k>=0){pop(t,'−'+E[t.eff[k].k].l,'debuff');t.eff.splice(k,1)}}},a:['proj',{c:['#e8f4ff','#7ab8e8'],arc:.2}]},
-  special:{n:'Contre-courant',cd:3,t:'enemy',d:'120% de dégâts : la cible perd 35% de jauge et ton dragon le plus lent les gagne.',f:(u,t)=>{if(hit(u,t,1.2).ok){tmv(t,-35);const s=allies(u).filter(a=>a!==u).sort((a,b)=>a.tm-b.tm)[0];if(s)tmv(s,35)}},a:['wave',{c:['#3a6fb0','#e8f4ff']}]},
+  special:{n:'Contre-courant',cd:3,t:'enemy',d:'120% de dégâts : la cible perd 35% de jauge et ton dragon le plus en retard les gagne.',f:(u,t)=>{if(hit(u,t,1.2).ok){tmv(t,-35);const s=allies(u).filter(a=>a!==u).sort((a,b)=>a.tm-b.tm)[0];if(s)tmv(s,35)}},a:['wave',{c:['#3a6fb0','#e8f4ff']}]},
   ult:{n:'Reflux',t:'allAllies',d:'La marée note l’état de ton équipe : au début du prochain tour de Nacrelune, chaque dragon retrouve les PV perdus depuis, et ceux tombés entre-temps se relèvent (40%). +20% de jauge à tous.',f:u=>{u.ctRefl=allies(u).map(a=>[a,a.hp]);allies(u).forEach(a=>tmv(a,20,true));pop(u,'REFLUX NOTÉ','buff');log(`${Nn(u)} lance <b>Reflux</b> : la marée reviendra à son prochain tour.`)},a:['wave',{c:['#bfe8ff','#3a6fb0','#ffffff']}]},
   passive:{n:'La marée revient toujours',d:'Commence avec +20% de jauge. Si elle tombe avant son prochain tour, le Reflux est perdu : protège-la.'},
   onTurn:u=>reflux(u)}
@@ -139,12 +139,12 @@ const TPL=[
  {id:'ct_noyeur',name:'Noyeur des récifs',role:'Harponneur',el:'eau',rar:'R',cls:'Assassin',hp:820,atk:118,def:24,spd:112,
   look:{k:'human',hat:'bare',wp:'spear',skin:'#4f8a86',c:'#2a4a52',c2:'#1a2a30',c3:'#8ad0c0',eye:'#e0ff6a',size:1,thick:.95,ctHarpon:1,ctNageoire:1},
   basic:{n:'Trident',t:'enemy',d:'100% de dégâts. Vise le dragon harponné.',f:(u,t)=>hit(u,t,1),a:['charge',{c:['#8ad0c0']}]},
-  special:{n:'Harpon',cd:3,t:'enemy',d:'120% de dégâts, DÉF▼ et −30% de jauge : la cible est HARPONNÉE, tous les noyeurs la visent (2 tours).',f:(u,t)=>{if(hit(u,t,1.2).ok&&!t.dead){addEff(t,'defDown',2);tmv(t,-30);t.ctHarp=REG.harpon;pop(t,'HARPONNÉ','debuff')}},a:['proj',{c:['#c8b48a','#8ad0c0'],arc:.1}]},
+  special:{n:'Harpon',cd:3,t:'enemy',d:'120% de dégâts, DÉF− et −30% de jauge : la cible est HARPONNÉE, tous les noyeurs la visent (2 tours).',f:(u,t)=>{if(hit(u,t,1.2).ok&&!t.dead){addEff(t,'defDown',2);tmv(t,-30);t.ctHarp=REG.harpon;pop(t,'HARPONNÉ','debuff')}},a:['proj',{c:['#c8b48a','#8ad0c0'],arc:.1}]},
   ult:{n:'Lame de ressac',t:'allEnemies',d:'130% de dégâts à tous.',f:u=>foes(u).forEach(x=>hit(u,x,1.3)),a:['wave',{c:['#2a6a80','#8ad0c0']}]},
   passive:{n:'Harpon',d:'Le dragon harponné attire les coups de tous les noyeurs pendant 2 tours.'}},
  {id:'ct_meduse',name:'Méduse-lanterne',role:'Lueur électrique',el:'eau',rar:'C',cls:'Soutien',hp:520,atk:86,def:10,spd:120,
   look:{ctF:'meduse',c:'#7ad8ff',c2:'#c88aff',size:.8},
-  basic:{n:'Filament',t:'enemy',d:'90% de dégâts et ATQ▼ (1 tour).',f:(u,t)=>{if(hit(u,t,.9).ok)addEff(t,'offDown',1)},a:['bolt',{c:['#7ad8ff','#ffffff']}]},
+  basic:{n:'Filament',t:'enemy',d:'90% de dégâts et ATQ− (1 tour).',f:(u,t)=>{if(hit(u,t,.9).ok)addEff(t,'offDown',1)},a:['bolt',{c:['#7ad8ff','#ffffff']}]},
   special:{n:'Lueur',cd:3,t:'allAllies',d:'Soigne l’allié le plus blessé de 15%.',f:u=>{const w=F('weakest')(allies(u));if(w)heal(w,.15)},a:['bloom',{c:['#7ad8ff','#c88aff']}]},
   ult:{n:'Orage de méduses',t:'allEnemies',d:'120% de dégâts à tous.',f:u=>foes(u).forEach(x=>hit(u,x,1.2)),a:['storm',{c:['#7ad8ff','#c88aff']}]},
   passive:{n:'Décharge',d:'Quand elle meurt, elle ÉTOURDIT le dragon qui l’a achevée et inflige 8% de leurs PV max à tes dragons.'}},
@@ -178,12 +178,12 @@ const TPL=[
   look:{ctF:'tete',c:'#3a5a2a',c2:'#8aa040',c3:'#d0e070',wc:'#2a4a20',eye:'#ffe040',horn:'fin',tip:'fin',spk:'leaf',size:.95,neck:1.7,tailL:.5,moss:1},
   basic:{n:'Morsure',t:'enemy',d:'100% de dégâts.',f:(u,t)=>hit(u,t,1),a:['claw',{c:['#d0e070']}]},
   special:{n:'Venin',cd:2,t:'enemy',d:'120% de dégâts et POISON (2 tours).',f:(u,t)=>{if(hit(u,t,1.2).ok&&!t.dead)addEff(t,'scandal',2)},a:['proj',{c:['#a0e040','#3a5a2a'],arc:.3}]},
-  ult:{n:'Crachat acide',t:'allEnemies',d:'100% de dégâts à tous et DÉF▼ (2 tours).',f:u=>foes(u).forEach(x=>{if(hit(u,x,1).ok&&!x.dead)addEff(x,'defDown',2)}),a:['aoeRain',{c:['#a0e040','#d0e070']}]},
+  ult:{n:'Crachat acide',t:'allEnemies',d:'100% de dégâts à tous et DÉF− (2 tours).',f:u=>foes(u).forEach(x=>{if(hit(u,x,1).ok&&!x.dead)addEff(x,'defDown',2)}),a:['aoeRain',{c:['#a0e040','#d0e070']}]},
   passive:{n:'Repousse',d:'Une tête tranchée repousse 2 tours de Vasemère plus tard, sauf si elle est achevée par un dragon de Feu (la plaie est cautérisée).'}},
  {id:'ct_vasemere',name:'Vasemère, l’hydre des salines',role:'Geôlière des marais',el:'nature',rar:'L',cls:'Meneur',hp:1800,atk:114,def:52,spd:90,stunImmune:1,fatalImmune:1,noExec:1,
   look:{ctF:'vase',c:'#4a3a22',c2:'#7a6a3a',c3:'#c0d060',wc:'#3a2a1a',eye:'#e0ff40',horn:'rock',tip:'club',spk:'leaf',size:1.3,neck:.9,bulk:1.5,moss:1},
   basic:{n:'Coup de queue',t:'enemy',d:'100% de dégâts.',f:(u,t)=>hit(u,t,1),a:['quake',{c:['#7a6a3a']}]},
-  special:{n:'Marée de vase',cd:3,t:'allEnemies',d:'80% de dégâts à tous, ATQ▼ (2 tours) et −20% de jauge.',f:u=>foes(u).forEach(x=>{if(hit(u,x,.8).ok&&!x.dead){addEff(x,'offDown',2);tmv(x,-20,true)}}),a:['wave',{c:['#4a3a22','#7a6a3a']}]},
+  special:{n:'Marée de vase',cd:3,t:'allEnemies',d:'80% de dégâts à tous, ATQ− (2 tours) et −20% de jauge.',f:u=>foes(u).forEach(x=>{if(hit(u,x,.8).ok&&!x.dead){addEff(x,'offDown',2);tmv(x,-20,true)}}),a:['wave',{c:['#4a3a22','#7a6a3a']}]},
   ult:{n:'Toutes les gueules',t:'allAllies',d:'Toutes ses têtes gagnent 60% de jauge.',f:u=>allies(u).forEach(x=>{if(x.tpl.id==='ct_tete')tmv(x,60,true)}),a:['aura',{c:['#c0d060','#4a3a22']}]},
   passive:{n:'Cou noué',d:'Tant que 2 têtes vivent, son corps prend 70% de dégâts en moins. Sous 50% de PV elle se soigne de 5% par tête à chacun de ses tours ; sous 25%, toutes ses têtes s’affolent. Insensible à l’étourdissement et aux coups fatals.'}},
  /* --- Abyssombre et ses tentacules --- */
@@ -196,7 +196,7 @@ const TPL=[
  {id:'ct_kraken',name:'Abyssombre, le kraken des Brisants',role:'Geôlier des profondeurs',el:'eau',rar:'L',cls:'Meneur',hp:2000,atk:124,def:52,spd:96,stunImmune:1,fatalImmune:1,noExec:1,
   look:{ctF:'kraken',c:'#2a1e46',c2:'#c86ab0',c3:'#ffd040',size:1.45,ctBig:1},
   basic:{n:'Bec des abysses',t:'enemy',d:'110% de dégâts.',f:(u,t)=>hit(u,t,1.1),a:['charge',{c:['#ffd040']}]},
-  special:{n:'Nuage d’encre',cd:3,t:'allEnemies',d:'60% de dégâts à tous et ATQ▼ (2 tours).',f:u=>foes(u).forEach(x=>{if(hit(u,x,.6).ok&&!x.dead)addEff(x,'offDown',2)}),a:['storm',{c:['#1a1028','#3a2a5a']}]},
+  special:{n:'Nuage d’encre',cd:3,t:'allEnemies',d:'60% de dégâts à tous et ATQ− (2 tours).',f:u=>foes(u).forEach(x=>{if(hit(u,x,.6).ok&&!x.dead)addEff(x,'offDown',2)}),a:['storm',{c:['#1a1028','#3a2a5a']}]},
   ult:{n:'Raz-de-marée',t:'allEnemies',d:'Quand la marée est pleine : 300% de dégâts à tous.',f:u=>{foes(u).forEach(x=>hit(u,x,REG.b3.raz));if(V_()){F('shake')(900);F('flash')('#3aa6e855')}},a:['wave',{c:['#1a4a8a','#bfe8ff','#ffffff']}]},
   passive:{n:'Sous les flots',d:'Tant que 2 tentacules vivent, il prend 85% de dégâts en moins (50% avec un seul). La marée monte à chacun de ses tours ; pleine (5), elle déferle sur toute ton équipe. Sous 30%, il entraîne au fond un dragon trop faible. Insensible à l’étourdissement et aux coups fatals.'}}
 ].map(t=>{if(t.look.ctF){const L=t.look;L.wc=L.wc||L.c2;L.eye=L.eye||'#ffe040';L.c3=L.c3||L.c2;L.horn=L.horn||'fin';L.tip=L.tip||'fin';L.spk=L.spk||'fin'}return Object.assign(t,MORT)});
@@ -207,21 +207,21 @@ const TPL2=[
  {id:'ct_forban',glb:'forban',name:'Forban de l’Amiral',role:'Pilleur d’épaves',el:'eau',rar:'R',cls:'Assassin',hp:900,atk:112,def:26,spd:118,
   look:{k:'human',hat:'hat',wp:'sword',skin:'#c8a080',c:'#5a2a2a',c2:'#2a1a14',c3:'#e8c060',eye:'#1a1a1a',size:1,thick:.95},
   basic:{n:'Coutelas',t:'enemy',d:'100% de dégâts.',f:(u,t)=>hit(u,t,1),a:['claw',{c:['#e8e0d0']}]},
-  special:{n:'Coup bas',cd:3,t:'enemy',d:'130% de dégâts et DÉF▼ (2 tours).',f:(u,t)=>{if(hit(u,t,1.3).ok&&!t.dead)addEff(t,'defDown',2)},a:['charge',{c:['#e8c060']}]},
+  special:{n:'Coup bas',cd:3,t:'enemy',d:'130% de dégâts et DÉF− (2 tours).',f:(u,t)=>{if(hit(u,t,1.3).ok&&!t.dead)addEff(t,'defDown',2)},a:['charge',{c:['#e8c060']}]},
   ult:{n:'Pillage',t:'enemy',d:'200% de dégâts et vole 20 d’énergie d’ultime.',f:(u,t)=>{if(hit(u,t,2).ok){enr(t,-20);enr(u,20)}},a:['charge',{c:['#e8c060','#5a2a2a']}]},
   passive:{n:'Équipage',d:'Monte à bord avec les lanceurs de grappin.'}},
  {id:'ct_grappin',glb:'harpon',name:'Lanceur de grappin',role:'Maître d’abordage',el:'eau',rar:'R',cls:'Soutien',hp:950,atk:104,def:30,spd:104,
   look:{k:'human',hat:'hat',wp:'spear',skin:'#c8a080',c:'#2a3a5a',c2:'#1a1a2a',c3:'#c8b48a',eye:'#1a1a1a',size:1.02,thick:1,ctHarpon:1},
   basic:{n:'Croc de fer',t:'enemy',d:'100% de dégâts.',f:(u,t)=>hit(u,t,1),a:['charge',{c:['#c8b48a']}]},
   special:{n:'Grappin',cd:3,t:'enemy',d:'110% de dégâts et −30% de jauge.',f:(u,t)=>{if(hit(u,t,1.1).ok)tmv(t,-30)},a:['proj',{c:['#c8b48a','#6a5038'],arc:.1}]},
-  ult:{n:'Harpon barbelé',t:'enemy',d:'180% de dégâts et DÉF▼ (2 tours).',f:(u,t)=>{if(hit(u,t,1.8).ok&&!t.dead)addEff(t,'defDown',2)},a:['proj',{c:['#cfd8dc','#6a5038'],arc:.05}]},
+  ult:{n:'Harpon barbelé',t:'enemy',d:'180% de dégâts et DÉF− (2 tours).',f:(u,t)=>{if(hit(u,t,1.8).ok&&!t.dead)addEff(t,'defDown',2)},a:['proj',{c:['#cfd8dc','#6a5038'],arc:.05}]},
   passive:{n:'Abordage',d:'Tous les 3 de ses tours, un forban monte à bord par sa corde (3 au plus). Abats-le pour couper la corde.'}},
  {id:'ct_canonnier',name:'Canonnier de l’Amiral',role:'Servant de pièce',el:'feu',rar:'R',cls:'Attaquant',hp:880,atk:120,def:22,spd:96,
   look:{k:'human',hat:'hat',wp:'staff',skin:'#d0a888',c:'#3a2a1a',c2:'#1a1410',c3:'#ff8a3a',eye:'#ffd040',size:1.05,thick:1.1},
   basic:{n:'Mousquet',t:'enemy',d:'100% de dégâts.',f:(u,t)=>hit(u,t,1),a:['proj',{c:['#ffd040','#3a2a1a'],arc:.05}]},
   special:{n:'Mitraille',cd:3,t:'allEnemies',d:'60% de dégâts à tous.',f:u=>foes(u).forEach(x=>hit(u,x,.6)),a:['aoeRain',{c:['#ff8a3a','#3a2a1a']}]},
   ult:{n:'Boulet rouge',t:'enemy',d:'220% de dégâts.',f:(u,t)=>hit(u,t,2.2),a:['meteor',{c:['#ff6a2a','#ffd040']}]},
-  passive:{n:'Canon pointé',d:'Pointe son canon sur ton dragon le plus fort (un tour sans attaquer), puis tire au tour suivant : 40% de ses PV max (moitié avec DÉF▲). Un dragon qui PROVOQUE prend le boulet à sa place. Abattu avant, le canon se tait.'}},
+  passive:{n:'Canon pointé',d:'Pointe son canon sur ton dragon le plus fort (un tour sans attaquer), puis tire au tour suivant : 40% de ses PV max (moitié avec DÉF+). Un dragon qui PROVOQUE prend le boulet à sa place. Abattu avant, le canon se tait.'}},
  {id:'ct_croco',glb:'crocodile',prise:'la gueule',libere:'le crocodile',name:'Crocodile des palétuviers',role:'Gueule des mangroves',el:'nature',rar:'R',cls:'Rempart',hp:1400,atk:110,def:40,spd:92,
   look:{ctF:'crabe',c:'#4a6a3a',c2:'#a0b070',c3:'#1a2a10',size:.9},
   basic:{n:'Morsure',t:'enemy',d:'110% de dégâts.',f:(u,t)=>hit(u,t,1.1),a:['claw',{c:['#a0b070']}]},
@@ -231,34 +231,34 @@ const TPL2=[
  {id:'ct_corsaire',glb:'corsaire_corail',name:'Corsaire de corail',role:'Mutant des récifs',el:'eau',rar:'E',cls:'Combattant',hp:1240,atk:118,def:46,spd:108,
   look:{k:'human',hat:'band',wp:'sword',skin:'#7ab0a8',c:'#487e88',c2:'#e84855',c3:'#2ceaa3',eye:'#2ceaa3',size:1.08,thick:1.05},
   basic:{n:'Sabre de nacre',t:'enemy',d:'100% de dégâts.',f:(u,t)=>hit(u,t,1),a:['claw',{c:['#2ceaa3','#d8f4ff']}]},
-  special:{n:'Récif tranchant',cd:3,t:'enemy',d:'135% de dégâts et DÉF▼ (2 tours).',f:(u,t)=>{if(hit(u,t,1.35).ok&&!t.dead)addEff(t,'defDown',2)},a:['bolt',{c:['#e84855','#2ceaa3']}]},
+  special:{n:'Récif tranchant',cd:3,t:'enemy',d:'135% de dégâts et DÉF− (2 tours).',f:(u,t)=>{if(hit(u,t,1.35).ok&&!t.dead)addEff(t,'defDown',2)},a:['bolt',{c:['#e84855','#2ceaa3']}]},
   ult:{n:'Marée de corail',t:'allEnemies',d:'145% de dégâts à tous.',f:u=>foes(u).forEach(x=>hit(u,x,1.45)),a:['wave',{c:['#2ceaa3','#e84855']}]},
   passive:{n:'Peau de corail',d:'Sous 50% de ses PV, le corail le recouvre : PROTECTION de 20% (une fois).'},
   onTurn:u=>{if(!u.dead&&!u.ctCor&&u.hp<u.max*.5){u.ctCor=1;shield(u,REG.corail);pop(u,'CORAIL','buff')}}},
  {id:'ct_amiral',glb:'corsaire_corail',name:'L’Amiral Corail',role:'Maître des épaves',el:'eau',rar:'L',cls:'Meneur',hp:2000,atk:124,def:52,spd:94,stunImmune:1,fatalImmune:1,noExec:1,
   look:{k:'human',hat:'hat',wp:'sword',skin:'#7ab0a8',c:'#2a5a68',c2:'#e84855',c3:'#2ceaa3',eye:'#2ceaa3',size:1.3,thick:1.25},
   basic:{n:'Sabre de corail',t:'enemy',d:'110% de dégâts.',f:(u,t)=>hit(u,t,1.1),a:['claw',{c:['#2ceaa3','#ffffff']}]},
-  special:{n:'Ordre d’abordage',cd:3,t:'enemy',d:'150% de dégâts et DÉF▼ (2 tours).',f:(u,t)=>{if(hit(u,t,1.5).ok&&!t.dead)addEff(t,'defDown',2)},a:['charge',{c:['#e84855','#2ceaa3']}]},
+  special:{n:'Ordre d’abordage',cd:3,t:'enemy',d:'150% de dégâts et DÉF− (2 tours).',f:(u,t)=>{if(hit(u,t,1.5).ok&&!t.dead)addEff(t,'defDown',2)},a:['charge',{c:['#e84855','#2ceaa3']}]},
   ult:{n:'Ouragan de corail',t:'allEnemies',d:'160% de dégâts à tous.',f:u=>foes(u).forEach(x=>hit(u,x,1.6)),a:['wave',{c:['#2ceaa3','#e84855','#ffffff']}]},
-  passive:{n:'Bordée',d:'Dès son 2e tour, puis tous les 3 de ses tours, il ordonne une bordée : au tour suivant, chaque canonnier vivant tire sur toute ton équipe (10% des PV max chacun, moitié avec DÉF▲). Sans canonnier, les canons se taisent. Sous 50%, deux canonniers remontent à l’abordage. Insensible à l’étourdissement et aux coups fatals.'}},
+  passive:{n:'Bordée',d:'Dès son 2e tour, puis tous les 3 de ses tours, il ordonne une bordée : au tour suivant, chaque canonnier vivant tire sur toute ton équipe (10% des PV max chacun, moitié avec DÉF+). Sans canonnier, les canons se taisent. Sous 50%, deux canonniers remontent à l’abordage. Insensible à l’étourdissement et aux coups fatals.'}},
  {id:'ct_abyssale',glb:'meduse_abyssale',name:'Méduse abyssale',role:'Lueur des profondeurs',el:'eau',rar:'E',cls:'Soutien',hp:1000,atk:112,def:30,spd:120,
   look:{ctF:'meduse',c:'#4cc9f0',c2:'#f72585',size:1},
   basic:{n:'Filament électrique',t:'enemy',d:'95% de dégâts.',f:(u,t)=>hit(u,t,.95),a:['bolt',{c:['#4cc9f0','#f72585']}]},
   special:{n:'Décharge abyssale',cd:3,t:'enemy',d:'125% de dégâts et −25% de jauge.',f:(u,t)=>{if(hit(u,t,1.25).ok)tmv(t,-25)},a:['bolt',{c:['#f72585','#4cc9f0']}]},
-  ult:{n:'Tempête bioluminescente',t:'allEnemies',d:'130% de dégâts à tous et ATQ▼ (2 tours).',f:u=>foes(u).forEach(x=>{if(hit(u,x,1.3).ok&&!x.dead)addEff(x,'offDown',2)}),a:['storm',{c:['#4cc9f0','#b5179e']}]},
+  ult:{n:'Tempête bioluminescente',t:'allEnemies',d:'130% de dégâts à tous et ATQ− (2 tours).',f:u=>foes(u).forEach(x=>{if(hit(u,x,1.3).ok&&!x.dead)addEff(x,'offDown',2)}),a:['storm',{c:['#4cc9f0','#b5179e']}]},
   passive:{n:'Halo',d:'À chacun de ses tours, ses alliés retrouvent une protection de 10% de leurs PV max. Quand la dernière méduse abyssale tombe, le halo s’éteint : toutes leurs protections disparaissent.'}},
  {id:'ct_sorciere',name:'Sorcière des marées',role:'Voix de la fosse',el:'eau',rar:'E',cls:'Soutien',hp:940,atk:100,def:28,spd:110,
   look:{k:'human',hat:'hood',wp:'staff',skin:'#7aa0b0',c:'#1a4a5a',c2:'#0a2a3a',c3:'#6af0e0',eye:'#6af0e0',size:.98,thick:.85,ctChev:1},
   basic:{n:'Sel noir',t:'enemy',d:'95% de dégâts.',f:(u,t)=>hit(u,t,.95),a:['wave',{c:['#6af0e0','#1a4a5a']}]},
   special:{n:'Écume',cd:3,t:'allAllies',d:'Soigne tous ses alliés de 10%.',f:u=>allies(u).forEach(a=>heal(a,.1)),a:['bloom',{c:['#6af0e0','#ffffff']}]},
   ult:{n:'Lame de fond',t:'allEnemies',d:'130% de dégâts à tous.',f:u=>foes(u).forEach(x=>hit(u,x,1.3)),a:['wave',{c:['#1a4a8a','#6af0e0']}]},
-  passive:{n:'Vague de fond',d:'La marée monte d’un cran à chacun de ses tours ; à 4, la vague de fond frappe toute ton équipe (26% des PV max, moitié avec DÉF▲, −25% de jauge). Abattue, sa marée retombe.'}},
+  passive:{n:'Vague de fond',d:'La marée monte d’un cran à chacun de ses tours ; à 4, la vague de fond frappe toute ton équipe (26% des PV max, moitié avec DÉF+, −25% de jauge). Abattue, sa marée retombe.'}},
  {id:'ct_reine',glb:'meduse_abyssale',name:'Ombrelle, la reine des abysses',role:'Maîtresse de la fosse',el:'eau',rar:'L',cls:'Contrôle',hp:2100,atk:126,def:52,spd:100,stunImmune:1,fatalImmune:1,noExec:1,
   look:{ctF:'meduse',c:'#7209b7',c2:'#4cc9f0',size:1.4},
   basic:{n:'Filament royal',t:'enemy',d:'100% de dégâts et −10% de jauge.',f:(u,t)=>{if(hit(u,t,1).ok)tmv(t,-10,true)},a:['bolt',{c:['#4cc9f0','#7209b7']}]},
-  special:{n:'Ombre électrique',cd:3,t:'enemy',d:'130% de dégâts et ATQ▼ (2 tours).',f:(u,t)=>{if(hit(u,t,1.3).ok&&!t.dead)addEff(t,'offDown',2)},a:['bolt',{c:['#f72585','#7209b7']}]},
+  special:{n:'Ombre électrique',cd:3,t:'enemy',d:'130% de dégâts et ATQ− (2 tours).',f:(u,t)=>{if(hit(u,t,1.3).ok&&!t.dead)addEff(t,'offDown',2)},a:['bolt',{c:['#f72585','#7209b7']}]},
   ult:{n:'Nuit bioluminescente',t:'allEnemies',d:'150% de dégâts à tous.',f:u=>foes(u).forEach(x=>hit(u,x,1.5)),a:['storm',{c:['#7209b7','#4cc9f0','#ffffff']}]},
-  passive:{n:'Charge abyssale',d:'Chaque coup qu’elle reçoit lui donne 1 charge. À 10 charges (7 sous 30%), elle se décharge sur toute ton équipe (22% des PV max, moitié avec DÉF▲, −30% de jauge). Frappe-la fort et peu souvent. Sous 60%, deux méduses abyssales viennent la protéger. Insensible à l’étourdissement et aux coups fatals.'}}
+  passive:{n:'Charge abyssale',d:'Chaque coup qu’elle reçoit lui donne 1 charge. À 10 charges (7 sous 30%), elle se décharge sur toute ton équipe (22% des PV max, moitié avec DÉF+, −30% de jauge). Frappe-la fort et peu souvent. Sous 60%, deux méduses abyssales viennent la protéger. Insensible à l’étourdissement et aux coups fatals.'}}
 ].map(t=>{t.look0=t.look;if(t.look.ctF){const L=t.look;L.wc=L.wc||L.c2;L.eye=L.eye||'#ffe040';L.c3=L.c3||L.c2;L.horn=L.horn||'fin';L.tip=L.tip||'fin';L.spk=L.spk||'fin'}return Object.assign(t,MORT,{x:1,npc:1})});
 /* ajoute au jeu les ennemis des étages 2 et 3 : avec le modèle 3D de l'ennemi d'origine dès qu'il existe dans le jeu
    (le Corsaire de corail et la Méduse abyssale sont déclarés par ennemis_nouveaux.js APRÈS Cote.init : d'où ce rattrapage) ;
@@ -306,7 +306,7 @@ const TEINTES={
  /* canonnier : le forban en manteau bleu nuit */
  ct_canonnier:(y,h,s,l,lu)=>{if(!lu&&h<.03&&l<.05)y.color.setHSL(.61,.6,.022)},
  /* sorcière des marées : la sorcière des marais en bleu, peau pâle, lanterne turquoise */
- ct_sorciere:(y,h,s,l,lu)=>{if(lu)TL(y,.5,1,.42);else if(l>.05)y.color.setHSL(.55,.3,.13);else y.color.setHSL(.61,.6,Math.max(.028,l*8))}
+ ct_sorciere:(y,h,s,l,lu)=>{if(lu)TL(y,.5,1,.42);else if(l>.05)y.color.setHSL(.55,.3,.13);else y.color.setHSL(.61,.6,.028)}
 };
 /* défenses dynamiques des trois geôliers */
 const nbV=ids=>{const G=J('G');return G?G.units.filter(x=>x.team===1&&!x.dead&&ids.includes(x.tpl.id)).length:0};
@@ -327,7 +327,7 @@ const RENC=[
   regle:{n:'Nuée et carapace',d:'Les mouettes frappent à plusieurs et volent l’énergie de tes ultimes. Le pince-roche refait sa carapace (protection) à chacun de ses tours.'},
   v:[[MO,MO,PR,MO,MO]],conseil:'Balaie les mouettes avec des attaques de zone, puis frappe le pince-roche plusieurs fois par tour ou étourdis-le : étourdi, il ne refait pas sa carapace.'},
  {id:'recifs',t:'Les récifs tranchants',txt:'Entre les rochers, des silhouettes vertes brandissent des harpons.',
-  regle:{n:'Harpon',d:'Un noyeur harponne un dragon (DÉF▼, −30% de jauge) : pendant 2 tours, tous les noyeurs le visent.'},
+  regle:{n:'Harpon',d:'Un noyeur harponne un dragon (DÉF−, −30% de jauge) : pendant 2 tours, tous les noyeurs le visent.'},
   v:[[NY,PR,NY,MO]],conseil:'Le dragon harponné prend tous les coups : soigne-le, protège-le, ou mets un dragon qui PROVOQUE.'},
  {id:'carapax',t:'L’antre de Carapax',txt:'Sous une arche de corail, un crabe grand comme une maison. Dans une cage de corail sur son dos, une dragonne de feu.',boss:1,
   regle:{n:'Carapax, le crabe-citadelle',d:`Ses 2 pinces protègent sa carapace (−80%) et repoussent ${REG.b1.repousse} tours après être tranchées. Chaque pince saisit ton dragon le plus fort (ÉTREINT) jusqu’à ce qu’on la tranche. Sous ${REG.b1.p2*100}%, il se referme dans sa coquille un tour sur ${REG.b1.coqTour} : ne frappe pas, elle renvoie tout.`},
@@ -339,17 +339,17 @@ const RENC=[
   regle:{n:'Chant des abysses',d:'Un tour sur deux, la chanteuse vide 25 d’énergie d’ultime à chacun de tes dragons. Abats-la en premier.'},
   v:[[NY,CHA,NY,PR]],conseil:'Abats la chanteuse tout de suite (attaques ciblées), sinon tes ultimes ne viendront jamais.'},
  {id:'vasemere',t:'Les salines de Vasemère',txt:'Une mangrove pourrie, de la vase jusqu’aux genoux. Trois têtes sortent de la boue. Entre les racines, un dragon vert enchaîné.',boss:1,
-  regle:{n:'Vasemère, l’hydre des salines',d:`Tant que 2 têtes vivent, le corps prend −70%. Une tête tranchée repousse ${REG.b2.repousse} tours plus tard, sauf si un dragon de FEU l’achève. Marée de vase tous les ${REG.b2.vase} tours (ATQ▼). Sous ${REG.b2.p2*100}% elle se soigne par tête vivante.`},
+  regle:{n:'Vasemère, l’hydre des salines',d:`Tant que 2 têtes vivent, le corps prend −70%. Une tête tranchée repousse ${REG.b2.repousse} tours plus tard, sauf si un dragon de FEU l’achève. Marée de vase tous les ${REG.b2.vase} tours (ATQ−). Sous ${REG.b2.p2*100}% elle se soigne par tête vivante.`},
   v:[[TE,VA,TE,TE]],conseil:''},
  {id:'cimetiere',t:'Le cimetière des navires',txt:'Des coques éventrées, des lanternes vertes. Les noyés se relèvent, encore et encore.',
   regle:{n:'Ressac',d:'Un noyé abattu revient une fois à 50% de ses PV, sauf s’il est achevé par un dragon de FEU ou de LUMIÈRE.'},
   v:[[NO,NO,CHA,NO]],conseil:'Prends des dragons de Feu ou de Lumière pour achever les noyés : sinon tu les combats deux fois.'},
  {id:'grottes',t:'Les grottes de nacre',txt:'La marée monte dans la grotte. Quelque chose bouge sous l’eau.',amb:1,
   regle:{n:'Embuscade',d:'Ils t’attendaient : les ennemis jouent les premiers, en deux vagues (méduses et mouettes, puis noyeurs, noyé et pince-roche).'},caps:['Sous la surface','La garde de la grotte'],
-  v:[[ME,MO,ME,MO],[NY,NO,PR,NY]],conseil:'Ils jouent en premier : prends des dragons qui soignent ou protègent toute l’équipe, et garde un ultime pour la 2e vague.'},
+  v:[[ME,MO,ME,MO],[NY,NO,PR,NY]],conseil:'Ils jouent en premier : prends des dragons qui soignent ou protègent toute l’équipe, et garde une ultime pour la 2e vague.'},
  {id:'tempete',t:'La passe des tempêtes',txt:'Le ciel noircit. Les éclairs cherchent ce qui dépasse.',
-  regle:{n:'Orage',d:`Tous les ${REG.orage.cycle} tours ennemis, la foudre frappe ton dragon le plus en forme (${Math.round(REG.orage.coup*100)}% de ses PV max, moitié avec DÉF▲). Le dragon visé est annoncé un tour avant.`},
-  v:[[PR,NY,CHA,NY,PR]],conseil:'Donne DÉF▲ ou une protection au dragon visé par la foudre, et abats la chanteuse avant qu’elle ne vide tes ultimes.'},
+  regle:{n:'Orage',d:`Tous les ${REG.orage.cycle} tours ennemis, la foudre frappe ton dragon le plus en forme (${Math.round(REG.orage.coup*100)}% de ses PV max, moitié avec DÉF+). Le dragon visé est annoncé un tour avant.`},
+  v:[[PR,NY,CHA,NY,PR]],conseil:'Donne DÉF+ ou une protection au dragon visé par la foudre, et abats la chanteuse avant qu’elle ne vide tes ultimes.'},
  {id:'abyssombre',t:'Le gouffre d’Abyssombre',txt:'La mer tourne en un gouffre noir. Des bras énormes en sortent. Au centre, dans une bulle d’eau, une dragonne de nacre.',boss:1,
   regle:{n:'Abyssombre, le kraken des Brisants',d:`Tant que 2 tentacules vivent, il prend −85%. La marée monte d’un cran à chacun de ses tours ; à ${REG.b3.maree} elle déferle (300% à tous) ; chaque tentacule tranché la fait baisser. Sous ${REG.b3.p3*100}%, il entraîne au fond un dragon resté sous ${REG.b3.gouffre*100}% de PV.`},
   v:[[TT,TT,KR,TT,TT]],conseil:''}
@@ -357,13 +357,13 @@ const RENC=[
 /* ---------- étage 2 : la Baie des Épaves (rangs 10 à 19) ---------- */
 const FO={id:'ct_forban'},GR={id:'ct_grappin'},CA={id:'ct_canonnier'},CR={id:'ct_croco'},CO={id:'ct_corsaire'},AM={id:'ct_amiral',r:'boss',eh:REG.b4.eh},
  AB={id:'ct_abyssale'},SO={id:'ct_sorciere'},TB={id:'ct_tentacule'},MEL={id:'ct_meduse',r:'mn'},RE={id:'ct_reine',r:'boss',eh:REG.b5.eh};
-const RC_CANON={n:'Canon pointé',d:`Un canonnier pointe son canon sur ton dragon le plus fort (un tour sans attaquer), puis tire au tour suivant : ${Math.round(REG.canon.coup*100)}% de ses PV max, moitié avec DÉF▲. Un dragon qui PROVOQUE prend le boulet à sa place.`};
+const RC_CANON={n:'Canon pointé',d:`Un canonnier pointe son canon sur ton dragon le plus fort (un tour sans attaquer), puis tire au tour suivant : ${Math.round(REG.canon.coup*100)}% de ses PV max, moitié avec DÉF+. Un dragon qui PROVOQUE prend le boulet à sa place.`};
 const RC_ABORD={n:'Abordage',d:`Tous les ${REG.abord.cycle} tours, le lanceur de grappin fait monter un forban à bord (${REG.abord.total} au plus). Abats-le pour couper la corde.`};
 RENC.push(
  {id:'baie',t:'La baie des forbans',txt:'Des chaloupes raclent le sable. Une corde se tend entre la plage et un navire échoué.',regle:RC_ABORD,
   v:[[FO,GR,FO,MO]],conseil:'Abats le lanceur de grappin en premier : tant qu’il vit, les forbans continuent de monter à bord.'},
  {id:'fortin',t:'Le fortin aux canons',txt:'Deux pièces de bronze, pointées sur la grève. Les canonniers allument leurs mèches.',regle:RC_CANON,
-  v:[[FO,CA,CO,CA]],conseil:'Quand un canon est pointé sur un dragon, abats le canonnier avant son tour, ou mets un dragon qui PROVOQUE, ou donne DÉF▲ au dragon visé.'},
+  v:[[FO,CA,CO,CA]],conseil:'Quand un canon est pointé sur un dragon, abats le canonnier avant son tour, ou mets un dragon qui PROVOQUE, ou donne DÉF+ au dragon visé.'},
  {id:'mangrove',t:'La mangrove des crocodiles',txt:'L’eau est tiède et noire. Deux yeux affleurent entre les racines.',
   regle:{n:'Roulade',d:`Tous les ${REG.croco} tours, un crocodile saisit ton dragon le plus fort (ÉTREINT) : il ne joue plus et perd 14% de ses PV max à chaque tour du crocodile, jusqu’à ce que celui-ci tombe.`},
   v:[[CR,MO,CR,MO]],conseil:'Concentre-toi sur le crocodile qui tient un dragon : abattu, il le lâche. Les mouettes volent l’énergie de tes ultimes.'},
@@ -372,7 +372,7 @@ RENC.push(
   v:[[NO,FO,CHA,NO]],conseil:'Abats la chanteuse d’abord, puis achève les noyés avec un dragon de Feu ou de Lumière.'},
  {id:'cale',t:'La cale inondée',txt:'L’eau monte dans la cale. Des lueurs bleues dansent entre les tonneaux.',amb:1,
   regle:{n:'Embuscade',d:'Ils t’attendaient : les ennemis jouent les premiers, en deux vagues (méduses et forbans, puis crocodile, grappin et noyeur).'},caps:['La cale','Le pont inférieur'],
-  v:[[ME,FO,ME,FO],[CR,GR,NY]],conseil:'Ils jouent en premier : un soigneur ou une protection de groupe aide beaucoup. Garde un ultime pour la 2e vague.'},
+  v:[[ME,FO,ME,FO],[CR,GR,NY]],conseil:'Ils jouent en premier : un soigneur ou une protection de groupe aide beaucoup. Garde une ultime pour la 2e vague.'},
  {id:'abordage',t:'L’abordage',txt:'Le navire de l’Amiral s’approche. Les grappins volent, les canons grondent.',
   regle:{n:'Abordage et canon',d:'Le lanceur de grappin fait monter des forbans tous les 3 tours ; le canonnier pointe son canon sur ton dragon le plus fort puis tire au tour suivant.'},
   v:[[GR,CO,CA,FO]],conseil:'Le canonnier et le grappin d’abord : ce sont eux qui font durer et qui font mal.'},
@@ -394,7 +394,7 @@ RENC.push(
   v:[[AB,NY,AB,NY]],conseil:'Abats les méduses abyssales d’abord : tant qu’elles vivent, leurs alliés se protègent à chaque tour.'},
  {id:'nacre',t:'Le jardin de nacre',txt:'Des coquillages grands comme des maisons. Une femme en capuche lève les bras : la mer lui obéit.',
   regle:{n:'Vague de fond',d:`La marée monte d’un cran à chacun des tours de la sorcière ; à ${REG.vague.max}, la vague de fond frappe toute ton équipe (${Math.round(REG.vague.coup*100)}% des PV max, −${REG.vague.jauge}% de jauge). Abats la sorcière et sa marée retombe.`},
-  v:[[CO,SO,CO,ME]],conseil:'Abats la sorcière avant que sa marée arrive à 4, ou donne DÉF▲ à toute l’équipe juste avant la vague.'},
+  v:[[CO,SO,CO,ME]],conseil:'Abats la sorcière avant que sa marée arrive à 4, ou donne DÉF+ à toute l’équipe juste avant la vague.'},
  {id:'bras',t:'Les bras de la fosse',txt:'Des tentacules sortent du sable, cherchent à l’aveugle. Au-dessus, une méduse brille.',
   regle:{n:'Étreinte et halo',d:'Les tentacules saisissent ton dragon le plus fort (ÉTREINT) ; la méduse abyssale leur rend une protection à chacun de ses tours.'},
   v:[[TB,AB,TB,CHA]],conseil:'La méduse abyssale d’abord (sinon les tentacules se protègent), puis le tentacule qui tient un dragon.'},
@@ -403,19 +403,19 @@ RENC.push(
   v:[[NO,SO,NO,AB]],conseil:'La sorcière et la méduse d’abord ; achève les noyés avec le Feu ou la Lumière.'},
  {id:'cyclone',t:'L’œil du cyclone',txt:'Le vent tourne en rond. Au centre, le calme… et la foudre qui tombe au hasard.',orage:1,
   regle:{n:'Orage et marée',d:`Tous les ${REG.orage.cycle} tours ennemis, la foudre frappe ton dragon le plus en forme (annoncé un tour avant) ; la sorcière fait monter la marée.`},
-  v:[[NY,SO,NY,PR]],conseil:'DÉF▲ ou protection sur le dragon visé par la foudre ; abats la sorcière avant sa vague.'},
+  v:[[NY,SO,NY,PR]],conseil:'DÉF+ ou protection sur le dragon visé par la foudre ; abats la sorcière avant sa vague.'},
  {id:'electrique',t:'Le récif électrique',txt:'L’eau grésille. Chaque méduse est une petite lanterne pleine de foudre.',
   regle:{n:'Décharge et halo',d:'Chaque méduse-lanterne qui meurt étourdit celui qui l’achève et blesse ton équipe ; la méduse abyssale protège les autres.'},
   v:[[ME,ME,AB,ME,ME]],conseil:'La méduse abyssale d’abord, puis les lanternes avec des attaques de zone.'},
  {id:'galeres',t:'Les galères englouties',txt:'Des rameurs morts depuis cent ans tirent encore sur les rames. Ils t’ont vu venir.',amb:1,
   regle:{n:'Embuscade',d:'Ils jouent les premiers, en deux vagues (corsaires, forbans et grappin, puis méduse abyssale, sorcière et crocodile).'},caps:['Les galères','Le fond de la fosse'],
-  v:[[FO,CO,FO,GR],[AB,SO,CR]],conseil:'Garde un ultime pour la 2e vague : la méduse et la sorcière arrivent ensemble.'},
+  v:[[FO,CO,FO,GR],[AB,SO,CR]],conseil:'Garde une ultime pour la 2e vague : la méduse et la sorcière arrivent ensemble.'},
  {id:'choeur',t:'Le chœur des abysses',txt:'Deux chanteuses, deux méduses. La fosse entière semble chanter.',
   regle:{n:'Chant et halo',d:'Les chanteuses vident l’énergie de tes ultimes ; les méduses abyssales protègent tout le monde à chacun de leurs tours.'},
   v:[[CHA,AB,CHA,AB]],conseil:'Méduses abyssales et chanteuses : attaques ciblées, une à la fois.'},
  {id:'seuil',t:'Le seuil de la reine',txt:'L’orage éclaire une arche de nacre. Derrière, une lumière violette bat comme un cœur.',orage:1,
   regle:{n:'La garde de la reine',d:'La foudre tombe tous les 3 tours ennemis ; la sorcière fait monter la marée ; les tentacules saisissent ; la méduse abyssale protège.'},
-  v:[[SO,TB,AB,TB]],conseil:'Sorcière et méduse d’abord, puis les tentacules. Garde DÉF▲ pour la foudre.'},
+  v:[[SO,TB,AB,TB]],conseil:'Sorcière et méduse d’abord, puis les tentacules. Garde DÉF+ pour la foudre.'},
  {id:'ombrelle',t:'Le trône d’Ombrelle',txt:'Au fond de la fosse, une méduse immense ouvre son ombrelle. Chaque éclair l’illumine… et la nourrit.',boss:1,
   regle:{n:'Ombrelle, la reine des abysses',d:`Chaque coup qu’elle reçoit lui donne 1 charge ; à ${REG.b5.max}, elle se décharge sur toute ton équipe (${Math.round(REG.b5.coup*100)}% des PV max). Frappe-la fort et peu souvent. Ses méduses-lanternes la soignent (15 % de ses PV) : abats-les tôt. Sous ${REG.b5.p2*100}%, deux méduses abyssales viennent la protéger ; sous ${REG.b5.p3*100}%, elle se charge plus vite (${REG.b5.max3}).`},
   v:[[MEL,RE,MEL]],conseil:''}
@@ -561,7 +561,7 @@ function ia(u){
  if(R.r==='tempete'||(RENC[R.i]&&RENC[R.i].orage)){R.orage++;const c=REG.orage.cycle;
   if(R.orage%c===0){let t=R.foudre&&!R.foudre.dead?R.foudre:fort(G.units.filter(x=>x.team===0&&!x.dead));R.foudre=null;
    if(t){dmg(t,Math.max(1,Math.round(t.max*REG.orage.coup*(has(t,'defUp')?.5:1))),false,'foudre');log(`<b>La foudre</b> frappe ${Nn(t)} !`);if(V_()){F('flash')('#ffffffaa');F('shake')(500);try{F('burstAt')(F('wp')(t,1.5),'#ffffff',24,1.4)}catch(e){}}}}
-  else if(R.orage%c===c-1){R.foudre=fort(G.units.filter(x=>x.team===0&&!x.dead));if(R.foudre){log(`Le ciel gronde au-dessus de <b>${Nn(R.foudre)}</b> : la foudre tombe au prochain tour ennemi.`);if(V_())F('banner')('L’orage gronde',1,`${R.foudre.tpl.name} sera frappé · DÉF▲ ou protection`)}}
+  else if(R.orage%c===c-1){R.foudre=fort(G.units.filter(x=>x.team===0&&!x.dead));if(R.foudre){log(`Le ciel gronde au-dessus de <b>${Nn(R.foudre)}</b> : la foudre tombe au prochain tour ennemi.`);if(V_())F('banner')('L’orage gronde',1,`${R.foudre.tpl.name} sera frappé · DÉF+ ou protection`)}}
   if(G.over)return true}
  if(id==='ct_mouette'){if(u.en>=100)return use('ult',ratio(vs));if(u.cd===0)return use('special',vs.slice().sort((a,b)=>b.en-a.en)[0]);return use('basic',ratio(vs))}
  if(id==='ct_pinceroche'){if(u.en>=100)return use('ult',ratio(vs));if(u.cd===0&&u.hp<u.max*.6)return use('special',u);return use('basic',ratio(vs))}
@@ -618,8 +618,8 @@ function ia2(u,G,R,id,use,vs){
    u.ctCd=REG.canon.cycle-2;if(G.over)return true;annonce(u,'BOUM !','','');return true}
   if((u.ctCd|0)>0){u.ctCd--;if(u.en>=100)return use('ult',ratio(vs));if(u.cd===0)return use('special',vs[0]);return use('basic',ratio(vs))}
   const t=vivants(G).slice().sort((a,b)=>b.atk-a.atk)[0];if(!t)return false;u.ctVise=t;
-  log(`${Nn(u)} pointe son canon sur <b>${Nn(t)}</b> : il tire à son prochain tour. Abats-le, PROVOQUE ou donne DÉF▲ à ${Nn(t)}.`);
-  annonce(u,'CANON POINTÉ','Canon pointé',`${t.tpl.name} · abats le canonnier, PROVOQUE ou DÉF▲`);return true}
+  log(`${Nn(u)} pointe son canon sur <b>${Nn(t)}</b> : il tire à son prochain tour. Abats-le, PROVOQUE ou donne DÉF+ à ${Nn(t)}.`);
+  annonce(u,'CANON POINTÉ','Canon pointé',`${t.tpl.name} · abats le canonnier, PROVOQUE ou DÉF+`);return true}
  if(id==='ct_abyssale'){let n=0;G.units.forEach(x=>{if(x.team!==1||x.dead)return;const v=Math.round(x.max*REG.halo);if(x.sh<v){x.sh=v;n++}});if(n){R.halos++;pop(u,'HALO','buff')}
   if(u.en>=100)return use('ult',vs[0]);if(u.cd===0)return use('special',fort(vs));return use('basic',ratio(vs))}
  if(id==='ct_sorciere'){const Vg=REG.vague;u.ctMar=(u.ctMar|0)+1;
@@ -632,7 +632,7 @@ function ia2(u,G,R,id,use,vs){
    if(n){vivants(G).forEach(x=>dmg(x,frappe(x,Bb.coup*n),false,'bordée'));R.coups++;log(`<b>BORDÉE !</b> ${n} canon${n>1?'s':''} tire${n>1?'nt':''} sur toute ton équipe.`);if(V){F('shake')(900);F('flash')('#ff8a2a66')}if(G.over)return true;annonce(u,'BORDÉE','','');return true}
    log('L’Amiral ordonne la bordée… <b>mais les canons se taisent</b> : plus personne pour les servir.');pop(u,'CANONS MUETS','info')}
   else if((u.ctT+Bb.avance)%(R.rage?2:Bb.cycle)===0){R.bordee=1;const n=nbV(['ct_canonnier']);log(`L’Amiral lève son sabre : <b>bordée au prochain tour</b> (${n} canon${n>1?'s':''}). Abats les canonniers !`);pop(u,'BORDÉE AU PROCHAIN TOUR','debuff');
-   if(V)F('banner')('Bordée au prochain tour',1,n?`${n} canon${n>1?'s':''} · abats les canonniers ou DÉF▲`:'Plus de canonnier : les canons se tairont')}
+   if(V)F('banner')('Bordée au prochain tour',1,n?`${n} canon${n>1?'s':''} · abats les canonniers ou DÉF+`:'Plus de canonnier : les canons se tairont')}
   if(u.en>=100)return use('ult',vs[0]);if(u.cd===0)return use('special',fort(vs));return use('basic',ratio(vs))}
  if(id==='ct_reine'){u.ctT=(u.ctT|0)+1;const Bb=REG.b5,mx=R.ph>=3?Bb.max3:Bb.max;
   if(u.ctT>=Bb.rage){const p=Bb.rageDeg+Bb.rageAjout*(u.ctT-Bb.rage);R.rage=1;vivants(G).forEach(x=>dmg(x,Math.max(1,Math.round(x.max*p)),false,'la fosse se referme'));log(`<b>La fosse se referme !</b> Tes dragons perdent ${Math.round(p*100)}% de leurs PV max.`);if(V&&u.ctT===Bb.rage)F('banner')('La fosse se referme',1,'Le combat a trop duré');if(G.over)return true}
@@ -648,8 +648,8 @@ function marques(u){
  if(V_()&&u.m&&u.boss)boss3(u);
  if(!R.vq&&!G.over){R.vq=1;setTimeout(()=>{const g=J('G');if(g&&g.ct){g.ct.vq=0;veille()}},0)}
  const id=u.tpl.id,sh=F('SHORT')(),ch=(t,c,ti)=>`<span class="ef ${c} cv-m" title="${ti||''}">${t}</span>`;let h='';
- if(u.team===0){if(u.ctTenu)h+=ch('ÉTREINT','debuff cv-urg','Tranche ce qui le tient pour le libérer');if(u.ctHarp>0)h+=ch('HARPONNÉ','debuff','Tous les noyeurs le visent');if(R.foudre===u)h+=ch(sh?'FOUDRE !':'FOUDRE AU PROCHAIN TOUR','debuff cv-urg','DÉF▲ ou protection : moitié des dégâts');if(R.gouffreT===u)h+=ch(sh?'GOUFFRE':`GOUFFRE · ${Math.round((u.hp+u.sh)/u.max*100)}/${REG.b3.gouffre*100}%`,'debuff cv-urg','Remonte-le au-dessus du seuil avant le prochain tour d’Abyssombre');
-  if(R.i>=NE&&G.units.some(x=>x.team===1&&!x.dead&&x.ctVise===u))h+=ch(sh?'CANON !':'CANON POINTÉ SUR LUI','debuff cv-urg','Le canon est pointé sur lui : abats le canonnier, PROVOQUE ou DÉF▲');return h}
+ if(u.team===0){if(u.ctTenu)h+=ch('ÉTREINT','debuff cv-urg','Tranche ce qui le tient pour le libérer');if(u.ctHarp>0)h+=ch('HARPONNÉ','debuff','Tous les noyeurs le visent');if(R.foudre===u)h+=ch(sh?'FOUDRE !':'FOUDRE AU PROCHAIN TOUR','debuff cv-urg','DÉF+ ou protection : moitié des dégâts');if(R.gouffreT===u)h+=ch(sh?'GOUFFRE':`GOUFFRE · ${Math.round((u.hp+u.sh)/u.max*100)}/${REG.b3.gouffre*100}%`,'debuff cv-urg','Remonte-le au-dessus du seuil avant le prochain tour d’Abyssombre');
+  if(R.i>=NE&&G.units.some(x=>x.team===1&&!x.dead&&x.ctVise===u))h+=ch(sh?'CANON !':'CANON POINTÉ SUR LUI','debuff cv-urg','Le canon est pointé sur lui : abats le canonnier, PROVOQUE ou DÉF+');return h}
  if(R.i>=NE){const m=marques2(u,G,R,id,sh,ch);if(m!=null)return m}
  if(id==='ct_pinceroche')return u.sh?ch('CARAPACE','buff'):ch(sh?'SANS CARAPACE':'CARAPACE BRISÉE','debuff cv-ok');
  if(id==='ct_chanteuse')return ch(sh?'CHANT':'VIDE TES ULTIMES','debuff');
@@ -684,7 +684,7 @@ function teinte(m,sp){
 }
 function marques2(u,G,R,id,sh,ch){
  if(id==='ct_canonnier'){if(R.r==='amiral')return ch(sh?'BORDÉE':'BORDÉE · SERT LES CANONS','debuff','Chaque canonnier vivant ajoute un tir à la bordée de l’Amiral');
-  return u.ctVise?ch(sh?'CANON !':'CANON POINTÉ · '+u.ctVise.tpl.name.split(',')[0].toUpperCase(),'debuff cv-urg','Il tire à son prochain tour : abats-le avant, PROVOQUE ou DÉF▲'):ch(sh?'CANON · '+((u.ctCd|0)+1):'CANON POINTÉ DANS '+((u.ctCd|0)+1),'debuff','Il pointe son canon dans '+((u.ctCd|0)+1)+' tour'+((u.ctCd|0)+1>1?'s':'')+', puis tire au tour suivant')}
+  return u.ctVise?ch(sh?'CANON !':'CANON POINTÉ · '+u.ctVise.tpl.name.split(',')[0].toUpperCase(),'debuff cv-urg','Il tire à son prochain tour : abats-le avant, PROVOQUE ou DÉF+'):ch(sh?'CANON · '+((u.ctCd|0)+1):'CANON POINTÉ DANS '+((u.ctCd|0)+1),'debuff','Il pointe son canon dans '+((u.ctCd|0)+1)+' tour'+((u.ctCd|0)+1>1?'s':'')+', puis tire au tour suivant')}
  if(id==='ct_grappin'){const k=REG.abord.cycle-(u.ctAb|0),r=REG.abord.total-(u.ctN|0);return r>0?ch(sh?'HARPON · '+k:`HARPON · ABORDAGE DANS ${k}`,k<=1?'debuff cv-urg':'debuff','Abats-le pour couper la corde'):ch('HARPON · CORDE VIDE','debuff cv-ok')}
  if(id==='ct_croco')return u.ctTient?ch(sh?'TIENT':'TIENT '+u.ctTient.tpl.name.toUpperCase(),'debuff cv-urg'):'';
  if(id==='ct_corsaire')return u.ctCor?ch(sh?'CARAPACE':'CARAPACE DE CORAIL','buff'):'';
@@ -697,7 +697,7 @@ function marques2(u,G,R,id,sh,ch){
 }
 function conseil(G){
  const R=G.ct||{},e=RENC[R.i]||RENC[0];if(!e.boss)return e.conseil;
- if(e.id==='amiral')return R.bordees&&nbV(['ct_canonnier'])?'Abats les canonniers dès le début : chaque canonnier vivant ajoute un tir à la bordée. Quand l’Amiral annonce la bordée, DÉF▲ ou une protection sur toute l’équipe.':'Abats les canonniers, puis l’Amiral. Sous 50 %, deux canonniers remontent : abats-les vite. Un soigneur de groupe aide beaucoup.';
+ if(e.id==='amiral')return R.bordees&&nbV(['ct_canonnier'])?'Abats les canonniers dès le début : chaque canonnier vivant ajoute un tir à la bordée. Quand l’Amiral annonce la bordée, DÉF+ ou une protection sur toute l’équipe.':'Abats les canonniers, puis l’Amiral. Sous 50 %, deux canonniers remontent : abats-les vite. Un soigneur de groupe aide beaucoup.';
  if(e.id==='ombrelle')return R.dech?'Chaque coup qu’elle reçoit la charge : frappe-la avec tes plus gros coups (ultimes) plutôt qu’avec beaucoup de petits, et abats d’abord les méduses abyssales qui la protègent.':'Abats les méduses-lanternes à part (attaques ciblées), puis Ombrelle avec de gros coups : chaque coup la charge, à 10 elle se décharge sur ton équipe.';
  if(e.id==='carapax'){if(R.coq||R.coups>1)return'Quand Carapax se referme dans sa coquille, ne frappe pas : elle renvoie tous les coups. Soigne-toi et garde tes ultimes pour quand elle s’ouvre.';
   return'Tranche les pinces d’abord (elles libèrent le dragon saisi et ouvrent la carapace), puis frappe Carapax fort avant qu’elles repoussent (3 tours).'}
@@ -724,7 +724,7 @@ const modTx=(k,f)=>{let T=null;try{T=window.Rangs&&Rangs.modtx?Rangs.modtx():nul
 const lootTxt=r=>r?`+${r.gold} or · +${r.gems} gemmes · +${r.steel} acier${r.chest?' · '+J('CH')[r.chest].n.toLowerCase():''}${r.gear?' · 1 module':''}${r.libre?' · '+F('byId')(r.libre).name+' libéré'+(['cendrelys','nacrelune'].includes(r.libre)?'e':''):''}${r.eclats?` · +${r.eclats} éclats de ${F('byId')(r.ecl).name}`:''}`:'';
 function finBox(){
  const G=J('G'),r=G.rew||{},i=G.ct?G.ct.i:G.cavI,e=RENC[i],curLt=F('curLt');
- if(r.lost)return`<div class="endbox t1"><h2>Défaite</h2><p><b>Conseil :</b> ${ST.pend&&ST.pend.conseil||conseil(G)}</p><div class="rowb"><button class="btn big" data-x="cav:f:${i}">Réessayer</button><button class="btn ghost" data-go="cav">La Côte</button><button class="btn ghost" data-go="dragons">Mes dragons</button></div></div>`;
+ if(r.lost)return`<div class="endbox t1"><h2>Défaite</h2><p><b>Conseil :</b> ${ST.pend&&ST.pend.conseil||conseil(G)}${ETAGES[ET(i)].plus?` À cet étage, vise le niveau ${ETAGES[ET(i)].conseil} avec ${ETAGES[ET(i)].plus}.`:''}</p><div class="rowb"><button class="btn big" data-x="cav:f:${i}">Réessayer</button><button class="btn ghost" data-go="cav">La Côte</button><button class="btn ghost" data-go="dragons">Mes dragons</button></div></div>`;
  const CH=J('CH'),st=[];
  if(r.libre){const d=F('byId')(r.libre);st.push(`<p class="story"><b>${d.name} est libre !</b> ${d.role} rejoint tes dragons (niveau ${J('SV').owned[r.libre].l}). Tu la trouveras dans « Mes dragons ».`.replace('la trouveras',['cendrelys','nacrelune'].includes(r.libre)?'la trouveras':'le trouveras')+'</p>')}
  if(r.eclats)st.push(`<p class="story">+${r.eclats} éclats de ${F('byId')(r.ecl).name}.</p>`);
@@ -858,7 +858,7 @@ function salle(){
   /* v254 : chaque étage a son heure (envv du combat : jour, crépuscule, orage). Le jeu fait alors pivoter le décor de base ;
      ici tout est posé par rapport à la caméra (rien devant elle) : on le remet droit. */
   Ev.rotation.y=0;
-  /* demande de Tristan (13/12) : pas de grand tourbillon au sol pendant le combat d'Abyssombre (posé par l'habillage cote_aaa.js après cette fonction : on le retire aux premières images) */
+  /* demande du propriétaire (13/12) : pas de grand tourbillon au sol pendant le combat d'Abyssombre (posé par l'habillage cote_aaa.js après cette fonction : on le retire aux premières images) */
   if(e.id==='abyssombre'){let k=0;an(()=>{if(k++>5)return;for(const o of Ev.children.slice())if(o.isMesh&&o.position.y<.2&&o.material&&o.material.isShaderMaterial&&o.material.uniforms&&o.material.uniforms.uTime)Ev.remove(o)})}
   const mt=(c,o)=>new T.MeshStandardMaterial(Object.assign({color:c,roughness:.85},o||{})),mesh=(g,m,x,y,z,ry=0,s=1)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);o.rotation.y=ry;o.scale.setScalar(s);o.castShadow=o.receiveShadow=true;Ev.add(o);return o};
   /* v254 : la roche porte la texture de roche du jeu (couleur + relief) au lieu d'un gris uni */
@@ -1139,11 +1139,11 @@ function vue(){
  const ids=[];e.v.forEach(w=>w.forEach(s=>{if(!ids.includes(s.id))ids.push(s.id)}));
  const btn=k==='lock'?'<button class="btn big" disabled>Verrouillée</button>':!team.length?'<button class="btn big" disabled>Aucune équipe</button>':k==='done'?`<button class="btn big" data-x="cav:sim:1">Simuler ×1</button><button class="btn ghost" data-x="cav:sim:5">×5</button><button class="btn ghost" data-x="cav:go">Rejouer</button>`:`<button class="btn big" data-x="cav:go">Combattre</button>`;
  const pr=BOSS[i]?byId(BOSS[i]):null,prl=pr?`<p class="cv-r ct-pr">${pic(pr)}<span>${SV.owned[pr.id]?`<b>${pr.name}</b> est libre${k==='done'?' · rejouer : +'+REG.eclats+' éclats':''}`:(sh?`Prisonnier : <b>${pr.name}</b> · libère-${['cendrelys','nacrelune'].includes(pr.id)?'la':'le'}`:`Prisonnier : <b>${pr.name}</b>, ${pr.role.toLowerCase()} — libère-${['cendrelys','nacrelune'].includes(pr.id)?'la':'le'} en battant ce geôlier`)}</span></p>`:'';
- const rec=ST.recap&&ST.recap.i===i?(ST.recap.c?`<span class="cv-ko">Conseil : ${ST.recap.c}</span>`:`<span class="cv-ok">Reçu : ${ST.recap.t}</span>`):`${k==='done'?'Rejouer':'1re victoire'} : <b>${r.gold} or</b> · <b>${r.gems} gemmes</b> · ${r.steel} acier${r.chest?' · '+J('CH')[r.chest].n.toLowerCase():''}${e.boss&&et&&k!=='done'&&!sh?' (prime d’étage comprise)':''}${modTx(e.boss?'coteB':'cote',k!=='done')}`;
+ const rec=ST.recap&&ST.recap.i===i?(ST.recap.c?`<span class="cv-ko">Conseil : ${ST.recap.c}</span>`:`<span class="cv-ok">Reçu : ${ST.recap.t}</span>`):`${k==='done'?'Rejouer':'1re victoire'} : <b>${(r.gold).toLocaleString('fr-FR')} or</b> · <b>${r.gems} gemmes</b> · ${r.steel} acier${r.chest?' · '+J('CH')[r.chest].n.toLowerCase():''}${e.boss&&et&&k!=='done'&&!sh?' (prime d’étage comprise)':''}${modTx(e.boss?'coteB':'cote',k!=='done')}`;
  const ets=`<div class="cv-ets">${ETAGES.map((z,n)=>`<button class="${n===et?'on':''}${etOuvert(n)?'':' lk'}" data-x="cav:et:${n}" title="${z.nom}${n?' · niveau conseillé '+z.conseil:''}">${sh?'Ét. '+(n+1)+(n?' · '+z.conseil.replace(' à ','-'):''):'Étage '+(n+1)+' · '+z.court}${etOuvert(n)?'':' 🔒'}</button>`).join('')}</div>`;
- const zl=`<p class="cv-z">${Z.nom} · ${et?`niveau conseillé <b>${Z.conseil}</b>`:'les ennemis suivent <b>tes dragons</b>'}${sh?'':` · tes dragons : ${O().nivBase()}`}${etOuvert(et)?'':` · <span class="cv-ko">bats le boss de l’étage ${et}</span>`}</p>`;
+ const zl=`<p class="cv-z">${Z.nom} · ${et?`niveau conseillé <b>${Z.conseil}</b>${Z.plus?` (${Z.plus})`:''}`:'les ennemis suivent <b>tes dragons</b>'}${sh?'':` · tes dragons : ${O().nivBase()}`}${etOuvert(et)?'':` · <span class="cv-ko">bats le boss de l’étage ${et}</span>`}</p>`;
  const intro=et&&LO(i)===0&&!sh?`<p class="cv-tx">${Z.intro}</p><p class="cv-nw">Nouveau à cet étage : ${Z.neuf}.</p>`:'';
- return nav('La Côte des Brisants')+`<div class="cv ct"><aside class="cv-p ${k}" aria-live="polite">${O().onglets()}${ets}${zl}<div class="cv-h"><span class="cv-n">${e.boss?(et?'Boss':'Geôlier'):'Rencontre '+(LO(i)+1)}<small>${e.boss&&et?' · étage '+(et+1):' / '+NE}${sh&&et?' · '+Z.court:''}</small></span><span class="cv-s ${k}">${{done:'Vaincue',cur:'À affronter',lock:'Plus loin'}[k]}</span></div>
+ return nav('La Côte des Brisants')+`<div class="cv ct"><aside class="cv-p ${k}" aria-live="polite">${O().onglets()}${ets}${zl}<div class="cv-h"><span class="cv-n">${e.boss?(et?'Boss':'Geôlier'):'Rencontre '+(LO(i)+1)}<small>${e.boss?et?' · étage '+(et+1):' · rencontre '+(LO(i)+1):' / '+NE}${sh&&et?' · '+Z.court:''}</small></span><span class="cv-s ${k}">${{done:'Vaincue',cur:'À affronter',lock:'Plus loin'}[k]}</span></div>
  <h3 class="cv-ti">${e.t}</h3>${intro}${sh||intro?'':`<p class="cv-tx">${e.txt}</p>`}<p class="cv-rg"${sh?` title="${e.regle.d.replace(/"/g,'&quot;')}"`:''}><b>${e.regle.n}</b> ${sh?court(e.regle.d):e.regle.d}</p>${prl}
  <div class="cv-en">${ids.map(id=>{const t=byId(id);return t?`<span title="${t.name}">${pic(t)}</span>`:''}).join('')}<small>${sh?'niveau '+L+' · ':''}${ids.map(id=>byId(id)&&byId(id).name.split(',')[0]).filter(Boolean).slice(0,3).join(', ')}${ids.length>3?'…':''}${sh?'':' · niveau '+L}</small></div>
  <p class="cv-r">${rec}</p>

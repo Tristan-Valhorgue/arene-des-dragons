@@ -137,7 +137,7 @@
         let sous = '', badge = '';
         if (duel) sous = 'Duel local · ' + G.turn + ' tours';
         else if (pvp) sous = 'Arène en ligne · ' + G.turn + ' tours';
-        else if (G.kind === 'dj') { sous = 'Donjon · étage ' + G.fl + ' · niveau ' + G.fl * 10; if (r.first) badge = 'Première victoire' }
+        else if (G.kind === 'dj') { sous = 'Donjon · étage ' + G.fl + ' · niveau ' + (G.xd && G.xd.L || G.fl * 10); if (r.first) badge = 'Première victoire' }
         else if (G.kind === 'exp') sous = 'Expédition · combat ' + Math.min(10, (SV.ex.node | 0) + (gagne ? 0 : 1)) + '/10' + (r.last ? ' · boss vaincu' : '');
         else if (G.kind) { const T = B.TRI[G.ti]; sous = (T ? T.t : 'Épreuve') + ' · mission ' + ((G.tmi | 0) + 1); if (gagne && r.gold >= 300) badge = 'Première réussite' }
         else if (G.stage) { const d = B.stageDef(G.stage); sous = 'Étape ' + G.stage + ' · ' + d.title; if (r.first) badge = 'Première victoire' }

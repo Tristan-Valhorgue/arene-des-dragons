@@ -208,6 +208,7 @@
       .bs-card:hover{transform:translateY(-5px);border-color:var(--ac,#ffd166);box-shadow:0 18px 38px rgba(0,0,0,.55),0 0 28px color-mix(in srgb,var(--ac,#ffd166) 28%,transparent)}
       .bs-card:hover::after{animation:bsSheen .85s ease}
       .bs-card.feat{border-color:color-mix(in srgb,var(--ac,#ffd166) 62%,rgba(255,255,255,.2));background:radial-gradient(circle at 50% 0%,color-mix(in srgb,var(--ac,#ffd166) 28%,transparent),transparent 56%),linear-gradient(170deg,rgba(52,26,94,.97) 0%,rgba(17,9,36,.99) 100%)}
+      @supports not (color:color-mix(in srgb,red,blue)){.bs-card{background:linear-gradient(170deg,rgba(36,21,70,.96) 0%,rgba(15,9,32,.98) 100%)}.bs-card.feat{background:linear-gradient(170deg,rgba(52,26,94,.97) 0%,rgba(17,9,36,.99) 100%)}}
       .bs-card.done{opacity:.62;filter:saturate(.6)}
       .bs-rib{position:absolute;top:11px;right:11px;padding:4px 10px;border-radius:99px;font:900 10.5px/1.15 Inter,sans-serif;color:#fff;letter-spacing:.55px;text-transform:uppercase;box-shadow:0 4px 14px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.35);z-index:3}
 

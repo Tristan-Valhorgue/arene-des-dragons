@@ -303,7 +303,6 @@
   }
 
   /* ---------- démarrage : descriptions et compensation des compétences ---------- */
-  const arr5 = v => Math.max(5, Math.round(v / 5) * 5);
   /* assists des ennemis (ex. caverne.js) : fusionne une table dans ASSIST ; parmi = alliés permis, max = assistants au plus (mode 'tous') */
   function assistPNJ(table) {
     Object.keys(table || {}).forEach(id => { ASSIST[id] = Object.assign({ r: 1 }, table[id]); if (B) prepare(id) });
@@ -314,7 +313,7 @@
       if (A.r < 1) {
         const f0 = a.f, r = A.r;
         a.f = function (u, t) { const s = u.atk, p = s * r, k0 = u.atkK || 1; u.atk = p; u.atkK = k0 * (r > 0 ? r : 1); try { return f0.apply(this, arguments) } finally { u.atk = u.atk === p || !(r > 0) ? s : u.atk / r; u.atkK = k0 } };
-        a.d = a.d.replace(/(\d+)% de dégâts/g, (m, n) => arr5(+n * r) + '% de dégâts');
+        a.d = a.d.replace(/(\d+)% de dégâts/g, (m, n) => Math.round(+n * r) + '% de dégâts');
       }
       a.d = a.d.replace(/\s*$/, '') + ' Assist : ' + txtAssist(A, a) + '.';
   }

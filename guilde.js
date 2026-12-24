@@ -198,10 +198,10 @@
       rew: { gold: 2100, pearl: 54, medal: 70, steel: 58 }
     },
     {
-      id: 'r_glaciaris', name: 'Banquise de Glaciaris', sub: 'Meute glaciale · Scolopendre de Givre + 2 Gardes', env: 'glacier',
+      id: 'r_glaciaris', name: 'Banquise de Glaciaris', sub: 'Meute glaciale · Sentinelle du Puits + 2 Gardes', env: 'glacier',
       waves: [['givreux', 'loup', 'yeti', 'harpon', 'givreux', 'ours'], ['yeti', 'givreux', 'mage', 'mammouth', 'givreux', 'troll']],
       extraFoes: ['yeti', 'mammouth', 'givreux', 'mage', 'troll'],
-      boss: 'dj_glaciaris', bossName: 'Glaciaris · Scolopendre de Givre',
+      boss: 'dj_glaciaris', bossName: 'Glaciaris · Sentinelle du Puits',
       bossGuards: ['yeti', 'givreux'],
       rew: { gold: 2350, pearl: 60, medal: 78, steel: 64 }
     },
@@ -263,7 +263,7 @@
   const MISSIONS = [
     { id: 'm1', t: 'Lancer 1 Raid coop en direct avec un membre de la guilde', goal: 1, rew: { gold: 600, pearl: 15 } },
     { id: 'm2', t: 'Infliger au moins 25 % à un Boss de Raid (ou le vaincre)', goal: 1, rew: { gold: 1200, pearl: 30, gems: 30 } },
-    { id: 'm3', t: 'Terrasser 15 ennemis sur la Grande Arène 3D', goal: 15, rew: { steel: 45, medal: 25 } },
+    { id: 'm3', t: 'Terrasser 15 ennemis sur la Grande Arène', goal: 15, rew: { steel: 45, medal: 25 } },
     { id: 'm4', t: 'Réussir 2 étapes de Campagne Coop de Guilde', goal: 2, rew: { gold: 1000, pearl: 25, medal: 35 } }
   ];
 
@@ -1767,7 +1767,7 @@
           <span class="gld-pill${connected ? ' ok' : ''}">${connected ? `✓ ${esc(pair.n || 'Allié')} connecté` : 'En attente d’un allié…'}</span>
         </div>
         <p class="gld-sf-sub">${connected
-          ? (GC.host ? 'Salon complet (10 dragons en 3D sur le Bastion) ! Ouvre <b>Raid 3D</b> ou <b>Campagne Coop</b> ci-dessous pour lancer.' : `Connecté au salon de <b>${esc(pair.n || 'l’hôte')}</b>. En attente du lancement…`)
+          ? (GC.host ? 'Salon complet (10 dragons sur le Bastion) ! Ouvre <b>Raid</b> ou <b>Campagne Coop</b> ci-dessous pour lancer.' : `Connecté au salon de <b>${esc(pair.n || 'l’hôte')}</b>. En attente du lancement…`)
           : 'Partage ce code à 5 lettres à un membre de la guilde pour qu’il rejoigne le Bastion en direct.'}</p>
         ${myTeamBar}
         ${connected ? `<div class="gld-duo">
@@ -1785,7 +1785,7 @@
         <b>⚡ Salon Coop de Guilde (5 + 5 = 10 dragons en direct)</b>
         <span class="gld-pill">2 joueurs requis</span>
       </div>
-      <p class="gld-sf-sub">Crée un salon ou entre le code à 5 lettres d’un membre de la guilde pour combattre ensemble en Raid 3D et en Campagne Coop.</p>
+      <p class="gld-sf-sub">Crée un salon ou entre le code à 5 lettres d’un membre de la guilde pour combattre ensemble en Raid et en Campagne Coop.</p>
       ${myTeamBar}
       <div class="gld-sf-bar">
         <button class="btn" data-x="gld:createLive">Créer un salon</button>
@@ -1877,8 +1877,8 @@
     </div>`;
 
     const dockHtml = `<div class="gld-dock">
-      <button class="gld-tab${st.tab === 'hub' ? ' on' : ''}" data-x="gld:tab:hub">${GICO.hub} Bastion 3D</button>
-      <button class="gld-tab${st.tab === 'raid' ? ' on' : ''}" data-x="gld:tab:raid">${GICO.raid} Raid 3D</button>
+      <button class="gld-tab${st.tab === 'hub' ? ' on' : ''}" data-x="gld:tab:hub">${GICO.hub} Bastion</button>
+      <button class="gld-tab${st.tab === 'raid' ? ' on' : ''}" data-x="gld:tab:raid">${GICO.raid} Raid</button>
       <button class="gld-tab${st.tab === 'camp' ? ' on' : ''}" data-x="gld:tab:camp">${GICO.camp} Campagne (${gm.camp | 0}/15)</button>
       <button class="gld-tab${st.tab === 'shop' ? ' on' : ''}" data-x="gld:tab:shop">${GICO.shop} Boutique</button>
       <button class="gld-tab${st.tab === 'guild' ? ' on' : ''}" data-x="gld:tab:guild">${GICO.guild} Guilde & Trésor${rdyN ? `<span class="gbdg">${rdyN}</span>` : ''}</button>
@@ -1899,9 +1899,9 @@
           ? `Lancer en Coop Direct (+30 % butin) · ${curTier.name}${bestPct ? ` (Record ${bestPct}%)` : ''}`
           : `Connecte un allié dans le Salon pour le Bonus Coop (+30 %)`;
       panelHtml = `<div class="gld-panel">
-        <div class="gld-panel-h"><h3>${GICO.raid} Raid 3D (Map 10× · Boss au %)</h3><button class="btn ghost" data-x="gld:tab:hub">Bastion 3D</button></div>
+        <div class="gld-panel-h"><h3>${GICO.raid} Raid de guilde</h3><button class="btn ghost" data-x="gld:tab:hub">Bastion</button></div>
         ${salonCardHtml()}
-        <h4 style="margin:12px 0 6px;color:#ffd166">1. Tier de difficulté</h4>
+        <h4 style="margin:12px 0 6px;color:#ffd166">1. Difficulté</h4>
         <div class="gld-tiers">${TIERS.map((t, i) => `<button class="gld-tbtn${st.tierIdx === i ? ' on' : ''}" style="--tc:${t.col}" data-x="gld:tier:${i}"><b>${t.name}</b><small>${t.sub}</small><small>Butin ×${t.rewMul}</small></button>`).join('')}</div>
         <h4 style="margin:8px 0 6px;color:#ffd166">2. Boss de Raid</h4>
         <div class="gld-bosses">${RAIDS.map((r, i) => {
@@ -1912,8 +1912,8 @@
         <div class="gld-milestones">
           <div class="gld-ms"><b>10 %+</b>Bronze (22 %)</div>
           <div class="gld-ms"><b>25 %+</b>Argent (42 %)</div>
-          <div class="gld-ms"><b>50 %+</b>Or (65 % + Craft)</div>
-          <div class="gld-ms"><b>75 %+</b>Platine (88 % + Mod)</div>
+          <div class="gld-ms"><b>50 %+</b>Or (65 % + morceaux)</div>
+          <div class="gld-ms"><b>75 %+</b>Platine (88 % + module)</div>
           <div class="gld-ms"><b>100 %</b>Vaincu (+ Coffre d’or)</div>
         </div>
         <div class="rowb" style="margin-top:12px;gap:8px;flex-wrap:wrap">
@@ -1928,7 +1928,7 @@
       if (!st.campSel || st.campSel > maxUnlocked) st.campSel = maxUnlocked;
       const selStg = (findCampStage(st.campSel) || findCampStage(1)).stg;
       panelHtml = `<div class="gld-panel">
-        <div class="gld-panel-h"><h3>${GICO.camp} Campagne Coop de Guilde (${doneN}/15)</h3><button class="btn ghost" data-x="gld:tab:hub">Bastion 3D</button></div>
+        <div class="gld-panel-h"><h3>${GICO.camp} Campagne Coop de Guilde (${doneN}/15)</h3><button class="btn ghost" data-x="gld:tab:hub">Bastion</button></div>
         ${salonCardHtml()}
         <div style="margin-top:10px">${CAMP_COOP.map(ch => `<div class="gld-ch">
           <div class="gld-ch-h"><b>${ch.title}</b><small>${ch.desc}</small></div>
@@ -1952,8 +1952,8 @@
       const items = gldShopItems(), bought = gm.shopBought || {};
       const relSvg = k => (window.EnergieReliques && EnergieReliques.REL_SVG && EnergieReliques.REL_SVG[k]) || '✦';
       panelHtml = `<div class="gld-panel">
-        <div class="gld-panel-h"><h3>${GICO.shop} Boutique de Guilde · <span style="color:#d8b4fe">${(gm.tokens | 0).toLocaleString('fr-FR')} jetons</span></h3><button class="btn ghost" data-x="gld:tab:hub">Bastion 3D</button></div>
-        <p style="margin:0 0 8px;font-size:12.5px;color:#d6ccf0">Gagne des <b>Jetons de Guilde</b> chaque jour via le Trésor de Guilde, les Raids 3D, la Campagne Coop et les Missions. Rotation des dragons tous les jours !</p>
+        <div class="gld-panel-h"><h3>${GICO.shop} Boutique de Guilde · <span style="color:#d8b4fe">${(gm.tokens | 0).toLocaleString('fr-FR')} jetons</span></h3><button class="btn ghost" data-x="gld:tab:hub">Bastion</button></div>
+        <p style="margin:0 0 8px;font-size:12.5px;color:#d6ccf0">Gagne des <b>Jetons de Guilde</b> chaque jour via le Trésor de Guilde, les Raids, la Campagne Coop et les Missions. Rotation des dragons tous les jours !</p>
         <div class="gld-shop-grid">${items.map(it => {
           const ok = !bought[it.key] && (gm.tokens | 0) >= it.cost;
           const vis = it.kind === 'shard' ? (byId(it.id) ? pic(byId(it.id)) : '')
@@ -1973,7 +1973,7 @@
       const tri = mb.slice().sort((a, b) => (memeNom(b.nom, me.nom) ? 1 : 0) - (memeNom(a.nom, me.nom) ? 1 : 0));
       const freeDone = gm.donDay === td, goldDone = gm.donGoldDay === td;
       panelHtml = `<div class="gld-panel">
-        <div class="gld-panel-h"><h3>${GICO.guild} ${esc(g.nom)} · Trésor, Missions & Membres (${mb.length})</h3><button class="btn ghost" data-x="gld:tab:hub">Bastion 3D</button></div>
+        <div class="gld-panel-h"><h3>${GICO.guild} ${esc(g.nom)} · Trésor, Missions & Membres (${mb.length})</h3><button class="btn ghost" data-x="gld:tab:hub">Bastion</button></div>
         <div class="gld-lvlbar">
           <b>Niveau de Guilde ${glv.lv}</b>
           <div class="gld-mbar" style="flex:1;min-width:120px;margin:0"><i style="width:${glv.pct}%"></i></div>

@@ -210,7 +210,7 @@
        w  = vainqueur de chaque manche, dans l'ordre (0 = hôte, 1 = invité) : le score se lit pareil des deux côtés.
        sg = numéro de la manche que la graine « s » de l'hôte prépare (l'invité attend la bonne graine).
      Chaque joueur renvoie ses équipes (t, t5 : fiches à jour) et remet ses actions (a) à zéro quand il se dit prêt. */
-  const RECOMP_JOUR = 10;           // duels en ligne récompensés par jour sur cet appareil (À VALIDER PAR TRISTAN)
+  const RECOMP_JOUR = 10;           // duels en ligne récompensés par jour sur cet appareil (À VALIDER PAR LE PROPRIÉTAIRE)
   const CLE_JOUR = 'arene-duel-jour', CLE_HISTO = 'arene-duel-histo', HISTO_MAX = 40, LENT = 60000;
   const RV = { t0: 0, to: 0 };
   const lsGet = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v && typeof v === 'object' ? v : d } catch (e) { return d } };

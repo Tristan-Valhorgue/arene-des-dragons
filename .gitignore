@@ -1,1 +1,17 @@
 essais/
+
+# fichiers de travail du PC : jamais dans le dépôt public
+*.env
+*.db
+*.log
+*.pem
+*.key
+__pycache__/
+.cache/
+/c.png
+/LISEZMOI_*.md
+/cinematiques_rendu/
+/pub_kling/
+/pub_reels/
+/studio-son/
+/graphisme/blender/*/

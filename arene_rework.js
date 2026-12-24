@@ -134,6 +134,7 @@
   color:#fff;font:800 15px ui-monospace,Consolas,monospace;letter-spacing:.18em;text-transform:uppercase;width:155px;text-align:center}
 .ar-msg{padding:9px 13px;border-radius:11px;background:rgba(124,242,163,.14);border:1px solid rgba(124,242,163,.45);
   color:#c2ffd6;font-size:13px;font-weight:700;margin-bottom:10px}
+.ar-msg.mal{background:rgba(255,107,107,.13);border-color:rgba(255,107,107,.5);color:#ffd0d0}
 `;
 
   function injectCSS() {
@@ -321,7 +322,7 @@
   function claimDailyRankReward() {
     const SV = _('SV'), ar = ensureAR(), today = todayKey();
     if (ar.daily && today <= ar.daily) return;
-    if (!playedToday()) { st.msg = 'Joue au moins 1 combat classé aujourd’hui pour débloquer ta récompense quotidienne !'; _('render')(); return; }
+    if (!playedToday()) { st.mal = st.msg = 'Joue au moins 1 combat classé aujourd’hui pour débloquer ta récompense quotidienne !'; _('render')(); return; }
     const rk = rankOf(ar.pts | 0);
     const rw = rk.rew;
     ar.daily = today;
@@ -333,7 +334,7 @@
     _('save')();
     try { _('sfx')('lvl'); } catch (e) { }
     const chestTxt = rw.chest ? ` + 1 Coffre ${rw.chest}` : '';
-    st.msg = `🎁 Récompense quotidienne (${rk.n}) reçue : +${rw.gold} or, +${rw.gems} gemmes, +${rw.pearl} perles, +${rw.medal} médailles${chestTxt} !`;
+    st.msg = `Récompense quotidienne (${rk.n}) reçue : +${rw.gold} or, +${rw.gems} gemmes, +${rw.pearl} perles, +${rw.medal} médailles${chestTxt} !`;
     _('render')();
   }
 
@@ -342,7 +343,7 @@
     const teamIds = myTeam5();
     if (!opp || !teamIds.length) return;
     if (battlesLeft() <= 0) {
-      st.msg = `Tu as utilisé tes ${DAILY_BATTLES} combats classés aujourd’hui ! Reviens demain.`;
+      st.mal = st.msg = `Tu as utilisé tes ${DAILY_BATTLES} combats classés aujourd’hui ! Reviens demain.`;
       return _('render')();
     }
     const ar = ensureAR();
@@ -364,6 +365,9 @@
     _('render')();
   }
 
+  /* points en plus à partir de la 3e victoire d'affilée (s : série, victoire comprise) */
+  const bonusSerie = s => s >= 3 ? Math.min(6, (s - 2) * 2) : 0;
+
   function fin(win) {
     const G = _('G'), SV = _('SV'), ar = ensureAR();
     if (!G || G.kind !== 'arena5') return;
@@ -373,7 +377,7 @@
     if (win) {
       ar.w = (ar.w | 0) + 1;
       ar.streak = (ar.streak | 0) + 1;
-      if (ar.streak >= 3) delta += Math.min(6, (ar.streak - 2) * 2);
+      delta += bonusSerie(ar.streak);
       const gold = 220 + oldRk.min * 0.12 | 0;
       const medal = 18 + Math.floor(oldRk.min / 200) * 4;
       SV.gold += gold;
@@ -407,7 +411,7 @@
     G.arRew = { win: false, delta: ar.pts - avant, quitte: true };
     st.opps = null;
     st.mode = 'classee';
-    st.msg = `Combat quitté contre ${opp.name} : il compte comme une défaite (${ar.pts - avant} pts).`;
+    st.mal = st.msg = `Combat quitté contre ${opp.name} : il compte comme une défaite (${ar.pts - avant} pts).`;
     _('save')();
   }
 
@@ -467,7 +471,7 @@
       let inner = '';
       if (st.sub === 'defis') {
         const bLeft = battlesLeft();
-        inner = `<p class="ar-note"><b>Entraînement classé :</b> ces équipes sont jouées par l’ordinateur. Tes points, ton rang et tes récompenses comptent vraiment. Quitter = défaite.</p><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:13px;font-weight:700;color:#d9d0f2">
+        inner = `<p class="ar-note"><b>Entraînement classé :</b> ces équipes sont jouées par l’ordinateur. Tes points, ton rang et tes récompenses comptent vraiment. Quitter = défaite, et le combat du jour est utilisé.</p><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:13px;font-weight:700;color:#d9d0f2">
           <span>${arImg('qg_pvp', 'xs')} Combats classés restants aujourd’hui : <b style="color:${bLeft > 0 ? '#ffd166' : '#ff6b6b'}">${bLeft} / ${DAILY_BATTLES}</b></span>
           <span style="opacity:.78">Réinitialisation chaque jour à minuit</span>
         </div><div class="ar-grid">${st.opps.map((o, i) => `
@@ -482,7 +486,7 @@
               return c ? `<div class="ar-opp-d">${pic(c)}<small>n.${sp.l}</small></div>` : '';
             }).join('')}</div>
             <div class="ar-opp-ft">
-              <span class="ar-pts">+${o.winPts} pts <em>${o.losePts} pts</em></span>
+              <span class="ar-pts">+${o.winPts + bonusSerie((ar.streak | 0) + 1)} pts <em>${o.losePts} pts</em></span>
               <button type="button" class="ar-go" data-ar="fight:${i}"${team.length ? '' : ' disabled'}>Combattre à 5 contre 5</button>
             </div>
           </div>`).join('')}</div>`;
@@ -492,8 +496,8 @@
         inner = `<p class="ar-note"><b>Tu es ${place === 1 ? '1er' : place + 'e'} sur ${rows.length}.</b> Classement d’entraînement : les autres dresseurs sont joués par l’ordinateur et leur score ne change pas.</p><ol class="ar-lb">${rows.map((r, i) => `
           <li class="${r.me ? 'me' : ''}">
             <span class="num">#${i + 1}</span>
-            <div class="who"><b>${esc(r.name)}${r.me && r.name !== 'Toi' ? ' (Toi)' : ''}</b><small>${rkImg(r.rank, 'xs')} ${r.rank.n}</small></div>
-            <span class="ar-rk-tag" style="--rc:${r.rank.col}">${r.rank.n}</span>
+            <div class="who"><b>${esc(r.name)}${r.me && r.name !== 'Toi' ? ' (Toi)' : ''}</b></div>
+            <span class="ar-rk-tag" style="--rc:${r.rank.col}">${rkImg(r.rank, 'xs')} ${r.rank.n}</span>
             <span class="pts">${r.pts} pts</span>
           </li>`).join('')}</ol>`;
       } else {
@@ -520,7 +524,7 @@
             <button type="button" class="ar-claim" data-ar="claim"${canClaim && playedToday() ? '' : ' disabled'}>${!canClaim ? '✓ Déjà récupérée aujourd’hui — reviens demain !' : playedToday() ? `Réclamer ma récompense (${rk.n})` : 'Joue 1 combat classé pour débloquer'}</button>
           </div>
         </div>
-        ${st.msg ? `<div class="ar-msg">${esc(st.msg)}</div>` : ''}
+        ${st.msg ? `<div class="ar-msg${st.mal === st.msg ? ' mal' : ''}">${esc(st.msg)}</div>` : ''}
         ${teamBar}
         <div class="ar-tabs">
           <div class="ar-tab-g">
@@ -546,7 +550,7 @@
               <input id="ar-priv-code" class="ar-inp" maxlength="5" autocomplete="off" placeholder="CODE" value="${esc(st.privCode)}">
               <button type="button" class="btn ghost" data-ar="priv-join">Rejoindre</button>
             </div>
-            ${duelTxt ? `<p class="sub${duelBad ? ' bad' : ''}" style="margin:10px 0 0">${duelTxt}</p>` : ''}
+            ${st.codeMsg ? `<p class="sub bad" role="alert" style="margin:10px 0 0">${st.codeMsg}</p>` : duelTxt ? `<p class="sub${duelBad ? ' bad' : ''}" style="margin:10px 0 0">${duelTxt}</p>` : ''}
           </div>
           <div class="ar-priv-box">
             <h3 style="margin:0 0 6px;color:#ffd166;font-size:18px">Duel local, sur le même écran</h3>
@@ -598,12 +602,13 @@
       const val = b.getAttribute('data-ar') || '';
       const [a, arg] = val.split(':');
       try { _('sfx')('ui'); } catch (er) { }
-      if (a === 'mode') { st.mode = arg === 'privee' ? 'privee' : 'classee'; st.msg = ''; return _('render')(); }
+      if (a === 'mode') { st.mode = arg === 'privee' ? 'privee' : 'classee'; st.msg = st.codeMsg = ''; return _('render')(); }
       if (a === 'sub') { st.sub = arg || 'defis'; return _('render')(); }
       if (a === 'refresh') { genOpponents(); st.msg = ''; return _('render')(); }
       if (a === 'claim') { return claimDailyRankReward(); }
       if (a === 'fight') { return startRankedFight(+arg || 0); }
       if (a === 'priv-create') {
+        st.codeMsg = '';
         const SV = _('SV');
         SV.pvpf = 5;
         SV.pvp5 = myTeam5();
@@ -614,7 +619,8 @@
       if (a === 'priv-join') {
         const inp = document.getElementById('ar-priv-code');
         const code = ((inp ? inp.value : st.privCode) || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
-        if (code.length < 4) return;
+        if (code.length < 4) { st.privCode = code; st.codeMsg = 'Tape d’abord le code de la partie : ton adversaire le voit sur son écran.'; _('render')(); const i2 = document.getElementById('ar-priv-code'); if (i2) i2.focus(); const m2 = document.querySelector('.ar-priv-box .bad'); if (m2) m2.scrollIntoView({ block: 'nearest' }); if (window.EnergieReliques) EnergieReliques.showToast('Tape d’abord le code de la partie.'); return; }
+        st.codeMsg = '';
         st.privCode = code;
         const SV = _('SV');
         SV.pvpf = 5;
@@ -640,5 +646,5 @@
     bindEvents();
   }
 
-  window.AreneRework = { init, vue, fin, finBox, quitte, oublie: () => { st.msg = ''; }, openTeamEditor, applyTeam5, dailyReady, battlesLeft, RANKS };
+  window.AreneRework = { init, vue, fin, finBox, quitte, oublie: () => { st.msg = st.codeMsg = ''; }, openTeamEditor, applyTeam5, dailyReady, battlesLeft, RANKS };
 })();
