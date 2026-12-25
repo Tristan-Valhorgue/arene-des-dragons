@@ -237,7 +237,7 @@
   }
 
   /* ======================= texte ======================= */
-  const EFL = k => { const e = B && B.EFF[k]; return e ? e.l : k };
+  const EFL = k => { const e = B && B.EFF[k]; return e ? e.l.replace(' ▲', '+').replace(' ▼', '−') : k };
   const tours = n => n + ' tour' + (n > 1 ? 's' : '');
   const CIB = { t: 'à la cible', tous: 'à tous les adversaires' };
   const NOMS = {

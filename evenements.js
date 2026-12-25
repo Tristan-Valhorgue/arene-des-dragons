@@ -551,6 +551,7 @@
 .evt-actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
 .evt-actions.go{position:sticky;bottom:0;z-index:4;margin:0 -22px -22px;padding:12px 22px;border-radius:0 0 22px 22px;background:linear-gradient(180deg,rgba(17,11,37,0),rgb(17,11,37) 28%)}
 .evt-actions .btn{display:inline-flex;align-items:center;gap:8px}
+@media(min-width:861px){html:not(.short) .evt-actions.go{background:none;justify-content:flex-end;pointer-events:none}html:not(.short) .evt-actions.go .btn{pointer-events:auto;box-shadow:0 0 0 4px rgb(17,11,37),0 10px 28px rgba(0,0,0,.7)}}
 @media(max-width:860px){.evt-detail{grid-template-columns:1fr}.evt-nav-btn{display:none}.evt-card{flex:0 0 285px;min-height:420px}}
 .short .evt-nav-btn{display:none}.short .evt-card{flex:0 0 265px;min-height:300px}.short .evt-hero{height:115px}.short .evt-body{padding:10px 12px 12px;gap:6px}
 `;

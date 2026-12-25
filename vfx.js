@@ -130,10 +130,8 @@
  function pulseLight(pos,color,intensity=3.2,dist=11,dur=260){
   try{
    if(!C||!C.T3||!C.T3.scene||!pos)return;
-   if(!fxLight){
-    fxLight=new THREE.PointLight('#ffffff',0,12);
-    C.T3.scene.add(fxLight);
-   }
+   if(!fxLight)fxLight=new THREE.PointLight('#ffffff',0,12);
+   if(!fxLight.parent)(C.T3.fx||C.T3.scene).add(fxLight);   /* rangée avec les effets : elle part avec eux quand on quitte un combat en plein coup */
    fxLight.color.set(color||'#ffd166');
    fxLight.position.copy(pos);
    fxLight.distance=dist;
@@ -1386,6 +1384,7 @@
  }
 
  const ENV_AMB={
+  colisee:{c1:'#ffe9b8',c2:'#fff6dc',up:.5,g:-.08,sp:.6,sz:.12},   /* v296 : colisée de l'Arène */
   volcan:{c1:'#ff6a1a',c2:'#ffd166',up:1.9,g:-.4,sp:.9,sz:.15},
   glacier:{c1:'#d8f6ff',c2:'#8fe8ff',up:-.7,g:.25,sp:1.1,sz:.14},
   foret:{c1:'#b8ff6a',c2:'#ffe680',up:.75,g:-.15,sp:.8,sz:.14},

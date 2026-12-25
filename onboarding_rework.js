@@ -152,6 +152,7 @@ html.rot #onb-tut:not(.cbt){--w:min(540px,calc(var(--zw) - 172px));width:var(--w
 #onb-tut.cbt .onb-tx p{font-size:11.5px;line-height:1.35}
 #onb-tut.cbt .onb-skip{padding:3px 9px}
 html.short #onb-tut.cbt{--w:min(330px,calc(100% - 350px));top:auto;bottom:4px;width:var(--w);left:calc(100% - 6px - var(--w) / 2);gap:8px;padding:5px 8px}
+body:has(#jgch) #onb-tut.cbt,body:has(#jgch) #onb-ptr{display:none}
 html.short #onb-tut.cbt .onb-ic{display:none}
 html.short #onb-tut.cbt .onb-tx>b{font-size:12px;margin:0}
 html.short #onb-tut.cbt .onb-tx p{font-size:10.5px;line-height:1.25}
@@ -161,6 +162,7 @@ body:has(#onb-pro-titre) :is(.logbox,.lb){visibility:hidden}
 @media (min-width:1040px){html:not(.short) #onb-tut.cbt{top:auto;bottom:10px;left:calc(100% - 172px);width:320px;flex-wrap:wrap;gap:4px 8px;padding:8px 11px}
 html:not(.short) #onb-tut.cbt .onb-ic{display:none}
 html:not(.short) #onb-tut.cbt .onb-act{flex-direction:row;margin-left:auto}}
+@media (min-width:1040px) and (max-width:1429px){html:not(.short) body.battle:has(#onb-tut.cbt) .act{padding-right:344px}}
 /* téléphone : le butin d'une étape d'Histoire sur 2 colonnes, pour que « Étape suivante » reste à l'écran */
 html.short .endbox .loot.hloot{grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}
 html.short .endbox .loot.hloot .lt{padding:6px 8px;font-size:13px}
@@ -1215,7 +1217,7 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
       const ds = dailyState(SV);
       if (nAutres(SV) > 0 && (SV.firstChests | 0) < 2) {
         showTut('Ouvre ton coffre !',
-          'Tu as un coffre prêt ! Tes <b>2 premiers coffres</b>' + (nMagique(SV) ? ' (hors coffre magique)' : '') + ' garantissent un <b>nouveau dragon</b> + de l’équipement.',
+          'Tu as un coffre prêt ! Tes <b>2 premiers coffres</b>' + (nMagique(SV) ? ' (hors coffre magique)' : '') + ' garantissent un <b>nouveau dragon</b> et de l’équipement.',
           { cta: 'Ouvrir mes coffres', onCta: () => { try { J('leave')('chests'); } catch (e) { } }, pointTo: '#onb-cta' });
       } else if (hs === 0) {
         showTut('Chapitre 1 — La Colère du Brasier',
@@ -1223,7 +1225,7 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
           { cta: 'Ouvrir l’Histoire', onCta: () => openStoryModal(), pointTo: document.getElementById('onb-hist-cta') ? '#onb-hist-cta' : '#onb-btn-hist' });
       } else if (ds.ready) {
         showTut('Récupère ton Cadeau du Jour !',
-          'Chaque jour un nouveau cadeau t’attend dans <b><img class="rpg-ic xs" src="img/icons/dock_cadeau.webp?v=296" alt="" draggable="false"> Cadeau du jour</b> (jusqu’à un <b>Coffre Légendaire</b> au 7e jour) !',
+          'Chaque jour un nouveau cadeau t’attend dans <b style="white-space:nowrap"><img class="rpg-ic xs" src="img/icons/dock_cadeau.webp?v=296" alt="" draggable="false"> Cadeau du jour</b> (jusqu’à un <b>Coffre Légendaire</b> au 7e jour) !',
           { cta: 'Ouvrir le cadeau', onCta: () => openDailyModal(), pointTo: '#onb-btn-daily' });
       } else if (hs >= 1 && (SV.firstChests | 0) >= 1 && !SV.tutEquipSeen) {
         showTut('Améliore et équipe tes dragons',

@@ -24,7 +24,7 @@
  else if(Q&&Q.indexOf('liste:')===0)LISTE=decodeURIComponent(Q.slice(6)).split(',').filter(Boolean);
  const PETIT=(window.matchMedia&&matchMedia('(pointer:coarse)').matches)||Math.min(screen.width,screen.height)<700||/[?&]creatpetit=1/.test(location.search);
  const TEX=PETIT?512:1024;          // côté maximal des textures envoyées à la carte graphique
- const GARDE_TEX=PETIT?8:24;        // créatures dont on garde les textures sur la carte graphique
+ const GARDE_TEX=PETIT?12:24;        // créatures dont on garde les textures sur la carte graphique
  const C={actif:Q!=='0',stats:{charges:0,poses:0,rates:0,ms:{}},petit:PETIT};
  const rendu=o=>!!(o.isMesh||o.isSprite||o.isPoints||o.isLine);
 
@@ -218,7 +218,7 @@
  /* v296 : cou relevé au repos. COU[id] = [base du cou, 2e segment, segments suivants, tête] en radians, ajoutés à l'affichage
     seulement (les rotations du jeu ne changent pas). Le poids baisse à .6 en vol (aile ouverte ; à 0 la tête plongeait au sol à l'atterrissage) et à 0 quand le corps se penche
     pour attaquer et à la mort. */
- const COU={hantise:[-.42,-.34,-.12,.62],noxar:[-.42,-.34,-.12,.62],umbrielle:[-.42,-.34,-.12,.62],simulacre:[-.42,-.34,-.12,.62],pyrrhos:[-.42,-.34,-.12,.62],kaldera:[-.42,-.34,-.12,.62]};
+ const COU={noxar:[-.42,-.34,-.12,.62],umbrielle:[-.42,-.34,-.12,.62],pyrrhos:[-.42,-.34,-.12,.62],kaldera:[-.42,-.34,-.12,.62]};
  function releve(m,P){
   if(!P||m.crC||!m.nsg||!m.nsg[0]||!m.head||!m.wh||!m.wh[0])return;m.crC=1;const h=m.wh[0],b=m.body;
   const w=()=>{let a=(-h.rotation.z/1.75-.4)/.6,c=1-Math.abs(b.rotation.x)/.45;a=a<0?0:a>1?1:a;c=c<0?0:c>1?1:c;return(.6+.4*a*a*(3-2*a))*c};
@@ -227,8 +227,18 @@
  }
  const AIL0=[.35,.8,.9],AILES={};
  /* numéro de chargement par modèle : ceux retouchés en v256 (textures) ; les autres gardent 147 */
- const VGLB={brasero:256,calcine:256,gaia:256,givrelame:256,gnomon:256,ignis:256,ignivar:256,nacrelune:256,nerys:256,prisme:256,fumerolle:265,pyrrhos:265,thalassa:256,thalweg:268},urlG=id=>DIR+id+'.glb?v='+(VGLB[id]||147);
- const SANS_YEUX=['suie','calcine','brasero','scorie','pyroclaste','ignis','pyrrhos','kaldera','fumerolle','cendrelys','ignivar','ronce','rocaille','sylve','corail','maelstrom','bruine','givrelame','gaia','sequoia','mycelia','leviathan','abysse','astrae','aurea','sylvaris','nerys','thalweg'];
+ const VGLB={hantise:297,simulacre:297,clairon:297,bruine:297,corail:297,yggra:297,brasero:256,calcine:256,gaia:256,givrelame:256,gnomon:256,ignis:256,ignivar:256,nacrelune:256,nerys:256,prisme:256,fumerolle:265,pyrrhos:265,thalassa:256,thalweg:268},urlG=id=>DIR+id+'.glb?v='+(VGLB[id]||147);
+ /* cou déjà relevé dans le modèle : jamais la pose « cou relevé » (table COU) en plus */
+ try{for(const i of ['hantise','simulacre'])delete COU[i]}catch(e){}
+ /* cou relevé dans le modèle : corps cabré (body.rotation.x < 0), le cou et la tête reviennent vers l'avant, à l'affichage seulement.
+    CABRE[id] = [base du cou, 2e segment, tête] : part de l'angle du corps rendue par chaque articulation. */
+ const CABRE={hantise:[1.7,1.2,1.95],simulacre:[1.9,1.35,2.2]};
+ function cabre(m,P){
+  if(!P||m.crK||!m.nsg||!m.nsg[1]||!m.head||!m.body)return;m.crK=1;const b=m.body;
+  const pose=(o,d)=>{const f=o.updateMatrix;o.updateMatrix=function(){const k=b.rotation.x;if(!(k<0))return f.call(this);const x=this.rotation.x;this.rotation.x=x+d*k;f.call(this);this.rotation.x=x}};
+  pose(m.nsg[0],-P[0]);pose(m.nsg[1],-P[1]);pose(m.head,P[2]);
+ }
+ const SANS_YEUX=['hantise','simulacre','clairon','yggra','suie','calcine','brasero','scorie','pyroclaste','ignis','pyrrhos','kaldera','fumerolle','cendrelys','ignivar','ronce','rocaille','sylve','corail','maelstrom','bruine','givrelame','gaia','sequoia','mycelia','leviathan','abysse','astrae','aurea','sylvaris','nerys','thalweg'];
  function appliquer(m,id,e){
   try{
    if(m.cr||!m.outer)return;
@@ -270,6 +280,7 @@
    m.fig.add(x);x.bind(sk,new THREE.Matrix4());
    /* yeux du jeu (m.eyes) masqués quand le modèle a ses propres yeux ailleurs sur la tête (sinon : 4 yeux) */
    if((e.x.yeux===0||SANS_YEUX.indexOf(id)>=0)&&m.eyes)m.eyes.visible=false;
+   cabre(m,CABRE[id]);
    m.mats.push(mat);m.cr=id;m.crR=null;C.stats.poses++;
    if(window.DragonsAAA3D&&DragonsAAA3D.dressV2)try{DragonsAAA3D.dressV2(m,x,mat,id)}catch(er){}
   }catch(err){C.stats.rates++;if(!averti[id+'p']){averti[id+'p']=1;console.warn('creatures.js : '+id+' : modèle non posé, dessin d\'origine gardé',err)}}

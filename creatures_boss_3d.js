@@ -52,7 +52,7 @@
   griffon:2.2,sphinx_sable:1.55,chevalier:1.8,lancier:1.6,automate_horloge:1.45,pretresse:2.2,paladin:1.2,boss_archonte_cieux:2.2,hist_momie_soleil:1.45,
   hist_scorpion_ambre:1.45,hist_harfang_astral:2,hist_myconide_spores:1.45,valkyrie_glace:1.4,hist_automate_airain:1.3,corsaire_corail:1.3,squelette:1.3,necro:1.25,forban:1.2,
   crocodile:1.3,basilic:1.1,hist_gargouille_astrale:2.2};
- const ECLAT={dj_vulkrag:[2.6,2.2,2.1],dj_malefor:[2.3,2.2,2.4]};
+ const ECLAT={dj_vulkrag:[2.6,2.2,2.1],dj_malefor:[2.3,2.2,2.4],'golem@volcan':[2,2.6,3.6]}; /* nom@décor : seulement dans ce décor */
  const TAILLE={chevalier:.52,gobelin:1.3,necro:1.25};
  const GEANT={dj_abysmalis:.62,dj_thalassor:.86};
  const ACTE3={mob_noye_lanterne:'hist_noye_lanterne',mob_crabe_cuirasse:'hist_crabe_cuirasse',mob_mante_ronce:'hist_mante_ronces',mob_hydre_marais:'boss_hydre_marais',
@@ -189,11 +189,21 @@
   return root;
  }
 
+ /* ===== v296, seconde vague : BOSS DU DONJON ALLÉGÉS SUR ÉCRAN TACTILE =====
+    LEGER : les boss qui ont un fichier « <nom>_tel.glb » à côté de l'original (quatre fois moins de triangles, images plus petites,
+    même silhouette). Sur un écran tactile le jeu demande ce fichier ; s'il manque ou ne se lit pas, il reprend l'original sans
+    rien dire. Sur ordinateur rien ne change : aucun fichier « _tel » n'est demandé.
+    Valeur 1 = le fichier léger prend le numéro de chargement de l'original s'il en a un (« ?v=… ») ; un nombre plus grand = son
+    propre numéro (à changer quand le fichier léger est republié seul : son adresse doit changer). */
+ const LEGER={dj_abysmalis:1,dj_chronovex:1,dj_malefor:1,dj_mycora:1,dj_nyxaroth:1,dj_sylvanok:1,dj_thalassor:1,dj_vulkrag:1,dj_valkor:1,dj_glaciaris:1};
+ const TACTILE=!!(window.matchMedia&&matchMedia('(pointer:coarse)').matches);
+ const fichier=(key,url)=>{const q=url.indexOf('?'),nu=q<0?url:url.slice(0,q);return TACTILE&&LEGER[key]&&nu==='models/ennemis_aaa/'+key+'.glb'?'models/ennemis_aaa/'+key+'_tel.glb'+(LEGER[key]>1?'?v='+LEGER[key]:q<0?'':url.slice(q)):url};
+
  function loadGLBUrl(key,url,cb){
   vu(key);
   if(GLB_CACHE[key]){cb(GLB_CACHE[key]);return;}
   if(!GLB_PROM[key]){
-   GLB_PROM[key]=fetch(url)
+   const lire=url=>fetch(url)
     .then(r=>r.ok?r.arrayBuffer():null)
     .then(async buf=>{
      if(!buf)return null;
@@ -216,6 +226,8 @@
      return sc;
     })
     .catch(()=>null);
+   const leger=fichier(key,url);
+   GLB_PROM[key]=leger!==url?lire(leger).then(sc=>sc||lire(url)):lire(url);
   }
   GLB_PROM[key].then(sc=>{if(sc)cb(sc);});
  }
@@ -240,6 +252,11 @@
 
  /* v295 : ennemis presque noirs : leurs couleurs sombres remontent vers cette clarté, teinte gardée (les parties déjà claires et les yeux ne changent pas) */
  const ECLAIRCI={golem:.1,chasseur:.1,chauvesouris:.24,sorciere:.12};
+ /* ===== v296 : NUMÉRO DE CHARGEMENT PAR MODÈLE D'ENNEMI =====
+    VENN : pour republier un fichier models/ennemis_aaa/<nom>.glb, y mettre son nom avec le numéro de la version
+    (même principe que VGLB de creatures.js pour les dragons). Un nom absent garde son adresse d'avant. */
+ const VENN={forban:297,harpon:297,corsaire_corail:297,minotaure_forge:297,necro:297,golem:297,orque:297,orquechef:297,manticore:297,griffon:297,troll:297};
+
  function buildTitanGLB(tid,L,team,mul=1,urlPrefix='models/titans_aaa/',tn=null){
   if(!E||!window.THREE)return null;
   const T3=E.T3,sph=E.sph,BM=E.BM,TEAMC=E.TEAMC,PI=Math.PI,G=()=>new THREE.Group();
@@ -266,7 +283,7 @@
      const cm=m.clone();
      cm.userData=cm.userData||{};
      if(!/^ti_/.test(tid)){const q=cm.userData;if(q.vc&&cm.color){q.anc=cm.color.toArray();vraiCol(cm.color,q.vc,tid)}if(q.rel){if(cm.normalMap)cm.normalScale.set(q.rel[0],q.rel[0]);if(q.rel[1])cm.roughness=1}
-     if(ECLAT[tid]&&cm.map&&cm.color){const e=ECLAT[tid];cm.color.r*=e[0];cm.color.g*=e[1];cm.color.b*=e[2]}
+     const e=ECLAT[tid+'@'+String(T3.envName||'').split(/[#:|\d]/)[0]]||ECLAT[tid];if(e&&cm.map&&cm.color){cm.color.r*=e[0];cm.color.g*=e[1];cm.color.b*=e[2]}
      lisere(cm,tid)}
     if(tn&&cm.color)cm.color.multiply(new THREE.Color(tn[0],tn[1],tn[2]));
      if(ECLAIRCI[tid]&&cm.color){const t=ECLAIRCI[tid],x=Math.max(cm.color.r,cm.color.g,cm.color.b,1e-4);if(x<t)cm.color.multiplyScalar(t*(.5+.5*Math.sqrt(x/t))/x);
@@ -282,7 +299,7 @@
    else if((urlPrefix==='models/prisme_aaa/'||urlPrefix==='models/lumiere_aaa/')&&window.DragonsAAA3D){try{const c=E&&E.R&&E.R.find(x=>x.id===tid);if(c){outer.userData._drgAaaDone=0;DragonsAAA3D.dress({outer,bi,ch,mats,titanGlb:1},c);}}catch(e){}}
   };
 
-  loadGLBUrl(tid,urlPrefix+tid+'.glb',mountScene);
+  loadGLBUrl(tid,urlPrefix+tid+'.glb'+(urlPrefix==='models/ennemis_aaa/'&&VENN[tid]?'?v='+VENN[tid]:''),mountScene);
 
   const blob=new THREE.Mesh(new THREE.CircleGeometry(1.35*size,20),new THREE.MeshBasicMaterial({toneMapped:false,map:T3.glowTex,color:'#000000',transparent:true,opacity:.58,depthWrite:false}));
   blob.rotation.x=-PI/2;blob.position.y=.03;outer.add(blob);
@@ -713,6 +730,7 @@
   build,
   beaux,
   menage,
+  fichier,
   detectKind,
   detectTitanId
  };

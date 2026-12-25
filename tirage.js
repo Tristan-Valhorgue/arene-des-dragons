@@ -72,6 +72,7 @@
 html.short #tir .trib{top:12px}
 html.short #tir .tpass{top:auto;bottom:max(10px,env(safe-area-inset-bottom,0px));padding:6px 13px;font-size:13px}
 html.short #tir .tchip{font-size:13px;padding:3px 10px 3px 4px}html.short #tir .tchip .coin{width:18px;height:18px}
+@media(max-width:720px){html.short #tir .tmin .tchip{font-size:11.5px;padding:1px 7px 1px 3px;gap:4px}html.short #tir .tmin .tchip>:first-child:not(.tv){width:20px!important;height:20px!important}}
 `;
   document.head.appendChild(s);
  }

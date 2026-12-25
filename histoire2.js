@@ -643,10 +643,12 @@
   }
   /* teinte : chaque matériau du modèle (déjà propre à cette unité) tiré vers la couleur de la troupe, avec une lueur ;
      les modèles .glb arrivent un peu après la construction : on réessaie quelques fois */
+  /* réglages AFFICHÉS en plus pour un modèle à image (km = part de la couleur, em = lueur) : jamais dans ORDRE ni BOSS (empreinte) */
+  const TEINTE_VUE = new Map([[ORDRE.bailleur.teinte, { km: .7, em: .13 }]]);
   const HAB = { baillon: 1 };
   function teinter(m, T) {
     const TH = window.THREE; if (!TH || !m || !T) return;
-    const c = new TH.Color(T.c), e = T.e ? new TH.Color(T.e) : null; let n = 0;
+    const c = new TH.Color(T.c), e = T.e ? new TH.Color(T.e) : null, X = TEINTE_VUE.get(T) || {}; let n = 0;
     let tmp = 0, suite = 0;
     const go = () => {
       // v143 d'index.html : tant que le fichier .glb d'un ennemi n'est pas arrivé, un dessin en code provisoire (m.b3tmp) tient
@@ -657,7 +659,8 @@
       const L = m.mats; if (!L || !L.length) { if (!m.b3tmp && ++n < 40) setTimeout(go, 250); return }
       L.forEach(mt => {
         if (!mt || mt.__h2t) return; mt.__h2t = 1;
-        if (mt.color) mt.color.lerp(c, T.k || .45);
+        if (mt.color) mt.color.lerp(c, mt.map && X.km ? X.km : (T.k || .45));
+        if (mt.map && X.em && mt.emissive) { mt.emissive.copy(c).multiplyScalar(X.em); mt.emissiveIntensity = 1; mt.userData = mt.userData || {}; mt.userData.e = mt.emissive.clone() } else
         if (e && mt.emissive) { mt.emissive.lerp(e, .6); if (mt.emissiveIntensity != null && mt.emissiveIntensity < .6) mt.emissiveIntensity = .6; mt.userData = mt.userData || {}; mt.userData.e = mt.emissive.clone() }
         mt.needsUpdate = true;
       });

@@ -116,7 +116,7 @@
     const allUrls = isFresh ? dragonGlbs.concat(PBR_TEX, QG_GLBS) : PBR_TEX.concat(QG_GLBS, dragonGlbs);
     /* v283 : le Prologue affiche le vrai modèle d'Abysmalis (6 Mo). Pour un nouveau joueur il part en premier, seul, et il est
        monté dès qu'il est reçu ; s'il n'est pas là à temps, le jeu montre l'Empereur dessiné en code puis le remplace. */
-    const BOSS = 'models/ennemis_aaa/dj_abysmalis.glb';
+    const BOSS0 = 'models/ennemis_aaa/dj_abysmalis.glb', BOSS = window.Boss3D && Boss3D.fichier ? Boss3D.fichier('dj_abysmalis', BOSS0) : BOSS0;
     const bossPret = () => { try { return _('B3OK.dj_abysmalis') === 1; } catch (e) { return true; } };
     if (isFresh) fetchQuiet(BOSS).then(() => { try { _("b3One(R.find(x=>x.id==='dj_abysmalis'))"); } catch (e) { } });
     /* v290 : ce que montre la première scène (sol et fond de l'arène, icônes des 15 attaques, 6 portraits : 0,75 Mo) part tout de suite */

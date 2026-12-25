@@ -354,7 +354,7 @@
     const mySpecs = teamIds.map((id, i) => ({
       id, l: SV.owned[id].l, s: SV.owned[id].s || 0, g: gearB(id), k: i
     }));
-    const env = envs[Math.floor(Math.random() * envs.length)] || 'cieux';
+    const env = window.Colisee ? 'colisee' : (envs[Math.floor(Math.random() * envs.length)] || 'cieux');
     const myName = (SV.name || 'Toi').slice(0, 16);
     _('beginBattle')('solo', [mySpecs, opp.specs], env, [myName, opp.name], {
       kind: 'arena5',
@@ -619,7 +619,7 @@
       if (a === 'priv-join') {
         const inp = document.getElementById('ar-priv-code');
         const code = ((inp ? inp.value : st.privCode) || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
-        if (code.length < 4) { st.privCode = code; st.codeMsg = 'Tape d’abord le code de la partie : ton adversaire le voit sur son écran.'; _('render')(); const i2 = document.getElementById('ar-priv-code'); if (i2) i2.focus(); const m2 = document.querySelector('.ar-priv-box .bad'); if (m2) m2.scrollIntoView({ block: 'nearest' }); if (window.EnergieReliques) EnergieReliques.showToast('Tape d’abord le code de la partie.'); return; }
+        if (code.length < 4) { st.privCode = code; st.codeMsg = 'Tape d’abord le code de la partie : ton adversaire le voit sur son écran.'; _('render')(); const i2 = document.getElementById('ar-priv-code'); if (i2) i2.focus(); const m2 = document.querySelector('.ar-priv-box .bad'); let vu2 = false; if (m2) { m2.scrollIntoView({ block: 'nearest' }); const r2 = m2.getBoundingClientRect(); vu2 = r2.height > 0 && r2.top >= -1 && r2.left >= -1 && r2.bottom <= innerHeight + 1 && r2.right <= innerWidth + 1; } /* v296 : le message est déjà sous le bouton ; la bulle (posée sur le champ du code) ne sert que s'il est hors de l'écran ; 1 px de tolérance : téléphone debout, le message est collé au bord (-0,19 px) */ if (!vu2 && window.EnergieReliques) EnergieReliques.showToast('Tape d’abord le code de la partie.'); return; }
         st.codeMsg = '';
         st.privCode = code;
         const SV = _('SV');
@@ -642,6 +642,16 @@
 
   function init(ev) {
     EV = ev;
+    try {   /* v296 : le colisée pour tout combat d'Arène (classé : kind 'arena5' ; partie privée : mode 'pvp') */
+      const bb0 = _('beginBattle');
+      if (typeof bb0 === 'function' && !bb0.__colisee) {
+        const bb = function (mode, teams, env, names, extra) {
+          if (window.Colisee && (mode === 'pvp' || (extra && extra.kind === 'arena5'))) env = 'colisee';
+          return bb0.call(this, mode, teams, env, names, extra);
+        };
+        bb.__colisee = 1; _('f=>{beginBattle=f}')(bb);
+      }
+    } catch (e) { }
     injectCSS();
     bindEvents();
   }

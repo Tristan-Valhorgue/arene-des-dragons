@@ -330,6 +330,10 @@
     annonceChefs(g);
   }
   /* rappel discret à l'écran + ligne du journal */
+  /* v296 : le bandeau du chef attend la fin des titres du début, et s'efface le temps qu'un titre passe sur lui */
+  const CHEF_ATT = { debut: 1200, pas: 150, calme: 1250, max: 11000, lu: 4200, vie: 9000 };
+  const surBandeau = (e, b) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.top < b.bottom + 6 && r.bottom > b.top - 6 && r.left < b.right && r.right > b.left };
+  const sousTitre = box => { const b = box.getBoundingClientRect(); return [...document.querySelectorAll('#fx .cast')].some(e => surBandeau(e, b) && +getComputedStyle(e).opacity > .05 /* un titre déjà éteint reste 0,5 s dans la page : il ne compte plus */) };
   function annonceChefs(g) {
     const L = g.cp.chef.map((c, t) => { if (!c) return ''; const ch = CHEFS[c.id], K = CAMPS[c.camp], nm = B.byId(c.id).name; return `<div class="cpan t${t}">${COURONNE}${emb(c.camp)}<span class="cpx"><b>${esc(nm)} · ${esc(ch.n)} <i class="cppal">palier ${ROMAIN[c.pal - 1]}</i></b><small>${esc(chefD(ch, c.pal))}${ch.tous ? ' (tous les dragons)' : ch.mix ? ` (${c.nEl} élément${c.nEl > 1 ? 's' : ''})` : ch.champ || ch.seul ? ' (' + esc(K.c) + ' seulement)' : ''}${c.pure ? ' · équipe pure' : ''}</small></span></div>` }).filter(Boolean);
     if (!L.length) return;
@@ -340,10 +344,18 @@
         if (B.G !== g || g.over) return;
         let box = document.getElementById('cpann'); if (box) box.remove();
         box = document.createElement('div'); box.id = 'cpann'; box.innerHTML = L.join(''); document.body.appendChild(box);
-        setTimeout(() => box.classList.add('out'), 4200); setTimeout(() => box.remove(), 5000);
+        const t0 = performance.now(); let t1 = t0, lu = 0, neuf = -1e9, mo = null;
+        /* un titre qui arrive sur le bandeau le cache à l'instant même (sans attendre le relevé suivant) */
+        try { const fx = document.getElementById('fx'); if (fx && window.MutationObserver) { mo = new MutationObserver(M => { try { const b = box.getBoundingClientRect(); if (M.some(m => [...m.addedNodes].some(e => e.nodeType === 1 && e.matches('.cast') && surBandeau(e, b)))) { box.classList.add('sous'); neuf = performance.now() } } catch (er) { } }); mo.observe(fx, { childList: true, subtree: true }) } } catch (er) { }
+        const fin = () => { clearInterval(garde); if (mo) mo.disconnect() };
+        const garde = setInterval(() => { if (!box.isConnected) return fin(); const t = performance.now(); if (!box.classList.contains('sous')) lu += t - t1; t1 = t;
+          if (lu >= CHEF_ATT.lu || t - t0 >= CHEF_ATT.vie) { fin(); box.classList.add('out'); setTimeout(() => box.remove(), 800); return }
+          if (t - neuf < 250) return; /* le titre tout neuf est encore transparent : on ne rouvre pas le bandeau sous lui */
+          let s = false; try { s = sousTitre(box) } catch (er) { } box.classList.toggle('sous', s) }, 100); try { box.classList.toggle('sous', sousTitre(box)) } catch (er) { }
       };
       /* v295 : Caverne : après le titre (jusqu'à 2 s), et après l'annonce de la règle quand elle passe aussi en grand titre (téléphone) */
-      if (g.cav) setTimeout(montre, document.documentElement.classList.contains('short') ? 4200 : 2100); else montre();
+      const calme = (n, c) => { if (B.G !== g || g.over) return; c = document.querySelector('#fx .cast') ? 0 : c + 1; if (c * CHEF_ATT.pas >= CHEF_ATT.calme || n * CHEF_ATT.pas >= CHEF_ATT.max) return montre(); setTimeout(calme, CHEF_ATT.pas, n + 1, c) };
+      if (g.cav) setTimeout(calme, CHEF_ATT.debut, 0, 0); else montre();
     }, 0);
   }
 
@@ -515,6 +527,7 @@ ${pas.length ? `<p class="sub">Tes dragons ${esc(K.du)} pas encore prêts (ce qu
 .cpno{font-size:11px;color:var(--muted);margin:4px 0}
 #cpann{position:fixed;top:max(56px,8vh);left:50%;transform:translateX(-50%);z-index:60;display:grid;gap:6px;pointer-events:none;width:min(560px,92vw);transition:opacity .7s}
 #cpann.out{opacity:0}
+#cpann.sous{opacity:0;transition:opacity .06s}#cpann:not(.out):not(.sous){transition:opacity .25s}
 .cpan{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:12px;background:rgba(14,9,28,.86);border:1px solid rgba(255,209,102,.5);font-size:12px;animation:cpin .5s ease-out}
 .cpan.t1{border-color:rgba(255,128,72,.6)}.cpan .cpx{display:grid}.cpan small{color:var(--muted);font-size:11px}.cpan .cpc{width:20px;height:20px}
 @keyframes cpin{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
