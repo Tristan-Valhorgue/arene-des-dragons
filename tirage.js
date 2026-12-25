@@ -32,17 +32,17 @@
 #tir .tb:before{content:'';position:absolute;inset:9px;border-radius:8px;border:1px solid rgba(255,255,255,.22)}
 #tir .tb:after{content:'✦';position:absolute;left:0;right:0;top:50%;transform:translateY(-55%);text-align:center;font-size:calc(var(--w)*.34);color:#fff;text-shadow:0 0 14px var(--rc),0 0 4px #fff}
 #tir .tfa{transform:rotateY(180deg);background:linear-gradient(180deg,var(--eb) 0,#140b26 78%);border:2px solid var(--rc);box-shadow:0 0 16px var(--rc);display:flex;flex-direction:column}
-#tir .tart{position:relative;flex:1 1 auto;min-height:0;overflow:hidden}
+#tir .tart{position:relative;z-index:0;isolation:isolate;flex:1 1 auto;min-height:0;overflow:hidden}
 #tir .tart img.ti{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #tir .tart .por{position:absolute;left:12%;top:8%;width:76%;height:auto;aspect-ratio:1/1;box-shadow:0 0 0 3px var(--rc),0 0 22px var(--rc)!important}
-#tir .tart:after{content:'';position:absolute;left:0;right:0;bottom:0;height:38%;background:linear-gradient(180deg,rgba(20,11,38,0),#140b26)}
-#tir .ttx{position:relative;padding:0 6px 7px;text-align:center;font-family:Inter,system-ui,sans-serif;line-height:1.15;color:#fff6ec;margin-top:-18%}
+#tir .tart:after{content:'';z-index:3;position:absolute;left:0;right:0;bottom:0;height:38%;background:linear-gradient(180deg,rgba(20,11,38,0),#140b26)}
+#tir .ttx{position:relative;z-index:3;padding:0 6px 7px;text-align:center;font-family:Inter,system-ui,sans-serif;line-height:1.15;color:#fff6ec;margin-top:-18%}
 #tir .ttx b{display:block;font-size:calc(var(--w)*.115 + 3px);font-weight:800;text-shadow:0 2px 4px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#tir .ttx i{display:block;font-style:normal;font-size:calc(var(--w)*.07 + 3px);font-weight:700;color:var(--rc);letter-spacing:.04em;text-transform:uppercase}
+#tir .ttx i{display:block;font-style:normal;font-size:calc(var(--w)*.07 + 3px);margin-top:.3em;font-weight:700;color:var(--rc);letter-spacing:.04em;text-transform:uppercase}
 #tir .ttx em{display:block;font-style:normal;font-size:calc(var(--w)*.075 + 4px);font-weight:800;margin-top:3px;color:#fff}
 #tir .ttx small{display:block;font-size:calc(var(--w)*.06 + 3px);color:#d9d0f2;margin-top:1px}
 #tir .tbar{display:block;height:4px;border-radius:3px;background:rgba(255,255,255,.15);margin:3px 10% 0;overflow:hidden}
-#tir .tbar i{display:block;height:100%;background:linear-gradient(90deg,#c77dff,#ffd166)}
+#tir .tbar i{display:block;height:100%;margin:0!important;background:linear-gradient(90deg,#c77dff,#ffd166)}
 #tir .tc.k-new .ttx em{color:var(--gold,#ffd166)}
 #tir .tc.k-st .ttx em{color:#ffd166}
 #tir .trib{position:absolute;left:50%;top:5px;transform:translateX(-50%) scale(0);z-index:4;font:800 calc(var(--w)*.07 + 5px) Inter,system-ui,sans-serif;color:#2a1600;background:linear-gradient(180deg,#fff3b0,#ffd166);border-radius:999px;padding:3px 10px;white-space:nowrap;box-shadow:0 2px 10px rgba(0,0,0,.5),0 0 14px #ffd166;transition:transform .35s cubic-bezier(.2,1.6,.4,1)}

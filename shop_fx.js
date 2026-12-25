@@ -107,6 +107,9 @@
         .sfx-top{padding:12px 16px 8px;gap:5px}
         .sfx-body{padding:0 16px 14px;gap:7px}
         .sfx-title{font-size:21px}
+        .sfx-ov{overflow-y:auto;align-items:flex-start;padding:10px}
+        .sfx-stage{margin:auto;zoom:.8}
+        .sfx-ov .sfx-art-wrap{width:72px;height:72px}
       }
     `;
     document.head.appendChild(st);

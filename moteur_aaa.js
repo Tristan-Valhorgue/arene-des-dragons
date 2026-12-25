@@ -91,6 +91,9 @@
     caverne: { c1: '#5be0ff', c2: '#c084fc', mist: '#3d6ea8', ray: '#7ce0ff', rayOp: 0.12, vy: 0.85, vx: 0.25, swirl: 1.0, sz: 0.40, op: 0.72 }
   };
 
+  /* v296 : part gardée des rayons du ciel (rayOp), par décor : ils blanchissaient le fond des décors clairs */
+  const RAYK = { glacier: 0.22, foret: 0.3, cieux: 0.22, plage: 0.22, nuit: 0.6, volcan: 0.6, donjon: 0.85, caverne: 0.6 };
+
   function makeGodRayMat(hex, opacity) {
     const c = new THREE.Color(hex);
     return new THREE.ShaderMaterial({
@@ -278,7 +281,7 @@
 
     // Couche 3 : God-Rays volumétriques doux depuis le ciel (Lumen-like)
     if (q >= 1) {
-      const rMat = makeGodRayMat(preset.ray, preset.rayOp);
+      const rMat = makeGodRayMat(preset.ray, preset.rayOp * (RAYK[key] || 1));
       const rGeo = new THREE.CylinderGeometry(key === 'hub' ? 3.2 : 1.5, key === 'hub' ? 8.5 : 4.2, key === 'hub' ? 36 : 22, 14, 1, true);
       const spots = key === 'hub'
         ? [[-14, 16, -12, 0.22, -0.34], [6, 17, -18, 0.18, -0.30], [22, 16, -6, 0.20, -0.32]]
@@ -309,58 +312,78 @@
   const waves = [];
   let craterTex = null;
 
-  function makeCraterTex() {
-    if (craterTex) return craterTex;
-    const S = 256;
-    const cv = document.createElement('canvas'); cv.width = cv.height = S;
+  /* v296 effets : fissures au sol et éclats de pierre des coups critiques et des ultimes.
+     vie (ms) et taille (m) de la fissure, force = clarté la plus haute, pierre = teinte des éclats, teinte = couleur du bord et du fil de la fissure par élément */
+  const CRACK = { vie: 2000, taille: 5.6, force: 0.95, pierre: '#a89c92', teinte: { feu: ['255,120,40', '255,240,190'], eau: ['130,215,255', '255,255,255'], nature: ['130,200,50', '240,255,190'], lumiere: ['255,190,70', '255,252,230'], ombre: ['150,70,255', '250,205,255'] } };
+  /* le dessin : [branches, écart de direction par pas, largeur, chance de ramifier, angle des rameaux, longueur mini, longueur en plus, halo au centre] */
+  const CRACK_D = {
+    feu: [15, .75, 2.3, .42, .7, 70, 44, .5],        // braises : cassures irrégulières, points chauds
+    eau: [12, .16, 2.5, .85, 1.05, 84, 32, .34],     // givre : aiguilles droites à barbes régulières
+    nature: [11, .85, 2.7, .55, .8, 74, 42, .3],     // racines : tortueuses, plus épaisses à la base
+    lumiere: [18, .22, 2.3, .25, .5, 56, 62, .5],    // rayons brisés, longueurs inégales
+    ombre: [13, 1.15, 2.4, .6, 1.2, 66, 50, .16]     // néant : éclairs cassés, centre presque vide
+  };
+  let elParCouleur = null;
+  function elDe(col) {
+    if (!elParCouleur) { const E = J('ELS'); elParCouleur = {}; if (E) for (const k in E) elParCouleur[E[k].c] = k; }
+    const F = J('FXU');
+    return elParCouleur[col] || (F && F.tpl && CRACK_D[F.tpl.el] ? F.tpl.el : 'feu');
+  }
+  function makeCraterTex(el) {
+    if (!craterTex) craterTex = {};
+    if (!CRACK_D[el]) el = 'feu';
+    if (craterTex[el]) return craterTex[el];
+    const S = 256, c = S / 2, D = CRACK_D[el], cv = document.createElement('canvas'); cv.width = cv.height = S;
     const x = cv.getContext('2d');
-    const cx = S / 2, cy = S / 2;
-    x.clearRect(0, 0, S, S);
-
-    // Noyau incandescent + halo de choc
-    const rg = x.createRadialGradient(cx, cy, 4, cx, cy, S * 0.46);
-    rg.addColorStop(0, 'rgba(255,255,255,0.95)');
-    rg.addColorStop(0.24, 'rgba(255,255,255,0.62)');
-    rg.addColorStop(0.55, 'rgba(255,255,255,0.22)');
-    rg.addColorStop(1, 'rgba(0,0,0,0)');
-    x.fillStyle = rg;
-    x.fillRect(0, 0, S, S);
-
-    // Fissures radiales dentelées lumineuses
-    x.lineCap = 'round';
-    for (let i = 0; i < 12; i++) {
-      let ang = (i / 12) * Math.PI * 2 + Math.sin(i * 4.7) * 0.18;
-      let px = cx, py = cy;
-      x.beginPath();
-      x.moveTo(px, py);
-      const steps = 5 + (i % 3);
-      for (let s = 1; s <= steps; s++) {
-        const dist = (S * 0.46) * (s / steps);
-        ang += Math.sin(i * 9.1 + s * 3.3) * 0.28;
-        px = cx + Math.cos(ang) * dist;
-        py = cy + Math.sin(ang) * dist;
-        x.lineTo(px, py);
+    let sd = 7 + el.length * 131 + el.charCodeAt(0) * 17; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647;   // hasard à part : le même dessin sur tous les écrans
+    const g = x.createRadialGradient(c, c, 1, c, c, S * .44);
+    const teint = CRACK.teinte[el], h = o => 'rgba(' + teint[0] + ',' + o + ')';
+    g.addColorStop(0, h(D[7])); g.addColorStop(.3, h(D[7] * .28)); g.addColorStop(1, h(0));
+    x.fillStyle = g; x.fillRect(0, 0, S, S); x.lineCap = 'round';
+    const T = [], trait = (ax, ay, bx, by, w, o) => T.push([ax, ay, bx, by, w, o]);
+    const br = (px, py, a, l, w, d) => {
+      const n = el === 'nature' ? 11 : 7;
+      for (let i = 0; i < n; i++) {
+        const f = 1 - i / n; a += (R() - .5) * D[1];
+        const qx = px + Math.cos(a) * l / n, qy = py + Math.sin(a) * l / n;
+        if (Math.hypot(qx - c, qy - c) > S * .485) return;
+        trait(px, py, qx, qy, Math.max(.55, w * f), .9 * f + .08);
+        if (el === 'feu' && d === 0 && R() < .22) trait(qx, qy, qx + .1, qy, 3 + R() * 2.5, .85);
+        px = qx; py = qy;
+        if (d < 2 && i > 0) {
+          if (el === 'eau' && d === 0) { br(px, py, a + D[4], l * .24 * f + 4, w * .55, 2); br(px, py, a - D[4], l * .24 * f + 4, w * .55, 2); }
+          else if (R() < D[3]) br(px, py, a + (R() < .5 ? -1 : 1) * D[4] * (.7 + R() * .6), l * .42 * f + 7, w * .6, d + 1);
+        }
       }
-      x.strokeStyle = 'rgba(255,255,255,0.98)';
-      x.lineWidth = 3.8 - (i % 2) * 0.9;
-      x.stroke();
-      x.strokeStyle = 'rgba(255,255,255,0.42)';
-      x.lineWidth = 9.5;
-      x.stroke();
+    };
+    for (let i = 0; i < D[0]; i++) { const a = i / D[0] * 6.283 + (R() - .5) * .3; br(c + Math.cos(a) * 6, c + Math.sin(a) * 6, a, D[5] + R() * D[6], D[2], 0); }
+    // quatre passes : la pierre ouverte (sombre, elle se lit sur les sols clairs), la lueur, le bord à la couleur de l'élément, puis le fil brûlant
+    [['16,9,14', 2, 2.6, .72], [teint[0], 3.4, 0, .16], [teint[0], 1.35, 0, 1], [teint[1], .4, 0, .9]].forEach(([k, f, plus, o]) => T.forEach(t => {
+      x.strokeStyle = 'rgba(' + k + ',' + t[5] * o + ')'; x.lineWidth = t[4] * f + plus; x.beginPath(); x.moveTo(t[0], t[1]); x.lineTo(t[2], t[3]); x.stroke();
+    }));
+    const t = new THREE.CanvasTexture(cv); t.anisotropy = 4; t.needsUpdate = true;
+    return (craterTex[el] = t);
+  }
+  /* éclat de pierre : l'octaèdre est cabossé (les sommets d'un même coin bougent ensemble), même nombre de triangles */
+  function cabosse(geo) {
+    const p = geo.attributes.position, K = {}; let n = 3;
+    for (let i = 0; i < p.count; i++) {
+      const k = [p.getX(i), p.getY(i), p.getZ(i)].map(v => Math.round(v * 100)).join();
+      const d = K[k] || (K[k] = [0, 1, 2].map(j => Math.sin(++n * 12.9 + j * 4.1)));
+      p.setXYZ(i, p.getX(i) + d[0] * .055, p.getY(i) + d[1] * .055, p.getZ(i) + d[2] * .055);
     }
-    const t = new THREE.CanvasTexture(cv);
-    t.needsUpdate = true;
-    return (craterTex = t);
+    p.needsUpdate = true; geo.computeVertexNormals();
   }
 
   function initChaos() {
     if (!rootGrp || debrisMesh) return;
     // Éclats anguleux de roche/cristal (plus de grosses boules !)
     const rockGeo = new THREE.OctahedronGeometry(0.15, 0);
+    cabosse(rockGeo);
     const rockMat = new THREE.MeshStandardMaterial({
-      color: '#ffffff',
-      roughness: 0.58,
-      metalness: 0.35,
+      color: CRACK.pierre,
+      roughness: 0.94,
+      metalness: 0.04,
       flatShading: true
     });
     debrisMesh = new THREE.InstancedMesh(rockGeo, rockMat, MAX_DEBRIS);
@@ -386,7 +409,8 @@
     rootGrp.add(debrisMesh);
 
     const cGeo = new THREE.PlaneGeometry(1, 1);
-    const tex = makeCraterTex();
+    const tex = makeCraterTex('feu');
+    ['eau', 'nature', 'lumiere', 'ombre'].forEach(makeCraterTex);   // dessinées une fois pour toutes, partagées
     for (let i = 0; i < MAX_CRATERS; i++) {
       const m = new THREE.Mesh(
         cGeo,
@@ -396,7 +420,6 @@
           transparent: true,
           opacity: 0,
           depthWrite: false,
-          blending: THREE.AdditiveBlending,
           toneMapped: false
         })
       );
@@ -439,8 +462,9 @@
     const pwr = Math.max(0.4, Math.min(2.2, power == null ? 1.0 : power));
     const count = Math.round((QL >= 2 ? 26 : 14) * pwr);
     const elemCol = new THREE.Color(col || '#ffd166');
-    const hotCol = elemCol.clone().lerp(new THREE.Color('#ffffff'), 0.45);
-    const stoneCol = new THREE.Color('#4a4358');
+    const el = elDe(col);
+    const stoneCol = new THREE.Color('#8a8078'), sombre = new THREE.Color('#544c50');
+    const hotCol = stoneCol.clone().lerp(elemCol, 0.55);   // un éclat sur six seulement garde la couleur de l'élément
 
     let spawned = 0;
     for (let i = 0; i < MAX_DEBRIS && spawned < count; i++) {
@@ -460,15 +484,15 @@
       d.vry = (Math.random() - 0.5) * 14;
       d.vrz = (Math.random() - 0.5) * 14;
       d.sc = (0.45 + Math.random() * 0.72) * (0.85 + pwr * 0.18);
-      d.ax = 0.55 + Math.random() * 0.6;
-      d.ay = 1.05 + Math.random() * 1.15;
-      d.az = 0.35 + Math.random() * 0.5;
+      d.ax = 0.6 + Math.random() * 0.6;
+      d.ay = 0.55 + Math.random() * 0.75;
+      d.az = 0.5 + Math.random() * 0.6;
       _dObj.position.set(d.x, d.y, d.z);
       _dObj.rotation.set(d.rx, d.ry, d.rz);
       _dObj.scale.set(d.sc * d.ax, d.sc * d.ay, d.sc * d.az);
       _dObj.updateMatrix();
       debrisMesh.setMatrixAt(i, _dObj.matrix);
-      _dCol.copy(spawned % 3 === 0 ? hotCol : spawned % 3 === 1 ? elemCol : stoneCol);
+      _dCol.copy(spawned % 6 === 0 ? hotCol : spawned % 2 ? stoneCol : sombre);
       debrisMesh.setColorAt(i, _dCol);
       spawned++;
     }
@@ -480,11 +504,12 @@
     // Cratère lumineux fissuré au sol (visible dès la frame 0)
     const cr = craters.find(c => c.life <= 0) || craters[0];
     if (cr) {
-      cr.life = cr.l0 = 3400 + pwr * 700;
-      cr.maxSc = 4.2 + pwr * 2.4;
+      cr.life = cr.l0 = CRACK.vie + pwr * 200;
+      cr.maxSc = CRACK.taille + pwr * 2.1;
+      cr.mesh.material.map = makeCraterTex(el);
       cr.mesh.position.set(pos.x, 0.145, pos.z);
       cr.mesh.rotation.z = Math.random() * Math.PI * 2;
-      cr.mesh.material.color.set(col || '#ffd166');
+      cr.mesh.material.color.set('#ffffff');
       cr.mesh.material.opacity = 0.96;
       cr.mesh.scale.setScalar(cr.maxSc * 0.72);
       cr.mesh.visible = true;
@@ -708,7 +733,7 @@
       const p = 1 - cr.life / cr.l0;
       const sc = p < 0.08 ? cr.maxSc * (0.72 + 0.28 * (p / 0.08)) : cr.maxSc;
       cr.mesh.scale.setScalar(sc);
-      cr.mesh.material.opacity = Math.max(0, Math.min(0.96, (1 - p) * 1.45));
+      cr.mesh.material.opacity = Math.max(0, Math.min(CRACK.force, (1 - p) * 1.45));
     }
 
     // Ondes de choc 3D

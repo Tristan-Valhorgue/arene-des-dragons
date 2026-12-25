@@ -13,15 +13,15 @@
 
   /* Icônes RPG peintes (WebP dans img/icons/) */
   const EN_SVG = {
-    camp: `<img class="en2-svg rpg-ic" src="img/icons/res_en_camp.webp" alt="" draggable="false">`,
-    cav: `<img class="en2-svg rpg-ic" src="img/icons/res_en_cav.webp" alt="" draggable="false">`,
-    gem: `<img class="en2-svg sm rpg-ic" src="img/icons/res_gem.webp" alt="" draggable="false">`
+    camp: `<img class="en2-svg rpg-ic" src="img/icons/res_en_camp.webp?v=296" alt="" draggable="false">`,
+    cav: `<img class="en2-svg rpg-ic" src="img/icons/res_en_cav.webp?v=296" alt="" draggable="false">`,
+    gem: `<img class="en2-svg sm rpg-ic" src="img/icons/res_gem.webp?v=296" alt="" draggable="false">`
   };
 
   const REL_SVG = {
-    cav: `<img class="en2-rsvg rpg-ic" src="img/icons/res_rel_cav.webp" alt="" draggable="false">`,
-    cote: `<img class="en2-rsvg rpg-ic" src="img/icons/res_rel_cote.webp" alt="" draggable="false">`,
-    vol: `<img class="en2-rsvg rpg-ic" src="img/icons/res_rel_vol.webp" alt="" draggable="false">`
+    cav: `<img class="en2-rsvg rpg-ic" src="img/icons/res_rel_cav.webp?v=296" alt="" draggable="false">`,
+    cote: `<img class="en2-rsvg rpg-ic" src="img/icons/res_rel_cote.webp?v=296" alt="" draggable="false">`,
+    vol: `<img class="en2-rsvg rpg-ic" src="img/icons/res_rel_vol.webp?v=296" alt="" draggable="false">`
   };
 
   const RELIQUES = {

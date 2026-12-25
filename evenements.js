@@ -13,20 +13,20 @@
   /* ---------- Icônes RPG peintes (img/icons/ & img/shop/) ---------- */
   const eImg = p => `<img class="rpg-ic" style="width:100%;height:100%;border-radius:inherit;vertical-align:0" src="${p}" alt="" loading="lazy" draggable="false">`;
   const SVG_ICO = {
-    gold: eImg('img/icons/res_gold.webp'),
-    gear: eImg('img/shop/forge_caisse.webp'),
-    feu: eImg('img/icons/el_feu.webp'),
-    eau: eImg('img/icons/el_eau.webp'),
-    nature: eImg('img/icons/el_nature.webp'),
-    lumiere: eImg('img/icons/el_lumiere.webp'),
-    ombre: eImg('img/icons/el_ombre.webp'),
-    crown: eImg('img/icons/rank_legende.webp'),
-    gem: eImg('img/icons/res_gem.webp'),
-    steel: eImg('img/icons/res_steel.webp'),
-    shield: eImg('img/icons/gear_ecailles.webp'),
-    sim: eImg('img/icons/res_en_camp.webp'),
-    sword: eImg('img/icons/qg_camp.webp'),
-    shards_all: eImg('img/shop/frag_0.webp')
+    gold: eImg('img/icons/res_gold.webp?v=296'),
+    gear: eImg('img/icons/sh_forge_caisse.webp?v=296'),
+    feu: eImg('img/icons/el_feu.webp?v=296'),
+    eau: eImg('img/icons/el_eau.webp?v=296'),
+    nature: eImg('img/icons/el_nature.webp?v=296'),
+    lumiere: eImg('img/icons/el_lumiere.webp?v=296'),
+    ombre: eImg('img/icons/el_ombre.webp?v=296'),
+    crown: eImg('img/icons/rank_legende.webp?v=296'),
+    gem: eImg('img/icons/res_gem.webp?v=296'),
+    steel: eImg('img/icons/res_steel.webp?v=296'),
+    shield: eImg('img/icons/gear_ecailles.webp?v=296'),
+    sim: eImg('img/icons/res_en_camp.webp?v=296'),
+    sword: eImg('img/icons/qg_camp.webp?v=296'),
+    shards_all: eImg('img/icons/sh_frag_0.webp?v=296')
   };
   const SHARD_PAL = {
     feu:     ['#ff7043', '#ffd166', '#9a1c1c', '#ffedd5'],
@@ -54,12 +54,12 @@
     // --- RESSOURCES ---
     {
       id: 'or', cat: 'res', name: 'Trésor Draconique', sub: 'Pluie d’or exponentielle',
-      ico: 'gold', art: 'img/evt_or.jpg', col: '#ffd166', cycle: 5, active: 2, offset: 0, tries: 3, tiers: 6,
+      ico: 'gold', art: 'img/evt_or.webp', col: '#ffd166', cycle: 5, active: 2, offset: 0, tries: 3, tiers: 6,
       reqEl: null, foeEl: 'mix', env: 'cieux', kind: 'gold'
     },
     {
       id: 'equip', cat: 'res', name: 'Forge Ancestrale', sub: 'Modules rares & acier',
-      ico: 'gear', art: 'img/evt_forge.jpg', col: '#ff9f43', cycle: 7, active: 3, offset: 1, tries: 3, tiers: 6,
+      ico: 'gear', art: 'img/evt_forge.webp', col: '#ff9f43', cycle: 7, active: 3, offset: 1, tries: 3, tiers: 6,
       reqEl: null, foeEl: 'feu', env: 'volcan', kind: 'gear'
     },
     // --- ÉCLATS ÉLÉMENTAIRES (1 par élément, 6 paliers) ---
@@ -587,7 +587,7 @@
         <div class="evt-hero">
           <img class="evt-hero-img" src="${ev.art}" alt="" loading="lazy">
           <div class="evt-hero-top">
-            <span class="evt-pill ${ci.open ? 'open' : 'wait'}">${ci.open ? `● Actif · ${ci.remTxt}` : `⏳ ${ci.remTxt}`}</span>
+            <span class="evt-pill ${ci.open ? 'open' : 'wait'}">${ci.open ? `● Actif · ${ci.remTxt}` : `<i class="pic pic-sab"></i> ${ci.remTxt}`}</span>
             ${ci.open ? `<span class="evt-pill"><span class="evt-dots">${dots}</span>${tr}/${ev.tries}</span>` : `<span class="evt-pill">Cycle ${ev.cycle}j</span>`}
           </div>
           <div class="evt-hero-emblem">${ev.cat === 'leg' ? ico('crown', 'eico md') : ev.cat === 'el' ? shardIco(ev.reqEl, 'eico md') : ico(ev.ico, 'eico md')}</div>
@@ -738,7 +738,7 @@
             <h2>${ev.name}</h2>
             <p>${ev.sub}</p>
             <div class="evt-meta" style="margin-top:7px">
-              <span class="evt-pill ${ci.open ? 'open' : 'wait'}">${ci.open ? `● Actif · ${ci.remTxt}` : `⏳ Revient dans ${ci.remTxt}`}</span>
+              <span class="evt-pill ${ci.open ? 'open' : 'wait'}">${ci.open ? `● Actif · ${ci.remTxt}` : `<i class="pic pic-sab"></i> Revient dans ${ci.remTxt}`}</span>
               ${req ? `<span class="evt-pill req" style="--ec:${ev.col}">Équipe : ${ico(req.ico)} ${req.n}</span>` : `<span class="evt-pill">Équipe libre</span>`}
               ${foe ? `<span class="evt-pill">contre ${ico(foe.ico)} ${foe.n}</span>` : ''}
             </div>
@@ -759,7 +759,7 @@
           </div>
           <div class="evt-simpanel${stars === 3 ? ' rdy' : ''}">
             <div>
-              <b>${stars === 3 ? `${ico('sim', 'eico md')} Simulation débloquée (★★★)` : '🔒 Simulation verrouillée'}</b>
+              <b>${stars === 3 ? `${ico('sim', 'eico md')} Simulation débloquée (★★★)` : '<i class="pic pic-cad"></i> Simulation verrouillée'}</b>
               <small>${stars === 3 ? `Récupère instantanément les récompenses · ${tr}/${ev.tries} essais restants` : 'Termine ce palier sans perdre aucun dragon (3★) pour débloquer la simulation'}</small>
             </div>
             <div class="evt-actions">
@@ -775,7 +775,7 @@
             <div class="evt-team-hd">
               <h3 style="margin:0">Ton équipe ${req ? req.n : ''} (${team.length}/5 · puissance ${teamPwr.toLocaleString('fr-FR')})</h3>
               <div class="evt-team-tools">
-                <button type="button" class="btn ghost" data-x="evt:best"><img class="rpg-ic xs" src="img/icons/res_en_camp.webp" alt="" draggable="false"> Meilleurs</button>
+                <button type="button" class="btn ghost" data-x="evt:best"><img class="rpg-ic xs" src="img/icons/res_en_camp.webp?v=296" alt="" draggable="false"> Meilleurs</button>
                 <button type="button" class="btn ghost" data-x="evt:clear">Vider</button>
               </div>
             </div>

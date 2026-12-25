@@ -121,8 +121,8 @@
     if (isFresh) fetchQuiet(BOSS).then(() => { try { _("b3One(R.find(x=>x.id==='dj_abysmalis'))"); } catch (e) { } });
     /* v290 : ce que montre la première scène (sol et fond de l'arène, icônes des 15 attaques, 6 portraits : 0,75 Mo) part tout de suite */
     const EL5 = ['feu', 'eau', 'nature', 'lumiere', 'ombre'];
-    const SCENE1 = ['img/decors/nuit-sol.webp', 'img/decors/nuit-fond.webp', 'img/decors/nuit-sol-lueur.webp', 'img/dragons/dj_abysmalis-pp.webp']
-      .concat(EL5.map(e => 'img/dragons/fond_' + e + '-pp.webp'), ...EL5.map(e => [1, 2, 3].map(n => 'img/attaques/fond_' + e + '-' + n + '.webp')));
+    const SCENE1 = ['img/decors/nuit-sol' + (window.Decor && Decor.PETIT ? '-1024' : '') + '.webp', 'img/decors/nuit-fond.webp', 'img/decors/nuit-sol-lueur.webp', 'img/dragons/dj_abysmalis-pp.webp?v=296']
+      .concat(EL5.map(e => 'img/dragons/fond_' + e + '-pp.webp?v=296'), ...EL5.map(e => [1, 2, 3].map(n => 'img/attaques/fond_' + e + '-' + n + '.webp')));
     const DECOR1 = ['models/nuit.glb', 'models/aaa/pilier.glb', 'models/aaa/mur.glb', 'models/aaa/cristal.glb', 'models/aaa/arbre_mort.glb'];   // les objets de l'arène (2,6 Mo) : juste après Abysmalis
     if (isFresh) SCENE1.forEach(fetchQuiet);
     /* v290 : tant que la première scène attend son boss, decors.js et aaa.js retiennent le préchargement des décors des autres mondes (9 Mo qui passaient avant lui) */

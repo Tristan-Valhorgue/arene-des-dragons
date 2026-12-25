@@ -120,7 +120,7 @@ function parseGLB(buf,ton){
    opts.emissiveIntensity=.8;
   }
   if(m.doubleSided)opts.side=T.DoubleSide;
-  return new T.MeshStandardMaterial(opts);
+  opts.name=nm;return new T.MeshStandardMaterial(opts);
  });
  const meshGroups=(json.meshes||[]).map(ms=>{
   const g0=new T.Group();
@@ -161,11 +161,15 @@ function parseGLB(buf,ton){
 }
 
 const TONS={palmier:'#dde2cc',epave:'#d8cfc2',roche:'#d2cbc4'};
+/* v296 (decors 9) : modèles de roche qui reçoivent l'image de roche du jeu ; clair = compense l'image, plus sombre que l'aplat */
+const ROCHE_={noms:/^(falaise_g|falaise_cascade|arche_roc|recif_mer)$/,sauf:/eau|mer|vague|ecume|cascade|corail|fleur/i,clair:1.4};
+function enRoche(name,g){if(!g||!ROCHE_.noms.test(name))return g;let rk=null;try{rk=Caverne.outils.F('rockMaps')()}catch(e){}if(!rk)return g;const vu=new Set();
+ g.traverse(o=>{const m=o.isMesh&&o.material;if(!m||vu.has(m)||m.map||m.emissiveIntensity&&m.emissive.getHex()||m.transparent||ROCHE_.sauf.test(m.name))return;vu.add(m);m.map=rk.col;m.color.multiplyScalar(ROCHE_.clair);m.needsUpdate=true});return g}
 function loadProp(name){
  if(GLB_CACHE[name])return GLB_CACHE[name];
  GLB_CACHE[name]=fetch('models/aaa/'+name+'.glb')
   .then(r=>r.ok?r.arrayBuffer():null)
-  .then(b=>b?parseGLB(b,TONS[name]):null)
+  .then(b=>b?enRoche(name,parseGLB(b,TONS[name])):null)
   .catch(()=>null);
  return GLB_CACHE[name];
 }
@@ -455,6 +459,55 @@ function addCoralArch(parent,x,z,scale){
  return g;
 }
 
+/* v296 : CARTE de la Côte seulement. Arche de roche (une forme, faite une fois) et coraux branchus (une forme, 3 couleurs, un objet par couleur). */
+let _archeG=null,_corailG=null;
+const ARCHE={larg:4.6,haut:4.3,ep:.95,pieds:.55,grain:.3},CORAUX=['#e8637c','#f0904a','#3fbfb0'];
+function archeGeo(){
+ if(_archeG)return _archeG;
+ const NS=56,NR=14,P=[],U=[],I=[],b=(x,y,z)=>Math.sin(x*1.9+y*2.3)*Math.cos(z*2.1-x*1.3)+.5*Math.sin(x*4.7-z*3.9+y*3.1)+.25*Math.sin(y*9.1+x*7.3);
+ for(let i=0;i<=NS;i++){
+  const t=i/NS,a=-.06*Math.PI+t*1.12*Math.PI,cx=Math.cos(a)*ARCHE.larg,cy=Math.sin(a)*ARCHE.haut,nx=Math.cos(a),ny=Math.sin(a);
+  const pied=Math.pow(Math.abs(t*2-1),2.2),r=ARCHE.ep*(1+ARCHE.pieds*pied)*(1+.16*Math.sin(t*17)+.1*Math.sin(t*31+1));
+  for(let j=0;j<=NR;j++){
+   const f=j/NR*Math.PI*2,c=Math.cos(f),s=Math.sin(f);let x=cx+nx*c*r,y=cy+ny*c*r,z=s*r*1.15;
+   const h=b(x,y,j===NR?0:z)*ARCHE.grain*r,st=Math.round(y*2.2)/2.2;                    // strates : la roche se casse par bancs horizontaux
+   x+=nx*c*h;z+=s*h;y+=ny*c*h*.6+(st-y)*.22;P.push(x,y,z);U.push(x*.16+z*.1,y*.16);
+  }
+ }
+ for(let i=0;i<NS;i++)for(let j=0;j<NR;j++){const a=i*(NR+1)+j,d=a+NR+1;I.push(a,d,a+1,d,d+1,a+1)}
+ for(let i=0;i<=NS;i++){const a=(i*(NR+1))*3,d=a+NR*3;for(let k=0;k<3;k++)P[d+k]=P[a+k]}   // couture fermée
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('uv',new T.Float32BufferAttribute(U,2));g.setIndex(I);g.computeVertexNormals();
+ return _archeG=g;
+}
+/* un pied de corail : 7 branches courbes et fourchues, 5 pans, pointes arrondies */
+function corailGeo(){
+ if(_corailG)return _corailG;
+ const P=[],I=[];let sd=71;const rn=()=>(sd=(sd*16807)%2147483647)/2147483647;
+ /* une branche, puis ses deux fourches (posées après elle : ses anneaux restent d'un seul bloc) */
+ const pose=(o,d,l,r)=>{const fk=[],f0=(o,d,l,r)=>{const m=4,b0=P.length/3,p=o.clone(),v=d.clone(),A=new T.Vector3(),B=new T.Vector3(),up=new T.Vector3(.3,1,.2).normalize();
+   for(let i=0;i<=m;i++){const t=i/m,q=r*(1-.38*t)*(i===m?.62:1);A.crossVectors(v,up).normalize();B.crossVectors(v,A).normalize();
+    for(let j=0;j<5;j++){const a=j/5*Math.PI*2,c=Math.cos(a)*q,s=Math.sin(a)*q;P.push(p.x+A.x*c+B.x*s,p.y+A.y*c+B.y*s,p.z+A.z*c+B.z*s)}
+    if(i===2)fk.push([p.clone(),v.clone(),l,r]);v.y+=.1;v.normalize();p.addScaledVector(v,l/m)}
+   for(let i=0;i<m;i++)for(let j=0;j<5;j++){const a=b0+i*5+j,b=b0+i*5+(j+1)%5;I.push(a,b,a+5,b,b+5,a+5)}
+   const e=P.length/3;P.push(p.x,p.y,p.z);for(let j=0;j<5;j++)I.push(b0+m*5+j,b0+m*5+(j+1)%5,e)};
+  f0(o,d,l,r);const k=fk.splice(0);k.forEach(([p,v,l,r])=>[-1,1].forEach(s=>f0(p,v.clone().add(new T.Vector3((rn()-.5)*.6+s*.5,.1,(rn()-.5)*1)).normalize(),l*.55,r*.7)))};
+ for(let k=0;k<7;k++){const a=k/7*Math.PI*2+rn()*.6,q=k?.75:.1;pose(new T.Vector3(Math.cos(a)*.16*q,-.1,Math.sin(a)*.16*q),new T.Vector3(Math.cos(a)*q,1.1,Math.sin(a)*q).normalize(),.85+rn()*.5,.115+rn()*.04)}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setIndex(I);g.computeVertexNormals();return _corailG=g;
+}
+function archeCarte(parent,x,z,s,ry,corail){
+ const g=new T.Group();g.position.set(x,-.2,z);g.scale.setScalar(s);g.rotation.y=ry||0;parent.add(g);
+ const m=new T.Mesh(archeGeo(),new T.MeshStandardMaterial({color:'#a08c74',normalMap:getShPBR().stone.n,normalScale:new T.Vector2(1.1,1.1),roughness:.94}));m.castShadow=m.receiveShadow=true;g.add(m);
+ if(!corail)return g;
+ const O=new T.Object3D(),L=[[],[],[]],doigt=window.matchMedia&&matchMedia('(pointer:coarse)').matches,N=doigt?13:20,NB=doigt?10:14;
+ for(let i=0;i<N;i++){                                                                 // au pied des deux piles (plus serré), puis quelques touffes sur la crête
+  const h=n=>{const v=Math.sin(i*12.9+n*78.2)*43758.5;return v-Math.floor(v)},bas=i<NB,c=i%2?1:-1,a=bas?0:.3+(i-NB)/Math.max(1,N-NB-1)*2.5;
+  bas?O.position.set(c*(ARCHE.larg+(h(1)-.4)*2.2),.12+(h(2)>.6?.5+h(3)*.9:0),(h(4)-.35)*2.6+.7):O.position.set(Math.cos(a)*(ARCHE.larg+.75),Math.sin(a)*(ARCHE.haut+.75),(h(4)-.5)*.9);
+  O.rotation.set((h(5)-.5)*.5,h(6)*6.3,bas?0:-Math.cos(a)*.7);O.scale.setScalar((bas?.75:.5)*(.7+h(7)*.7));O.updateMatrix();L[(i*7+(bas?0:1))%3].push(O.matrix.clone());
+ }
+ L.forEach((l,k)=>{if(!l.length)return;const im=new T.InstancedMesh(corailGeo(),new T.MeshStandardMaterial({color:CORAUX[k],roughness:.55}),l.length);l.forEach((q,i)=>im.setMatrixAt(i,q));im.frustumCulled=false;im.castShadow=true;g.add(im)});
+ return g;
+}
+
 function addClouds(parent,animArr){
  const g=new T.Group();parent.add(g);
  const cm=new T.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.72,depthWrite:false});
@@ -471,11 +524,13 @@ function addClouds(parent,animArr){
  animArr.push(t=>{if(!g.parent)return;clouds.forEach((c,i)=>{c.position.x+=0.012*(1+(i%3)*.3);if(c.position.x>260)c.position.x=-50})});
 }
 
+let _embT=null;
+function embrunTex(){if(_embT)return _embT;const c=document.createElement('canvas');c.width=c.height=32;const x=c.getContext('2d'),g=x.createRadialGradient(16,16,0,16,16,16);g.addColorStop(0,'#fff');g.addColorStop(.35,'rgba(255,255,255,.7)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,32,32);return _embT=new T.CanvasTexture(c)}
 function addSeaSpray(parent,animArr){
  const N=120,pos=new Float32Array(N*3);
  for(let i=0;i<N;i++){pos[i*3]=-15+Math.random()*175;pos[i*3+1]=.4+Math.random()*5.5;pos[i*3+2]=-10+Math.random()*24}
  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(pos,3));
- const mat=new T.PointsMaterial({color:'#fff8e0',size:.22,transparent:true,opacity:.55,depthWrite:false});
+ const mat=new T.PointsMaterial({map:embrunTex(),color:'#fff8e0',size:.22,transparent:true,opacity:.55,depthWrite:false});
  const pts=new T.Points(geo,mat);parent.add(pts);
  animArr.push(t=>{
   if(!pts.parent)return;
@@ -605,9 +660,8 @@ function upgradeMapScene(E){
   for(let k=0;k<6;k++){
    placeProp(root,k%2?'falaise_cascade':'falaise_g',-8+k*28,-0.3,17.5+(k%2)*2.5,2.4+(k%2)*.4,Math.PI+(k%3-.5)*.25);
   }
-  placeProp(root,'arche_roc',18,-0.2,-13.5,2.4,0.4);
-  placeProp(root,'arche_roc',88,-0.2,-14.5,2.7,-0.35);
-  for(let k=0;k<8;k++)placeProp(root,'dune',-6+k*20,-0.15,12.5+(k%2)*2.2,1.8+(k%3)*.25,k*.7);
+  archeCarte(root,18,-13.5,1.15,.4);archeCarte(root,88,-14.5,1.3,-.35);
+  for(let k=0;k<8;k++)placeProp(root,'dune',-6+k*20,-0.15,19.5+(k%2)*2.2,1.8+(k%3)*.25,k*.7);
 
   // 5) Chemin de planches de bois flotté + coquillages & étoiles de mer reliant les 10 rencontres !
   const plankM=new T.MeshStandardMaterial({color:'#8b6b48',normalMap:getShPBR().wood.n,normalScale:new T.Vector2(.8,.8),roughness:.88});
@@ -686,7 +740,7 @@ function upgradeMapScene(E){
   _extraAnims.push(t=>{if(vGlow.parent)vGlow.scale.setScalar(.92+Math.sin(t*2.4)*.14)});
 
   // 7) Décors de Geôliers AAA : Arche de corail (Carapax) + Maelström GLSL (Abyssombre)
-  const c2=campPos(2);addCoralArch(root,c2.x,c2.z-1.6,1.25);
+  const c2=campPos(2);archeCarte(root,c2.x,c2.z-1.6,1.25,0,1);
   const c9=campPos(9);
   const mael=makeMaelstrom(1.5,8.6);mael.position.set(c9.x,0.06,c9.z-4.2);root.add(mael);
   _extraAnims.push(t=>{if(mael.parent)mael.material.uniforms.uTime.value=t});

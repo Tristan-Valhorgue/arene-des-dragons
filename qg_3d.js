@@ -84,19 +84,19 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
   /* ---------- icônes RPG peintes des lieux & actions du QG ---------- */
   const qgImg = p => `<img src="${p}" alt="" loading="lazy" draggable="false">`;
   const I = {
-    camp: qgImg('img/icons/qg_camp.webp'),
-    cav: qgImg('img/icons/qg_cav.webp'),
-    dj: qgImg('img/icons/qg_dj.webp'),
-    shop: qgImg('img/icons/qg_shop.webp'),
-    exp: qgImg('img/icons/qg_exp.webp'),
-    tri: qgImg('img/icons/qg_tri.webp'),
-    sanctuaire: qgImg('img/icons/qg_sanctuaire.webp'),
-    guilde: qgImg('img/icons/qg_guilde.webp'),
-    pvp: qgImg('img/icons/qg_pvp.webp'),
-    tit: qgImg('img/icons/qg_tit.webp'),
-    quests: qgImg('img/icons/dock_quetes.webp'),
-    atelier: qgImg('img/shop/forge_caisse.webp'),
-    chests: qgImg('img/shop/chest_or.webp'),
+    camp: qgImg('img/icons/qg_camp.webp?v=296'),
+    cav: qgImg('img/icons/qg_cav.webp?v=296'),
+    dj: qgImg('img/icons/qg_dj.webp?v=296'),
+    shop: qgImg('img/icons/qg_shop.webp?v=296'),
+    exp: qgImg('img/icons/qg_exp.webp?v=296'),
+    tri: qgImg('img/icons/qg_tri.webp?v=296'),
+    sanctuaire: qgImg('img/icons/qg_sanctuaire.webp?v=296'),
+    guilde: qgImg('img/icons/qg_guilde.webp?v=296'),
+    pvp: qgImg('img/icons/qg_pvp.webp?v=296'),
+    tit: qgImg('img/icons/qg_tit.webp?v=296'),
+    quests: qgImg('img/icons/dock_quetes.webp?v=296'),
+    atelier: qgImg('img/icons/sh_forge_caisse.webp?v=296'),
+    chests: qgImg('img/icons/sh_chest_or.webp?v=296'),
     sndOn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>',
     musOn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>',
     musOff: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" opacity=".55"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/><path d="M3 3l18 18" opacity="1"/></svg>',
@@ -833,6 +833,9 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
     });
   }
 
+  /* v296 : CADRAGE DE L'ACCUEIL. r = distance, y = hauteur, vise = point regardé (hauteur, profondeur), dx = décalage de la vue (négatif : le village glisse vers la droite, la Caverne reste à côté du menu). pc = écran normal, tel = téléphone couché, petit = téléphone couché de moins de 720 px de large (la Guilde et l'Arène touchaient les bords). */
+  const QGCAM = { pc: { r: 39.5, y: 16, dx: -1.1, vise: [2.2, -2.6] }, tel: { r: 34.5, y: 22.5, dx: 0, vise: [1.3, -2.6] }, petit: { r: 36.4, y: 24, dx: 0, vise: [1.1, -2.6] } }, qgc = (w, h) => h > 480 ? QGCAM.pc : w < 720 ? QGCAM.petit : QGCAM.tel;
+
   /* ---------- caméra dézoomée sur tout le QG ---------- */
   function cam() {
     const T3 = _('T3'), HUB = _('HUB'), w = _('ZW'), h = _('ZH'), c = T3.camera;
@@ -843,7 +846,7 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
     c.fov = 48;
     c.clearViewOffset();
     c.updateProjectionMatrix();
-    HUB.r = 42.5 * Math.max(1, 1.35 / Math.max(1, c.aspect));
+    HUB.r = qgc(w, h).r * Math.max(1, 1.35 / Math.max(1, c.aspect));
   }
 
   /* ---------- construction du village QG 3D complet ---------- */
@@ -1200,7 +1203,7 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
         const islGeo = rocGeo();
         const mossRockM = SM('#6f7558', { map: rk.col, normalMap: rk.nrm, normalScale: new THREE.Vector2(0.75, 0.75), roughness: 0.92 });
         racMat(mossRockM, false);
-        [[-36, -24, 3.2, 1.7], [-34, 14, 2.8, 1.5], [-24, 24, 2.4, 1.3], [22, 22, 2.8, 1.5]].forEach(([rx, rz, r, h], i) => {
+        [[-36, -24, 3.2, 1.7], [-34, 14, 2.8, 1.5]].forEach(([rx, rz, r, h], i) => {
           const ry = gy(rx, rz);
           for (let k = 0; k < 3; k++) {
             const b = nod(new THREE.Mesh(islGeo, k === 0 ? mossRockM : hillM2));
@@ -1217,28 +1220,7 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
           base.add(isl);
         });
 
-        // Nuages 3D volumétriques dorés dérivant lentement dans le ciel de fin d'après-midi
-        const clM = new THREE.MeshBasicMaterial({ color: '#fff3de', transparent: true, opacity: 0.62, depthWrite: false });
-        const clG = new THREE.IcosahedronGeometry(1, 2);
-        // lot qg 19/12 : les 60 boules de nuage en UN objet (InstancedMesh) au lieu de 60 : même forme, même dérive
-        const clouds = [], clI = nod(new THREE.InstancedMesh(clG, clM, 60)), clO = new THREE.Object3D();
-        clI.frustumCulled = false; base.add(clI);
-        for (let i = 0; i < 12; i++) clouds.push({ x: -78 + i * 14, y: 28 + (i % 4) * 3.8, z: -48 - (i % 3) * 18 });
-        const clPose = () => {
-          for (let i = 0; i < 12; i++) for (let j = 0; j < 5; j++) {
-            clO.position.set(clouds[i].x + (j - 2) * 3.4, clouds[i].y + Math.sin(j * 1.3) * 0.9, clouds[i].z + (j % 2) * 1.4);
-            clO.scale.set(4.0 + (j % 2) * 1.6, 1.5, 2.7); clO.updateMatrix(); clI.setMatrixAt(i * 5 + j, clO.matrix);
-          }
-          clI.instanceMatrix.needsUpdate = true;
-        };
-        clPose();
-        HUB.an.push(() => {
-          for (let i = 0; i < clouds.length; i++) {
-            clouds[i].x += 0.015 * (1 + (i % 3) * 0.25);
-            if (clouds[i].x > 108) clouds[i].x = -88;
-          }
-          clPose();
-        });
+        // v296 : les nuages en boules sont retirés (le ciel peint a les siens)
 
         // Soleil couchant doré doux à l'horizon
         const sunDisc = nod(glo(base, '#fff3c4', 22, -46, 35, -78, 0.88));
@@ -1889,9 +1871,9 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
     if (t > HUB.nr && HUB.us.length) { HUB.nr = t + 11 + Math.random() * 8; _('roar')(HUB.us[Math.random() * HUB.us.length | 0]) }
     if (!VW.drag) { VW.a += VW.dir * dt * 0.000035; if (Math.abs(VW.a) > 0.38) VW.dir = -Math.sign(VW.a) }
     // écran bas (téléphone couché) : caméra plus haute, le village s'étale en hauteur et laisse la place aux étiquettes
-    const bas = _('ZH') <= 480, rr = bas ? HUB.r * 0.88 : HUB.r;
-    c.position.set(Math.sin(VW.a) * rr, (bas ? 25.5 : 17.5) + Math.sin(t * 0.22) * 0.3, Math.cos(VW.a) * rr + 4.5);
-    if (bas) c.lookAt(0, 1.0, -2.6); else c.lookAt(0, 1.2, -1.8);
+    const bas = _('ZH') <= 480, qc = qgc(HUB.w, HUB.h), rr = HUB.r;
+    c.position.set(Math.sin(VW.a) * rr, qc.y + Math.sin(t * 0.22) * 0.3, Math.cos(VW.a) * rr + 4.5);
+    c.lookAt(qc.dx * Math.cos(VW.a), qc.vise[0], qc.vise[1] - qc.dx * Math.sin(VW.a));
     _('draw')(c);
 
     if (++HUB.cutN > 90) { HUB.cutN = 0; coupeForet() }
@@ -2329,7 +2311,7 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
     return `<div class="qg-wrap">
       <header class="qg-top">
         <div class="qg-brand"><b>Arène des Dragons</b><small>QG</small></div>
-        <div class="qg-res"><span class="gold"><img class="wico rpg-ic xs" src="img/icons/res_gold.webp" alt="">${(SV.gold|0).toLocaleString('fr-FR')}<em class="qgw"> or</em></span><span class="gem"><img class="wico rpg-ic xs" src="img/icons/res_gem.webp" alt="">${(SV.gems|0).toLocaleString('fr-FR')}<em class="qgw"> gemmes</em></span><span class="st"><img class="wico rpg-ic xs" src="img/icons/res_steel.webp" alt="">${(SV.steel|0).toLocaleString('fr-FR')}<em class="qgw"> acier</em></span><span class="pe"><img class="wico rpg-ic xs" src="img/icons/res_pearl.webp" alt="">${(SV.pearl|0).toLocaleString('fr-FR')}<em class="qgw"> perles</em></span><span class="md"><img class="wico rpg-ic xs" src="img/icons/res_medal.webp" alt="">${(SV.medal|0).toLocaleString('fr-FR')}<em class="qgw"> méd.</em></span></div>
+        <div class="qg-res"><span class="gold"><img class="wico rpg-ic xs" src="img/icons/res_gold.webp?v=296" alt="">${(SV.gold|0).toLocaleString('fr-FR')}<em class="qgw"> or</em></span><span class="gem"><img class="wico rpg-ic xs" src="img/icons/res_gem.webp?v=296" alt="">${(SV.gems|0).toLocaleString('fr-FR')}<em class="qgw"> gemmes</em></span><span class="st"><img class="wico rpg-ic xs" src="img/icons/res_steel.webp?v=296" alt="">${(SV.steel|0).toLocaleString('fr-FR')}<em class="qgw"> acier</em></span><span class="pe"><img class="wico rpg-ic xs" src="img/icons/res_pearl.webp?v=296" alt="">${(SV.pearl|0).toLocaleString('fr-FR')}<em class="qgw"> perles</em></span><span class="md"><img class="wico rpg-ic xs" src="img/icons/res_medal.webp?v=296" alt="">${(SV.medal|0).toLocaleString('fr-FR')}<em class="qgw"> méd.</em></span></div>
         <div class="qg-acct">${window.Compte ? Compte.puce() : '<button class="btn ghost" data-go="acct">Compte</button>'}</div>
       </header>
       ${window.EnergieReliques && EnergieReliques.qgHtml ? EnergieReliques.qgHtml() : ''}

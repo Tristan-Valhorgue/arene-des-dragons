@@ -14,6 +14,16 @@
 
   let _ctx = null;
   function init(ctx) { _ctx = ctx; }
+  /* v296 (decors 2) : dans les mondes déjà clairs, les lueurs ajoutées par-dessus un ciel presque blanc le brûlaient.
+     halo = opacité des halos ; lampe = les deux lumières ponctuelles ; glace = reflet du ciel ; em = lueur propre des objets.
+     La nuit et l'orage (ambiances 3 et 5) gardent toutes leurs lueurs. */
+  const CLAIR = {
+    glacier: { halo: 0.3, lampe: 0.6, glace: 0.6, em: 0.4 },
+    cieux:   { halo: 0.3, lampe: 0.6, glace: 0.6, em: 0.4 },
+    plage:   { halo: 0.45, lampe: 0.6, glace: 0.6, em: 0.6 },
+    foret:   { halo: 0.6, lampe: 0.8, glace: 0.6, em: 0.7 }
+  }, PLEIN = { halo: 1, lampe: 1, glace: 1, em: 1 };
+  const clair = name => { const v = _ctx && _ctx.amb ? _ctx.amb() : 0; return (v === 3 || v === 5) ? PLEIN : CLAIR[name] || PLEIN; };
 
   const rng = seed => {
     let s = (seed | 0) || 1337;
@@ -37,6 +47,10 @@
     g.applyMatrix4(m);
     return g;
   }
+
+  /* v296 (decors 6) : teinte de la pierre de la bordure (elle multiplie l'image de roche du jeu, plus claire que l'ancien aplat) */
+  const TEINTE = { volcan: '#3a2b2d', glacier: '#8fa9bd', foret: '#8f8e74', cieux: '#c9b795', nuit: '#4d4666', plage: '#b09c78' };
+  const bloc = (r, k) => { const g = new T.DodecahedronGeometry(r, PETIT ? 0 : 1); return _ctx && _ctx.lumpy ? _ctx.lumpy(g, 0.32, 1.5, k) : g; };
 
   /* 1. BORDURE SCULPTÉE DE L'ARÈNE + MICRO-DÉTAILS DE TRANSITION */
   function buildArenaCurb(E, name, AR, H, anims, R) {
@@ -73,7 +87,7 @@
         }
       } else if (name === 'glacier') {
         const w = 1.5 + R() * 0.8, h = (0.45 + R() * 0.7) * hMul;
-        gBase.push(xf(new T.OctahedronGeometry(0.62, 0), x, h * 0.35, z, w, h, 0.9, R() * 0.25, -a, R() * 0.25));
+        gBase.push(xf(bloc(0.68, i), x, h * 0.3, z, w, h, 1, R() * 0.25, -a, R() * 0.25));
         if (i % 4 === 0 && !front) {
           gAccent.push(xf(new T.ConeGeometry(0.24, 1.35 + R() * 0.7, 5), x * 1.04, 0.55, z * 1.04, 1, 1, 1, (R() - 0.5) * 0.35, R() * 3, (R() - 0.5) * 0.35));
         }
@@ -94,13 +108,13 @@
         }
       } else if (name === 'plage') {
         // Galets côtiers + pieux de bois corde
-        gBase.push(xf(new T.DodecahedronGeometry(0.55 + R() * 0.28, 0), x, 0.16 * hMul, z, 1.5, 0.55 * hMul, 1.1, R() * 0.3, -a, R() * 0.3));
+        gBase.push(xf(bloc(0.55 + R() * 0.28, i), x, 0.16 * hMul, z, 1.5, 0.55 * hMul, 1.1, R() * 0.3, -a, R() * 0.3));
         if (i % 5 === 0 && !front) {
           gExtra.push(xf(new T.CylinderGeometry(0.14, 0.18, 1.25 + R() * 0.3, 8), x * 1.03, 0.55, z * 1.03, 1, 1, 1, (R() - 0.5) * 0.18, 0, (R() - 0.5) * 0.18));
         }
       } else {
         // Forêt : pierres moussues + petites fleurs / pousses
-        gBase.push(xf(new T.DodecahedronGeometry(0.58 + R() * 0.26, 0), x, 0.18 * hMul, z, 1.45, 0.58 * hMul, 1.05, R() * 0.25, -a, R() * 0.25));
+        gBase.push(xf(bloc(0.58 + R() * 0.26, i), x, 0.18 * hMul, z, 1.45, 0.58 * hMul, 1.05, R() * 0.25, -a, R() * 0.25));
         if (i % 3 === 0 && !front) {
           gAccent.push(xf(new T.IcosahedronGeometry(0.24 + R() * 0.12, 0), x * 1.02, 0.38, z * 1.02, 1.2, 0.55, 1.2));
         }
@@ -109,24 +123,27 @@
 
     if (gBase.length) {
       const mBase = new T.MeshStandardMaterial({
-        color: P.base, roughness: P.rough, metalness: P.metal,
-        flatShading: !!P.jagged, envMapIntensity: name === 'glacier' ? 1.5 : 0.65
+        color: (TEINTE[name] || P.base), roughness: Math.max(0.8, P.rough), metalness: 0,
+        flatShading: name === 'volcan' || name === 'nuit', envMapIntensity: 0.5
       });
+      const rk = _ctx && _ctx.rockMaps ? _ctx.rockMaps() : null;
+      if (rk) { mBase.map = rk.col; mBase.normalMap = rk.nrm; }
       const mb = new T.Mesh(merge(gBase), mBase);
       mb.castShadow = true; mb.receiveShadow = true;
       E.add(mb);
     }
     if (gAccent.length) {
+      const kE = clair(name).em;   // v296 (decors 2)
       const mAcc = new T.MeshStandardMaterial({
         color: P.accent,
         emissive: P.accent,
-        emissiveIntensity: P.glow,
+        emissiveIntensity: P.glow * clair(name).em,
         roughness: 0.32, metalness: name === 'cieux' ? 0.72 : 0.15
       });
       const ma = new T.Mesh(merge(gAccent), mAcc);
       E.add(ma);
       if (name === 'volcan' || name === 'nuit' || name === 'glacier') {
-        anims.push(t => { mAcc.emissiveIntensity = P.glow * (0.78 + 0.28 * Math.sin(t * 2.2)); });
+        anims.push(t => { mAcc.emissiveIntensity = kE * P.glow * (0.78 + 0.28 * Math.sin(t * 2.2)); });
       }
     }
     if (gExtra.length) {
@@ -144,7 +161,7 @@
     const angles = [-2.65, -2.15, -1.72, -1.42, -0.98, -0.48];
     const rProp = 14.35 * AR;
     const flames = [];
-    const lights = [];
+    const lights = [], kL = clair(name).lampe;   // v296 (decors 2)
 
     const propStyle = {
       volcan:  { col: '#2a1f22', trim: '#8c4824', flame: '#ff6a18', flame2: '#ffd25a', lCol: '#ff7426', h: 1.65 },
@@ -194,7 +211,7 @@
       E.add(core);
 
       const halo = new T.Sprite(new T.SpriteMaterial({
-        map: glowTex, color: propStyle.flame, transparent: true, opacity: 0.72,
+        map: glowTex, color: propStyle.flame, transparent: true, opacity: 0.72 * clair(name).halo,
         blending: T.AdditiveBlending, depthWrite: false, toneMapped: false
       }));
       halo.position.set(fx, fy + 0.08, fz);
@@ -204,7 +221,7 @@
 
       // 2 lumières ponctuelles douces (une à gauche, une à droite) pour éclairer les bords de l'arène
       if (!PETIT && (idx === 1 || idx === 4)) {
-        const pl = new T.PointLight(propStyle.lCol, 1.15, 22);
+        const pl = new T.PointLight(propStyle.lCol, 1.15 * kL, 22);
         pl.position.set(fx, fy + 0.6, fz);
         E.add(pl);
         lights.push({ pl, ph: idx * 2.1 });
@@ -212,7 +229,7 @@
     });
 
     if (gBody.length) {
-      const m1 = new T.Mesh(merge(gBody), new T.MeshStandardMaterial({ color: propStyle.col, roughness: 0.76, metalness: 0.18 }));
+      const m1 = new T.Mesh(merge(gBody), new T.MeshStandardMaterial(Object.assign({ color: propStyle.col, roughness: 0.76, metalness: 0.18 }, name !== 'foret' && name !== 'plage' && _ctx && _ctx.rockMaps ? { map: _ctx.rockMaps().col, normalMap: _ctx.rockMaps().nrm, roughness: 0.85, metalness: 0, envMapIntensity: 0.5 } : null)));
       m1.castShadow = true; m1.receiveShadow = true;
       E.add(m1);
     }
@@ -236,7 +253,7 @@
         }
       }
       for (const l of lights) {
-        l.pl.intensity = 1.05 + Math.sin(t * 6.3 + l.ph) * 0.22;
+        l.pl.intensity = (1.05 + Math.sin(t * 6.3 + l.ph) * 0.22) * kL;
       }
     });
   }
@@ -247,10 +264,10 @@
       // Aurore boréale shader ondulante dans le ciel arctique
       const aurGeo = new T.CylinderGeometry(118, 132, 34, 48, 1, true, -PI * 0.88, PI * 0.76);
       const aurMat = new T.ShaderMaterial({
-        uniforms: { uT: { value: 0 } },
+        uniforms: { uT: { value: 0 }, uK: { value: 0.42 * clair(name).halo } },
         vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
         fragmentShader: `
-          uniform float uT; varying vec2 vUv;
+          uniform float uT, uK; varying vec2 vUv;
           void main(){
             float w1 = sin(vUv.x * 16.0 + uT * 0.55) * 0.5 + 0.5;
             float w2 = sin(vUv.x * 29.0 - uT * 0.85 + vUv.y * 3.0) * 0.5 + 0.5;
@@ -262,7 +279,7 @@
             vec3 c3 = vec3(0.68, 0.38, 1.0);
             vec3 col = mix(c1, c2, vUv.y);
             col = mix(col, c3, smoothstep(0.55, 0.95, vUv.y) * 0.7);
-            gl_FragColor = vec4(col, curtain * vFade * hFade * 0.42);
+            gl_FragColor = vec4(col, curtain * vFade * hFade * uK);
           }`,
         transparent: true, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, fog: false
       });
@@ -300,7 +317,7 @@
     if (name === 'cieux') {
       // Anneaux célestes dorés lévitant doucement autour de l'île
       const ringMat = new T.MeshStandardMaterial({
-        color: '#ffe290', emissive: '#ffbe44', emissiveIntensity: 0.65,
+        color: '#ffe290', emissive: '#ffbe44', emissiveIntensity: 0.65 * clair(name).em,
         roughness: 0.25, metalness: 0.85
       });
       const r1 = new T.Mesh(new T.TorusGeometry(22 * AR, 0.14, 8, 72), ringMat);
@@ -436,50 +453,12 @@
     const yAt = (x, z) => Math.max(0, H ? H(x, z) : 0);
 
     if (name === 'glacier') {
-      // Arche de glace monumentale en arrière-plan + stalactites + noyau de givre flottant
-      const z0 = -18.8 * AR, y0 = yAt(0, z0);
-      const iceM = new T.MeshStandardMaterial({
-        color: '#c8f0ff', emissive: '#2288cc', emissiveIntensity: 0.32,
-        roughness: 0.08, metalness: 0.14, transparent: true, opacity: 0.88, flatShading: true, envMapIntensity: 1.8
-      });
-      const gIce = [];
-      for (let i = 0; i <= 10; i++) {
-        const u = i / 10, a = u * PI;
-        const px = Math.cos(a) * 6.8, py = y0 + Math.sin(a) * 7.6;
-        const s = 1.25 - Math.sin(a) * 0.25;
-        gIce.push(xf(new T.OctahedronGeometry(s, 0), px, py, z0, 1.0, 1.45, 0.9, R() * 0.2, a, R() * 0.2));
-        if (i >= 2 && i <= 8) {
-          // Stalactites pendantes sous l'arche
-          gIce.push(xf(new T.ConeGeometry(0.22, 1.2 + R() * 1.1, 5), px, py - 1.1, z0, 1, 1, 1, PI, 0, 0));
-        }
-      }
-      // Grappes de cristaux de glace sur les flancs
-      [-15.5 * AR, 15.5 * AR].forEach((sx, si) => {
-        const sz = -8.5 * AR, sy = yAt(sx, sz);
-        for (let k = 0; k < 5; k++) {
-          const ang = k * 1.2 + si, ht = 1.6 + R() * 2.4;
-          gIce.push(xf(new T.ConeGeometry(0.35 + R() * 0.25, ht, 6), sx + Math.cos(ang) * 1.1, sy + ht * 0.45, sz + Math.sin(ang) * 1.1, 1, 1, 1, (R() - 0.5) * 0.4, ang, (R() - 0.5) * 0.4));
-        }
-      });
-      const arch = new T.Mesh(merge(gIce), iceM);
-      arch.castShadow = true;
-      E.add(arch);
-
-      const core = new T.Mesh(new T.OctahedronGeometry(0.75, 0), new T.MeshBasicMaterial({ color: '#aef4ff', toneMapped: false }));
-      core.position.set(0, y0 + 5.2, z0);
-      E.add(core);
-      const cg = new T.Sprite(new T.SpriteMaterial({ map: glowTex, color: '#4ad8ff', transparent: true, opacity: 0.65, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false }));
-      cg.position.copy(core.position); cg.scale.setScalar(5.5); E.add(cg);
-      anims.push(t => {
-        core.rotation.y = t * 0.9; core.rotation.x = Math.sin(t * 0.7) * 0.3;
-        core.position.y = y0 + 5.2 + Math.sin(t * 1.6) * 0.35;
-        cg.position.y = core.position.y;
-      });
+      // v296 (decors 6) : arche de losanges et cônes unis retirés ; piliers gelés et aiguilles de glace du kit posés par decors.js
     }
 
     if (name === 'foret') {
       // Grappes de champignons bioluminescents + fougères 3D en éventail + stèles runiques moussues
-      const gStem = [], gCap = [], gFern = [], gStone = [];
+      const gStem = [], gCap = [], gFern = [];
       const angles = [-2.55, -2.0, -1.57, -1.14, -0.60, -2.85, -0.30];
       angles.forEach((a, idx) => {
         const rad = (13.9 + (idx % 2) * 1.1) * AR;
@@ -496,11 +475,6 @@
           gFern.push(xf(new T.ConeGeometry(0.32, 1.15, 3), cx + Math.cos(fa) * 0.7, cy + 0.25, cz + Math.sin(fa) * 0.7, 1.2, 1.0, 0.25, 0.85, fa, 0));
         }
       });
-      // 2 stèles runiques anciennes encadrant le fond
-      [-6.5, 6.5].forEach(sx => {
-        const sz = -16.8 * AR, sy = yAt(sx, sz);
-        gStone.push(xf(new T.BoxGeometry(1.35, 3.8, 0.65), sx, sy + 1.8, sz, 1, 1, 1, 0, sx < 0 ? 0.25 : -0.25, sx < 0 ? 0.06 : -0.06));
-      });
       if (gStem.length) E.add(new T.Mesh(merge(gStem), new T.MeshStandardMaterial({ color: '#e8dfc8', roughness: 0.82 })));
       if (gCap.length) {
         const capM = new T.MeshStandardMaterial({ color: '#58e8b8', emissive: '#28c898', emissiveIntensity: 0.95, roughness: 0.35 });
@@ -508,22 +482,18 @@
         anims.push(t => { capM.emissiveIntensity = 0.75 + 0.32 * Math.sin(t * 2.0); });
       }
       if (gFern.length) E.add(new T.Mesh(merge(gFern), new T.MeshStandardMaterial({ color: '#3f8a36', roughness: 0.85, side: T.DoubleSide })));
-      if (gStone.length) {
-        const sm = new T.Mesh(merge(gStone), new T.MeshStandardMaterial({ color: '#787e6c', roughness: 0.88 }));
-        sm.castShadow = true; sm.receiveShadow = true; E.add(sm);
-      }
     }
 
     if (name === 'cieux') {
       // Astrolabe céleste doré monumental en arrière-plan + pétales de cerisier 3D flottants
       const z0 = -19.2 * AR, y0 = yAt(0, z0) + 6.4;
-      const goldM = new T.MeshStandardMaterial({ color: '#ffe082', emissive: '#ffaa30', emissiveIntensity: 0.55, roughness: 0.22, metalness: 0.88 });
+      const goldM = new T.MeshStandardMaterial({ color: '#ffe082', emissive: '#ffaa30', emissiveIntensity: 0.55 * clair(name).em, roughness: 0.22, metalness: 0.88 });
       const ast1 = new T.Mesh(new T.TorusGeometry(3.8, 0.16, 10, 48), goldM);
       const ast2 = new T.Mesh(new T.TorusGeometry(2.7, 0.12, 8, 40), goldM);
       const sunC = new T.Mesh(new T.OctahedronGeometry(0.95, 1), new T.MeshBasicMaterial({ color: '#fff8d4', toneMapped: false }));
       ast1.position.set(0, y0, z0); ast2.position.set(0, y0, z0); sunC.position.set(0, y0, z0);
       E.add(ast1, ast2, sunC);
-      const sg = new T.Sprite(new T.SpriteMaterial({ map: glowTex, color: '#ffdf88', transparent: true, opacity: 0.65, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false }));
+      const sg = new T.Sprite(new T.SpriteMaterial({ map: glowTex, color: '#ffdf88', transparent: true, opacity: 0.65 * clair(name).halo, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false }));
       sg.position.set(0, y0, z0); sg.scale.setScalar(9.0); E.add(sg);
 
       // Pétales roses dérivant doucement
@@ -558,55 +528,9 @@
       const mh = new T.Sprite(new T.SpriteMaterial({ map: glowTex, color: '#8a74ff', transparent: true, opacity: 0.52, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false }));
       mh.position.copy(moon.position); mh.scale.setScalar(34); E.add(mh);
 
-      // Éclats d'améthyste en lévitation derrière l'arène + feux follets
-      const shards = [];
-      const shMat = new T.MeshStandardMaterial({ color: '#9c64ff', emissive: '#6a28e8', emissiveIntensity: 1.25, roughness: 0.15, flatShading: true });
-      for (let i = 0; i < 6; i++) {
-        const a = -2.45 + i * 0.38, rad = 17.5 * AR;
-        const m = new T.Mesh(new T.OctahedronGeometry(0.55 + (i % 2) * 0.3, 0), shMat);
-        m.scale.set(0.65, 2.1, 0.65);
-        const yBase = 2.6 + (i % 3) * 1.1;
-        m.position.set(Math.cos(a) * rad, yBase, Math.sin(a) * rad);
-        E.add(m);
-        shards.push({ m, yBase, ph: i * 1.1 });
-      }
-      anims.push(t => {
-        for (const s of shards) {
-          s.m.position.y = s.yBase + Math.sin(t * 1.5 + s.ph) * 0.55;
-          s.m.rotation.y = t * 0.7 + s.ph;
-        }
-      });
     }
 
     if (name === 'plage') {
-      // Phare côtier avec faisceau tournant + voilier pirate au loin sur les vagues + étoiles de mer & barils
-      const px = 21 * AR, pz = -23 * AR, py = yAt(px, pz);
-      const tower = new T.Group();
-      tower.position.set(px, py, pz);
-      const stM = new T.MeshStandardMaterial({ color: '#d8cfc0', roughness: 0.85 });
-      const rdM = new T.MeshStandardMaterial({ color: '#9e2e24', roughness: 0.75 });
-      const b1 = new T.Mesh(new T.CylinderGeometry(1.15, 1.55, 6.2, 12), stM); b1.position.y = 3.1; b1.castShadow = true;
-      const b2 = new T.Mesh(new T.CylinderGeometry(1.25, 1.25, 1.1, 12), rdM); b2.position.y = 3.8;
-      const top = new T.Mesh(new T.ConeGeometry(1.35, 1.6, 12), rdM); top.position.y = 7.4;
-      const lamp = new T.Mesh(new T.CylinderGeometry(0.82, 0.82, 0.9, 10), new T.MeshBasicMaterial({ color: '#fff2b0', toneMapped: false })); lamp.position.y = 6.35;
-      const beam = new T.Mesh(new T.ConeGeometry(2.8, 22, 12, 1, true), new T.MeshBasicMaterial({ color: '#ffe89c', transparent: true, opacity: 0.14, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, toneMapped: false }));
-      beam.rotation.z = PI / 2; beam.position.set(11, 0, 0);
-      const piv = new T.Group(); piv.position.y = 6.35; piv.add(beam);
-      tower.add(b1, b2, lamp, top, piv);
-      E.add(tower);
-
-      // Voilier pirate au loin qui tangue doucement
-      const ship = new T.Group();
-      ship.position.set(-34 * AR, -0.6, -42 * AR);
-      ship.rotation.y = 0.65;
-      const wdM = new T.MeshStandardMaterial({ color: '#4a2e1a', roughness: 0.88 });
-      const slM = new T.MeshStandardMaterial({ color: '#efe6d0', roughness: 0.9, side: T.DoubleSide });
-      const hull = new T.Mesh(new T.BoxGeometry(2.8, 1.6, 7.2), wdM); hull.position.y = 0.6;
-      const mast = new T.Mesh(new T.CylinderGeometry(0.14, 0.18, 7.5, 7), wdM); mast.position.y = 4.2;
-      const sail = new T.Mesh(new T.PlaneGeometry(4.2, 4.4), slM); sail.position.set(0, 4.6, 0.25);
-      ship.add(hull, mast, sail);
-      E.add(ship);
-
       // Petites étoiles de mer / coquillages sur le bord du sable
       const gStar = [];
       for (let i = 0; i < 10; i++) {
@@ -615,11 +539,6 @@
       }
       E.add(new T.Mesh(merge(gStar), new T.MeshStandardMaterial({ color: '#ff7e5f', roughness: 0.65 })));
 
-      anims.push(t => {
-        piv.rotation.y = t * 0.55;
-        ship.rotation.z = Math.sin(t * 0.85) * 0.06;
-        ship.position.y = -0.6 + Math.sin(t * 1.1) * 0.25;
-      });
     }
 
     if (name === 'volcan') {
@@ -910,6 +829,8 @@
       if (fait || !E.parent) return; fait = true;
       E.children.slice().forEach(o => {
         if (!o.isMesh || !o.material || !o.geometry) return;
+        const cone = o.geometry.type === 'ConeGeometry' && o.geometry.parameters.height === 40 && o.geometry.parameters.openEnded;
+        if (cone) { E.remove(o); o.geometry.dispose(); o.material.dispose(); return; }   // v296 (rendu 7)
         const m = o.material, hx = m.color ? m.color.getHexString() : '', n = o.geometry.attributes.position.count;
         const feuilleJeu = m.alphaTest === 0.4 && o.customDepthMaterial && m.map && !m.vertexColors && o.castShadow;
         const troncJeu = !m.alphaTest && m.map && m.roughness > 0.8 && hx === '110904' && o.castShadow;

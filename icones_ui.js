@@ -605,7 +605,7 @@ html.short .coin.xl.ui-art-wrap,html.short .gic.xl.ui-art-wrap{width:76px!import
 }
 `;
 
-  const ICO_SRC=k=>k.startsWith('shop:')?`img/shop/${k.slice(5)}.webp`:`img/icons/${k}.webp`;
+  const ICO_SRC=k=>k.startsWith('shop:')?`img/${/^(chest_bois|chest_argent|chest_or|chest_legende|chest_magique|forge_caisse|forge_maitre|forge_recyclage|frag_0|gems_320|rel_tome|gold_500)$/.test(k.slice(5))?'icons/sh_'+k.slice(5)+'.webp?v=296':'shop/'+k.slice(5)+'.webp'}`:`img/icons/${k}.webp?v=296`;
   const rpgImg=(k,cls='',alt='')=>`<img class="rpg-ic${cls?' '+cls:''}" src="${ICO_SRC(k)}" alt="${alt}" loading="lazy" draggable="false">`;
   const EL_ICO_IMG={feu:rpgImg('el_feu','sm'),eau:rpgImg('el_eau','sm'),nature:rpgImg('el_nature','sm'),lumiere:rpgImg('el_lumiere','sm'),ombre:rpgImg('el_ombre','sm')};
 

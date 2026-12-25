@@ -815,6 +815,21 @@ const P_={
  poteau:(x,z,h)=>TG(new THREE.CylinderGeometry(.07,.09,h,6),x,h/2,z)
 };
 
+/* v296 (decors 1) : sol peint de l'arène, un par étage : [monde du sol peint, rouge, vert, bleu (couleur qui le multiplie), force de sa lueur] */
+const SOLCAV=[['foret',.95,.86,.74],['nuit',1.05,1,1.12,.8],['volcan',1.1,.95,.88,.75]];
+/* v296 (decors 8) : paroi de la salle, une ligne par étage : [couleur de la roche, couleur de la lueur du fond]. feu = taches chaudes derrière les torches */
+const PAROI=[['#77728c','#3f7f9a'],['#5d807c','#7a4fc0'],['#8f7264','#c0481c']],PAROI_K={base:.2,face:.62,lueur:.5,feu:2.1,r:6.5};
+function peintParoi(g0,et,tor,y0){
+ const q0=g0.attributes.position,cr=(x,z,y)=>hh(Math.round((Math.atan2(x,z)+4)*10.2),Math.round(y*.6)+50);
+ for(let k=0;k<q0.count;k++){const x=q0.getX(k),y=q0.getY(k),z=q0.getZ(k),n=1-.17*cr(x,z,y);q0.setXYZ(k,x*n,y+(cr(z,x,y+9)-.5)*1.1,z*n)}
+ const g=g0.toNonIndexed();g0.dispose();g.computeVertexNormals();   // facettes franches, comme les grands rochers du fond
+ const p=g.attributes.position,N=g.attributes.normal,c=new Float32Array(p.count*3),A=new THREE.Color(PAROI[et][0]),Bc=new THREE.Color(PAROI[et][1]),F_=new THREE.Color('#ffa050');
+ for(let k=0;k<p.count;k+=3){const x=(p.getX(k)+p.getX(k+1)+p.getX(k+2))/3,y=(p.getY(k)+p.getY(k+1)+p.getY(k+2))/3+y0,z=(p.getZ(k)+p.getZ(k+1)+p.getZ(k+2))/3,nx=-N.getX(k),ny=-N.getY(k),nz=-N.getZ(k),h=Math.exp(-Math.max(0,y-2)/10);
+  const b=PAROI_K.base*(.4+.6*h)+PAROI_K.face*Math.max(0,nx*.5+ny*.55+nz*.35)*h,l=PAROI_K.lueur*Math.exp(-Math.pow(Math.atan2(x,-z)/.8,2))*h*(.35+.65*Math.max(0,nz));let f=0;
+  for(const [tx,tz] of tor){const q=24/(Math.hypot(tx,tz)||1),dx=tx*q*.8-x,dy=4-y,dz=tz*q*.8-z,D=Math.hypot(dx,dy,dz)||1,d=Math.hypot(x-tx*q,y-4.5,z-tz*q)/PAROI_K.r;f+=Math.exp(-d*d)*Math.max(.12,(dx*nx+dy*ny+dz*nz)/D)}
+  f*=PAROI_K.feu;const R=A.r*(b+F_.r*f)+Bc.r*l,V=A.g*(b+F_.g*f)+Bc.g*l,Q=A.b*(b+F_.b*f)+Bc.b*l;
+  for(let m=0;m<3;m++){c[(k+m)*3]=R;c[(k+m)*3+1]=V;c[(k+m)*3+2]=Q}}
+ g.setAttribute('color',new THREE.BufferAttribute(c,3));return g}
 /* ====================== la salle de combat (décor 'caverne' de buildEnv) ====================== */
 function salle(){
  if(!B||!J('V'))return false;
@@ -830,11 +845,14 @@ function salle(){
   const WIND=J('WIND');T3.envAnim.push((t,dt)=>{WIND.value=t;if(T3.fl)T3.fl.intensity*=Math.exp(-dt*.007);F('ptUpload')(dt)});
   const L=[],M=matieres(L),an=fn=>T3.envAnim.push(fn),mesh=(g,m,o)=>{if(!g)return null;const x=new THREE.Mesh(g,m);x.receiveShadow=true;x.castShadow=!!o;Ev.add(x);return x};
   const RO=[],ST=[],WO=[],TO=[],T2=[],FE=[],OS=[],OR=[],CR=[[],[],[]],CA=[],PD=[];
+  /* v296 (decors 8) : champignons et cristaux moins blancs */
+  M.champ.color.set('#3f9a86');M.champ.emissiveIntensity=.35;M.pied.color.set('#8d8676');['#3aa0c8','#8a55c8','#4fae5a'].forEach((c,k)=>{M.cri[k].color.set(c);M.cri[k].emissiveIntensity=.6});
   /* sol, parois, voûte */
-  const fl=new THREE.Mesh(uvs(new THREE.CircleGeometry(30,64),5),M.sol);fl.rotation.x=-Math.PI/2;fl.position.y=.02;fl.receiveShadow=true;Ev.add(fl);
-  try{const sm=F('stoneMaps')('caverne','#33281f','#c4ad8c'),ar=new THREE.Mesh(new THREE.CircleGeometry(13.35,72),new THREE.MeshStandardMaterial({map:sm.col,normalMap:sm.nrm,normalScale:new THREE.Vector2(1.3,1.3),roughness:.8,metalness:.02,envMapIntensity:.4}));ar.rotation.x=-Math.PI/2;ar.position.y=.05;ar.receiveShadow=true;Ev.add(ar);
-   const rg=new THREE.Mesh(new THREE.RingGeometry(12.25,12.45,96),new THREE.MeshBasicMaterial({toneMapped:false,color:cc,transparent:true,opacity:.6}));rg.rotation.x=-Math.PI/2;rg.position.y=.07;Ev.add(rg)}catch(e){console.warn('Caverne (dalles) :',e)}
-  const pr=new THREE.CylinderGeometry(25,29,24,48,8,true);bosse(pr,.08,.09,3);mesh(uvs(pr,8,3),M.paroi).position.y=10;
+  const fl=new THREE.Mesh(uvs(new THREE.CircleGeometry(30,64),5),M.sol);fl.rotation.x=-Math.PI/2;fl.position.y=-.03;fl.receiveShadow=true;Ev.add(fl);
+  try{const sm=F('stoneMaps')('caverne','#33281f','#c4ad8c'),ar=new THREE.Mesh(new THREE.CircleGeometry(13.35,72),new THREE.MeshStandardMaterial({map:sm.col,normalMap:sm.nrm,normalScale:new THREE.Vector2(1.3,1.3),roughness:.8,metalness:.02,envMapIntensity:.4}));ar.rotation.x=-Math.PI/2;ar.position.y=.02;ar.scale.setScalar(1.12);ar.receiveShadow=true;Ev.add(ar);
+   {const s=SOLCAV[et];if(s&&window.Decor)Decor.sol(ar,s[0],s.slice(1))}
+   const rg=new THREE.Mesh(new THREE.RingGeometry(12.25,12.45,96),new THREE.MeshBasicMaterial({toneMapped:false,color:cc,transparent:true,opacity:.6}));rg.rotation.x=-Math.PI/2;rg.position.y=.035;Ev.add(rg)}catch(e){console.warn('Caverne (dalles) :',e)}
+  const pr=new THREE.CylinderGeometry(25,29,24,64,14,true);bosse(pr,.08,.09,3);{const rk=F('rockMaps')(),pg=peintParoi(uvs(pr,7,2.5),et,[[-14,-8],[14,-8],[-7,-17],[7,-17],[-19,0],[19,0]],10),mp=new THREE.MeshBasicMaterial({map:rk.col,vertexColors:true,side:THREE.BackSide});L.push(mp);const o=mesh(pg,mp);o.position.y=10;o.receiveShadow=false}
   const vo=new THREE.SphereGeometry(27,36,10,0,PI2,0,Math.PI/2);bosse(vo,.06,.1,7);mesh(uvs(vo,6,2),M.paroi).position.y=19;
   /* stalactites, stalagmites, rochers, cristaux, champignons */
   for(let k=0;k<(q?46:22);k++){const a=hh(k,11)*PI2,r=6+hh(11,k)*19;ST.push(P_.stalactite(Math.sin(a)*r,24-r*.15+hh(k,5)*2,Math.cos(a)*r,1.5+hh(5,k)*4.5,.3+hh(k,6)*.6))}
@@ -1031,7 +1049,7 @@ function sortir(){
  const T3=J('T3');if(E.pl)E.pl.forEach(([l,k])=>l.intensity=k);E.pl=null;T3.dl.castShadow=J('QL')>0;
  for(const k in E.mods)E.mods[k].forEach(m=>F('rm')(m.outer));E.mods={};
  if(E.root){jeter(E.root);E.root=null}if(E.mats)E.mats.forEach(m=>m.dispose&&m.dispose());E.mats=null;E.M=null;E.dust=null;E.lum=E.lum2=null;E.drs=null;E.plage=0;
- T3.envName='';
+ if(J('S').screen!=='battle')T3.envName='';
 }
 function apres(){
  if(!B)return;const S=J('S'),V=J('V'),on=!!(V&&S.screen==='cav');
@@ -1123,7 +1141,7 @@ function vue(){
  const btn=k==='lock'?'<button class="btn big" disabled>Verrouillée</button>':!team.length?'<button class="btn big" disabled>Aucune équipe</button>':k==='done'?`<button class="btn big" data-x="cav:sim:1">Simuler ×1</button><button class="btn ghost" data-x="cav:sim:5">×5</button><button class="btn ghost" data-x="cav:go">Rejouer</button>`:`<button class="btn big" data-x="cav:go">Combattre</button>`;
  const pr=e.boss&&k!=='done'?REG.prime[et]:null;
  const rec=E.recap&&E.recap.i===i?(E.recap.c?`<span class="cv-ko">Conseil : ${E.recap.c}</span>`:`<span class="cv-ok">Reçu : ${E.recap.t}</span>`):`${k==='done'?'Rejouer':'1re victoire'} : <b>${(r.gold+(pr?pr.gold:0)).toLocaleString('fr-FR')} or</b> · <b>${r.gems+(pr?pr.gems:0)} gemme${r.gems>1?'s':''}</b> · ${r.steel} acier${r.chest?' · '+J('CH')[r.chest].n.toLowerCase():''}${pr&&!sh?' (prime d’étage comprise)':''}${modTx(e.boss?'cavB':'cav',k!=='done')}`;
- const ets=`<div class="cv-ets">${ETAGES.map((z,n)=>`<button class="${n===et?'on':''}${etOuvert(n)?'':' lk'}" data-x="cav:et:${n}" title="${z.nom} · niveau conseillé ${z.conseil}">${sh?'Ét. '+(n+1)+' · '+z.conseil.replace(' à ','-'):'Étage '+(n+1)+' · '+z.court}${etOuvert(n)?'':' 🔒'}</button>`).join('')}</div>`;
+ const ets=`<div class="cv-ets">${ETAGES.map((z,n)=>`<button class="${n===et?'on':''}${etOuvert(n)?'':' lk'}" data-x="cav:et:${n}" title="${z.nom} · niveau conseillé ${z.conseil}">${sh?'Ét. '+(n+1)+' · '+z.conseil.replace(' à ','-'):'Étage '+(n+1)+' · '+z.court}${etOuvert(n)?'':' <i class="pic pic-cad"></i>'}</button>`).join('')}</div>`;
  const zl=`<p class="cv-z">${Z.nom} · niveau conseillé <b>${Z.conseil}</b>${Z.plus?` (${Z.plus})`:''}${sh?'':` · tes dragons : ${nivBase()}`}${etOuvert(et)?'':` · <span class="cv-ko">bats le boss de l’étage ${et}</span>`}</p>`;
  const intro=LO(i)===0&&!sh?`<p class="cv-tx">${Z.intro}</p><p class="cv-nw">Nouveau à cet étage : ${Z.neuf}.</p>`:'';
  return nav('Caverne des gobelins')+`<div class="cv"><aside class="cv-p ${k}" aria-live="polite">${onglets()}${ets}${zl}<div class="cv-h"><span class="cv-n">${e.boss?'Boss':'Rencontre '+(LO(i)+1)}<small>${e.boss?' · étage '+(et+1):' / '+NE}</small></span><span class="cv-s ${k}">${{done:'Vaincue',cur:'À affronter',lock:'Plus loin'}[k]}</span></div>

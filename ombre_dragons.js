@@ -3027,7 +3027,7 @@
     v.push(c.add({k:26,gr:1,pal:'nihilVide',x:C.x,y:.035,z:C.z,w:Rz*2.5,h:Rz*2.5,pousse:400,life:1e6,a:1,gl:1,li:1,lc:.25,dx:.3,dy:0,dz:1}));
     v.push(c.add({k:18,pal:'nihilRune',x:C.x,y:.06,z:C.z,w:Rz*2.1,h:Rz*2.1,pousse:380,life:1e6,a:1,gl:1,li:1,lc:.25,dx:1,dy:0,dz:0}));
     // les lueurs sont bues : étincelles tirées des ennemis vers l'astre
-    if(astre)fs.forEach(x=>{aspi.push(c.emettre(470,()=>{if(Math.random()<(pt?.2:.55)){const F=c.fond(x,c.R(.2,1),c.rs()*1.2),P={x:F.x,y:c.R(.3,1.4),z:F.z};
+    if(astre)fs.forEach(x=>{aspi.push(c.emettre(470,()=>{if(Math.random()<(pt?.2:.55)&&astre){const F=c.fond(x,c.R(.2,1),c.rs()*1.2),P={x:F.x,y:c.R(.3,1.4),z:F.z};
       aspi.push(...c.etincelles(P,1,{pal:Math.random()<.6?'nihilSang':'nihilRune',sp:0,up:(astre.y-P.y)*2.6,grav:0,life:360,taille:1.4,vx:(astre.x-P.x)*2.6,vz:(astre.z-P.z)*2.6,opt:1}))}}))});
     // sous chaque ennemi : l'ombre s'étire, gros tentacules du vide derrière lui
     const E=c.ecran().r,Ua=J.upos(u),sg=(E[0]*(Z.cx-Ua.x)+E[2]*(Z.cz-Ua.z))>0?1:-1;

@@ -53,7 +53,7 @@
     { or: 18000, acier: 180, perles: 60, medailles: 12, relCote: 8, niv: 50, et: 4 },
     { or: 35000, acier: 320, perles: 110, medailles: 30, relCote: 10, relVol: 8, niv: 65, et: 5 },
     { or: 65000, acier: 500, perles: 180, medailles: 55, gemmes: 10, relVol: 16, niv: 80, et: 5 }];
-  const mIc = k => `<img class="rpg-ic xs" src="img/icons/${k}.webp" alt="" draggable="false"> `;
+  const mIc = k => `<img class="rpg-ic xs" src="img/icons/${k}.webp?v=296" alt="" draggable="false"> `;
   const RES = {
     or: ['gold', mIc('res_gold') + 'or'],
     acier: ['steel', mIc('res_steel') + 'acier'],
@@ -712,7 +712,7 @@
       const C = e.C;
       suite = `<div class="mai-next"><span class="mai-aa">Niv. ${n + 1} : ${ligneAvantApres(c, k, n)}</span>
        <div class="mai-cost">${e.res.map(x => `<span class="${x.ok ? '' : 'no'}">${x.v} ${RES[x.r][1]}</span>`).join('')}<span class="${(B.SV().owned[c.id] || {}).l >= C.niv ? '' : 'no'}">niv. ${C.niv}</span>${C.et ? `<span class="${((B.SV().owned[c.id] || {}).s | 0) >= C.et ? '' : 'no'}">${C.et}★</span>` : ''}</div>
-       <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center"><button class="btn mai-btn${NIV_EVO.includes(n + 1) ? ' evo' : ''}" data-x="mai:${c.id}:${k}"${e.ok ? '' : ' disabled'}>${NIV_EVO.includes(n + 1) ? 'Améliorer et faire évoluer' : 'Améliorer'} → niv. ${n + 1}</button>${e.missRel ? `<button class="btn ghost mai-btn" data-go="cav">📍 Trouver des reliques</button>` : ''}</div>
+       <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center"><button class="btn mai-btn${NIV_EVO.includes(n + 1) ? ' evo' : ''}" data-x="mai:${c.id}:${k}"${e.ok ? '' : ' disabled'}>${NIV_EVO.includes(n + 1) ? 'Améliorer et faire évoluer' : 'Améliorer'} → niv. ${n + 1}</button>${e.missRel ? `<button class="btn ghost mai-btn" data-go="cav">Trouver des reliques</button>` : ''}</div>
        ${e.pourquoi ? `<small class="mai-why">${esc(e.pourquoi)}</small>` : ''}</div>`;
     }
     return `<div class="mai-c${A}" data-mai="${k}"><div class="mai-h">${ico}<b>${esc(nom)}</b><em>${KN[k]}${k === 'special' ? ` · recharge ${cdDe(c.special.cd, n)}` : ''}</em>${pips(n)}<i class="mai-n">${n}/${NIV_MAX}</i></div>

@@ -530,7 +530,7 @@ function stepCombatFx(tt,dt){
  const G=J('G'),S=J('S'),T3=J('T3');
  if(!G||G!==fx.G||!S||S.screen!=='battle'||!J('V')){cleanupCombatFx();return}
  const u=fx.u,R=G.tit;if(!u||!R)return;
- const d=titanDim(u),furK=clamp(R.fur/REG.fureurMax,0,1),dim=fx.socleDim!=null?fx.socleDim:1;
+ const d=titanDim(u),furK=clamp(R.fur/REG.fureurMax,0,1),dim=(fx.socleDim!=null?fx.socleDim:1)*(u.tpl.id==='ti_aurelith'?.45:1);
  const cataOn=!fx.ending&&(u.tC>0||u._cataWait);
  const seveOk=R.id==='sylvorne'&&!has(u,'burn')&&!has(u,'scandal');
  fx.socle.grp.position.set(d.home.x,.02,d.home.z);
@@ -565,7 +565,7 @@ function stepCombatFx(tt,dt){
  /* Carapace de scories (Gorgefonte) */
  if(fx.carGrp){
   const showCar=!fx.ending&&!u.dead&&R.id==='gorgefonte'&&u.tCar&&u.sh>0;
-  fx.carGrp.visible=showCar;
+  fx.carGrp.visible=!!showCar;
   if(showCar){
    fx.carGrp.position.set(d.pos.x,d.pos.y+d.iy,d.pos.z);fx.carAnim=Math.min(1,fx.carAnim+dt/320);
    const k=1+(1-eo(fx.carAnim))*.85;
@@ -581,12 +581,12 @@ function stepCombatFx(tt,dt){
  /* Miroir solaire (Aurélith) */
  if(fx.mirGrp){
   const showMir=!fx.ending&&!u.dead&&R.id==='aurelith'&&u.tMir;
-  fx.mirGrp.visible=showMir;
+  fx.mirGrp.visible=!!showMir;
   if(showMir){
    fx.mirGrp.position.set(d.pos.x,d.pos.y+d.iy,d.pos.z);fx.mirAnim=Math.min(1,fx.mirAnim+dt/320);
    const sc=eo(fx.mirAnim),ud=fx.mirGrp.userData;
    fx.mirGrp.scale.setScalar(Math.max(.05,sc));
-   ud.dome.rotation.y=tt*.45;ud.domeMat.opacity=.18+.08*Math.sin(tt*4);
+   ud.dome.rotation.y=tt*.45;ud.domeMat.opacity=.07+.04*Math.sin(tt*4);ud.gMat.opacity=.5;
    ud.g1.rotation.z=tt*1.7;ud.g2.rotation.x=-tt*1.4;ud.g2.rotation.z=tt*.9;
    fx.mirFacets.forEach((f,i)=>{
     const a=f.a+tt*1.05;f.m.position.set(Math.cos(a)*d.r*1.36,d.h*.52+Math.sin(tt*2.6+i)*.35,Math.sin(a)*d.r*1.36);
@@ -1333,7 +1333,7 @@ body.ti-cine .ti-p,body.ti-cine .ti-g{opacity:0;pointer-events:none;transform:tr
 #ti-hud .ti-hb{position:relative;height:18px;border-radius:9px;background:rgba(10,6,8,.8);border:1px solid rgba(255,255,255,.3);overflow:hidden;box-shadow:0 4px 16px rgba(0,0,0,.5)}
 #ti-hud .ti-hb>i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#b8202e,#ff5a3a);transition:width .4s}
 #ti-hud .ti-hb>s{position:absolute;top:0;bottom:0;width:2px;background:rgba(255,255,255,.75);text-decoration:none}
-#ti-hud .ti-hb>b{position:relative;font:800 12px Inter,system-ui,sans-serif;color:#fff;text-shadow:0 1px 3px #000;line-height:18px}
+#ti-hud .ti-hb>b{position:relative;display:block;text-align:center;font:800 12px Inter,system-ui,sans-serif;color:#fff;text-shadow:0 1px 3px #000;line-height:18px}
 #ti-hud .ti-eq{display:flex;justify-content:center;gap:6px;margin-top:4px}#ti-hud .ti-eq span{font:800 11px Inter,system-ui,sans-serif;color:#cfc4d8;background:rgba(10,6,8,.72);border:1px solid rgba(255,255,255,.2);border-radius:8px;padding:1px 7px}
 #ti-hud .ti-eq span small{font-weight:600;margin-left:4px;color:#fff}#ti-hud .ti-eq span.on{border-color:var(--gold);color:var(--gold)}#ti-hud .ti-eq span.ko{opacity:.55;text-decoration:line-through}
 body.cine #ti-hud{opacity:0}

@@ -39,6 +39,44 @@
   return n;
  }
 
+ /* ===== v296 : RÉGLAGES DES ENNEMIS (tout se retouche ici) =====
+    VRAI   : couleur des matières sans image. 1 = la vraie couleur du fichier (norme glTF) ; 2.2 = l'ancien rendu, presque noir.
+             Entre les deux, plus soutenu et moins pâle. « * » = valeur par défaut. Les Titans (ti_) gardent l'ancien calcul.
+    TAILLE : grandeur du modèle, sans toucher au rond au sol ni aux repères de l'unité.
+    ECLAT  : [r,v,b] multiplie une image de couleur trop sombre (boss du Donjon qui se perdent dans la salle).
+    GEANT  : grandeur d'un boss « géant » du Donjon (étages en 5 et en 10) ; rond, repères et chiffres suivent.
+    ACTE3  : sur ordinateur en qualité haute, ces monstres des étapes 61 à 90 prennent un modèle plus travaillé déjà dans le jeu, dès qu'il
+             est en mémoire (Boss3D.beaux le demande pour l'étape choisie) ; sinon le modèle léger, toujours chargé, tient la place.
+    LISERE : force du liseré de lumière sur les bords, par décor. Absent = 0 (décors clairs : il blanchirait tout). LISC : sa couleur, sinon celle du décor. */
+ const VRAI={'*':1.12,golem:1.75,troll:1.7,mammouth:1.7,ogre:1.55,berserker:1.45,moussu:1.35,sorciere:1.45,orque:1.4,gobelin:1.35,givreux:1.5,
+  griffon:2.2,sphinx_sable:1.55,chevalier:1.8,lancier:1.6,automate_horloge:1.45,pretresse:2.2,paladin:1.2,boss_archonte_cieux:2.2,hist_momie_soleil:1.45,
+  hist_scorpion_ambre:1.45,hist_harfang_astral:2,hist_myconide_spores:1.45,valkyrie_glace:1.4,hist_automate_airain:1.3,corsaire_corail:1.3,squelette:1.3,necro:1.25,forban:1.2,
+  crocodile:1.3,basilic:1.1,hist_gargouille_astrale:2.2};
+ const ECLAT={dj_vulkrag:[2.6,2.2,2.1],dj_malefor:[2.3,2.2,2.4]};
+ const TAILLE={chevalier:.52,gobelin:1.3,necro:1.25};
+ const GEANT={dj_abysmalis:.62,dj_thalassor:.86};
+ const ACTE3={mob_noye_lanterne:'hist_noye_lanterne',mob_crabe_cuirasse:'hist_crabe_cuirasse',mob_mante_ronce:'hist_mante_ronces',mob_hydre_marais:'boss_hydre_marais',
+  mob_treant_vase:'boss_treant_ancien',mob_wendigo_glace:'boss_wendigo_glace',mob_chevalier_neant:'boss_chevalier_neant'};
+ const fine=()=>{try{return MoteurAAA._ev('QL')===2&&ANISO()>1}catch(e){return false}};
+ const LISERE={nuit:.9,donjon:.6,volcan:.3,caverne:.6},LISC={volcan:new THREE.Color('#ff8f4a')},LISN={panthere:.3,corbeau:.3,assassin:.3,chauvesouris:.3,hist_gargouille_astrale:.3}; /* LISN : ennemis sombres, part du liseré gardée (leur silhouette noire se lit mieux seule) */
+ /* v296 : télécharge les beaux modèles des monstres d'une étape (1 à 3 fichiers), sans rien afficher */
+ function beaux(ids){if(fine())ids.forEach(id=>{const k=ACTE3[id];if(k&&!GLB_CACHE[k])loadGLBUrl(k,'models/ennemis_aaa/'+k+'.glb',()=>{})})}
+ const beau=id=>{if(!ACTE3[id]||!GLB_CACHE[ACTE3[id]]||!fine())return false;try{return MoteurAAA._ev('G&&G.kind')!=='h2'}catch(e){return false}};
+ const ANISO=()=>window.matchMedia&&matchMedia('(pointer:coarse)').matches?1:4;
+ const vraiCol=(col,b,tid)=>{const p=VRAI[tid]||VRAI['*'];col.setRGB(Math.pow(b[0],p),Math.pow(b[1],p),Math.pow(b[2],p))};
+ /* liseré des ennemis : une seule variante de matière pour tous les décors, sa force est lue au moment du dessin */
+ const LIS={c:{get value(){const n=E&&E.T3&&E.T3.envName||'',o=LISC[n.split(/[#:|\d]/)[0]];if(o)return o;const r=E&&E.T3&&E.T3.rim;return r&&r.color||LIS.b}},k:{get value(){const n=E&&E.T3&&E.T3.envName||'';return LISERE[n.split(/[#:|\d]/)[0]]||0}},b:new THREE.Color('#9ec5ff')};
+ function lisere(m,tid){
+  const p=LISN[tid]||1,k=p===1?LIS.k:{get value(){return LIS.k.value*p}};
+  if(!m.isMeshStandardMaterial||m.transparent)return;
+  m.onBeforeCompile=sh=>{
+   sh.uniforms.uEnnC=LIS.c;sh.uniforms.uEnnK=k;
+   sh.fragmentShader=sh.fragmentShader.replace('void main() {','uniform vec3 uEnnC;uniform float uEnnK;\nvoid main() {')
+    .replace('#include <tonemapping_fragment>','{float _f=pow(clamp(1.-abs(dot(normalize(normal),normalize(vViewPosition))),0.,1.),2.6);gl_FragColor.rgb+=uEnnC*(_f*uEnnK*(.45+.55*clamp(normal.y*.5+.5,0.,1.)));}\n#include <tonemapping_fragment>');
+  };
+  m.customProgramCacheKey=()=>'|ennlis';
+ }
+
  function parseGLB(buf){
   const dv=new DataView(buf);
   if(dv.getUint32(0,true)!==0x46546C67)return null;
@@ -69,7 +107,7 @@
    const bytes=new Uint8Array(bin,bv.byteOffset||0,bv.byteLength);
    const url=URL.createObjectURL(new Blob([bytes],{type:im.mimeType||'image/jpeg'}));
    const tx=new THREE.Texture();
-   tx.flipY=false;tx.wrapS=tx.wrapT=THREE.RepeatWrapping;
+   tx.flipY=false;tx.wrapS=tx.wrapT=THREE.RepeatWrapping;tx.anisotropy=ANISO();
    if(isSRGB)tx.encoding=THREE.sRGBEncoding;
    const img=new Image();
    img.onload=()=>{tx.image=img;tx.needsUpdate=true;URL.revokeObjectURL(url);};
@@ -89,7 +127,7 @@
    const col=map?new THREE.Color(bc[0],bc[1],bc[2]):new THREE.Color(bc[0],bc[1],bc[2]).convertSRGBToLinear();
    const em=emMap?new THREE.Color(ef[0]||1,ef[1]||1,ef[2]||1):new THREE.Color(ef[0],ef[1],ef[2]).convertSRGBToLinear();
    const hasEm=!!emMap||(ef[0]+ef[1]+ef[2])>0.001;
-   return new THREE.MeshStandardMaterial({
+   const mat=new THREE.MeshStandardMaterial({
     color:col,map,normalMap:nrm,roughnessMap:rgh,emissiveMap:emMap,
     roughness:p.roughnessFactor!==undefined?Math.max(0.12,p.roughnessFactor):0.68,
     metalness:p.metallicFactor!==undefined?p.metallicFactor:0.0,
@@ -100,6 +138,9 @@
     side:md.doubleSided||md.alphaMode==='BLEND'?THREE.DoubleSide:THREE.FrontSide,
     envMapIntensity:1.15
    });
+   if(!map&&Math.max(ef[0],ef[1],ef[2])*es<.25)mat.userData.vc=[bc[0],bc[1],bc[2]];
+   mat.userData.rel=[nrm&&md.normalTexture.scale||1,rgh&&p.roughnessFactor===undefined?1:0];
+   return mat;
   });
   const root=new THREE.Group();
   const buildNode=ni=>{
@@ -202,7 +243,7 @@
  function buildTitanGLB(tid,L,team,mul=1,urlPrefix='models/titans_aaa/',tn=null){
   if(!E||!window.THREE)return null;
   const T3=E.T3,sph=E.sph,BM=E.BM,TEAMC=E.TEAMC,PI=Math.PI,G=()=>new THREE.Group();
-  const size=(L.size||1.25)*mul;
+  const gk=mul>=2&&GEANT[tid]||1,size=(L.size||1.25)*mul*gk;
   const outer=G(),inner=G(),fig=G(),body=G(),bi=G(),head=G(),ch=G(),jaw=G(),eyes=G();
   outer.add(inner);inner.add(fig);fig.add(body);body.add(bi);
   fig.scale.setScalar(size);
@@ -216,7 +257,7 @@
   const mats=[];
 
   const mountScene=sc=>{
-   const cl=sc.clone(true);
+   const cl=sc.clone(true);if(TAILLE[tid])cl.scale.multiplyScalar(TAILLE[tid]);
    cl.traverse(o=>{
     if(!o.isMesh)return;
     o.castShadow=o.receiveShadow=true;
@@ -224,7 +265,10 @@
     const cloned=ms.map(m=>{
      const cm=m.clone();
      cm.userData=cm.userData||{};
-     if(tn&&cm.color)cm.color.multiply(new THREE.Color(tn[0],tn[1],tn[2]));
+     if(!/^ti_/.test(tid)){const q=cm.userData;if(q.vc&&cm.color){q.anc=cm.color.toArray();vraiCol(cm.color,q.vc,tid)}if(q.rel){if(cm.normalMap)cm.normalScale.set(q.rel[0],q.rel[0]);if(q.rel[1])cm.roughness=1}
+     if(ECLAT[tid]&&cm.map&&cm.color){const e=ECLAT[tid];cm.color.r*=e[0];cm.color.g*=e[1];cm.color.b*=e[2]}
+     lisere(cm,tid)}
+    if(tn&&cm.color)cm.color.multiply(new THREE.Color(tn[0],tn[1],tn[2]));
      if(ECLAIRCI[tid]&&cm.color){const t=ECLAIRCI[tid],x=Math.max(cm.color.r,cm.color.g,cm.color.b,1e-4);if(x<t)cm.color.multiplyScalar(t*(.5+.5*Math.sqrt(x/t))/x);
       if(tid==='chauvesouris'&&cm.color.r>12*cm.color.g&&cm.color.r<.5)cm.color.multiplyScalar(.9/cm.color.r) /* ses ailes : même rouge, plus clair */}
      cm.userData.e=cm.emissive?cm.emissive.clone():new THREE.Color(0);
@@ -242,7 +286,7 @@
 
   const blob=new THREE.Mesh(new THREE.CircleGeometry(1.35*size,20),new THREE.MeshBasicMaterial({toneMapped:false,map:T3.glowTex,color:'#000000',transparent:true,opacity:.58,depthWrite:false}));
   blob.rotation.x=-PI/2;blob.position.y=.03;outer.add(blob);
-  const base=new THREE.Mesh(new THREE.RingGeometry(1.35,1.46,48),BM(TEAMC[team]||'#ff8844',.75));
+  const base=new THREE.Mesh(new THREE.RingGeometry(1.35*gk,1.46*gk,48),BM(TEAMC[team]||'#ff8844',.75));
   base.rotation.x=-PI/2;base.position.y=.04;outer.add(base);
   const bub=new THREE.Mesh(sph(2.1*size,18,14),BM('#8fd0ff',.18));bub.position.set(0,1.5*size,0);bub.visible=false;outer.add(bub);
   const halo=new THREE.Group();halo.position.y=3.4*size;outer.add(halo);halo.visible=false;
@@ -279,6 +323,7 @@
   const tid=detectTitanId(L,c);
   if(tid)return buildTitanGLB(tid,L,team,mul,'models/titans_aaa/');
   const mid=detectMobGlb(L,c);
+  if(mid&&beau(mid))return buildTitanGLB(ACTE3[mid],L,team,mul,'models/ennemis_aaa/');
   if(mid)return buildTitanGLB(mid,L,team,mul,'models/mobs_campagne/');
   const cid=String((c&&c.id)||'').toLowerCase();
   if(cid==='prisme')return buildTitanGLB('prisme',L,team,mul,'models/prisme_aaa/');
@@ -666,6 +711,7 @@
  window.Boss3D={
   init(ctx){E=ctx},
   build,
+  beaux,
   menage,
   detectKind,
   detectTitanId

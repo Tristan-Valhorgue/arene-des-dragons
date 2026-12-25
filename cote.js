@@ -457,7 +457,7 @@ function combat(i){
  const d=xdef(i);ST.pend=null;O().E.ch=2;
  if(F('beginBattle')('solo',[team,d.waves[0]],'caverne',['Toi','La Côte'],{kind:'cav',cavC:2,cavI:i,waves:d.waves,wave:0,stage:0,xd:d,envv:[0,1,5][ET(i)]|0})===false)return;
  const G=J('G');if(d.amb)G.units.forEach(u=>{if(u.team)u.tm=60});
- G.log=[`<b>${d.t}</b> — <b>${d.regle.n}</b> : ${d.regle.d}`];
+ G.log=[V_()&&!F('SHORT')()?`<b>${d.t}</b>`:`<b>${d.t}</b> — <b>${d.regle.n}</b> : ${d.regle.d}`];
  if(V_()){const g=G;setTimeout(()=>{if(J('G')===g&&!d.boss)F('banner')(d.t,1,sousT(i))},500);setTimeout(()=>{if(J('G')===g&&!g.over&&!d.boss)F('banner')(d.regle.n,1,'Règle de la rencontre')},2600)}
  F('render')();
 }
@@ -674,7 +674,7 @@ function teinte(m,sp){
  if(m.ctTeint||!m.titanGlb||!m.outer||!window.THREE)return;const T=THREE,mp=new Map(),hs={h:0,s:0,l:0};let n=0;
  const cv=new T.Color(REG.teinte[0]),ce=new T.Color(REG.teinte[1]);
  const f=x=>{if(!x||!x.isMaterial)return x;if(!mp.has(x)){const y=x.clone();y.userData=Object.assign({},x.userData);
-   if(sp){if(y.color){y.color.getHSL(hs);sp(y,hs.h,hs.s,hs.l,!!(y.emissive&&y.emissiveIntensity>0))}}
+   if(sp){if(y.color){y.color.getHSL(hs);const v=x.userData&&x.userData.anc,n=v&&y.color.clone(),a=v&&y.color.fromArray(v).clone();if(v)y.color.getHSL(hs);sp(y,hs.h,hs.s,hs.l,!!(y.emissive&&y.emissiveIntensity>0));if(v&&y.color.equals(a))y.color.copy(n)}}
    else{if(y.color)y.color.lerp(cv,.6);if(y.emissive){y.emissive.lerp(ce,.7);y.emissiveIntensity=Math.max(y.emissiveIntensity||0,.7)}}
    if(x.userData&&x.userData.e&&y.emissive)y.userData.e=y.emissive.clone();mp.set(x,y)}return mp.get(x)};
  try{const bi=m.ch&&m.ch.parent;if(!bi)return;
@@ -1067,13 +1067,13 @@ function entrer(E){
  if(P)retour(P);else if(E.prev==='battle'){const c=lire();ST.f=Math.min(c.n,NR-1);ambiance(ET(ST.f));E.s=E.sT=LO(ST.f)}else if(ST.revoir){ST.revoir=0;ST.f=NE-1;E.s=E.sT=NE-1;finale()}else arrivee();
 }
 function sortir(E){
- for(const k in ST.mods)ST.mods[k].forEach(m=>F('rm')(m.outer));ST.mods={};ST.cages={};ST.sea=null;ST.seaM=null;ST.feux=[];ST.dome=null;ST.ocean=null;ANIMS.length=0;
+ for(const k in ST.mods)ST.mods[k].forEach(m=>F('rm')(m.outer));ST.mods={};ST.cages={};ST.sea=null;ST.seaM=null;ST.feux=[];ST.dome=null;ST.ocean=null;if(J('S').screen!=='battle')ANIMS.length=0;
  ST.mats.forEach(m=>m.dispose&&m.dispose());ST.mats=[];const T3=J('T3');T3.dl.castShadow=J('QL')>0;
 }
 function frame(t,dt){
  const E=O().E,T3=J('T3'),c=T3.camera;O().camSize();
  if(!E.cine)E.s+=(E.sT-E.s)*(1-Math.exp(-dt*.004));
- if(!ST.vue)modeles();const p=new THREE.Vector3(),l=new THREE.Vector3();camNav(ST.vue?NE-.3:E.s,p,l);
+ if(!ST.vue)modeles();for(const k in ST.mods)if(RENC[k].boss){const h=E.s>LO(+k)+.5;ST.mods[k].forEach(m=>{if(h!==!!m._pas){m._pas=h;m.outer.visible=!h}})}const p=new THREE.Vector3(),l=new THREE.Vector3();camNav(ST.vue?NE-.3:E.s,p,l);
  if(ST.vue){const a=t*.06;p.set(NP(NE-1).x-6+Math.sin(a)*3,6,8);l.set(150,8,-150)}
  if(T3.shake>0){T3.shake-=dt;p.x+=(Math.random()-.5)*.3;p.y+=(Math.random()-.5)*.3}c.position.copy(p);c.lookAt(l);
  const ts=t;
@@ -1140,7 +1140,7 @@ function vue(){
  const btn=k==='lock'?'<button class="btn big" disabled>Verrouillée</button>':!team.length?'<button class="btn big" disabled>Aucune équipe</button>':k==='done'?`<button class="btn big" data-x="cav:sim:1">Simuler ×1</button><button class="btn ghost" data-x="cav:sim:5">×5</button><button class="btn ghost" data-x="cav:go">Rejouer</button>`:`<button class="btn big" data-x="cav:go">Combattre</button>`;
  const pr=BOSS[i]?byId(BOSS[i]):null,prl=pr?`<p class="cv-r ct-pr">${pic(pr)}<span>${SV.owned[pr.id]?`<b>${pr.name}</b> est libre${k==='done'?' · rejouer : +'+REG.eclats+' éclats':''}`:(sh?`Prisonnier : <b>${pr.name}</b> · libère-${['cendrelys','nacrelune'].includes(pr.id)?'la':'le'}`:`Prisonnier : <b>${pr.name}</b>, ${pr.role.toLowerCase()} — libère-${['cendrelys','nacrelune'].includes(pr.id)?'la':'le'} en battant ce geôlier`)}</span></p>`:'';
  const rec=ST.recap&&ST.recap.i===i?(ST.recap.c?`<span class="cv-ko">Conseil : ${ST.recap.c}</span>`:`<span class="cv-ok">Reçu : ${ST.recap.t}</span>`):`${k==='done'?'Rejouer':'1re victoire'} : <b>${(r.gold).toLocaleString('fr-FR')} or</b> · <b>${r.gems} gemmes</b> · ${r.steel} acier${r.chest?' · '+J('CH')[r.chest].n.toLowerCase():''}${e.boss&&et&&k!=='done'&&!sh?' (prime d’étage comprise)':''}${modTx(e.boss?'coteB':'cote',k!=='done')}`;
- const ets=`<div class="cv-ets">${ETAGES.map((z,n)=>`<button class="${n===et?'on':''}${etOuvert(n)?'':' lk'}" data-x="cav:et:${n}" title="${z.nom}${n?' · niveau conseillé '+z.conseil:''}">${sh?'Ét. '+(n+1)+(n?' · '+z.conseil.replace(' à ','-'):''):'Étage '+(n+1)+' · '+z.court}${etOuvert(n)?'':' 🔒'}</button>`).join('')}</div>`;
+ const ets=`<div class="cv-ets">${ETAGES.map((z,n)=>`<button class="${n===et?'on':''}${etOuvert(n)?'':' lk'}" data-x="cav:et:${n}" title="${z.nom}${n?' · niveau conseillé '+z.conseil:''}">${sh?'Ét. '+(n+1)+(n?' · '+z.conseil.replace(' à ','-'):''):'Étage '+(n+1)+' · '+z.court}${etOuvert(n)?'':' <i class="pic pic-cad"></i>'}</button>`).join('')}</div>`;
  const zl=`<p class="cv-z">${Z.nom} · ${et?`niveau conseillé <b>${Z.conseil}</b>${Z.plus?` (${Z.plus})`:''}`:'les ennemis suivent <b>tes dragons</b>'}${sh?'':` · tes dragons : ${O().nivBase()}`}${etOuvert(et)?'':` · <span class="cv-ko">bats le boss de l’étage ${et}</span>`}</p>`;
  const intro=et&&LO(i)===0&&!sh?`<p class="cv-tx">${Z.intro}</p><p class="cv-nw">Nouveau à cet étage : ${Z.neuf}.</p>`:'';
  return nav('La Côte des Brisants')+`<div class="cv ct"><aside class="cv-p ${k}" aria-live="polite">${O().onglets()}${ets}${zl}<div class="cv-h"><span class="cv-n">${e.boss?(et?'Boss':'Geôlier'):'Rencontre '+(LO(i)+1)}<small>${e.boss?et?' · étage '+(et+1):' · rencontre '+(LO(i)+1):' / '+NE}${sh&&et?' · '+Z.court:''}</small></span><span class="cv-s ${k}">${{done:'Vaincue',cur:'À affronter',lock:'Plus loin'}[k]}</span></div>

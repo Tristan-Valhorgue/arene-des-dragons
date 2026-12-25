@@ -198,6 +198,9 @@
   const de = n => (/^[aeiouyàâäéèêëîïôöùûüœæ]/i.test(String(n == null ? '' : n).replace(/^(<[^>]*>)+/, '')) ? 'd’' : 'de ') + n;
   const LIEUR2 = 'Élio';                 // nom du 2e Lieur en partie seule (pas un nom de dragon du jeu)
   function hash(txt) { let h = 2166136261; for (let i = 0; i < txt.length; i++) { h ^= txt.charCodeAt(i); h = Math.imul(h, 16777619) } return (h >>> 0).toString(36) }
+  /* v296 : grandeur AFFICHÉE de ces ennemis (clé d'ORDRE ou de BOSS). Ne pas toucher aux « taille » d'ORDRE et de BOSS :
+     elles entrent dans empreinte(), et deux versions du jeu ne pourraient plus jouer ensemble. */
+  const TAILLE_VUE = { rempart: 1.5, pianissimo: 1.04 };
   let EMP = '';
   function empreinte() {
     if (EMP) return EMP;
@@ -1333,8 +1336,8 @@ html.short .h2cmc{padding:6px 12px 10px}html.short .h2pg1 p,html.short .h2fi spa
       if (x && x.h2) {
         const q = x.h2; if (q.dz) u.h2dz = q.dz; if (q.own != null) u.own = q.own; if (q.T) u.h2T = q.T; if (q.role) u.h2role = q.role; if (q.b) u.h2boss = q.b; if (q.nom) u.tpl = Object.assign(Object.create(u.tpl), { name: q.nom });
         const kit = q.b && BOSS[q.b], G = enH2(), T = q.tr && ORDRE[q.tr];
-        if (kit && G) { u.tpl = bossTpl(u.tpl, kit); u.tpl.spd = bossVit(G, kit, 0, u.h2dz); u.cd = 1; u.sc = kit.taille || 0; u.h2teinte = kit.teinte }   // vrai danger : son kit, sa vitesse (Balayage pas au 1er tour)
-        if (T && G) { u.h2tr = q.tr; u.tpl = troupeTpl(u.tpl, T); u.sc = T.taille || 0; u.h2teinte = T.teinte; u.cd = T.special ? 1 : 0 }   // compétence pas au 1er tour
+        if (kit && G) { u.tpl = bossTpl(u.tpl, kit); u.tpl.spd = bossVit(G, kit, 0, u.h2dz); u.cd = 1; u.sc = TAILLE_VUE[q.b] || kit.taille || 0; u.h2teinte = kit.teinte }   // vrai danger : son kit, sa vitesse (Balayage pas au 1er tour)
+        if (T && G) { u.h2tr = q.tr; u.tpl = troupeTpl(u.tpl, T); u.sc = TAILLE_VUE[q.tr] || T.taille || 0; u.h2teinte = T.teinte; u.cd = T.special ? 1 : 0 }   // compétence pas au 1er tour
       }
       return u;
     });

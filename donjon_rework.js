@@ -962,7 +962,7 @@ html:not(.short) .djr-bbar{left:max(270px,min(50%,calc(100% - 280px - min(440px,
   function cardHtml(f) {
     const fi = info(f);
     const d = djDef(f);
-    const chestTxt = d.first.chest === 'legende' ? ' · <img class="rpg-ic xs" src="img/shop/chest_legende.webp" alt="" draggable="false"> 1 Coffre Légendaire' : d.first.chest === 'or' ? ' · <img class="rpg-ic xs" src="img/shop/chest_or.webp" alt="" draggable="false"> 1 Coffre d’or' : '';
+    const chestTxt = d.first.chest === 'legende' ? ' · <img class="rpg-ic xs" src="img/icons/sh_chest_legende.webp?v=296" alt="" draggable="false"> 1 Coffre Légendaire' : d.first.chest === 'or' ? ' · <img class="rpg-ic xs" src="img/icons/sh_chest_or.webp?v=296" alt="" draggable="false"> 1 Coffre d’or' : '';
     const relBadge = (window.DonjonReliques && DonjonReliques.badgeHtml) ? DonjonReliques.badgeHtml(fi.bossId) : '';
     const relBtn = (window.DonjonReliques && DonjonReliques.buttonHtml) ? `<div style="margin-top:5px">${DonjonReliques.buttonHtml()}</div>` : '';
     return `<div class="djr-tags" style="--dc:${fi.col}">

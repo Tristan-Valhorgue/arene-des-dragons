@@ -454,7 +454,7 @@ function portraits(){
  if(POR||!B)return;
  try{if(!J('V')||!window.THREE||!window.Boss3D||(J('SV').stage|0)<S0-6)return}catch(e){return}
  POR=1;
- let L=[];try{const ART=J('ART');L=J('R').filter(c=>c.mob&&c.look&&!ART[c.id])}catch(e){return}
+ let L=[];try{const ART=J('ART'),AE=J('ARTE')||{};L=J('R').filter(c=>c.mob&&c.look&&!ART[c.id]&&!AE[c.id])}catch(e){return}if(!L.length)return;
  /* la page ne laisse les modèles d'Antigravity agir que sur un monstre dont le fichier est chargé (table B3OK, préchargement
     b3Pre('mob')) : avant, buildModel rend le dessin de repli. On attend donc ce signal ; sans lui (page sans cette garde),
     on regarde comme avant si le modèle a reçu ses formes. */

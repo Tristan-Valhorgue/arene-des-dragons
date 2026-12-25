@@ -28,7 +28,14 @@
   const RAR_K = { C: 0.48, R: 0.72, E: 0.96, L: 1.18 };
 
   /* ==================== 1. SHADER GPU ÉLÉMENTAIRE ANIMÉ (CHAÎNÉ SUR CREATURES.JS) ==================== */
-  function injectDragonShader(mat, cfg, rk, isV2) {
+  /* v296 : dose du voile animé et du liseré, par élément [feu, eau, nature, lumière, ombre], pour les dragons à modèle 3D
+     (les Fondateurs et les dessins provisoires gardent les anciennes doses). LIS_ID : liseré multiplié pour les dragons
+     trop sombres sur Nuit et Volcan. LIS_EL : part de la couleur d'élément dans le liseré (le reste = couleur propre du
+     modèle, extras.arene.lisere). */
+  const VOILE = [0.20, 0.34, 0.40, 0.16, 0.14], LISERE = [0.30, 0.34, 0.30, 0.20, 0.34], LIS_EL = 0.25;
+  const LIS_ID = { noxar: 1.9, kaldera: 1.6, nihil: 1.25, suie: 1.6, nocturne: 1.25, umbrielle: 1.7 };
+
+  function injectDragonShader(mat, cfg, rk, isV2, id) {
     if (!mat || !mat.isMeshStandardMaterial || mat.userData._drgAaa || mat.userData._titAaa) return;
     mat.userData._drgAaa = 1;
     const prev = mat.onBeforeCompile;
@@ -39,9 +46,9 @@
 
     const uC1 = { value: new T.Color(cfg.c1) };
     const uC2 = { value: new T.Color(cfg.c2) };
-    const uRim = { value: new T.Color(cfg.rim) };
-    const kGlow = (cfg.mode === 3 ? 0.24 : 0.68) * rk;
-    const kRim = cfg.rimK * (0.65 + rk * 0.42);
+    const _li = isV2 && mat.userData.li, uRim = { value: _li ? new T.Color(_li[0], _li[1], _li[2]).lerp(new T.Color(cfg.rim), LIS_EL) : new T.Color(cfg.rim) };
+    const kGlow = (isV2 ? VOILE[cfg.mode] : cfg.mode === 3 ? 0.24 : 0.68) * rk;
+    const kRim = (isV2 ? LISERE[cfg.mode] * (LIS_ID[id] || 1) : cfg.rimK) * (0.65 + rk * 0.42);
     const uK = { value: new T.Vector2(kGlow, kRim) };
 
     mat.onBeforeCompile = function (sh, r) {
@@ -315,7 +322,7 @@
 
     const cfg = EL_CFG[c.el];
     const rk = RAR_K[c.rar || 'C'] || 0.5;
-    injectDragonShader(mat, cfg, rk, true);
+    injectDragonShader(mat, cfg, rk, true, id);
 
     // Mesure exacte de la géométrie Blender en espace local de m.fig !
     let box = null;

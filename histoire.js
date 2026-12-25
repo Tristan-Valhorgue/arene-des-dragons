@@ -445,7 +445,7 @@ body.hs-on #onb-tut,body.hs-on #onb-ptr,body.hs-on #onb-pro-banner,body.hs-on #o
 .hs-clans{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
 .hs-clan{border:1px solid var(--c);border-radius:12px;padding:10px 14px;background:linear-gradient(160deg,color-mix(in srgb,var(--c) 18%,transparent),rgba(0,0,0,.2))}
 .hs-clan h3{margin:0;color:var(--c)}.hs-dev{font-style:italic;opacity:.85;margin:.2em 0 .5em}.hs-clan p{line-height:1.45}
-.hs-duo{display:flex;gap:14px;margin-top:8px}.hs-duo span{display:flex;align-items:center;gap:6px}.hs-duo .por{width:42px;height:42px}
+.hs-duo{display:flex;gap:14px;margin-top:8px}.hs-duo span{display:flex;align-items:center;gap:6px}.hs-duo .por{width:42px;height:42px;flex:none}
 .hs-drs{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:8px}
 .hs-dr{display:flex;gap:10px;align-items:flex-start;border-left:3px solid var(--c);background:rgba(255,255,255,.04);border-radius:8px;padding:8px 10px}
 .hs-dr .por{flex:0 0 auto;width:48px;height:48px}.hs-dr span{display:flex;flex-direction:column;gap:2px}.hs-dr small{opacity:.7}.hs-dr em{font-style:normal;line-height:1.4;opacity:.92}

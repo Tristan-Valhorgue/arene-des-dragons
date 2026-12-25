@@ -164,10 +164,16 @@
     const coins = [[(W - w) / 2, H - h - m], [W - w - m, H - h - m], [m, H - h - m], [W - w - m, haut], [(W - w) / 2, haut], [m, haut]];
     const zone = q('#tui-mod') ? '#tui-mod button,#tui-mod input' : '#app button,#app select,#app input,#app [data-x],#app [data-go],#onb-qg-dock button';
     const boutons = [...D.querySelectorAll(zone)].filter(visible).map(b => b.getBoundingClientRect()).filter(r => r.bottom > 0 && r.top < H && r.right > 0 && r.left < W);
+    /* v296 : textes et images de l'écran, comptés eux aussi (poids TXT) ; les boutons gardent le poids 1 */
+    const TXT = .8, vus = [...D.querySelectorAll(q('#tui-mod') ? '#tui-mod *' : '#app *')].filter(e => (e.tagName === 'IMG' || [...e.childNodes].some(n => n.nodeType === 3 && n.nodeValue.trim())) && visible(e)).slice(0, 700)
+      .map(b => b.getBoundingClientRect()).filter(r => r.bottom > 0 && r.top < H && r.right > 0 && r.left < W && r.height < H * .7);
+    /* places glissantes en plus des coins : la bulle peut se poser entre un panneau et une colonne de boutons */
+    for (let x = m + 40; x < W - w - m; x += 40) coins.push([x, H - h - m], [x, haut]);
     let best = coins[0], score = Infinity;
     coins.forEach(([x, y], i) => {
       let s = i * 40;                                  // à gêne égale, garder l'ordre ci-dessus
       boutons.forEach(r => { s += Math.max(0, Math.min(x + w, r.right) - Math.max(x, r.left)) * Math.max(0, Math.min(y + h, r.bottom) - Math.max(y, r.top)) });
+      vus.forEach(r => { s += TXT * Math.max(0, Math.min(x + w, r.right) - Math.max(x, r.left)) * Math.max(0, Math.min(y + h, r.bottom) - Math.max(y, r.top)) });
       if (s < score) { score = s; best = [x, y] }
     });
     el.style.left = Math.round(best[0]) + 'px'; el.style.top = Math.round(best[1]) + 'px';

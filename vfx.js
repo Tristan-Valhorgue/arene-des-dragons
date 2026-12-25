@@ -1161,12 +1161,13 @@
    vertexShader:`
     uniform float uT;
     varying vec3 vN,vV,vW;
+    const vec2 NEN=vec2(1.5,.5);
     ${skinPars}
     void main(){
      ${skinCalc}
      vec4 wp0=modelMatrix*vec4(transformed,1.);
      // Ondulation verticale organique façon aura Nen (suit exactement la silhouette du dragon)
-     float wave=.095+.06*sin(uT*8.5-wp0.y*5.2+wp0.x*3.4+wp0.z*2.7)+.028*cos(uT*13.-wp0.y*9.0);
+     float wave=(.05+.018*sin(uT*8.5-wp0.y*5.2+wp0.x*3.4+wp0.z*2.7))*NEN.x/max(.001,length(modelMatrix[1].xyz));
      transformed+=normalize(objectNormal)*wave;
      vec4 wp=modelMatrix*vec4(transformed,1.);
      vW=wp.xyz;
@@ -1174,6 +1175,7 @@
      vV=normalize(-mv.xyz);
      vN=normalize(normalMatrix*objectNormal);
      gl_Position=projectionMatrix*mv;
+     vec4 rz=projectionMatrix*(mv-vec4(0.,0.,NEN.y,0.));gl_Position.z=rz.z/rz.w*gl_Position.w;
     }
    `,
    fragmentShader:`
@@ -1188,15 +1190,15 @@
      float n1=fbm(vec2((vW.x+vW.z)*2.1,vW.y*2.4-uT*3.4));
      float n2=fbm(vec2((vW.x-vW.z)*3.5+uT*.8,vW.y*3.8-uT*5.2));
      float wisp=smoothstep(.28,.82,n1*.62+n2*.38);
-     float edge=fresnel*(.78+.92*wisp);
-     vec3 c=mix(uC1,uC2,pow(fresnel,1.4)*.5+wisp*.3)*.88;
+     float edge=(.55+.45*fresnel)*(.9+.5*wisp);
+     vec3 c=mix(uC1,uC2,pow(fresnel,1.4)*.5+wisp*.3);c*=1.15/max(.12,max(c.r,max(c.g,c.b)));
      float a=clamp(edge*uInt*1.05,0.,.72);
      if(a<.02)discard;
      gl_FragColor=vec4(c,a);
     }
    `,
    transparent:true,depthWrite:false,blending:THREE.NormalBlending,
-   side:THREE.FrontSide,skinning:!!isSkinned
+   side:THREE.BackSide,skinning:!!isSkinned
   });
   m._vfxOwned=1;
   return m;
@@ -1225,13 +1227,13 @@
     const cl=new THREE.SkinnedMesh(o.geometry,matSkin);
     cl.bind(o.skeleton,o.bindMatrix);
     cl.position.copy(o.position);cl.rotation.copy(o.rotation);cl.scale.copy(o.scale);
-    cl.userData._nenAura=1;cl.frustumCulled=false;cl.renderOrder=4;
+    cl.userData._nenAura=1;cl.raycast=function(){};cl.frustumCulled=false;cl.renderOrder=4;
     o.parent.add(cl);clones.push(cl);
    }else{
     if(!matMesh){matMesh=makeNenMat(c1Hex,c2Hex,false);mats.push(matMesh)}
     const cl=new THREE.Mesh(o.geometry,matMesh);
     cl.position.copy(o.position);cl.rotation.copy(o.rotation);cl.scale.copy(o.scale);
-    cl.userData._nenAura=1;cl.renderOrder=4;
+    cl.userData._nenAura=1;cl.raycast=function(){};cl.renderOrder=4;
     o.parent.add(cl);clones.push(cl);
    }
   }
@@ -1281,7 +1283,7 @@
   const veil=new THREE.Mesh(GEO.cyl,smokeMat);
   veil.scale.set(1.32*sc,2.95*sc,1.32*sc);
   veil.position.set(0,1.42*sc,0);
-  veil.userData._nenAura=1;
+  veil.userData._nenAura=1;veil.raycast=function(){};
   veil.renderOrder=5;
   u.m.outer.add(veil);
   clones.push(veil);
@@ -1325,8 +1327,8 @@
   else if(L.c1||L.c){c1=L.c1||L.c;c2=L.c2||L.acc||E.b}
   if(wantShield){
    // Garde la vraie couleur du perso tout en ajoutant une teinte protectrice cristalline
-   const m1=col3(c1).lerp(col3('#38d9ff'),.35);
-   const m2=col3(c2).lerp(col3('#a5f3fc'),.42);
+   const m1=col3(c1).lerp(col3('#38d9ff'),.8);
+   const m2=col3(c2).lerp(col3('#a5f3fc'),.8);
    return ['#'+m1.getHexString(),'#'+m2.getHexString()];
   }
   return [c1,c2];
@@ -1454,11 +1456,12 @@
     const u=G.units[i];
     if(u.dead||!u.m||!u.eff||!u.eff.length)continue;
     const p=C.upos(u);
-    for(let j=0;j<u.eff.length;j++){
-     const k=u.eff[j].k;
+    const vus=window.etatsVus?etatsVus(u):u.eff.slice(0,2).map(e=>e.k);   // v296 : mêmes états que ceux d'index.html
+    for(let j=0;j<vus.length;j++){
+     const k=vus[j];
      if(k==='burn'){
       C.pfx(V3().set(p.x+(Math.random()-.5)*.9,1.0,p.z+(Math.random()-.5)*.9),{n:2,col:'#ff5a14',col2:'#ffd166',sp:1.1,up:2.6,g:-.8,drag:1.2,life:620,size:.15});
-     }else if(k==='poison'){
+     }else if(k==='scandal'){
       C.pfx(V3().set(p.x+(Math.random()-.5)*.9,.8,p.z+(Math.random()-.5)*.9),{n:2,col:'#68e84a',col2:'#a855f7',sp:.9,up:2.0,g:-.5,drag:1.4,life:680,size:.14});
      }else if(k==='regen'){
       C.pfx(V3().set(p.x+(Math.random()-.5)*1.1,.5,p.z+(Math.random()-.5)*1.1),{n:2,col:'#6cf2a0',col2:'#eaffd0',sp:.8,up:2.4,g:-.4,drag:1.3,life:720,size:.13});

@@ -412,6 +412,21 @@
   bg.setAttribute('uv',new THREE.BufferAttribute(U,2));if(VC)bg.setAttribute('color',new THREE.BufferAttribute(VC,3));bg.setIndex(new THREE.BufferAttribute(I,1));bg.computeBoundingSphere();
   if(uvm==='anim')bg.boundingSphere.radius+=2;return bg;
  }
+ /* v296 (decors 9) : rochers et îles de la plage : ech = répétitions de l'image par mètre ; clair = compense l'image, plus sombre que l'aplat ;
+    pied = ombre au ras de l'eau (elle s'efface sur `h` mètres) ; relief coupé sur téléphone */
+ const ROC={noms:{falaise_g:1,falaise_cascade:1,arche_roc:1,recif_mer:1,ilots:1,ile_volc:1},ech:.17,clair:1.45,pied:.5,h:1.6,relief:.9},MR={};
+ function roche(ms,cle){
+  let rk=null;try{rk=Caverne.outils.F('rockMaps')()}catch(e){}if(!rk)return;
+  const g=ms.geometry.toNonIndexed();ms.geometry.dispose();ms.geometry=g;
+  const P=g.attributes.position,N=g.attributes.normal,U=g.attributes.uv,C=g.attributes.color,q=ROC.ech;
+  for(let k=0;k<P.count;k+=3){const nx=Math.abs(N.getX(k)+N.getX(k+1)+N.getX(k+2)),ny=Math.abs(N.getY(k)+N.getY(k+1)+N.getY(k+2)),nz=Math.abs(N.getZ(k)+N.getZ(k+1)+N.getZ(k+2));
+   for(let m=k;m<k+3;m++){const x=P.getX(m),y=P.getY(m),z=P.getZ(m);if(ny>nx&&ny>nz)U.setXY(m,x*q,z*q);else if(nx>nz)U.setXY(m,z*q,y*q);else U.setXY(m,x*q,y*q);
+    if(C){const v=(1-ROC.pied*Math.exp(-Math.max(0,y-PL.niveau)/ROC.h))*(.86+.28*(.5+.5*Math.sin(x*.9+y*.5)*Math.sin(z*.8-y*.7)));C.setXYZ(m,C.getX(m)*v,C.getY(m)*v,C.getZ(m)*v)}}}
+  const s=ms.material;let m=MR[cle];
+  if(!m){m=MR[cle]=s.clone();m.color.multiplyScalar(ROC.clair);m.map=rk.col;if(!PETIT){m.normalMap=rk.nrm;m.normalScale=new THREE.Vector2(ROC.relief,ROC.relief)}m.roughness=.95;m.metalness=0;
+   if(s.onBeforeCompile!==THREE.Material.prototype.onBeforeCompile){m.onBeforeCompile=s.onBeforeCompile;m.customProgramCacheKey=s.customProgramCacheKey}}
+  ms.material=m;
+ }
  let derniere=null;
  /* places des décors de la suite de campagne (étapes 61 à 66, décor plage : decors_campagne.js, mêmes coordonnées « caméra ») : réservées */
  const resCamp=()=>{const D=window.DecorsCampagne,c=D&&D.CH&&D.CH[6];return c&&c.p?c.p.map(q=>[q[1],q[2],q[3]*(q[0]==='falaise'?2.3:1.3)+1.5]):[]};
@@ -457,6 +472,7 @@
     ms.castShadow=!g.m.e&&!o.loin&&!o.a&&nom!=='vague';ms.receiveShadow=!o.loin;ms.userData.aaa=L.length;ms.userData.nom=nom;ms.userData.copies=cp;ms.userData.compo=1;if(j)ms.userData.surf=1;
     if(o.loin)ms.userData.brume=PL.brume;if(o.a)ms.renderOrder=2;
     if(o.an)ms.onBeforeRender=tique;
+    if(ROC.noms[nom]&&!g.m.e&&!o.a&&!o.an)roche(ms,nom+'|'+j+'|'+(o.loin?1:0)+(o.nuit?1:0));   // v296 (decors 9)
     E.add(ms)});
    if(nom==='horizon_soleil'&&sky&&sky.uDisc)sky.uDisc.value=1.01});
   /* le reste de buildEnv (rochers, palmiers, décors de campagne) est posé juste après cet appel : on attend la fin pour lire les places prises */

@@ -81,6 +81,13 @@ function makeArenaLavaRing(zoneIdx){
  return {mesh,mat:m};
 }
 
+/* v296 (decors 4) : braises rondes (image de lueur du jeu) au lieu de carrés pleins. taille en mètres ; loin = distance sous
+   laquelle une braise trop près de la caméra repart plus loin (elle devenait un grand carré jaune) */
+const BRAISE={taille:.3,opacite:.85,loin:7};
+const glowJeu=()=>{try{return Caverne.outils.F('glowT')()}catch(e){return null}};
+/* v296 (decors 10) : sol peint du monde volcan, une ligne par zone (cendres, forges, caldeira) :
+   [rouge, vert, bleu, force de la lave, orientation du dessin en radians] ; SOUFFLE = part de la lueur qui monte et descend */
+const SOLVOL=[[.72,.92,1.2,.1,0],[1.25,.95,.62,.6,2.2],[.62,.34,.38,1.25,4.1]],SOUFFLE=.18;
 function makeEmbers(count,spreadX,spreadZ,maxH,colHex,baseX=0){
  const pos=new Float32Array(count*3),vel=new Float32Array(count*3);
  for(let i=0;i<count;i++){
@@ -94,17 +101,19 @@ function makeEmbers(count,spreadX,spreadZ,maxH,colHex,baseX=0){
  const g=new T.BufferGeometry();
  g.setAttribute('position',new T.BufferAttribute(pos,3));
  const mat=new T.PointsMaterial({
-  color:colHex||'#ffaa44',size:.22,transparent:true,opacity:.6,
+  color:colHex||'#ffaa44',size:BRAISE.taille,map:glowJeu(),transparent:true,opacity:BRAISE.opacite,
   blending:T.AdditiveBlending,depthWrite:false
  });
  const pts=new T.Points(g,mat);
  const step=(t,dt)=>{
   const d=Math.min(.05,dt||.016);
   const a=g.attributes.position.array;
+  let cx=1e9,cy=0,cz=0;try{const p=Caverne.outils.J('T3').camera.position;cx=p.x;cy=p.y;cz=p.z}catch(e){}
   for(let i=0;i<count;i++){
    a[i*3]+=vel[i*3]*d+Math.sin(t*1.6+i)*.012;
    a[i*3+1]+=vel[i*3+1]*d;
    a[i*3+2]+=vel[i*3+2]*d;
+   {const x=a[i*3]-cx,y=a[i*3+1]-cy,z=a[i*3+2]-cz;if(x*x+y*y+z*z<BRAISE.loin*BRAISE.loin)a[i*3+1]=maxH+1}
    if(a[i*3+1]>maxH){a[i*3+1]=.2;a[i*3]=baseX+(Math.random()-.5)*spreadX;a[i*3+2]=(Math.random()-.5)*spreadZ}
   }
   g.attributes.position.needsUpdate=true;
@@ -154,10 +163,13 @@ function hookVolcan(){
     }
     // Remonte légèrement le sol peint de la zone (volcan_*_sol) pour qu'il soit parfaitement net
     if(o.isMesh&&o.geometry&&o.geometry.type==='CircleGeometry'&&Math.abs(o.position.y-.028)<.01){
-     o.position.y=.042;
+     if(!(window.Decor&&Decor.sol))o.position.y=.028;else if(o.position.y>.024)o.visible=false;   // v296 (decors 10)
     }
    });
 
+   // v296 (decors 10)
+   {const fl=Ev.children.find(o=>o.isMesh&&o.geometry.type==='CircleGeometry'&&o.geometry.parameters.radius>10&&Math.abs(o.position.y-.02)<.004),s=SOLVOL[z];
+    if(fl&&window.Decor&&Decor.sol){fl.rotation.z=s[4];Decor.sol(fl,'volcan',s);const k=Decor.LUEUR.volcan*s[3];T3.envAnim.push(t=>{if(fl.material.emissiveMap)fl.material.emissiveIntensity=k*(1+SOUFFLE*Math.sin(t*1.1))})}}
    // Ceinture de magma GLSL animée autour de l'arène
    // (ceinture de lave retirée : le bord de basalte de volcan.js, avec ses fissures de lave, la remplace ; même nombre d'objets dessinés)
    const lavaRing=null;
@@ -189,6 +201,9 @@ function hookVolcan(){
   try{
    const root=E&&E.root,ST=window.Volcan&&Volcan.__s;
    if(!root)return r;
+   // v296 (Volcan, rencontre 13) : les objets posés au bord du chemin côté caméra (z > devant) finissaient collés à l'image ; ils passent au fond
+   const CARTE={devant:4.5,recul:27};
+   root.children.forEach(g=>{if(g.userData&&g.userData.vcGlb&&g.position.z>CARTE.devant)g.position.z-=CARTE.recul});
 
    // A) Remplace le grand sol marron plat (#241c1c) par un vrai terrain volcanique basaltique FBM
    //    qui se raccorde progressivement en brume chaude jusqu'à l'horizon (zéro bande marron vide !)
@@ -304,7 +319,7 @@ function hookVolcan(){
    mist2.position.set(140,15,-76);mist2.renderOrder=1;root.add(mist2);
 
    // D) Rivière de lave GLSL FBM animée + 160 braises flottantes le long de l'ascension
-   const lavaMat=makeLavaMat('#1e0a07','#b23a0e','#f08838',42,2.4);
+   const lavaMat=makeLavaMat('#1e0a07','#b23a0e','#f08838',96,3.4);
    if(ST&&ST.lave){
     ST.lave.material=lavaMat;
     ST.lave.scale.set(1,1.8,1);
@@ -330,7 +345,7 @@ function hookVolcan(){
 // S'accroche dès que Volcan.init a enregistré CHX[3]
 let tries=0;
 const poll=setInterval(()=>{
- if(hookVolcan()||++tries>60)clearInterval(poll);
+ if(hookVolcan()||++tries>2500)clearInterval(poll);   // v296 : 5 minutes au lieu de 7 secondes
 },120);
 window.VolcanAAA={hookVolcan};
 })();

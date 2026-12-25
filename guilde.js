@@ -788,7 +788,7 @@
   }
 
   /* ==================== SAUVEGARDE LOCALE ==================== */
-  const gImg = k => `<img class="gld-ico rpg-ic xs" src="img/icons/${k}.webp" alt="" draggable="false">`;
+  const gImg = k => `<img class="gld-ico rpg-ic xs" src="img/icons/${k}.webp?v=296" alt="" draggable="false">`;
   const GICO = {
     hub: gImg('qg_sanctuaire'),
     raid: gImg('qg_pvp'),
@@ -1753,7 +1753,7 @@
 
     if (GC.connecting) {
       return `<div class="gld-salon-float">
-        <div class="gld-sf-top"><b>⚡ Connexion au Salon de Guilde…</b><span class="gld-pill">Connexion…</span></div>
+        <div class="gld-sf-top"><b><i class="pic pic-ecl"></i> Connexion au Salon de Guilde…</b><span class="gld-pill">Connexion…</span></div>
         <div class="gld-sf-bar"><button class="btn ghost" data-x="gld:leaveLive">Annuler</button></div>${err}
       </div>`;
     }
@@ -1763,7 +1763,7 @@
       const pairSpecs = connected ? parseSpecsStr(pair.fx, 1 - GC.moi) : [];
       return `<div class="gld-salon-float${connected ? ' ok' : ''}">
         <div class="gld-sf-top">
-          <b>⚡ Salon de Guilde · Code <span class="gld-code">${esc(GC.code)}</span></b>
+          <b><i class="pic pic-ecl"></i> Salon de Guilde · Code <span class="gld-code">${esc(GC.code)}</span></b>
           <span class="gld-pill${connected ? ' ok' : ''}">${connected ? `✓ ${esc(pair.n || 'Allié')} connecté` : 'En attente d’un allié…'}</span>
         </div>
         <p class="gld-sf-sub">${connected
@@ -1782,7 +1782,7 @@
     }
     return `<div class="gld-salon-float">
       <div class="gld-sf-top">
-        <b>⚡ Salon Coop de Guilde (5 + 5 = 10 dragons en direct)</b>
+        <b><i class="pic pic-ecl"></i> Salon Coop de Guilde (5 + 5 = 10 dragons en direct)</b>
         <span class="gld-pill">2 joueurs requis</span>
       </div>
       <p class="gld-sf-sub">Crée un salon ou entre le code à 5 lettres d’un membre de la guilde pour combattre ensemble en Raid et en Campagne Coop.</p>

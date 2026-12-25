@@ -346,7 +346,10 @@
     return new THREE.MeshBasicMaterial(opt);
   }
 
+  /* v296 effets : lampe = part gardée de la force des lampes d'impact ; halo / hTaille = force et taille du halo de couleur sur chaque cible ; eclat = taille de l'éclat ; anneau = force de l'anneau au sol */
+  const DOUX = { lampe: 0.6, halo: 0.42, hTaille: 0.72, eclat: 0.8, anneau: 0.6 };
   function flashLight(pos, color, intensity = 2.0, dur = 320) {
+    intensity *= DOUX.lampe;
     const T3 = H.T3();
     if (!T3 || !T3.fl) return;
     const fl = T3.fl;
@@ -879,7 +882,7 @@
     orfeo:    { f: 'hex',     body: '#f2b01e', edge: '#8a4a00', core: '#fff1b8' },
     celeste:  { f: 'etoile',  body: '#ff70a6', edge: '#6b21a8', core: '#fff0f6' },
     lueur:    { f: 'luciole', body: '#a6e22e', edge: '#0f6b3c', core: '#f6ffd0' },
-    prisme:   { f: 'gemme',   body: '#22c8ff', edge: '#6a1fb0', core: '#ffffff' },
+    prisme:   { f: 'etoile',  body: '#22c8ff', edge: '#6a1fb0', core: '#ffffff' },
     aurore:   { f: 'soleil',  body: '#ff7a3d', edge: '#b01e5a', core: '#fff0c0' },
     astrae:   { f: 'etoile',  body: '#ffb703', edge: '#0b5ea8', core: '#fffbe0' },
     clairon:  { f: 'onde',    body: '#f59e0b', edge: '#1d4ed8', core: '#fff3c4' },
@@ -1147,13 +1150,13 @@
         const q = (p - retard) / (1 - retard);
         if (q <= 0) return;
         const e = 1 - Math.pow(1 - q, 3);
-        const s = size * (0.5 + e * 0.95);
+        const s = size * (0.5 + e * 0.95) * DOUX.eclat;
         ecl.sp.scale.set(s, s, 1);
         ecl.mat.rotation = rot + q * 0.6;
         ecl.mat.opacity = q < 0.45 ? 1 : Math.max(0, 1 - (q - 0.45) / 0.55);
-        const sg = size * (1.6 + e * 1.5);
-        glow.sp.scale.set(sg, sg, 1); glow.mat.opacity = 0.8 * (1 - q);
-        ring.mesh.scale.setScalar(1 + e * 3.4); ring.opacity = 0.9 * (1 - q);
+        const sg = size * (1.6 + e * 1.5) * DOUX.hTaille;
+        glow.sp.scale.set(sg, sg, 1); glow.mat.opacity = DOUX.halo * (1 - q);
+        ring.mesh.scale.setScalar(1 + e * 3.4); ring.opacity = DOUX.anneau * (1 - q);
       };
     });
   }

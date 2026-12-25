@@ -640,6 +640,9 @@ function salle(){
   for(let i=0;i<32;i++){const a=i/32*2*PI,x=Math.sin(a)*13.52,z=Math.cos(a)*13.52,front=z>6.5&&Math.abs(x)<11.5,h=front?.15:.34;
    PS.push(uvs(box(2.55,h,.52,x,h*.42,z,a),.7,.15));if(!front&&i%4===0){PS.push(uvs(box(.85,.6,.85,x,.3,z,a),.3,.25));OR.push(box(.56,.09,.56,x,.62,z,a),box(.42,.03,.42,Math.sin(a)*12.6,.025,Math.cos(a)*12.6,a))}}
   /* mur de la salle, colonnade, arcs et clés de voûte */
+  /* v296 (decors 11) : mur = couleur du mur (plus froide : la lumière des feux le rougissait) ; halo = [couleur, taille, opacité] derrière la place du boss */
+  const FOND={mur:'#5c7391',halo:['#7f9fe0',30,.62]};M.mur.color.set(FOND.mur);
+  {const h=new T.Mesh(new T.CylinderGeometry(RW-.35,RW-.35,FOND.halo[1]*.7,20,1,true,2.648-FOND.halo[1]/RW/2,FOND.halo[1]/RW),new T.MeshBasicMaterial({map:TX.halo,color:FOND.halo[0],transparent:true,fog:false,opacity:FOND.halo[2],depthWrite:false,blending:T.AdditiveBlending,toneMapped:false,side:T.BackSide}));h.position.y=5.5;h.raycast=()=>{};Ev.add(h)}
   maille(Ev,uvs(new T.CylinderGeometry(27,27,22,56,1,true),2*PI*27/4,22/4),M.mur).position.y=9;
   const R1=19.5,ang0=[];for(let a=55;a<=305;a+=25)ang0.push(a*PI/180);
   ang0.forEach((a,i)=>{const x=Math.sin(a)*R1,z=Math.cos(a)*R1;add(gPilier(10,x,z,a,OR));

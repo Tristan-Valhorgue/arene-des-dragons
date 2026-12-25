@@ -19,6 +19,8 @@
   let savedBg = null;
   let savedFog = null;
   let savedFov = 58;
+  let monFog = null;   // v296 : le brouillard de l'Arène ; s'il n'est plus en place à la sortie, un autre écran a déjà posé le sien
+  let texRune = null, texCiel = null;   // v296 : dessinées une fois, gardées
 
   const SVG_DUEL = '<svg class="a3d-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 17.5L3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2" fill="none" stroke="#6cc4ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M9.5 17.5L21 6V3h-3L6.5 14.5M11 19l-6-6M8 16l-4 4M5 21l-2-2" fill="none" stroke="#b8e4ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const SVG_RANK = '<svg class="a3d-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h18l-1.5-10-4.5 4-3-6-3 6-4.5-4L3 18z" fill="rgba(255,209,102,.25)" stroke="#ffd166" stroke-width="2" stroke-linejoin="round"/><path d="M4 21h16" stroke="#ff9f43" stroke-width="2.2" stroke-linecap="round"/></svg>';
@@ -175,6 +177,7 @@ body.arene3d:not(.arene3d-choix) .poster{
   function buildScene() {
     const T3 = B.T3;
     B.clr(T3.env);
+    T3.envName = ''; T3.envAnim = [];   // v296 : le décor vient d'être vidé, il devra être reconstruit (avant : la fiche d'un dragon restait sur un fond vide)
     B.clr(T3.units);
     B.clr(T3.fx);
     B.clr(T3.view);
@@ -186,7 +189,7 @@ body.arene3d:not(.arene3d-choix) .poster{
     savedFov = T3.camera.fov;
 
     T3.scene.background = new THREE.Color('#13162e');
-    T3.scene.fog = new THREE.FogExp2('#151936', 0.022);
+    T3.scene.fog = monFog = new THREE.FogExp2('#151936', 0.022);
     T3.camera.fov = 48;
     T3.camera.updateProjectionMatrix();
 
@@ -206,7 +209,7 @@ body.arene3d:not(.arene3d-choix) .poster{
     gr.addColorStop(0.88, '#4a2f4d');
     gr.addColorStop(1.0, '#121024');
     sx.fillStyle = gr; sx.fillRect(0, 0, 4, 256);
-    const skyTx = new THREE.CanvasTexture(skyCv);
+    const skyTx = texCiel || (texCiel = new THREE.CanvasTexture(skyCv));
     const skyDome = new THREE.Mesh(
       new THREE.SphereGeometry(42, 20, 14),
       new THREE.MeshBasicMaterial({ map: skyTx, side: THREE.BackSide, fog: false, depthWrite: false })
@@ -246,7 +249,7 @@ body.arene3d:not(.arene3d-choix) .poster{
 
     // Anneau runique rotatif sur le sol de l'arène
     const runeMat = new THREE.MeshBasicMaterial({
-      map: buildRuneTexture(),
+      map: texRune || (texRune = buildRuneTexture()),
       transparent: true,
       opacity: 0.78,
       blending: THREE.AdditiveBlending,
@@ -399,17 +402,20 @@ body.arene3d:not(.arene3d-choix) .poster{
     live = false;
     document.body.classList.remove('arene3d', 'arene3d-choix');
     if (B && B.T3) {
-      if (root && root.parent) root.parent.remove(root);
+      if (root && root.parent) { root.parent.remove(root); try { B.clr(root) } catch (e) { } }
+      const encore = B.T3.scene.fog === monFog; monFog = null;
       root = null;
       dragons = [];
       flames = [];
       embers = null;
       runeRing = null;
       clashOrb = null;
-      if (savedBg !== null) B.T3.scene.background = savedBg;
-      if (savedFog !== null) B.T3.scene.fog = savedFog;
-      B.T3.camera.fov = savedFov || 58;
-      B.T3.camera.updateProjectionMatrix();
+      if (encore) {
+        if (savedBg !== null) B.T3.scene.background = savedBg;
+        if (savedFog !== null) B.T3.scene.fog = savedFog;
+        B.T3.camera.fov = savedFov || 58;
+        B.T3.camera.updateProjectionMatrix();
+      }
     }
   }
 

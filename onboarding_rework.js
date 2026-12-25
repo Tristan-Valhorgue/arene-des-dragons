@@ -18,14 +18,14 @@
   /* ==================== CADEAU DU JOUR (CALENDRIER 7 JOURS AAA) ==================== */
   const onbImg = (p, cls = '') => `<img class="onb-art${cls ? ' ' + cls : ''}" src="${p}" alt="" loading="lazy" draggable="false">`;
   const DAILY_SVG = {
-    gift: onbImg('img/icons/dock_cadeau.webp', 'hd'),
-    d1: onbImg('img/shop/chest_bois.webp'),
-    d2: onbImg('img/icons/res_steel.webp'),
-    d3: onbImg('img/shop/chest_argent.webp'),
-    d4: onbImg('img/shop/gems_320.webp'),
-    d5: onbImg('img/icons/gear_ecailles.webp'),
-    d6: onbImg('img/shop/chest_or.webp'),
-    d7: onbImg('img/shop/chest_legende.webp', 'gr')
+    gift: onbImg('img/icons/dock_cadeau.webp?v=296', 'hd'),
+    d1: onbImg('img/icons/sh_chest_bois.webp?v=296'),
+    d2: onbImg('img/icons/res_steel.webp?v=296'),
+    d3: onbImg('img/icons/sh_chest_argent.webp?v=296'),
+    d4: onbImg('img/icons/sh_gems_320.webp?v=296'),
+    d5: onbImg('img/icons/gear_ecailles.webp?v=296'),
+    d6: onbImg('img/icons/sh_chest_or.webp?v=296'),
+    d7: onbImg('img/icons/sh_chest_legende.webp?v=296', 'gr')
   };
   const DAILY_GIFTS = [
     { day: 1, title: 'Jour 1', desc: '400 or + 1 Coffre en bois', col: '#d4a373', ico: DAILY_SVG.d1, give: (SV) => { SV.gold += 400; SV.chests.bois = (SV.chests.bois | 0) + 1; } },
@@ -802,13 +802,13 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
       return `<div class="endbox t1"><h2>Défaite · Histoire Ch. ${chNum} (${stepInCh}/6)</h2><p>${conseil}</p><div class="rowb">${coffreDabord ? bCo + bDr : bDr + bCo}<button class="btn" onclick="Onboarding.startStoryStage(${sNum},true)">Réessayer</button><button class="btn ghost" data-go="home">QG</button></div></div>`;
     }
     const maxStV = (J('NSTAGE') | 0) || 100;
-    const nextLabel = sNum >= maxStV ? 'Journal d’Histoire ✨' : sNum === 60 ? 'Fin de l’Acte II ✨' : sNum % 6 === 0 ? `Cinématique & Chapitre ${chNum + 1} ▶` : `Étape suivante (${stepInCh + 1}/6)`;
+    const nextLabel = sNum >= maxStV ? 'Journal d’Histoire' : sNum === 60 ? 'Fin de l’Acte II' : sNum % 6 === 0 ? `Cinématique & Chapitre ${chNum + 1} ▶` : `Étape suivante (${stepInCh + 1}/6)`;
     const nextBtn = `<button class="btn big" onclick="Onboarding.nextFromStoryVictory(${sNum})">${nextLabel}</button>`;
     let CHd = null, nChV = 0; try { CHd = J('CH'); nChV = J('nChests') ? (J('nChests')() | 0) : 0; } catch (e) { }
     const extraBanner = r.campUnlocked
       ? `<p class="story" style="color:#7cf2a3"><b>✦ Premier Serment arraché !</b> +1 Coffre d’or · La carte du monde et la suite au <b>Chapitre 2</b> sont débloquées !</p>`
       : r.histChest
-        ? `<p class="story" style="color:#ffd166"><b><img class="rpg-ic xs" src="img/shop/chest_or.webp" alt="" draggable="false"> Chapitre ${r.histChest} terminé !</b> +1 Coffre d’or garanti ajouté à tes coffres !</p>`
+        ? `<p class="story" style="color:#ffd166"><b><img class="rpg-ic xs" src="img/icons/sh_chest_or.webp?v=296" alt="" draggable="false"> Chapitre ${r.histChest} terminé !</b> +1 Coffre d’or garanti ajouté à tes coffres !</p>`
         : '';
     return `<div class="endbox t0"><h2>Victoire · Histoire Ch. ${chNum} (${stepInCh}/6)</h2>${extraBanner}
       <div class="loot hloot">${r.gold && curLt ? curLt(r.gold, '', 'or') : ''}${r.gems ? `<div class="lt gold" style="animation-delay:.06s"><span class="coin gm"></span><span><b>+${r.gems} gemme${r.gems > 1 ? 's' : ''}</b></span></div>` : ''}${r.chest && CHd && CHd[r.chest] ? `<div class="lt new" style="animation-delay:.08s"><span class="chest sm" style="--c:${CHd[r.chest].c}"><i></i></span><span><b>1 ${CHd[r.chest].n}</b><small>${r.histChest ? 'Butin du boss' : 'À ouvrir dans tes coffres'}</small></span></div>` : ''}${r.pearl && curLt ? curLt(r.pearl, 'pe', 'perles', .1) : ''}${r.steel && curLt ? curLt(r.steel, 'st', 'acier', .15) : ''}${r.gear && gearLt ? gearLt(r.gear, .25) : ''}${r.fr && frLt ? frLt(r.fr, .3) : ''}${r.sim && simLt ? simLt(r.sim, .35) : ''}${r.histChest ? `<div class="lt new"><span class="chest sm" style="--c:#ffd166"><i></i></span><span><b>1 Coffre d’or</b><small>Récompense du Chapitre ${r.histChest}</small></span></div>` : ''}</div>
@@ -876,7 +876,7 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
         ? `<button class="oh-go" data-onb-st="${done ? base + chLen : nextSt}">${done ? 'Rejouer le boss' : `Jouer · Étape ${prog + 1}/${chLen}`}</button>`
         : `<button class="oh-go" disabled>Verrouillé</button>`;
       const btnCine = !cineId ? '' : `<button class="oh-cine" data-onb-cine="${cineId}"${unlocked ? '' : ' disabled'}>▶ Cinématique</button>`;
-      const rewTxt = idx < 5 ? `<img class="rpg-ic xs" src="img/shop/chest_or.webp" alt="" draggable="false"> 1 Coffre d’or garanti${done ? ' ✓' : ''}` : `<img class="rpg-ic xs" src="img/icons/qg_camp.webp" alt="" draggable="false"> ${idx < 10 ? 'Chapitre de la Coalition' : idx < 15 ? 'La Marée d’Abysmalis' : 'Le Jugement des Seigneurs'}${done ? ' ✓' : ''}`;
+      const rewTxt = idx < 5 ? `<img class="rpg-ic xs" src="img/icons/sh_chest_or.webp?v=296" alt="" draggable="false"> 1 Coffre d’or garanti${done ? ' ✓' : ''}` : `<img class="rpg-ic xs" src="img/icons/qg_camp.webp?v=296" alt="" draggable="false"> ${idx < 10 ? 'Chapitre de la Coalition' : idx < 15 ? 'La Marée d’Abysmalis' : 'Le Jugement des Seigneurs'}${done ? ' ✓' : ''}`;
       return `<div class="oh-ch ${cls}">
         ${porHtml}
         <div class="oh-body">
@@ -902,7 +902,7 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
         <div class="oh-act-r">
           <button class="oh-cine" id="onb-replay-open">▶ Cinématique d’ouverture</button>
           ${window.CineAAA ? '<button class="oh-cine" id="onb-cine-gal">▶ Les 10 cinématiques</button>' : ''}
-          <button class="oh-cine" id="onb-replay-pro"><img class="rpg-ic xs" src="img/icons/qg_camp.webp" alt="" draggable="false"> Rejouer le Prologue (5 Fondateurs)</button>
+          <button class="oh-cine" id="onb-replay-pro"><img class="rpg-ic xs" src="img/icons/qg_camp.webp?v=296" alt="" draggable="false"> Rejouer le Prologue (5 Fondateurs)</button>
           ${(window.Histoire2 && (!window.Debloc || Debloc.ok('h2'))) ? '<button class="oh-cine" id="onb-h2-open">Histoire à deux</button>' : ''}
         </div>
       </div>
@@ -1135,14 +1135,14 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
         dock.dataset.k = dockKey;
         dock.innerHTML = `
           ${showHistBtn ? `<button id="onb-btn-hist" class="oh-hero">
-            <span class="oh-hico">${onbImg('img/icons/dock_histoire.webp')}</span>
+            <span class="oh-hico">${onbImg('img/icons/dock_histoire.webp?v=296')}</span>
             <span class="oh-htxt"><b>MODE HISTOIRE</b><small>${histSub}</small></span>
             <span class="oh-arr">›</span>
           </button>` : ''}
           <div class="od-row">
-            <button id="onb-btn-evt"><span class="od-ico">${onbImg('img/icons/dock_evt.webp')}</span> Événements${evN ? `<span class="od-dot">${evN}</span>` : ''}</button>
-            ${questsOk ? `<button id="onb-btn-quests"><span class="od-ico">${onbImg('img/icons/dock_quetes.webp')}</span> Quêtes du jour${qr > 0 ? `<span class="od-dot">${qr}</span>` : ''}</button>` : ''}
-            <button id="onb-btn-daily"><span class="od-ico">${onbImg('img/icons/dock_cadeau.webp')}</span> Cadeau du jour${ds.ready ? '<span class="od-dot">!</span>' : ''}</button>
+            <button id="onb-btn-evt"><span class="od-ico">${onbImg('img/icons/dock_evt.webp?v=296')}</span> Événements${evN ? `<span class="od-dot">${evN}</span>` : ''}</button>
+            ${questsOk ? `<button id="onb-btn-quests"><span class="od-ico">${onbImg('img/icons/dock_quetes.webp?v=296')}</span> Quêtes du jour${qr > 0 ? `<span class="od-dot">${qr}</span>` : ''}</button>` : ''}
+            <button id="onb-btn-daily"><span class="od-ico">${onbImg('img/icons/dock_cadeau.webp?v=296')}</span> Cadeau du jour${ds.ready ? '<span class="od-dot">!</span>' : ''}</button>
           </div>`;
         const bh = document.getElementById('onb-btn-hist');
         if (bh) bh.onclick = () => openStoryModal();
@@ -1223,7 +1223,7 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
           { cta: 'Ouvrir l’Histoire', onCta: () => openStoryModal(), pointTo: document.getElementById('onb-hist-cta') ? '#onb-hist-cta' : '#onb-btn-hist' });
       } else if (ds.ready) {
         showTut('Récupère ton Cadeau du Jour !',
-          'Chaque jour un nouveau cadeau t’attend dans <b><img class="rpg-ic xs" src="img/icons/dock_cadeau.webp" alt="" draggable="false"> Cadeau du jour</b> (jusqu’à un <b>Coffre Légendaire</b> au 7e jour) !',
+          'Chaque jour un nouveau cadeau t’attend dans <b><img class="rpg-ic xs" src="img/icons/dock_cadeau.webp?v=296" alt="" draggable="false"> Cadeau du jour</b> (jusqu’à un <b>Coffre Légendaire</b> au 7e jour) !',
           { cta: 'Ouvrir le cadeau', onCta: () => openDailyModal(), pointTo: '#onb-btn-daily' });
       } else if (hs >= 1 && (SV.firstChests | 0) >= 1 && !SV.tutEquipSeen) {
         showTut('Améliore et équipe tes dragons',

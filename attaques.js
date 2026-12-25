@@ -13,7 +13,8 @@
  const D='img/attaques/',N={basic:1,special:2,ult:3,special2:4},OK=new Set(ATT?ATT.split(' '):[]),KO=new Set(),NOM={},GARDE=[];
  const key=(id,k)=>id+'-'+N[k];
  const has=(id,k)=>!!(id&&N[k])&&OK.has(key(id,k))&&!KO.has(key(id,k));
- const src=(id,k)=>D+key(id,k)+'.webp';
+ const NEUF=new Set('scorie-1 cendrelys-1 ignivar-1 suie-1 lueur-1 ronce-3 simulacre-1 mycelia-2 bruine-2'.split(' '));   // v296 : icônes recadrées
+ const src=(id,k)=>D+key(id,k)+'.webp'+(NEUF.has(key(id,k))?'?v=296':'');
  function ico(id,k,st,mode){
   if(!has(id,k))return '';
   let x='';

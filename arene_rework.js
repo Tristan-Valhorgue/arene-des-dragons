@@ -12,7 +12,7 @@
   let cssDone = false;
 
   const DAILY_BATTLES = 5;
-  const arImg = (k, cls = 'sm') => `<img class="rpg-ic ${cls}" src="${k.startsWith('shop:') ? `img/shop/${k.slice(5)}.webp` : `img/icons/${k}.webp`}" alt="" loading="lazy" draggable="false">`;
+  const arImg = (k, cls = 'sm') => `<img class="rpg-ic ${cls}" src="${k.startsWith('shop:') ? `img/${/^(chest_bois|chest_argent|chest_or|chest_legende|chest_magique|forge_caisse|forge_maitre|forge_recyclage|frag_0|gems_320|rel_tome|gold_500)$/.test(k.slice(5))?'icons/sh_'+k.slice(5)+'.webp?v=296':'shop/'+k.slice(5)+'.webp'}` : `img/icons/${k}.webp?v=296`}" alt="" loading="lazy" draggable="false">`;
   const rkImg = (r, cls = 'sm') => arImg(`rank_${r.id}`, cls);
 
   const RANKS = [
@@ -540,7 +540,7 @@
         ${teamBar}
         <div class="ar-priv">
           <div class="ar-priv-box">
-            <h3 style="margin:0 0 6px;color:#ffd166;font-size:18px">🔒 Partie Privée à 5 contre 5, en direct</h3>
+            <h3 style="margin:0 0 6px;color:#ffd166;font-size:18px"><i class="pic pic-cad"></i> Partie Privée à 5 contre 5, en direct</h3>
             <p style="margin:0;font-size:13px;color:#d6cef0">Affronte un ami en temps réel en <b>5 contre 5</b> : crée une salle et partage le code à 5 lettres, ou entre le code reçu.</p>
             <div class="ar-priv-row">
               <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700">Ton pseudo <input id="pn" class="ar-inp" style="width:190px;text-transform:none;letter-spacing:0" maxlength="16" autocomplete="off" placeholder="${esc(_('nomMoi()') || 'Joueur')}" value="${esc(S.pname != null && window.nomNet(S.pname) === (SV.name || '') ? S.pname : SV.name || '')}"></label>

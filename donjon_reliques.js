@@ -7,7 +7,7 @@
   let EV = null;
   const _ = c => EV ? EV(c) : null;
 
-  const relImg = (id, cls = 'lg') => `<img class="rpg-ic ${cls}" src="img/icons/${id}.webp" alt="" loading="lazy" draggable="false">`;
+  const relImg = (id, cls = 'lg') => `<img class="rpg-ic ${cls}" src="img/icons/${id}.webp?v=296" alt="" loading="lazy" draggable="false">`;
 
   const RELICS = [
     { id: 'rel_valkor',    boss: 'dj_valkor',    ico: relImg('rel_valkor', 'sm'),    col: '#c084fc', n: 'Phylactère de Valkor',    stat: { atkP: 0.15 }, d: '+{15} % ATQ · Dans le Donjon, 1 fois par combat : revient à la vie avec {35} % de ses PV et +50 % de jauge de tour.' },

@@ -14,7 +14,7 @@
   let query = '';
   let modalEl = null;
 
-  const tImg = k => `<img class="rpg-ic xs" src="img/icons/${k}.webp" alt="" draggable="false">`;
+  const tImg = k => `<img class="rpg-ic xs" src="img/icons/${k}.webp?v=296" alt="" draggable="false">`;
   const EL_ICO = { feu: tImg('el_feu'), eau: tImg('el_eau'), nature: tImg('el_nature'), lumiere: tImg('el_lumiere'), ombre: tImg('el_ombre') };
 
   const CSS = `

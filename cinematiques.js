@@ -1190,8 +1190,11 @@
  /* ============================================================================
     13. JUGEMENT DES TITANS (Dôme titanesque + 4 Monolithes + Rayon ciel + Onde planétaire)
     ============================================================================ */
+ /* v296 effets : version sobre pour certains dragons. dome / sceau / onde : part de la force d'origine ; ray : couleurs du rayon (bord, cœur), jamais blanches ; larg : largeur du rayon */
+ const SOBRE={noxar:{dome:.26,sceau:.62,onde:.34,ray:['#c40a24','#ff6a5a'],larg:2.3}};
  async function jugementDesTitans(u,t,ap,ab,big){
   ensureGeo();
+  const so=SOBRE[u.tpl.id]||null,kD=so?so.dome:1,kS=so?so.sceau:1;
   const m=u.m,tgt=(ab.t==='enemy'&&t&&!t.dead?B.upos(t).clone().setY(1.2):B.center(u)),fs=B.foes(u);
   const c1=(ab.a&&ab.a[1]&&ab.a[1].c&&ab.a[1].c[0])||'#ffd166';
   const c2=(ab.a&&ab.a[1]&&ab.a[1].c&&ab.a[1].c[1])||'#b07dff';
@@ -1246,7 +1249,7 @@
    }`,{uC1:{value:col3(c1)},uC2:{value:col3(c2)},uT:{value:0},uA:{value:0}});
 
    const monos=[];
-   for(let i=0;i<4;i++){
+   for(let i=0;i<(so?0:4);i++){
     const mg=new THREE.Group();
     const body=new THREE.Mesh(GEO.cyl,mMono);
     body.scale.set(.52,big?3.6:2.8,.52);
@@ -1268,8 +1271,8 @@
    B.jaw(u,.85);
    await B.tw(540,p=>{
     m.inner.position.y=hSky*p;
-    mDome.uniforms.uA.value=p*.85;mDome.uniforms.uT.value=p*3;
-    mSeal.uniforms.uA.value=p*.95;mSeal.uniforms.uT.value=p*2.5;
+    mDome.uniforms.uA.value=p*.85*kD;mDome.uniforms.uT.value=p*3;
+    mSeal.uniforms.uA.value=p*.95*kS;mSeal.uniforms.uT.value=p*2.5;
     mMono.uniforms.uA.value=p;mMono.uniforms.uT.value=p*3;
     const rad=big?6.2:4.8;
     for(const mo of monos){
@@ -1281,16 +1284,21 @@
    },B.easeOut);
 
    // Phase 2 : Rayon fendant le ciel depuis le zénith
-   const mBeam=mkSh(`${GLSL_N}uniform vec3 uC1,uC2;uniform float uT,uA;void main(){
+   const mBeam=so?mkSh(`${GLSL_N}uniform vec3 uC1,uC2;uniform float uT,uA;void main(){
+    float n=fbm(vec2(vU.x*5.,vU.y*9.+uT*5.)),d=abs(vU.x-.5)*2.+(n-.5)*.22;
+    float bord=smoothstep(1.,.12,d),coeur=smoothstep(.34,.0,d),fin=smoothstep(0.,.05,vU.y);
+    gl_FragColor=vec4(min(mix(uC1,uC2,coeur*.85)*(.7+.6*n),vec3(1.)),min(1.,uA*bord*fin*(.75+.6*n)));
+   }`,{uC1:{value:col3(so.ray[0])},uC2:{value:col3(so.ray[1])},uT:{value:0},uA:{value:0}}):mkSh(`${GLSL_N}uniform vec3 uC1,uC2;uniform float uT,uA;void main(){
     float n=fbm(vec2(vU.x*8.+uT*2.,vU.y*5.-uT*10.));
     float core=smoothstep(.48,.0,abs(vU.x-.5));
     vec3 col=mix(uC2,mix(uC1,vec3(1.),core*.75),clamp(n+core*.5,0.,1.))*2.0;
     gl_FragColor=vec4(col,uA*(.45+.55*n));
    }`,{uC1:{value:col3(c1)},uC2:{value:col3(c2)},uT:{value:0},uA:{value:0}});
 
-   const beam=new THREE.Mesh(GEO.cyl,mBeam);
+   const beam=new THREE.Mesh(so?GEO.plane:GEO.cyl,mBeam);
    beam.position.set(tgt.x,11.5,tgt.z);
    beam.scale.set(big?2.1:1.5,23,big?2.1:1.5);
+   if(so){beam.scale.set(so.larg,11.6,1);beam.onBeforeRender=(r,s,cam)=>{const a=Math.atan2(cam.position.x-tgt.x,cam.position.z-tgt.z);beam.rotation.y=a;beam.position.x=tgt.x+Math.sin(a)*1.3;beam.position.z=tgt.z+Math.cos(a)*1.3}}
    g.add(beam);
 
    const mCoreB=new THREE.MeshBasicMaterial({color:col3('#ffffff'),transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false});
@@ -1298,7 +1306,7 @@
    const coreBeam=new THREE.Mesh(GEO.cyl,mCoreB);
    coreBeam.position.set(tgt.x,11.5,tgt.z);
    coreBeam.scale.set(big?.9:.62,23,big?.9:.62);
-   g.add(coreBeam);
+   if(!so)g.add(coreBeam);
 
    await B.tw(560,p=>{
     const pulse=Math.sin(Math.min(1,p*1.1)*Math.PI);
@@ -1339,7 +1347,7 @@
 
    const waveSph=new THREE.Mesh(GEO.sph,mWave);
    waveSph.position.set(tgt.x,.2,tgt.z);
-   g.add(waveSph);
+   if(!so)g.add(waveSph);
 
    B.jaw(u,0);
    await B.tw(440,p=>{
@@ -1347,9 +1355,9 @@
     m.inner.position.y=hSky*inv;
     waveRing.scale.setScalar(1+(big?14:10.5)*p);
     waveSph.scale.set(1+(big?11:8.5)*p,1+(big?5.5:4.2)*p,1+(big?11:8.5)*p);
-    mWave.uniforms.uA.value=inv*.9;mWave.uniforms.uT.value=p*5;
-    mDome.uniforms.uA.value=inv*.85;
-    mSeal.uniforms.uA.value=inv*.95;
+    mWave.uniforms.uA.value=inv*.9*(so?so.onde:1);mWave.uniforms.uT.value=p*5;
+    mDome.uniforms.uA.value=inv*.85*kD;
+    mSeal.uniforms.uA.value=inv*.95*kS;
     mMono.uniforms.uA.value=inv;
     mBeam.uniforms.uA.value=0;mCoreB.opacity=0;
    },B.easeOut);

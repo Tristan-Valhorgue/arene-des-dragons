@@ -25,6 +25,9 @@
     ti_noctherax:  { c1: '#a855f7', c2: '#f43f5e', dark: '#140826', metal: '#cbd5e1', rim: '#c084fc', rimK: 0.65, ei1: 1.45, ei2: 1.35, mode: 4, vy: -0.58, swirl: 2.2 }
   };
 
+  /* v296 : Aurélith, ce que devient la couleur de son corps [r, v, b] (avant : 0.68 partout, presque blanc sur les Cieux) */
+  const AUR = [0.26, 0.2, 0.12];
+
   /* ==================== 1. SHADER GPU ÉLÉMENTAIRE ANIMÉ SUR LES MATÉRIAUX GLB ==================== */
   function injectTitanShader(mat, cfg) {
     if (!mat || !mat.isMeshStandardMaterial || mat.userData._titAaa) return;
@@ -119,8 +122,8 @@
     mat.customProgramCacheKey = () => key;
     if (cfg.mode === 3) {
       // Préserve tout le relief cristallin d'Aurélith sous le Bloom du biome Cieux
-      if (mat.color) mat.color.multiplyScalar(0.68);
-      if (mat.emissiveIntensity != null) mat.emissiveIntensity = Math.min(mat.emissiveIntensity, 0.22);
+      if (mat.color) { mat.color.r *= AUR[0]; mat.color.g *= AUR[1]; mat.color.b *= AUR[2]; }
+      if (mat.emissiveIntensity != null) mat.emissiveIntensity = Math.min(mat.emissiveIntensity, 0.1);
       if (mat.roughness != null) mat.roughness = Math.max(0.28, Math.min(0.68, mat.roughness * 0.95));
       if (mat.metalness != null) mat.metalness = Math.min(0.62, Math.max(mat.metalness, 0.32));
       if (mat.envMapIntensity != null) mat.envMapIntensity = 0.82;
@@ -249,7 +252,7 @@
 
     /* --- 1. GORGEFONTE : Obélisques volcaniques en orbite + Halo de Forge dorsal + Anneau de Braise --- */
     if (tid === 'ti_gorgefonte') {
-      const ringA = new T.Group(); ringA.position.set(ctr.x, minY + H * 0.56, ctr.z); g.add(ringA);
+      const ringA = new T.Group(); ringA.position.set(ctr.x, minY + H * 0.56, ctr.z); ringA.userData.orbite = 1; g.add(ringA);
       const backHalo = new T.Group(); backHalo.position.set(ctr.x, minY + H * 0.68, ctr.z - R * 0.58); g.add(backHalo);
       const ringB = new T.Group(); ringB.position.set(ctr.x, minY + 0.14, ctr.z); g.add(ringB);
 
@@ -306,7 +309,7 @@
       }
 
       // 5 cristaux saphir & perles lumineuses en orbite haute autour du capuchon
-      const crown = new T.Group(); crown.position.set(ctr.x, minY + H * 0.76, ctr.z); g.add(crown);
+      const crown = new T.Group(); crown.position.set(ctr.x, minY + H * 0.76, ctr.z); crown.userData.orbite = 1; g.add(crown);
       for (let i = 0; i < 5; i++) {
         const a = (i / 5) * PI * 2;
         const rad = R * 1.05;
@@ -323,7 +326,7 @@
 
     /* --- 3. SYLVORNE : Couronne de Monolithes Runiques d'Émeraude + Cœur de l'Arbre-Monde --- */
     else if (tid === 'ti_sylvorne') {
-      const crown = new T.Group(); crown.position.set(ctr.x, minY + H * 0.88, ctr.z); g.add(crown);
+      const crown = new T.Group(); crown.position.set(ctr.x, minY + H * 0.88, ctr.z); crown.userData.orbite = 1; g.add(crown);
       const baseR = new T.Group(); baseR.position.set(ctr.x, minY + 0.12, ctr.z); g.add(baseR);
 
       // Cœur d'émeraude sacré + double anneau d'or flottant au-dessus des bois
@@ -346,6 +349,7 @@
       const s1 = add(new T.TorusGeometry(R * 1.18, 0.024, 6, 36), mGlow2, baseR, [0, 0, 0], [PI / 2, 0, 0]);
       const s2 = add(new T.TorusGeometry(R * 0.98, 0.020, 6, 32), mGlow1, baseR, [0, 0.42, 0], [PI / 2, 0, 0]);
 
+      heart.userData.reste = hRing.userData.reste = 1;
       anims.push(t => {
         crown.rotation.y = t * 0.38;
         heart.rotation.y = -t * 1.4;
@@ -381,7 +385,7 @@
       }
 
       // 4 prismes solaires en orbite autour d'Aurélith
-      const prisms = new T.Group(); prisms.position.set(ctr.x, minY + H * 0.52, ctr.z); g.add(prisms);
+      const prisms = new T.Group(); prisms.position.set(ctr.x, minY + H * 0.52, ctr.z); prisms.userData.orbite = 1; g.add(prisms);
       for (let i = 0; i < 4; i++) {
         const a = (i / 4) * PI * 2;
         const rad = R * 1.28;
@@ -411,7 +415,7 @@
       const cres  = add(new T.TorusGeometry(R * 0.96, 0.030, 8, 36, PI * 1.35), mMet, ecl, null, [0, 0, PI * 0.8]);
 
       // 6 fragments d'étoiles dévorées en orbite chaotique
-      const stars = new T.Group(); stars.position.set(ctr.x, minY + H * 0.56, ctr.z); g.add(stars);
+      const stars = new T.Group(); stars.position.set(ctr.x, minY + H * 0.56, ctr.z); stars.userData.orbite = 1; g.add(stars);
       for (let i = 0; i < 6; i++) {
         const a = (i / 6) * PI * 2;
         const rad = R * (1.16 + (i % 2) * 0.24);
@@ -432,7 +436,24 @@
     aura.position.set(ctr.x, minY, ctr.z);
     g.add(aura);
 
-    ACTIVE.push({ bi, g, anims });
+    const act = { bi, g, anims, cam: null, orb: [] };
+    aura.onBeforeRender = (r, s, cam) => { act.cam = cam; };
+    g.traverse(o => { if (o.userData.orbite) o.children.forEach(x => { if (!x.userData.reste) act.orb.push({ x, s: x.scale.clone(), c: o }); }); });
+    ACTIVE.push(act);
+  }
+
+  /* v296 : ORBITE = [début, fin] de l'effacement, de -1 (derrière le corps) à 1 (juste devant) */
+  const ORBITE = [-0.15, 0.3], _w = new T.Vector3(), _c = new T.Vector3(), _k = new T.Vector3();
+  function degage(a) {
+    if (!a.cam || !a.orb.length) return;
+    _k.setFromMatrixPosition(a.cam.matrixWorld);
+    a.orb.forEach(q => {
+      q.c.getWorldPosition(_c); q.x.getWorldPosition(_w);
+      const dx = _w.x - _c.x, dz = _w.z - _c.z, kx = _k.x - _c.x, kz = _k.z - _c.z;
+      const f = (dx * kx + dz * kz) / Math.max(1e-4, Math.hypot(dx, dz) * Math.hypot(kx, kz));
+      const p = Math.max(0, Math.min(1, (f - ORBITE[0]) / (ORBITE[1] - ORBITE[0]))), v = 1 - p * p * (3 - 2 * p);
+      q.x.visible = v > .02; q.x.scale.copy(q.s).multiplyScalar(Math.max(.02, v));
+    });
   }
 
   function step(t, dt) {
@@ -447,6 +468,7 @@
       if (!r.isScene) { if ((a.off = (a.off || 0) + 1) > 600) ACTIVE.splice(i, 1); continue; }
       a.off = 0;
       for (let k = 0; k < a.anims.length; k++) a.anims[k](U_TIME.value);
+      degage(a);
     }
   }
 

@@ -241,7 +241,7 @@ function combat(i,deja){
  const d=xdef(i);ST.pend=null;O().E.ch=3;
  if(F('beginBattle')('solo',[team,d.waves[0]],'caverne',['Toi','Le Volcan'],{kind:'cav',cavC:3,cavI:i,waves:d.waves,wave:0,stage:0,xd:d,envv:0})===false)return;
  const G=J('G');if(d.amb)G.units.forEach(u=>{if(u.team)u.tm=60});
- G.log=[`<b>${d.t}</b> — <b>${d.regle.n}</b> : ${d.regle.d}`];
+ G.log=[V_()&&!F('SHORT')()?`<b>${d.t}</b>`:`<b>${d.t}</b> — <b>${d.regle.n}</b> : ${d.regle.d}`];
  if(V_()){const g=G;setTimeout(()=>{if(J('G')===g&&!d.boss)F('banner')(d.t,1,ZONES[zo(i)].court+' · rencontre '+(i+1)+' / '+NR)},500);setTimeout(()=>{if(J('G')===g&&!g.over&&!d.boss)F('banner')(d.regle.n,1,'Règle de la rencontre')},2600)}
  F('render')();
 }
@@ -678,7 +678,7 @@ function entrer(E){
  if(P)retour(P);else if(E.prev==='battle'){const c=lire();ST.f=Math.min(c.n,NR-1);E.s=E.sT=ST.f}else if(ST.revoir){ST.revoir=0;ST.f=NR-1;E.s=E.sT=NR-1;finale()}else arrivee();
 }
 function sortir(E){
- for(const k in ST.mods)ST.mods[k].forEach(m=>F('rm')(m.outer));ST.mods={};ST.feux=[];ST.root=null;ANIMS.length=0;
+ for(const k in ST.mods)ST.mods[k].forEach(m=>F('rm')(m.outer));ST.mods={};ST.feux=[];ST.root=null;if(J('S').screen!=='battle')ANIMS.length=0;
  ST.mats.forEach(m=>m.dispose&&m.dispose());ST.mats=[];const T3=J('T3');T3.dl.castShadow=J('QL')>0;
 }
 const _c1=new THREE.Color(),_c2=new THREE.Color();

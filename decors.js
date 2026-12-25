@@ -43,7 +43,9 @@
    {o:['sapin_a','sapin_b'],n:18,r:['+2',56],s:[.8,1.35],d:.2,tel:.6},             // 18 sapins enneigés (+ 12 sapins dessinés au loin)
    {o:['roche_a','roche_b','roche_c'],n:22,r:['+.5',60],s:[.8,1.9],d:.15,tel:.6},  // rochers givrés
    {o:['ruine_a'],n:5,r:['-1','+6'],s:[.9,1.2],d:.2,tilt:.05,tel:.6},              // piliers gelés près de l'arène
-   {o:['tronc_a'],n:4,r:['+0',35],s:[.9,1.2],d:.12,tel:.5}]},                      // troncs couchés sous la neige
+   {o:['tronc_a'],n:4,r:['+0',35],s:[.9,1.2],d:.12,tel:.5},                        // troncs couchés sous la neige
+   {o:['ruine_a'],at:[[-4.4,-16.8,.2,1.5],[4.4,-16.8,-.3,1.35]],arene:1},          // v296 (decors 6) : deux piliers gelés au fond, à la place de l'arche de losanges
+   {o:['glace_a','glace_b'],at:[[-7.6,-18.6,.4,1.7],[7.8,-18.2,2.1,1.5],[0,-21.5,1.2,2],[-15.5,-8.5,.9,1.2],[15.5,-8.5,2.6,1.3]],arene:1}]},  // et les aiguilles de glace du fond et des flancs
   foret:{u:'models/foret.glb',ton:'#d2cec2',lueur:1.3,remplace:['roches','ruines'],regles:[
    {o:['pilier_a'],n:5,r:['-1.5','+1.5'],s:[.8,1.2],d:.2,tilt:.04,tel:.6},              // colonnes cannelées au lierre autour de l'arène
    {o:['pilier_b'],n:4,r:['-1.5','+1.5'],s:[.7,1.1],d:.15,tel:.5},                      // colonnes brisées
@@ -128,7 +130,7 @@
   const e=cache[nom]={q:[cb]},im=new Image();
   im.onload=()=>{if(cache[nom]!==e)return;const t=new THREE.Texture(reduit(im,max));regle(t);t.needsUpdate=true;e.t=t;e.q.forEach(f=>f(t));e.q=null};
   im.onerror=()=>{e.q=null};
-  im.src=DIR+nom+'.webp';
+  im.src=DIR+nom+(PETIT&&max===1024&&/^[a-z]+-sol$/.test(nom)?'-1024':'')+'.webp';   // v296 : version légère au téléphone
  }
  const VS='varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
  /* l'image est lue deux fois en miroir autour du cylindre ; le haut et le bas se fondent dans le ciel du jeu */
@@ -148,14 +150,15 @@
   });
  }
  /* sol de l'arène : remplace la pierre dessinée par le sol peint + normal map HD dérivée (relief tactile sous les lumières) */
- function sol(fl,nom){
+ function sol(fl,nom,teinte){
+  if(teinte)garde(nom);   // v296 : sol emprunté par la Caverne ou le Volcan : ses images sont libérées comme celles d'un monde
   if(!SOL[nom])return;
   image(nom+'-sol',PETIT?1024:2048,t=>{t.encoding=THREE.sRGBEncoding;t.anisotropy=PETIT?4:8},t=>{
    if(!fl.parent)return;const m=fl.material;
    if(!nrmCache[nom])nrmCache[nom]=imgToNormal(t.image,PETIT?512:1024,1.65);
-   m.map=t;m.normalMap=nrmCache[nom];m.normalScale=new THREE.Vector2(.75,.75);m.roughness=.78;const sk=SOLK[nom];if(sk)m.color.setRGB(sk[0],sk[1],sk[2]);else m.color.setRGB(1,1,1);m.needsUpdate=true;
+   m.map=t;m.normalMap=nrmCache[nom];m.normalScale=new THREE.Vector2(.75,.75);m.roughness=.78;const sk=teinte||SOLK[nom];if(sk)m.color.setRGB(sk[0],sk[1],sk[2]);else m.color.setRGB(1,1,1);m.needsUpdate=true;
    if(LUEUR[nom])image(nom+'-sol-lueur',512,g=>{g.encoding=THREE.sRGBEncoding},g=>{
-    if(!fl.parent)return;m.emissiveMap=g;m.emissive.setRGB(1,1,1);m.emissiveIntensity=LUEUR[nom];m.needsUpdate=true});
+    if(!fl.parent)return;m.emissiveMap=g;m.emissive.setRGB(1,1,1);m.emissiveIntensity=LUEUR[nom]*(teinte&&teinte[3]!=null?teinte[3]:1);m.needsUpdate=true});
   });
  }
  /* ---- kits Blender (contrat du fichier : graphisme/blender/LISEZMOI.md) ----

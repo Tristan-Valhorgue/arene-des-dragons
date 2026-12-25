@@ -12,7 +12,7 @@
   let autoTimer = 0;
   let cssInjected = false;
 
-  const ddEl = k => `<img class="rpg-ic xs" src="img/icons/el_${k}.webp" alt="" draggable="false">`;
+  const ddEl = k => `<img class="rpg-ic xs" src="img/icons/el_${k}.webp?v=296" alt="" draggable="false">`;
   const EL_CFG = {
     feu:     { col: '#ff6b35', col2: '#ffd166', icon: ddEl('feu'), style: 'ember' },
     eau:     { col: '#38bdf8', col2: '#bae6fd', icon: ddEl('eau'), style: 'crystal' },

@@ -186,13 +186,17 @@
     avec la couleur (mort : couleur × 0,45) ; liseré de contre-jour léger pour détacher la silhouette du sol. */
  const FRAG='#ifdef USE_EMISSIVEMAP\n vec4 emissiveColor = texture2D( emissiveMap, vUv );\n emissiveColor.rgb = emissiveMapTexelToLinear( emissiveColor ).rgb;\n totalEmissiveRadiance += emissiveColor.rgb * ( diffuse.r + diffuse.g + diffuse.b ) / 3.0;\n#endif\n'+
   ' { float rimF = pow( 1.0 - saturate( dot( normal, normalize( vViewPosition ) ) ), 3.0 );\n totalEmissiveRadiance += crRim.rgb * crRim.a * rimF * ( diffuse.r + diffuse.g + diffuse.b ) / 3.0; }';
- function matiere(e){
+ /* v296 : teinte qui multiplie la couleur du modèle [rouge, vert, bleu] : les dragons clairs ne se confondent plus et se lisent
+    sur Glacier et Cieux. RELIEF = [relief des écailles, ombre des creux] (1, 1 = comme avant). */
+ const TEINTE={astrae:[.58,.68,.95],aurea:[.95,.66,.50],celeste:[.62,.61,.90],solarion:[.94,.80,.56],gnomon:[.80,.80,.86],nacrelune:[.46,.66,.95],
+  lueur:[.92,.76,.38],aurore:[.95,.70,.62],givrelame:[.50,.70,.98],fulgur:[.92,.82,.62],hantise:[.80,.92,.88]},RELIEF=[1.45,1.55];
+ function matiere(e,id){
   const t=e.tx,li=e.x.lisere||[1,.85,.7,.35];
   const m=new THREE.MeshStandardMaterial({color:0xffffff,map:t.col,normalMap:t.nrm||null,roughnessMap:t.orm||null,metalnessMap:t.orm||null,aoMap:t.orm||null,aoMapIntensity:1,
    emissiveMap:t.lum||null,emissive:0x000000,roughness:1,metalness:t.orm?1:0,envMapIntensity:.8,skinning:true,vertexTangents:!!(e.g.t&&t.nrm)});
   /* sans tangentes, three.js tire le repère du relief des dérivées à l'écran (marche aussi sur la moitié en miroir) ;
      convention glTF (vert = haut de l'image) avec des textures non retournées : composante y inversée */
-  if(!(e.g.t&&t.nrm))m.normalScale.set(1,-1);
+  {const k=RELIEF[0];m.normalScale.set(k,(e.g.t&&t.nrm)?k:-k);m.aoMapIntensity=RELIEF[1];const c=TEINTE[id];if(c)m.color.setRGB(c[0],c[1],c[2]);m.userData.li=li}
   const rim={value:new THREE.Vector4(li[0],li[1],li[2],li[3])};
   m.onBeforeCompile=s=>{s.uniforms.crRim=rim;s.fragmentShader='uniform vec4 crRim;\n'+s.fragmentShader.replace('#include <emissivemap_fragment>',FRAG)};
   m.customProgramCacheKey=()=>'creat2';m.userData.e=m.emissive.clone();return m;
@@ -210,6 +214,16 @@
   for(let i=0;i<e.os.length;i++){const n=e.os[i];if(/^wing[LR]\.h$/.test(n))continue;const r=R.get(n);if(!r)return 'os absent : '+n;
    M4.fromArray(e.ibm,i*16).invert();V3.setFromMatrixPosition(M4);W3.setFromMatrixPosition(r);if(V3.distanceTo(W3)>.02)return 'os déplacé : '+n}
   return null;
+ }
+ /* v296 : cou relevé au repos. COU[id] = [base du cou, 2e segment, segments suivants, tête] en radians, ajoutés à l'affichage
+    seulement (les rotations du jeu ne changent pas). Le poids baisse à .6 en vol (aile ouverte ; à 0 la tête plongeait au sol à l'atterrissage) et à 0 quand le corps se penche
+    pour attaquer et à la mort. */
+ const COU={hantise:[-.42,-.34,-.12,.62],noxar:[-.42,-.34,-.12,.62],umbrielle:[-.42,-.34,-.12,.62],simulacre:[-.42,-.34,-.12,.62],pyrrhos:[-.42,-.34,-.12,.62],kaldera:[-.42,-.34,-.12,.62]};
+ function releve(m,P){
+  if(!P||m.crC||!m.nsg||!m.nsg[0]||!m.head||!m.wh||!m.wh[0])return;m.crC=1;const h=m.wh[0],b=m.body;
+  const w=()=>{let a=(-h.rotation.z/1.75-.4)/.6,c=1-Math.abs(b.rotation.x)/.45;a=a<0?0:a>1?1:a;c=c<0?0:c>1?1:c;return(.6+.4*a*a*(3-2*a))*c};
+  const pose=(o,d)=>{if(!d)return;const f=o.updateMatrix;o.updateMatrix=function(){const x=this.rotation.x;this.rotation.x=x+d*w();f.call(this);this.rotation.x=x}};
+  m.nsg.forEach((o,i)=>pose(o,P[Math.min(i,2)]));pose(m.head,P[3]);
  }
  const AIL0=[.35,.8,.9],AILES={};
  /* numéro de chargement par modèle : ceux retouchés en v256 (textures) ; les autres gardent 147 */
@@ -245,10 +259,11 @@
     m.wh.forEach(h=>{if(!h||h.crA)return;h.crA=1;const f=h.updateMatrix;h.updateMatrix=function(){const z=this.rotation.z;this.rotation.z=z*(1-a);f.call(this);this.rotation.z=z}});
     [[m.wingR,1],[m.wingL,-1]].forEach(([w,s])=>{const f=w.updateMatrix;w.updateMatrix=function(){const z=this.rotation.z,y=this.rotation.y,q=k();
      this.rotation.z=z-s*q*dW;this.rotation.y=y+s*q*dS;f.call(this);this.rotation.z=z;this.rotation.y=y}})}
+   releve(m,COU[id]);
    const bones=e.os.map(n=>par.get(n));
    const inv=e.os.map((n,i)=>new THREE.Matrix4().fromArray(e.ibm,i*16));
    textures(id,e);
-   const mat=matiere(e),sk=new THREE.Skeleton(bones,inv),x=new THREE.SkinnedMesh(geometrie(e),mat);
+   const mat=matiere(e,id),sk=new THREE.Skeleton(bones,inv),x=new THREE.SkinnedMesh(geometrie(e),mat);
    x.userData.cr2=1;x.castShadow=x.receiveShadow=true;x.frustumCulled=false;x.bindMode='attached';
    /* rien n'est retiré avant que le nouveau corps soit prêt */
    liste(m).forEach(([o])=>{o.children.filter(f=>rendu(f)&&!f.userData.cr2&&!garde(f,m)).forEach(f=>{o.remove(f);if(f.geometry)f.geometry.dispose();if(f.isSkinnedMesh&&f.skeleton)f.skeleton.dispose()})});
