@@ -336,12 +336,16 @@
     let head = nav('Recherche', back, RETOUR[back] || 'Retour');
     if (back === 'dragon' && S.view) head = head.replace(`data-go="dragon"`, `data-x="rgdr:${esc(S.view)}"`);
     const q = norm(S.rgq || ''), f = S.rgf, pp = S.rgp | 0;
-    const garde = o => (!pp || o.p === pp) && (f === 'tout' ? true : f === 'manque' ? (M.need[o.id] | 0) > 0 : f === 'role' ? o.k === 'r' : f === 'com' ? o.k === 'c' : o.k === 'e' && o.el === f);
+    const missing=o=>Math.max(0,(M.need[o.id]|0)-(g.m[o.id]|0));
+    const craft=o=>(g.m[o.id]|0)>=MP[o.p-1];
+    const garde = o => (!S.rgStock||(S.rgStock==='craft'?craft(o):S.rgStock==='missing'?missing(o)>0:(g.m[o.id]|0)>0)) && (!pp || o.p === pp) && (f === 'tout' ? true : f === 'manque' ? (M.need[o.id] | 0) > 0 : f === 'role' ? o.k === 'r' : f === 'com' ? o.k === 'c' : o.k === 'e' && o.el === f);
     let l = PIECES.filter(garde);
     if (f === 'manque') l.sort((a, b) => (((g.m[a.id] | 0) >= M.need[a.id]) - ((g.m[b.id] | 0) >= M.need[b.id])) || a.p - b.p);
-    /* les autres pièces sont là aussi, cachées : un texte tapé cherche dans TOUTES les pièces, quel que soit le filtre */
-    const rows = l.map(o => ligne(o, g, M, SV, S, q, 1)).join('') + PIECES.filter(o => !l.includes(o)).map(o => ligne(o, g, M, SV, S, q, 0)).join('');
-    const visible = PIECES.some(o => q ? norm(o.n).indexOf(q) >= 0 : l.includes(o));
+    const compare={name:(a,b)=>a.n.localeCompare(b.n,'fr'),stock:(a,b)=>(g.m[b.id]|0)-(g.m[a.id]|0),need:(a,b)=>missing(b)-missing(a),tier:(a,b)=>b.p-a.p};
+    if(compare[S.rgOrder])l.sort(compare[S.rgOrder]);
+    if(S.rgRev)l.reverse();
+    const rows=l.map(o=>ligne(o,g,M,SV,S,q,1)).join('')+PIECES.filter(o=>!l.includes(o)).map(o=>ligne(o,g,M,SV,S,q,0)).join('');
+    const dropdown=(key,opts)=>`<select aria-label="${opts[0][1]}" data-rg-choice="${key}">${opts.map(([id,n])=>`<option value="${id}" ${S[key]===id?'selected':''}>${n}</option>`).join('')}</select>`;
     const chips = FILTRES.map(([k, n]) => `<button class="chip${f === k ? ' on' : ''}" data-x="rgf:${k}">${n}</button>`).join('')
       + `<span class="rg-sep"></span>` + [1, 2, 3].map(p => `<button class="chip rg-pc${pp === p ? ' on' : ''}" data-x="rgp:${p}" title="Palier ${PALN[p - 1]} (${PALM[p - 1]}), rangs ${3 * p - 2} à ${3 * p}"><i style="background:${PALC[p - 1]}"></i>${PALN[p - 1]}</button>`).join('');
     const vide = f === 'manque' ? 'Ton équipe n’a besoin d’aucune pièce pour son rang suivant. Choisis « Tout » pour voir toutes les pièces.' : 'Aucune pièce avec ces filtres.';
@@ -350,15 +354,20 @@
     const aide = `<div class="rg-aide"><p>Les <b>modules</b> (griffes, écailles, ailes…) ne tombent plus en campagne : Donjon, Caverne, Expédition, épreuves et forge.</p>
 ${modOk ? '<button class="btn ghost" data-x="atlo">Où trouver les modules</button>' : ''}${window.Equip && t0 ? `<button class="btn ghost" data-x="eqo:${esc(t0)}">Mes modules</button>` : ''}</div>`;
     plan();
-    return head + `<div class="rg-wrap"><p class="rg-lead">Les pièces d’équipement se fabriquent avec des <b>morceaux</b> gagnés en campagne. Choisis une pièce : le jeu te dit où elle tombe et t’y emmène.</p>
-<div class="rg-bar"><input id="rg-q" class="rg-q" type="search" placeholder="Chercher une pièce…" value="${esc(S.rgq || '')}" autocomplete="off" aria-label="Chercher une pièce"><div class="rg-chips">${chips}</div></div>
+    return head + `<div class="rg-wrap"><div class="ax-hero"><div><small>ARSENAL &nbsp; / &nbsp; CAMPAGNE</small><h2>Pièces et matériaux</h2><p>Choisis une pièce pour voir les étapes qui rapportent ses morceaux.</p></div><div><strong>${PIECES.filter(o=>missing(o)>0).length}</strong> à compléter · <strong>${PIECES.filter(craft).length}</strong> prêtes à forger</div></div>
+<div class="rg-bar ax-bar"><input id="rg-q" class="rg-q" type="search" placeholder="Pièce, dragon, monde, étape…" value="${esc(S.rgq||'')}" autocomplete="off" aria-label="Rechercher une pièce">
+${dropdown('rgStock',[['','Tous les stocks'],['missing','Manque à l’équipe'],['have','En stock'],['craft','Prêt à forger']])}
+${dropdown('rgOrder',[['','Priorité'],['need','Manquants'],['stock','Stock'],['tier','Palier'],['name','Nom']])}
+<button data-x="rgrev" aria-label="Inverser le tri">${S.rgRev?'↑':'↓'}</button><button data-x="rgreset">Effacer</button><output id="rg-count" aria-live="polite"></output>
+<div class="rg-chips">${chips}</div></div>
 <p class="rg-res"><span>${SV.sim} ${pl(SV.sim, 'carte')} de simulation</span><span>Étape atteinte : <b>${Math.min(nbEtapes(), (SV.stage | 0) + 1)}</b></span></p>
-<div class="rg-list">${rows}<p class="sub rg-vide" data-v="${esc(vide)}"${visible ? ' hidden' : ''}>${q ? `Aucune pièce ne s’appelle « ${esc(S.rgq)} ».` : vide}</p></div>${aide}</div>`;
+<div class="rg-list">${rows}<p class="sub rg-vide" data-v="${esc(vide)}" hidden>${vide}</p></div>${aide}</div>`;
   }
   function ligne(o, g, M, SV, S, q, dedans) {
     const x = g.m[o.id] | 0, y = M.need[o.id] | 0, ok = y > 0 && x >= y, open = S.rgo === o.id, who = (M.who[o.id] || []).slice(0, 3);
-    const n = norm(o.n), hid = q ? n.indexOf(q) < 0 : !dedans;
-    const head = `<button class="rg-rh" data-x="rgopen:${o.id}" aria-expanded="${open}">${ico(o.id, 36)}<span class="rg-rt"><b>${esc(o.n)}</b><small>${genre(o)} · palier ${PALN[o.p - 1]}</small></span>
+    const n=norm([o.n,genre(o),PALN[o.p-1],...(M.who[o.id]||[]).map(id=>dragon(id)?.name),...ou(o.id).map(e=>'étape '+e.s+' '+(J('WORLDS')?.[Math.floor((e.s-1)/6)]?.[1]||''))].join(' '));
+    const hid=!dedans||!q.split(/\s+/).every(word=>n.includes(word));
+    const head = `<button class="rg-rh" data-x="rgopen:${o.id}" aria-expanded="${open}">${ico(o.id, 36)}<span class="rg-rt"><b>${esc(o.n)}</b><i class="ax-meter" style="--pct:${Math.min(100,x*100/(y||MP[o.p-1]))}%"></i><small>${genre(o)} · palier ${PALN[o.p - 1]}</small></span>
 <span class="rg-rn"><small>Tu as</small><b>${x}</b></span><span class="rg-rn${ok ? ' ok' : ''}"><small>Il en faut</small><b>${y || '—'}</b></span>
 <span class="rg-who">${who.map(id => F('pic')(dragon(id))).join('')}</span><i class="rg-chev">${open ? '▾' : '▸'}</i></button>`;
     let corps = '';
@@ -431,11 +440,14 @@ ${modOk ? '<button class="btn ghost" data-x="atlo">Où trouver les modules</butt
     }
     if (c === 'rgsee') {
       if (S.screen !== 'recherche') S.rgback = S.screen === 'battle' ? 'home' : S.screen;
+      if(a==='manque'||PI[a]){S.rgStock='';S.rgp=0}
       if (a === 'manque') { S.rgf = 'manque'; S.rgo = null; S.rgq = '' }
       else if (PI[a]) { S.rgo = a; S.rgf = 'tout'; S.rgp = 0; S.rgq = '' }
       S.rgsc = 1; S.modal = null; F('leave')('recherche'); return true;
     }
     if (c === 'rgopen') { S.rgo = S.rgo === a ? null : a; if (S.rgo) S.rgsc = 1; render(); return true }
+    if(c==='rgreset'){Object.assign(S,{rgf:'tout',rgp:0,rgq:'',rgStock:'',rgOrder:'',rgRev:false});render();return true}
+    if(c==='rgrev'){S.rgRev=!S.rgRev;render();return true}
     if (c === 'rgf') { S.rgf = a; render(); return true }
     if (c === 'rgp') { S.rgp = (S.rgp | 0) === +a ? 0 : +a; render(); return true }
     if (c === 'rgo') {
@@ -496,11 +508,16 @@ ${modOk ? '<button class="btn ghost" data-x="atlo">Où trouver les modules</butt
       q.dataset.rg = 1;
       /* l'écran a été redessiné pendant la saisie (annonce, gain…) : on rend le curseur au champ */
       if (S.rgqt && Date.now() - S.rgqt < 2500 && (!document.activeElement || document.activeElement === document.body)) { q.focus(); try { q.setSelectionRange(q.value.length, q.value.length) } catch (e) { } }
-      q.addEventListener('input', () => {
-        S.rgq = q.value; S.rgqt = Date.now(); const t = norm(q.value); let n = 0;
-        app.querySelectorAll('.rg-row').forEach(r => { const h = t ? r.dataset.n.indexOf(t) < 0 : r.dataset.in !== '1'; r.hidden = h; if (!h) n++ });
-        const v = app.querySelector('.rg-vide'); if (v) { v.hidden = n > 0; v.textContent = t ? `Aucune pièce ne s’appelle « ${q.value.trim()} ».` : v.dataset.v }
-      });
+      app.querySelectorAll('[data-rg-choice]').forEach(el=>el.onchange=()=>{S[el.dataset.rgChoice]=el.value;F('render')()});
+      const filter=()=>{
+        const words=norm(q.value).split(/\s+/),L=[...app.querySelectorAll('.rg-row')],ok=r=>words.every(w=>r.dataset.n.includes(w));
+        let vus=L.filter(r=>r.dataset.in==='1'&&ok(r)),dehors=!vus.length&&!!q.value.trim();
+        if(dehors)vus=L.filter(ok);
+        const count=vus.length;L.forEach(r=>{r.hidden=!vus.includes(r)});
+        const v=app.querySelector('.rg-vide');v.hidden=count>0&&!dehors;v.textContent=!q.value.trim()?v.dataset.v:count?'Rien dans tes filtres. Trouvé dans les autres pièces :':'Aucune pièce ne correspond à « '+q.value.trim()+' ».';
+        app.querySelector('#rg-count').textContent=count+' pièce'+(count===1?'':'s');
+      };
+      q.addEventListener('input',()=>{S.rgq=q.value;S.rgqt=Date.now();filter()});filter();
     }
     if (S.screen === 'recherche' && S.rgsc) { S.rgsc = 0; const o = app.querySelector('.rg-row.on'); if (o) requestAnimationFrame(() => { try { o.scrollIntoView({ block: 'nearest' }); sousBarre(o) } catch (e) { } }) }
     /* campagne, venu par « Y aller » : bandeau « on cherche » sous le titre de l'étape */

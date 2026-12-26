@@ -681,10 +681,16 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
       };
       const feuillu = (x, y, z, t, pal) => {
         solide(gTronc, x, y + 1.05 * t, z, 0.27 * t, 2.1 * t, 0.27 * t, RR(-0.05, 0.05), RR(0, 3), RR(-0.05, 0.05), brun, 0.7, 1);
+        // Branches fourchues et contreforts du tronc dans le lot d'écorce.
+        for(let i=0;i<6;i++){
+          const a=i*2.4+x, dx=Math.cos(a), dz=-Math.sin(a), scale=t*(.87+.16*Math.cos(z+i));
+          solide(gTronc,x+dx*.32*t,y+.17*t,z+dz*.32*t,.14*t,.88*t,.14*t,0,a,-1.98,brun,.58,.89);
+          solide(gTronc,x+dx*.42*scale,y+(1.54+.12*i)*t,z+dz*.42*scale,.124*t,1.31*scale,.12*t,0,a,-.76,brun,.72,1.08);
+        }
         const cy = y + 2.6 * t, som = pal[0].clone().multiplyScalar(0.7);
         solide(gBoule, x, cy + 0.22 * t, z, 1.8 * t, 1.35 * t, 1.8 * t, 0, RR(0, 3), 0, som, 0.78, 1.15);
-        for (let i = 0; i < 7; i++) {
-          const top = i === 6, a = i / 6 * 6.283 + RR(-0.3, 0.3), el = top ? 1.4 : RR(-0.3, 0.7), r = (top ? 0.75 : RR(0.85, 1.1)) * t;
+        for (let i = 0; i < 9; i++) {
+          const top = i === 8, a = i / 8 * 6.283 + RR(-0.3, 0.3), el = top ? 1.4 : RR(-0.3, 0.7), r = (top ? 0.75 : RR(0.83, 1.35)) * t;
           const px = x + Math.cos(a) * Math.cos(el) * r, py = cy + Math.sin(el) * r * 0.9, pz = z + Math.sin(a) * Math.cos(el) * r;
           const k = 0.74 + 0.3 * Math.max(0, Math.min(1, (py - cy + t) / (2 * t)));
           for (let j = 0; j < 3; j++) {
@@ -849,6 +855,139 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
     HUB.r = qgc(w, h).r * Math.max(1, 1.35 / Math.max(1, c.aspect));
   }
 
+  // Deux ailes d'une ancienne voie haute encadrent la porte de Campagne.
+  // Les piles descendent sous le niveau du sol, sans raycasts sur les collines.
+  function voieHaute(base, HUB, IM, SM, rk) {
+    const arches = [], stone = [], roofs = [], windows = [], cloth = [];
+    const span = 6, spring = 6.4, deck = 10.1;
+    const block = (x,y,z,w,h,d,c) => stone.push([x,y,z,w,h,d,0,0,0,c]);
+    const wall = SM('#ffffff', { map: rk.col, roughness: .91, envMapIntensity: .34 });
+    const sh = new THREE.Shape();
+    sh.moveTo(-3,0); sh.lineTo(-2.51,0);
+    sh.absarc(0,0,2.51,Math.PI,0,true);
+    sh.lineTo(3,0); sh.lineTo(3,3.55); sh.lineTo(-3,3.55); sh.closePath();
+    for (const dir of [-1,1]) {
+      const count = dir < 0 ? 5 : 3, z = dir < 0 ? -39 : -37;
+      for (let i=0;i<=count;i++) {
+        const x=dir*(6+span*i);
+        if (i<count) {
+          const cx=x+dir*span/2;
+          arches.push([cx,spring,z-.75,1,1,1,0,0,0,i%2?'#a4937d':'#998878']);
+          block(cx,deck,z,6,.45,2.1,'#c6ad88');
+          block(cx,deck+.48,z,6,.52,1.73,'#94826c');
+          for(let k=-2;k<=2;k++)block(cx+k*1.2,deck+.93,z+.65,.64,.54,.42,'#baab92');
+          for(let k=-7;k<=7;k++){
+            const a=k*Math.PI/15;
+            stone.push([cx+2.72*Math.sin(a),spring+2.72*Math.cos(a),z+.81,.54,.38,.24,0,0,-a,k%2?'#b8a186':'#c4ae91']);
+          }
+          block(cx,9.27,z+.78,.54,.78,.28,'#ccb78e');
+        }
+        block(x,2,z,1.18,9,1.68,'#897a70');
+        block(x,spring,z,1.68,.37,2.1,'#c4ab90');
+        block(x,spring-.4,z,1.42,.52,1.9,'#97816b');
+        if(i!==0 && i!==count)continue;
+        const crown=deck+(i===0?2.55:3.58);
+        block(x,crown/2-1,z,3.1,crown+2,3.15,'#928476');
+        block(x,deck-.25,z,3.48,.5,3.48,'#bb9e7e');
+        block(x,crown,z,3.61,.62,3.61,'#c9ae8b');
+        roofs.push([x,crown+2,z,2.94,4.4,2.94,0,Math.PI/4,0,'#395168']);
+        for(const s of [-1,1])windows.push([x+s*.61,crown-1.3,z+1.58,.27,.87,.09,0,0,0]);
+        for(const side of [-1,1]){
+          block(x+side*1.38,crown*.43,z+1.58,.44,crown*.86,.64,'#735d4d');
+          for(let j=0;j<3;j++){
+            block(x+side*1.38,2+j*3,z+1.6,.59,.31,.81,'#bfaa89');
+            block(x+side*.61,crown-2-j*2.65,z+1.6,.59,.18,.23,'#cfb596');
+            if(j)windows.push([x+side*.61,crown-1.42-j*2.65,z+1.58,.21,.78,.1,0,0,0]);
+          }
+        }
+        block(x,crown-.54,z,3.52,.23,3.52,'#614a3b');
+        block(x,crown+4.56,z,.086,1.43,.086,'#694829');
+        cloth.push([x,crown+5.25,z]);
+      }
+    }
+    IM(new THREE.ExtrudeGeometry(sh,{steps:1,depth:1.5,bevelEnabled:false,curveSegments:7}),wall,arches,false);
+    IM(new THREE.BoxGeometry(1,1,1),wall,stone,false);
+    IM(new THREE.ConeGeometry(1,1,4),SM('#ffffff',{roughness:.7}),roofs,false);
+    IM(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial({color:'#ffdf9a',toneMapped:false}),windows,false);
+    // Un seul maillage pour toutes les flammes d'étendards. La hampe reste fixe.
+    const n=8, data=new Float32Array(cloth.length*(n+1)*6), indices=[];
+    cloth.forEach((_,i)=>{
+      for(let j=0;j<n;j++){
+        const k=2*(i*(n+1)+j);indices.push(k,k+1,k+2,k+2,k+1,k+3);
+      }
+    });
+    const geo=new THREE.BufferGeometry(), pos=new THREE.BufferAttribute(data,3);
+    geo.setIndex(indices);geo.setAttribute('position',pos);
+    const flags=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:'#b5382d',side:THREE.DoubleSide}));
+    flags.frustumCulled=false; flags.raycast=()=>{}; base.add(flags);
+    const wind=t=>{
+      let k=0;
+      for(const [x,y,z] of cloth)for(let j=0;j<=n;j++){
+        const u=j/n,a=t*3.4+x*.15-u*6,dy=.2*u*Math.sin(a)-.23*u;
+        const wx=x+u*2.7,wz=z+.42*u*Math.cos(a);
+        pos.setXYZ(k++,wx,y+dy,wz);pos.setXYZ(k++,wx,y+dy-.89*(1-.98*u),wz);
+      }
+      pos.needsUpdate=true;
+    };
+    wind(0);HUB.an.push(wind);
+  }
+
+  // Patrouilles en relais. La vitesse est paramétrée par distance parcourue ;
+  // les quatre premiers mètres sont dégagés à la verticale, au-dessus du perchoir.
+  function prepareVols(HUB) {
+    HUB.vol=null;
+    if (!HUB.ms.length || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+    const V=THREE.Vector3, paths=HUB.ms.map((m,i)=>{
+      const {x,y,z}=m.home, s=i===1?-1:1, wide=i===0?0:3;
+      const points=[[x,y,z],[x,4.25,z+.38],[x+s*2.4,7.4,13.3],
+        [s*7,8.35,8.2],[s*(10+wide),8.6,.4],[s*(8+wide),9.2,-7.3],
+        [s*2,8.25,-14-wide],[-s*6,8.7,-12.7],[-s*9,8.4,-5.7],
+        [-s*7.7,7.8,2.1],[x-s*2.6,7.1,7.8],[x,4.85,z-.19],[x,y,z]];
+      const route=new THREE.CatmullRomCurve3(points.map(p=>new V(...p)),false,'centripetal');
+      route.arcLengthDivisions=720;
+      return {m,route,duration:route.getLength()/6.8+1.5,shadow:m.blob&&m.blob.visible};
+    });
+    const a=new V(),b=new V(),d=new V(),euler=new THREE.Euler(),orientation=new THREE.Quaternion();
+    const smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
+    const angle=x=>Math.atan2(Math.sin(x),Math.cos(x));
+    let age=-1.85,index=paths.length>1?1:0;
+    HUB.vol=dt=>{
+      age+=Math.max(0,Math.min(80,dt))*.001;
+      if(age<0)return;
+      const {m,route,duration,shadow}=paths[index];
+      if(age>=duration){
+        m.outer.position.copy(m.home);m.outer.rotation.set(0,m.ry,0);
+        if(m.blob)m.blob.visible=shadow;
+        m.fly=0; m.qgVol=false; index=(index+1)%paths.length;age=-4.5;
+        return;
+      }
+      // Accélération et freinage à vitesse verticale nulle aux appuis.
+      const rest=duration-age, ramp=1.5,den=duration-ramp;
+      const u=age<ramp?age*age/(2*ramp*den):rest<ramp?1-rest*rest/(2*ramp*den):(age-ramp/2)/den;
+      m.qgVol=true;m.fly=rest>.18?1:0;
+      const p=route.getPointAt(u,m.outer.position);
+      if(m.blob)m.blob.visible=shadow&&p.y-m.home.y<.035;
+      // Près de la verticale, viser l'axe du palier évite de pivoter sur place
+      // quand les tangentes horizontales deviennent quasi nulles.
+      const sample=Math.min(.929,Math.max(.067,u));
+      route.getPointAt(sample-.031,a);
+      route.getPointAt(sample+.031,b);
+      d.subVectors(b,a);
+      const weight=smooth(age/1.94)*smooth(rest/1.84);
+      const yaw=Math.atan2(d.x,d.z),target=yaw+angle(m.ry-yaw)*(1-weight);
+      route.getPointAt(sample,d);
+      const turn=angle(Math.atan2(b.x-d.x,b.z-d.z)-Math.atan2(d.x-a.x,d.z-a.z));
+      d.subVectors(b,a);
+      const bank=-Math.max(-.49,Math.min(.49,turn*1.32))*weight;
+      const pitch=Math.max(-.29,Math.min(.29,-Math.atan2(d.y,Math.hypot(d.x,d.z))))*weight;
+      orientation.setFromEuler(euler.set(pitch,target,bank,'YXZ'));
+      // Filtre indépendant des FPS : inertie en virage puis alignement précis à la pose.
+      const gain=1-Math.exp(-Math.min(dt,80)*.007);
+      m.outer.quaternion.slerp(orientation,gain+(1-gain)*(1-smooth(rest/.6)));
+      p.y+=weight*.095*Math.sin(age*3.8);
+    };
+  }
+
   /* ---------- construction du village QG 3D complet ---------- */
   function build() {
     st.modal = null;
@@ -906,6 +1045,7 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
         m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true;
         m.castShadow = !!sh; m.receiveShadow = true; m.frustumCulled = false; nod(m); base.add(m); return m;
       };
+      voieHaute(base,HUB,IM,SM,rk);
       const qm = qgMaps();
       const cobCol = qm._v251a || (qm._v251a = qm.cobCol.clone()); // v251 : copie gardée d'une construction à l'autre
       cobCol.repeat.set(3.2, 3.2); cobCol.needsUpdate = true;
@@ -1852,6 +1992,7 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
     }
 
     /* Enregistre les positions 3D pour les étiquettes flottantes */
+    prepareVols(HUB);
     HUB.lm = lieux().map(L => V3(L.pos[0], L.pos[1], L.pos[2]));
     /* lot qg 19/12 : modèles des monuments déjà en mémoire (retour d'un combat) : on les pose tout de suite, avant la première
        image. Avant, ils n'arrivaient qu'après (setTimeout de grp) : les formes provisoires étaient dessinées pour rien. */
@@ -1864,11 +2005,16 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
     if (!HUB.live) return;
     _('stepFx')(t, dt);
     const c = T3.camera;
-    HUB.ms.forEach((m, i) => _('idleAnim')(m, t + i * 1.7, c.position));
+    if (HUB.vol) HUB.vol(dt);
+    HUB.ms.forEach((m, i) => _('idleAnim')(m, t + i * 1.7, m.qgVol ? null : c.position));
     if (window.DragonsAAA3D) try { DragonsAAA3D.step(t, dt); } catch (e) {}
     HUB.an.forEach(f => f(t, dt));
     if (HUB.fire) { T3.fl.color.set('#ff8a3a'); T3.fl.position.copy(HUB.fire); T3.fl.intensity = 1.6 + Math.sin(t * 18) * 0.25 }
-    if (t > HUB.nr && HUB.us.length) { HUB.nr = t + 11 + Math.random() * 8; _('roar')(HUB.us[Math.random() * HUB.us.length | 0]) }
+    if (t > HUB.nr && HUB.us.length) {
+      HUB.nr = t + 11 + Math.random() * 8;
+      const resting = HUB.us.filter(u => !u.m.qgVol);
+      if(resting.length) _('roar')(resting[Math.random() * resting.length | 0]);
+    }
     if (!VW.drag) { VW.a += VW.dir * dt * 0.000035; if (Math.abs(VW.a) > 0.38) VW.dir = -Math.sign(VW.a) }
     // écran bas (téléphone couché) : caméra plus haute, le village s'étale en hauteur et laisse la place aux étiquettes
     const bas = _('ZH') <= 480, qc = qgc(HUB.w, HUB.h), rr = HUB.r;

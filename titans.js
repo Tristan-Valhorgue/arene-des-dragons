@@ -1226,7 +1226,7 @@ function prepa(){
  <p class="ti-eqs">Les équipes entrent l’une après l’autre ; chacune se bat jusqu’à tomber. Un dragon ne sert que dans une seule équipe. Le premier dragon de chaque équipe est son chef. Touche une équipe, puis des dragons.</p>
  <div class="ti-cols">${cols}</div>
  <div class="tq"><button class="chip" data-x="tit:rep">Reprendre mes équipes 1, 2, 3</button><button class="chip" data-x="tit:auto">Remplir : les plus forts</button><button class="chip" data-x="tit:vide">Vider l’équipe ${e+1}</button></div>${E.note?`<p class="sub tqn">${E.note}</p>`:''}
- <div class="pick">${pk}</div>
+ <div class="pick" data-capacity="${REG.parEquipe}" data-lineup="${eq[e].join(',')}">${pk}</div>
  <div class="rowb"><button class="btn big" data-x="tit:go"${nb_?'':' disabled'}>Lancer l’assaut</button></div></div></div>`;
 }
 function vue(){
@@ -1360,6 +1360,10 @@ function init(ev){
 }
 /* avant init (ou si le pont manque) : réponses neutres, jamais d'erreur dans render() */
 const sur=(f,v)=>(...a)=>{if(!B)return typeof v==='function'?v(...a):v;try{return f(...a)}catch(e){console.warn('Titans :',e);return typeof v==='function'?v(...a):v}};
-window.Titans={init,hub:sur(hub,undefined),lieu:sur(lieu,['tit','Antre des Titans','','']),etiquette:sur(etiquette,'Titan'),vue:sur(vue,''),apres,actif,frame,x:sur(x,undefined),ia:sur(ia,false),depart:sur(depart,undefined),monte:sur(monte,undefined),relais:sur(relais,false),marques:sur(marques,''),fin,finBox:sur(finBox,''),butin:sur(butin,h=>h),REG,TIT,
+window.Titans={applyRoster(ids){
+ const c=prog(),e=E.ed|0,used=new Set(c.eq.filter((_,i)=>i!==e).flat());
+ c.eq[e]=[...new Set(ids)].filter(id=>J('SV').owned[id]&&!used.has(id)).slice(0,REG.parEquipe);
+ F('save')();F('render')();
+},init,hub:sur(hub,undefined),lieu:sur(lieu,['tit','Antre des Titans','','']),etiquette:sur(etiquette,'Titan'),vue:sur(vue,''),apres,actif,frame,x:sur(x,undefined),ia:sur(ia,false),depart:sur(depart,undefined),monte:sur(monte,undefined),relais:sur(relais,false),marques:sur(marques,''),fin,finBox:sur(finBox,''),butin:sur(butin,h=>h),REG,TIT,
  /* pour les essais seulement */ get __e(){return E},get __b(){return B},combat,pvMax,rupt,tdef,veille,equipes,prog};
 })();

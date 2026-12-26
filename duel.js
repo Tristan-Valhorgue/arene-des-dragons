@@ -333,7 +333,7 @@
     const fmt = P.host ? `<div class="names"><span class="sub">Format</span>${[3, 5].map(k => `<button class="btn${f === k ? '' : ' ghost'}" data-rv="f${k}"${k === 5 && !ok5 || e.moi ? ' disabled' : ''}>${k} contre ${k}</button>`).join('')}${ok5 ? '' : '<small class="sub">5 contre 5 : il faut 5 dragons de chaque côté.</small>'}</div>`
       : `<p class="sub">Format choisi par ${a} : <b>${f} contre ${f}</b>.</p>`;
     const choix = e.moi ? `<div class="pick">${team.map(id => { const c = B.byId(id); return c ? `<span class="pk on">${B.pic(c)}<b>${esc(c.name)}</b></span>` : '' }).join('')}</div>`
-      : `${window.Camps && Camps.barre ? Camps.barre('pvp', team) : ''}${B.teamPick('data-pvp', team, 99)}<p class="sub">${team.length >= f ? 'Équipe complète : touche un autre dragon pour remplacer le moins puissant (le chef reste).' : 'Touche tes dragons pour former l’équipe ; le premier est le chef.'}</p>`;
+      : `${window.Camps && Camps.barre ? Camps.barre('pvp', team) : ''}${B.teamPick('data-pvp', team, 99, {capacity:f})}<p class="sub">${team.length >= f ? 'Équipe complète : touche un autre dragon pour remplacer le moins puissant (le chef reste).' : 'Touche tes dragons pour former l’équipe ; le premier est le chef.'}</p>`;
     return B.nav('Revanche') + `<section class="pg rvpg"><h2>Rencontre contre ${a}</h2>${fmt}
     <h3 class="h3c">${f === 5 ? 'Ton équipe de 5' : 'Ton trio'} <small>${team.length}/${f} · puissance ${team.reduce((a, id) => a + (B.pOwn ? B.pOwn(id) : 0), 0)}</small></h3>${choix}
     <div class="rowb rvrow"><span class="rvz">${zone(1)}</span></div></section>`;

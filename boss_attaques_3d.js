@@ -542,11 +542,11 @@ async function boss_ordre_voile(a,b,ap){
    const pl=new T.Mesh(geo(new T.CylinderGeometry(.32,.48,7.5,10,1,true)),mkMat('#94a2be',{blending:T.AdditiveBlending,opacity:0}));
    pl.position.set(c.x+Math.cos(ang)*3.5,3.7,c.z+Math.sin(ang)*3.5);g.add(pl);pillars.push(pl);
   }
-  await B.tw(460,p=>{ring.rotation.z=p*3.5;pillars.forEach(pl=>pl.material.opacity=p*.82)},B.easeOut);
+  await B.tw(460,p=>{ring.rotation.z=p*3.5;pillars.forEach(pl=>pl.material.opacity=p*.26)},B.easeOut);
   B.flash('#c8d4ea');B.shake(800);ap();
   impactFlash(g,c,'#a6b8e0',7,16,560);
   burst(c.clone().setY(1.4),'#dfe8f8','#5c667a',34,11,5.5);
-  await B.tw(500,p=>{ring.rotation.z+=.08;ring.material.opacity=1-p;pillars.forEach(pl=>pl.material.opacity=(1-p)*.82)},B.easeOut);
+  await B.tw(500,p=>{ring.rotation.z+=.08;ring.material.opacity=1-p;pillars.forEach(pl=>pl.material.opacity=(1-p)*.26)},B.easeOut);
  }finally{clean(g)}
 }
 

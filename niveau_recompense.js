@@ -251,6 +251,7 @@ html.rot .exsim-card{width:min(540px,calc(var(--vw)*94));max-height:calc(var(--z
 .exsim-it.gold b{color:#ffe28a}.exsim-it.pearl b{color:#9beeff}
 .exsim-it small{display:block;font-size:11.5px;color:#cbd5e1;margin-top:2px}
 .exsim-btn{margin-top:4px;min-width:190px}
+html.short:not(.rot) .exsim-card{width:min(760px,94vw);max-height:94vh;padding:12px 18px}html.rot .exsim-card{width:min(760px,calc(var(--vw)*94))}html.short .exsim-tag{margin-bottom:5px}html.short .exsim-sub{margin-bottom:6px}html.short .exsim-track{margin-bottom:8px}html.short .exsim-nd{width:25px;height:25px}html.short .exsim-grid{grid-template-columns:repeat(auto-fit,minmax(66px,1fr));gap:6px;margin-bottom:7px}html.short .exsim-it{padding:6px 3px}html.short .exsim-btn{position:sticky;bottom:0;z-index:3;margin-top:0;padding-top:0;padding-bottom:0;height:44px}
 `;
 
   function showExpSim(tot) {

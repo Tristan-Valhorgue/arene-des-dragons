@@ -497,10 +497,19 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
   }
   function proReady() { return true; }
 
-  function startPrologue() {
+  let opening=false;
+  function startPrologue(afterOpening=false) {
+    if(opening)return true;
     registerFounders();
     const SV = J('SV'), S = J('S'), beginBattle = J('beginBattle'), render = J('render'), byId = J('byId');
     if (!SV || !S || !beginBattle || st.inPrologue) return false;
+    if(!afterOpening&&window.Chroniques3D&&J('V')){
+      opening=true;
+      try{
+        if(Chroniques3D.open(J,()=>{opening=false;if(J('SV')===SV&&J('S').screen==='home')startPrologue(true)}))return true;
+      }catch(err){console.warn('Prologue 3D',err)}
+      opening=false;
+    }
     st.inPrologue = true;
     st.proLaunched = true;
     st.proCrushing = false;
@@ -532,7 +541,7 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
     }
     try {
       const banner = J('banner');
-      if (banner) { let n = 0; const quand = () => { if (!st.inPrologue) return; if (document.getElementById('ad-boot') && ++n < 100) { setTimeout(quand, 150); return; } setTimeout(() => { if (st.inPrologue) banner('IL Y A 1 000 ANS · ABYSMALIS', 1, 'Déchaîne les ultimes des 5 Fondateurs pour le sceller !'); const t = st.inPrologue && [...document.querySelectorAll('#fx .cast.ult')].pop(); if (t) { t.id = 'onb-pro-titre'; document.addEventListener('click', () => t.remove(), { once: true, capture: true }); } }, 350); }; setTimeout(quand, 350); }
+      if (banner) { let n = 0; const quand = () => { if (!st.inPrologue) return; if (document.querySelector('#ad-boot,#abyss-opening') && ++n < 100) { setTimeout(quand, 150); return; } setTimeout(() => { if (st.inPrologue) banner('IL Y A 1 000 ANS · ABYSMALIS', 1, 'Déchaîne les ultimes des 5 Fondateurs pour le sceller !'); const t = st.inPrologue && [...document.querySelectorAll('#fx .cast.ult')].pop(); if (t) { t.id = 'onb-pro-titre'; document.addEventListener('click', () => t.remove(), { once: true, capture: true }); } }, 350); }; setTimeout(quand, 350); }
     } catch (e) { }
     if (render) render();
     updateOverlays();
@@ -673,6 +682,7 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
   }
 
   function startStoryStage(sNum, skipCine) {
+    if (window.Guilde && Guilde.pris && Guilde.pris()) return;   // un combat de groupe a commencé pendant la scène
     const SV = J('SV'), stageDef = J('stageDef'), beginBattle = J('beginBattle'), gearB = J('gearB');
     const STV = J('STV') || [], banner = J('banner'), render = J('render'), V = J('V');
     const maxSt = (J('NSTAGE') | 0) || 100;

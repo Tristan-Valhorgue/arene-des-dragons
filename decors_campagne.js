@@ -150,7 +150,10 @@
    b.l.forEach(([pr,m,nm,cl])=>{const c=pr.p.length/3;
     for(let i=0;i<c;i++){const a=i*3,o=(vo+i)*3;vv.set(pr.p[a],pr.p[a+1],pr.p[a+2]).applyMatrix4(m);P[o]=vv.x;P[o+1]=vv.y;P[o+2]=vv.z;
      vv.set(pr.n[a],pr.n[a+1],pr.n[a+2]).applyMatrix3(nm).normalize();N[o]=vv.x;N[o+1]=vv.y;N[o+2]=vv.z;
-     if(VC){const w=cl*(.9+.1*Math.sin(pr.p[a]*7.3+pr.p[a+1]*4.1)*Math.sin(pr.p[a+2]*6.7+pr.p[a+1]*3.3));VC[o]=VC[o+1]=VC[o+2]=w}}
+     if(VC){const w=cl*(.9+.1*Math.sin(pr.p[a]*7.3+pr.p[a+1]*4.1)*Math.sin(pr.p[a+2]*6.7+pr.p[a+1]*3.3));// Occlusion au pied et patine des faces hautes, calculees au chargement.
+      const rise=Math.min(1,Math.max(0,(P[o+1]-m.elements[13])*.65));
+      const top=Math.max(0,vv.y),shade=w*(.72+.28*rise*(2-rise)+.09*top);
+      VC[o]=shade*(.94+.09*top);VC[o+1]=shade;VC[o+2]=shade*(1.05-.075*top)}}
     for(let k=0;k<pr.i.length;k++)I[io+k]=pr.i[k]+vo;io+=pr.i.length;vo+=c});
    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3));
    if(VC)g.setAttribute('color',new THREE.BufferAttribute(VC,3));g.setIndex(new THREE.BufferAttribute(I,1));g.computeBoundingSphere();

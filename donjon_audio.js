@@ -20,15 +20,19 @@
     try { const SV = _('SV'); return muted() || !!(SV && (SV.snd | 0) < 2); } catch (e) { return false; }
   }
 
+  /* vie : page cachée ou jeu en veille = aucun son, et surtout ne pas réveiller le moteur audio */
+  function dort() { return !!window.VieSon && (document.hidden || !!(window.Veille && Veille.on)); }
+
   function ensureCtx() {
-    if (muted()) return null;
+    if (muted() || dort()) return null;
     if (!ctx) {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return null;
-      ctx = new AC();
+      const A = window.VieSon ? _('AU') : null;   /* vie : un seul moteur audio pour tout le jeu */
+      ctx = A && A.ctx ? A.ctx : new AC();
       master = ctx.createGain();
       master.gain.value = 0.22;
-      master.connect(ctx.destination);
+      master.connect(window.VieSon ? VieSon.sortie(ctx, 1) : ctx.destination);
     }
     if (ctx.state === 'suspended' || ctx.state === 'interrupted') {
       try { ctx.resume(); } catch (e) { }
@@ -79,6 +83,7 @@
       stopMusic();
       return;
     }
+    if (dort()) { timer = setTimeout(tickMusic, 500); return; }
     const c = ensureCtx();
     if (!c) return;
     const now = c.currentTime;

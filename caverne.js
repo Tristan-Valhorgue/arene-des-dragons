@@ -258,8 +258,8 @@ const chapitre=K=>{CHX[K.n]=K;if(!E.ch)E.ch=1};
 const KG=G=>(G&&G.cavC&&CHX[G.cavC])||null;
 const KE=()=>(E.ch>1&&CHX[E.ch])||null;
 const dernier=()=>{let n=1;for(const k in CHX)if(CHX[k].ouvert&&CHX[k].ouvert()&&+k>n)n=+k;return n};
-function onglets(){const l=[1,...Object.keys(CHX).map(Number).filter(k=>CHX[k].ouvert&&CHX[k].ouvert())].sort((a,b)=>a-b);if(l.length<2)return'';
- return`<div class="cv-chs">${l.map(n=>`<button class="${(E.ch||1)===n?'on':''}" data-x="cav:ch:${n}">${n===1?'Ch. 1 · Caverne':'Ch. '+n+' · '+CHX[n].court}</button>`).join('')}</div>`}
+function onglets(){const l=[1,...Object.keys(CHX).map(Number).filter(k=>CHX[k].ouvert&&CHX[k].ouvert())].sort((a,b)=>a-b);if(l.length<2&&!(window.AtlasAventure&&J('V')))return'';
+ return`<div class="cv-chs">${window.AtlasAventure&&J('V')?'<button data-x="cav:fly" style="color:#ffdc95;border-color:#c49b58;min-height:26px">Vol libre</button><button data-x="cav:atlas" style="color:#ffdc95;border-color:#c49b58;min-height:26px">Carte</button>':''}${l.length>1?l.map(n=>`<button class="${(E.ch||1)===n?'on':''}" data-x="cav:ch:${n}">${n===1?'Ch. 1 · Caverne':'Ch. '+n+' · '+CHX[n].court}</button>`).join(''):''}</div>`}
 
 /* ====================== progression, niveaux ====================== */
 /* ancienne sauvegarde (9 rencontres, sans c.e) → format à 30 rencontres ; refait sans risque à chaque lecture (le nuage peut remplacer SV à tout moment) */
@@ -584,15 +584,15 @@ const M3={
  cv_gobelot:{h:2.5,r:.9},cv_archer:{h:2.35,r:.85},cv_brute:{h:2.45,r:1.2},cv_tambour:{h:2.2,r:.9},cv_chaman:{h:2.3,r:.85},
  cv_soufflet:{h:2.3,r:.9},cv_contre:{h:2.45,r:1.1},cv_roi:{h:2.75,r:1.3},cv_sapeur:{h:2.15,r:.8},cv_garde:{h:2.35,r:1},cv_ossegrise:{h:2.5,r:1.05}};
 function monte3D(m,cl){
- if(m.cv3)return;m.cv3=1;const N=n=>cl.getObjectByName(n);const cvRef={};GPIECES.forEach(n=>{const x=N(n);if(x)cvRef[n]=x});
+ if(m.cv3)return;m.cv3=1;const N=n=>cl.getObjectByName(n);const cvRef={},snRef=N('p_sn'),mainRef=N('p_main');GPIECES.forEach(n=>{const x=N(n);if(x)cvRef[n]=x});
  const prend=(n,g)=>{const o=N(n);if(o&&g){g.position.copy(o.position);o.position.set(0,0,0);g.add(o)}};
  prend('brasD',m.armR);prend('brasG',m.armL);prend('jambeD',m.legR);prend('jambeG',m.legL);
  if(m.kn){const tG=N('tibiaG'),tD=N('tibiaD');if(tG)m.kn[2]=tG;if(tD)m.kn[3]=tD}
  if(m.nsg&&m.nsg[0]){const o=N('tete');if(o){m.nsg[0].position.copy(o.position);o.position.set(0,0,0);(m.nsg[1]||m.nsg[0]).add(o)}}
  if(m.tsg&&m.tsg[0])prend('cape',m.tsg[0]);
  /* ne jamais retirer un enfant direct du squelette (bi) : b3Chk compte ses enfants pour savoir si le modèle est monté */
- {const o=N('p_sn');if(o)m.sn=o}
- {const o=N('p_main');m.handR=o||m.sn||m.handR}
+ if(snRef)m.sn=snRef;
+ m.handR=mainRef||m.sn||m.handR;
  try{noeudsGeste(m,cvRef)}catch(e){console.warn('Caverne (gestes) :',e)}
 }
 function anneauCible(){
@@ -797,7 +797,7 @@ function feu(par,x,y,z,s,col,list){
  const mk=(map,c,o)=>{const m=new THREE.SpriteMaterial({map,color:c,transparent:true,opacity:o,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false});if(list)list.push(m);const sp=new THREE.Sprite(m);sp.position.set(x,y,z);par.add(sp);return sp};
  return{g:mk(F('glowT')(),col,.4),f:mk(TX.flame,col,.9),c:mk(TX.flame,'#fff1c8',.85),s,y,ph:Math.random()*20,k:1};
 }
-function attise(F_,t){const n=Math.sin(t*17+F_.ph)*.5+Math.sin(t*29+F_.ph*2)*.3+Math.sin(t*7.3+F_.ph)*.2,s=F_.s,k=F_.k,h=.25+.75*k;
+function attise(F_,t){const n=window.VieLum&&VieLum.on?VieLum.feu(t,F_.ph):Math.sin(t*17+F_.ph)*.5+Math.sin(t*29+F_.ph*2)*.3+Math.sin(t*7.3+F_.ph)*.2,s=F_.s,k=F_.k,h=.25+.75*k;
  F_.f.scale.set(.5*s*(1+n*.08),1.05*s*(.88+n*.14)*h,1);F_.f.position.y=F_.y+.4*s*h;F_.f.material.opacity=.9*Math.min(1,k*1.5);
  F_.c.scale.set(.25*s,.5*s*(.9+n*.12)*h,1);F_.c.position.y=F_.y+.2*s*h;F_.c.material.opacity=.85*k;F_.g.scale.setScalar(2.6*s*(.92+n*.08)*(.35+.65*k));F_.g.material.opacity=.06+.34*k}
 const glo=(par,c,s,x,y,z,o,list)=>{const m=new THREE.SpriteMaterial({map:F('glowT')(),color:c,transparent:true,opacity:o,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false});if(list)list.push(m);const g=new THREE.Sprite(m);g.position.set(x,y,z);g.scale.setScalar(s);par.add(g);return g};
@@ -1044,8 +1044,9 @@ function entrer(){
  ecoute();
 }
 function sortir(){
+ if(window.AtlasAventure)AtlasAventure.clear();
  {const K=KE();if(K&&K.sortir)try{K.sortir(E)}catch(e){console.warn('Caverne (chapitre) :',e)}}
- E.live=false;E.gen++;E.tw=[];E.cam=null;cine(0);E.msg=null;E.eq=0;fondu(0);
+ E.atlasDest=null;E.live=false;E.gen++;E.tw=[];E.cam=null;cine(0);E.msg=null;E.eq=0;fondu(0);
  const T3=J('T3');if(E.pl)E.pl.forEach(([l,k])=>l.intensity=k);E.pl=null;T3.dl.castShadow=J('QL')>0;
  for(const k in E.mods)E.mods[k].forEach(m=>F('rm')(m.outer));E.mods={};
  if(E.root){jeter(E.root);E.root=null}if(E.mats)E.mats.forEach(m=>m.dispose&&m.dispose());E.mats=null;E.M=null;E.dust=null;E.lum=E.lum2=null;E.drs=null;E.plage=0;
@@ -1054,7 +1055,7 @@ function sortir(){
 function apres(){
  if(!B)return;const S=J('S'),V=J('V'),on=!!(V&&S.screen==='cav');
  if(S.screen==='cav'&&E.prev!=='cav'&&E.prev!=='battle'&&!E.live&&!E.pend){const n=dernier();if(n!==(E.ch||1)){E.ch=n}}
- if(on&&!E.live)entrer();else if(!on&&E.live)sortir();
+ if(on&&!E.live){E.flyStart=E.prev!=='cav'&&E.prev!=='battle'&&ouvert()&&!E.pend;entrer()}else if(!on&&E.live)sortir();
  if(on){montreMsg();if(E.cine)document.body.classList.add('cv-cine')}
  regleBox(S);E.prev=S.screen;
 }
@@ -1063,8 +1064,13 @@ function frame(t,dt){
  const T3=J('T3'),c=T3.camera;camSize();T3.dl.castShadow=false;
  for(let k=E.tw.length-1;k>=0;k--){const w=E.tw[k];w.t+=E.skip?w.dur:dt;const p=Math.min(1,w.t/w.dur);w.fn(w.ease(p));if(p>=1){const j=E.tw.indexOf(w);if(j>=0)E.tw.splice(j,1);w.r()}}
  F('stepFx')(t,dt);if(!E.live)return;
+ if(E.flyStart&&!E.cine&&!E.eq&&!E.plage&&!(window.VolcanCine&&VolcanCine.isPlaying())&&!(window.CineAAA&&CineAAA.isActive())&&window.VolAventure&&window.AtlasAventure){
+  E.flyStart=false;if(equipe().length&&!AtlasAventure.active()&&AtlasAventure.auto())x('fly')
+ }
+ if(window.AtlasAventure&&AtlasAventure.frame(t,dt))return;
+ if(E.atlasDest!=null&&!E.cine){const target=E.atlasDest;E.atlasDest=null;aller(target)}
  {const K=KE();if(K)return K.frame(t,dt)}
- if(E.plage){const a=t*.12;c.position.set(Math.sin(a)*15,4.2,Math.cos(a)*15+2);c.lookAt(0,1.8,0);(E.drs||[]).forEach(m=>F('idleAnim')(m,t+m.ph0,c.position));F('draw')(c);return}
+ if(E.plage){if(window.AtlasAventure)AtlasAventure.guide(t,dt,NP,E.s,true);const a=t*.12;c.position.set(Math.sin(a)*15,4.2,Math.cos(a)*15+2);c.lookAt(0,1.8,0);(E.drs||[]).forEach(m=>F('idleAnim')(m,t+m.ph0,c.position));F('draw')(c);return}
  if(!E.cine)E.s+=(E.sT-E.s)*(1-Math.exp(-dt*.004));
  modeles();camNav(E.s,_p,_l);if(T3.shake>0){T3.shake-=dt;_p.x+=(Math.random()-.5)*.3;_p.y+=(Math.random()-.5)*.3}
  c.position.copy(_p);c.lookAt(_l);
@@ -1072,10 +1078,11 @@ function frame(t,dt){
  for(const k in E.mods)E.mods[k].forEach(m=>F('idleAnim')(m,t+m.ph0,_p));
  if(E.lum){const a=NP(clamp(E.s,0,NE)),b=NP(clamp(E.s,0,NE)+.3);E.lum.position.set(a.x,4,a.z-2);E.lum.intensity=2.2+Math.sin(t*13)*.12+Math.sin(t*7.7)*.1;E.lum2.position.set(b.x+3,2,b.z);E.lum2.intensity=.9+Math.sin(t*.8)*.2}
  if(E.dust){const D=E.dust,pa=D.pa,dtt=dt/1000;D.pts.position.set(_p.x,0,_p.z);for(let k=0;k<D.n;k++){let y=pa[k*3+1]+D.dy[k]*dtt;if(y>9)y=-1;pa[k*3+1]=y;pa[k*3]+=Math.sin(t*.4+k)*.002}D.pts.geometry.attributes.position.needsUpdate=true}
+ if(window.AtlasAventure)AtlasAventure.guide(t,dt,NP,E.s,E.plage);
  F('draw')(c);
 }
 let ecoutes=0;
-function aller(i){{const K=KE();if(K)return K.aller(i)}i=clamp(Math.round(i),0,NR-1);if(E.cine||E.plage)return;if(i===E.f)return;
+function aller(i){if(window.AtlasAventure&&AtlasAventure.active())return;{const K=KE();if(K)return K.aller(i)}i=clamp(Math.round(i),0,NR-1);if(E.cine||E.plage)return;if(i===E.f)return;
  if(ET(i)!==(E.et|0)){if(E.live&&E.root&&J('V'))refaire(ET(i));else E.et=ET(i);E.s=LO(i)-.8}
  E.f=i;E.sT=LO(i);F('sfx')('swipe');F('render')()}
 /* onglet d'étage : la rencontre en cours de cet étage (ou sa première) */
@@ -1112,6 +1119,14 @@ function simuler(n){
 }
 /* boutons data-x="cav:…" */
 function x(a,b){
+ if((a==='atlas'||a==='fly')&&window.AtlasAventure&&E.live&&!E.cine&&!E.eq){
+  E.flyStart=false;if(a==='fly')AtlasAventure.auto(1);
+  AtlasAventure.open((chapter,i)=>{
+   if(chapter!==E.ch){if(chapter>1&&!(CHX[chapter]&&CHX[chapter].ouvert()))return;
+    x('ch',chapter);E.atlasDest=i;
+   }else aller(i);
+  },a==='fly');return
+ }
  if(a==='ch'){const n=+b||1;if(n>1&&!(CHX[n]&&CHX[n].ouvert()))return;if(n===(E.ch||1)&&E.live)return;if(E.live)sortir();E.ch=n;E.pend=null;return F('render')()}
  if(a==='eq'){if(E.cine)return;E.eq=b==='1'?1:0;return F('render')()}
  if(a==='skip'){E.skip=1;return}

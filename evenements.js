@@ -782,7 +782,7 @@
             </div>
             ${campBar}
             <div class="evt-slots">${slotsHtml}</div>
-            <div class="evt-picks">${picksHtml}</div>
+            <div class="evt-picks" data-lineup="${team.join(',')}">${picksHtml}</div>
           </div>
           <div class="evt-actions go">
             <button class="btn big" data-x="evt:go:${ev.id}:${tIdx}"${ci.open && tr > 0 && team.length ? '' : ' disabled'}>${ico('sword')} Combattre · Palier ${ROMAN[tIdx]} (${tr}/${ev.tries})</button>
@@ -821,5 +821,10 @@
     }
   }
 
-  window.Evenements = { init, vue, x, fin, finBox, activeCount, EVENTS };
+  window.Evenements = { applyRoster(ids){
+    const ev=EVENTS.find(e=>e.id===st.sel);if(!ev)return;
+    const allowed=eligibleIds(ev.reqEl);
+    db().teams[ev.reqEl||'any']=[...new Set(ids)].filter(id=>allowed.includes(id)).slice(0,5);
+    _('save')();_('render')();
+  }, init, vue, x, fin, finBox, activeCount, EVENTS };
 })();

@@ -553,5 +553,10 @@ html.short .cltab li{min-height:50px}
     const x = cl().ids[b]; if (x && x.id === i.id) delete cl().ids[b];   // la partie a pu changer pendant l'attente
     E.moi = null; return true;
   }
-  window.Classement = { init, vue, fin, finBox, quitte, decore, regle, CHIFFRES, base, pseudo, inscrit, retirer };
+  window.Classement = { applyRoster(kind,ids){
+    const t=[...new Set(ids)].filter(possede).slice(0,fmt());
+    if(kind==='cld')E.selDef=t;
+    else if(kind==='cla'){cl()[kAtt()]=t;B.save()}
+    B.render();
+  }, init, vue, fin, finBox, quitte, decore, regle, CHIFFRES, base, pseudo, inscrit, retirer };
 })();

@@ -1,0 +1,176 @@
+/* Arsenal — blue steel, warm brass and etched edges */
+body .ax-bar,body .ax-hero,body .tui-bar,#tui-mod #tui-pan,body .rg-wrap .rg-row,body .eq-wrap :is(.eq-dr,.eq-inv,.eq-det),body .atl-row{
+ --gold:#f3d599;--ice:#81e7d9;--line:#364957;
+ background:radial-gradient(ellipse at 9% -30%,#20425388,transparent 58%),linear-gradient(125deg,#142434,#0b1220 80%);
+ border:1px solid var(--line);border-radius:14px;color:#eff6fc;box-shadow:inset 0 1px #ffffff0f,0 6px 24px #02081438}
+body .ax-bar,.ax-bar *{box-sizing:border-box}
+body .ax-bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 0;padding:9px;min-width:0;flex:none;text-align:left;position:relative;font:600 13px/1.3 system-ui,sans-serif}
+body .ax-bar :is(input,select,button),#tui-pan .tui-presets :is(select,input,button),#tui-pan .tui-btn,body .tui-bar .tui-btn{
+ font:600 13px/1.15 system-ui,sans-serif;letter-spacing:0;border:1px solid #415466;color:#dfedf7;background:#132332;border-radius:8px;min-height:36px;padding:7px 10px;max-width:100%;margin:0;cursor:pointer;box-shadow:inset 0 1px #ffffff0c;text-transform:none;color-scheme:dark}
+body .ax-bar select{flex:1 1 88px;min-width:80px;text-overflow:ellipsis;width:106px}
+body .ax-bar :is(input,.ax-field),#tui-pan #ax-name{cursor:text;background:#070f1c;color:white;min-width:0}
+body .ax-bar :is(.ax-field,#rg-q){flex:2 1 195px}
+.ax-field{display:flex;align-items:center;border:1px solid #466274;padding:0 0 0 10px;border-radius:9px;color:#a8e8ed}
+.ax-field svg{flex:none;color:#80dece}
+body .ax-field input{width:100%;border:0;box-shadow:none;outline:none}
+.ax-bar input::placeholder,#ax-name::placeholder{color:#9eb3c5}
+body .ax-bar :is(button:hover,select:hover,.chip.on),body .ax-field:focus-within,#tui-pan .tui-btn:hover,body .tui-bar .tui-btn:hover{color:#fff2c6;border-color:#e1c079;background-color:#253951}
+body .ax-bar :focus-visible,#tui-pan :focus-visible,body [data-bound-atlas] button:focus-visible{outline:2px solid #87efe0;outline-offset:2px}
+body .ax-bar output{color:#a1e5d7;white-space:nowrap;margin-inline:4px;font-variant-numeric:tabular-nums}
+body .ax-bar .ax-open,#tui-pan [data-tui-psave],body .tui-bar .pri,#tui-pan .tui-ok{background:linear-gradient(#ffdfa1,#dba251);border:1px solid #f1d094;color:#161827;text-shadow:none}
+body .ax-bar .ax-open:hover,#tui-pan [data-tui-psave]:hover,body .tui-bar .pri:hover{color:#24190e;filter:brightness(1.09)}
+.ax-empty:not([hidden]){color:#cfdfec;font-size:14px;margin:6px auto;text-align:center}
+.ax-out,.ax-empty[hidden],.rg-wrap [hidden],.ax-up .atl-h{display:none!important}
+body .ax-hero{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:16px 21px;border-left:3px solid #d5ab67;background:radial-gradient(ellipse at 95% 0,#2c5e65a6,transparent 58%),linear-gradient(127deg,#182c40,#0c1724)}
+.ax-hero small{font:bold 10px system-ui;letter-spacing:2px;color:var(--ice)}
+body .ax-hero h2{font:600 clamp(21px,3vw,30px)/1.1 Georgia,serif;color:#ffdfaa;margin:5px 0;text-transform:none;letter-spacing:0}
+.ax-hero p,.ax-hero>div:last-child{font:500 13px/1.4 system-ui;color:#c5d6e5;margin:0}
+.ax-hero strong{font-size:19px;color:#ffdd9c}
+body .rg-wrap{max-width:1100px}
+body .rg-wrap .rg-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));align-items:start;gap:8px}
+body .rg-wrap .rg-row{margin:0;overflow:hidden}
+body .rg-wrap .rg-row.on{grid-column:1/-1;border-color:#cba564}
+body .rg-row .rg-rh{background:none;min-height:76px}
+body .rg-wrap .rg-row.ok{border-color:#397e76}
+body .rg-wrap .rg-chips{gap:5px}
+body .rg-wrap .rg-chips button{min-height:30px}
+.ax-meter{display:block;width:100%;height:4px;margin:6px 0;border-radius:5px;background:linear-gradient(to right,#71e6ce var(--pct),#2e455a var(--pct));transform-origin:left}
+body .rg-wrap .rg-ets{background:#080f1c}
+body .tui-bar{padding:10px 12px}
+#tui-mod #tui-pan{width:min(1120px,100%);height:min(91dvh,880px);max-height:96dvh;overflow:auto;gap:8px;padding:15px}
+#tui-pan .tui-hd h2{font:600 21px/1.1 Georgia,serif;color:#ffdc9c}
+#tui-pan .tui-tools{background:#080f1b85;border:1px solid #2e4050;padding:7px}
+#tui-pan .tui-presets{flex:1;min-width:0}
+#tui-pan .tui-presets :is(input,select){width:135px;flex:1 1 115px;min-width:90px}
+#tui-pan .tui-grid{min-height:155px}
+#tui-pan .ax-bar{margin:0}
+#tui-pan .tui-ft{position:sticky;bottom:0;background:#0b1524;z-index:3;padding:6px;flex:none}
+body .tui-slots .tui-slot{border-radius:9px;background:linear-gradient(130deg,#ffffff09,transparent),#08101d}
+body .tui-slots .tui-slot.on{border-color:var(--ec);background:linear-gradient(140deg,color-mix(in srgb,var(--ec) 20%,#101d2d),#0b1421)}
+body :is(.pick,.evt-picks,.tui-grid)[data-bound-atlas]{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(125px,100%),1fr));gap:8px;align-content:start;padding:5px}
+body :is(.pick,.evt-picks,.tui-grid)[data-bound-atlas] :is(.pk,.evt-pk,.tui-card){
+ position:relative;display:flex;align-items:center;justify-content:flex-start;flex-direction:column;gap:4px;min-width:0;width:100%;height:auto;max-width:none;padding:10px 5px 8px;overflow:hidden;isolation:isolate;
+ color:#f7fbff;border:1px solid #344957;border-top:2px solid var(--rank);border-radius:12px;background:radial-gradient(ellipse 85% 72% at 50% 20%,color-mix(in srgb,var(--tone) 26%,#172330),transparent),linear-gradient(#152336,#0a1322);box-shadow:0 4px 10px #02051040;text-align:center}
+body [data-bound-atlas] :is(.pk,.evt-pk,.tui-card).on{outline:2px solid #ffda92;outline-offset:-2px;box-shadow:inset 0 -18px 32px #e6a43826,0 0 13px #d4a5542e}
+body [data-bound-atlas] :is(.pk,.evt-pk,.tui-card)>b{font:700 14px/1.17 system-ui;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+body [data-bound-atlas] :is(.pk,.evt-pk,.tui-card)>small{color:#c6d9e8;font:600 11px system-ui}
+.ax-meta{display:block;font:600 10.5px/1.25 system-ui;color:var(--rank);white-space:normal;overflow-wrap:anywhere}
+body .eq-inv .eq-it,body .atl-it,body .eq-inv .eq-sel,body .eq-dr .eq-sl{background:linear-gradient(120deg,#1c3041,#101927);border-color:#35495b;border-radius:10px;color:#e3eff6}
+body .eq-inv .eq-it.on,body .atl-it.on,body .eq-dr .eq-sl.on{border-color:#f0cc86;box-shadow:inset 3px 0 #f0cc86}
+body .ax-up{min-width:0}
+body :is(.ax-gear,.ax-strip,.ax-up .ax-bar){gap:4px;padding:6px}
+body :is(.ax-gear,.ax-strip,.ax-up .ax-bar) :is(select,button,input){font-size:12px;min-height:31px;padding:5px 6px}
+body .ax-strip,.eq-inv .ax-gear{overflow-x:auto;flex-wrap:nowrap}
+body :is(.ax-strip,.ax-gear) select{min-width:90px}
+body :is(.ax-strip,.ax-gear) .ax-field{min-width:162px}
+@media(max-width:600px),(max-height:540px){
+ #tui-mod{padding:4px}#tui-mod #tui-pan{padding:7px;gap:5px;height:98dvh;max-height:98dvh}
+ #tui-pan>*{flex-shrink:0}#tui-pan .tui-grid{min-height:210px}
+ #tui-pan .tui-hd h2{font-size:16px}
+ body .ax-bar{padding:6px;gap:4px}
+ body .ax-bar :is(button,input,select),#tui-pan .tui-presets :is(select,input,button){font-size:12px;min-height:33px;padding:5px 7px}
+ body :is(.pick,.evt-picks,.tui-grid)[data-bound-atlas]{grid-template-columns:repeat(auto-fill,minmax(101px,1fr));gap:5px}
+ body .ax-hero{padding:10px 13px;gap:5px}
+}
+@media(prefers-reduced-motion:no-preference){
+ @keyframes axReveal{from{opacity:0;transform:translateY(9px) scale(.99)}to{opacity:1;transform:none}}
+ @keyframes axRing{0%{opacity:.9;transform:scale(.88)}100%{opacity:0;transform:scale(1.14)}}
+ @keyframes axFill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+ #tui-mod,.rg-ets,.ax-hero,.eq-det .eq-big{animation:axReveal .28s cubic-bezier(.16,1,.3,1)}
+ .ax-meter{animation:axFill .42s cubic-bezier(.16,1,.3,1)}
+ [data-bound-atlas] button,.ax-bar button,.tui-btn,.rg-row,.tui-slot{transition:transform .19s cubic-bezier(.2,.8,.2,1),box-shadow .22s,border-color .2s,filter .2s}
+ [data-bound-atlas] button:not(:disabled):active,.ax-bar button:active{transform:scale(.96)}
+ .ax-pulse{position:relative;isolation:isolate}
+ .ax-pulse::after{content:"";position:absolute;inset:2px;pointer-events:none;border:2px solid #ffde9e;border-radius:inherit;animation:axRing .46s ease-out both}
+ @media(hover:hover){[data-bound-atlas] button:not(:disabled):hover,.rg-row:hover,.ax-bar button:hover{transform:translateY(-2px);filter:brightness(1.11)}}
+}
+
+:is(#tui-pan,.tui-bar) img.rpg-ic.xs{width:18px!important;height:18px!important;object-fit:contain;vertical-align:middle}
+#tui-pan .tui-eldot{right:6px;top:6px;width:22px;height:22px}
+#tui-pan .tui-hd-r{gap:7px}
+#tui-pan .tui-tools{flex-shrink:0}
+#tui-pan .tui-bar-acts{flex-wrap:wrap}
+#tui-pan .tui-presets{flex:1 1 415px}
+#tui-pan .tui-slots{flex-shrink:0}
+#tui-pan .tui-slot>img:not(.rpg-ic){max-width:100%;height:auto;max-height:62px}
+#tui-pan .tui-slot.on{cursor:pointer}
+#tui-pan .tui-slot .tui-rm{color:#fff;background:#1a2030c9;border-radius:50%;width:18px;height:18px}
+#tui-pan .tui-card .tui-pos{z-index:2}
+body .ax-hero p{line-height:1.35}
+body .ax-up .atl-tip{order:-1}
+body .ax-bar .ax-field input{padding-right:3px}
+body .ax-bar .ax-field{overflow:hidden}
+body .ax-bar .ax-field input:focus{outline:none}
+@media(max-width:620px){
+ html:not(.rot) #tui-pan .tui-presets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+ html:not(.rot) #tui-pan .tui-presets :is(input,select,button){width:100%;max-width:100%;min-width:0}
+ html:not(.rot) #tui-pan .tui-tools{gap:5px}
+ html:not(.rot) #tui-pan .tui-bar-acts{width:100%;justify-content:space-between}
+ html:not(.rot) #tui-pan .tui-bar-acts button{flex:1;min-height:31px}
+ html:not(.rot) #tui-pan .tui-hd h2{flex:1}
+ html:not(.rot) #tui-pan .tui-slot b{font-size:10px}
+ html:not(.rot) #tui-pan .tui-slot small{display:none}
+ html:not(.rot) #tui-pan .tui-slot>img:not(.rpg-ic){max-height:48px;object-fit:cover}
+ html:not(.rot) #tui-pan .tui-ft{font-size:12px}
+ html:not(.rot) #tui-pan .tui-ok{white-space:nowrap;min-width:103px;padding:10px}
+ html:not(.rot) #tui-pan .ax-bar{flex-wrap:nowrap;overflow-x:auto}
+ html:not(.rot) #tui-pan .ax-field{min-width:185px}
+}
+@media(max-height:520px){
+ #tui-pan .ax-bar{flex-wrap:nowrap;overflow-x:auto}
+ #tui-pan .ax-field{min-width:174px}
+ #tui-pan .tui-grid{overflow:visible;flex:none}
+ #tui-pan .tui-hd{position:sticky;top:0;background:#101d2c;z-index:4}
+}
+
+@media(max-width:620px) and (min-height:521px){
+ html:not(.rot) #tui-pan .ax-modal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible}
+ html:not(.rot) #tui-pan .ax-modal .ax-field{grid-column:span 2;min-width:0}
+ html:not(.rot) #tui-pan .ax-modal select{width:100%;min-width:0}
+ html:not(.rot) #tui-pan .ax-modal output{text-align:center}
+ html:not(.rot) #tui-pan .tui-grid{min-height:150px}
+}
+body .ax-gear,body .ax-strip{scrollbar-width:thin}
+#tui-pan .tui-slot .ax-lead{position:absolute;top:3px;left:2px;z-index:3;cursor:pointer;background:#0d192ad9;color:#ffdd91;border:1px solid #e6ba6577;border-radius:7px;line-height:20px;padding:0 5px}
+#tui-pan .tui-slot .ax-lead:hover{color:white;background:#916421}
+
+/* --- relecture du 26/12 --- */
+/* téléphone tenu debout : mêmes règles que couché */
+html.rot #tui-mod #tui-pan{height:calc(var(--zh) - 8px);max-height:calc(var(--zh) - 8px)}
+html.rot #tui-pan .ax-bar{flex-wrap:nowrap;overflow-x:auto}
+html.rot #tui-pan .ax-field{min-width:174px}
+html.rot #tui-pan .tui-grid{overflow:visible;flex:none}
+html.rot #tui-pan .tui-hd{position:sticky;top:0;background:#101d2c;z-index:4}
+/* « Mes équipes » sur ordinateur : les 53 cartes étaient tassées à 34 px de haut dans la hauteur de la liste, sans nom lisible */
+#tui-pan .tui-grid[data-bound-atlas]{grid-auto-rows:max-content}
+/* … et au téléphone : cartes couchées (portrait à gauche), trois rangées visibles au lieu d'une ; le numéro ne barre plus le nom */
+html.short #tui-pan .tui-grid[data-bound-atlas]{grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:5px;padding:2px}
+html.short #tui-pan .tui-grid[data-bound-atlas] .tui-card{display:grid;grid-template-columns:38px minmax(0,1fr);column-gap:8px;row-gap:1px;align-items:center;justify-items:start;align-content:center;text-align:left;padding:5px 7px}
+html.short #tui-pan .tui-grid[data-bound-atlas] .tui-card .por{grid-column:1;grid-row:1/span 4;width:38px;height:38px}
+html.short #tui-pan .tui-grid[data-bound-atlas] .tui-card>b{font-size:13px;padding-right:20px}
+html.short #tui-pan .tui-grid[data-bound-atlas] .tui-card .etr{padding:0;margin:0;background:none;border:0;box-shadow:none;height:auto;min-height:0}
+html.short #tui-pan .ax-meta i{display:none}
+html.short #tui-pan .tui-tools,html.short #tui-pan .ax-bar{padding:2px 5px}
+html.short #tui-pan .tui-ft{bottom:-7px;margin-bottom:-7px;padding-bottom:7px}
+.ax-meta i{font-style:normal}
+/* barres : un bouton ou un compteur ne passe plus par-dessus son voisin, la barre défile */
+body .ax-bar :is(button,output){flex:none}
+/* « Mes dragons » et duel : les barres gardent les marges de la page */
+#app>.ax-bar,#app>.tui-bar{width:calc(min(100%,1500px) - 2*max(calc(var(--vw)*2),12px));margin-left:auto;margin-right:auto;box-sizing:border-box}
+html.short #app>.ax-bar,html.short #app>.tui-bar{width:auto;margin:4px 10px}
+/* « Mes dragons » : l'équipe est déjà dessinée juste dessous, avec le chef et ses bonus */
+[data-sc=dragons] #app>.tui-bar .tui-slots{display:none}
+[data-sc=dragons] #app>.tui-bar{padding:6px 10px}
+/* Campagne : trois dragons par ligne sur ordinateur au lieu de deux (la liste faisait 5 500 px) */
+body :is(.stagebox,.fiche) .pick[data-bound-atlas]{grid-template-columns:repeat(auto-fill,minmax(101px,1fr));gap:6px}
+/* Équipement : la phrase qui explique les +454 ; cachée au téléphone, où la liste a besoin de la place */
+.eq-cnt>span{display:inline-block}.eq-cnt>span:only-child::first-letter{text-transform:uppercase}
+html.short .eq-inv .eq-cnt{display:none}
+/* textes lisibles au téléphone (menus réduits à 82 %) : même plancher que le reste du jeu */
+html.short .ax-meta{font-size:11px}
+html.short body:not(.battle):not(.viewer) #app .ax-meta{font-size:13px}
+html.short body:not(.battle):not(.viewer) #app .ax-bar :is(input,select,button,output){font-size:13.5px}
+.rg-wrap .rg-list .rg-vide{order:-1;grid-column:1/-1;margin:2px 0}
+html.short .eq-inv .ax-gear .ax-field{min-width:112px;flex:1 1 112px}
+html.short .eq-inv .ax-gear select{min-width:80px}
+html.short .fiche .ax-bar>*{order:2}html.short .fiche .ax-bar>.ax-field{order:0;flex:1 1 104px;min-width:104px}html.short .fiche .ax-bar>:is([data-ax=element],output){order:1}

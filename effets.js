@@ -525,7 +525,7 @@ body:not(.battle) #efx,body:not(.battle) #efb{display:none!important}
 body.cine #efx{opacity:.25;transition:opacity .3s}
 body:has(.hs) #efx,body:has(.hs) #efb,body:has(.caaa-ov) #efb,body:has(.end) #efb{display:none!important}
 .efr{position:absolute;left:0;top:0;transform-origin:0 0;display:flex;gap:2px;align-items:flex-end;justify-content:center;white-space:nowrap;pointer-events:auto;will-change:transform;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
-.efi{position:relative;display:inline-grid;place-items:center;flex:none;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.28),rgba(255,255,255,0) 60%),var(--c);box-shadow:0 0 0 1.5px var(--o),0 2px 5px rgba(0,0,0,.7);font-style:normal;line-height:1;vertical-align:middle;cursor:help}
+.efi{position:relative;display:inline-grid;place-items:center;flex:none;width:22px;height:22px;border-radius:50%;background:linear-gradient(155deg,#ffffff38,transparent 39%,#04051c59 92%),var(--c);box-shadow:inset 0 1px 0 #ffffff80,inset 0 -2px 3px #03041770,0 0 0 1px var(--o),0 0 0 2px #090719bd,0 2px 5px #000b;font-style:normal;line-height:1;vertical-align:middle;cursor:help}
 .efi svg{width:76%;height:76%;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;overflow:visible;filter:drop-shadow(0 1px 1px rgba(0,0,0,.55))}
 .efi svg .p{fill:#fff;stroke:none}.efi svg .q{fill:rgba(255,255,255,.32);stroke:none}
 .efi em{font:800 10px/1 Inter,system-ui,sans-serif;font-style:normal;color:#fff;letter-spacing:-.3px;text-shadow:0 1px 2px #000}
@@ -533,10 +533,12 @@ body:has(.hs) #efx,body:has(.hs) #efb,body:has(.caaa-ov) #efb,body:has(.end) #ef
 .efi.f-u{animation:efu 1s ease-in-out infinite}
 .efi.f-o{box-shadow:0 0 0 1.5px var(--o),0 0 7px rgba(255,214,102,.8),0 2px 5px rgba(0,0,0,.7)}
 .efi[data-k="+"]{background:#2a2438;box-shadow:0 0 0 1.5px #c8ccd6,0 2px 5px rgba(0,0,0,.7)}
+.efi.nv:not([data-k="+"])::after{content:"";position:absolute;inset:-2px;border:1.5px solid var(--o);border-radius:50%;pointer-events:none;opacity:0;animation:efOnde .29s .05s ease-out}
+@keyframes efOnde{from{opacity:.95;transform:scale(.88)}to{opacity:0;transform:scale(1.48)}}
 .efi.nv{animation:efin .34s cubic-bezier(.3,1.6,.5,1) both}
 .efi.f-u.nv{animation:efin .34s cubic-bezier(.3,1.6,.5,1) both,efu 1s .34s ease-in-out infinite}
 .efi.out{transition:opacity .2s,transform .2s;opacity:0;transform:scale(.4)}
-@keyframes efin{0%{opacity:0;transform:translateY(6px) scale(.2)}60%{opacity:1;transform:translateY(-3px) scale(1.25)}100%{opacity:1;transform:none}}
+@keyframes efin{0%{opacity:0;transform:translateY(3px) scale(.64)}40%{opacity:1;transform:translateY(-1px) scale(1.12)}100%{opacity:1;transform:none}}
 @keyframes efu{50%{filter:brightness(1.6)}}
 .efr.efv{flex-direction:column;align-items:center}
 html.short .efi{width:18px;height:18px}html.short .efi b{min-width:12px;height:12px;font-size:9px;line-height:10px;right:-3px;bottom:-3px}html.short .efr{gap:2px}
@@ -556,7 +558,7 @@ html.abv.short body.battle .act .fxline,html.abv.short body.battle .act .hint{le
 html.abv.short body.battle .act .fxline{top:7px;bottom:auto}
 html.abv.short body.battle .act .hint{bottom:7px;top:auto}
 html.abv.short body.battle .act:not(:has(.fxline)) .hint{bottom:auto;top:50%;transform:translateY(-50%)}html.short #efb .eft{font-size:13px}
-@media(prefers-reduced-motion:reduce){.efi.nv,.efi.f-u{animation:none}}
+@media(prefers-reduced-motion:reduce){.efi.nv,.efi.f-u,.efi.f-u.nv,.efi.nv:not([data-k="+"])::after{animation:none}.efi.out{transition:none}}
 `;
   function style() {
     if (document.getElementById('efx-css')) return;

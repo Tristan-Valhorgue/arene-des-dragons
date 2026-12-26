@@ -153,7 +153,9 @@ html.short .tui-ok{flex:none;padding:8px 20px}
     const SV = J('SV');
     if (!SV) return [[], [], []];
     if (!Array.isArray(SV.presets)) SV.presets = [[], [], []];
-    while (SV.presets.length < 3) SV.presets.push([]);
+    while (SV.presets.length < 8) SV.presets.push([]);
+    SV.presets.forEach((p, i) => { if (!Array.isArray(p)) SV.presets[i] = []; });
+    if (!Array.isArray(SV.presetNames)) SV.presetNames = [];
     return SV.presets;
   }
 
@@ -181,7 +183,7 @@ html.short .tui-ok{flex:none;padding:8px 20px}
       if (c && SV && SV.owned[id]) {
         const ec = (ELS && ELS[c.el] && ELS[c.el].c) || '#ffd166';
         out.push(`<div class="tui-slot on" style="--ec:${ec}" ${removable ? `data-tui-rm="${i}" title="Cliquer pour retirer ${esc(c.name)}"` : ''}>
-          ${i === 0 ? '<span class="tui-chef">★</span>' : ''}
+          ${i===0?'<span class="tui-chef">★</span>':removable?`<button type="button" class="ax-lead" data-chief="${i}" title="Désigner comme chef" aria-label="Désigner ${esc(c.name)} comme chef">☆</button>`:''}
           ${removable ? '<span class="tui-rm">×</span>' : ''}
           ${pic ? pic(c) : ''}
           <b>${esc(c.name)}</b>
@@ -220,24 +222,16 @@ html.short .tui-ok{flex:none;padding:8px 20px}
     const pw = activeCtx.pw || J('pOwn');
     const max = activeCtx.max || 5;
     const list = activeCtx.list;
-    const own = Object.keys(SV.owned || {}).filter(id => byId(id));
-    const eo = Object.keys(ELS || {});
-    const q = query.trim().toLowerCase();
-
-    const filtered = own.filter(id => {
-      const c = byId(id);
-      if (filterEl && c.el !== filterEl) return false;
-      if (q && !c.name.toLowerCase().includes(q) && !(c.role || '').toLowerCase().includes(q)) return false;
-      return true;
-    }).sort((a, b) => {
-      if (sortBy === 'lvl') return (SV.owned[b].l - SV.owned[a].l) || (pw(b) - pw(a));
-      if (sortBy === 'star') return ((SV.owned[b].s | 0) - (SV.owned[a].s | 0)) || (pw(b) - pw(a));
-      if (sortBy === 'el') return (eo.indexOf(byId(a).el) - eo.indexOf(byId(b).el)) || (pw(b) - pw(a));
-      return (pw(b) - pw(a)) || (a < b ? -1 : 1);
-    });
-
+    const filtered = activeCtx.eligible;
+    const scroll=modalEl.querySelector('.tui-grid')?.scrollTop||0;
+    const panScroll=modalEl.querySelector('#tui-pan')?.scrollTop||0;
+    const barScroll=modalEl.querySelector('.ax-modal')?.scrollLeft||0;
+    const last=modalEl.querySelectorAll('.tui-slot b');
+    const former=Array.from(last,el=>el.textContent);
     const presets = ensurePresets();
     const pow = totalPower(list, pw);
+    const slot=activeCtx.slot;
+    const nom=i=>typeof SV.presetNames[i]==='string'?SV.presetNames[i]:'',title=i=>nom(i)||('Équipe '+(i+1));
 
     modalEl.innerHTML = `<div id="tui-pan">
       <div class="tui-hd">
@@ -252,13 +246,10 @@ html.short .tui-ok{flex:none;padding:8px 20px}
 
       <div class="tui-tools">
         <div class="tui-presets">
-          ${presets.map((pr, i) => {
-            const n = (pr || []).filter(id => SV.owned[id]).length;
-            return `<span class="tui-pre">
-              <button type="button" data-tui-pload="${i}" title="Charger l'équipe ${i + 1}">Équipe ${i + 1}${n ? ` (${n})` : ''}</button>
-              <button type="button" class="tui-save" data-tui-psave="${i}" title="Sauvegarder l'équipe actuelle dans Équipe ${i + 1}">Garder</button>
-            </span>`;
-          }).join('')}
+          <select aria-label="Composition enregistrée" id="ax-slot">${presets.map((pr,i)=>`<option value="${i}" ${slot===i?'selected':''}>${esc(title(i))} · ${pr?.length||'vide'}</option>`).join('')}</select>
+          <input id="ax-name" maxlength="24" placeholder="Nom de l’équipe" aria-label="Nom de l’équipe" value="${esc(activeCtx.draft??nom(slot))}">
+          <button type="button" class="tui-btn" data-tui-pload="${slot}">Charger</button>
+          <button type="button" class="tui-btn" data-tui-psave="${slot}" ${list.length?'':'disabled'}>${activeCtx.confirm?'Confirmer le remplacement':'Enregistrer'}</button>
         </div>
         <div class="tui-bar-acts">
           <button type="button" class="tui-btn pri" data-tui-mbest>${tImg('res_en_camp')} Meilleurs ${max}</button>
@@ -266,21 +257,12 @@ html.short .tui-ok{flex:none;padding:8px 20px}
         </div>
       </div>
 
-      <div class="tui-flt">
-        <input type="text" class="tui-search" id="tui-q" placeholder="Rechercher un dragon…" value="${esc(query)}">
-        <button type="button" class="tui-chip${!filterEl ? ' on' : ''}" data-tui-el="">Tous</button>
-        ${eo.map(e => `<button type="button" class="tui-chip${filterEl === e ? ' on' : ''}" data-tui-el="${e}">${EL_ICO[e] || ''} ${esc(ELS[e].n)}</button>`).join('')}
-        <button type="button" class="tui-chip${sortBy === 'power' ? ' on' : ''}" data-tui-sort="power">${tImg('qg_camp')} Puissance</button>
-        <button type="button" class="tui-chip${sortBy === 'lvl' ? ' on' : ''}" data-tui-sort="lvl">Niv.</button>
-        <button type="button" class="tui-chip${sortBy === 'star' ? ' on' : ''}" data-tui-sort="star">★</button>
-      </div>
-
       <div class="tui-grid">
         ${filtered.map(id => {
           const c = byId(id);
           const pos = list.indexOf(id);
           const on = pos >= 0;
-          return `<button type="button" class="tui-card${on ? ' on' : ''}" data-tui-pick="${id}">
+          return `<button type="button" class="tui-card${on ? ' on' : ''}" data-tui-pick="${id}" data-pw="${pw(id)}">
             ${on ? `<span class="tui-pos">${pos === 0 ? '★ #1' : '#' + (pos + 1)}</span>` : ''}
             <span class="tui-eldot">${EL_ICO[c.el] || ''}</span>
             ${pic ? pic(c) : ''}
@@ -297,16 +279,20 @@ html.short .tui-ok{flex:none;padding:8px 20px}
       </div>
     </div>`;
 
-    const inp = modalEl.querySelector('#tui-q');
-    if (inp) {
-      inp.addEventListener('input', e => {
-        query = e.target.value;
-        const pos = inp.selectionStart;
-        renderModal();
-        const ni = modalEl && modalEl.querySelector('#tui-q');
-        if (ni) { ni.focus(); try { ni.setSelectionRange(pos, pos); } catch (er) { } }
+    modalEl.querySelector('#ax-slot').onchange=e=>{
+      activeCtx.slot=+e.target.value;activeCtx.draft=null;activeCtx.confirm=false;activeCtx.note='';renderModal();
+    };
+    modalEl.querySelector('#ax-name').oninput=e=>{activeCtx.draft=e.target.value};
+    const grid=modalEl.querySelector('.tui-grid');
+    requestAnimationFrame(()=>{
+      if(!grid.isConnected)return;
+      grid.scrollTop=scroll;
+      modalEl.querySelector('#tui-pan').scrollTop=panScroll;
+      const bar=modalEl.querySelector('.ax-modal');if(bar)bar.scrollLeft=barScroll;
+      modalEl.querySelectorAll('.tui-slot.on').forEach((el,i)=>{
+       if(former[i]!==el.querySelector('b')?.textContent)window.Arsenal?.animate(el);
       });
-    }
+    });
   }
 
   function fermer() {
@@ -321,10 +307,13 @@ html.short .tui-ok{flex:none;padding:8px 20px}
     fermer();
     const max = (opts && opts.max) || 5;
     const initial = ((opts && opts.list) || SV.team || []).filter(id => SV.owned[id] && byId(id)).slice(0, max);
+    window.Arsenal?.clearModal();
+    const eligible=[...new Set(opts?.eligible||Object.keys(SV.owned))].filter(id=>SV.owned[id]&&byId(id));
     activeCtx = {
+      eligible,slot:0,
       title: (opts && opts.title) || 'Choisir ton équipe',
       max,
-      list: initial.slice(),
+      list: [...new Set(initial)].filter(id=>eligible.includes(id)),
       pw: opts && opts.pw,
       onApply: opts && opts.onApply
     };
@@ -333,11 +322,22 @@ html.short .tui-ok{flex:none;padding:8px 20px}
 
     modalEl = document.createElement('div');
     modalEl.id = 'tui-mod';
+    modalEl.setAttribute('role','dialog');modalEl.setAttribute('aria-modal','true');
+    modalEl.setAttribute('aria-label',activeCtx.title);
     modalEl.addEventListener('click', e => {
       if (e.target === modalEl) return fermer();
+      const leader=e.target.closest('[data-chief]');
+      if(leader){
+       const i=+leader.dataset.chief;
+       activeCtx.list.unshift(...activeCtx.list.splice(i,1));
+       activeCtx.confirm=false;activeCtx.note='Chef modifié.';
+       return renderModal();
+      }
       const b = e.target.closest('[data-tui-close],[data-tui-rm],[data-tui-pick],[data-tui-el],[data-tui-sort],[data-tui-mbest],[data-tui-mclear],[data-tui-pload],[data-tui-psave],[data-tui-apply]');
       if (!b || !activeCtx) return;
       const sfx = J('sfx');
+      if(!b.hasAttribute('data-tui-psave'))activeCtx.confirm=false;
+      activeCtx.note='';
       if (b.hasAttribute('data-tui-close')) { try { sfx && sfx('ui'); } catch (er) { } return fermer(); }
       if (b.hasAttribute('data-tui-rm')) {
         const i = +b.getAttribute('data-tui-rm');
@@ -365,7 +365,8 @@ html.short .tui-ok{flex:none;padding:8px 20px}
         return renderModal();
       }
       if (b.hasAttribute('data-tui-mbest')) {
-        activeCtx.list = bestIds(activeCtx.max, activeCtx.pw);
+        const power=activeCtx.pw||J('pOwn');
+        activeCtx.list=activeCtx.eligible.slice().sort((a,b)=>power(b)-power(a)).slice(0,activeCtx.max);
         try { sfx && sfx('ui'); } catch (er) { }
         return renderModal();
       }
@@ -377,26 +378,24 @@ html.short .tui-ok{flex:none;padding:8px 20px}
       if (b.hasAttribute('data-tui-pload')) {
         const i = +b.getAttribute('data-tui-pload');
         const pr = ensurePresets()[i] || [];
-        const valid = pr.filter(id => SV.owned[id] && byId(id)).slice(0, activeCtx.max);
-        if (valid.length) {
-          activeCtx.list = valid;
-          try { sfx && sfx('ui'); } catch (er) { }
-          renderModal();
-        } else {
-          activeCtx.note = `L’équipe ${i + 1} est vide : compose ton équipe, puis touche « Garder » à côté pour l’enregistrer.`;
-          renderModal();
-          activeCtx.note = '';
-        }
-        return;
+        const valid=[...new Set(pr)].filter(id=>activeCtx.eligible.includes(id)).slice(0,activeCtx.max);
+        if(valid.length)activeCtx.list=valid;
+        activeCtx.note=!pr.length?'Emplacement vide.':!valid.length?'Aucun dragon admissible dans ce mode.':
+          valid.length<pr.length?`${valid.length}/${pr.length} dragons retenus pour ce format.`:'Composition chargée.';
+        return renderModal();
       }
-      if (b.hasAttribute('data-tui-psave')) {
-        const i = +b.getAttribute('data-tui-psave');
-        if (activeCtx.list.length) {
-          ensurePresets()[i] = activeCtx.list.slice(0, 5);
-          try { J('save')(); sfx && sfx('lvl'); } catch (er) { }
-          renderModal();
+      if(b.hasAttribute('data-tui-psave')){
+        const i=activeCtx.slot,old=ensurePresets()[i]||[];
+        if(!activeCtx.list.length)return;
+        if(old.length&&!activeCtx.confirm&&old.join()!==activeCtx.list.join()){
+          activeCtx.confirm=true;activeCtx.note='Cette équipe est déjà enregistrée. Confirme pour la remplacer.';
+          return renderModal();
         }
-        return;
+        SV.presets[i]=activeCtx.list.slice();
+        SV.presetNames[i]=modalEl.querySelector('#ax-name').value.trim().slice(0,24);
+        activeCtx.confirm=false;
+        J('save')();activeCtx.note='Équipe enregistrée.';
+        return renderModal();
       }
       if (b.hasAttribute('data-tui-apply')) {
         if (!activeCtx.list.length) return;
@@ -430,7 +429,7 @@ html.short .tui-ok{flex:none;padding:8px 20px}
             title: 'Ton équipe principale',
             list: SV.team,
             max,
-            onApply: chosen => { SV.team = chosen; J('save')(); J('render')(); }
+            onApply: chosen => { SV.team = chosen; J('save')(); const S = J('S'); if (S && S.screen === 'camp') try { J('mapParty')(); } catch (er) { } J('render')(); }
           });
         }
         if (key === 'pvp' && SV.pvpTeam) {
@@ -460,6 +459,7 @@ html.short .tui-ok{flex:none;padding:8px 20px}
         if (!top.length) return;
         if (key === 'guilde' && window.Guilde && Guilde.appliquerEquipe) return Guilde.appliquerEquipe(top);
         SV.team = top;
+        try { if (J('S').screen === 'camp') J('mapParty')(); } catch (er) { }
         try { J('save')(); J('sfx')('ui'); J('render')(); } catch (er) { }
       }
     });
@@ -469,6 +469,7 @@ html.short .tui-ok{flex:none;padding:8px 20px}
     EV = ev;
     injectCSS();
     bindGlobalClicks();
+    window.Arsenal?.init(J);
   }
 
   window.TeamUI = { init, barre, ouvrir, fermer, bestIds };

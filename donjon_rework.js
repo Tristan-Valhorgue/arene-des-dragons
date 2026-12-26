@@ -38,7 +38,7 @@
         look: { c: '#163554', c2: '#93e5ff', c3: '#e0f7ff', wc: '#0e2842', eye: '#38bdf8', horn: 'crystal', wing: 'crystal', tip: 'crystal', spk: 'crystal', size: 1.28, bulk: 1.18, tailL: 1.2, glow: 1 },
         basic:   { n: 'Épieu de Givre', t: 'enemy', f: (u, t) => { if (hit(u, t, 1.08).ok) tm(t, -20); }, a: ['proj', { c: ['#38bdf8', '#ffffff'] }], d: '108 % de dégâts et −20 % jauge.' },
         special: { n: 'Blizzard Scellé', t: 'allEnemies', cd: 2, f: ao(0.82, 'offDown', 2), a: ['storm', { c: ['#60a5fa', '#e0f7ff'] }], d: 'Tempête glaciale ATQ−.' },
-        ult:     { n: 'Zéro Absolu', t: 'allEnemies', f: (u) => foes(u).forEach(x => { if (hit(u, x, 1.38).ok) { tm(x, -30); if (Math.random() < 0.4) addEff(x, 'stun', 1); } }), a: ['storm', { c: ['#93e5ff', '#38bdf8'] }], d: 'Gel profond de la salle.' },
+        ult:     { n: 'Zéro Absolu', t: 'allEnemies', f: (u) => foes(u).forEach(x => { if (hit(u, x, 1.38).ok) { tm(x, -30); if (_('RND')() < 0.4) addEff(x, 'stun', 1); } }), a: ['storm', { c: ['#93e5ff', '#38bdf8'] }], d: 'Gel profond de la salle.' },
         passive: { n: 'Cœur de Glace', d: 'Hiver éternel sur le Nord · 3 Phases · 5 capacités.' }
       },
       {

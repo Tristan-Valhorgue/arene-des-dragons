@@ -5661,6 +5661,7 @@ async function geyserDeMagma(u,t,ap,ab,big){
   for(let i=0;i<4;i++){
    const tgt=fs[i%Math.max(1,fs.length)],tp=tgt?B.wp(tgt,.05):ctr;
    const px=tp.x+(i>=fs.length?(Math.random()-.5)*3.4:0),pz=tp.z+(i>=fs.length?(Math.random()-.5)*2.4:0);
+   if(!i){mCol.side=THREE.FrontSide;mCol.vertexShader='varying vec2 vU;varying float vF;void main(){vU=uv;vec4 p=modelViewMatrix*vec4(position,1.);vF=abs(dot(normalize(normalMatrix*normal),normalize(p.xyz)));gl_Position=projectionMatrix*p;}';mCol.fragmentShader='varying float vF;'+mCol.fragmentShader.replace('edge*uA','edge*uA*vF*vF*.42')}
    const crk=new THREE.Mesh(GEO.plane,mCrk),col=new THREE.Mesh(GEO.cyl,mCol),cap=new THREE.Mesh(GEO.sph,mCol);
    crk.rotation.x=-Math.PI/2;crk.position.set(px,.08,pz);crk.scale.setScalar(1.6);
    col.position.set(px,.1,pz);col.scale.set(.65,.1,.65);

@@ -265,7 +265,7 @@ const TPL2=[
    force = au moment d'un combat, sans attendre (dessin de secours si le modèle n'existe pas) */
 function tard(force){
  const R=J('R');if(!R)return;
- TPL2.forEach(t=>{if(R.find(c=>c.id===t.id))return;const o=t.glb&&R.find(c=>c.id===t.glb);if(t.glb&&!o&&!force)return;t.look=o?o.look:t.look0;R.push(t);
+ TPL2.forEach(t=>{if(R.find(c=>c.id===t.id))return;const o=t.glb&&R.find(c=>c.id===t.glb);if(t.glb&&!o&&!force&&!(window.BestiaireHumain&&BestiaireHumain.has(t.id)))return;t.look=window.BestiaireHumain&&BestiaireHumain.has(t.id)?t.look0:(o?o.look:t.look0);R.push(t);
   if(t.id==='ct_reine'&&!t.ctT){t.ctT=1;Object.defineProperty(t,'thorns',{configurable:true,get:()=>{const R_=ici();if(R_&&R_.r==='ombrelle'&&!J('G').over)R_.charge=(R_.charge|0)+1;return 0}})}});
  emprunte(R);
 }
@@ -281,7 +281,7 @@ const ECH={ct_mouette:1.15,ct_pinceroche:.7,ct_noyeur:.95,ct_meduse:.72,ct_chant
 let EMP_OK=0;
 function emprunte(R){
  if(!EMP_OK)return;
- for(const id in EMPRUNT){const c=R.find(x=>x.id===id);if(!c||c.ctEmp)continue;const o=R.find(x=>x.id===EMPRUNT[id]);if(!o||!o.look)continue;
+ for(const id in EMPRUNT){const c=R.find(x=>x.id===id);if(!c||c.ctEmp||(window.BestiaireHumain&&BestiaireHumain.has(id)))continue;const o=R.find(x=>x.id===EMPRUNT[id]);if(!o||!o.look)continue;
   c.ctEmp=1;if(!c.look0)c.look0=c.look;c.look=o.look;
   /* buildModel retrouve la créature par son look, la première de la liste : l'ennemi d'origine doit passer avant */
   const a=R.indexOf(c);if(a<R.indexOf(o)){R.splice(a,1);R.push(c)}}
@@ -879,7 +879,7 @@ function salle(){
   if(e.id==='carapax'){const ar=mesh(new T.TorusGeometry(9,1.2,8,24,Math.PI),mt('#6a6460'),8,0,-9,0,1);ar.rotation.y=.2}
   const FX=J('FX');
   if(e.id==='tempete'||e.id==='abyssombre'){if(FX.comp)FX.comp.uniforms.uG.value.set(.9,.95,1.08);T3.hemi.intensity*=.85;
-   an(t=>{if(Math.sin(t*.7)>.995&&Math.random()<.2&&T3.fl){T3.fl.intensity=3}})}
+   an(t=>{if(window.VieLum&&VieLum.on)VieLum.orageIci();else if(Math.sin(t*.7)>.995&&Math.random()<.2&&T3.fl){T3.fl.intensity=3}})}
   if(e.id==='abyssombre'){const wp=mesh(new T.RingGeometry(3,13,48),new T.MeshBasicMaterial({color:'#1a3a5a',transparent:true,opacity:.45,depthWrite:false}),9,.05,0);wp.rotation.x=-Math.PI/2;an(t=>{wp.rotation.z=t*.4})}
   if(i>=NE)decor2(e,ET(i),{T,T3,Ev,FX,mt,mesh,an,L,roc,co,co2,roche,caillou,PBR});
   an(t=>{for(const f of ANIMS)f(t)});
@@ -924,7 +924,7 @@ function decor2(e,et,o){
   if(FX.comp)FX.comp.uniforms.uG.value.set(.93,.97,1.07);
   [[-16,-12],[17,-13],[-22.5,-5.5],[23,-6.5],[0,-18.5],[9,-17.5]].forEach(([x,z],k)=>rocher(x,z,1+(k%3)*.2,k));
   for(let k=0;k<10;k++){const a=k/10*Math.PI*2,gl=O().glo(Ev,k%2?'#4cc9f0':'#f72585',3,Math.cos(a)*18,1.2+(k%3),S(a)*18,.45,L);const ph=k;an(t=>{gl.material.opacity=.3+S(t*1.3+ph)*.18;gl.position.y=1.2+(ph%3)+S(t*.7+ph)*.4})}
-  an(t=>{if(Math.sin(t*.9)>.99&&Math.random()<.25&&T3.fl)T3.fl.intensity=3.2});
+  an(t=>{if(window.VieLum&&VieLum.on)VieLum.orageIci();else if(Math.sin(t*.9)>.99&&Math.random()<.25&&T3.fl)T3.fl.intensity=3.2});
   if(['englouti','galeres'].includes(id)){epave2(-14,-11,.6,1);epave2(15,-12,2.2,.9)}
   if(id==='ombrelle'){
    /* v254 : la fosse d'Ombrelle était un disque violet opaque à 40 % sur toute la moitié droite de l'arène (on ne voyait plus les méduses).
@@ -1080,13 +1080,14 @@ function frame(t,dt){
  if(ST.sea){const g=ST.sea.g,a=g.attributes.position,y0=ST.sea.y0,h=ST.et===2?1.8:1;for(let k=0;k<a.count;k++){const x=y0[k*3],z=y0[k*3+2];a.array[k*3+1]=y0[k*3+1]+(Math.sin(x*.09+ts*1.3)*.18+Math.sin(z*.13+ts*.9+x*.03)*.14)*h}a.needsUpdate=true;g.computeVertexNormals()}
  if(ST.foam)ST.foam.material.opacity=.35+Math.sin(ts*1.4)*.2;if(ST.wp)ST.wp.rotation.z=ts*.5;
  /* la Fosse des Tempêtes : des éclairs au loin */
- if(ST.et===2&&!ST.vue&&E.live){if(Math.random()<dt*.0004)ST.eclair=1;if(ST.eclair>0){ST.eclair=Math.max(0,ST.eclair-dt*.004);T3.hemi.intensity=ETAGES[2].hemi+ST.eclair*1.4}}
+ if(ST.et===2&&!ST.vue&&E.live){if(window.VieLum&&VieLum.on)VieLum.orageIci();else if(Math.random()<dt*.0004)ST.eclair=1;if(ST.eclair>0){ST.eclair=Math.max(0,ST.eclair-dt*.004);T3.hemi.intensity=ETAGES[2].hemi+ST.eclair*1.4}}
  habilleAAA();
  (ST.feux||[]).forEach((f,k)=>{if(Math.abs(k-E.s)<2.5){f.k=ST.et*NE+k<lire().n?.15:1;O().attise(f,ts)}});
  for(const k in ST.mods)ST.mods[k].forEach(m=>F('idleAnim')(m,ts+m.ph0,p));
  for(const k in ST.cages){const cg=ST.cages[k];if(cg&&cg.m&&!cg.m.fly)F('idleAnim')(cg.m,ts+cg.m.ph0,p);if(cg)cg.gl.material.opacity=.3+Math.sin(ts*2)*.15}
  for(const f of ANIMS)f(ts);
  if(E.lum){const a=NP(O().clamp(E.s,0,NE));E.lum.position.set(a.x,4,a.z+2)}
+ if(window.AtlasAventure)AtlasAventure.guide(t,dt,NP,E.s,ST.vue||ST.fin);
  F('draw')(c);
 }
 function aller(i){const E=O().E;i=O().clamp(Math.round(i),0,NR-1);if(E.cine||ST.vue)return;if(i===ST.f)return;

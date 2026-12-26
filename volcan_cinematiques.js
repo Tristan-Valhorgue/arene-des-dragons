@@ -194,7 +194,7 @@ function startVolcanicScore(mode){
   const comp=ctx.createDynamicsCompressor();comp.threshold.value=-15;comp.ratio.value=4;
   _mg=ctx.createGain();_mg.gain.setValueAtTime(.0001,now);
   _mg.gain.linearRampToValueAtTime(.72,now+.85);
-  low.connect(hi);hi.connect(comp);comp.connect(_mg);_mg.connect(ctx.destination);
+  low.connect(hi);hi.connect(comp);comp.connect(_mg);_mg.connect(window.VieSon?VieSon.sortie(ctx):ctx.destination);
   const bus=low;
 
   // Réverb caverne volcanique (1.6 s)

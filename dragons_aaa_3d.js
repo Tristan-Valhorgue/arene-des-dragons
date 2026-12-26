@@ -42,7 +42,7 @@
     const pk = mat.customProgramCacheKey;
     const dflt = prev === T.Material.prototype.onBeforeCompile;
     const tierTag = rk >= 1.05 ? 'L' : rk >= 0.85 ? 'E' : rk >= 0.6 ? 'R' : 'C';
-    const key = (dflt ? '' : (pk ? pk.call(mat) : 'p')) + '|drgv3_' + cfg.mode;
+    const key = (dflt ? '' : (pk ? pk.call(mat) : 'p')) + '|drgv4_' + cfg.mode;
 
     const uC1 = { value: new T.Color(cfg.c1) };
     const uC2 = { value: new T.Color(cfg.c2) };
@@ -108,7 +108,7 @@
           vec2 _gv = fract(_sc) - 0.5;
           float _h = fract(sin(dot(_id, vec2(127.1, 311.7))) * 43758.5453);
           float _tw = 0.55 + 0.45 * sin(uDrgT * 3.1 + _h * 24.0);
-          float _st = smoothstep(0.24, 0.04, length(_gv)) * step(0.84, _h) * _tw;
+          float _st = (1.0 - smoothstep(0.04, 0.24, length(_gv))) * step(0.84, _h) * _tw;
           vec3 _dGlow = mix(uDrgC1, uDrgC2, _vd) * (_vd * (uDrgK.x * 0.98)) + mix(uDrgC1, uDrgC2, fract(_h * 7.1)) * (_st * (uDrgK.x * 1.15));
         `;
       }
@@ -119,13 +119,27 @@
           'uniform float uDrgT;uniform vec3 uDrgC1,uDrgC2,uDrgRim;uniform vec2 uDrgK;varying vec3 vDrgP;\nvoid main() {'
         )
         .replace(
+          '#include <roughnessmap_fragment>',
+          `#include <roughnessmap_fragment>
+           // Polished scale ridges, matte recesses. Keep the original ORM texture.
+           #ifdef USE_ROUGHNESSMAP
+             float drgPolish = 1.0 - smoothstep(0.32, 0.78, roughnessFactor);
+             roughnessFactor *= 1.0 - drgPolish * ${cfg.mode === 1 ? '0.21' : '0.135'};
+           #endif`
+        )
+        .replace(
           '#include <tonemapping_fragment>',
           `{
             vec3 _dn = normalize(normal);
             vec3 _dv = normalize(vViewPosition);
             float _dfr = pow(clamp(1.0 - abs(dot(_dn, _dv)), 0.0, 1.0), 2.5);
             ${elemCode}
-            gl_FragColor.rgb += _dGlow + uDrgRim * (_dfr * uDrgK.y);
+            // A high, camera-relative kicker breaks up the uniform neon outline.
+            float _edge = smoothstep(-0.45, 0.85, dot(_dn, vec3(-0.48, 0.84, 0.25)));
+            float _finish = 1.0 - smoothstep(0.22, 0.82, roughnessFactor);
+            vec3 _edgeTint = mix(uDrgRim, vec3(1.0), 0.13 * _finish * _edge);
+            float _rimLight = _dfr * uDrgK.y * (0.56 + _edge * (0.60 + 0.18 * _finish));
+            gl_FragColor.rgb += _dGlow * (0.72 + 0.36 * _finish) + _edgeTint * _rimLight;
           }
           #include <tonemapping_fragment>`
         );

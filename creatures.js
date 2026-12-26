@@ -198,7 +198,8 @@
      convention glTF (vert = haut de l'image) avec des textures non retournées : composante y inversée */
   {const k=RELIEF[0];m.normalScale.set(k,(e.g.t&&t.nrm)?k:-k);m.aoMapIntensity=RELIEF[1];const c=TEINTE[id];if(c)m.color.setRGB(c[0],c[1],c[2]);m.userData.li=li}
   const rim={value:new THREE.Vector4(li[0],li[1],li[2],li[3])};
-  m.onBeforeCompile=s=>{s.uniforms.crRim=rim;s.fragmentShader='uniform vec4 crRim;\n'+s.fragmentShader.replace('#include <emissivemap_fragment>',FRAG)};
+  m.onBeforeCompile=s=>{s.uniforms.crRim=rim;s.fragmentShader='uniform vec4 crRim;\n'+s.fragmentShader.replace('#include <emissivemap_fragment>',
+   Number(THREE.REVISION)>=152?FRAG.replace('emissiveMap, vUv','emissiveMap, vEmissiveMapUv').replace('emissiveColor.rgb = emissiveMapTexelToLinear( emissiveColor ).rgb;',''):FRAG)};
   m.customProgramCacheKey=()=>'creat2';m.userData.e=m.emissive.clone();return m;
  }
 
@@ -272,6 +273,7 @@
    releve(m,COU[id]);
    const bones=e.os.map(n=>par.get(n));
    const inv=e.os.map((n,i)=>new THREE.Matrix4().fromArray(e.ibm,i*16));
+   if(window.VieMouv&&VieMouv.doigts)VieMouv.doigts(m,e,bones,inv);
    textures(id,e);
    const mat=matiere(e,id),sk=new THREE.Skeleton(bones,inv),x=new THREE.SkinnedMesh(geometrie(e),mat);
    x.userData.cr2=1;x.castShadow=x.receiveShadow=true;x.frustumCulled=false;x.bindMode='attached';

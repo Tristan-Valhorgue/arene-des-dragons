@@ -111,6 +111,12 @@
         .sfx-stage{margin:auto;zoom:.8}
         .sfx-ov .sfx-art-wrap{width:72px;height:72px}
       }
+      html.rot .sfx-top{padding:12px 16px 8px;gap:5px}
+      html.rot .sfx-body{padding:0 16px 14px;gap:7px}
+      html.rot .sfx-title{font-size:21px}
+      html.rot .sfx-ov{overflow-y:auto;align-items:flex-start;padding:10px}
+      html.rot .sfx-stage{margin:auto;zoom:.8}
+      html.rot .sfx-ov .sfx-art-wrap{width:72px;height:72px}
     `;
     document.head.appendChild(st);
   }

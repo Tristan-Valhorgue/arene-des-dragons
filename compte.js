@@ -233,7 +233,7 @@
     const avant = recDe() && recDe().partie, change = !pareil(avant, d.partie);
     if (change) adopterSilencieux(d.partie);
     L.gen++;   // un envoi en cours ne doit pas marquer « à jour » une partie qu'il n'a pas envoyée
-    majEn(x => { x.v = d.version; x.maj = d.maj; x.sale = 0; x.t = Date.now() });
+    majEn(x => { x.v = d.version; x.maj = d.maj; x.sale = 0; x.t = Date.now(); delete x.dt });
     L.distant = 0; mettre('a_jour');
     if (change && annoncer) { if (sur()) B.render(); bulle('Partie mise à jour depuis un autre appareil.') }
     return change;
@@ -242,6 +242,15 @@
     majEn(x => { x.j = null }); clearTimeout(L.tm); L.tm = 0; mettre('session');
   }
 
+  function marque(p) {   // empreinte courte d'une partie (sans le compteur ni les réglages de l'appareil, comme pareil())
+    const s = stable(p, 1); let a = 0xdeadbeef, b = 0x41c6ce57;
+    for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677) }
+    return s.length + '.' + (a >>> 0).toString(36) + (b >>> 0).toString(36);
+  }
+  function monEnvoi(d) {
+    const e = en(); if (!d || !d.partie || !e || !Array.isArray(e.dt) || e.dt.indexOf(marque(d.partie)) < 0) return false;
+    majEn(x => { x.v = d.version; x.maj = d.maj; x.sale = 1; delete x.dt }); return true;
+  }
   function planifier() {
     const e = en(); if (!e || !e.j || L.conflit || L.etat === 'trop_gros') return;
     if (L.etat !== 'hors_ligne') mettre('attente');
@@ -258,14 +267,16 @@
     if (L.vol) { L.encore = 1; return }
     const texte = JSON.stringify(rec.partie); if (keepalive && texte.length > SYNC.keepalive) keepalive = false;
     L.vol = 1; L.dernier = Date.now(); const g = L.gen; clearTimeout(L.tm); L.tm = 0; mettre('envoi');
+    const mq = marque(rec.partie); majEn(x => { x.dt = (Array.isArray(x.dt) ? x.dt.filter(m => m !== mq) : []).concat(mq).slice(-3) });
     try {
       const d = await api('PUT', '/api/compte/partie', { base: e.v == null ? 0 : e.v, partie: rec.partie }, e.j, keepalive);
-      const x = majEn(x => { x.v = d.version; x.maj = d.maj; x.t = Date.now(); if (L.gen === g) x.sale = 0 });
+      const x = majEn(x => { x.v = d.version; x.maj = d.maj; x.t = Date.now(); delete x.dt; if (L.gen === g) x.sale = 0 });
       L.echecs = 0; mettre(x && x.sale ? 'attente' : 'a_jour');
     } catch (er) {
       if (er.code === 'conflit') {
         const d = er.d || {};
         if (pareil(recDe().partie, d.partie)) { majEn(x => { x.v = d.version; x.maj = d.maj; x.sale = 0 }); mettre('a_jour') }   // c'était déjà la même
+        else if (monEnvoi(d)) { L.encore = 1; mettre('attente') }
         else conflit(d);
       } else if (er.st === 401) perdSession();
       else if (er.code === 'trop_gros') mettre('trop_gros');
@@ -296,6 +307,7 @@
     const x = en(), loc = recDe().partie;
     if (!p.partie) return;
     if (!loc || !loc.owned || pareil(loc, p.partie)) return adopterDistant(p, annoncer);
+    if (x.sale && monEnvoi(p)) return envoyer();
     if (x.v != null && !x.sale) { if (sur()) return adopterDistant(p, annoncer); L.distant = 1; return mettre('distant') }
     conflit(p);
   }
@@ -381,7 +393,7 @@
       bulle('Partie en ligne chargée. Celle de cet appareil est mise de côté.');
     } else {
       secours(c.distant, 'en ligne');
-      majEn(x => { x.v = c.version; x.sale = 1 }); envoyer();
+      majEn(x => { x.v = c.version; x.sale = 1; delete x.dt }); envoyer();
       bulle('Partie de cet appareil gardée. Celle qui était en ligne est mise de côté sur cet appareil.');
     }
     B.render();

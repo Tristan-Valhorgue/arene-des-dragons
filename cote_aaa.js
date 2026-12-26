@@ -273,7 +273,7 @@ function addTikiFlame(parent,x,y,z,animArr){
  const ph=x*1.3+z*.9;
  if(animArr)animArr.push(t=>{
   if(!f1.parent)return;
-  const k=.85+Math.sin(t*13+ph)*.14+Math.cos(t*21+ph)*.08;
+  const k=window.VieLum&&VieLum.on?.85+.17*VieLum.feu(t,ph):.85+Math.sin(t*13+ph)*.14+Math.cos(t*21+ph)*.08;
   f1.scale.set(k,1.1+Math.sin(t*17+ph)*.22,k);
   h1.scale.setScalar(.9+k*.22);
  });

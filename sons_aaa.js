@@ -23,7 +23,7 @@ function ensureStudio(ctx){
   const comp=ctx.createDynamicsCompressor();
   comp.threshold.value=-14;comp.knee.value=16;comp.ratio.value=4.5;comp.attack.value=.006;comp.release.value=.18;
   const master=ctx.createGain();master.gain.value=.88;
-  low.connect(hi);hi.connect(comp);comp.connect(master);master.connect(ctx.destination);
+  low.connect(hi);hi.connect(comp);comp.connect(master);master.connect(window.VieSon?VieSon.sortie(ctx):ctx.destination);
   _bus=low;
 
   _dry=ctx.createGain();_dry.gain.value=.92;_dry.connect(_bus);

@@ -11,6 +11,51 @@
   'use strict';
 
   const TEX_CACHE = {};
+  // Rows, columns, scale tip, cheek fan (length, rise, spread), blade width, curvature.
+  const FORMS = {
+    fond_feu:     [12, 8,.92, [[.50,.23,.22],[.36,.02,.28],[.29,-.16,.19]],.086,.12],
+    fond_eau:     [16,12,.54, [[.48,.24,.31],[.56,.09,.38],[.52,-.08,.35],[.40,-.22,.26]],.092,-.07],
+    fond_nature:  [14,10,.83, [[.37,.28,.22],[.45,.04,.32],[.36,-.17,.23]],.114,.07],
+    fond_lumiere: [18,10,.70, [[.53,.32,.19],[.48,.19,.27],[.44,.05,.30],[.37,-.07,.27],[.29,-.15,.22]],.062,.035],
+    fond_ombre:   [14, 8,1.0, [[.56,.35,.28],[.46,-.20,.32]],.095,.19]
+  };
+
+  // Closed tapered sections swept backwards from the cheek. The raised lateral
+  // rib follows the same centreline as the blade, including its curved tip.
+  function sculptCheeks(m,id,{T,add,pal}){
+    if(!m.head || !FORMS[id])return;
+    const [,,,fan,width,bend]=FORMS[id];
+    for(const side of [-1,1])fan.forEach(([len,rise,spread],i)=>{
+      const baseY=.105-i*.19/(fan.length-1);
+      for(const rib of [false,true]){
+        const xyz=[],idx=[],steps=10,rings=8;
+        for(let j=0;j<=steps;j++){
+          const t=j/steps,q=Math.sin(Math.PI*t);
+          const shape=(1-t)*(.66+q*(id==='fond_nature'?1.25:.68));
+          const radius=width*shape, thick=radius*(id==='fond_feu'?.55:.32);
+          const x=.185+spread*t+.045*q,y=baseY+rise*t-bend*q,z=.085-len*t;
+          for(let k=0;k<rings;k++){
+            const a=k*Math.PI*2/rings;
+            xyz.push(side*(x+(rib?.97*thick:0)+Math.cos(a)*(rib?.12:1)*thick),
+              y+Math.sin(a)*radius*(rib?.095:1),z);
+            if(j<steps){
+              const b=j*rings+k,c=j*rings+(k+1)%rings;
+              if(side>0)idx.push(b,b+rings,c);
+              else idx.push(b,c,b+rings);
+              if(j+1<steps){
+                if(side>0)idx.push(c,b+rings,c+rings);
+                else idx.push(c,c+rings,b+rings);
+              }
+            }
+          }
+        }
+        const geo=new T.BufferGeometry();
+        geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
+        geo.setIndex(idx);geo.computeVertexNormals();
+        add(geo,rib?(i%2?pal.trim:pal.glow):(i%2?pal.accent:pal.plate),m.head);
+      }
+    });
+  }
 
   /* ==================== 1. TEXTURES PBR 512x512 (ALBEDO + NORMAL + EMISSIVE) ==================== */
   function getFounderMaps(id) {
@@ -33,7 +78,8 @@
     xL.fillStyle = '#000000'; xL.fillRect(0, 0, SZ, SZ);
     xH.fillStyle = '#202020'; xH.fillRect(0, 0, SZ, SZ);
 
-    const rows = 14, cols = 10, rw = SZ / cols, rh = SZ / rows;
+    const [rows,cols,tip]=FORMS[id]||FORMS.fond_feu;
+    const rw = SZ / cols, rh = SZ / rows;
     for (let r = -1; r <= rows; r++) {
       for (let c = -1; c <= cols; c++) {
         const cx = (c + (r & 1) * 0.5) * rw;
@@ -43,8 +89,12 @@
           ctx.beginPath();
           ctx.moveTo(cx, cy - rh * 0.56);
           ctx.quadraticCurveTo(cx + rw * 0.56, cy - rh * 0.1, cx + rw * 0.44, cy + rh * 0.46);
-          ctx.lineTo(cx, cy + rh * 0.70);
-          ctx.lineTo(cx - rw * 0.44, cy + rh * 0.46);
+          if(id==='fond_eau'){
+            ctx.quadraticCurveTo(cx,cy+rh*.91,cx-rw*.44,cy+rh*.46);
+          }else{
+            ctx.lineTo(cx, cy + rh * tip);
+            ctx.lineTo(cx - rw * 0.44, cy + rh * 0.46);
+          }
           ctx.quadraticCurveTo(cx - rw * 0.56, cy - rh * 0.1, cx, cy - rh * 0.56);
           ctx.closePath();
         };
@@ -71,12 +121,23 @@
         xH.stroke();
 
         // Veines & filigranes royaux
-        const hot = ((r * 7 + c * 13) % 4) === 0;
+        const seed=((r+rows)%rows)*73+((c+cols)%cols)*137;
+        const hot = Math.sin(seed*17.37)>.78;
         xC.strokeStyle = hot ? PAL.vein2 : PAL.vein;
         xC.lineWidth = hot ? 2.4 : 1.25;
         xC.globalAlpha = id === 'fond_lumiere' ? 0.62 : (hot ? 0.86 : 0.42);
         xC.stroke();
         xC.globalAlpha = 1;
+        // A central keel catches grazing light. Keep the edges in shadow.
+        for(const ctx of [xC,xH]){
+          ctx.beginPath();
+          ctx.moveTo(cx,cy-rh*.36);
+          ctx.lineTo(cx+rw*.072,cy+rh*.13);
+          ctx.lineTo(cx,cy+rh*(tip-.12));
+          ctx.closePath();
+          ctx.fillStyle=ctx===xH?'rgba(255,255,255,.55)':'rgba(255,247,218,.18)';
+          ctx.fill();
+        }
 
         if (hot || id === 'fond_feu') {
           xL.strokeStyle = hot ? PAL.vein2 : PAL.lum;
@@ -84,7 +145,7 @@
           xL.globalAlpha = hot ? 0.92 : 0.42;
           xL.beginPath();
           xL.moveTo(cx - rw * 0.42, cy + rh * 0.42);
-          xL.lineTo(cx, cy + rh * 0.68);
+          xL.lineTo(cx, cy + rh * (tip-.03));
           xL.lineTo(cx + rw * 0.42, cy + rh * 0.42);
           xL.stroke();
           xL.globalAlpha = 1;
@@ -93,7 +154,7 @@
     }
 
     // Dérivation Sobel -> Normal Map (256x256 rapide et ultra-nette)
-    const NS = 256;
+    const NS = SZ;
     const cNrm = document.createElement('canvas'); cNrm.width = cNrm.height = NS;
     const xN = cNrm.getContext('2d');
     const cTmp = document.createElement('canvas'); cTmp.width = cTmp.height = NS;
@@ -109,7 +170,7 @@
         const inv = 1 / Math.hypot(dx, dy, 1);
         const k = (y * NS + x) * 4;
         d[k]     = ((-dx * inv) * 0.5 + 0.5) * 255;
-        d[k + 1] = ((-dy * inv) * 0.5 + 0.5) * 255;
+        d[k + 1] = ((dy * inv) * 0.5 + 0.5) * 255;
         d[k + 2] = (inv * 0.5 + 0.5) * 255;
         d[k + 3] = 255;
       }
@@ -134,6 +195,15 @@
     const T = THREE, PI = Math.PI;
     const mats = m.mats || [];
     const maps = getFounderMaps(c.id);
+    // The skull and limbs share the dragon's base skin. Retain their pigment.
+    const skull=m.head && m.head.children.find(o=>o.isMesh && o.geometry.attributes.uv);
+    if(skull && skull.material && skull.material.isMeshStandardMaterial){
+      const skin=skull.material;
+      skin.normalMap=maps.nrm;
+      skin.normalScale.set(.32,.32);
+      skin.roughness=c.id==='fond_eau'?.30:.46;
+      skin.needsUpdate=true;
+    }
 
     // Enrichit la peau articulée du dragon (Albedo + Normal Map relief + Emissive Veins)
     m.outer.traverse(o => {
@@ -143,10 +213,11 @@
         mt.color.set('#ffffff');
         mt.map = maps.col;
         mt.normalMap = maps.nrm;
-        mt.normalScale = new T.Vector2(1.15, 1.15);
+        const relief=c.id==='fond_eau'?.48:c.id==='fond_feu'?.92:.72;
+        mt.normalScale = new T.Vector2(relief, relief);
         mt.emissiveMap = maps.lum;
         mt.emissive = new T.Color('#ffffff');
-        mt.emissiveIntensity = c.id === 'fond_feu' ? 0.85 : c.id === 'fond_lumiere' ? 0.25 : 0.55;
+        mt.emissiveIntensity = c.id === 'fond_feu' ? 0.72 : c.id === 'fond_lumiere' ? 0.18 : 0.38;
         mt.roughness = c.id === 'fond_lumiere' ? 0.26 : c.id === 'fond_eau' ? 0.24 : 0.34;
         mt.metalness = c.id === 'fond_lumiere' ? 0.40 : c.id === 'fond_feu' ? 0.34 : 0.26;
         mt.needsUpdate = true;
@@ -240,6 +311,7 @@
 
     const bi = (m.ch && m.ch.parent) ? m.ch.parent : m.body;
     const ctx = { T, PI, M, ME, add, seg, bi, pal: PALS[c.id] || PALS.fond_feu };
+    sculptCheeks(m,c.id,ctx);
 
     try { if (window.FondateursTete) FondateursTete.build(m, c, ctx); } catch (e) { console.error('FondateursTete', c.id, e); }
     try { if (window.FondateursTorse) FondateursTorse.build(m, c, ctx); } catch (e) { console.error('FondateursTorse', c.id, e); }

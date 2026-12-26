@@ -174,6 +174,89 @@ body.arene3d:not(.arene3d-choix) .poster{
     return tx;
   }
 
+  // Panorama fixe vu depuis le centre du dôme. La caméra regarde vers -Z (u = .75).
+  // Plusieurs plans d'arcades dans la brume sans géométrie supplémentaire.
+  function twilight() {
+    const c = document.createElement('canvas');
+    c.width = 1024; c.height = 512;
+    const ctx = c.getContext('2d');
+    const sky = ctx.createLinearGradient(0, 174, 0, 310);
+    sky.addColorStop(0, '#0c1027');
+    sky.addColorStop(.38, '#394376');
+    sky.addColorStop(.64, '#d58a77');
+    sky.addColorStop(1, '#16142a');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, 1024, 512);
+    const moon = ctx.createRadialGradient(768, 236, 4, 768, 236, 75);
+    moon.addColorStop(0, '#fff3ce');
+    moon.addColorStop(.14, 'rgba(255,215,181,.52)');
+    moon.addColorStop(1, 'rgba(255,170,130,0)');
+    ctx.fillStyle = moon;
+    ctx.fillRect(690, 158, 156, 156);
+    for (let layer = 0; layer < 2; layer++) {
+      const pitch = layer ? 32 : 16;
+      const y = layer ? 258 : 249;
+      const w = pitch * .34;
+      ctx.fillStyle = layer ? '#25213b' : '#654762';
+      ctx.fillRect(0, y, 1024, 4);
+      for (let i = 0; i <= 1024; i += pitch) {
+        ctx.beginPath();
+        ctx.moveTo(i - pitch / 2, y + 2);
+        ctx.lineTo(i + pitch / 2, y + 2);
+        ctx.lineTo(i + pitch / 2, y + 36);
+        ctx.lineTo(i + w, y + 36);
+        ctx.arc(i, y + w + 5, w, 0, Math.PI, true);
+        ctx.lineTo(i - w, y + 36);
+        ctx.lineTo(i - pitch / 2, y + 36);
+        ctx.fill();
+        ctx.fillRect(i - pitch / 2 - 2, y - 4, 4, 4);
+      }
+      ctx.fillRect(0, y + 35, 1024, 220);
+    }
+    const texture = new THREE.CanvasTexture(c);
+    texture.encoding = THREE.sRGBEncoding;
+    return texture;
+  }
+
+  // Les joints, ombres de contact et reflets du cerclage sont cuits sur les disques.
+  const surfaces = new Map();
+  function stoneSurface(accent) {
+    if (surfaces.has(accent)) return surfaces.get(accent);
+    const c = document.createElement('canvas');
+    c.width = c.height = accent ? 128 : 512;
+    const ctx = c.getContext('2d');
+    const r = c.width / 2;
+    ctx.translate(r, r);
+    const shade = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
+    shade.addColorStop(0, accent ? '#161425' : '#66536a');
+    shade.addColorStop(.7, '#463b52');
+    shade.addColorStop(.95, accent || '#302a44');
+    shade.addColorStop(1, '#261d31');
+    ctx.fillStyle = shade;
+    ctx.fillRect(-r, -r, 2*r, 2*r);
+    ctx.strokeStyle = 'rgba(12,9,24,.75)';
+    ctx.lineWidth = 1.5;
+    for (let band = 1; band <= 4; band++) {
+      const radius = r * band / 4;
+      ctx.beginPath();
+      ctx.arc(0, 0, radius, 0, Math.PI * 2);
+      ctx.stroke();
+      if (band === 1 || accent) continue;
+      ctx.rotate(.18);
+      for (let n = 0; n < band * 6; n++) {
+        ctx.rotate(Math.PI / (band * 3));
+        ctx.beginPath();
+        ctx.moveTo(0, radius - r/4);
+        ctx.lineTo(0, radius);
+        ctx.stroke();
+      }
+    }
+    const texture = new THREE.CanvasTexture(c);
+    texture.encoding = THREE.sRGBEncoding;
+    surfaces.set(accent, texture);
+    return texture;
+  }
+
   function buildScene() {
     const T3 = B.T3;
     B.clr(T3.env);
@@ -199,33 +282,23 @@ body.arene3d:not(.arene3d-choix) .poster{
     flames = [];
 
     // 0. Dôme de ciel crépusculaire du Colisée (dégradé nuit royale -> halo horizon)
-    const skyCv = document.createElement('canvas');
-    skyCv.width = 4; skyCv.height = 256;
-    const sx = skyCv.getContext('2d');
-    const gr = sx.createLinearGradient(0, 0, 0, 256);
-    gr.addColorStop(0.0, '#090b1a');
-    gr.addColorStop(0.45, '#191d3e');
-    gr.addColorStop(0.72, '#2d244c');
-    gr.addColorStop(0.88, '#4a2f4d');
-    gr.addColorStop(1.0, '#121024');
-    sx.fillStyle = gr; sx.fillRect(0, 0, 4, 256);
-    const skyTx = texCiel || (texCiel = new THREE.CanvasTexture(skyCv));
+    const skyTx = texCiel || (texCiel = twilight());
     const skyDome = new THREE.Mesh(
       new THREE.SphereGeometry(42, 20, 14),
-      new THREE.MeshBasicMaterial({ map: skyTx, side: THREE.BackSide, fog: false, depthWrite: false })
+      new THREE.MeshBasicMaterial({ map: skyTx, side: THREE.BackSide, fog: false, depthWrite: false, toneMapped: false })
     );
     root.add(skyDome);
 
     // 1. Lumières dramatiques de Colisée (Bleu Duel à gauche, Or Classé à droite)
-    const amb = new THREE.HemisphereLight('#94b8ff', '#261a38', 1.15);
+    const amb = new THREE.HemisphereLight('#94b8ff', '#40263a', 0.84);
     const keyL = new THREE.PointLight('#4ea8ff', 2.8, 26);
     keyL.position.set(-5.8, 5.2, 4.5);
     const keyR = new THREE.PointLight('#ffb84d', 2.8, 26);
     keyR.position.set(5.8, 5.2, 4.5);
     const front = new THREE.DirectionalLight('#fff2e0', 0.95);
     front.position.set(0, 6.5, 9);
-    const rim = new THREE.DirectionalLight('#d8e6ff', 1.25);
-    rim.position.set(0, 8, -7);
+    const rim = new THREE.DirectionalLight('#ffe3c3', 1.65);
+    rim.position.set(0, 4, -8);
     root.add(amb, keyL, keyR, front, rim);
 
     // 2. Plateforme circulaire du Colisée (gradins de pierre + dallage central)
@@ -238,7 +311,10 @@ body.arene3d:not(.arene3d-choix) .poster{
     baseDisc.receiveShadow = true;
     root.add(baseDisc);
 
-    const innerDisc = new THREE.Mesh(new THREE.CylinderGeometry(4.35, 4.55, 0.16, 40), matTrim);
+    const paving = accent => new THREE.MeshStandardMaterial({
+      map: stoneSurface(accent), roughness: .56, metalness: .24
+    });
+    const innerDisc = new THREE.Mesh(new THREE.CylinderGeometry(4.35, 4.55, 0.16, 40), paving(null));
     innerDisc.position.y = 0.08;
     root.add(innerDisc);
 
@@ -264,7 +340,7 @@ body.arene3d:not(.arene3d-choix) .poster{
     const mkPad = (x, col) => {
       const g = new THREE.Group();
       g.position.set(x, 0.16, 0.15);
-      const pad = new THREE.Mesh(new THREE.CylinderGeometry(1.35, 1.52, 0.12, 24), matTrim);
+      const pad = new THREE.Mesh(new THREE.CylinderGeometry(1.35, 1.52, 0.12, 24), paving(col));
       pad.position.y = 0.06;
       const ring = new THREE.Mesh(
         new THREE.TorusGeometry(1.42, 0.045, 8, 32),

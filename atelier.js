@@ -229,7 +229,7 @@
       const m = meilleure(t), p0 = premiere(t), mine = g.SV.gear.filter(q => q.t === t), port = mine.filter(q => q.on).length, fr = g.SV.fr[t] || 0;
       const qui = noteRare(t);
       const ou = m ? `<span class="atl-lieu">${lieu(m)} · <em class="atl-part">${part(m, t)} de cette série</em></span>${barre(m.tier)}` : `<span class="atl-lieu">${p0 ? `À partir de l’étape <b>${p0.s}</b> · ${esc(g.WORLDS[p0.w][1])}` : 'Pas encore dans la campagne'}</span>`;
-      return `<div class="atl-row${nT[t] ? ' mien' : ''}"><div class="atl-tx"><b>${esc(g.setN(t))}</b> <small>3 pièces : ${bonus(t)}</small>${ou}${qui}
+      return `<div data-qty="${fr}" class="atl-row${nT[t] ? ' mien' : ''}"><div class="atl-tx"><b>${esc(g.setN(t))}</b> <small>3 pièces : ${bonus(t)}</small>${ou}${qui}
 <small class="atl-has">Tu en as : <b>${mine.length}</b>${port ? ` (${port} portée${port > 1 ? 's' : ''})` : ''} · <b>${fr}</b> fragment${fr > 1 ? 's' : ''}${nT[t] ? ` · <span class="atl-eqp">ton équipe en porte ${nT[t]}</span>` : ''}</small></div>
 ${m ? `<button class="btn atl-go" data-x="atlgo:${m.s}:${t}">J'y vais</button>` : `<button class="btn ghost atl-go" disabled>Étape ${p0 ? p0.s : '?'}</button>`}</div>`;
     }).join('');
@@ -317,7 +317,7 @@ ${w ? `<span class="atl-who" title="Porté par ${esc(w.name)}">${g.pic(w)}</span
     const inv = g.SV.gear.length;
     const tabs = `<div class="atl-tabs" role="tablist"><button class="atl-tab${A.tab === 'ou' ? ' on' : ''}" data-x="atlt:ou" role="tab">Où trouver les modules</button><button class="atl-tab${A.tab === 'up' ? ' on' : ''}" data-x="atlt:up" role="tab">Améliorer</button></div>
 <p class="atl-res"><span>${g.SV.sim} carte${g.SV.sim > 1 ? 's' : ''} de simulation</span><span>${g.SV.steel.toLocaleString('fr-FR')} acier</span><span>Inventaire : ${invTxt(inv)}</span></p>${A.msg ? `<p class="toast atl-msg">${A.msg}</p>` : ''}`;
-    const corps = A.tab === 'up' ? `<div class="atl-up${A.sel != null ? ' sel' : ''}"><div class="atl-list">${lignesUp()}</div>${carte()}</div>` : ongletModules();
+    const corps = A.tab === 'up' ? `<div class="atl-up${A.sel != null ? ' sel' : ''}"><section class="ax-up"><div class="atl-list">${lignesUp()}</div></section>${carte()}</div>` : ongletModules();
     plan();
     return g.nav('Atelier des modules', back[0], back[1]) + `<div class="atl atl-on-${A.tab}"><div class="atl-in">${tabs}${corps}</div></div>`;
   }

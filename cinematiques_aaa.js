@@ -335,7 +335,7 @@
 .caaa-play{position:absolute;left:50%;top:48%;transform:translate(-50%,-50%);z-index:2;width:48px;height:48px;border-radius:50%;background:rgba(12,6,28,.78);border:2px solid var(--ac,#ffd166);display:grid;place-items:center;color:#ffd166;font-size:18px;box-shadow:0 0 20px rgba(0,0,0,.65);transition:transform .2s,background .2s}
 .caaa-card:hover .caaa-play{transform:translate(-50%,-50%) scale(1.12);background:var(--ac,#ffd166);color:#120822}
 .caaa-tag{position:absolute;left:9px;top:9px;z-index:2;padding:3px 9px;border-radius:99px;background:rgba(8,4,20,.82);border:1px solid color-mix(in srgb,var(--ac,#ffd166) 65%,transparent);color:var(--ac,#ffd166);font:800 10px/1 Inter,sans-serif;letter-spacing:.7px}
-.caaa-seen{position:absolute;right:9px;top:9px;z-index:2;padding:3px 8px;border-radius:99px;background:rgba(34,197,94,.22);border:1px solid #4ade80;color:#bbf7d0;font:800 10px/1 Inter,sans-serif}
+.caaa-seen{position:absolute;left:9px;bottom:8px;z-index:2;padding:3px 8px;border-radius:99px;background:rgba(34,197,94,.22);border:1px solid #4ade80;color:#bbf7d0;font:800 10px/1 Inter,sans-serif}
 .caaa-dur{position:absolute;right:9px;bottom:8px;z-index:2;padding:2px 7px;border-radius:6px;background:rgba(0,0,0,.72);color:#e2dcf5;font:700 10.5px/1 Inter,sans-serif}
 .caaa-cbody{padding:11px 14px 14px;display:flex;flex-direction:column;gap:4px}
 .caaa-cbody b{font:400 19px/1.1 Anton,Impact,sans-serif;letter-spacing:.4px;color:#fff}
@@ -417,7 +417,7 @@ html.short .caaa-txt{font-size:13px}
     if (!garde) duckMusic(false);
   }
 
-  function playVoiceFor(imgPath) {
+  function playVoiceFor(imgPath, partie) {
     const SV = _('SV');
     const src = String(imgPath || '').replace('img/cine/', 'snd/cine/').replace(/\.webp$/i, '.mp3');
     const va = _voixOn && !(SV && SV.snd === 0) && src.endsWith('.mp3');
@@ -431,6 +431,7 @@ html.short .caaa-txt{font-size:13px}
         a.onended = () => { if (_voix === a) duckMusic(false); };
         a.onerror = () => { if (_voix === a) duckMusic(false); };
         _voix = a;
+        if (partie) a.addEventListener('playing', () => { if (_voix === a) partie(); }, { once: true });
         duckMusic(true);
         const pr = a.play();
         if (pr && pr.catch) pr.catch(() => duckMusic(false));
@@ -456,13 +457,14 @@ html.short .caaa-txt{font-size:13px}
   function musJeu(bas) { try { const f = _('musBaisse'); if (f) f(bas); } catch (e) { } }
 
   function startAudio(mood, gardeVoix) {
+    if (window.VieSon && VieSon.cine) VieSon.cine(mood);   /* vie : le lieu entendu, très bas, sous la cinématique */
     stopAudio(gardeVoix);
     const SV = _('SV'), AU = _('AU');
     if (!SV || !SV.snd || !AU || !AU.ctx || AU.ctx.state !== 'running') return;
     const ctx = AU.ctx;
     const master = ctx.createGain();
     master.gain.value = 0.0001;
-    master.connect(ctx.destination);
+    master.connect(window.VieSon ? VieSon.sortie(ctx) : ctx.destination);
     master.gain.setTargetAtTime(SV.snd >= 2 ? (gardeVoix && _voix && !_voix.ended ? 0.11 : 0.28) : 0.0001, ctx.currentTime, 0.35);
 
     const lp = ctx.createBiquadFilter();
@@ -532,7 +534,7 @@ html.short .caaa-txt{font-size:13px}
       g.gain.setValueAtTime(0.0001, t + dt);
       g.gain.linearRampToValueAtTime(vol, t + dt + 0.015);
       g.gain.exponentialRampToValueAtTime(0.0001, t + dt + dur);
-      o.connect(g); g.connect(ctx.destination);
+      o.connect(g); g.connect(window.VieSon ? VieSon.sortie(ctx) : ctx.destination);
       o.start(t + dt); o.stop(t + dt + dur + 0.03);
     };
     try {
@@ -598,6 +600,7 @@ html.short .caaa-txt{font-size:13px}
 
   function play(id, opts) {
     opts = opts || {};
+    if(document.getElementById('abyss-opening'))return Promise.resolve();
     ensureCss();
     if (activeClose) { try { activeClose(true); } catch (e) { } activeClose = null; }
 
@@ -651,6 +654,8 @@ html.short .caaa-txt{font-size:13px}
       document.body.appendChild(ov);
 
       const stage = ov.querySelector('#caaa-st');
+      let depth;
+      try{depth=window.Chroniques3D?.mount(stage,_,+c.num)}catch(err){console.warn('Chroniques',err)}
       const fl = ov.querySelector('#caaa-fl');
       const tc = ov.querySelector('#caaa-tc');
       const sw = ov.querySelector('#caaa-sw');
@@ -668,7 +673,7 @@ html.short .caaa-txt{font-size:13px}
 
       const finish = (immediate, skipCallback) => {
         if (closed) return;
-        closed = true;
+        closed = true;depth?.quitte(immediate ? 0 : 1000);
         clearTimeout(tm);
         stopAudio();
         window.removeEventListener('keydown', onKey, true);
@@ -689,7 +694,7 @@ html.short .caaa-txt{font-size:13px}
           if (!skipCallback && opts.onDone) { try { opts.onDone(); } catch (e) { } }
           resolve();
           play(nx, { auto: true, suite: 1 });
-          setTimeout(() => ov.remove(), 520);
+          { const nv = [...document.querySelectorAll('.caaa-ov')].pop(), g = () => { if (nv === ov || !nv.isConnected || +getComputedStyle(nv).opacity > .98) ov.remove(); else requestAnimationFrame(g); }; g(); }
           return;
         }
         musJeu(false);
@@ -726,6 +731,7 @@ html.short .caaa-txt{font-size:13px}
         }
         if (opts.auto) { finish(false); return; }
         const nxt = idxAll >= 0 && idxAll + 1 < CINES.length ? CINES[idxAll + 1] : null;
+        depth?.quitte(400);
         const end = document.createElement('div');
         end.className = 'caaa-end';
         end.innerHTML = `
@@ -752,6 +758,9 @@ html.short .caaa-txt{font-size:13px}
         const p = c.plans[i];
         shotAt = Date.now();
         rem = p.ms;
+        if(depth)try{
+          depth.set(c0.plans.indexOf(p),p.ms);
+        }catch(err){depth.dispose();depth=null;console.warn('Plan 3D',err)}
 
         ov.querySelectorAll('.caaa-shot').forEach((el, k) => el.classList.toggle('on', k === i));
         ov.querySelectorAll('.caaa-seg').forEach((el, k) => {
@@ -768,6 +777,9 @@ html.short .caaa-txt{font-size:13px}
           tc.classList.remove('on');
         }
 
+        // Le grand titre s'efface pour laisser voir le personnage
+        if (depth && p.title) setTimeout(() => { if (cur === i) tc.classList.remove('on'); }, 4600);
+
         // Sous-titres cinéma
         sw.innerHTML = `<div class="caaa-subbox">${p.qui ? `<span class="caaa-qui">${p.qui}</span>` : ''}<p class="caaa-txt">${p.txt}</p>${p.suite ? `<span class="caaa-qui" style="margin-top:8px">${p.suite[0]}</span><p class="caaa-txt">${p.suite[1]}</p>` : ''}</div>`;
 
@@ -781,7 +793,11 @@ html.short .caaa-txt{font-size:13px}
         }
         if (p.sfx) cineSfx(p.sfx);
         if (!_aud && musOn()) startAudio(c.mood, true);
-        playVoiceFor(p.img);
+        playVoiceFor(p.img, () => {
+          if (!depth || closed || paused || cur !== i || Date.now() - shotAt < 630) return;
+          shotAt = Date.now() - 380; clearTimeout(tm); tm = setTimeout(() => showShot(i + 1), p.ms - 380);
+          const sg = ov.querySelector('.caaa-seg.cur'); if (sg) { sg.classList.remove('cur'); void sg.offsetWidth; sg.classList.add('cur'); }
+        });
 
         clearTimeout(tm);
         tm = setTimeout(() => showShot(i + 1), p.ms);
@@ -810,7 +826,7 @@ html.short .caaa-txt{font-size:13px}
       btnPause.onclick = e => {
         e.stopPropagation();
         if (closed) return;
-        paused = !paused;
+        paused = !paused;depth?.pause(paused);
         ov.classList.toggle('paused', paused);
         btnPause.textContent = paused ? 'Reprendre' : 'Pause';
         if (paused) {
@@ -869,6 +885,7 @@ html.short .caaa-txt{font-size:13px}
         <h3>Cinémathèque · 10 cinématiques</h3>
         <p>Découvre l’histoire complète d’Arène des Dragons en 10 cinématiques illustrées et sonorisées (${nSeen}/10 vues).</p>
       </div>
+      <button type="button" class="btn" data-x="caaa:abyss">▶ Prologue · Abysmalis</button>
       <button type="button" class="btn big" data-x="caaa:all">▶ Regarder le film complet</button>
     </div>
     <div class="caaa-gal">${CINES.map(c => `<button type="button" class="caaa-card" style="--ac:${c.accent}" data-x="caaa:${c.id}">
@@ -892,7 +909,7 @@ html.short .caaa-txt{font-size:13px}
     const SV = _('SV'), S = _('S');
     if (!SV || !S) return null;
     if (SV.hist && SV.hist.off) return null;
-    if (S.pvp || document.hidden) return null;
+    if (S.pvp || document.hidden || document.getElementById('abyss-opening')) return null;
     /* nouvelle histoire : les cinématiques ont gardé leurs numéros ; on oublie une fois celles « déjà vues » de l'ancienne série */
     if (!SV.cinePacte) { SV.cinePacte = 1; if (SV.cineAAA && Object.keys(SV.cineAAA).length) SV.cineAAA = {}; }
     if (document.querySelector('.niv-ov,.dbov,.cpov,.hs:not(.sort),#onb-timecard')) return null;
@@ -933,6 +950,7 @@ html.short .caaa-txt{font-size:13px}
   }
 
   function x(a) {
+    if (a === 'abyss') return window.Chroniques3D?.open(_,()=>{});
     if (a === 'all') return playAll();
     if (a === 'gal') {
       const S = _('S'), render = _('render');
@@ -952,6 +970,7 @@ html.short .caaa-txt{font-size:13px}
     x,
     list: CINES,
     isActive: () => !!activeClose,
+    coupe: () => { if (activeClose) { const f = activeClose; activeClose = null; clearTimeout(autoTimer); f(true); } },
     apresDuel: () => { const a = apresDuel; apresDuel = false; return a; }
   };
 })();

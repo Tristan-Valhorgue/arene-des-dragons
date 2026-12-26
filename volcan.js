@@ -234,6 +234,7 @@ function attendre(i,suite){
  const t=setInterval(()=>{if(E0.gen!==g0||J('G'))return fin(0);if(ids.every(id=>W.ok(id))||Date.now()-t0>4000)fin(1)},120);return true;
 }
 function combat(i,deja){
+ if(window.Guilde&&Guilde.pris&&Guilde.pris())return;
  const SV=J('SV'),c=lire();if(!ouvert()||!(i>=0&&i<NR)||i>c.n)return;
  if(!deja&&RENC[i].boss&&i>=c.n&&cinema('volcan_boss_'+RENC[i].id,()=>combat(i)))return;
  if(!deja&&attendre(i,()=>combat(i,1)))return;
@@ -701,6 +702,7 @@ function frame(t,dt){
  for(const f of ANIMS)f(t);
  if(ST.lave)ST.lave.material.emissiveIntensity=1.2+Math.sin(t*1.3)*.3;if(ST.glo&&!ST.fin)ST.glo.material.opacity=.6+Math.sin(t*.9)*.2;
  if(E.lum){const a=NP(O().clamp(E.s,0,NR));E.lum.position.set(a.x,a.y+4,a.z+2)}
+ if(window.AtlasAventure)AtlasAventure.guide(t,dt,NP,E.s,ST.vue||ST.fin);
  F('draw')(c);
 }
 function aller(i){const E=O().E;i=O().clamp(Math.round(i),0,NR-1);if(E.cine||ST.vue)return;if(i!==ST.f){ST.f=i;E.sT=i;F('sfx')('swipe');F('render')()}}

@@ -241,7 +241,7 @@
 
     anims.push(t => {
       for (const f of flames) {
-        const w = Math.sin(t * 5.2 + f.ph) * 0.12 + Math.sin(t * 8.7 + f.ph * 2) * 0.06;
+        const w = window.VieLum&&VieLum.on?VieLum.feu(t,f.ph*3)*.17:Math.sin(t * 5.2 + f.ph) * 0.12 + Math.sin(t * 8.7 + f.ph * 2) * 0.06;
         if (f.rot) {
           f.core.position.y = f.y0 + Math.sin(t * 2.1 + f.ph) * 0.14;
           f.core.rotation.y = t * 1.4 + f.ph;

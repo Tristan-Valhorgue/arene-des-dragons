@@ -77,6 +77,107 @@
   m.customProgramCacheKey=()=>'|ennlis';
  }
 
+ // Signed curvature in object space. Shared GLBs are analysed once, before cloning.
+ const creases=new WeakSet();
+ function relief(g){
+  if(creases.has(g))return;
+  const a=g.attributes,p=a.position,n=a.normal;
+  if(!p||!n||p.count!==n.count)return;
+  const count=p.count,idx=g.index&&g.index.array,N=idx?idx.length:count;
+  const sum=new Float32Array(count),weight=new Uint16Array(count);
+  function edge(i,j){
+   const x=p.getX(i)-p.getX(j),y=p.getY(i)-p.getY(j),z=p.getZ(i)-p.getZ(j);
+   const l=x*x+y*y+z*z;if(l<1e-14)return;
+   const v=((n.getX(i)-n.getX(j))*x+(n.getY(i)-n.getY(j))*y+(n.getZ(i)-n.getZ(j))*z)/Math.sqrt(l);
+   sum[i]+=v;sum[j]+=v;weight[i]++;weight[j]++;
+  }
+  for(let i=0;i+2<N;i+=3){
+   const u=idx?idx[i]:i,v=idx?idx[i+1]:i+1,w=idx?idx[i+2]:i+2;
+   edge(u,v);edge(v,w);edge(w,u);
+  }
+  const out=new Int8Array(count);
+  for(let i=0;i<count;i++)out[i]=Math.round(127*Math.max(-1,Math.min(1,2.4*sum[i]/(weight[i]||1))));
+  g.setAttribute('enemyEdge',new THREE.BufferAttribute(out,1,true));creases.add(g);
+ }
+ function finishEnemy(mesh,m){
+  if(!m.isMeshStandardMaterial||m.transparent||!mesh.geometry.attributes.normal)return;
+  const name=(m.name||'').toLowerCase();
+  if(/eye|oeil|glow|flamme|aura|emiss|pupil|lueur/.test(name))return;
+  relief(mesh.geometry);
+  if(!mesh.geometry.attributes.enemyEdge||m.userData.enemyFinish)return;
+  m.userData.enemyFinish=true;m.extensions=Object.assign({},m.extensions,{derivatives:true});
+  const metal=/^arm$|^wp$|trim|plate|iron|metal|acier|gold|ferforge|lame|bronze|cuivre/.test(name)||(!m.metalnessMap&&m.metalness>.55);
+  const fabric=/cloth|cape|robe|tissu|leather|cuir/.test(name);
+  const fur=/fur|poil|plume|feather|pelage/.test(name);
+  const stone=/rock|stone|pierre|basalte|obsidienne|carapace/.test(name);
+  if(!m.roughnessMap){
+   if(metal){m.roughness=Math.min(.46,Math.max(.24,m.roughness));m.metalness=Math.max(.54,m.metalness)}
+   else if(fabric||fur)m.roughness=Math.max(.78,m.roughness);
+  }
+  const prev=m.onBeforeCompile,key=m.customProgramCacheKey();
+  const detail=new THREE.Vector4(metal?1:0,fabric?1:0,fur?1:0,stone?1:0);
+  m.onBeforeCompile=function(sh,r){
+   prev.call(this,sh,r);
+   sh.uniforms.uFoeSurface={value:detail};
+   sh.vertexShader='attribute float enemyEdge; varying vec4 vFoe;\n'+sh.vertexShader.replace('#include <begin_vertex>',
+    '#include <begin_vertex>\nvFoe=vec4(position,enemyEdge);');
+   sh.fragmentShader='varying vec4 vFoe; uniform vec4 uFoeSurface;\n'+sh.fragmentShader.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+    float ridge=max(vFoe.w,0.), hollow=max(-vFoe.w,0.);
+    vec3 grainP=vFoe.xyz*vec3(108.,151.,92.);
+    vec3 cycles=sin(grainP+grainP.zxy*.47);
+    float grain=cycles.x*cycles.y;
+    float weave=mix(grain,cycles.z,uFoeSurface.z);
+    float detailFade=1.-smoothstep(.85,3.1,length(fwidth(grainP)));
+    float textureGain=dot(uFoeSurface,vec4(.046,.115,.14,.095))+.025;
+    diffuseColor.rgb*=1.-.39*hollow+ridge*(.105+.14*uFoeSurface.x)+textureGain*weave*detailFade;
+    diffuseColor.rgb+=vec3(.055,.058,.065)*ridge*ridge*uFoeSurface.x;
+    roughnessFactor=clamp(roughnessFactor+.1*hollow-.13*ridge*(.4+uFoeSurface.x)+.055*grain*detailFade,.12,1.);
+   `);
+  };
+  m.customProgramCacheKey=()=>key+'|foeFinish1';
+ }
+ function finishFallback(m){
+  if(!m||!m.fig||m.titanGlb)return;
+  const own=new Set(m.mats||[]);
+  m.fig.traverse(o=>{if(o.isMesh&&own.has(o.material))finishEnemy(o,o.material)});
+ }
+ // Layered breastplates in the two original mesh coordinate systems. One draw per suit.
+ function cuirass(root,id){
+  if(id!=='gobelin'&&id!=='chevalier')return;
+  const node=root.getObjectByName('th_-1');if(!node)return;
+  const small=id==='gobelin',vertices=[],colors=[],faces=[];
+  const edge=new THREE.Color(small?0xc48238:0xe9b459);
+  const plate=new THREE.Color(small?0x573124:0x344964);
+  const dark=new THREE.Color(small?0x251714:0x101827);
+  function band(y,z,w,h,depth,sag,tint){
+   const base=vertices.length/3,steps=16;
+   for(let j=0;j<4;j++)for(let i=0;i<=steps;i++){
+    const u=i/steps*2-1,t=[0,.12,.87,1][j],k=1-Math.abs(u);
+    vertices.push(u*w*(1-.12*t),y-h*t-sag*k,z-depth*u*u+.13*depth*k+(j===1||j===2?.07:0)*depth);
+    const col=j===3?dark:j===2?edge:tint;
+    colors.push(col.r,col.g,col.b);
+    if(i<steps&&j<3){const a=base+j*(steps+1)+i,b=a+steps+1;faces.push(a,b,a+1,a+1,b,b+1)}
+   }
+  }
+  if(small){
+   band(.727,.026,.139,.072,.059,.028,plate);
+   band(.786,.031,.158,.077,.064,.034,plate);
+   band(.848,.029,.157,.076,.070,.040,plate);
+   band(.883,.009,.138,.04,.075,.032,edge);
+   band(1.044,.006,.09,.028,.052,.026,dark);
+  }else{
+   for(let j=0;j<4;j++)band(2.36+j*.22,.54-.045*(j-2)**2,.72+.047*j,.28,.275,.19,plate);
+   band(3.13,.485,.82,.115,.31,.21,edge);
+   band(3.65,.43,.45,.17,.27,.11,dark);
+   band(3.73,.40,.48,.09,.30,.10,edge);
+  }
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+  geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+  geo.setIndex(faces);geo.computeVertexNormals();
+  const mat=new THREE.MeshStandardMaterial({name:small?'cuir':'plate',vertexColors:true,metalness:small?.21:.65,roughness:small?.56:.35,side:THREE.DoubleSide});
+  const piece=new THREE.Mesh(geo,mat);piece.castShadow=piece.receiveShadow=true;node.add(piece);
+ }
  function parseGLB(buf){
   const dv=new DataView(buf);
   if(dv.getUint32(0,true)!==0x46546C67)return null;
@@ -128,9 +229,9 @@
    const em=emMap?new THREE.Color(ef[0]||1,ef[1]||1,ef[2]||1):new THREE.Color(ef[0],ef[1],ef[2]).convertSRGBToLinear();
    const hasEm=!!emMap||(ef[0]+ef[1]+ef[2])>0.001;
    const mat=new THREE.MeshStandardMaterial({
-    color:col,map,normalMap:nrm,roughnessMap:rgh,emissiveMap:emMap,
+    name:md.name||'',color:col,map,normalMap:nrm,roughnessMap:rgh,metalnessMap:rgh,emissiveMap:emMap,
     roughness:p.roughnessFactor!==undefined?Math.max(0.12,p.roughnessFactor):0.68,
-    metalness:p.metallicFactor!==undefined?p.metallicFactor:0.0,
+    metalness:p.metallicFactor!==undefined?p.metallicFactor:(rgh?1:0),
     emissive:em,
     emissiveIntensity:hasEm?Math.min(1.45,0.45+es*0.28):0,
     transparent:bc[3]<0.99||md.alphaMode==='BLEND',
@@ -202,6 +303,11 @@
  function loadGLBUrl(key,url,cb){
   vu(key);
   if(GLB_CACHE[key]){cb(GLB_CACHE[key]);return;}
+  if(window.BestiaireHumain&&BestiaireHumain.has(key)){
+   let model;
+   try{model=BestiaireHumain.create(key)}catch(e){console.error('Bestiaire',key,e)}
+   if(model){GLB_CACHE[key]=model;cb(model);return}
+  }
   if(!GLB_PROM[key]){
    const lire=url=>fetch(url)
     .then(r=>r.ok?r.arrayBuffer():null)
@@ -220,6 +326,7 @@
      }catch(e){}
      if(!sc)sc=parseGLB(buf);
      if(sc){
+      cuirass(sc,key);
       if(window.MoteurAAA&&MoteurAAA.enhanceModel)MoteurAAA.enhanceModel(sc,1.15);
       GLB_CACHE[key]=sc;
      }
@@ -255,7 +362,7 @@
  /* ===== v296 : NUMÉRO DE CHARGEMENT PAR MODÈLE D'ENNEMI =====
     VENN : pour republier un fichier models/ennemis_aaa/<nom>.glb, y mettre son nom avec le numéro de la version
     (même principe que VGLB de creatures.js pour les dragons). Un nom absent garde son adresse d'avant. */
- const VENN={forban:297,harpon:297,corsaire_corail:297,minotaure_forge:297,necro:297,golem:297,orque:297,orquechef:297,manticore:297,griffon:297,troll:297};
+ const VENN={crocodile:303,cobra:303,basilic:303,salamandre:303,loup:303,hyene:303,ours:303,sanglier:303,tigre:303,panthere:303,forban:297,harpon:297,corsaire_corail:297,minotaure_forge:297,necro:297,golem:297,orque:297,orquechef:297,manticore:297,griffon:297,troll:297};
 
  function buildTitanGLB(tid,L,team,mul=1,urlPrefix='models/titans_aaa/',tn=null){
   if(!E||!window.THREE)return null;
@@ -273,8 +380,9 @@
   const wingL=G(),wingR=G();wingL.h=G();wingL.add(wingL.h);wingR.h=G();wingR.add(wingR.h);bi.add(wingL,wingR);
   const mats=[];
 
+  let grip=null;
   const mountScene=sc=>{
-   const cl=sc.clone(true);if(TAILLE[tid])cl.scale.multiplyScalar(TAILLE[tid]);
+   const cl=sc.clone(true);if(TAILLE[tid]&&!sc.name.startsWith('portrait_'))cl.scale.multiplyScalar(TAILLE[tid]);
    cl.traverse(o=>{
     if(!o.isMesh)return;
     o.castShadow=o.receiveShadow=true;
@@ -288,12 +396,29 @@
     if(tn&&cm.color)cm.color.multiply(new THREE.Color(tn[0],tn[1],tn[2]));
      if(ECLAIRCI[tid]&&cm.color){const t=ECLAIRCI[tid],x=Math.max(cm.color.r,cm.color.g,cm.color.b,1e-4);if(x<t)cm.color.multiplyScalar(t*(.5+.5*Math.sqrt(x/t))/x);
       if(tid==='chauvesouris'&&cm.color.r>12*cm.color.g&&cm.color.r<.5)cm.color.multiplyScalar(.9/cm.color.r) /* ses ailes : même rouge, plus clair */}
+     if(!/^(prisme|clairon)$/.test(tid))finishEnemy(o,cm);
      cm.userData.e=cm.emissive?cm.emissive.clone():new THREE.Color(0);
      mats.push(cm);
      return cm;
     });
     o.material=Array.isArray(o.material)?cloned:cloned[0];
    });
+   if(cl.name.startsWith('portrait_')){
+    const bones={armL,armR,legL,legR,head};
+    for(const piece of cl.children.slice()){
+     const socket=piece.userData.socket;
+     if(!socket)continue;
+     const joint=bones[socket.part];
+     joint.position.fromArray(socket.pivot).multiplyScalar(cl.scale.x);
+     piece.scale.copy(cl.scale);piece.position.copy(joint.position).negate();
+     joint.add(piece);
+    }
+    if(!tid.startsWith('hist_cv_')){
+     grip=new THREE.Object3D();grip.position.fromArray(cl.userData.grip).sub(armR.position);armR.add(grip);
+     sn.position.fromArray(cl.userData.mouth).sub(head.position);head.add(sn);
+    }
+    nk[0].position.copy(head.position);head.position.set(0,0,0);   // charnière du cou à la base de la tête, pas au sol
+   }
    bi.add(cl);
    if(urlPrefix==='models/titans_aaa/'&&window.TitansAAA3D){try{TitansAAA3D.dress(tid,bi,cl,mats);}catch(e){console.error('TitansAAA3D',tid,e);}}
    else if((urlPrefix==='models/prisme_aaa/'||urlPrefix==='models/lumiere_aaa/')&&window.DragonsAAA3D){try{const c=E&&E.R&&E.R.find(x=>x.id===tid);if(c){outer.userData._drgAaaDone=0;DragonsAAA3D.dress({outer,bi,ch,mats,titanGlb:1},c);}}catch(e){}}
@@ -314,7 +439,7 @@
   return{
    neck:nk[0],nsg:nk,tsg,outer,inner,fig,body,by,head,armL,armR,legL,legR,kn,
    eyes,jaw,sn,tail:tsg[0],wingL,wingR,wh:[wingL.h,wingR.h],ch,blob,mats,bub,halo,base,size,
-   fly:(L&&L.fly)||tid==='ti_aurelith'||tid==='ti_noctherax'?1:0,fk:1,tk:0,ly:0,ph:Math.random()*6,kind:tid,titanGlb:1
+   handR:grip,fly:(L&&L.fly)||tid==='ti_aurelith'||tid==='ti_noctherax'?1:0,fk:1,tk:0,ly:0,ph:Math.random()*6,kind:tid,titanGlb:1
   };
  }
 
@@ -337,6 +462,7 @@
 
  function build(L,team,mul=1,c=null){
   if(!E||!window.THREE)return null;
+  if(c&&window.BestiaireHumain&&BestiaireHumain.has(c.id))return buildTitanGLB(c.id,L,team,mul,'models/ennemis_aaa/');
   const tid=detectTitanId(L,c);
   if(tid)return buildTitanGLB(tid,L,team,mul,'models/titans_aaa/');
   const mid=detectMobGlb(L,c);
@@ -726,6 +852,7 @@
  }
 
  window.Boss3D={
+  finishFallback,
   init(ctx){E=ctx},
   build,
   beaux,

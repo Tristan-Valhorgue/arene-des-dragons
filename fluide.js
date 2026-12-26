@@ -23,7 +23,7 @@
   'use strict';
   if (typeof THREE === 'undefined' || window.Fluide) return;
   var tactile = false; try { tactile = matchMedia('(pointer:coarse)').matches; } catch (e) { }
-  var F = window.Fluide = { K: tactile ? 6 : 7, PIN: tactile ? 400 : 900, pre: { etat: 'attente', total: 0, faits: 0, rates: 0, ms: 0, seuil: 0 }, lum: { n: 0, masquees: 0, hausses: 0 }, v: '297' };
+  var F = window.Fluide = { K: tactile ? 6 : 7, PIN: tactile ? 400 : 900, pre: { etat: 'attente', total: 0, faits: 0, rates: 0, ms: 0, seuil: 0 }, lum: { n: 0, masquees: 0, hausses: 0 }, v: '311' };
   try { if (/[?&]fluide=0/.test(location.search)) { F.off = 1; return; } } catch (e) { }
 
   /* ------------------------------------------------------------------ 1. lumières ponctuelles : registre + budget */
@@ -124,16 +124,67 @@
   /* Ordre de préparation = ordre des besoins du joueur. pk.P = [vertex, fragment, attributs, qualité, prologue seul, appareil] ;
      qualité : 0 = avec ombres, 1 = sans ombres (qualité « bas »), 2 = les deux ; appareil : 0 = ordinateur, 1 = tactile, 2 = les deux
      (le nombre de lumières n'est pas le même : un programme relevé sur l'un ne sert à rien sur l'autre).
-     pk.N1 = programmes du premier écran d'un nouveau joueur (le Prologue), pk.A1 = ceux d'un joueur qui revient (l'accueil). */
+     pk.N1 = programmes du premier écran d'un nouveau joueur (le Prologue), pk.A1 = ceux d'un joueur qui revient (l'accueil).
+     pk.G = où sert chaque programme : { « écran/combat/mode » : [numéros] } ; pk.M1 = les M1 premiers forment tout le parcours d'un nouveau joueur.
+     v311 : le navigateur ne garde qu'un nombre limité de programmes (environ 460 mesurés sur ordinateur, sans doute moins sur
+     téléphone) et jette les plus anciens. On n'en prépare donc que F.MAX d'avance (premier écran, puis SUITE_N ou SUITE_A dans
+     l'ordre), et le reste au bon moment : à l'entrée d'un écran, les combats qu'il ouvre (VERS). Un programme préparé depuis moins
+     de F.GARDE programmes est considéré comme encore gardé. */
+  F.MAX = tactile ? 280 : 320; F.GARDE = tactile ? 100 : 160;
+  var SUITE_N = ['battle/hist', 'home//', 'open//', 'battle//solo', 'camp//', 'battle//duel'],
+    SUITE_A = ['battle//solo', 'camp//', 'dj//', 'pvp//', 'exp//', 'cav//', 'tit//', 'open//', 'guilde//', 'battle/hist', 'battle//duel'],
+    VERS = { home: [], camp: ['battle//solo', 'cine//', 'battle//duel'], cav: ['battle/cav'], dj: ['battle/dj'], tit: ['tit//', 'battle/tit'], exp: ['battle/exp'],
+      pvp: ['battle/arena5', 'battle//duel'], duel: ['battle//duel'], guilde: ['battle/raid', 'guilde//'], h2: ['battle/hist', 'battle/h2'] },
+    /* écrans de passage : ce qu'ils vont montrer passe devant, la préparation en cours continue derrière (hm : fenêtre du Mode Histoire) */
+    PASSAGE = { chests: ['open//'], hist: ['cine//'], hm: ['battle/hist', 'battle//solo', 'cine//'] };
+  /* fenêtre du Mode Histoire : ses propres combats jusqu'à l'étape 30, ceux de la Campagne ensuite */
+  function passage(e) { var s = e === 'hm' && partie(); return s && Math.max(s.stage | 0, s.histStage | 0) >= 30 ? ['battle//solo', 'cine//', 'battle/hist'] : PASSAGE[e]; }
+  /* qualité « bas » (pas d'ombres) : celle du moment, dite par index.html (F.bas) ; avant qu'il soit là, celle de la partie */
+  function enBas(s) { try { if (F.bas) return F.bas() ? 1 : 0; } catch (e) { } return s && s.q === 0 ? 1 : 0; }
   function ordre(pk) {
-    var s = partie(), bas = s && s.q === 0 ? 1 : 0, P = pk.P, i, vu = {}, o = [];
+    var s = partie(), bas = enBas(s), P = pk.P, i, vu = {}, o = [];
     var neuf = !s || (!s.prologueDone && !(s.stage | 0) && !(s.cx | 0));
     function bon(i) { var e = P[i]; return e && !vu[i] && (e[3] === 2 || e[3] === bas) && (neuf || !e[4]) && (e[5] === undefined || e[5] === 2 || e[5] === (tactile ? 1 : 0)); }
-    var d = (neuf ? pk.N1 : pk.A1) || [];
-    for (i = 0; i < d.length; i++) if (bon(d[i])) { vu[d[i]] = 1; o.push(P[d[i]]); }
-    F.pre.seuil = o.length;
-    for (i = 0; i < P.length; i++) if (bon(i)) { vu[i] = 1; o.push(P[i]); }
+    function ajoute(d) { for (var j = 0; j < d.length; j++) if (bon(d[j])) { vu[d[j]] = 1; o.push(d[j]); } }
+    ajoute(((neuf ? pk.N1 : pk.A1) || []).filter(function (n) { return juste(pk, n); }));
+    var seuil = o.length;
+    if (neuf) for (i = 0; i < (pk.M1 | 0); i++) if (juste(pk, i)) ajoute([i]);       // la suite de son parcours : accueil, premiers combats
+    ajoute(groupes(pk, neuf ? SUITE_N : SUITE_A));
+    o = o.slice(0, Math.max(F.MAX, seuil));
+    var LO = pk.L.indexOf('#define USE_SHADOWMAP');
+    function ombre(e) { for (var j = 0; j < e[1].length; j += 2) if (LO >= e[1][j] && LO < e[1][j] + e[1][j + 1]) return true; return false; }
+    F.pre.seuil = seuil;
+    /* demande : un programme éclairé au nombre du moment, demandé par le lieu, est bon même s'il n'a été relevé que sur l'autre sorte d'appareil (même texte) */
+    o.bon = function (i, lieu) { var e = P[i]; return !!e && (enBas(s) ? e[3] > 0 || !ombre(e) : e[3] !== 1) && !e[4] && ((lieu && pk.K && pk.K[i] === F.K) || e[5] === undefined || e[5] === 2 || e[5] === (tactile ? 1 : 0)); };
+    o.lourds = (pk.G || {})['lourd//'] || [];     // les programmes d'effets des combats, très longs à fabriquer (2 s chacun)
     return o;
+  }
+  /* Un programme éclairé ne sert qu'avec exactement son nombre de lumières (pk.K ; 0 = pas éclairé). Son jumeau = le même (pk.C = familles)
+     au nombre du moment ; undefined s'il n'a jamais été relevé. */
+  function juste(pk, i) { return !pk.K || !pk.K[i] || pk.K[i] === F.K; }
+  function jumeau(pk, i) {
+    if (juste(pk, i)) return i;
+    if (!pk.J) { pk.J = {}; for (var j = 0; j < pk.K.length; j++) if (pk.K[j]) pk.J[pk.C[j] + '/' + pk.K[j]] = j; }
+    return pk.J[pk.C[i] + '/' + F.K];
+  }
+  /* les programmes de ces endroits (débuts d'étiquettes), au nombre de lumières du moment ; pk.H = les lieux qui le font monter : ceux d'après en plus */
+  function groupes(pk, noms) {
+    var o = [], G = pk.G || {}, H = (pk.H || [])[tactile ? 1 : 0] || {}, i, j, k, n, m;
+    for (i = 0; i < noms.length; i++) for (k in G) if (k.indexOf(noms[i]) === 0) for (j = 0; j < G[k].length; j++) {
+      n = G[k][j]; m = jumeau(pk, n);
+      if (m !== undefined) o.push(m);
+      if (m !== n && pk.K[n] > F.K && (H[k] || []).indexOf(pk.K[n]) >= 0) o.push(n);
+    }
+    return o;
+  }
+  /* où est le joueur : F.ou est posé par index.html ; '' tant que le Prologue n'est pas fini (tout est déjà dans l'ordre de départ) */
+  function ecran() { try { return F.ou ? F.ou() || '' : ''; } catch (e) { return ''; } }
+  /* depuis l'accueil : d'abord les écrans des lieux débloqués (leurs combats sont demandés en y entrant) ; un joueur du début ira surtout en Histoire */
+  function depuisAccueil() {
+    var D = window.Debloc, ouvert = function (k) { try { return !D || !D.ok || !!D.ok(k); } catch (e) { return true; } };
+    var combats = ['battle/hist', 'battle//solo'], lieux = ['camp//'], tard = ['tit'].filter(ouvert);
+    ['cav', 'dj', 'pvp', 'exp'].forEach(function (k) { if (ouvert(k)) lieux.push(k + '//'); });
+    return ['lourd//'].concat(ouvert('cav') ? lieux.concat(combats) : combats.concat(lieux)).concat(tard.map(function (k) { return k + '//'; }), ['cine//']);
   }
   function prechauffe(pk) {
     var pre = F.pre, cv, gl, ext;
@@ -143,12 +194,55 @@
       ext = gl && gl.getExtension('KHR_parallel_shader_compile');
     } catch (e) { }
     if (!gl || !ext) { pre.etat = 'sans extension'; return; }
-    var L = pk.L, file = ordre(pk);
+    var L = pk.L, P = pk.P, file = ordre(pk), urgent = [], fait = {}, compte = 0, marche = true, dernier = '', passe = '', presse = 0, nbLum = F.K, K0 = tactile ? 6 : 7;
     pre.total = file.length; pre.etat = 'en cours';
     var t0 = performance.now(), vol = [], suiv = 0, perdu = false;
-    cv.addEventListener('webglcontextlost', function () { perdu = true; pre.etat = 'contexte perdu'; });
+    /* prépare en priorité les programmes de ces endroits (débuts d'étiquettes), sauf ceux que le navigateur a encore ;
+       suite : ce qui était en cours continue derrière. hk = tout ce qui a été relevé avec le nombre de lumières du moment, s'il a monté :
+       à l'accueil il passe devant ; ailleurs, d'abord ce qui sert au lieu avec ce nombre de lumières, puis hk, puis le reste du lieu */
+    F.demande = function (noms, suite) {
+      if (perdu) return 0;
+      var reste = suite ? urgent : [], hk = F.K !== K0 ? groupes(pk, ['K' + F.K + '//']) : [], d = groupes(pk, noms), lieu = {}, vu = {}, i, x;
+      for (i = 0; i < d.length; i++) lieu[d[i]] = 1;
+      d = passe === 'home' ? hk.concat(d) : d.filter(function (n) { return hk.indexOf(n) >= 0; }).concat(hk, d);
+      urgent = [];
+      for (i = 0; i < d.length && urgent.length < F.MAX; i++) {
+        x = d[i];
+        if (vu[x] || !file.bon(x, lieu[x]) || (fait[x] && compte - fait[x] < F.GARDE)) continue;
+        vu[x] = 1; urgent.push(x);
+      }
+      presse = suite ? urgent.length : 0;              // écran de passage : le joueur va cliquer, on prépare fort (rien à regarder derrière)
+      for (i = 0; i < reste.length; i++) if (!vu[reste[i]]) urgent.push(reste[i]);
+      pre.demandes = (pre.demandes || 0) + 1; pre.urgent = urgent.length;
+      if (urgent.length && !marche) { marche = true; pre.etat = 'en cours'; pompe(); }
+      return urgent.length;
+    };
+    function premier() { return pre.faits + pre.rates >= pre.seuil; }     // le premier écran est prêt : la suite peut commencer
+    (function guette() {
+      if (perdu) return;
+      var e = ecran();
+      if (premier() || PASSAGE[e]) {
+        /* un combat très éclairé a fait monter F.K : tout sera refabriqué avec ce nombre de lumières ; la liste du lieu est redemandée juste après */
+        if (F.K !== nbLum) { nbLum = F.K; dernier = passe = ''; try { F.demande([]); } catch (x) { } }
+        /* dernier = dernier lieu ou combat : un menu sans liste (boutique, dragons…) ne compte pas, en revenir ne redemande rien */
+        if (e && e !== passe) {
+          passe = e;
+          try {
+            if (PASSAGE[e]) { if (urgent.length) dernier = ''; F.demande(passage(e), 1); }     // liste du lieu coupée en route : reprise au retour
+            else if (e !== dernier && (VERS[e] || e === 'battle')) { dernier = e; if (VERS[e]) F.demande(e === 'home' ? depuisAccueil() : VERS[e]); }
+          } catch (x) { }
+        }
+      }
+      setTimeout(guette, 200);
+    })();
+    cv.addEventListener('webglcontextlost', function (ev) { ev.preventDefault(); perdu = true; pre.etat = 'contexte perdu'; }, { once: true });
+    cv.addEventListener('webglcontextrestored', function () {
+      pre.faits = 0;                                    // 3 s de répit (le jeu refait sa scène), 3 reprises au plus par visite
+      if ((pre.pertes = (pre.pertes | 0) + 1) < 4) setTimeout(function () { prechauffe(pk); }, 3000);
+    }, { once: true });
     function texte(pl) { var o = [], i, j; for (i = 0; i < pl.length; i += 2) for (j = 0; j < pl[i + 1]; j++) o.push(L[pl[i] + j]); return o.join('\n'); }
-    function lance(e) {
+    function lance(n) {
+      var e = P[n]; fait[n] = ++compte;
       var v = gl.createShader(gl.VERTEX_SHADER), f = gl.createShader(gl.FRAGMENT_SHADER), p = gl.createProgram(), i;
       gl.shaderSource(v, texte(e[0])); gl.compileShader(v);
       gl.shaderSource(f, texte(e[1])); gl.compileShader(f);
@@ -164,18 +258,23 @@
         x = vol[i];
         var fini = true;
         try { fini = gl.getProgramParameter(x[0], ext.COMPLETION_STATUS_KHR); } catch (e) { }
-        if (fini) { try { gl.deleteShader(x[1]); gl.deleteShader(x[2]); gl.deleteProgram(x[0]); } catch (e) { } vol.splice(i, 1); pre.faits++; }
+        if (fini || performance.now() - x[4] > 30000) { try { gl.deleteShader(x[1]); gl.deleteShader(x[2]); gl.deleteProgram(x[0]); } catch (e) { } vol.splice(i, 1); pre.faits++; }
       }
       // sous le rideau de chargement on charge fort ; ensuite doucement, pour ne pas gêner l'image
-      var lot = document.hidden ? 0 : (document.getElementById('ad-boot') ? F.LOT_RIDEAU || 8 : F.LOT_JEU || 2);
-      while (vol.length < lot && suiv < file.length) { try { vol.push(lance(file[suiv])); } catch (e) { pre.rates++; } suiv++; }
+      var lot = document.hidden ? 0 : (document.getElementById('ad-boot') ? F.LOT_RIDEAU || 8 : presse && urgent.length ? F.LOT_PRESSE || 8 : urgent.length || suiv < pre.seuil ? F.LOT_URGENT || (tactile ? 3 : 5) : F.LOT_JEU || 2), n;
+      /* les programmes très longs ne prennent la place de personne */
+      function part(n) { try { x = lance(n); x[3] = file.lourds.indexOf(n) >= 0; x[4] = performance.now(); vol.push(x); return x[3] ? 0 : 1; } catch (e) { pre.rates++; return 0; } }
+      var legers = vol.filter(function (x) { return !x[3]; }).length, bout = premier() ? file.length : pre.seuil;
+      while (legers < lot && (urgent.length || suiv < bout)) {
+        if (urgent.length) { n = urgent.shift(); if (presse) presse--; } else { n = file[suiv++]; if (fait[n] || (pk.K && pk.K[n] && pk.K[n] < F.K)) { pre.faits++; continue; } }
+        legers += part(n);
+      }
       try { gl.flush(); } catch (e) { }
-      if (suiv >= file.length && !vol.length) {
-        pre.etat = 'fini'; pre.ms = Math.round(performance.now() - t0);
-        try { var lc = gl.getExtension('WEBGL_lose_context'); if (lc) lc.loseContext(); } catch (e) { }
+      if (suiv >= file.length && !urgent.length && !vol.length) {   // au repos : F.demande relance
+        pre.etat = 'fini'; pre.ms = pre.ms || Math.round(performance.now() - t0); marche = false;
         return;
       }
-      setTimeout(pompe, vol.length >= lot ? 14 : 0);
+      setTimeout(pompe, document.hidden ? 400 : vol.length >= lot || (suiv >= bout && !urgent.length) ? 14 : 0);
     }
     pompe();
   }

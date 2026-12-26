@@ -835,10 +835,27 @@
    const g=C.grp();g.position.copy(pos);
    const isShadow=el==='ombre',isLight=el==='lumiere',isShard=(el==='eau'||el==='nature');
 
-   const m=makeShader(isShadow
-    ?'uniform vec3 uC;uniform float uA;void main(){gl_FragColor=vec4(mix(vec3(.04,.01,.09),uC,.35),uA);}'
-    :'uniform vec3 uC;uniform float uA;void main(){gl_FragColor=vec4(mix(uC,vec3(1.),.65)*1.55,uA);}',
-    {uC:{value:c1},uA:{value:.92}},true,isShadow);
+   // Coque de choc translucide : le coeur se dissipe avant le bord lumineux.
+   const m=makeShader(`
+    varying float facing;
+    uniform vec3 uC;
+    uniform float uA;
+    uniform float dark;
+    void main(){
+     float f=clamp(facing,0.,1.);
+     float rim=(1.-f)*(1.-f);
+     float core=f*f*uA;
+     vec3 tint=mix(uC,vec3(1.),.65*core);
+     tint=mix(tint,vec3(.04,.01,.09),dark*f);
+     gl_FragColor=vec4(tint*(1.+rim),uA*(.14+.72*rim+.8*core));
+    }`,{uC:{value:c1},uA:{value:.92},dark:{value:isShadow?1:0}},false,isShadow);
+   m.vertexShader=`
+    varying float facing;
+    void main(){
+     vec4 mv=modelViewMatrix*vec4(position,1.);
+     facing=dot(normalize(normalMatrix*normal),normalize(-mv.xyz));
+     gl_Position=projectionMatrix*mv;
+    }`;
    m._vfxOwned=1;
    const s=new THREE.Mesh(GEO.sph,m);s.scale.setScalar(.24);g.add(s);
 
@@ -887,6 +904,7 @@
  /* ============================================================================
     8b. COLONNE D'AURA / SOIN / BÉNÉDICTION 3D (pillar : aura, bloom, bless, ultIntro)
     ============================================================================ */
+ const BORD_VS='varying vec2 vU;varying float vF;void main(){vU=uv;vec4 m=modelViewMatrix*vec4(position,1.);vF=abs(dot(normalize(normalMatrix*vec3(position.x,0.,position.z)),normalize(m.xyz)));gl_Position=projectionMatrix*m;}';
  function pillar(p,color,h=9,r=.9,dur=720,o=.55){
   try{
    if(!C||!C.V||!p)return null;
@@ -899,16 +917,16 @@
     float n=fbm(vec2(vU.x*7.+uT*2.2,vU.y*5.-uT*7.5));
     float rays=.48+.52*sin(vU.x*25.13+uT*10.+n*3.);
     float fade=smoothstep(0.,.18,vU.y)*smoothstep(1.,.15,vU.y);
-    vec3 c=mix(uC1,mix(uC2,vec3(1.),.45),rays*.55+n*.35)*1.42;
-    gl_FragColor=vec4(c,clamp(fade*(.45+.55*rays)*uA,0.,1.));
+    vec3 c=mix(uC1,mix(uC2,vec3(1.),.3),rays*.5+n*.3)*1.2;
+    gl_FragColor=vec4(c,clamp(fade*smoothstep(.05,.9,vF)*(.45+.55*rays)*uA,0.,1.));
    }`,{uC1:{value:c1},uC2:{value:c2},uT:{value:0},uA:{value:o}},true);
-   mCol._vfxOwned=1;
+   mCol.vertexShader=BORD_VS;mCol.fragmentShader='varying float vF;'+mCol.fragmentShader;mCol._vfxOwned=1;
    const colM=new THREE.Mesh(GEO.cyl,mCol);
    colM.position.y=h*.5;colM.scale.set(r,h,r);g.add(colM);
 
    // Hélice ascendante + anneau lumineux montant
-   const mHel=makeShader('uniform vec3 uC;uniform float uA;void main(){float s=sin(vU.x*3.14159)*sin(vU.y*3.14159);gl_FragColor=vec4(mix(uC,vec3(1.),.58)*1.55,s*uA);}',{uC:{value:c2},uA:{value:.85}},true);
-   mHel._vfxOwned=1;
+   const mHel=makeShader('uniform vec3 uC;uniform float uA;void main(){float s=sin(vU.x*3.14159)*sin(vU.y*3.14159);gl_FragColor=vec4(mix(uC,vec3(1.),.35)*1.15,s*smoothstep(.1,.95,vF)*uA);}',{uC:{value:c2},uA:{value:.85}},true);
+   mHel.vertexShader=BORD_VS;mHel.fragmentShader='varying float vF;'+mHel.fragmentShader;mHel._vfxOwned=1;
    const hel=new THREE.Mesh(GEO.helix,mHel);
    hel.position.y=h*.46;hel.scale.set(r*1.32,h*.85,r*1.32);g.add(hel);
 
@@ -918,8 +936,8 @@
    C.pfx(V3().set(p.x,.3,p.z),{n:12,col:color||E.a,col2:E.b||'#ffffff',sp:1.6,up:4.8,g:-1.2,drag:1.1,life:Math.min(780,dur),size:.16});
    return C.tw(dur,q=>{
     const k=Math.sin(q*Math.PI);
-    mCol.uniforms.uT.value=q*2.6;mCol.uniforms.uA.value=k*o*1.35;
-    mHel.uniforms.uA.value=k*.92;
+    mCol.uniforms.uT.value=q*2.6;mCol.uniforms.uA.value=k*o*1.1;
+    mHel.uniforms.uA.value=k*.7;
     colM.scale.set(r*(.45+k*.75),h,r*(.45+k*.75));
     hel.rotation.y=q*9*(el==='ombre'?-1:1);
     halo.position.y=.2+q*h*.72;

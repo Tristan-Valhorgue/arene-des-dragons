@@ -381,7 +381,7 @@
       E.lampes.forEach((L, i) => { const p = E.pos(i); L.position.set(p[0], p[1], p[2]); L.visible = i < n; });
     }
     E.foule.forEach((o, i) => { o.position.y = Math.sin(t * 2.3 + i * 2.1) * .045 + Math.sin(t * .7 + i) * .02; });
-    E.flammes.forEach((o, i) => { const k = .86 + .14 * Math.sin(t * 9.1 + i * 1.9) * Math.sin(t * 5.3 + i * .7) + .06 * Math.sin(t * 17 + i * 3); o.scale.y = k; o.material.opacity = .78 + .22 * (k - .8) / .26; });
+    E.flammes.forEach((o, i) => { const k = window.VieLum&&VieLum.on?.87+.13*VieLum.feu(t,i*1.9):.86 + .14 * Math.sin(t * 9.1 + i * 1.9) * Math.sin(t * 5.3 + i * .7) + .06 * Math.sin(t * 17 + i * 3); o.scale.y = k; o.material.opacity = .78 + .22 * (k - .8) / .26; });
     E.lampes.forEach((L, i) => { if (L.visible) L.intensity = E.f0 * (.9 + .1 * Math.sin(t * 8.3 + i * 2.4) + .05 * Math.sin(t * 13.7 + i)); });
   }
   /* tout rendre (le jeu le fait aussi de lui-même en changeant de décor : clr() du groupe du décor) */

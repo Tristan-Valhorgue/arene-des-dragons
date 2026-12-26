@@ -188,7 +188,7 @@ function feu(par,x,y,z,s,col){
  return{g:mk(TX.halo,col,.45),f:mk(TX.flame,col,.92),f2:big?mk(TX.flame,'#ffb86c',.62):null,c:mk(TX.flame,'#fff4d4',.9),em:big?mk(TX.halo,col,.55):null,s,x,y,z,col,ph:Math.random()*20,on:1,wp:null};
 }
 function attise(F,t,k){
- const n=Math.sin(t*17+F.ph)*.5+Math.sin(t*29+F.ph*2)*.3+Math.sin(t*7.3+F.ph)*.2,n2=Math.cos(t*14+F.ph*1.7)*.5+Math.sin(t*23+F.ph)*.3,s=F.s,h=.25+.75*k;
+ const n=window.VieLum&&VieLum.on?VieLum.feu(t,F.ph):Math.sin(t*17+F.ph)*.5+Math.sin(t*29+F.ph*2)*.3+Math.sin(t*7.3+F.ph)*.2,n2=Math.cos(t*14+F.ph*1.7)*.5+Math.sin(t*23+F.ph)*.3,s=F.s,h=.25+.75*k;
  F.f.scale.set(.54*s*(1+n*.09),1.12*s*(.88+n*.15)*h,1);F.f.position.set(F.x+n2*.03*s,F.y+.42*s*h,F.z);F.f.material.opacity=.92*Math.min(1,k*1.5);
  if(F.f2){F.f2.scale.set(.42*s*(1-n2*.1),.88*s*(.86-n*.15)*h,1);F.f2.position.set(F.x-n*.05*s,F.y+.34*s*h,F.z+n2*.03*s);F.f2.material.opacity=.6*Math.min(1,k*1.4)}
  F.c.scale.set(.26*s*(1+n2*.07),.54*s*(.9+n*.13)*h,1);F.c.position.set(F.x+n2*.015*s,F.y+.22*s*h,F.z);F.c.material.opacity=.9*k;
