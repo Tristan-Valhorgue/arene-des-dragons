@@ -205,7 +205,8 @@
   const horsLigne = er => er && (er.code === 'reseau' || er.code === 'hors' || (er.st >= 500) || er.code === 'trop_de_requetes');
 
   /* comparaison de deux parties, sans le compteur de sauvegardes ni les réglages propres à l'appareil */
-  const IGNORE = { rev: 1, q: 1, qlock: 1, qfix: 1, snd: 1, cine: 1, auto: 1 };
+  const VOLUMES = ['volMusic', 'volFx', 'lastMusic', 'lastFx'];   // curseurs du son : à chaque appareil les siens, comme snd
+  const IGNORE = { rev: 1, q: 1, qlock: 1, qfix: 1, snd: 1, cine: 1, auto: 1, volMusic: 1, volFx: 1, lastMusic: 1, lastFx: 1 };
   function stable(o, haut) {
     if (Array.isArray(o)) return '[' + o.map(x => stable(x)).join(',') + ']';
     if (o && typeof o === 'object') return '{' + Object.keys(o).filter(k => !(haut && IGNORE[k]) && o[k] !== undefined).sort().map(k => JSON.stringify(k) + ':' + stable(o[k])).join(',') + '}';
@@ -423,9 +424,9 @@
     const x = retro(SV()); if (x) { B.save(); B.toast(`Niveau de compte ${niveau(SV().cx).n}, calculé d’après ta progression (${x} XP).`) }
     else if (ses) Stock.sauver(ses, copie(SV()));
   }
-  function reglages(sv) { const o = {}; ['q', 'qlock', 'qfix', 'snd', 'cine', 'auto'].forEach(k => { if (sv[k] != null) o[k] = sv[k] }); return o }
+  function reglages(sv) { const o = {}; ['q', 'qlock', 'qfix', 'snd', 'cine', 'auto', ...VOLUMES].forEach(k => { if (sv[k] != null) o[k] = sv[k] }); return o }
   function adopter(p) { // remplace la partie en cours par p (déjà normalisable)
-    const r = reglages(SV()); B.charger(Object.assign(copie(p), r)); retro(SV()); B.save();
+    const r = reglages(SV()), n = copie(p); VOLUMES.forEach(k => delete n[k]); B.charger(Object.assign(n, r)); retro(SV()); B.save();
   }
   /* entre dans le compte s (mot de passe vérifié) : la partie d'invité est mise de côté, celle du compte est chargée */
   function entrer(s) {

@@ -1,9 +1,9 @@
 /* Les prix sont en gemmes du jeu. */
 window.Comptoir=(()=>{
  const lots=[
-  [1,2,'Éclaireur','givrelame','#84e8ff'],
-  [5,9,'Escadron','astrae','#d1abff'],
-  [15,24,'Légion','aurea','#ffce74']
+  [1,4,'Éclaireur','givrelame','#84e8ff'],
+  [5,18,'Escadron','astrae','#d1abff'],
+  [15,48,'Légion','aurea','#ffce74']
  ];
  const label=n=>n===1?'1 carte':n+' cartes';
  function view(sv,msg){
@@ -16,7 +16,7 @@ window.Comptoir=(()=>{
     return `<article style="--hue:${ac}"><div class="cp-art">
      <div class="cp-tarot"><img src="img/dragons/${id}.webp" alt=""><b>◆</b></div></div>
      <small>${title}</small><h3>${label(n)}</h3>
-     <p>${i?('−'+(100-50*price/n)+' % sur le prix unitaire'):'À l’unité'}</p>
+     <p>${i?('−'+(Math.round(100*(1-price/(lots[0][1]*n))))+' % sur le prix unitaire'):'À l’unité'}</p>
      <button data-x="simlot:${i}" ${missing>0?'disabled':''}>${price} gemmes</button>
      ${missing>0?`<em>Il manque ${missing} gemme${missing>1?'s':''}</em>`:''}</article>`
    }).join('')}</div></section>`

@@ -212,10 +212,11 @@ function table(c){
  cp.threshold.value=-4;cp.knee.value=3;cp.ratio.value=20;cp.attack.value=.002;cp.release.value=.14;
  g.gain.value=.816;                                            /* annule le gain que le navigateur ajoute tout seul au compresseur : sous le seuil, rien ne change */
  const n=1025,k=new Float32Array(n);for(let i=0;i<n;i++){const x=i/(n-1)*2-1,a=Math.abs(x);k[i]=(x<0?-1:1)*(a<.8?a:.8+.17*Math.tanh((a-.8)/.17))}w.curve=k;
- t.entree.connect(cp);cp.connect(g);g.connect(w);w.connect(c.destination);t.mus.connect(t.entree);t.fin=w;
+ t.entree.connect(cp);cp.connect(g);g.connect(w);w.connect(c.destination);t.fx=window.MixClans?.bus(c,'fx',t.entree)||t.entree;
+ t.mus.connect(window.MixClans?.bus(c,'music',t.entree)||t.entree);t.fin=w;
  TABLES.set(c,t);return t}
 /* sortie commune ; mus = 1 : musique (s'efface sous les coups) */
-function sortie(c,mus){if(mort)return c.destination;try{const t=table(c);return mus?t.mus:t.entree}catch(e){rate(e);return c.destination}}
+function sortie(c,mus){if(mort)return c.destination;try{const t=table(c);return mus===2?t.entree:mus?t.mus:t.fx}catch(e){rate(e);return c.destination}}
 function musique(c,vers){
  try{const g=c.createGain(),f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=20000;f.Q.value=.4;g.connect(f);f.connect(vers);const t=table(c);t.mu=g;t.muF=f;return g}catch(e){rate(e);return vers}}
 function branche(AU){
@@ -224,7 +225,7 @@ function branche(AU){
   E={c,t,sg:AU.sg,out:AU.out,AU,amb:n(),ambD:n(),ambF:c.createBiquadFilter(),act:n(),env:n(),envA:n(),lieu:null,grp:null,echo:'',conv:null,
    effA:{l:[]},effM:{l:[]},effN:{l:[]},effS:{l:[]},effT:{l:[]},sgB:AU.sg.gain.value,muB:1,niv:-1,sil:0,oreil:null,pause:0,pan:!!c.createStereoPanner};
   E.amb.gain.value=0;E.ambF.type='lowpass';E.ambF.frequency.value=18000;E.ambF.Q.value=.4;
-  E.amb.connect(E.ambF);E.ambF.connect(E.ambD);E.ambD.connect(t.entree);E.act.connect(t.entree);
+  E.amb.connect(E.ambF);E.ambF.connect(E.ambD);E.ambD.connect(t.fx);E.act.connect(t.fx);
   E.envA.gain.value=.3;E.envA.connect(E.env);
  }catch(e){E=null;rate(e)}}
 /* effacements : o.l = ceux en cours, du plus fort et plus court au plus faible et plus long ; à la fin de chacun on remonte au suivant, puis au niveau normal
@@ -258,7 +259,7 @@ function poseEcho(nom){
  if(nom&&!ECH[nom]){besoin('~'+nom,1);return}
  E.echo=nom;const v=E.conv;E.conv=null;
  if(v){v.w.gain.setTargetAtTime(0,t,.15);setTimeout(()=>{try{v.n.disconnect(v.w);v.w.disconnect();if(!E.conv||E.conv.n!==v.n)E.env.disconnect(v.n)}catch(e){}},1200)}
- if(!nom)return;let q=CONV[nom];if(!q){q=CONV[nom]=c.createConvolver();q.buffer=ECH[nom]}const w=c.createGain();/* le calcul de l'écho par le navigateur se paie une fois par lieu */w.gain.value=0;w.gain.setTargetAtTime(ECHO[nom][4]*VOL.echo,t,.2);E.env.connect(q);q.connect(w);w.connect(E.out);E.conv={n:q,w}}
+ if(!nom)return;let q=CONV[nom];if(!q){q=CONV[nom]=c.createConvolver();q.buffer=ECH[nom]}const w=c.createGain();/* le calcul de l'écho par le navigateur se paie une fois par lieu */w.gain.value=0;w.gain.setTargetAtTime(ECHO[nom][4]*VOL.echo,t,.2);E.env.connect(q);q.connect(w);w.connect(E.AU.fxBus||E.out);E.conv={n:q,w}}
 
 /* --- le moulin : les tampons se calculent par petites tranches (3 ms), jamais d'un coup --- */
 const TAMP={},FILE=[];let MT=0;
@@ -447,7 +448,7 @@ function tic(){
    if(!E.pause&&c.state==='running'){E.pause=1;const t=c.currentTime;E.amb.gain.cancelScheduledValues(t);E.amb.gain.setTargetAtTime(0,t,.35);E.niv=-1;E.t.entree.gain.setTargetAtTime(0,t,.45);
     setTimeout(()=>{if(!E.pause||!(window.Veille&&Veille.on))return;E.pause=2;try{if(E.AU.el)E.AU.el.pause();c.suspend()}catch(e){}},2300)}
    return}
-  if(E.pause){const p=E.pause;E.pause=0;const t=c.currentTime;E.t.entree.gain.cancelScheduledValues(t);E.t.entree.gain.setTargetAtTime(1,t,.25);if(p===2){if(c.state!=='running'&&c.resume)c.resume().catch(()=>{});const a=E.AU;if(a.el&&a.want&&a.el.paused)a.el.play().catch(()=>{})}}
+  if(E.pause){const p=E.pause;E.pause=0;const t=c.currentTime;E.t.entree.gain.cancelScheduledValues(t);E.t.entree.gain.setTargetAtTime(1,t,.25);if(p===2){if(c.state!=='running'&&c.resume)c.resume().catch(()=>{});const a=E.AU;if(a.el&&a.want&&!a.trk&&a.el.paused)a.el.play().catch(()=>{})}}
   if(c.state!=='running')return;const t=c.currentTime,son=!!(J.SV&&J.SV.snd);
   const l=son?lieu():'';if(l!==E.lieu)poseLieu(l,t);else if(l&&E.echo!==LIEUX[l].echo)poseEcho(LIEUX[l].echo);
   const niv=son&&l?VOL.ambiance*(DED===1?VOL.menus:DED===2?VOL.cine:1):0;if(niv!==E.niv){E.niv=niv;E.amb.gain.setTargetAtTime(niv,t,niv?.7:.3);E.ambF.frequency.setTargetAtTime(DED===1?1100:DED===2?3000:18000,t,.4)}

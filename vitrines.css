@@ -1,0 +1,66 @@
+/* Vitrines de l'Arène */
+@keyframes vf-turn{to{transform:rotate(360deg)}}
+@keyframes vf-float{0%,100%{translate:0 0;scale:1.04}50%{translate:0 -1.6%;scale:1.075}}
+@keyframes vf-drift{0%,100%{transform:perspective(580px) rotateY(-12deg) rotateZ(-5deg)}50%{transform:perspective(580px) rotateY(12deg) rotateZ(-2deg) translateY(-4px)}}
+#app [data-vfx]{--ink:var(--ec,var(--ac,#ffd679));--edge:color-mix(in srgb,var(--ink) 57%,#263246);isolation:isolate;transition:transform .32s cubic-bezier(.15,.7,.2,1),box-shadow .3s}
+body #app :is(.bs-card,.evt-card)[data-vfx]{
+ border:1px solid var(--edge);border-radius:18px;overflow:hidden;
+ background:radial-gradient(ellipse at 50% 0,color-mix(in srgb,var(--ink) 22%,#091424),transparent 77%),linear-gradient(150deg,#142132,#090d19);
+ box-shadow:inset 0 1px 0 #ffffff25,0 12px 24px #02051569}
+body #app [data-vfx][data-luxe=true]:not(.done){border-color:var(--ink);box-shadow:0 0 19px color-mix(in srgb,var(--ink) 28%,transparent),inset 0 0 15px color-mix(in srgb,var(--ink) 14%,transparent),0 12px 21px #0006}
+/* anneau : la carte graphique fait tourner un disque de lumière sous un cache en forme de cadre (avant : tout le cadre était repeint 60 fois par seconde). Sans cache possible (vieux navigateur) : pas d'anneau. */
+#app .vf-ring{display:none;position:absolute;inset:0;border-radius:inherit;padding:2px;z-index:6;pointer-events:none;overflow:hidden}
+#app .vf-ring b{position:absolute;left:50%;top:50%;width:var(--d,0);height:var(--d,0);margin:calc(var(--d,0px)/-2) 0 0 calc(var(--d,0px)/-2);background:conic-gradient(transparent 4%,var(--ink) 16%,white 18%,var(--ink) 19%,transparent 23% 51%,var(--ink) 66%,white 68%,var(--ink) 69%,transparent 73%)}
+@supports ((mask-composite:exclude) or (-webkit-mask-composite:xor)){#app .vf-ring{display:block;
+ -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;
+ mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);mask-composite:exclude}}
+#app .bs-card[data-vfx]::after{display:none}
+#app .vf-stage{position:relative;overflow:hidden;background:radial-gradient(ellipse at 54% 37%,color-mix(in srgb,var(--ink) 58%,#102139),#101729 78%);isolation:isolate}
+#app .vf-stage>img{display:block;width:100%;height:100%;object-fit:cover;transition:opacity .4s;z-index:0}
+#app .vf-stage.vf-live>img{opacity:.22;filter:blur(5px) saturate(1.4);transform:scale(1.11)}
+#app .vf-stage.vf-live:before{content:"";position:absolute;inset:5% 12%;border-radius:50%;border:1px solid color-mix(in srgb,var(--ink) 65%,transparent);box-shadow:0 0 0 6px #ffffff0d,0 0 27px var(--ink);opacity:.58;z-index:1;pointer-events:none}
+#app .vf-stage:after{content:"";position:absolute;inset:0;pointer-events:none;z-index:2;background:radial-gradient(ellipse at var(--shine,30%) -10%,#ffffff26,transparent 58%),linear-gradient(0deg,#101726 0%,transparent 25%,transparent 88%,#0004)}
+#app .vf-fx{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
+#app .bs-card .bs-rib{z-index:4;box-shadow:0 3px 14px #0007;border:1px solid #fff4}
+#app .bs-grid .bs-gem-num{background:linear-gradient(#fff 8%,var(--ac));-webkit-background-clip:text;background-clip:text}
+#app .bs-grid .bs-title,#app .evt-card h3{color:#fff3dd;letter-spacing:.1px}
+#app .bs-grid .bs-chip{background:#ffffff08;border-color:#ffffff21}
+#app .bs-grid .bs-btn:not(:disabled){background:linear-gradient(172deg,color-mix(in srgb,var(--ink) 42%,white),var(--ink));color:#101628;text-shadow:none;border:1px solid #ffffff88}
+#app .evt-card .evt-hero-emblem{background:#081020cf;border:1px solid var(--edge);box-shadow:0 3px 16px #020614aa}
+#app .evt-card.closed{opacity:.82;filter:saturate(.64)}
+#app .evt-card .evt-body{background:transparent}
+#app .bs-grid.dragons .bs-drag-banner{height:211px}
+#app .bs-grid .bs-pack-stage{height:175px}
+#app .bs-grid .bs-gem-stage{height:155px}
+#app .evt-banner .evt-b-art{width:109px;height:103px}
+@media(prefers-reduced-motion:no-preference){
+ #app .vf-ring b{animation:vf-turn 5.3s linear infinite}
+ #app .vf-stage:not(.vf-dragon)>img{animation:vf-float 6.4s ease-in-out infinite}
+ #app [data-vfx]:nth-child(even) .vf-stage>img{animation-delay:-3.2s}
+ #app .cp-tarot{animation:vf-drift 6s ease-in-out infinite}
+ #app article:nth-child(2) .cp-tarot{animation-delay:-2s}
+ #app article:nth-child(3) .cp-tarot{animation-delay:-4s}
+ @media(hover:hover){
+  body #app :is(.bs-card,.evt-card)[data-vfx]:hover{transform:perspective(900px) translateY(-3px) rotateX(var(--lift,0deg)) rotateY(var(--tilt,0deg));border-color:var(--ink);box-shadow:0 14px 36px #020710b0,0 0 23px color-mix(in srgb,var(--ink) 35%,transparent)}
+ }
+}
+/* rien ne bouge hors de l'écran, ni pendant la veille du jeu ; sur un appareil à la peine ou en graphismes bas, seuls les dragons, les pierres et les étincelles bougent */
+#app [data-vfx]:not(.vf-vu) :is(.vf-stage>img,.vf-ring b),#app [data-vfx]:not(.vf-vu) .vf-stage:before,#app.vf-doux :is(.vf-stage>img,.vf-ring b),#app.vf-doux .vf-stage:before,
+body.veille #app :is([data-vfx] *,.cp-tarot),body.veille #app [data-vfx] .vf-stage:before{animation-play-state:paused!important}
+@media(prefers-reduced-motion:reduce){
+ #app [data-vfx],#app [data-vfx] *,#app [data-vfx] .vf-stage:before{animation:none!important;transition:none!important}
+ #app [data-vfx]:hover,#app [data-vfx]:hover img{transform:none}
+}
+/* téléphone, couché ou debout (la page tournée garde une « hauteur » de 844 : c'est la classe .short du jeu qui compte) */
+@media(max-height:520px){#app .bs-grid .vf-stage{height:135px}#app .bs-grid.dragons .bs-drag-banner{height:146px}}
+html.short #app .bs-grid .vf-stage{height:135px}html.short #app .bs-grid.dragons .bs-drag-banner{height:146px}
+/* navigateurs sans color-mix : sans cela, cartes transparentes et boutons d'achat illisibles */
+@supports not (color:color-mix(in srgb,red,blue)){
+ #app [data-vfx]{--edge:var(--ink)}
+ body[data-sc] #app :is(.bs-card,.evt-card)[data-vfx]{background:linear-gradient(150deg,#142132,#090d19)}
+ body[data-sc=shop] #app .sh-card{background:linear-gradient(150deg,#171a2e,#0d101d)}
+ body #app [data-vfx][data-luxe=true]:not(.done){box-shadow:0 0 12px var(--ink),0 12px 21px #0006}
+ #app .vf-stage{background:#101729}
+ #app .vf-stage.vf-live:before{border-color:var(--ink)}
+ #app .bs-grid .bs-btn:not(:disabled){background:var(--ink)}
+}

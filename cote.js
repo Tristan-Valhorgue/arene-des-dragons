@@ -1175,7 +1175,7 @@ function init(){
   ct_kraken:{k:'basic',m:'tous',p:.35,r:1,parmi:['ct_tentacule'],max:2}});
  Caverne.chapitre(K);
 }
-window.Cote={dragons,init,REG,RENC,DR,TPL,TPL2,ETAGES,NR,NE,ET,LO,get __s(){return ST},xdef,niv,combat,conseil,veille,habille,lire,tard,recom};
+window.Cote={get __an(){return ANIMS},dragons,init,REG,RENC,DR,TPL,TPL2,ETAGES,NR,NE,ET,LO,get __s(){return ST},xdef,niv,combat,conseil,veille,habille,lire,tard,recom};
 /* le pont de la caverne est installé avant init3D : on se branche juste après */
 if(window.Caverne){const i0=Caverne.init;Caverne.init=function(ev){const r=i0.apply(this,arguments);try{if(!B)B=ev;init()}catch(e){console.warn('Côte :',e)}return r}}
 })();

@@ -584,7 +584,7 @@
           : ev.kind === 'el_shards'
             ? `${shardIco(ev.reqEl)} ${TIER_SHARDS[0]} → ${TIER_SHARDS[maxIdx]} éclats ${req ? req.n : ''}`
             : `${ico('crown')} ${TIER_LEG[0]} → ${TIER_LEG[maxIdx]} éclats ${legC ? legC.name : 'Légendaire'}`;
-      return `<button class="evt-card${ci.open ? '' : ' closed'}" style="--ec:${ev.col}" data-x="evt:open:${ev.id}">
+      return `<button data-vfx="${ev.art.split('/').pop().split('-bd')[0].split('.')[0]}" data-luxe="${ev.cat==='leg'&&ci.open}" class="evt-card${ci.open ? '' : ' closed'}" style="--ec:${ev.col}" data-x="evt:open:${ev.id}">
         <div class="evt-hero">
           <img class="evt-hero-img" src="${ev.art}" alt="" loading="lazy">
           <div class="evt-hero-top">
@@ -732,7 +732,7 @@
 
     return nav(ev.name) + `<main class="evt-pg">
       <div style="margin-bottom:12px"><button class="btn ghost" data-x="evt:back">← Toutes les épreuves</button></div>
-      <div class="evt-banner" style="--ec:${ev.col}">
+      <div class="evt-banner" data-vfx="${ev.art.split('/').pop().split('-bd')[0].split('.')[0]}" style="--ec:${ev.col}">
         <div class="evt-b-left">
           <div class="evt-b-art"><img src="${ev.art}" alt=""></div>
           <div>

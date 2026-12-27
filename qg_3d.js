@@ -2402,7 +2402,7 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
     const own = Object.keys(SV.owned).length, tot = R.filter(c => !c.npc).length;
     const snd = SV.snd || 0;
     const sndIco = snd === 0 ? I.sndOff : snd === 1 ? I.sndMid : I.sndOn;
-    const sndLbl = ['Son coupé', 'Effets seuls', 'Son + musique'][snd];
+    const sndLbl = 'Réglages audio';
     const fsl = _('fsEl')() ? 'Quitter le plein écran' : 'Plein écran';
     const pins = lieux().map((L, i) => {
       const act = L.modal ? `data-x="qg:${L.id}"` : `data-go="${L.id}"`;

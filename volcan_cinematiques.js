@@ -153,6 +153,7 @@ function stopAudio(){
    const t=_ac.currentTime;
    _mg.gain.cancelScheduledValues(t);
    _mg.gain.setTargetAtTime(.0001,t,.18);
+   const m=_mg;_mg=null;setTimeout(()=>m.disconnect(),1500);
   }catch(e){}
  }
 }
@@ -184,7 +185,7 @@ function startVolcanicScore(mode){
  try{
   const AC=window.AudioContext||window.webkitAudioContext;
   if(!AC)return;
-  if(!_ac||_ac.state==='closed')_ac=new AC();
+  if(!_ac||_ac.state==='closed')_ac=(window.MixClans&&MixClans.ctx)||new AC();   /* le moteur du jeu : plus de second moteur allumé pour le reste de la visite */
   if(_ac.state==='suspended'||_ac.state==='interrupted')_ac.resume().catch(()=>{});
   const ctx=_ac,now=ctx.currentTime;
 
@@ -194,7 +195,7 @@ function startVolcanicScore(mode){
   const comp=ctx.createDynamicsCompressor();comp.threshold.value=-15;comp.ratio.value=4;
   _mg=ctx.createGain();_mg.gain.setValueAtTime(.0001,now);
   _mg.gain.linearRampToValueAtTime(.72,now+.85);
-  low.connect(hi);hi.connect(comp);comp.connect(_mg);_mg.connect(window.VieSon?VieSon.sortie(ctx):ctx.destination);
+  low.connect(hi);hi.connect(comp);comp.connect(_mg);_mg.connect(window.VieSon?VieSon.sortie(ctx,1):ctx.destination);
   const bus=low;
 
   // Réverb caverne volcanique (1.6 s)

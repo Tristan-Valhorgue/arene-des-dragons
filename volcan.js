@@ -782,6 +782,6 @@ function init(){
   vc_cataclysme:{k:'basic',m:'tous',p:.35,r:1,parmi:['vc_aile_magma'],max:2}});
  Caverne.chapitre(K);pontCote();
 }
-window.Volcan={init,REG,RENC,TPL,ZONES,solY:HY,get __s(){return ST},xdef,niv,combat,conseil,veille,habille,glb,lire,ouvert};
+window.Volcan={get __an(){return ANIMS},init,REG,RENC,TPL,ZONES,solY:HY,get __s(){return ST},xdef,niv,combat,conseil,veille,habille,glb,lire,ouvert};
 if(window.Caverne){const i0=Caverne.init;Caverne.init=function(ev){const r=i0.apply(this,arguments);try{if(!B)B=ev;init()}catch(e){console.warn('Volcan :',e)}return r}}
 })();

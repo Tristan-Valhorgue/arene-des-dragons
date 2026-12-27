@@ -62,7 +62,7 @@ function prochaine(ecran){
  for(const id of ['astrae','nihil'])if(!v[id]&&ouvert(id))return id;
  if(ecran==='camp'){const w=F('campW')();if(w>=0&&w<n&&!v['monde-'+w]&&ouvert('monde-'+w))return 'monde-'+w}
  return ''}
-function libre(){const S=Sx();return !H.on&&LORE&&J&&!etat().off&&(S.screen==='home'||S.screen==='camp')&&!S.fsAsk&&!S.fsHelp&&!S.modal&&!document.hidden&&!document.querySelector('.caaa-ov')}
+function libre(){const S=Sx();return !H.on&&LORE&&J&&!etat().off&&(S.screen==='home'||S.screen==='camp')&&!S.fsAsk&&!S.fsHelp&&!S.modal&&!document.hidden&&!document.querySelector('.caaa-ov,#mix-clans')}
 function apres(){
  if(!J||H.on||H.att||!libre())return;
  const ec=Sx().screen,id=prochaine(ec);if(!id)return;

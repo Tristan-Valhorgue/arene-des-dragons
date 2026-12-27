@@ -17,6 +17,8 @@
   let _musTimer = null, _musCh = 0, _musStep = 0;
 
   function ensureCtx() {
+    /* un seul moteur audio pour tout le jeu ; rien quand le son est coupé, la page cachée ou le jeu en veille */
+    if (window.MixClans && (!MixClans.ctx || document.hidden || (window.Veille && Veille.on))) return false;
     if (_ctx && _master) {
       if (_ctx.state === 'suspended') { try { _ctx.resume(); } catch (e) {} }
       return true;
@@ -24,17 +26,17 @@
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return false;
     try {
-      _ctx = new AC();
+      _ctx = (window.MixClans && MixClans.ctx) || new AC();
       const comp = _ctx.createDynamicsCompressor();
       comp.threshold.value = -16; comp.knee.value = 14; comp.ratio.value = 4;
       _master = _ctx.createGain(); _master.gain.value = 0.85;
-      _master.connect(comp); comp.connect(_ctx.destination);
+      _master.connect(comp); comp.connect(window.VieSon ? VieSon.sortie(_ctx) : _ctx.destination);
 
       // Bus musique avec filtre passe-bas pour l'effet « Chut. » de Sourdine
       _musFilt = _ctx.createBiquadFilter();
       _musFilt.type = 'lowpass'; _musFilt.frequency.value = 14000; _musFilt.Q.value = 0.7;
       _musBus = _ctx.createGain(); _musBus.gain.value = 0.34;
-      _musBus.connect(_musFilt); _musFilt.connect(_master);
+      _musBus.connect(_musFilt); _musFilt.connect(window.VieSon ? VieSon.sortie(_ctx, 1) : _master);
 
       // Bus SFX + réverbération cathédrale légère
       _sfxBus = _ctx.createGain(); _sfxBus.gain.value = 0.82;
@@ -245,7 +247,7 @@
   };
 
   function sfx(id) {
-    if (!ensureCtx()) return false;
+    if (window.MixClans && !MixClans.value('fx') || !ensureCtx()) return false;
     const fn = SFX[id];
     if (!fn) return false;
     try { fn(); return true; } catch (e) { return false; }

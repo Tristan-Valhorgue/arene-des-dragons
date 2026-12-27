@@ -292,7 +292,7 @@
 
     const packHtml = packs.map(o => {
       const bought = o.once && alreadyBought(o.id);
-      return `<div class="bs-card feat pack-card${bought ? ' done' : ''}" style="--ac:${o.accent || '#ffd166'}">
+      return `<div data-vfx="${o.id}" data-luxe="${o.cents>=1199}" class="bs-card feat pack-card${bought ? ' done' : ''}" style="--ac:${o.accent || '#ffd166'}">
         ${o.ribbon ? `<span class="bs-rib" style="background:${o.ribbonCol}">${o.ribbon}</span>` : ''}
         <div class="bs-pack-stage"><img class="bs-pack-img" loading="lazy" src="${SHOP_IMG}${o.id}.webp" alt="${o.name}"></div>
         <div class="bs-card-body">
@@ -306,7 +306,7 @@
       </div>`;
     }).join('');
 
-    const gemHtml = gems.map((o, idx) => `<div class="bs-card gem-card${o.ribbon ? ' feat' : ''}" style="--ac:${idx >= 4 ? '#ffd166' : '#38bdf8'}">
+    const gemHtml = gems.map((o, idx) => `<div data-vfx="${o.id}" data-luxe="${o.cents>=1199}" class="bs-card gem-card${o.ribbon ? ' feat' : ''}" style="--ac:${['#65d0fb','#40e5ca','#739eff','#c795ff','#ff9a64','#ffda72'][OFFERS.filter(x=>x.cat==='gem').indexOf(o)]||'#ffda72'}">
       ${o.ribbon ? `<span class="bs-rib" style="background:${o.ribbonCol}">${o.ribbon}</span>` : ''}
       <div class="bs-gem-stage"><img class="bs-gem-img" loading="lazy" src="${SHOP_IMG}${o.id}.webp" alt="${o.name}"></div>
       <div class="bs-card-body">
@@ -321,7 +321,7 @@
     const dragonHtml = dragons.map(o => {
       const c = byId && byId(o.dragonId);
       const etat = etatDragon(o);
-      return `<div class="bs-card feat dragon" style="--ac:${o.accent || '#ffd166'}">
+      return `<div data-vfx="${o.dragonId}" data-luxe="${o.cents>=1199}" class="bs-card feat dragon" style="--ac:${o.accent || '#ffd166'}">
         <span class="bs-rib" style="background:${o.ribbonCol}">${o.ribbon}</span>
         <div class="bs-drag-banner">
           <img class="bs-drag-img" loading="lazy" src="${ARTD}${o.dragonId}-bd.webp" alt="${c ? c.name : o.name}">

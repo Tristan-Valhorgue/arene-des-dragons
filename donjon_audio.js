@@ -7,7 +7,7 @@
   'use strict';
   let EV = null;
   const _ = c => EV ? EV(c) : null;
-  let ctx = null, playing = false, phase = 1, timer = null, step = 0, master = null;
+  let ctx = null, playing = false, phase = 1, timer = null, step = 0, master = null, effets = null;
 
   function muted() {
     try {
@@ -23,6 +23,9 @@
   /* vie : page cachée ou jeu en veille = aucun son, et surtout ne pas réveiller le moteur audio */
   function dort() { return !!window.VieSon && (document.hidden || !!(window.Veille && Veille.on)); }
 
+  /* une seule musique à la fois : tant que celle du jeu (fichier du combat) joue, celle-ci attend */
+  function jeuJoue() { try { const A = _('AU'); return !!(A && A.want && A.ctx && A.ctx.state === 'running'); } catch (e) { return false; } }
+
   function ensureCtx() {
     if (muted() || dort()) return null;
     if (!ctx) {
@@ -33,6 +36,9 @@
       master = ctx.createGain();
       master.gain.value = 0.22;
       master.connect(window.VieSon ? VieSon.sortie(ctx, 1) : ctx.destination);
+      effets = ctx.createGain();                  /* bruitages : curseur « Bruitages », encore entendus quand la musique est coupée */
+      effets.gain.value = 0.22;
+      effets.connect(window.VieSon ? VieSon.sortie(ctx) : ctx.destination);
     }
     if (ctx.state === 'suspended' || ctx.state === 'interrupted') {
       try { ctx.resume(); } catch (e) { }
@@ -83,7 +89,7 @@
       stopMusic();
       return;
     }
-    if (dort()) { timer = setTimeout(tickMusic, 500); return; }
+    if (dort() || jeuJoue()) { timer = setTimeout(tickMusic, 500); return; }
     const c = ensureCtx();
     if (!c) return;
     const now = c.currentTime;
@@ -137,7 +143,10 @@
   function sfx(kind) {
     const c = ensureCtx();
     if (!c) return;
-    const now = c.currentTime;
+    const m = master; master = effets;
+    try { bruit(kind, c.currentTime); } finally { master = m; }
+  }
+  function bruit(kind, now) {
     if (kind === 'phase') {
       // Cor de guerre grave + gong de transition de phase
       drum(now, true);

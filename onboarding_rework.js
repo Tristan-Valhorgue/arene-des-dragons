@@ -633,6 +633,7 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
       setTimeout(() => { try { if (leave) leave('home'); } catch (e) { console.error('Onboarding accueil', e); } }, 640);
 
       // Transition cinéma « 1 000 ANS PLUS TARD… » -> Cinématique 01 (Nihil brise le Donjon & Pacte de Sang)
+      window.FilmsPacte?.prepare?.(1);
       showTimeJumpCard(() => {
         const afterOpen = () => {
           if (SV) { SV.tutStep = Math.max(SV.tutStep || 0, 2); if (save) save(); }
