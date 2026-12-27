@@ -2,7 +2,7 @@
    - Onglet dédié « Offres & Gemmes » dans la Boutique :
      1. Packs Spéciaux (Bienvenue, Aventurier, Conquérant, Coffres Magiques ×3)
      2. Packs de Gemmes (6 paliers de 0,99 € à 49,99 €)
-     3. Dragons Légendaires Directs (Kaldera, Léviathan, Gaïa, Solarion, Noxar)
+     3. Dragons légendaires (Kaldera, Léviathan, Gaïa, Solarion, Noxar)
    - Paiement sur la page de Stripe (Checkout), ouverte par le serveur du jeu : POST /api/boutique/commande
    - Un achat est rattaché au COMPTE en ligne du joueur (il faut être connecté pour acheter). Le serveur garde la
      liste des commandes payées (GET /api/boutique/achats) ; le jeu donne les récompenses de celles qu'il n'a pas
@@ -76,30 +76,30 @@
     {
       id: 'pack_bienvenue', cat: 'pack', name: 'Pack Bienvenue', price: '1,99 €', cents: 199,
       ribbon: '1 seule fois', ribbonCol: '#ef4444', accent: '#ffd166', once: true,
-      desc: 'Idéal pour démarrer fort dès ce soir',
-      perks: ['150 gemmes', '2 500 or', '1 Coffre d’or'],
-      rew: { gems: 150, gold: 2500, chests: { or: 1 }, epicRandom: 1 }
+      scene: 'c02_1', desc: '',
+      perks: ['200 gemmes', '3 500 or', '2 coffres d’or'],
+      rew: { gems: 200, gold: 3500, chests: { or: 2 }, epicRandom: 1 }
     },
     {
       id: 'pack_aventurier', cat: 'pack', name: 'Pack Aventurier', price: '4,99 €', cents: 499,
       accent: '#38bdf8',
-      desc: 'Ressources + énergie pour enchaîner les modes',
-      perks: ['450 gemmes', '6 000 or', '2 Coffres d’or', '+120 Énergie Campagne & Aventure'],
-      rew: { gems: 450, gold: 6000, chests: { or: 2 }, energy: 120 }
+      scene: 'c05_1', desc: '',
+      perks: ['550 gemmes', '8 000 or', '3 coffres d’or', '120 énergie en Campagne et en Aventure'],
+      rew: { gems: 550, gold: 8000, chests: { or: 3 }, epicRandom: 1, energy: 120 }
     },
     {
       id: 'pack_conquerant', cat: 'pack', name: 'Pack Conquérant', price: '14,99 €', cents: 1499,
       accent: '#c084fc',
-      desc: 'Gros boost de puissance & Maîtrise',
-      perks: ['1 400 gemmes', '20 000 or', '2 Coffres Légendaires', '15 Reliques de chaque zone'],
-      rew: { gems: 1400, gold: 20000, chests: { legende: 2 }, relics: 15 }
+      scene: 'c03_1', desc: '',
+      perks: ['1 700 gemmes', '25 000 or', '3 coffres légendaires', '15 reliques par zone'],
+      rew: { gems: 1700, gold: 25000, chests: { legende: 3 }, epicRandom: 1, relics: 15 }
     },
     {
       id: 'pack_magique_x3', cat: 'pack', name: 'Trio Coffres Magiques', price: '19,99 €', cents: 1999,
       accent: '#f472b6',
-      desc: 'Dans chaque coffre, le 1er tirage est légendaire : 55 % de chances d’un dragon entier (50 éclats si tu les as tous), sinon 10 éclats',
-      perks: ['3 Coffres Magiques', '500 gemmes', '10 000 or', 'Légendaire tiré déjà à 5★ : gemmes ou éclats épiques à la place'],
-      rew: { gems: 500, gold: 10000, chests: { magique: 3 } }
+      scene: 'c07_1', desc: 'Premier tirage de chaque coffre magique, légendaire garanti. 55 % de chances de recevoir un dragon entier (50 éclats si tu les as tous), sinon 10 éclats. À 5★, conversion en gemmes ou éclats épiques.',
+      perks: ['700 gemmes', '14 000 or', '3 coffres magiques'],
+      rew: { gems: 700, gold: 14000, chests: { magique: 3 }, epicRandom: 1 }
     },
 
     /* === 2. GEMMES === */
@@ -173,79 +173,6 @@
     const st = document.createElement('style');
     st.id = 'bs-css';
     st.textContent = `
-      @keyframes bsSheen{0%{transform:translateX(-140%) skewX(-22deg)}100%{transform:translateX(260%) skewX(-22deg)}}
-      @keyframes bsFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
-      @keyframes bsGlowPulse{0%,100%{opacity:.55;transform:scale(1)}50%{opacity:.95;transform:scale(1.06)}}
-      .bs-wrap{display:flex;flex-direction:column;gap:24px;margin:10px auto 28px;max-width:1180px;padding:0 12px 24px}
-
-      /* Bannière Royale Salle du Trésor */
-      .bs-hero{position:relative;overflow:hidden;padding:22px 24px;border-radius:22px;background:radial-gradient(circle at 82% 28%,rgba(255,209,102,.24),transparent 48%),radial-gradient(circle at 12% 80%,rgba(168,85,247,.26),transparent 52%),linear-gradient(135deg,#2b1554 0%,#160b2e 55%,#1f103d 100%);border:1.5px solid rgba(255,209,102,.52);box-shadow:0 16px 42px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,244,184,.25);display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}
-      .bs-hero::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 0%,rgba(255,224,130,.14),transparent 62%);pointer-events:none}
-      .bs-hero-art{position:absolute;right:0;top:0;width:400px;height:100%;object-fit:cover;object-position:center 22%;opacity:.46;pointer-events:none;user-select:none;-webkit-mask-image:linear-gradient(90deg,transparent 0%,rgba(0,0,0,.78) 38%,#000 100%);mask-image:linear-gradient(90deg,transparent 0%,rgba(0,0,0,.78) 38%,#000 100%)}
-      .bs-hero-txt{position:relative;z-index:2;max-width:650px}
-      .bs-hero-kicker{display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:99px;background:rgba(255,209,102,.15);border:1px solid rgba(255,209,102,.45);color:#ffe899;font:800 11px/1 Inter,sans-serif;letter-spacing:.9px;text-transform:uppercase;margin-bottom:8px}
-      .bs-hero h2{margin:0 0 6px;font:400 clamp(24px,3.2vw,34px)/1.05 Anton,Impact,sans-serif;letter-spacing:.8px;background:linear-gradient(180deg,#ffffff 0%,#ffe799 52%,#f59e0b 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 10px rgba(0,0,0,.45))}
-      .bs-hero p{margin:0;font-size:13.5px;color:#dfd7f7;line-height:1.45}
-      .bs-hero-bal{position:relative;z-index:2;display:flex;align-items:center;gap:10px;padding:11px 18px;border-radius:16px;background:linear-gradient(180deg,rgba(14,28,58,.9),rgba(10,16,38,.95));border:1.5px solid rgba(56,189,248,.55);box-shadow:0 8px 22px rgba(0,0,0,.4),inset 0 1px 0 rgba(186,230,253,.3)}
-      .bs-hero-bal b{color:#9beeff;font:900 18px/1 Inter,sans-serif;font-variant-numeric:tabular-nums}
-      .bs-hero-bal small{display:block;font:700 10.5px Inter,sans-serif;color:#93c5fd;letter-spacing:.5px;text-transform:uppercase;margin-top:2px}
-
-      /* Titres de section */
-      .bs-sec-h{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 -10px;padding-bottom:8px;border-bottom:1px solid rgba(255,209,102,.18)}
-      .bs-sec-h h3{margin:0;font:400 20px/1.15 Anton,Impact,sans-serif;letter-spacing:.7px;color:#fff4c2;display:flex;align-items:center;gap:9px;text-shadow:0 2px 10px rgba(0,0,0,.5)}
-      .bs-sec-h small{font:700 12px Inter,sans-serif;color:#b8aed8;background:rgba(255,255,255,.06);padding:4px 10px;border-radius:99px;border:1px solid rgba(255,255,255,.1)}
-      .bs-ico{width:21px;height:21px;vertical-align:-4px;flex-shrink:0}
-      .bs-ico.sm{width:15px;height:15px;vertical-align:-2px}
-
-      /* Grilles */
-      .bs-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(248px,1fr));gap:16px}
-      .bs-grid.gems{grid-template-columns:repeat(auto-fill,minmax(172px,1fr));gap:14px}
-      .bs-grid.dragons{grid-template-columns:repeat(auto-fit,minmax(198px,1fr));gap:14px}
-
-      /* Cartes Royales */
-      .bs-card{position:relative;display:flex;flex-direction:column;justify-content:space-between;gap:12px;padding:16px 15px 15px;border-radius:20px;background:radial-gradient(circle at 50% 0%,color-mix(in srgb,var(--ac,#ffd166) 20%,transparent),transparent 58%),linear-gradient(170deg,rgba(36,21,70,.96) 0%,rgba(15,9,32,.98) 100%);border:1.5px solid rgba(255,255,255,.15);box-shadow:0 12px 30px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.14);transition:transform .2s cubic-bezier(.2,.9,.3,1),border-color .2s,box-shadow .2s;overflow:hidden}
-      .bs-card::after{content:"";position:absolute;top:0;left:0;width:45%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.13),transparent);transform:translateX(-160%) skewX(-22deg);pointer-events:none}
-      .bs-card:hover{transform:translateY(-5px);border-color:var(--ac,#ffd166);box-shadow:0 18px 38px rgba(0,0,0,.55),0 0 28px color-mix(in srgb,var(--ac,#ffd166) 28%,transparent)}
-      .bs-card:hover::after{animation:bsSheen .85s ease}
-      .bs-card.feat{border-color:color-mix(in srgb,var(--ac,#ffd166) 62%,rgba(255,255,255,.2));background:radial-gradient(circle at 50% 0%,color-mix(in srgb,var(--ac,#ffd166) 28%,transparent),transparent 56%),linear-gradient(170deg,rgba(52,26,94,.97) 0%,rgba(17,9,36,.99) 100%)}
-      @supports not (color:color-mix(in srgb,red,blue)){.bs-card{background:linear-gradient(170deg,rgba(36,21,70,.96) 0%,rgba(15,9,32,.98) 100%)}.bs-card.feat{background:linear-gradient(170deg,rgba(52,26,94,.97) 0%,rgba(17,9,36,.99) 100%)}}
-      .bs-card.done{opacity:.62;filter:saturate(.6)}
-      .bs-rib{position:absolute;top:11px;right:11px;padding:4px 10px;border-radius:99px;font:900 10.5px/1.15 Inter,sans-serif;color:#fff;letter-spacing:.55px;text-transform:uppercase;box-shadow:0 4px 14px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.35);z-index:3}
-
-      /* Scène visuelle AAA des Packs (artwork 3D peint bord-à-bord) */
-      .bs-card.pack-card,.bs-card.gem-card{padding:0;gap:0}
-      .bs-pack-stage{position:relative;height:154px;overflow:hidden;background:#120826}
-      .bs-pack-stage::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 52%,rgba(17,9,36,.97) 100%);pointer-events:none}
-      .bs-pack-img{width:100%;height:100%;object-fit:cover;object-position:center;display:block;transition:transform .3s ease}
-      .bs-card:hover .bs-pack-img{transform:scale(1.07)}
-      .bs-card-body{padding:10px 14px 14px;display:flex;flex-direction:column;gap:10px;flex:1;justify-content:space-between}
-      .bs-title{margin:0 0 3px;font:900 17px/1.18 Inter,sans-serif;color:#fff;letter-spacing:-.1px}
-      .bs-desc{margin:0;font-size:12px;color:#c7bee4;line-height:1.35}
-      .bs-chips{display:flex;flex-wrap:wrap;gap:6px;margin:9px 0 2px}
-      .bs-chip{display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border-radius:9px;background:rgba(255,255,255,.07);border:1px solid color-mix(in srgb,var(--ac,#ffd166) 32%,rgba(255,255,255,.1));font:700 11.5px/1.15 Inter,sans-serif;color:#f5f2ff}
-      .bs-chip::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--ac,#ffd166);box-shadow:0 0 6px var(--ac,#ffd166);flex-shrink:0}
-
-      /* Scène AAA des Gemmes (6 illustrations 3D peintes) */
-      .bs-gem-stage{position:relative;height:142px;overflow:hidden;background:#0e1028}
-      .bs-gem-stage::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 55%,rgba(15,9,32,.97) 100%);pointer-events:none}
-      .bs-gem-img{width:100%;height:100%;object-fit:cover;object-position:center;display:block;transition:transform .28s ease}
-      .bs-card:hover .bs-gem-img{transform:scale(1.08)}
-      .bs-gem-info{display:flex;flex-direction:column;align-items:center;text-align:center;gap:3px;padding:2px 0 4px}
-      .bs-gem-num{font:900 28px/1 Inter,sans-serif;background:linear-gradient(180deg,#ffffff 10%,#7fe3ff 100%);-webkit-background-clip:text;background-clip:text;color:transparent;letter-spacing:-.4px;filter:drop-shadow(0 2px 8px rgba(56,189,248,.35))}
-      .bs-gem-bon{font:800 11px Inter,sans-serif;color:#6ee7b7;background:rgba(16,185,129,.16);border:1px solid rgba(52,211,153,.45);padding:3px 9px;border-radius:99px;margin-top:2px}
-
-      /* Cartes Collector Dragons Légendaires */
-      .bs-card.dragon{padding:0;gap:0}
-      .bs-drag-banner{position:relative;height:186px;overflow:hidden;display:flex;align-items:flex-end;justify-content:center;background:radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--ac,#ffd166) 44%,#1c1038),#100820 82%)}
-      .bs-drag-banner::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--ac,#ffd166) 35%,transparent),transparent 65%);animation:bsGlowPulse 3.6s ease-in-out infinite;pointer-events:none}
-      .bs-drag-banner::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 50%,rgba(15,9,32,.96) 100%);pointer-events:none}
-      .bs-drag-img{position:relative;z-index:1;width:100%;height:100%;object-fit:cover;object-position:center 18%;transition:transform .32s ease;filter:drop-shadow(0 10px 20px rgba(0,0,0,.55))}
-      .bs-card.dragon:hover .bs-drag-img{transform:scale(1.07)}
-      .bs-drag-body{padding:12px 15px 15px;display:flex;flex-direction:column;gap:10px;flex:1;justify-content:space-between}
-      .bs-drag-meta{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
-      .bs-drag-owned{font:800 10.5px Inter,sans-serif;color:#fde047;background:rgba(255,209,102,.14);border:1px solid rgba(255,209,102,.38);padding:2px 8px;border-radius:99px}
-
-      /* Bouton Or Impérial */
       .bs-btn{width:100%;padding:12px 14px;border-radius:13px;border:1px solid rgba(255,248,200,.72);background:linear-gradient(180deg,#ffe899 0%,#f7be38 52%,#df8b12 100%);color:#1c0e02;font:900 14.5px/1 Inter,sans-serif;letter-spacing:.2px;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 6px 18px rgba(245,158,11,.36);transition:transform .14s ease,filter .14s ease,box-shadow .14s ease}
       .bs-btn:hover:not(:disabled){filter:brightness(1.08);transform:translateY(-2px);box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 10px 24px rgba(245,158,11,.48)}
       .bs-btn:active:not(:disabled){transform:translateY(0) scale(.98)}
@@ -261,15 +188,7 @@
       .bs-mod-rew span{padding:6px 12px;border-radius:99px;background:rgba(255,209,102,.14);border:1px solid rgba(255,209,102,.45);font:800 13px Inter,sans-serif;color:#fff4c2}
       .bs-mod .bs-row{display:flex;gap:10px;justify-content:center;margin-top:6px}
       .bs-mod .bs-cancel{padding:11px 16px;border-radius:13px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#e2dcf5;font:700 13px Inter,sans-serif;cursor:pointer}
-      @media (max-width:680px),(max-height:480px){
-        .bs-hero{padding:15px 16px;border-radius:16px}
-        .bs-hero-art{height:112px;opacity:.2}
-        .bs-grid{grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:12px}
-        .bs-grid.gems{grid-template-columns:repeat(auto-fill,minmax(142px,1fr));gap:10px}
-        .bs-pack-stage{height:122px}
-        .bs-gem-stage{height:112px}
-        .bs-drag-banner{height:146px}
-      }
+      .bs-mod{max-height:90dvh;overflow:auto}
     `;
     document.head.appendChild(st);
   }
@@ -280,94 +199,202 @@
     return !!(SV && SV.stripeBought && SV.stripeBought[id]);
   }
 
+  // The gallery is a preview only. Checkout still uses the selected offer ID.
+  const films = {
+    pack_bienvenue:'eclosion', pack_aventurier:'gaia',
+    pack_conquerant:'kaldera', pack_magique_x3:'noxar'
+  };
+  const stills = {kaldera:'c03_3', leviathan:'c04_2', gaia:'c05_2', solarion:'c06_2', noxar:'c07_3'};
+  const shelves = {pack:'Packs royaux',dragon:'Dragons',gem:'Gemmes'};
+  const chosen = {};
+  let shelf = 'pack', paused = false;
+  const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const titleOf = o => o.dragonId ? (_('byId')?.(o.dragonId)?.name || o.name.split(' · ')[0]) :
+    o.amount ? o.amount.toLocaleString('fr-FR') + ' gemmes' : o.name;
+  const posterOf = o => 'img/cine/' + (o.scene || stills[o.dragonId] || 'c04_1') + '.webp';
+  const thumbOf = o => o.dragonId ? 'img/dragons/'+o.dragonId+'-bd.webp' : SHOP_IMG+o.id+'.webp';
+  const available = cat => OFFERS.filter(o => o.cat===cat && vendue(o));
+  function gallery(){
+    const cats = Object.keys(shelves).filter(c=>available(c).length);
+    if (!cats.length) return '<p>Les offres sont momentanément indisponibles.</p>';
+    if (!cats.includes(shelf)) shelf=cats[0];
+    const list=available(shelf), o=list.find(x=>x.id===chosen[shelf]) || list[0];
+    chosen[shelf]=o.id;
+    const film=o.dragonId || films[o.id], pack=shelf==='pack', gem=shelf==='gem';
+    const rewards=perksDe(o), bonus=pack?rewards.pop():'';
+    const dragon=o.dragonId && rewards.shift();
+    const bought=o.once && alreadyBought(o.id);
+    const auto=film && !paused && !reduced() && !navigator.connection?.saveData;
+    const tagline=pack?(o.once?'Offre unique':'Collection royale'):gem?o.name:o.ribbon;
+    const controls=film?`<div class="tr-controls">
+      <button data-tr="play" aria-label="${auto?'Pause':'Lecture'}">${auto?'Ⅱ':'▶'}</button>
+      <button data-tr="cinema">⛶ &nbsp; Cinéma</button></div>`:'';
+    return `<div class="tr-top">
+      <nav aria-label="Rayons">${cats.map(c=>`<button data-tr="shelf" data-key="${c}" aria-pressed="${c===shelf}">${shelves[c]}</button>`).join('')}</nav>
+      <span>${SVG_GEM} ${((_('SV')||{}).gems|0).toLocaleString('fr-FR')}</span></div>
+      <section class="tr-stage tr-${shelf}" style="--tone:${o.accent||'#70dbff'}">
+        <div class="tr-world">
+          <img class="tr-bg" src="${posterOf(o)}" alt="">
+          ${film?`<video muted playsinline disablepictureinpicture preload="none" data-src="${SHOP_IMG}${film}.mp4" ${auto?`src="${SHOP_IMG}${film}.mp4" autoplay`:''}></video>`:''}
+        </div>
+        ${!o.dragonId?`<img class="tr-treasure" alt="" src="${thumbOf(o)}">`:''}
+        ${controls}
+        <div class="tr-story" aria-live="polite">
+          <div class="tr-kicker">${tagline}</div>
+          <h2>${esc(titleOf(o))}</h2>
+          <div class="tr-rule"><i></i></div>
+          ${dragon?`<p class="tr-bonus">${etatDragon(o)==='neuf'?'Niveau 1 · Sans étoile':esc(dragon)}</p>`:''}
+          ${gem?'':`<div class="tr-money"><b>${SVG_GEM} ${rewards[0]}</b><b><i></i>${rewards[1]}</b></div>
+          <div class="tr-items">${rewards.slice(2).map(p=>`<div>${esc(p)}</div>`).join('')}</div>`}
+          ${bonus?`<p class="tr-bonus">✦ &nbsp;${esc(bonus)}</p>`:''}
+          ${o.desc?`<details><summary>Chances de tirage</summary>${esc(o.desc)}</details>`:''}
+          ${gem?'':`<button class="tr-guide" data-tr="guide">${pack?'Voir les dragons possibles':'Découvrir ses compétences'} &nbsp; ›</button>`}
+          <div class="tr-action">${bouton(o, (o.dragonId && etatDragon(o)==='neuf'?'Invoquer':'Obtenir')+' &nbsp; · &nbsp; '+prix(o), bought)}
+          ${!ETAT.ouverte||bought?`<strong>${prix(o)}</strong>`:''}</div>
+        </div>
+      </section>
+      <div class="tr-rail">
+        ${list.map(item=>`<button data-tr="pick" data-key="${item.id}" aria-pressed="${item===o}" style="--tone:${item.accent||'#7ce6ff'}">
+          <img alt="" src="${thumbOf(item)}"><span>${esc(titleOf(item).replace(/^Pack /,''))}<small>${prix(item)}</small></span>
+        </button>`).join('')}
+      </div>`;
+  }
   function renderTab() {
     injectCSS();
-    const SV = _('SV') || {};
-    const byId = _('byId'), ARTD = _('ARTD') || 'img/dragons/';
     lireEtat();
     if (Date.now() - derniereVerif > 60000) { derniereVerif = Date.now(); setTimeout(verifierAchats, 400); }
-    const packs = OFFERS.filter(o => o.cat === 'pack' && vendue(o));
-    const gems = OFFERS.filter(o => o.cat === 'gem' && vendue(o));
-    const dragons = OFFERS.filter(o => o.cat === 'dragon' && vendue(o));
-
-    const packHtml = packs.map(o => {
-      const bought = o.once && alreadyBought(o.id);
-      return `<div data-vfx="${o.id}" data-luxe="${o.cents>=1199}" class="bs-card feat pack-card${bought ? ' done' : ''}" style="--ac:${o.accent || '#ffd166'}">
-        ${o.ribbon ? `<span class="bs-rib" style="background:${o.ribbonCol}">${o.ribbon}</span>` : ''}
-        <div class="bs-pack-stage"><img class="bs-pack-img" loading="lazy" src="${SHOP_IMG}${o.id}.webp" alt="${o.name}"></div>
-        <div class="bs-card-body">
-          <div>
-            <h4 class="bs-title">${o.name}</h4>
-            <p class="bs-desc">${o.desc}</p>
-            <div class="bs-chips">${perksDe(o).map(p => `<span class="bs-chip">${p}</span>`).join('')}</div>
-          </div>
-          ${bouton(o, 'Obtenir · ' + prix(o), bought)}
-        </div>
-      </div>`;
-    }).join('');
-
-    const gemHtml = gems.map((o, idx) => `<div data-vfx="${o.id}" data-luxe="${o.cents>=1199}" class="bs-card gem-card${o.ribbon ? ' feat' : ''}" style="--ac:${['#65d0fb','#40e5ca','#739eff','#c795ff','#ff9a64','#ffda72'][OFFERS.filter(x=>x.cat==='gem').indexOf(o)]||'#ffda72'}">
-      ${o.ribbon ? `<span class="bs-rib" style="background:${o.ribbonCol}">${o.ribbon}</span>` : ''}
-      <div class="bs-gem-stage"><img class="bs-gem-img" loading="lazy" src="${SHOP_IMG}${o.id}.webp" alt="${o.name}"></div>
-      <div class="bs-card-body">
-        <div class="bs-gem-info">
-          <div class="bs-gem-num">${o.rew.gems.toLocaleString('fr-FR')}</div>
-          <div class="bs-desc">${o.name}</div>
-        </div>
-        ${bouton(o, prix(o))}
-      </div>
-    </div>`).join('');
-
-    const dragonHtml = dragons.map(o => {
-      const c = byId && byId(o.dragonId);
-      const etat = etatDragon(o);
-      return `<div data-vfx="${o.dragonId}" data-luxe="${o.cents>=1199}" class="bs-card feat dragon" style="--ac:${o.accent || '#ffd166'}">
-        <span class="bs-rib" style="background:${o.ribbonCol}">${o.ribbon}</span>
-        <div class="bs-drag-banner">
-          <img class="bs-drag-img" loading="lazy" src="${ARTD}${o.dragonId}-bd.webp" alt="${c ? c.name : o.name}">
-        </div>
-        <div class="bs-drag-body">
-          <div>
-            <div class="bs-drag-meta">
-              <h4 class="bs-title">${c ? c.name : o.name}</h4>
-              ${etat === 'neuf' ? '' : `<span class="bs-drag-owned">${etat === 'max' ? 'Déjà à 5★' : 'Déjà à toi'}</span>`}
-            </div>
-            <p class="bs-desc">${etat === 'max' ? 'Déjà à 5★ : tu reçois des gemmes à la place du dragon' : etat === 'eclats' ? 'Déjà dans ta réserve : tu reçois ses éclats à la place' : 'Rejoint ta réserve au niveau 1, sans étoile'}</p>
-            <div class="bs-chips">${perksDe(o).map(p => `<span class="bs-chip">${p}</span>`).join('')}</div>
-          </div>
-          ${bouton(o, 'Invoquer · ' + prix(o))}
-        </div>
-      </div>`;
-    }).join('');
-
     return `<div class="bs-wrap">
-      <div class="bs-hero">
-        <img class="bs-hero-art" src="${ARTD}solarion-bd.webp" alt="" aria-hidden="true">
-        <div class="bs-hero-txt">
-          <span class="bs-hero-kicker">${SVG_CROWN} Salle du Trésor Royal</span>
-          <h2>Gemmes, Coffres & Dragons Légendaires</h2>
-          <p>${ETAT.ouverte === true ? 'Paiement par carte bancaire sur la page sécurisée de Stripe. Ton achat arrive dans ta partie à ton retour dans le jeu.' : 'Voici les offres prévues. Elles ne sont pas encore en vente.'}</p>
-        </div>
-        <div class="bs-hero-bal">
-          ${SVG_GEM}
-          <div><b>${(SV.gems | 0).toLocaleString('fr-FR')}</b><small>Gemmes en réserve</small></div>
-        </div>
-      </div>
-
-      ${ETAT.ouverte !== true ? '<div class="bs-stripe-foot" style="border-color:rgba(255,209,102,.5);color:#ffe899"><b>Les achats ouvrent bientôt.</b> Rien ne peut être payé pour l’instant.</div>' : ''}
-      ${ETAT.mode === 'test' ? '<div class="bs-stripe-foot" style="border-color:rgba(56,189,248,.6);color:#9beeff"><b>Mode essai.</b> Aucun vrai paiement : carte de test de Stripe seulement.</div>' : ''}
-      <div class="bs-sec-h"><h3>${SVG_CHEST} Packs Royaux</h3><small>Gemmes, or et coffres</small></div>
-      <div class="bs-grid">${packHtml}</div>
-
-      <div class="bs-sec-h"><h3>${SVG_GEM} Réserves de Gemmes</h3><small>Coffres, énergie & boutique</small></div>
-      <div class="bs-grid gems">${gemHtml}</div>
-
-      <div class="bs-sec-h"><h3>${SVG_CROWN} Dragons Légendaires Directs</h3><small>Livrés au niveau 1, sans étoile</small></div>
-      <div class="bs-grid dragons">${dragonHtml}</div>
-
-      <div class="bs-stripe-foot">${SVG_LOCK} Paiement chiffré géré par <b>Stripe</b> · Aucune coordonnée bancaire ne passe par le jeu · Achats rattachés à ton compte${ETAT.ouverte === true ? ' · <a href="cgv.html" target="_blank" rel="noopener" style="color:#9beeff">Conditions de vente</a>' : ''}</div>
+      ${ETAT.mode==='test'?'<div class="tr-notice">Mode essai · Carte de test Stripe uniquement</div>':''}
+      <div class="tr-gallery">${gallery()}</div>
+      <div class="tr-terms">${SVG_LOCK} ${ETAT.ouverte===true?'Paiement via Stripe · Achat lié à ton compte · <a href="cgv.html" target="_blank" rel="noopener">Conditions de vente</a>':'Aperçu de la boutique · Achats indisponibles'}
+      <br>Les scènes illustrent l’univers du jeu. Seules les récompenses indiquées sont incluses.</div>
     </div>`;
   }
+  function playClip(v){
+    if (!v.src) v.src=v.dataset.src;
+    v.muted=true;
+    if(v.ended) v.currentTime=0;
+    v.play().catch(()=>updatePlayer(v));
+  }
+  function updatePlayer(v){
+    const button=v.closest('.tr-stage, .tr-film')?.querySelector('[data-tr="play"]');
+    if(!button)return;
+    const stopped=v.paused||v.ended;
+    button.textContent=v.ended?'↻':stopped?'▶':'Ⅱ';
+    button.setAttribute('aria-label',v.ended?'Revoir':stopped?'Lecture':'Pause');
+    if(v.currentTime>0||!stopped)v.classList.add('visible');
+  }
+  for(const name of ['playing','pause','ended','error'])document.addEventListener(name,e=>{
+    const v=e.target;
+    if(!v.matches?.('video[data-src]'))return;
+    if(name==='error'){
+      v.classList.remove('visible');
+      const area=v.closest('.tr-stage, .tr-film');
+      if(area)area.querySelector('[data-tr="play"]').disabled=true;
+    }else updatePlayer(v);
+  },true);
+  /* v319 : le jeu redessine parfois tout l'écran (app.innerHTML). La vidéo de la scène était alors recréée et repartait de zéro :
+     la nouvelle reprend où l'ancienne en était (même film, redessin dans la seconde et demie). */
+  let suite={src:'',t:0,at:0};
+  document.addEventListener('timeupdate',e=>{
+    const v=e.target;
+    if(v.matches?.('.tr-stage video[data-src]'))suite={src:v.dataset.src,t:v.currentTime,at:performance.now()};
+  },true);
+  document.addEventListener('loadedmetadata',e=>{
+    const v=e.target;
+    if(v.matches?.('.tr-stage video[data-src]')&&v.dataset.src===suite.src&&suite.t>.4&&performance.now()-suite.at<1500&&v.currentTime<.3&&suite.t<v.duration-.3)
+      try{v.currentTime=suite.t}catch(x){}
+  },true);
+  function cinema(root,v){
+    if(!window.HTMLDialogElement)return;   /* v319 : pas de fenêtre <dialog> sur ce navigateur : le film reste dans la scène */
+    v.pause();
+    const dlg=document.createElement('dialog');
+    dlg.className='tr-film';
+    dlg.setAttribute('aria-label','Aperçu cinématique');
+    dlg.innerHTML=`<video playsinline muted poster="${root.querySelector('.tr-bg').src}" data-src="${v.dataset.src}"></video>
+      <div class="tr-controls"><button data-tr="play" aria-label="Pause">Ⅱ</button><button data-tr="close">Fermer ×</button></div>`;
+    document.body.append(dlg);
+    const clip=dlg.querySelector('video');
+    dlg.addEventListener('close',()=>{clip.pause();dlg.remove()},{once:true});
+    dlg.addEventListener('keydown',e=>e.stopPropagation());
+    dlg.showModal(); playClip(clip);
+  }
+  function guide(root){
+    const o=byOfferId(chosen[shelf]), own=_('SV')?.owned||{};
+    const pool=o.dragonId?[_('byId')?.(o.dragonId)].filter(Boolean):epiques();
+    const missing=pool.filter(c=>!own[c.id]);
+    const choices=missing.length?missing:pool;
+    if(!choices.length||!window.HTMLDialogElement)return;
+    root.querySelector('video')?.pause();
+    const dlg=document.createElement('dialog');
+    dlg.className='tr-guidebook';
+    dlg.setAttribute('aria-label','Grimoire des dragons');
+    dlg.innerHTML=`<form method="dialog"><button aria-label="Fermer">×</button></form>
+      <section></section>
+      ${o.dragonId?'':`<footer><p>${missing.length?'Un de ces dragons épiques est tiré au hasard.':'Collection complète · '+esc(perksDe(o).pop())}</p>
+      <nav aria-label="Dragons épiques">${choices.map((c,i)=>`<button data-page="${i}"><img src="img/dragons/${c.id}-pp.webp" alt="">${esc(c.name)}</button>`).join('')}</nav></footer>`}`;
+    function page(i){
+      const c=choices[i], skills=[c.basic,c.special,c.ult,c.passive];
+      dlg.querySelector('section').innerHTML=`<img class="tr-portrait" src="img/dragons/${c.id}-bd.webp" alt="">
+        <article><small>${esc(c.role)} · ${esc(c.cls)}</small><h2>${esc(c.name)}</h2>
+        ${skills.map((skill,j)=>skill?`<p><b>${esc(skill.n)}</b><em>${['Attaque','Spéciale','Ultime','Passif'][j]}</em><br>${esc(skill.d)}</p>`:'').join('')}</article>`;
+      dlg.querySelectorAll('[data-page]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.page===i));
+    }
+    dlg.addEventListener('click',e=>{
+      const btn=e.target.closest('[data-page]');
+      if(btn){page(+btn.dataset.page);dlg.scrollTop=0}
+    });
+    dlg.addEventListener('keydown',e=>e.stopPropagation());
+    dlg.addEventListener('close',()=>dlg.remove(),{once:true});
+    page(0);document.body.append(dlg);dlg.showModal();
+  }
+  function select(root,action,key,focus){
+    if(action==='shelf')shelf=key;else chosen[shelf]=key;
+    root.querySelector('video')?.pause();
+    root.innerHTML=gallery();
+    const btn=root.querySelector('[data-tr="'+action+'"][aria-pressed=true]');
+    if(focus)btn?.focus({preventScroll:true});
+    const rail=root.querySelector('.tr-rail'), active=rail?.querySelector('[aria-pressed=true]');
+    if(active)rail.scrollLeft=active.offsetLeft-(rail.clientWidth-active.offsetWidth)/2;
+  }
+  document.addEventListener('click',e=>{
+    const btn=e.target.closest?.('[data-tr]');
+    if(!btn)return;
+    const root=btn.closest('.tr-gallery, .tr-film'), action=btn.dataset.tr;
+    if(!root)return;
+    const v=root.querySelector('video');
+    if(action==='guide')return guide(root);
+    if(action==='close')return root.close();
+    if(action==='cinema')return cinema(root,v);
+    if(action==='play'){
+      if(v.paused){paused=false;playClip(v)}else{paused=true;v.pause()}
+      return;
+    }
+    if(btn.getAttribute('aria-pressed')!=='true')select(root,action,btn.dataset.key,true);
+  });
+  document.addEventListener('keydown',e=>{
+    const btn=e.target.closest?.('.tr-rail button,.tr-top nav button');
+    if(!btn||!['ArrowRight','ArrowLeft'].includes(e.key))return;
+    e.preventDefault();
+    const next=e.key==='ArrowRight'?btn.nextElementSibling||btn.parentElement.firstElementChild:btn.previousElementSibling||btn.parentElement.lastElementChild;
+    next.click();
+    if(next.isConnected)next.focus();
+  });
+  let touch;
+  document.addEventListener('touchstart',e=>{
+    const stage=e.target.closest?.('.tr-stage');
+    touch=stage && !e.target.closest('button,details') && e.touches.length===1 ? {stage,x:e.touches[0].clientX,y:e.touches[0].clientY}:null;
+  },{passive:true});
+  document.addEventListener('touchend',e=>{
+    const t=touch;touch=null;
+    if(!t?.stage.isConnected || e.touches.length)return;
+    let dx=e.changedTouches[0].clientX-t.x, dy=e.changedTouches[0].clientY-t.y;
+    if(document.documentElement.classList.contains('rot'))[dx,dy]=[dy,-dx];   /* v319 : jeu tourné (téléphone tenu debout), les axes du doigt aussi */
+    if(Math.abs(dx)<55||Math.abs(dx)<Math.abs(dy)*1.6)return;
+    const root=t.stage.closest('.tr-gallery'), list=available(shelf);
+    const i=list.findIndex(o=>o.id===chosen[shelf]);
+    select(root,'pick',list[(i+list.length+(dx<0?1:-1))%list.length].id,false);
+  },{passive:true});
 
   /* =================== MODALES & CHECKOUT STRIPE =================== */
   function showModal(title, bodyHtml, btnLabel, onOk) {
@@ -515,7 +542,7 @@
     });
     tente(() => {
     if (r.epicRandom && R) {
-      const pool = R.filter(c => !c.npc && !c.djOnly && !c.x && c.rar === 'E');
+      const pool = epiques();
       const unowned = pool.filter(c => !SV.owned[c.id]);
       const pick = (unowned.length ? unowned : pool)[Math.floor(Math.random() * (unowned.length ? unowned.length : pool.length))];
       if (pick) {

@@ -82,7 +82,7 @@ html.short #tir .tchip{font-size:13px;padding:3px 10px 3px 4px}html.short #tir .
   try{
    (items||[]).forEach(it=>{
     const id=it&&it.id;if(!id||IMG[id])return;
-    if(!B||!B.ART||B.ART[id]==null){IMG[id]={ok:false};return}   /* pas d'illustration connue : repli direct, aucune requête */
+    if(!B||!B.ART||B.ART[id]==null){if(!(B&&B.ARTN>0))IMG[id]={ok:false};return}   /* pas d'illustration connue : repli direct, aucune requête ; v319 : tant que le catalogue des portraits arrive encore, ce « non » n'est pas retenu */
     const e={ok:null,img:new Image()};IMG[id]=e;e.img.decoding='async';
     e.img.onload=()=>{(e.img.decode?e.img.decode():Promise.resolve()).catch(()=>{}).then(()=>e.ok=true)};
     e.img.onerror=()=>e.ok=false;e.img.src=B.ARTD+id+'.webp';

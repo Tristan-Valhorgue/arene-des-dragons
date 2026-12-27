@@ -46,7 +46,7 @@
       const p = window.Fluide && Fluide.pre, dt = performance.now() - t0;
       if (done || !p || dt > maxMs) return;
       if (p.etat !== 'attente' && p.etat !== 'en cours') return;
-      if (p.etat === 'en cours' && p.faits >= p.seuil) return;
+      if (p.etat === 'en cours' && p.faits + (p.rates || 0) >= p.seuil) return;
       const k = p.etat === 'en cours' && p.seuil ? Math.min(1, p.faits / p.seuil) : 0;
       setProgress(de + (a - de) * Math.max(k, Math.min(1, dt / maxMs) * .5), label);
       await pause(50);
@@ -105,7 +105,7 @@
 
     // Récupère la liste des dragons à précharger (Prologue pour les nouveaux joueurs, équipe active sinon)
     const SV = _('SV');
-    const isFresh = SV && !SV.prologueDone && !(SV.stage | 0) && !(SV.cx | 0);
+    const isFresh = premierFn ? premierNeuf : !!(SV && !SV.prologueDone && !(SV.stage | 0) && !(SV.cx | 0));
     const teamIds = isFresh
       ? ['brasero', 'maelstrom', 'sylve']
       : (SV && Array.isArray(SV.team) ? SV.team : ['brasero', 'maelstrom', 'sylve']).filter(Boolean).slice(0, 5);
@@ -114,11 +114,9 @@
     /* v251 : un nouveau joueur commence par le combat du Prologue, pas par l'accueil. Ses 6 dragons passent donc avant
        les bâtiments de l'accueil (environ 12 Mo) : sur un réseau lent ils arrivaient en dernier. */
     const allUrls = isFresh ? dragonGlbs.concat(PBR_TEX, QG_GLBS) : PBR_TEX.concat(QG_GLBS, dragonGlbs);
-    /* v283 : le Prologue affiche le vrai modèle d'Abysmalis (6 Mo). Pour un nouveau joueur il part en premier, seul, et il est
-       monté dès qu'il est reçu ; s'il n'est pas là à temps, le jeu montre l'Empereur dessiné en code puis le remplace. */
-    const BOSS0 = 'models/ennemis_aaa/dj_abysmalis.glb', BOSS = window.Boss3D && Boss3D.fichier ? Boss3D.fichier('dj_abysmalis', BOSS0) : BOSS0;
-    const bossPret = () => { try { return _('B3OK.dj_abysmalis') === 1; } catch (e) { return true; } };
-    if (isFresh) fetchQuiet(BOSS).then(() => { try { _("b3One(R.find(x=>x.id==='dj_abysmalis'))"); } catch (e) { } });
+    // Boss3D already fetches, parses and caches the model. Start it immediately.
+    const bossPret = () => _('B3OK.dj_abysmalis') === 1;
+    if (isFresh) _("b3One(R.find(x=>x.id==='dj_abysmalis'))");
     /* v290 : ce que montre la première scène (sol et fond de l'arène, icônes des 15 attaques, 6 portraits : 0,75 Mo) part tout de suite */
     const EL5 = ['feu', 'eau', 'nature', 'lumiere', 'ombre'];
     const SCENE1 = ['img/decors/nuit-sol' + (window.Decor && Decor.PETIT ? '-1024' : '') + '.webp', 'img/decors/nuit-fond.webp', 'img/decors/nuit-sol-lueur.webp', 'img/dragons/dj_abysmalis-pp.webp?v=296']
@@ -132,8 +130,11 @@
        de secours : le rideau n'attend plus les 12 Mo de l'accueil. Ils sont téléchargés ensuite, en
        arrière-plan et deux par deux, pendant le Prologue : l'accueil les trouve dans le cache du navigateur à la fin. */
     if (premierFn && premierNeuf) {
-      await chauffe(6000, 16, 66, 'Éveil des Cinq Fondateurs…');
-      for (let w = 0; w < 50 && !done && !bossPret() && performance.now() - tRun < 9000; w++) { setProgress(66 + w * .14, 'Abysmalis sort de l’Abîme…'); await pause(100); }   /* v289 : jusqu'à 5 s (avant : 1,5 s), sans dépasser 9 s depuis le début (v290) */   // v283 : jusqu'à 1,5 s de plus si le boss finit d'arriver
+      await chauffe(3200, 16, 66, 'Éveil des Cinq Fondateurs…');
+      // Shared budget with shader warmup. The prologue swaps in the model when ready.
+      for (let w = 0; !done && !bossPret() && performance.now() - tRun < 3500; w++) {
+        setProgress(66 + w * .2, 'Abysmalis'); await pause(80);
+      }
       /* « Passer » touché pendant l'attente : le Prologue est déjà lancé, mais les téléchargements de fond ci-dessous restent à faire */
       if (!done) {
         setProgress(74, 'Il y a mille ans…');

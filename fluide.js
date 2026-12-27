@@ -261,7 +261,7 @@
         if (fini || performance.now() - x[4] > 30000) { try { gl.deleteShader(x[1]); gl.deleteShader(x[2]); gl.deleteProgram(x[0]); } catch (e) { } vol.splice(i, 1); pre.faits++; }
       }
       // sous le rideau de chargement on charge fort ; ensuite doucement, pour ne pas gêner l'image
-      var lot = document.hidden ? 0 : (document.getElementById('ad-boot') ? F.LOT_RIDEAU || 8 : presse && urgent.length ? F.LOT_PRESSE || 8 : urgent.length || suiv < pre.seuil ? F.LOT_URGENT || (tactile ? 3 : 5) : F.LOT_JEU || 2), n;
+      var lot = document.hidden ? 0 : (!premier() && document.getElementById('ad-boot') ? F.LOT_RIDEAU || 8 : presse && urgent.length ? F.LOT_PRESSE || 8 : urgent.length || suiv < pre.seuil ? F.LOT_URGENT || (tactile ? 3 : 5) : F.LOT_JEU || 2), n;
       /* les programmes très longs ne prennent la place de personne */
       function part(n) { try { x = lance(n); x[3] = file.lourds.indexOf(n) >= 0; x[4] = performance.now(); vol.push(x); return x[3] ? 0 : 1; } catch (e) { pre.rates++; return 0; } }
       var legers = vol.filter(function (x) { return !x[3]; }).length, bout = premier() ? file.length : pre.seuil;
@@ -280,7 +280,16 @@
   }
   try {
     if (window.fetch && !/[?&]prechauffe=0/.test(location.search)) {
-      fetch(PACK).then(function (r) { return r.ok ? r.json() : null; }).then(function (pk) {
+      // Regenerate the gzip copy when bumping the pack version. Older browsers use JSON.
+      function original() { return fetch(PACK).then(function (r) { return r.ok ? r.json() : null; }); }
+      function compact() {
+        return fetch('shaders.' + F.v + '.gz').then(function (r) {
+          if (!r.ok || !r.body) throw Error('pack');
+          if (r.headers.get('Content-Encoding') === 'gzip') return r.json();
+          return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json();
+        });
+      }
+      (window.DecompressionStream ? compact().catch(original) : original()).then(function (pk) {
         if (pk && pk.L && pk.P) prechauffe(pk); else F.pre.etat = 'sans paquet';
       }).catch(function () { F.pre.etat = 'sans paquet'; });
     }

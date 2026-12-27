@@ -35,6 +35,8 @@ window.VolAventure={create(a,m,O,allowed,progress,close){
  <button data-nav="pilot">Vol guidé</button><button class="current" data-nav="fight">Combattre</button></footer>`;
  ui.appendChild(hud);
  const $=q=>hud.querySelector(q),stick=$('.stick'),pilotBtn=$('[data-nav=pilot]'),fightBtn=$('[data-nav=fight]');
+ const marker=$('.target'),label=$('.target span'),area=$('.region'),weather=$('.meteo'),mission=$('.mission'),stateText=$('.state');
+ const setText=(el,value)=>{if(el.textContent!==value)el.textContent=value};
  const wing=[],B3=J('B3OK');let cote=0;
  const keys=new Set(),actors=new Map(),mapBits=world.children.filter(o=>['mapOnly','fir','oak'].includes(o.name));
  let active=false,auto=false,started=false,yaw=0,alt=1.3,speed=0,roll=0,drag=null,thumb=null,sx=0,sy=0,up=0,nearest=-1,ready=false,focus=-1,env;
@@ -171,11 +173,11 @@ window.VolAventure={create(a,m,O,allowed,progress,close){
   const regionId=region(focus),rec=record(focus),can=ok(focus);
   ready=focus===nearest&&min<2&&can&&pos.y-ground(marks[nearest].x,marks[nearest].z)<2.95;
   const n=clamp(Math.round(pos.x/34)+1,0,2);
-  $('.region').textContent=['Galeries hautes','Côte des Brisants','Terres volcaniques'][n];
-  $('.meteo').textContent=env.weather(t,pos,reduce);
-  $('.mission').textContent=rec?.t||'Rencontre';
-  $('.state').textContent=!allowed(regionId)?'Chapitre verrouillé':!can?'Termine les étapes précédentes':ready?(J('COARSE')?'À portée':'À portée · E pour combattre'):dist(focus)<2?'Descends vers les ennemis':'Rencontre '+(focus%30+1)+' / 30 · '+Math.round(dist(focus)*6)+' m';
-  fightBtn.hidden=!ready;pilotBtn.textContent=auto?'Arrêter':'Vol guidé';
+  setText(area,['Galeries hautes','Côte des Brisants','Terres volcaniques'][n]);
+  setText(weather,env.weather(t,pos,reduce));
+  setText(mission,rec?.t||'Rencontre');
+  setText(stateText,!allowed(regionId)?'Chapitre verrouillé':!can?'Termine les étapes précédentes':ready?(J('COARSE')?'À portée':'À portée · E pour combattre'):dist(focus)<2?'Descends vers les ennemis':'Rencontre '+(focus%30+1)+' / 30 · '+Math.round(dist(focus)*6)+' m');
+  if(fightBtn.hidden!==!ready)fightBtn.hidden=!ready;setText(pilotBtn,auto?'Arrêter':'Vol guidé');
   m.outer.position.copy(pos);m.outer.rotation.set(0,yaw,roll,'YXZ');
   m.outer.scale.setScalar(.209/Math.max(.7,m.size||1));m.fly=1;F('idleAnim')(m,t);
   wing.forEach((buddy,i)=>{
@@ -200,13 +202,13 @@ window.VolAventure={create(a,m,O,allowed,progress,close){
   cam.position.y=Math.max(cam.position.y,ground(cam.position.x,cam.position.z)+.75);
   tmp.set(pos.x+dx*1.38-dz*offset*.21,pos.y+.49-.47*height,pos.z+dz*1.38+dx*offset*.21);
   if(snap)aim.copy(tmp);else aim.lerp(tmp,1-Math.exp(-d*19));
-  cam.aspect=aspect;cam.updateProjectionMatrix();cam.lookAt(aim);
+  if(cam.aspect!==aspect){cam.aspect=aspect;cam.updateProjectionMatrix()}cam.lookAt(aim);
   if(!reduce)cam.rotateZ(roll*.095);
   cam.updateMatrixWorld();env.center(cam.position);
   const v=marks[focus];env.aimAt(v,can,rec?.boss,dist(focus));tmp.copy(v);tmp.y=ground(v.x,v.z)+1.43;tmp.project(cam);
-  const marker=$('.target'),behind=tmp.z>1||tmp.z< -1;
+  const behind=tmp.z>1||tmp.z< -1;
   marker.style.left=clamp(50+tmp.x*50,13,87)+'%';marker.style.top=clamp(50-tmp.y*50,26,74)+'%';
-  $('.target span').textContent=behind?'Derrière toi':can?(rec?.boss?'Boss':'Patrouille'):'Verrouillé';
+  setText(label,behind?'Derrière toi':can?(rec?.boss?'Boss':'Patrouille'):'Verrouillé');
   a.sea.material.uniforms.time.value=reduce?0:t;
   renderer.setRenderTarget(null);renderer.render(scene,cam)
  }

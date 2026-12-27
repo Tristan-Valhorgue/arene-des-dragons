@@ -29,10 +29,10 @@ except ImportError:
 # Catalogue canonique côté serveur — source UNIQUE de vérité pour les prix (en centimes d'euro)
 STRIPE_OFFERS: Dict[str, Dict[str, Any]] = {
     # Packs Spéciaux
-    "pack_bienvenue":   {"name": "Pack Bienvenue (150 gemmes + 2 500 or + Coffre d'or + Dragon Épique)", "cents": 199},
-    "pack_aventurier":  {"name": "Pack Aventurier (450 gemmes + 6 000 or + 2 Coffres d'or + Énergie)",    "cents": 499},
-    "pack_conquerant":  {"name": "Pack Conquérant (1 400 gemmes + 20 000 or + 2 Coffres Légendaires)",     "cents": 1499},
-    "pack_magique_x3":  {"name": "Trio Coffres Magiques (3 Coffres Magiques + 500 gemmes + 10 000 or)",    "cents": 1999},
+    "pack_bienvenue":   {"name": "Pack Bienvenue (200 gemmes, 3 500 or, 2 coffres d’or, bonus épique)", "cents": 199},
+    "pack_aventurier":  {"name": "Pack Aventurier (550 gemmes, 8 000 or, 3 coffres d’or, 120 énergie en Campagne et en Aventure, bonus épique)",    "cents": 499},
+    "pack_conquerant":  {"name": "Pack Conquérant (1 700 gemmes, 25 000 or, 3 coffres légendaires, 15 reliques par zone, bonus épique)",     "cents": 1499},
+    "pack_magique_x3":  {"name": "Trio magique (700 gemmes, 14 000 or, 3 coffres magiques, bonus épique)",    "cents": 1999},
     # Gemmes
     "gems_100":         {"name": "100 Gemmes — Arène des Dragons",   "cents": 99},
     "gems_320":         {"name": "320 Gemmes — Arène des Dragons",   "cents": 299},
