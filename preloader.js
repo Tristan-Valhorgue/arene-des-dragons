@@ -113,7 +113,7 @@
 
     /* v251 : un nouveau joueur commence par le combat du Prologue, pas par l'accueil. Ses 6 dragons passent donc avant
        les bâtiments de l'accueil (environ 12 Mo) : sur un réseau lent ils arrivaient en dernier. */
-    const allUrls = isFresh ? dragonGlbs.concat(PBR_TEX, QG_GLBS) : PBR_TEX.concat(QG_GLBS, dragonGlbs);
+    const allUrls = dragonGlbs.concat(PBR_TEX, QG_GLBS);
     // Boss3D already fetches, parses and caches the model. Start it immediately.
     const bossPret = () => _('B3OK.dj_abysmalis') === 1;
     if (isFresh) _("b3One(R.find(x=>x.id==='dj_abysmalis'))");
@@ -130,10 +130,14 @@
        de secours : le rideau n'attend plus les 12 Mo de l'accueil. Ils sont téléchargés ensuite, en
        arrière-plan et deux par deux, pendant le Prologue : l'accueil les trouve dans le cache du navigateur à la fin. */
     if (premierFn && premierNeuf) {
-      await chauffe(3200, 16, 66, 'Éveil des Cinq Fondateurs…');
-      // Shared budget with shader warmup. The prologue swaps in the model when ready.
-      for (let w = 0; !done && !bossPret() && performance.now() - tRun < 3500; w++) {
-        setProgress(66 + w * .2, 'Abysmalis'); await pause(80);
+      // The 7 s opening uses a separate renderer. Battle shaders can finish during it.
+      const intro = !!window.Chroniques3D?.open;
+      if (intro) window.Fondateurs3D?.prepareOpening?.();
+      await chauffe(intro ? 1800 : 3200, 16, 66, 'Éveil des Cinq Fondateurs.'); if (!intro && !done && window.Fluide && Fluide.quandPret) await new Promise(r => Fluide.quandPret(r, Math.max(0, 3200 - (performance.now() - tRun))));   /* v320 : le film attend ses propres programmes (1,8 s au plus, le plafond donné à Abysmalis) */
+      const budget = intro ? 1800 : 3500;
+      while (!done && !bossPret() && performance.now() - tRun < budget) {
+        setProgress(16 + 54 * (performance.now() - tRun) / budget, 'Abysmalis');
+        await pause(60);
       }
       /* « Passer » touché pendant l'attente : le Prologue est déjà lancé, mais les téléchargements de fond ci-dessous restent à faire */
       if (!done) {
@@ -160,56 +164,29 @@
       });
       return;
     }
-    /* joueur qui revient : l'accueil est construit dès que ses programmes de rendu sont prêts (3,5 s au plus), pendant que ses fichiers se téléchargent */
-    const ecran = chauffe(3500, 14, 14, null).then(lance);
-    const total = allUrls.length;
-    let loaded = 0;
-
-    // Préchargement parallèle par lots de 6 pour ne pas saturer le navigateur
-    const concurrency = 6;
-    let cursor = 0;
-    async function worker() {
-      while (cursor < total && !done) {
-        const idx = cursor++;
-        const url = allUrls[idx];
-        await fetchQuiet(url);
-        loaded++;
-        const ratio = loaded / total;
-        const pct = 15 + ratio * 72;
-        const stepLabel = isFresh ? (ratio < 0.2 ? 'Éveil de tes dragons 3D…' : ratio < 0.5 ? 'Chargement des textures haute définition…' : 'Construction de la Citadelle 3D…') :
-          ratio < 0.30 ? 'Chargement des textures haute définition…' :
-          ratio < 0.72 ? 'Construction de la Citadelle 3D…' :
-                         'Éveil de tes dragons 3D…';
-        setProgress(pct, stepLabel);
-      }
-    }
-
-    const workers = [];
-    for (let i = 0; i < concurrency; i++) workers.push(worker());
-    await Promise.all(workers);
-    await ecran;
+    // Prepare the actual village while shaders compile. Its team and chest can wait.
+    const village = window.QG3D && QG3D.prepare && _('V')
+      ? QG3D.prepare(k => {
+          if (!done) setProgress(16 + k * 65, 'Construction de la Citadelle 3D.');
+        }).catch(() => {})
+      : Promise.resolve();
+    await chauffe(2600, 15, 69, null);
     if (done) return;
-
-    // Attend que tous les bâtiments 3D du QG soient parsés & montés (max 3 s) pour éviter tout pop-in / freeze après le rideau
-    setProgress(88, 'Assemblage de la Citadelle 3D…');
-    try {
-      if (window.QG3D && QG3D.whenReady) {
-        await Promise.race([QG3D.whenReady(), new Promise(r => setTimeout(r, 3000))]);
-      }
-    } catch (e) { }
+    lance();
     if (done) return;
-
-    // Précharge les dragons dans Creat + le coffre 3D AAA
-    setProgress(91, 'Compilation des shaders WebGL…');
-    try { if (window.Creat && Creat.pre) Creat.pre(teamIds); } catch (e) { }
-    try { if (window.AAA && AAA.charge) AAA.charge('coffre', () => {}); } catch (e) { }
-
-    // Laisse 6 frames WebGL s'exécuter pour chauffer les shaders avant d'ouvrir le rideau
-    for (let f = 0; f < 6; f++) {
-      await new Promise(r => requestAnimationFrame(r));
-      setProgress(92 + f * 1.3, 'Finalisation du rendu 3D…');
+    setProgress(85, 'Assemblage de la Citadelle 3D.');
+    await Promise.race([village, pause(3000)]);
+    for (let f = 0; f < 3 && !done; f++) {
+      await image();
+      setProgress(90 + f * 3, 'Finalisation du rendu 3D.');
     }
     finish();
+    // Give the first visible frame priority over optional work.
+    setTimeout(() => {
+      if (document.hidden || _('S.screen') !== 'home') return;
+      try { if (window.Creat && Creat.pre) Creat.pre(teamIds); } catch (e) { }
+      try { if (window.AAA && AAA.charge) AAA.charge('coffre', () => {}); } catch (e) { }
+    }, 850);
   }
 
   window.Preloader = { run, finish, setProgress, premier };

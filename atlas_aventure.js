@@ -633,9 +633,20 @@ function frame(t,dt){
  if(a.flight?.active){a.flight.frame(t,d,aspect,T3.renderer);return true}
  a.zoom+=((a.view<0?0:1)-a.zoom)*k;
  a.focus+=((a.view<0?0:(a.view-1)*34)-a.focus)*k;
+ // Once the camera settles, pins only need projecting if the list or viewport changes.
+ if(Math.abs(a.zoom-(a.view<0?0:1))<1e-6)a.zoom=a.view<0?0:1;
+ if(Math.abs(a.focus-(a.view<0?0:(a.view-1)*34))<1e-5)a.focus=a.view<0?0:(a.view-1)*34;
  const half=(1-a.zoom)*Math.max(33,55/aspect)+a.zoom*Math.max(h<500?29:24,18/aspect);
- const c=a.camera;c.left=-half*aspect;c.right=half*aspect;c.top=half;c.bottom=-half;
- c.position.set(a.focus,109,55);c.lookAt(a.focus,0,1.3);c.updateProjectionMatrix();c.updateMatrixWorld();
+ const c=a.camera;
+ if(a.projected!==a.pins||c.top!==half||c.right!==half*aspect||c.position.x!==a.focus){
+  c.left=-half*aspect;c.right=half*aspect;c.top=half;c.bottom=-half;
+  c.position.set(a.focus,109,55);c.lookAt(a.focus,0,1.3);c.updateProjectionMatrix();c.updateMatrixWorld();
+  for(const [b,pos] of a.pins){
+   const pt=a.v.copy(pos).setY(Math.min(pos.y,2.4)).project(c);
+   b.style.left=(pt.x+1)*50+'%';b.style.top=(1-pt.y)*50+'%';
+  }
+  a.projected=a.pins;
+ }
  a.sea.material.uniforms.time.value=snap?0:t;
  const diff=a.selected-a.at;
  a.at+=snap?diff:Math.sign(diff)*Math.min(Math.abs(diff),d*(2.5+Math.abs(diff)*2.8));
@@ -648,9 +659,6 @@ function frame(t,dt){
   const yaw=Math.abs(diff)<.025?-.55:Math.atan2(q.x-v.x,q.z-v.z);
   o.rotation.y+=Math.atan2(Math.sin(yaw-o.rotation.y),Math.cos(yaw-o.rotation.y))*k;
   O.F('idleAnim')(m,t);
- }
- for(const [b,pos] of a.pins){
-  const pt=a.v.copy(pos).setY(Math.min(pos.y,2.4)).project(c);b.style.left=(pt.x+1)*50+'%';b.style.top=(1-pt.y)*50+'%';
  }
  T3.renderer.setRenderTarget(null);T3.renderer.render(a.scene,c);return true
 }

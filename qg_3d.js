@@ -130,11 +130,15 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
   const UHQ_IDS = { camp: 1, cav: 1, dj: 1, shop: 1, guilde: 1, pvp: 1, tit: 1, exp: 1, tri: 1, sanctuaire: 1 };
   const UHQ_CACHE = {}, UHQ_PROM = {};
   let PBR_SHARED = null;
+  const pbrReady = [];
   function getSharedPBR() {
     if (PBR_SHARED) return PBR_SHARED;
     const tl = new THREE.TextureLoader();
     const ld = p => {
-      const t = tl.load('models/qg_uhq/tex/' + p + '?v=135');
+      let t;
+      pbrReady.push(new Promise(resolve => {
+        t = tl.load('models/qg_uhq/tex/' + p + '?v=135', () => resolve(), undefined, () => resolve());
+      }));
       t.wrapS = t.wrapT = THREE.RepeatWrapping; t.flipY = false; t.anisotropy = 4;
       return t;
     };
@@ -248,10 +252,16 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
   function h2n(hArr, N, strength) {
     const c = document.createElement('canvas'); c.width = c.height = N;
     const ctx = c.getContext('2d'), im = ctx.createImageData(N, N), d = im.data;
-    const at = (x, y) => hArr[((y & (N - 1)) * N) + (x & (N - 1))];
-    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-      const dx = (at(x + 1, y) - at(x - 1, y)) * strength, dy = (at(x, y + 1) - at(x, y - 1)) * strength, inv = 1 / Math.hypot(dx, dy, 1), i = (y * N + x) * 4;
+    // All three tileable height maps are powers of two.
+    const mask=N-1;
+    for(let y=0,i=0;y<N;y++){
+     const row=y*N, up=((y-1)&mask)*N, down=((y+1)&mask)*N;
+     for(let x=0;x<N;x++,i+=4){
+      const dx=(hArr[row+((x+1)&mask)]-hArr[row+((x-1)&mask)])*strength;
+      const dy=(hArr[down+x]-hArr[up+x])*strength;
+      const inv=1/Math.sqrt(dx*dx+dy*dy+1);
       d[i] = (-dx * inv * 0.5 + 0.5) * 255; d[i + 1] = (-dy * inv * 0.5 + 0.5) * 255; d[i + 2] = (inv * 0.5 + 0.5) * 255; d[i + 3] = 255;
+     }
     }
     ctx.putImageData(im, 0, 0);
     const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; t.flipY = false;
@@ -360,7 +370,7 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
     const acc = i => {
       const a = json.accessors[i], bv = json.bufferViews[a.bufferView], T = TY[a.componentType], n = NB[a.type] || 1;
       const start = binOff + (bv.byteOffset || 0) + (a.byteOffset || 0);
-      return { arr: new T(ab.slice(start, start + a.count * n * T.BYTES_PER_ELEMENT)), n, norm: a.componentType === 5121 || a.componentType === 5123 };
+      return { arr: new T(ab, start, a.count * n), n, norm: a.componentType === 5121 || a.componentType === 5123 };
     };
     const shared = getSharedPBR();
     const details = getDetailMaps();
@@ -490,14 +500,39 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
     root.rotation.y = Math.PI;
   }
   function loadUHQ(id, cb) {
-    if (UHQ_CACHE[id]) { cb(UHQ_CACHE[id]); return; }
+    if (UHQ_CACHE[id]) { if (cb) cb(UHQ_CACHE[id]); return UHQ_PROM[id]; }
     if (!UHQ_PROM[id]) {
       UHQ_PROM[id] = fetch('models/qg_uhq/' + id + '.glb?v=293')
         .then(r => r.ok ? r.arrayBuffer() : null)
         .then(ab => { const sc = ab ? parseGLB(ab, id) : null; if (sc && id === 'dj') finDonjon(sc); if (sc) UHQ_CACHE[id] = sc; return sc; })
         .catch(e => { console.error('UHQ_ERR', id, e); return null; });
     }
-    UHQ_PROM[id].then(sc => { if (sc) cb(sc); });
+    if (cb) UHQ_PROM[id].then(sc => { if (sc) cb(sc); });
+    return UHQ_PROM[id];
+  }
+  // Clones share their GL buffers and materials with the 14 cached prototypes.
+  // Keep them for a quick round trip, then release only the GPU copies.
+  let retireUHQ = 0;
+  function retainVillage(base) {
+    clearTimeout(retireUHQ);
+    base.addEventListener('removed', function left() {
+      base.removeEventListener('removed', left);
+      clearTimeout(retireUHQ);
+      retireUHQ = setTimeout(() => {
+        const materials = new Set();
+        for (const root of Object.values(UHQ_CACHE)) root.traverse(o => {
+          if (!o.isMesh) return;
+          o.geometry.dispose();
+          materials.add(o.material);
+        });
+        materials.forEach(m => m.dispose());
+      }, matchMedia('(pointer:coarse)').matches ? 8000 : 30000);
+    });
+  }
+  function fixedVillageMesh(o) {
+    o.userData.shared = true;
+    o.updateMatrix();
+    o.matrixAutoUpdate = false;
   }
   function placeDecoUHQ(parent, id, x, y, z, ry = 0, sc = 1) {
     const h = new THREE.Group();
@@ -506,7 +541,7 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
     loadUHQ(id, proto => {
       if (!h.parent) return;
       const cl = proto.clone(true);
-      cl.traverse(o => { if (o.isMesh) { o.castShadow = (id === 'fontaine'); o.receiveShadow = true; o.raycast = () => {}; } });
+      cl.traverse(o => { if (o.isMesh) { fixedVillageMesh(o); o.castShadow = (id === 'fontaine'); o.receiveShadow = true; o.raycast = () => {}; } });
       h.add(cl);
     });
     return h;
@@ -524,7 +559,7 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
       });
       const cl = sc.clone(true);
       cl.name = 'uhq_' + id;
-      cl.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.userData.go = id; } });
+      cl.traverse(o => { if (o.isMesh) { fixedVillageMesh(o); o.castShadow = o.receiveShadow = true; o.userData.go = id; } });
       cl.userData.go = id;
       g.add(cl);
     });
@@ -535,27 +570,6 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
   function qgMaps() {
     if (QG_MAPS) return QG_MAPS;
     const mkC = n => { const c = document.createElement('canvas'); c.width = c.height = n; return c; };
-    const heightToNormal = (hArr, N, strength) => {
-      const c = mkC(N), ctx = c.getContext('2d'), im = ctx.createImageData(N, N), d = im.data;
-      const at = (x, y) => hArr[((y & (N - 1)) * N) + (x & (N - 1))];
-      for (let y = 0; y < N; y++) {
-        for (let x = 0; x < N; x++) {
-          const dx = (at(x + 1, y) - at(x - 1, y)) * strength;
-          const dy = (at(x, y + 1) - at(x, y - 1)) * strength;
-          const inv = 1 / Math.hypot(dx, dy, 1);
-          const idx = (y * N + x) * 4;
-          d[idx] = ((-dx * inv) * 0.5 + 0.5) * 255;
-          d[idx + 1] = ((-dy * inv) * 0.5 + 0.5) * 255;
-          d[idx + 2] = (inv * 0.5 + 0.5) * 255;
-          d[idx + 3] = 255;
-        }
-      }
-      ctx.putImageData(im, 0, 0);
-      const t = new THREE.CanvasTexture(c);
-      t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
-      return t;
-    };
-
     // 1. Pavés médiévaux 512x512 (Albedo + Normal — 4x plus rapide au démarrage, même netteté avec anisotropy 8)
     const CN = 512, cc = mkC(CN), cctx = cc.getContext('2d');
     cctx.fillStyle = '#5a5042'; cctx.fillRect(0, 0, CN, CN);
@@ -603,7 +617,8 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
     }
     const cobCol = new THREE.CanvasTexture(cc);
     cobCol.wrapS = cobCol.wrapT = THREE.RepeatWrapping; cobCol.anisotropy = 8; cobCol.encoding = THREE.sRGBEncoding;
-    const cobNrm = heightToNormal(ch, CN, 5.2);
+    const cobNrm = h2n(ch, CN, 5.2);
+    cobNrm.anisotropy = 8; cobNrm.flipY = true;
 
     // lot qg 19/12 : les textures de feuillage et d'écorce (2 et 3) servaient aux arbres à facettes, remplacés par vegetation()
     QG_MAPS = { cobCol, cobNrm };
@@ -1007,7 +1022,7 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
     const SM = (c, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.82, envMapIntensity: 0.65 }, o));
     const ST = c => SM(c, { map: rk.col, normalMap: rk.nrm });
     const WD = SM('#5b412e', { map: rk.col, normalMap: rk.nrm, roughness: 0.9 });
-    const grp = (x, z, go, ry = 0) => { const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; if (go) { g.userData.go = go; if (UHQ_IDS[go]) { g.userData.qgLieu = go; setTimeout(() => mountUHQ(g, go), 0); } } T3.view.add(g); return g };
+    const grp = (x, z, go, ry = 0) => { const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; if (go) { g.userData.go = go; if (UHQ_IDS[go]) { g.userData.qgLieu = go; if (!UHQ_CACHE[go]) setTimeout(() => mountUHQ(g, go), 0); } } T3.view.add(g); return g };
     const box = (p, m, w, h, d, x, y, z, rx = 0, ry = 0, rz = 0) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.rotation.set(rx, ry, rz); b.castShadow = b.receiveShadow = true; p.add(b); return b };
     const cyl = (p, m, r1, r2, h, x, y, z, n = 14) => { const b = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, n), m); b.position.set(x, y, z); b.castShadow = b.receiveShadow = true; p.add(b); return b };
     const cone = (p, m, r, h, x, y, z, n = 8) => { const b = new THREE.Mesh(new THREE.ConeGeometry(r, h, n), m); b.position.set(x, y, z); b.castShadow = b.receiveShadow = true; p.add(b); return b };
@@ -1030,6 +1045,7 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
     /* --- 0. Socle du village : chemins, herbe, arbres, buissons, fleurs, lanternes, fanions --- */
     {
       const base = grp(0, 0, null);
+      retainVillage(base);
       const gy = solY();
       let sd = 4242; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647, RR = (a, b) => a + rnd() * (b - a);
       const pick = a => a[rnd() * a.length | 0];
@@ -2098,20 +2114,21 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
       const el = a.el;
       el._x = el._x == null || k === 1 ? a.x : el._x + (a.x - el._x) * k;
       el._y = el._y == null || k === 1 ? a.y : el._y + (a.y - el._y) * k;
-      el.style.transform = `translate(${el._x.toFixed(1)}px,${el._y.toFixed(1)}px)`;
+      const transform = `translate(${el._x.toFixed(1)}px,${el._y.toFixed(1)}px)`;
+      if (el._qgTransform !== transform) el.style.transform = el._qgTransform = transform;
     });
   }
 
   /* ---------- forêt du décor : on retire les arbres qui envahissent le village ou bouchent le premier plan ---------- */
   function coupeForet() {
     const E = _('T3').env; if (!E) return;
-    E.updateMatrixWorld(true);
     const v = new THREE.Vector3();
     E.traverse(o => {
       if (!o.isMesh || o.isInstancedMesh || !o.geometry || !o.geometry.index) return;
       const g = o.geometry; if (g.userData.qgCut) return;
       const leaf = !!o.customDepthMaterial, hx = o.material && o.material.color ? o.material.color.getHexString() : '', trunk = hx === '4a3524' || hx === '110904';
       if (!leaf && !trunk) return;
+      o.updateWorldMatrix(true, false);
       g.userData.qgCut = 1;
       const P = g.attributes.position, A = g.index.array, mw = o.matrixWorld; let n = 0;
       for (let i = 0; i < A.length; i += 3) {
@@ -2493,9 +2510,21 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
     }
   }
 
-  function whenReady() {
-    const ps = Object.values(UHQ_PROM);
-    return ps.length ? Promise.all(ps) : Promise.resolve();
+  // The scene and loader share a single download and parse for each model.
+  async function prepare(onProgress) {
+    getSharedPBR();
+    const ids = [...Object.keys(UHQ_IDS), 'maison_a','maison_b','tour_garde','fontaine'];
+    let cursor = 0, loaded = 0;
+    async function worker() {
+      while (cursor < ids.length) {
+        await loadUHQ(ids[cursor++]);
+        onProgress(++loaded / ids.length);
+      }
+    }
+    await Promise.all([worker(), worker(), worker(), worker(), ...pbrReady]);
   }
-  window.QG3D = { init, cam, build, frame, vue, x, open, whenReady, matiere: matiereMaps };
+  function whenReady() {
+    return Promise.all([...Object.values(UHQ_PROM), ...pbrReady]);
+  }
+  window.QG3D = { init, cam, build, frame, vue, x, open, whenReady, prepare, matiere: matiereMaps };
 })();

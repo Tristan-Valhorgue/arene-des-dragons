@@ -470,7 +470,10 @@ window.Chroniques3D=(()=>{
   const finish=()=>{if(closed)return;closed=true;window.removeEventListener('keydown',key,true);cut?.dispose();attente=1;
    ov.innerHTML='<p style="position:absolute;inset:0;margin:auto;height:1.4em;text-align:center;opacity:0;font:600 16px system-ui">Le combat se prépare…</p>';
    ov.firstChild.animate?.([{opacity:0},{opacity:.85}],{duration:300,delay:450,fill:'forwards'});
-   setTimeout(()=>{try{done()}catch(e){console.error('Prologue',e)}attente=0;ov.style.transition='opacity .45s';setTimeout(()=>{ov.style.opacity=0;ov.style.pointerEvents='none';setTimeout(()=>ov.remove(),460)},260)},70)};
+   const suite=()=>{try{done()}catch(e){console.error('Prologue',e)}attente=0;ov.style.transition='opacity .45s';setTimeout(()=>{ov.style.opacity=0;ov.style.pointerEvents='none';setTimeout(()=>ov.remove(),460)},260)};
+   /* v320 : nouveau joueur : le combat du Prologue se prépare pendant le film (le rideau ne l'attend plus). Film passé avant la fin, ou appareil lent :
+      on reste sur « Le combat se prépare… » jusqu'à ce que ses programmes soient prêts (5 s au plus), au lieu de lancer un combat figé plusieurs secondes. */
+   setTimeout(()=>{let neuf=false;try{const sv=get('SV');neuf=!!sv&&!sv.prologueDone&&!(sv.stage|0)&&!(sv.cx|0)&&get('S').screen==='home'}catch(e){}const F=window.Fluide;if(neuf&&F&&F.quandPret)F.quandPret(suite,5000);else suite()},70)};
   const [pause,skip]=ov.querySelectorAll('button');
   pause.onclick=()=>{paused=!paused;cut?.pause(paused);pause.innerText=paused?'Reprendre':'Pause'};
   skip.onclick=finish;

@@ -100,15 +100,25 @@
   const c=document.createElement('canvas');c.width=w;c.height=h;
   const ctx=c.getContext('2d');ctx.drawImage(im,0,0,w,h);
   const src=ctx.getImageData(0,0,w,h).data;
-  const lum=new Float32Array(w*h);
-  for(let i=0,j=0;i<lum.length;i++,j+=4)lum[i]=(src[j]*.299+src[j+1]*.587+src[j+2]*.114)/255;
+  // Three rolling luminance rows. Edge samples repeat at the boundary.
   const out=ctx.createImageData(w,h),d=out.data;
-  const at=(x,y)=>lum[(y<0?0:y>=h?h-1:y)*w+(x<0?0:x>=w?w-1:x)];
-  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-   const tl=at(x-1,y-1),t=at(x,y-1),tr=at(x+1,y-1),l=at(x-1,y),r=at(x+1,y),bl=at(x-1,y+1),b=at(x,y+1),br=at(x+1,y+1);
-   const dx=((tr+2*r+br)-(tl+2*l+bl))*strength,dy=((bl+2*b+br)-(tl+2*t+tr))*strength;
-   const inv=1/Math.hypot(dx,dy,1),k=(y*w+x)*4;
-   d[k]=((-dx*inv)*.5+.5)*255;d[k+1]=((-dy*inv)*.5+.5)*255;d[k+2]=(inv*.5+.5)*255;d[k+3]=255;
+  function row(buf,y){
+   for(let x=1,j=y*w*4;x<=w;x++,j+=4)
+    buf[x]=(src[j]*.299+src[j+1]*.587+src[j+2]*.114)/255;
+   buf[0]=buf[1];buf[w+1]=buf[w];
+  }
+  let top=new Float32Array(w+2),mid=new Float32Array(w+2),bottom=new Float32Array(w+2);
+  row(mid,0);top.set(mid);
+  for(let y=0,k=0;y<h;y++){
+   if(y+1<h)row(bottom,y+1);else bottom.set(mid);
+   for(let x=1;x<=w;x++,k+=4){
+    const l=x-1,r=x+1;
+    const dx=((top[r]+2*mid[r]+bottom[r])-(top[l]+2*mid[l]+bottom[l]))*strength;
+    const dy=((bottom[l]+2*bottom[x]+bottom[r])-(top[l]+2*top[x]+top[r]))*strength;
+    const inv=1/Math.sqrt(dx*dx+dy*dy+1);
+    d[k]=(-dx*inv*.5+.5)*255;d[k+1]=(-dy*inv*.5+.5)*255;d[k+2]=(inv*.5+.5)*255;d[k+3]=255;
+   }
+   const spare=top;top=mid;mid=bottom;bottom=spare;
   }
   ctx.putImageData(out,0,0);
   const tex=new THREE.CanvasTexture(c);

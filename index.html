@@ -27,7 +27,14 @@
 <link rel="apple-touch-icon" href="img/icone-180.png">
 <link rel="manifest" href="manifest.webmanifest">
 <title>Arène des Dragons</title>
-<link rel="preload" as="script" href="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js">
+<link rel="preload" as="script" href="vendor/three-r128/three.min.js">
+<script>
+if(window.DecompressionStream&&!/[?&]prechauffe=0/.test(location.search)){
+ const link=document.createElement('link');
+ link.rel='preload';link.as='fetch';link.crossOrigin='anonymous';link.href='shaders.318.gz';
+ document.head.appendChild(link);
+}
+</script>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 /* VOICE: épique et joueur, combat d'arène.
@@ -894,8 +901,8 @@ html.short body .tui-slot b,html.short body .tui-card small,html.short body .en2
 <div id="glv" aria-hidden="true"></div>
 <div id="app"></div>
 <div id="fx"></div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="fluide.js?v=319"></script>
+<script src="vendor/three-r128/three.min.js"></script>
+<script src="fluide.js?v=320"></script>
 <script src="attaques.js?v=296"></script>
 <script src="vfx.js?v=311"></script>
 <script src="cinematiques.js?v=311"></script>
@@ -909,7 +916,7 @@ html.short body .tui-slot b,html.short body .tui-card small,html.short body .en2
 <script src="campagne2.js?v=303"></script>
 <script src="icones_ui.js?v=296"></script>
 <script src="arene_3d.js?v=311"></script>
-<script src="decors.js?v=296"></script>
+<script src="decors.js?v=320"></script>
 <script src="env_hd.js?v=311"></script>
 <script src="aaa.js?v=296"></script>
 <script src="decors_campagne.js?v=311"></script>
@@ -929,7 +936,7 @@ html.short body .tui-slot b,html.short body .tui-card small,html.short body .en2
 <script src="team_ui.js?v=311"></script>
 <script src="arene_rework.js?v=297"></script>
 <script src="colisee.js?v=311"></script>
-<script src="preloader.js?v=319"></script>
+<script src="preloader.js?v=320"></script>
 <script src="butin.js?v=295"></script>
 <script src="tirage.js?v=319"></script>
 <script src="equip.js?v=304"></script>
@@ -942,8 +949,8 @@ html.short body .tui-slot b,html.short body .tui-card small,html.short body .en2
 <script src="donjon_boss_3d.js?v=175"></script>
 <script src="donjon_rework.js?v=311"></script>
 <link rel="stylesheet" href="aventure_design.css?v=318">
-<script src="vol_aventure.js?v=319"></script>
-<script src="atlas_aventure.js?v=318"></script>
+<script src="vol_aventure.js?v=320"></script>
+<script src="atlas_aventure.js?v=320"></script>
 <script src="campagne_monde.js?v=311"></script>
 <script src="mer_expedition.js?v=311"></script>
 <script src="caverne.js?v=311"></script>
@@ -964,18 +971,18 @@ html.short body .tui-slot b,html.short body .tui-card small,html.short body .en2
 <script src="boutons.js?v=285"></script>
 <script src="barres.js?v=295"></script>
 <script src="aides.js?v=296"></script>
-<script src="qg_3d.js?v=318"></script>
+<script src="qg_3d.js?v=320"></script>
 <script src="debloc.js?v=295"></script>
 <script src="fondateurs_tete.js?v=283"></script>
 <script src="fondateurs_torse.js?v=283"></script>
 <script src="fondateurs_ailes.js?v=283"></script>
 <script src="fondateurs_membres.js?v=283"></script>
-<script src="fondateurs_3d.js?v=311"></script>
+<script src="fondateurs_3d.js?v=320"></script>
 <script src="moteur_aaa.js?v=296"></script>
 <script src="vie_lumiere.js?v=311"></script>
 <script src="titans_aaa_3d.js?v=296"></script>
 <script src="dragons_aaa_3d.js?v=311"></script>
-<script src="chroniques_3d.js?v=311"></script>
+<script src="chroniques_3d.js?v=320"></script>
 <script src="onboarding_rework.js?v=318"></script>
 <script src="scellement.js?v=295"></script>
 <script src="vie_scene.js?v=311"></script>
@@ -1354,7 +1361,7 @@ function loadArt(){
     et relançait la vidéo de la Boutique. On ne redessine que si l'écran affiché attend un portrait (rond dessiné ou vignette 3D à la place
     du fichier, carte sans illustration, fiche d'un dragon), une fois par seconde au plus. */
  const attend=()=>{try{return (S.screen==='dragon'&&!ART[S.artK])||!!document.querySelector('#app .dcard:not(.hasart)')||[...document.querySelectorAll('#app .por')].some(p=>!p.querySelector('img[src*="-pp.webp"]'))}catch(e){return true}};
- const peint=()=>{t=0;if(S.screen!=='battle'&&S.screen!=='open'&&!document.getElementById('abyss-opening')&&attend()){vu=performance.now();render()}};
+ const peint=()=>{t=0;if(S.screen!=='battle'&&S.screen!=='open'&&!document.getElementById('abyss-opening')&&!document.querySelector('.tr-gallery')&&attend()){vu=performance.now();render()}};
  function take(){
   if(next>=list.length)return;
   if(next>=nt&&(BOOT0||document.getElementById('ad-boot'))){setTimeout(take,250);return}
@@ -1518,7 +1525,22 @@ function buildEnv(name){if(window.Champ&&Champ.salle(__c=>eval(__c),name))return
  {const s=new THREE.Vector3(T.sun[0],Math.max(.55,T.sun[1]*2.2),-T.sun[2]*.55).normalize();T3.dl.position.copy(s).multiplyScalar(30)}
  const sky=skyMat(T);
  put(new THREE.SphereGeometry(190,32,20),sky);if(window.Decor)Decor.fond(E,name,T,THEMES[name]);if(window.MoteurAAA)try{MoteurAAA.onEnv(name)}catch(e){}T3.envAnim.push((t,dt)=>{sky.uniforms.uT.value=t;WIND.value=t;if(T3.fl)T3.fl.intensity*=Math.exp(-dt*.007);ptUpload(dt)});
- try{const rt=iblRT(sky,(T.ibl||1)*(RDI&&RDU[name]?1+(RDU[name].e-1)*(RDA[ENVV]==null?1:RDA[ENVV]):1));if(T3.envRT)T3.envRT.dispose();T3.envRT=rt;sc.environment=rt.texture}catch(e){sc.environment=null}
+ // Keep one previous reflection map for the round trip between village and world.
+ // Sky uniforms include the full colour, orientation and weather of this specific view.
+ try{
+  const gain=(T.ibl||1)*(RDI&&RDU[name]?1+(RDU[name].e-1)*(RDA[ENVV]==null?1:RDA[ENVV]):1);
+  const key=JSON.stringify([gain,sky.uniforms]),active=T3.envRT,prev=T3.prevSky;
+  if(!active||active.skyKey!==key){
+   const reuse=prev&&prev.skyKey===key;
+   const rt=reuse?prev:iblRT(sky,gain);
+   rt.skyKey=key;
+   if(prev&&!reuse)prev.dispose();
+   T3.prevSky=active?.skyKey?active:null;
+   if(active&&!active.skyKey)active.dispose();
+   T3.envRT=rt;
+  }
+  sc.environment=T3.envRT.texture;
+ }catch(e){sc.environment=null}
  if(FX.comp)FX.comp.uniforms.uG.value.fromArray(GRD[name]||[1,1,1]);
  /* relief */
  const H=(x,z)=>{const r=Math.hypot(x,z),b=(NZ(x*.036+sd,z*.036+sd*.7,4)-.5)*2;let h=b*T.hill*smst(15,42,r);
@@ -1759,7 +1781,7 @@ function init3D(){
  let renderer;
  try{renderer=new THREE.WebGLRenderer({canvas,antialias:true})}catch(e){glSans();return}
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();GL_LOST=true;glPerdu();GLV=document.hidden||Date.now()-VIST<4000;FX.on=false;console.warn('WebGL context lost — récupération…')},false);
- canvas.addEventListener('webglcontextrestored',()=>{GL_LOST=false;try{if(!GLV)QCAP=0;FX.on=false;renderer.setSize(ZW,ZH,false);applyQ()}catch(e){}},false);
+ canvas.addEventListener('webglcontextrestored',()=>{GL_LOST=false;if(T3){T3.prevSky?.dispose();T3.prevSky=null;if(T3.envRT)delete T3.envRT.skyKey;}try{if(!GLV)QCAP=0;FX.on=false;renderer.setSize(ZW,ZH,false);applyQ()}catch(e){}},false);
  renderer.setPixelRatio(Math.min(1.6,devicePixelRatio||1));
  if(!THREE.Color.prototype._lin){const CP=THREE.Color.prototype;let dp=0;['setHex','setStyle'].forEach(k=>{const f=CP[k];CP[k]=function(){dp++;const r=f.apply(this,arguments);if(!--dp)this.convertSRGBToLinear();return r}});CP._lin=1}
  ANISO=Math.min(8,renderer.capabilities.getMaxAnisotropy());renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=EXPO;
@@ -4848,7 +4870,7 @@ function vHome(){
  if(window.QG3D)return QG3D.vue();
  const st=Math.min(NSTAGE,SV.stage+1),own=Object.keys(SV.owned).length,nc=nChests(),
   L=[['camp','Campagne',SV.stage>=NSTAGE?'Terminée · rejoue pour gagner du butin':`${WORLDS[Math.floor((st-1)/6)][1]} · étape ${st}/${NSTAGE}`,'main'],['exp','Expédition',`${Math.min(10,SV.ex.node)}/10 · perles`],['tri','Épreuves légendaires',(window.Camps?'Champions des 5 camps · médailles':'Astraé, Nihil · médailles')],['dragons','Mes dragons',`${own} sur ${R.filter(c=>!c.npc).length}`],['chests','Coffres',nc?nc+' à ouvrir':'aucun pour l’instant',nc?'hot':''],['shop','Boutique','Coffres, forge, éclats, reliques'],['pvp','Arène en ligne',(window.Classement?'Duel en direct · arène classée':'3 contre 3, chacun son appareil')]];if(window.Donjon)L.push(Donjon.lieu());if(window.Caverne)L.push(Caverne.lieu());if(window.Titans)L.push(Titans.lieu());
- return `<div class="hub"><header class="hubtop"><h1 class="logo">Arène des Dragons<small class="ver">v319</small></h1><div class="hubres"><span class="gold">${SV.gold} or</span><span class="gem">${SV.gems} gemmes</span><span class="st">${SV.steel} acier</span><span class="pe">${SV.pearl} perles</span><span class="md">${SV.medal} médailles</span></div>${window.Compte?Compte.puce():''}</header>
+ return `<div class="hub"><header class="hubtop"><h1 class="logo">Arène des Dragons<small class="ver">v320</small></h1><div class="hubres"><span class="gold">${SV.gold} or</span><span class="gem">${SV.gems} gemmes</span><span class="st">${SV.steel} acier</span><span class="pe">${SV.pearl} perles</span><span class="md">${SV.medal} médailles</span></div>${window.Compte?Compte.puce():''}</header>
  ${S.toast?`<p class="toast hubtoast">${S.toast}</p>`:''}
  <nav class="hubl" aria-label="Menu principal">${L.map((x,i)=>`<button class="hl ${x[3]||''}" data-go="${x[0]}" data-h="${i}"><b>${x[1]}</b><span>${x[2]}</span></button>`).join('')}</nav>
  <footer class="hubbar">${window.Donjon?'':'<button class="btn ghost hot" data-go="dj">Donjon</button>'}${window.Histoire?Histoire.bouton():''}${window.Atelier?Atelier.bouton():''}<button class="btn ghost hot" data-go="quests">Quêtes${qready()?`<span class="badge">${qready()}</span>`:''}</button>${window.Camps?'<button class="btn ghost hot" data-go="camps">Camps</button>':''}<button class="btn ghost" data-go="duel">Duel local</button>${window.Compte?'':'<button class="btn ghost" data-go="acct">Compte</button>'}<button class="btn ghost fsb" data-x="fs" aria-label="Plein écran" title="Plein écran">${FSI}<span>${fsEl()?'Quitter le plein écran':'Plein écran'}</span></button><button class="btn ghost sndb" data-x="snd">Réglages audio</button><button class="btn ghost" data-act="gfx">Graphismes : ${['bas','moyens','élevés'][QL]}</button><details class="hrules"><summary class="btn ghost">Règles</summary>${(vHome0().match(/<ul class="rules">[\s\S]*?<\/ul>/)||[''])[0]}</details><span class="hubhint">Fais glisser pour tourner · clique un lieu ou son étiquette</span></footer></div>`;

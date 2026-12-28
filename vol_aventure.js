@@ -118,9 +118,27 @@ window.VolAventure={create(a,m,O,allowed,progress,close){
   actors.forEach(ms=>ms.forEach(n=>F('rm')(n.outer)));actors.clear();
   wing.forEach(n=>F('rm')(n.outer));env?.dispose()
  }
+ // Reuse the distance scan for targeting and nearby actors. Keep ties in route order.
+ const nearby=[], ranges=new Float64Array(marks.length), limit=low?2:4;
+ function scan(){
+  nearest=-1;let min=Infinity;nearby.length=0;
+  for(let i=0;i<marks.length;i++){
+   const r=dist(i);
+   if(r<min){nearest=i;min=r}
+   if(r>=8||!allowed(region(i))||i%30>progress(region(i))+1)continue;
+   ranges[i]=r;
+   let j=nearby.length;
+   while(j>0&&ranges[nearby[j-1]]>r)j--;
+   if(j===limit)continue;
+   if(nearby.length===limit)nearby.pop();
+   for(let k=nearby.length;k>j;k--)nearby[k]=nearby[k-1];
+   nearby[j]=i;
+  }
+  return min
+ }
  function crowd(t){
   env.beginActors();
-  const ids=marks.map((_,i)=>i).filter(i=>dist(i)<8&&allowed(region(i))&&i%30<=progress(region(i))+1).sort((i,j)=>dist(i)-dist(j)).slice(0,low?2:4);
+  const ids=nearby;
   let parti=0;for(const [i,ms] of actors)if(!ids.includes(i)||ms.some(n=>B3[n.att]===1)){ms.forEach(n=>F('rm')(n.outer));actors.delete(i);parti=1}
   if(parti){J('T3').scene.add(group);F('b3Menage')();scene.add(group)}   // le ménage ne touche pas à ce qui est dans la scène du jeu : on y met le vol le temps du calcul
   for(const i of ids){
@@ -167,8 +185,7 @@ window.VolAventure={create(a,m,O,allowed,progress,close){
   let y=floor+alt;
   for(let j=1;j<=4;j++){const h=j*.18*speed;y=Math.max(y,ground(pos.x+dx*h,pos.z+dz*h)+alt-.3*j)}
   pos.y=Math.max(floor+.41,pos.y+(y-pos.y)*k);
-  nearest=-1;let min=Infinity;
-  for(let i=0;i<marks.length;i++){const r=dist(i);if(r<min){nearest=i;min=r}}
+  const min=scan();
   if(!auto&&min<1.95)focus=nearest;
   const regionId=region(focus),rec=record(focus),can=ok(focus);
   ready=focus===nearest&&min<2&&can&&pos.y-ground(marks[nearest].x,marks[nearest].z)<2.95;

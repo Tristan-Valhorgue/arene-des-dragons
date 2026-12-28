@@ -146,14 +146,27 @@
     var neuf = !s || (!s.prologueDone && !(s.stage | 0) && !(s.cx | 0));
     function bon(i) { var e = P[i]; return e && !vu[i] && (e[3] === 2 || e[3] === bas) && (neuf || !e[4]) && (e[5] === undefined || e[5] === 2 || e[5] === (tactile ? 1 : 0)); }
     function ajoute(d) { for (var j = 0; j < d.length; j++) if (bon(d[j])) { vu[d[j]] = 1; o.push(d[j]); } }
-    ajoute(((neuf ? pk.N1 : pk.A1) || []).filter(function (n) { return juste(pk, n); }));
-    var seuil = o.length;
+    // First visible frame, captured on r128 with pack 318. The old N1 also contains
+    // battle programs, and A1 includes later menus. Preserve them in the second wave.
+    var first = (neuf ? pk.N1 : pk.A1) || [];
+    if (F.v === '318' && pk.n === 1333 && !bas && F.K === (tactile ? 6 : 7)) {
+      var front = neuf
+        ? (tactile ? [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,234]
+                   : [203,204,205,206,207,208,209,210,211,212,213,11,214,215,216,217,218,219,220,221,222,223,224,225,226,227,228,229,29,28,230,231,232,33,31,32,233,234])
+        : (tactile ? [37,38,39,235,324,237,325,326,236,239,441,393,242,442,443,444,445,446,348,349,447,427,428,429,430,331,448,352,449,395,450,391,431,432,433,434,451,452,435,439,453,436,437,438,440,290,274,358,359,454,361,279,455,247,363,364,272,365,282,366,283,285,286,287,288,289]
+                   : [37,38,39,235,324,237,325,326,236,239,342,241,242,343,344,345,346,347,348,349,350,327,328,329,330,331,351,352,353,246,354,238,332,335,334,333,336,337,355,356,357,338,339,340,341,290,274,358,359,360,361,279,362,247,363,272,364,365,282,366,283,285,286,287,288,289]);
+      ajoute(front.filter(function (n) { return juste(pk,n); }));
+    }
+    var threshold = o.length;
+    ajoute(first.filter(function (n) { return juste(pk,n); }));
+    var vague2 = o.length;                           // fin de la deuxième vague du premier écran (le reste de A1 / N1)
+    var seuil = threshold || o.length;
     if (neuf) for (i = 0; i < (pk.M1 | 0); i++) if (juste(pk, i)) ajoute([i]);       // la suite de son parcours : accueil, premiers combats
     ajoute(groupes(pk, neuf ? SUITE_N : SUITE_A));
     o = o.slice(0, Math.max(F.MAX, seuil));
     var LO = pk.L.indexOf('#define USE_SHADOWMAP');
     function ombre(e) { for (var j = 0; j < e[1].length; j += 2) if (LO >= e[1][j] && LO < e[1][j] + e[1][j + 1]) return true; return false; }
-    F.pre.seuil = seuil;
+    F.pre.seuil = seuil; o.vague2 = Math.min(vague2, o.length);
     /* demande : un programme éclairé au nombre du moment, demandé par le lieu, est bon même s'il n'a été relevé que sur l'autre sorte d'appareil (même texte) */
     o.bon = function (i, lieu) { var e = P[i]; return !!e && (enBas(s) ? e[3] > 0 || !ombre(e) : e[3] !== 1) && !e[4] && ((lieu && pk.K && pk.K[i] === F.K) || e[5] === undefined || e[5] === 2 || e[5] === (tactile ? 1 : 0)); };
     o.lourds = (pk.G || {})['lourd//'] || [];     // les programmes d'effets des combats, très longs à fabriquer (2 s chacun)
@@ -208,7 +221,7 @@
       urgent = [];
       for (i = 0; i < d.length && urgent.length < F.MAX; i++) {
         x = d[i];
-        if (vu[x] || !file.bon(x, lieu[x]) || (fait[x] && compte - fait[x] < F.GARDE)) continue;
+        if (vu[x] || !file.bon(x, lieu[x]) || (fait[x] && compte - fait[x] < F.GARDE) || (!suite && file.indexOf(x) >= suiv && file.indexOf(x) < file.vague2)) continue;   /* v320 : la deuxième vague, qui passe devant, les soumet déjà */
         vu[x] = 1; urgent.push(x);
       }
       presse = suite ? urgent.length : 0;              // écran de passage : le joueur va cliquer, on prépare fort (rien à regarder derrière)
@@ -217,6 +230,8 @@
       if (urgent.length && !marche) { marche = true; pre.etat = 'en cours'; pompe(); }
       return urgent.length;
     };
+    /* v320 : le premier écran EN ENTIER est prêt (liste de tête puis deuxième vague, par exemple le combat du Prologue derrière le film d'ouverture) */
+    F.vague = function () { return perdu || (suiv >= file.vague2 && !vol.some(function (x) { return x[5]; })); };
     function premier() { return pre.faits + pre.rates >= pre.seuil; }     // le premier écran est prêt : la suite peut commencer
     (function guette() {
       if (perdu) return;
@@ -237,7 +252,7 @@
     })();
     cv.addEventListener('webglcontextlost', function (ev) { ev.preventDefault(); perdu = true; pre.etat = 'contexte perdu'; }, { once: true });
     cv.addEventListener('webglcontextrestored', function () {
-      pre.faits = 0;                                    // 3 s de répit (le jeu refait sa scène), 3 reprises au plus par visite
+      pre.faits = pre.rates = 0;                                    // 3 s de répit (le jeu refait sa scène), 3 reprises au plus par visite
       if ((pre.pertes = (pre.pertes | 0) + 1) < 4) setTimeout(function () { prechauffe(pk); }, 3000);
     }, { once: true });
     function texte(pl) { var o = [], i, j; for (i = 0; i < pl.length; i += 2) for (j = 0; j < pl[i + 1]; j++) o.push(L[pl[i] + j]); return o.join('\n'); }
@@ -261,15 +276,23 @@
         if (fini || performance.now() - x[4] > 30000) { try { gl.deleteShader(x[1]); gl.deleteShader(x[2]); gl.deleteProgram(x[0]); } catch (e) { } vol.splice(i, 1); pre.faits++; }
       }
       // sous le rideau de chargement on charge fort ; ensuite doucement, pour ne pas gêner l'image
-      var lot = document.hidden ? 0 : (!premier() && document.getElementById('ad-boot') ? F.LOT_RIDEAU || 8 : presse && urgent.length ? F.LOT_PRESSE || 8 : urgent.length || suiv < pre.seuil ? F.LOT_URGENT || (tactile ? 3 : 5) : F.LOT_JEU || 2), n;
-      /* les programmes très longs ne prennent la place de personne */
-      function part(n) { try { x = lance(n); x[3] = file.lourds.indexOf(n) >= 0; x[4] = performance.now(); vol.push(x); return x[3] ? 0 : 1; } catch (e) { pre.rates++; return 0; } }
-      var legers = vol.filter(function (x) { return !x[3]; }).length, bout = premier() ? file.length : pre.seuil;
-      while (legers < lot && (urgent.length || suiv < bout)) {
-        if (urgent.length) { n = urgent.shift(); if (presse) presse--; } else { n = file[suiv++]; if (fait[n] || (pk.K && pk.K[n] && pk.K[n] < F.K)) { pre.faits++; continue; } }
-        legers += part(n);
+      // Do not fill the GPU queue with the next scene during first-frame presentation.
+      if (premier() && !urgent.length && !vol.length && !(F.hate > 0) && document.getElementById('ad-boot')) {
+        setTimeout(pompe, 50); return;
       }
-      try { gl.flush(); } catch (e) { }
+      var hate = F.hate > 0 && suiv < file.vague2;        // v320 : écran d'attente du film d'ouverture, rien ne s'anime : rythme du rideau
+      var lot = document.hidden ? 0 : (hate || (!premier() && document.getElementById('ad-boot')) ? F.LOT_RIDEAU || 8 : presse && urgent.length ? F.LOT_PRESSE || 8 : urgent.length || suiv < file.vague2 ? F.LOT_URGENT || (tactile ? 3 : 5) : F.LOT_JEU || 2), n, w;
+      /* les programmes très longs ne prennent la place de personne */
+      function part(n, w) { try { x = lance(n); x[3] = file.lourds.indexOf(n) >= 0; x[4] = performance.now(); x[5] = w; vol.push(x); return x[3] ? 0 : 1; } catch (e) { pre.rates++; return 0; } }
+      var legers = vol.filter(function (x) { return !x[3]; }).length, bout = premier() ? file.length : pre.seuil;
+      // Bound the CPU time spent feeding WebGL, including expensive effects.
+      var deadline = performance.now() + (premier() && !hate ? 3 : 8), submitted = 0;
+      while (legers < lot && (urgent.length || suiv < bout)) {
+        if (submitted && (performance.now() >= deadline || submitted >= lot)) break;
+        if (urgent.length && (presse || suiv >= file.vague2 || (file.lourds.indexOf(urgent[0]) >= 0 && !vol.some(function (x) { return x[3]; })))) { n = urgent.shift(); w = 0; if (presse) presse--; } else {   /* la deuxième vague du premier écran passe devant les demandes des lieux */ n = file[suiv++]; w = suiv <= file.vague2; if (fait[n] || (pk.K && pk.K[n] && pk.K[n] < F.K)) { pre.faits++; continue; } }
+        legers += part(n, w); submitted++;
+      }
+      if (submitted) try { gl.flush(); } catch (e) { }
       if (suiv >= file.length && !urgent.length && !vol.length) {   // au repos : F.demande relance
         pre.etat = 'fini'; pre.ms = pre.ms || Math.round(performance.now() - t0); marche = false;
         return;
@@ -278,6 +301,17 @@
     }
     pompe();
   }
+  /* v320 : F.pret() = le premier écran en entier est prêt, ou il n'y a rien à attendre (pas de paquet, pas d'extension, contexte perdu, préchauffage coupé).
+     F.quandPret(cb, maxMs) : appelle cb dès que c'est prêt, au plus tard après maxMs. Sert à la fin du film d'ouverture d'un nouveau joueur : depuis que le
+     rideau n'attend plus les programmes du combat du Prologue, un film passé tout de suite lançait le combat sans eux (11 s d'écran figé). */
+  F.pret = function () { var p = F.pre; return p.etat === 'en cours' ? !F.vague || !!F.vague() : p.etat !== 'attente' || !window.fetch || /[?&]prechauffe=0/.test(location.search); };
+  F.quandPret = function (cb, maxMs) {
+    var t0 = performance.now(); F.hate = (F.hate | 0) + 1;
+    (function tour() {
+      var ok = true; try { ok = F.pret(); } catch (e) { }
+      if (ok || performance.now() - t0 >= maxMs) { F.hate--; cb(); } else setTimeout(tour, 40);
+    })();
+  };
   try {
     if (window.fetch && !/[?&]prechauffe=0/.test(location.search)) {
       // Regenerate the gzip copy when bumping the pack version. Older browsers use JSON.

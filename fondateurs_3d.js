@@ -157,18 +157,16 @@
     const NS = SZ;
     const cNrm = document.createElement('canvas'); cNrm.width = cNrm.height = NS;
     const xN = cNrm.getContext('2d');
-    const cTmp = document.createElement('canvas'); cTmp.width = cTmp.height = NS;
-    const xT = cTmp.getContext('2d');
-    xT.drawImage(cHgt, 0, 0, NS, NS);
-    const src = xT.getImageData(0, 0, NS, NS).data;
+    const src = xH.getImageData(0, 0, NS, NS).data;
     const out = xN.createImageData(NS, NS), d = out.data;
-    const H = (x, y) => src[(((y + NS) % NS) * NS + ((x + NS) % NS)) * 4] / 255;
+    const mask = NS-1;
     for (let y = 0; y < NS; y++) {
+      const row=y*NS, up=((y-1)&mask)*NS, down=((y+1)&mask)*NS;
       for (let x = 0; x < NS; x++) {
-        const dx = (H(x + 1, y) - H(x - 1, y)) * 2.8;
-        const dy = (H(x, y + 1) - H(x, y - 1)) * 2.8;
-        const inv = 1 / Math.hypot(dx, dy, 1);
-        const k = (y * NS + x) * 4;
+        const dx = (src[(row+((x+1)&mask))*4]/255-src[(row+((x-1)&mask))*4]/255)*2.8;
+        const dy = (src[(down+x)*4]/255-src[(up+x)*4]/255)*2.8;
+        const inv = 1 / Math.sqrt(dx*dx+dy*dy+1);
+        const k = (row+x)*4;
         d[k]     = ((-dx * inv) * 0.5 + 0.5) * 255;
         d[k + 1] = ((dy * inv) * 0.5 + 0.5) * 255;
         d[k + 2] = (inv * 0.5 + 0.5) * 255;
@@ -363,5 +361,15 @@
     });
   }
 
-  window.Fondateurs3D = { dress };
+  // Spread the five texture builds over the boss download. A fast entry uses the normal cache path.
+  function prepareOpening(){
+    const ids=['fond_feu','fond_eau','fond_nature','fond_lumiere','fond_ombre'];
+    function next(){
+      if(!ids.length||!document.getElementById('ad-boot')||document.getElementById('abyss-opening'))return;
+      getFounderMaps(ids.shift());
+      if(ids.length)requestAnimationFrame(next);
+    }
+    requestAnimationFrame(next);
+  }
+  window.Fondateurs3D = { dress, prepareOpening };
 })();
