@@ -1,9 +1,5 @@
 html body[data-sc=shop]{--fondm:url(img/menus/forge.webp?v=296);--v1:.72;--v2:.84;--v3:.97}
 html.rot body[data-sc=shop] #app{background:linear-gradient(#080b17b8,#080a15f7 85%),url(img/menus/forge.webp?v=296) center/cover}
-body[data-sc=shop] #app :is(.sh-head,.sh-tabs){display:flex;justify-content:center;align-items:center;gap:6px;flex-wrap:wrap}
-body[data-sc=shop] #app .sh-head{flex-direction:column;margin:0 auto 10px}
-body[data-sc=shop] #app .sh-tab{background:#121725df;border:1px solid #ccac714d;color:#e0e1ec;border-radius:7px;padding:8px 13px;font-size:14px}
-body[data-sc=shop] #app .sh-tab.on{background:linear-gradient(#ffebae,#dca453);color:#281b13;box-shadow:0 0 22px #efb34730}
 body[data-sc=shop] #app :is(.sh-card,.bs-card){background:radial-gradient(ellipse at 50% 0%,color-mix(in srgb,var(--ac,#ffd577) 19%,#14162a),#0d101d 80%);border-radius:14px;border:1px solid #bba17577;box-shadow:inset 0 0 0 4px #0e101d80,0 12px 24px #0005}
 body[data-sc=shop] #app .sh-card.ready{border-color:#4ade80}
 @supports not (color:color-mix(in srgb,red,blue)){.cp-lots article,.cp-confirm{background:#111525;border:1px solid #c8a05f}}
@@ -37,18 +33,10 @@ html.rot .cp-confirm.simple{transform:none}
 .cp-confirm button[value=no]{background:#171f30;color:#eee;border-color:#485066}
 @media(hover:hover) and (prefers-reduced-motion:no-preference){.cp-lots article:hover .cp-tarot{transform:translateY(-5px) rotate(0) scale(1.05)}}
 @media(max-width:680px){
-body[data-sc=shop] #app .sh-tab{font-size:12px;padding:7px 8px;min-height:34px}
 .cp-cover div{width:100%}.cp-cover{background-position:70% center;background-blend-mode:multiply;background-color:#777}
 .cp-cover p{font-size:13px}.cp-lots{grid-template-columns:1fr;gap:9px}.cp-lots article{padding:10px 12px 12px 37%}.cp-art{position:absolute;inset:12% auto auto 4%;width:30%;height:75%}.cp-tarot{max-height:105px}.cp-lots p{margin:0}.cp-lots h3{font-size:21px}
 }
 @media(max-width:680px){
-body[data-sc=shop] #app .sh-head{padding:7px;gap:7px}
-body[data-sc=shop] #app .sh-tabs{display:grid;grid-template-columns:repeat(4,1fr);width:100%;gap:4px}
-body[data-sc=shop] #app .sh-tab{justify-content:center;text-align:center;padding:3px;font-size:11px;white-space:normal;line-height:1.15}
-body[data-sc=shop] #app .sh-tab.vip{grid-column:span 2}
-body[data-sc=shop] #app .sh-tab svg{display:none}
-body[data-sc=shop] #app .wallet{display:grid;grid-template-columns:repeat(2,1fr);gap:3px;width:100%;margin:0}
-body[data-sc=shop] #app .wallet span{padding:2px 6px;font-size:12px;min-height:25px}
 .cp-cover{background-color:#686464;padding:11px}
 .cp-cover p{margin-bottom:0}
 }
@@ -56,6 +44,46 @@ body[data-sc=shop] #app .wallet span{padding:2px 6px;font-size:12px;min-height:2
 .cp-cover{padding:12px 18px}.cp-cover h2{font-size:27px}.cp-cover p{font-size:13px;margin:2px 0}
 .cp-art{height:clamp(92px,16vh,135px);margin-bottom:3px}
 .cp-lots article{padding:9px 14px}.cp-stock{margin:8px}.cp-lots h3{margin:3px}.cp-lots p{margin:0}
-body[data-sc=shop] #app .sh-head{padding:7px}
 }
 @media(max-height:360px){.cp-confirm{padding:12px 20px}.cp-confirm h2{font-size:20px;margin:6px 0}.cp-confirm p{margin:3px 0}}
+/* v321 : les trois boutiques. Une couleur par monnaie : or = argent réel, bleu = gemmes, vert = butin de combat. */
+#app .sh-hall{--p:#ffcf6b;--pf:#4a3410;container-type:inline-size;margin-bottom:0;padding:10px 12px 0}
+#app .sh-hall.gemmes{--p:#63d4ff;--pf:#0d3d5c}
+#app .sh-hall.butin{--p:#7fe08d;--pf:#17482a}
+.sh-portes{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));grid-auto-flow:column;gap:10px}
+#app .sh-porte{--p:#ffcf6b;--pf:#4a3410;position:relative;display:flex;align-items:center;gap:12px;min-width:0;padding:9px 14px;text-align:left;cursor:pointer;color:#e6e4ee;background:linear-gradient(115deg,var(--pf),#10131f 72%);border:2px solid color-mix(in srgb,var(--p) 42%,#1a1c2a);border-radius:14px;box-shadow:0 8px 20px #0006;opacity:.86;transition:opacity .2s,transform .2s,box-shadow .2s}
+#app .sh-porte.gemmes{--p:#63d4ff;--pf:#0d3d5c}
+#app .sh-porte.butin{--p:#7fe08d;--pf:#17482a}
+#app .sh-porte img{width:54px;height:54px;flex:none;object-fit:cover;border-radius:10px;border:1px solid var(--p)}
+#app .sh-porte span{min-width:0;display:block}
+#app .sh-porte b{display:block;font:800 17px/1.15 Inter,system-ui,sans-serif;color:var(--p)}
+#app .sh-porte small{display:block;margin-top:3px;font:600 13px/1.25 Inter,system-ui,sans-serif;color:#d5d6e2;letter-spacing:0;text-transform:none}
+#app .sh-porte:hover{opacity:1;transform:translateY(-2px)}
+#app .sh-porte.on{opacity:1;background:linear-gradient(115deg,color-mix(in srgb,var(--p) 34%,var(--pf)),var(--pf) 85%);border-color:var(--p);box-shadow:0 0 24px color-mix(in srgb,var(--p) 36%,transparent),inset 0 1px 0 #fff3}
+#app .sh-porte.on b{color:#fff}
+#app .sh-porte.on small{color:#f3f3f8}
+#app .sh-porte.on:after{content:"";position:absolute;left:50%;bottom:-10px;margin-left:-9px;border:9px solid transparent;border-bottom:0;border-top-color:var(--p)}
+#app .sh-hall .sh-tabs{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:14px 0 8px;padding:8px;border-radius:12px;border:1px solid color-mix(in srgb,var(--p) 45%,transparent);background:#0c101bd9}
+#app .sh-hall .sh-tab{flex:1 1 0;min-width:0;justify-content:center;gap:9px;padding:7px 10px;min-height:46px;border:1px solid #ffffff24;border-radius:9px;background:#171c2b;color:#e3e4ee;text-align:left}
+#app .sh-hall .sh-tab span{min-width:0;display:block}
+#app .sh-hall .sh-tab b{display:block;font:800 14px/1.2 Inter,system-ui,sans-serif}
+#app .sh-hall .sh-tab small{display:flex;align-items:center;gap:4px;margin-top:2px;font:600 12px/1.2 Inter,system-ui,sans-serif;color:#b9bccb;letter-spacing:0;text-transform:none;white-space:nowrap}
+#app .sh-hall .sh-tab small :is(img,svg){width:15px;height:15px;flex:none}
+#app .sh-hall .sh-tab.on{background:var(--p);border-color:#fff8;color:#10141d;box-shadow:0 0 18px color-mix(in srgb,var(--p) 32%,transparent)}
+#app .sh-hall .sh-tab.on small{color:#1d2430}
+@supports not (color:color-mix(in srgb,red,blue)){#app .sh-porte{border-color:#5b5a6c}#app .sh-porte.on{background:var(--pf)}}
+@container(max-width:900px){
+ .sh-portes{gap:7px}
+ #app .sh-porte{gap:8px;padding:6px 9px;border-radius:11px}
+ #app .sh-porte img{width:38px;height:38px;border-radius:8px}
+ #app .sh-porte b{font-size:14.5px}
+ #app .sh-porte small{font-size:12px;margin-top:1px}
+ #app .sh-hall .sh-tabs{gap:5px;padding:5px;margin:11px 0 2px}
+ #app .sh-hall .sh-tab{padding:4px 7px;gap:6px;min-height:42px}
+}
+@container(max-width:560px){
+ #app .sh-porte{flex-direction:column;text-align:center;gap:4px;padding:6px 4px}
+ #app .sh-porte b{font-size:13px}
+ #app .sh-porte small{font-size:11px}
+ #app .sh-hall .sh-tab{flex-basis:40%}
+}

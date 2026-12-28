@@ -89,12 +89,13 @@
       },
       {
         id: 'dj_chronovex', name: 'Chronovex, Maître des Sabliers', role: 'Boss exclusif · Donjon', el: 'lumiere', rar: 'L', npc: 1, djOnly: 1,
-        hp: 1440, atk: 146, def: 52, spd: 218, crit: 0.24, evade: 0.12,
+        hp: 1200, atk: 134, def: 52, spd: 200, crit: 0.24, evade: 0.12,   // v321 : un peu moins fort (demande de Tristan ; avant : 1440 / 146 / 218), mesures dans le journal
+       
         look: { c: '#191438', c2: '#818cf8', c3: '#fde047', wc: '#27205c', eye: '#fde047', horn: 'crystal', wing: 'big', tip: 'star', spk: 'crystal', size: 1.26, neck: 1.22, tailL: 1.3, glow: 1 },
-        basic:   { n: 'Éclat Chronal', t: 'enemy', f: (u, t) => { if (hit(u, t, 1.12).ok) tm(t, -25); }, a: ['proj', { c: ['#818cf8', '#fde047'] }], d: 'Projectile temporel −25 % jauge.' },
-        special: { n: 'Distorsion', t: 'allEnemies', cd: 2, f: (u) => foes(u).forEach(x => { if (hit(u, x, 0.86).ok) { tm(x, -25); addEff(x, 'offDown', 2); } }), a: ['storm', { c: ['#6366f1', '#fde047'] }], d: 'Ralentit et affaiblit.' },
+        basic:   { n: 'Éclat Chronal', t: 'enemy', f: (u, t) => { if (hit(u, t, 1.12).ok) tm(t, -8); }, a: ['proj', { c: ['#818cf8', '#fde047'] }], d: 'Projectile temporel −8 % jauge.' },
+        special: { n: 'Distorsion', t: 'allEnemies', cd: 2, f: (u) => foes(u).forEach(x => { if (hit(u, x, 0.86).ok) { tm(x, -8); addEff(x, 'offDown', 2); } }), a: ['storm', { c: ['#6366f1', '#fde047'] }], d: 'Ralentit et affaiblit.' },
         ult:     { n: 'Paradoxe Astral', t: 'allEnemies', f: ao(1.52, 'defDown', 2), a: ['beam', { c: ['#818cf8', '#ffffff'] }], d: 'Rayon hors du temps.' },
-        passive: { n: 'Maître du Temps', d: 'Il plie le temps, ultra rapide · 3 Phases · 5 capacités.' }
+        passive: { n: 'Maître du Temps', d: 'Il plie le temps et vole des tours · 3 Phases · 5 capacités.' }
       },
       {
         id: 'dj_nyxaroth', name: 'Nyxaroth, Dévoreur d’Âmes', role: 'Boss de Palier · Donjon', el: 'ombre', rar: 'L', npc: 1, djOnly: 1,
@@ -164,7 +165,7 @@
     duelLock:      { k: 'duelLock',      n: 'Duel d’Inquisition',       d: 'Défie ton dragon le plus fort : les autres qui frappent Maléfor subissent une parade-riposte !' },
     hydraTriple:   { k: 'hydraTriple',   n: 'Triple Morsure',           d: 'Les 3 têtes frappent 3 dragons ; régénère 10 % PV si elle n’est ni brûlée ni empoisonnée !' },
     lavaAura:      { k: 'lavaAura',      n: 'Sol en Fusion',            d: 'Embrase toute la salle : chaque attaque contre Vulkrag brûle l’attaquant pendant 1 tour !' },
-    timeRewind:    { k: 'timeRewind',    n: 'Rembobinage Temporel',     d: 'Remonte ses PV de +12 % et vole 35 % de jauge de tour à ton équipe !' },
+    timeRewind:    { k: 'timeRewind',    n: 'Rembobinage Temporel',     d: 'Remonte ses PV de +4 % et vole 15 % de jauge de tour à ton équipe !' },
     shadowVeil:    { k: 'shadowVeil',    n: 'Voile d’Assassin',         d: 'Furtivité + riposte mortelle pendant 1 tour et pose une Marque d’Exécution !' },
     rootLink:      { k: 'rootLink',      n: 'Racines Parasites',        d: 'Enserre 2 dragons de ronces maudites, draine 10 % de leurs PV et soigne Sylvanok !' },
     imperialBlades:{ k: 'imperialBlades',n: 'Jugement des 4 Lames',     d: '4 frappes impériales perforant les boucliers + brise-défense !' },
@@ -616,9 +617,9 @@ html:not(.short) .djr-bbar{left:max(270px,min(50%,calc(100% - 280px - min(440px,
       }
       case 'timeRewind': {
         try { if (window.DonjonAudio) DonjonAudio.sfx('rewind'); } catch (e) { }
-        heal(boss, 0.12);
-        heroes.forEach(h => { h.tm = Math.max(0, (h.tm || 0) - 35); });
-        boss.tm = Math.min(95, (boss.tm || 0) + 35);
+        heal(boss, 0.04);
+        heroes.forEach(h => { h.tm = Math.max(0, (h.tm || 0) - 15); });
+        boss.tm = Math.min(95, (boss.tm || 0) + 10);
         pop(boss, '⏳ REMBOBINAGE !', 'heal');
         break;
       }

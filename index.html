@@ -947,7 +947,7 @@ html.short body .tui-slot b,html.short body .tui-card small,html.short body .en2
 <script src="donjon_audio.js?v=318"></script>
 <script src="donjon_reliques.js?v=296"></script>
 <script src="donjon_boss_3d.js?v=175"></script>
-<script src="donjon_rework.js?v=311"></script>
+<script src="donjon_rework.js?v=321"></script>
 <link rel="stylesheet" href="aventure_design.css?v=318">
 <script src="vol_aventure.js?v=320"></script>
 <script src="atlas_aventure.js?v=320"></script>
@@ -1010,7 +1010,7 @@ html.short body .tui-slot b,html.short body .tui-card small,html.short body .en2
 <script src="vitrines.js?v=318" defer></script>
 <link rel="stylesheet" href="tresor.css?v=319">
 <script src="boutique_stripe.js?v=319"></script>
-<link rel="stylesheet" href="comptoir.css?v=311">
+<link rel="stylesheet" href="comptoir.css?v=321">
 <script src="comptoir.js?v=318"></script>
 <script src="shop_fx.js?v=311"></script>
 <script src="musiques_clans.js?v=318"></script>
@@ -4628,6 +4628,7 @@ const WICO={
  sc:'<img class="wico wico-img" src="img/icons/dock_quetes.webp?v=296" alt="">'
 };
 const SH_TICO={
+ 7:'<svg viewBox="0 0 24 24" fill="none"><rect x="7" y="3" width="12" height="16" rx="2.4" stroke="currentColor" stroke-width="2"/><path d="M4.5 7v12a2 2 0 002 2H15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M13 8l2.4 3-2.4 3-2.4-3z" fill="currentColor"/></svg>',
  6:'<svg viewBox="0 0 24 24" fill="none"><path d="M3 18L5 7l5 4 2-6 2 6 5-4 2 11H3z" fill="currentColor"/><rect x="4" y="19" width="16" height="2.4" rx="1" fill="currentColor" opacity=".8"/></svg>',
  0:'<svg viewBox="0 0 24 24" fill="none"><rect x="3" y="7" width="18" height="13" rx="3" stroke="currentColor" stroke-width="2"/><path d="M3 12h18" stroke="currentColor" stroke-width="2"/><rect x="10" y="10" width="4" height="4.5" rx="1" fill="currentColor"/></svg>',
  1:'<svg viewBox="0 0 24 24" fill="none"><path d="M14.7 6.3a4 4 0 00-5.4 5.4l-5.6 5.6a2 2 0 102.8 2.8l5.6-5.6a4 4 0 005.4-5.4l-2.3 2.3-2.8-2.8 2.3-2.3z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
@@ -4636,9 +4637,14 @@ const SH_TICO={
  4:'<svg viewBox="0 0 24 24" fill="none"><path d="M12 2l8 4.5v11L12 22l-8-4.5v-11L12 2z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 2v20M4 6.5l8 5 8-5" stroke="currentColor" stroke-width="1.4" opacity=".75"/></svg>'
 };
 function vShop(){
- const hasP=!!window.BoutiqueStripe,t=S.tab==null||S.tab===7?(window.Comptoir?7:0):(S.tab===5?0:S.tab),note=S.note?`<p class="toast">${S.note}</p>`:'',
-  tabs=[...(window.Comptoir?[[7,'Simulation']]:[]),...(hasP?[[6,'Offres & Gemmes']]:[])].concat([[0,'Coffres'],[1,'Forge'],[2,'Éclats'],[3,'Médailles'],[4,'Fragments']]),
-  head=nav('Boutique')+`<div class="sh-vault" style="margin-bottom:0;padding-bottom:0"><div class="sh-head"><div class="wallet"><span class="st">${WICO.st}<b>${(SV.steel|0).toLocaleString('fr-FR')}</b> acier</span><span class="pe">${WICO.pe}<b>${(SV.pearl|0).toLocaleString('fr-FR')}</b> perles</span><span class="md">${WICO.md}<b>${(SV.medal|0).toLocaleString('fr-FR')}</b> médailles</span><span class="sc">${WICO.sc}<b>${(SV.sim|0).toLocaleString('fr-FR')}</b> cartes</span></div><div class="sh-tabs">${tabs.map(([id,n])=>`<button class="sh-tab${id===6?' vip':''}${t===id?' on':''}" data-x="tab:${id}">${SH_TICO[id]||''}${n}</button>`).join('')}</div></div></div>`,
+ /* v321 (demande de Tristan) : ce qui est payant en premier, et trois boutiques bien distinctes selon ce qu'on y dépense */
+ const hasP=!!window.BoutiqueStripe,hasC=!!window.Comptoir,t0=S.tab==null?6:S.tab===5?0:S.tab,t=t0===6&&!hasP||t0===7&&!hasC?0:t0,note=S.note?`<p class="toast">${S.note}</p>`:'',
+  nb=n=>(n|0).toLocaleString('fr-FR'),pret=SETS.reduce((a,_,i)=>a+((SV.fr[i]||0)>=10?1:0),0),
+  portes=[...(hasP?[['royale','Boutique royale','Argent réel (€)','pack_bienvenue',[[6]]]]:[]),
+   ['gemmes','Boutique des gemmes','Se paie avec tes gemmes','gems_320',[[0,'Coffres et or','Dragons, éclats, bourses d’or'],...(hasC?[[7,'Cartes de simulation',`Tu en as ${nb(SV.sim)}`]]:[])]],
+   ['butin','Boutique du butin','Se paie avec ton butin de combat','forge_caisse',[[1,'Forge',`${WICO.st}${nb(SV.steel)} acier`],[2,'Éclats',`${WICO.pe}${nb(SV.pearl)} perles`],[3,'Médailles',`${WICO.md}${nb(SV.medal)} médailles`],[4,'Fragments',pret?`${pret} série${pret>1?'s':''} prête${pret>1?'s':''}`:'10 pour 1 module']]]],
+  porte=portes.find(p=>p[4].some(x=>x[0]===t))||portes[0],
+  head=nav('Boutique')+`<div class="sh-vault sh-hall ${porte[0]}"><div class="sh-portes">${portes.map(p=>`<button class="sh-porte ${p[0]}${p===porte?' on':''}" data-x="tab:${p[4][0][0]}" aria-pressed="${p===porte}"><img src="img/shop/${p[3]}.webp" alt=""><span><b>${p[1]}</b><small>${p[2]}</small></span></button>`).join('')}</div>${porte[4].length>1?`<div class="sh-tabs">${porte[4].map(([id,n,d])=>`<button class="sh-tab${t===id?' on':''}" data-x="tab:${id}" aria-pressed="${t===id}">${SH_TICO[id]||''}<span><b>${n}</b><small>${d}</small></span></button>`).join('')}</div>`:''}</div>`,
   card=(h,sub,odds,btn,ac='#ffd166',badge='')=>`<div class="sh-card" style="--ac:${ac}">${badge?`<span class="sh-badge" style="background:${ac}">${badge}</span>`:''}<div>${h}<p class="sub">${sub}</p>${odds&&odds!=='&nbsp;'?`<div class="sh-odds"><span>${odds}</span></div>`:''}</div>${btn}</div>`,
   B=(cmd,p,cur,have)=>`<button class="btn big" data-x="${cmd}"${have<p?' disabled':''}>${p} ${cur}</button>`;
  if(t===7)return head+Comptoir.view(SV,S.note);
@@ -4761,7 +4767,7 @@ function X(v){
  if(c==='inv')return p2pInvite();if(c==='bh')return barTog();if(c==='fs')return fsTog();if(c==='fsx'){S.fsHelp=0;return render()}if(c==='fsno'){S.fsAsk=0;return render()}
  if(c==='to'){S.to=!S.to;S.toA=1;return render()}
  if(c==='simlot'){
-  const buyer=SV,active=()=>S.screen==='shop'&&(S.tab==null||S.tab===7)&&buyer===SV;
+  const buyer=SV,active=()=>S.screen==='shop'&&S.tab===7&&buyer===SV;
   return Comptoir.offer(a,buyer,active,msg=>{S.note=msg;sfx('coin');save();render()})
  }
  if(c==='tab'){S.tab=+a;return render()}
@@ -4870,7 +4876,7 @@ function vHome(){
  if(window.QG3D)return QG3D.vue();
  const st=Math.min(NSTAGE,SV.stage+1),own=Object.keys(SV.owned).length,nc=nChests(),
   L=[['camp','Campagne',SV.stage>=NSTAGE?'Terminée · rejoue pour gagner du butin':`${WORLDS[Math.floor((st-1)/6)][1]} · étape ${st}/${NSTAGE}`,'main'],['exp','Expédition',`${Math.min(10,SV.ex.node)}/10 · perles`],['tri','Épreuves légendaires',(window.Camps?'Champions des 5 camps · médailles':'Astraé, Nihil · médailles')],['dragons','Mes dragons',`${own} sur ${R.filter(c=>!c.npc).length}`],['chests','Coffres',nc?nc+' à ouvrir':'aucun pour l’instant',nc?'hot':''],['shop','Boutique','Coffres, forge, éclats, reliques'],['pvp','Arène en ligne',(window.Classement?'Duel en direct · arène classée':'3 contre 3, chacun son appareil')]];if(window.Donjon)L.push(Donjon.lieu());if(window.Caverne)L.push(Caverne.lieu());if(window.Titans)L.push(Titans.lieu());
- return `<div class="hub"><header class="hubtop"><h1 class="logo">Arène des Dragons<small class="ver">v320</small></h1><div class="hubres"><span class="gold">${SV.gold} or</span><span class="gem">${SV.gems} gemmes</span><span class="st">${SV.steel} acier</span><span class="pe">${SV.pearl} perles</span><span class="md">${SV.medal} médailles</span></div>${window.Compte?Compte.puce():''}</header>
+ return `<div class="hub"><header class="hubtop"><h1 class="logo">Arène des Dragons<small class="ver">v321</small></h1><div class="hubres"><span class="gold">${SV.gold} or</span><span class="gem">${SV.gems} gemmes</span><span class="st">${SV.steel} acier</span><span class="pe">${SV.pearl} perles</span><span class="md">${SV.medal} médailles</span></div>${window.Compte?Compte.puce():''}</header>
  ${S.toast?`<p class="toast hubtoast">${S.toast}</p>`:''}
  <nav class="hubl" aria-label="Menu principal">${L.map((x,i)=>`<button class="hl ${x[3]||''}" data-go="${x[0]}" data-h="${i}"><b>${x[1]}</b><span>${x[2]}</span></button>`).join('')}</nav>
  <footer class="hubbar">${window.Donjon?'':'<button class="btn ghost hot" data-go="dj">Donjon</button>'}${window.Histoire?Histoire.bouton():''}${window.Atelier?Atelier.bouton():''}<button class="btn ghost hot" data-go="quests">Quêtes${qready()?`<span class="badge">${qready()}</span>`:''}</button>${window.Camps?'<button class="btn ghost hot" data-go="camps">Camps</button>':''}<button class="btn ghost" data-go="duel">Duel local</button>${window.Compte?'':'<button class="btn ghost" data-go="acct">Compte</button>'}<button class="btn ghost fsb" data-x="fs" aria-label="Plein écran" title="Plein écran">${FSI}<span>${fsEl()?'Quitter le plein écran':'Plein écran'}</span></button><button class="btn ghost sndb" data-x="snd">Réglages audio</button><button class="btn ghost" data-act="gfx">Graphismes : ${['bas','moyens','élevés'][QL]}</button><details class="hrules"><summary class="btn ghost">Règles</summary>${(vHome0().match(/<ul class="rules">[\s\S]*?<\/ul>/)||[''])[0]}</details><span class="hubhint">Fais glisser pour tourner · clique un lieu ou son étiquette</span></footer></div>`;
