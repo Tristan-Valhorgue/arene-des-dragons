@@ -65,10 +65,14 @@
   rows.forEach(r=>r.text=fold(r.text));
   const order=kind==='draft'?dragons.filter(([k])=>['role','rarity','element','name'].includes(k)):dragon?dragons:[['index',gear?'Tri du jeu':'Recommandé'],['name','Nom'],...(kind==='sources'?[]:[['qty','Fragments']]),...(gear?[['rarity','Rareté'],['level','Niveau']]:[])];
   const bar=document.createElement('div');bar.className='ax-bar ax-'+kind;bar.dataset.k=key;
+  /* v322 (demande de Tristan) : les icônes d'éléments cherchent dans la liste, elles ne composent plus l'équipe ; toucher la même icône montre de nouveau tout */
+  const camps=dragon?Object.entries(els).map(([k,e])=>({k,n:e.n,c:e.c,nb:rows.filter(r=>r.element===e.n).length})):[];
+  if(st.element&&!camps.some(x=>x.nb&&x.n===st.element))st.element='';
+  const icones=camps.filter(x=>x.nb).length>1?`<span class="ax-els" role="group" aria-label="Chercher par élément">${camps.map(x=>`<button type="button" class="ax-el" data-axel="${escape(x.n)}" style="--ec:${x.c}" title="${escape(x.n)} (${x.nb})" aria-label="${escape(x.n)}"${x.nb?'':' disabled'}><img src="img/icons/el_${x.k}.webp?v=296" alt="" draggable="false"></button>`).join('')}</span>`:'';
   const facet=(k,label,options)=>`<select aria-label="${label}" data-ax="${k}">${choices([['',label],...options],st[k])}</select>`;
   const unique=(k,label)=>facet(k,label,[...new Set(rows.map(r=>r[k]).filter(Boolean))].sort(cmp).map(t=>[t,t]));
   bar.innerHTML=`<label class="ax-field">${svg}<input aria-label="Recherche" autocomplete="off" type="search" placeholder="${dragon?'Dragon, rôle, sort…':gear?'Module, bonus, porteur…':'Série, bonus, lieu…'}" value="${escape(st.q)}" data-ax="q"></label>
-   ${dragon?unique('element','Éléments')+facet('rarity','Raretés',Array.from('CREL',(c,i)=>[i,rar[c]?.n||c]))+unique('role','Rôles')+(kind==='collection'?unique('owned','Possession'):''):unique('status','Statut')}
+   ${dragon?icones+facet('rarity','Raretés',Array.from('CREL',(c,i)=>[i,rar[c]?.n||c]))+unique('role','Rôles')+(kind==='collection'?unique('owned','Possession'):''):unique('status','Statut')}
    <select data-ax="sort" aria-label="Trier par">${choices(order,st.sort)}</select>
    <button type="button" data-dir title="Inverser le tri" aria-label="Inverser le tri"></button><button type="button" data-reset title="Effacer les filtres">Effacer</button>
    <output aria-live="polite"></output>`;
@@ -91,6 +95,7 @@
     r.el.classList.toggle('ax-out',!visible&&!(kind==='strip'&&r.selected));r.el.style.order=i;if(visible)n++;
    });
    bar.querySelector('output').textContent=n+' / '+rows.length;
+   for(const b of bar.querySelectorAll('[data-axel]')){const on=b.dataset.axel===st.element;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))}
    bar.querySelector('[data-dir]').textContent=desc!==st.rev?'↓':'↑';
    msg.hidden=!!n||!rows.length;
    if(user){grid.scrollTop=0;grid.scrollLeft=0;animate(grid)}
@@ -100,6 +105,7 @@
    if(k!=='sort'&&field.value!==st[k])st[k]=field.value;
   }
   bar.oninput=e=>{const k=e.target.dataset.ax;if(!k)return;st[k]=e.target.value;if(k==='sort')st.rev=false;apply(true)};
+  for(const b of bar.querySelectorAll('[data-axel]'))b.onclick=()=>{st.element=st.element===b.dataset.axel?'':b.dataset.axel;apply(true)};
   bar.querySelector('[data-dir]').onclick=()=>{st.rev=!st.rev;apply(true)};
   bar.querySelector('[data-reset]').onclick=()=>{
    for(const k of Object.keys(st))st[k]='';st.rev=false;

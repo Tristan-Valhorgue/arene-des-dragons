@@ -931,8 +931,8 @@ html.short body .tui-slot b,html.short body .tui-card small,html.short body .en2
 <script src="classement.js?v=311"></script>
 <script src="etoiles.js?v=295"></script>
 <script src="debloc_dragon.js?v=296"></script>
-<link rel="stylesheet" href="arsenal.css?v=311">
-<script src="arsenal.js?v=311"></script>
+<link rel="stylesheet" href="arsenal.css?v=322">
+<script src="arsenal.js?v=322"></script>
 <script src="team_ui.js?v=311"></script>
 <script src="arene_rework.js?v=297"></script>
 <script src="colisee.js?v=311"></script>
@@ -4395,13 +4395,12 @@ function teamQuick(a,b){
  tNote('');
  if(a==='set'){const n=+b|0,cur=SV.tmi|0;if(n<0||n>2||n===cur)return;if(!Array.isArray(SV.tms))SV.tms=[null,null,null];SV.tms[cur]=SV.team.slice();const t=(SV.tms[n]||[]).filter(x=>SV.owned[x]).slice(0,5);SV.tmi=n;if(t.length)SV.team=t;else{SV.team=SV.team.slice();tNote(`Équipe ${n+1} : copie de l’équipe ${cur+1}, à toi de la changer.`)}return}
  if(a==='clr'){SV.team=[];return}
- const all=tOwn(),t=(a==='el'?all.filter(x=>byId(x).el===b):all).slice(0,5);
- if(!t.length)return tNote('Tu n’as encore aucun dragon de ce camp.');
- if(a==='best'){const ch=SV.team[0];if(t.includes(ch)){t.splice(t.indexOf(ch),1);t.unshift(ch)}}
- SV.team=t;if(a==='el'&&t.length<5)tNote(`Seulement ${t.length} dragon${t.length>1?'s':''} de ce camp pour l’instant.`);
+ if(a!=='best')return;
+ const t=tOwn().slice(0,5),ch=SV.team[0];if(t.includes(ch)){t.splice(t.indexOf(ch),1);t.unshift(ch)}
+ if(t.length)SV.team=t;
 }
 const teamTools=()=>{const n=SV.tmi|0,nt=S.tnote&&Date.now()-S.tnote.t<8000?S.tnote.m:'';
- return `<div class="tq"><span>Équipe</span>${[0,1,2].map(i=>`<button class="chip${i===n?' on':''}" data-x="tq:set:${i}">${i+1}</button>`).join('')}<span>Remplir</span><button class="chip" data-x="tq:best">Les plus forts</button>${Object.entries(ELS).map(([k,e])=>`<button class="chip" data-x="tq:el:${k}">${window.Camps?Camps.embEl(k)+Camps.CAMPS[k].c:e.n}</button>`).join('')}<button class="chip" data-x="tq:clr">Vider</button></div>${nt?`<p class="sub tqn">${esc(nt)}</p>`:''}`};
+ return `<div class="tq"><span>Équipe</span>${[0,1,2].map(i=>`<button class="chip${i===n?' on':''}" data-x="tq:set:${i}">${i+1}</button>`).join('')}<span>Remplir</span><button class="chip" data-x="tq:best">Les plus forts</button><button class="chip" data-x="tq:clr">Vider</button></div>${nt?`<p class="sub tqn">${esc(nt)}</p>`:''}`};
 /* choix d'équipe : tri par puissance ou par type (S.tps), filtre par type (S.tpf) ; o.pw = puissance à afficher et à trier (duel : niveau commun), o.niv = niveau affiché */
 function teamPick(attr,list,max,o){
  const pw=o&&o.pw||pOwn,ids=Object.keys(SV.owned).filter(id=>byId(id)).sort((a,b)=>pw(b)-pw(a));
@@ -4876,7 +4875,7 @@ function vHome(){
  if(window.QG3D)return QG3D.vue();
  const st=Math.min(NSTAGE,SV.stage+1),own=Object.keys(SV.owned).length,nc=nChests(),
   L=[['camp','Campagne',SV.stage>=NSTAGE?'Terminée · rejoue pour gagner du butin':`${WORLDS[Math.floor((st-1)/6)][1]} · étape ${st}/${NSTAGE}`,'main'],['exp','Expédition',`${Math.min(10,SV.ex.node)}/10 · perles`],['tri','Épreuves légendaires',(window.Camps?'Champions des 5 camps · médailles':'Astraé, Nihil · médailles')],['dragons','Mes dragons',`${own} sur ${R.filter(c=>!c.npc).length}`],['chests','Coffres',nc?nc+' à ouvrir':'aucun pour l’instant',nc?'hot':''],['shop','Boutique','Coffres, forge, éclats, reliques'],['pvp','Arène en ligne',(window.Classement?'Duel en direct · arène classée':'3 contre 3, chacun son appareil')]];if(window.Donjon)L.push(Donjon.lieu());if(window.Caverne)L.push(Caverne.lieu());if(window.Titans)L.push(Titans.lieu());
- return `<div class="hub"><header class="hubtop"><h1 class="logo">Arène des Dragons<small class="ver">v321</small></h1><div class="hubres"><span class="gold">${SV.gold} or</span><span class="gem">${SV.gems} gemmes</span><span class="st">${SV.steel} acier</span><span class="pe">${SV.pearl} perles</span><span class="md">${SV.medal} médailles</span></div>${window.Compte?Compte.puce():''}</header>
+ return `<div class="hub"><header class="hubtop"><h1 class="logo">Arène des Dragons<small class="ver">v322</small></h1><div class="hubres"><span class="gold">${SV.gold} or</span><span class="gem">${SV.gems} gemmes</span><span class="st">${SV.steel} acier</span><span class="pe">${SV.pearl} perles</span><span class="md">${SV.medal} médailles</span></div>${window.Compte?Compte.puce():''}</header>
  ${S.toast?`<p class="toast hubtoast">${S.toast}</p>`:''}
  <nav class="hubl" aria-label="Menu principal">${L.map((x,i)=>`<button class="hl ${x[3]||''}" data-go="${x[0]}" data-h="${i}"><b>${x[1]}</b><span>${x[2]}</span></button>`).join('')}</nav>
  <footer class="hubbar">${window.Donjon?'':'<button class="btn ghost hot" data-go="dj">Donjon</button>'}${window.Histoire?Histoire.bouton():''}${window.Atelier?Atelier.bouton():''}<button class="btn ghost hot" data-go="quests">Quêtes${qready()?`<span class="badge">${qready()}</span>`:''}</button>${window.Camps?'<button class="btn ghost hot" data-go="camps">Camps</button>':''}<button class="btn ghost" data-go="duel">Duel local</button>${window.Compte?'':'<button class="btn ghost" data-go="acct">Compte</button>'}<button class="btn ghost fsb" data-x="fs" aria-label="Plein écran" title="Plein écran">${FSI}<span>${fsEl()?'Quitter le plein écran':'Plein écran'}</span></button><button class="btn ghost sndb" data-x="snd">Réglages audio</button><button class="btn ghost" data-act="gfx">Graphismes : ${['bas','moyens','élevés'][QL]}</button><details class="hrules"><summary class="btn ghost">Règles</summary>${(vHome0().match(/<ul class="rules">[\s\S]*?<\/ul>/)||[''])[0]}</details><span class="hubhint">Fais glisser pour tourner · clique un lieu ou son étiquette</span></footer></div>`;

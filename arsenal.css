@@ -174,3 +174,25 @@ html.short body:not(.battle):not(.viewer) #app .ax-bar :is(input,select,button,o
 html.short .eq-inv .ax-gear .ax-field{min-width:112px;flex:1 1 112px}
 html.short .eq-inv .ax-gear select{min-width:80px}
 html.short .fiche .ax-bar>*{order:2}html.short .fiche .ax-bar>.ax-field{order:0;flex:1 1 104px;min-width:104px}html.short .fiche .ax-bar>:is([data-ax=element],output){order:1}
+/* --- v322 : recherche par élément en icônes, dans la barre de toutes les listes de dragons --- */
+body .ax-bar .ax-els{display:inline-flex;flex:none;gap:4px;align-items:center}
+body .ax-bar .ax-els .ax-el{flex:none;display:grid;place-items:center;width:40px;min-width:40px;height:38px;min-height:38px;padding:0;border-radius:9px}
+body .ax-bar .ax-el img{width:24px;height:24px;object-fit:contain;display:block;pointer-events:none}
+body .ax-bar .ax-els .ax-el.on{border:2px solid var(--ec);background:color-mix(in srgb,var(--ec) 34%,#132332);box-shadow:0 0 12px color-mix(in srgb,var(--ec) 55%,transparent)}
+body .ax-bar .ax-els .ax-el.on img{width:27px;height:27px}
+body .ax-bar .ax-els:has(.on) .ax-el:not(.on) img{opacity:.5}
+body .ax-bar .ax-els .ax-el:disabled{opacity:.28;cursor:default}
+/* écran Modules : la barre est étroite, les cinq icônes y tiennent */
+body .ax-strip .ax-field{min-width:112px;flex:1 1 112px}
+body .ax-strip .ax-els{gap:3px}
+body .ax-strip .ax-els .ax-el{width:32px;min-width:32px;height:34px;min-height:34px}
+/* téléphone : assez grandes pour le doigt (les menus y sont réduits à 80 %) */
+html.short #app .ax-bar .ax-els .ax-el{width:48px;min-width:48px;height:44px;min-height:44px}
+html.short #app .ax-bar .ax-el img{width:28px;height:28px}
+html.short #app .ax-bar .ax-els .ax-el.on img{width:31px;height:31px}
+html.short #app .ax-strip .ax-els .ax-el{width:36px;min-width:36px}
+/* petite fenêtre haute, « Mes équipes » « Mes équipes » : les cinq icônes sur leur propre ligne */
+@media(max-width:620px) and (min-height:521px){
+ html:not(.rot) #tui-pan .ax-modal .ax-els{grid-column:1/-1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+ html:not(.rot) #tui-pan .ax-modal .ax-els .ax-el{width:100%;min-width:0}
+}
