@@ -63,9 +63,12 @@
 
  /* téléphone : effets.js fait commencer le conseil et la ligne d'effets après la dernière case (--abx) ; l'œil est
     maintenant la dernière : on les fait commencer après lui (après chaque affichage, et quand l'écran tourne) */
- function abx(){
+ /* force : l'écran a tourné ; sinon une seule fois par affichage */
+ function abx(force){
   const ft=app&&app.querySelector(':scope > footer.act'),ab=ft&&ft.querySelector('.abs'),oe=ab&&ab.querySelector(':scope > .brb');
-  if(oe&&D.documentElement.classList.contains('short')&&oe.offsetParent===ab&&ab.offsetParent===ft)ft.style.setProperty('--abx',Math.round(ab.offsetLeft+oe.offsetLeft+oe.offsetWidth+10)+'px');
+  if(TOT)return 0;if(ft&&ft._abx&&force!==1)return 0;
+  if(oe&&D.documentElement.classList.contains('short')&&oe.offsetParent===ab&&ab.offsetParent===ft){const x=Math.round(ab.offsetLeft+oe.offsetLeft+oe.offsetWidth+10);if(force===2){ft._abx=1;return x}ft.style.setProperty('--abx',x+'px')}
+  return 0;
  }
  /* ---------- après chaque affichage de l'écran (render remplace tout #app) ---------- */
  function apres(){
@@ -122,7 +125,7 @@
   if(k==='h'&&!hautOK())return;
   e.preventDefault();if(k==='b')basculerBas();else basculerHaut();
  });
- let tR=0;addEventListener('resize',()=>{cancelAnimationFrame(tR);tR=requestAnimationFrame(abx)});
+ let tR=0;addEventListener('resize',()=>{cancelAnimationFrame(tR);tR=requestAnimationFrame(()=>abx(1))});
 
  /* ---------- branchement (appelé par le grand script, avant le 1er affichage) ---------- */
  function init(f){
@@ -189,5 +192,8 @@ html:not(.short) body.battle.bhanim .top,html:not(.short) body.battle.bhanim .lo
 @media(prefers-reduced-motion:reduce){.brx,body.battle .act,body.battle .act .who,body.battle .act .hint{transition:none!important}}
 `;
  const st=D.createElement('style');st.id='barres-css';st.textContent=css;(D.head||D.documentElement).appendChild(st);
- window.Barres={init,apres,_apresTog:apresTog,basculerBas,basculerHaut,get bas(){return BB},get haut(){return hautCache()}};
+ /* tot : appelé par l'affichage lui-même, sans rien mesurer ; mesure : la place du conseil, écrite par effets.js après toutes ses lectures */
+ let TOT=0;
+ function tot(){if(!pret||!app)return;TOT=1;try{apres()}finally{TOT=0}}
+ window.Barres={init,apres,tot,mesure:()=>abx(2),_apresTog:apresTog,basculerBas,basculerHaut,get bas(){return BB},get haut(){return hautCache()}};
 })();

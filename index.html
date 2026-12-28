@@ -903,6 +903,7 @@ html.short body .tui-slot b,html.short body .tui-card small,html.short body .en2
 <div id="fx"></div>
 <script src="vendor/three-r128/three.min.js"></script>
 <script src="fluide.js?v=320"></script>
+<script src="paquets.js?v=323"></script>
 <script src="attaques.js?v=296"></script>
 <script src="vfx.js?v=311"></script>
 <script src="cinematiques.js?v=311"></script>
@@ -963,13 +964,13 @@ html.short body .tui-slot b,html.short body .tui-card small,html.short body .en2
 <script src="histoire_coop_son.js?v=318"></script>
 <script src="histoire_coop_fx.js"></script>
 <script src="volcan_cinematiques.js?v=318"></script>
-<script src="effets.js?v=311"></script>
+<script src="effets.js?v=323"></script>
 <script src="duel.js?v=311"></script>
 <script src="coop.js?v=295"></script>
 <script src="histoire2.js?v=297"></script>
 <script src="histoire2_scenes.js?v=278"></script>
 <script src="boutons.js?v=285"></script>
-<script src="barres.js?v=295"></script>
+<script src="barres.js?v=323"></script>
 <script src="aides.js?v=296"></script>
 <script src="qg_3d.js?v=320"></script>
 <script src="debloc.js?v=295"></script>
@@ -1802,7 +1803,7 @@ function init3D(){
  const units=new THREE.Group(),fx=new THREE.Group(),view=new THREE.Group();scene.add(units);scene.add(fx);scene.add(view);const rim=new THREE.DirectionalLight(0xffffff,.9);rim.position.set(0,7,-12);scene.add(rim);
  T3={renderer,scene,camera,ring,units,fx,crowd,dust,grad,shake:0,ray:new THREE.Raycaster(),foc:{p:new V3(),a:0,off:new V3(0,3.4,7.5)},cam:new V3(),look:new V3(),tmp:new V3(),
   olMat:new THREE.MeshBasicMaterial({toneMapped:false,color:'#1a0709',side:THREE.BackSide})};
- T3.env=env;T3.hemi=hemi;T3.dl=dl;T3.envAnim=[];T3.view=view;T3.rim=rim;T3.introK=0;T3.zk=1;T3.lb={h:.6,d:.5};T3.fl=new THREE.PointLight('#ffffff',0,16,1.6);scene.add(T3.fl);dl.shadow.normalBias=.03;fxInit();
+ T3.env=env;T3.hemi=hemi;T3.dl=dl;T3.envAnim=[];T3.view=view;T3.rim=rim;T3.introK=0;T3.zk=1;T3.lb={h:.6,d:.5};T3.fl=new THREE.PointLight('#ffffff',0,16,1.6);scene.add(T3.fl);dl.shadow.normalBias=.03;fxInit();if(window.Paquets){Paquets.init(T3);Paquets.nettete.libre=()=>!(SV&&SV.qlock&&QL>1)}
  {const g=new THREE.Group();g.rotation.x=-PI/2;g.position.y=.07;g.visible=false;const rm_=BM('#ff3355',.95);g.add(new THREE.Mesh(new THREE.RingGeometry(1.55,1.72,56),rm_));g.add(new THREE.Mesh(new THREE.RingGeometry(1.18,1.24,56),BM('#ffffff',.7)));for(let k=0;k<4;k++){const tr=new THREE.Mesh(new THREE.CircleGeometry(.3,3),rm_),a=k*PI/2;tr.position.set(Math.cos(a)*1.95,Math.sin(a)*1.95,0);tr.rotation.z=a+PI;g.add(tr)}scene.add(g);T3.tring=g}
  T3.scaleTex=tex((x,s)=>{x.fillStyle='#fff';x.fillRect(0,0,s,s);x.strokeStyle='rgba(0,0,0,.34)';x.lineWidth=2.5;for(let r=0;r<9;r++)for(let c=-1;c<9;c++){x.beginPath();x.arc(c*16+(r%2?8:0)+8,r*16,9,.15*PI,.85*PI);x.stroke()}x.fillStyle='rgba(255,255,255,.0)'},128);T3.scaleTex.wrapS=T3.scaleTex.wrapT=THREE.RepeatWrapping;T3.scaleTex.repeat.set(5,4);
  T3.glowTex=tex((x,s)=>{const g=x.createRadialGradient(s/2,s/2,0,s/2,s/2,s/2);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.3,'rgba(255,255,255,.5)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,s,s)},64);
@@ -3227,22 +3228,24 @@ function lbEcarte(L,w){
   p.u.el.style.transform=`translate(${(p.x+p.u.lbx).toFixed(1)}px,${p.y.toFixed(1)}px) translate(-50%,${p.f?'0':'-100%'})${p.k<1?` scale(${p.k})`:''}`}
 }
 function placeLabels0(){
- if(!V||!G)return;const w=ZW,h=ZH,LE=[];bhLb(h);titLb(h);
+ if(!V||!G)return;const w=ZW,h=ZH,LE=[],ZI=[];bhLb(h);titLb(h);if(!BHA)for(const u of G.units){const e=u.el;if(e&&u.m&&!u.dead&&!e._lw&&!e.classList.contains('giant')){e._lw=e.offsetWidth;e._lh=e.offsetHeight}}
  for(const u of G.units){const el=u.el;if(!el||!u.m)continue;
   const m=u.m;v3.copy(upos(u));v3.y+=2.3*m.size+m.inner.position.y;v3.project(T3.camera);u.hv=v3.z<1&&v3.z>-1;u.hx=(v3.x+1)/2*w;u.hy=(1-v3.y)/2*h;
   if(el.classList.contains('giant')){el.style.visibility='';continue}
   if(m.front){v3.copy(m.home);v3.z+=1.1;v3.project(T3.camera)}else{v3.copy(u.dead?m.home:upos(u));v3.y+=u.dead?1.2:3.45*m.size*(m.hk||1)+m.inner.position.y;v3.project(T3.camera)}
   const off=v3.z>=1||v3.z<=-1||Math.abs(v3.x)>1.12||Math.abs(v3.y)>1.16;
-  if(off){el.style.visibility='hidden';continue}
-  el.style.visibility='';
-  el.style.transform=`translate(${((v3.x+1)/2*w+(BHA&&!m.front?el._bhx||0:0)).toFixed(1)}px,${titLy(el,m,(BHA?bhY(el,m,(1-v3.y)/2*h,(v3.x+1)/2*w):m.front||h>480?(1-v3.y)/2*h:Math.max((1-v3.y)/2*h,(G.units.length>6?112:118)+(document.body.classList.contains('gfight')?Math.min(18,Math.max(0,w*.3+60-(v3.x+1)/2*w)):0)))).toFixed(1)}px) translate(-50%,${m.front?'0':'-100%'})${G.units.length>6&&h<=480?' scale(.8)':''}`;
-  el.style.zIndex=Math.round((1-v3.z)*100000);
-  if(!BHA&&!u.dead){if(!el._lw){el._lw=el.offsetWidth;el._lh=el.offsetHeight}
-   const mt=/^translate\(([-\d.]+)px, ?([-\d.]+)px\)/.exec(el.style.transform);
-   if(el._lw&&mt){const k=G.units.length>6&&h<=480?.8:1,y=+mt[2],H=el._lh,c=m.front?y+H/2:y-H/2;LE.push({u,x:+mt[1],y,f:!!m.front,k,w:el._lw*k,t:c-H*k/2,b:c+H*k/2,d:0})}}
+  if(off){if(el._vi!==0){el._vi=0;el.style.visibility='hidden'}continue}
+  if(el._vi!==1){el._vi=1;el.style.visibility=''}
+  const tf=`translate(${((v3.x+1)/2*w+(BHA&&!m.front?el._bhx||0:0)).toFixed(1)}px,${titLy(el,m,(BHA?bhY(el,m,(1-v3.y)/2*h,(v3.x+1)/2*w):m.front||h>480?(1-v3.y)/2*h:Math.max((1-v3.y)/2*h,(G.units.length>6?112:118)+(document.body.classList.contains('gfight')?Math.min(18,Math.max(0,w*.3+60-(v3.x+1)/2*w)):0)))).toFixed(1)}px) translate(-50%,${m.front?'0':'-100%'})${G.units.length>6&&h<=480?' scale(.8)':''}`;
+  ZI.push([el,Math.round((1-v3.z)*100000)]);let po=1;
+  if(!BHA&&!u.dead){
+   const mt=/^translate\(([-\d.]+)px, ?([-\d.]+)px\)/.exec(tf);
+   if(el._lw&&mt){const k=G.units.length>6&&h<=480?.8:1,y=+mt[2],H=el._lh,c=m.front?y+H/2:y-H/2;po=0;LE.push({u,tf,x:+mt[1],y,f:!!m.front,k,w:el._lw*k,t:c-H*k/2,b:c+H*k/2,d:0})}}
+  if(po)el.style.transform=tf;
  }
+ {let ok=1;for(let i=0;ok&&i<ZI.length;i++){const a=ZI[i],p=a[0]._zi;if(p===undefined)ok=0;for(let j=0;ok&&j<i;j++)if((a[1]-ZI[j][1])*(p-ZI[j][0]._zi)<0||p===ZI[j][0]._zi&&a[1]!==ZI[j][1])ok=0}if(!ok)for(const a of ZI){a[0]._zi=a[1];a[0].style.zIndex=a[1]}}
  if(LE.length>1&&!SHORT()&&!document.documentElement.classList.contains('rot')){const e=document.getElementById('cv-regle');if(e){if(!e._r||++e._r[3]>20)e._r=[e.offsetLeft-6,e.offsetTop,e.offsetTop+e.offsetHeight,0];const r=e._r;for(const p of LE)if(!p.f&&p.b>r[1]&&p.t<r[2])p.mr=r[0]}}
- if(LE.length>1)lbEcarte(LE,w);
+ if(LE.length>1)lbEcarte(LE,w);else for(const p of LE)p.u.el.style.transform=p.tf;
 }
 
 /* ---------- sauvegarde ---------- */
@@ -4875,7 +4878,7 @@ function vHome(){
  if(window.QG3D)return QG3D.vue();
  const st=Math.min(NSTAGE,SV.stage+1),own=Object.keys(SV.owned).length,nc=nChests(),
   L=[['camp','Campagne',SV.stage>=NSTAGE?'Terminée · rejoue pour gagner du butin':`${WORLDS[Math.floor((st-1)/6)][1]} · étape ${st}/${NSTAGE}`,'main'],['exp','Expédition',`${Math.min(10,SV.ex.node)}/10 · perles`],['tri','Épreuves légendaires',(window.Camps?'Champions des 5 camps · médailles':'Astraé, Nihil · médailles')],['dragons','Mes dragons',`${own} sur ${R.filter(c=>!c.npc).length}`],['chests','Coffres',nc?nc+' à ouvrir':'aucun pour l’instant',nc?'hot':''],['shop','Boutique','Coffres, forge, éclats, reliques'],['pvp','Arène en ligne',(window.Classement?'Duel en direct · arène classée':'3 contre 3, chacun son appareil')]];if(window.Donjon)L.push(Donjon.lieu());if(window.Caverne)L.push(Caverne.lieu());if(window.Titans)L.push(Titans.lieu());
- return `<div class="hub"><header class="hubtop"><h1 class="logo">Arène des Dragons<small class="ver">v322</small></h1><div class="hubres"><span class="gold">${SV.gold} or</span><span class="gem">${SV.gems} gemmes</span><span class="st">${SV.steel} acier</span><span class="pe">${SV.pearl} perles</span><span class="md">${SV.medal} médailles</span></div>${window.Compte?Compte.puce():''}</header>
+ return `<div class="hub"><header class="hubtop"><h1 class="logo">Arène des Dragons<small class="ver">v323</small></h1><div class="hubres"><span class="gold">${SV.gold} or</span><span class="gem">${SV.gems} gemmes</span><span class="st">${SV.steel} acier</span><span class="pe">${SV.pearl} perles</span><span class="md">${SV.medal} médailles</span></div>${window.Compte?Compte.puce():''}</header>
  ${S.toast?`<p class="toast hubtoast">${S.toast}</p>`:''}
  <nav class="hubl" aria-label="Menu principal">${L.map((x,i)=>`<button class="hl ${x[3]||''}" data-go="${x[0]}" data-h="${i}"><b>${x[1]}</b><span>${x[2]}</span></button>`).join('')}</nav>
  <footer class="hubbar">${window.Donjon?'':'<button class="btn ghost hot" data-go="dj">Donjon</button>'}${window.Histoire?Histoire.bouton():''}${window.Atelier?Atelier.bouton():''}<button class="btn ghost hot" data-go="quests">Quêtes${qready()?`<span class="badge">${qready()}</span>`:''}</button>${window.Camps?'<button class="btn ghost hot" data-go="camps">Camps</button>':''}<button class="btn ghost" data-go="duel">Duel local</button>${window.Compte?'':'<button class="btn ghost" data-go="acct">Compte</button>'}<button class="btn ghost fsb" data-x="fs" aria-label="Plein écran" title="Plein écran">${FSI}<span>${fsEl()?'Quitter le plein écran':'Plein écran'}</span></button><button class="btn ghost sndb" data-x="snd">Réglages audio</button><button class="btn ghost" data-act="gfx">Graphismes : ${['bas','moyens','élevés'][QL]}</button><details class="hrules"><summary class="btn ghost">Règles</summary>${(vHome0().match(/<ul class="rules">[\s\S]*?<\/ul>/)||[''])[0]}</details><span class="hubhint">Fais glisser pour tourner · clique un lieu ou son étiquette</span></footer></div>`;
@@ -4897,7 +4900,7 @@ function render(){
  }:null);document.body.classList.toggle('pvpsc',S.screen==='pvp'&&!app.querySelector('.clch'));S.bump=false;render.scr=scKey();if(kp)scBack(kp);
  if(homing()){HUB.els=[...app.querySelectorAll('[data-h]')];if(!HUB.live)hubEnter()}else if(HUB.live){HUB.live=false;if(V){T3.camera.fov=58;T3.camera.updateProjectionMatrix()}}
  if(S.screen==='camp')MAP.els=[...app.querySelectorAll('[data-node]')];if(window.Campagne2)Campagne2.apres();if(window.Caverne)Caverne.apres();if(window.Titans)Titans.apres();if(window.Histoire)Histoire.apres();if(window.CineAAA)CineAAA.apres();if(window.Donjon)Donjon.apres();if(window.Arene3D)Arene3D.apres();if(window.Guilde)Guilde.apres();if(window.Histoire2)Histoire2.apres();if(window.DeblocUI)DeblocUI.apres();if(window.Rangs)Rangs.apres();
- if(S.screen==='battle'&&G){G.units.forEach(u=>u.el=app.querySelector(`[data-uid="${u.uid}"]`));placeLabels();sync()}
+ if(S.screen==='battle'&&G){if(window.Barres&&Barres.tot)try{Barres.tot()}catch(e){}G.units.forEach(u=>u.el=app.querySelector(`[data-uid="${u.uid}"]`));placeLabels();sync()}
  else pops=[];if(window.Effets)Effets.apres();
 }
 /* v296 effets : place des chiffres de dégâts.

@@ -232,39 +232,23 @@
 
   /* ---------------- après chaque affichage du jeu ---------------- */
   /* téléphone : la ligne d'effets et le conseil commencent juste après la dernière case d'attaque (nom du dragon plus ou moins long) */
+  /* rend l'écriture à faire (ou rien) : les lectures d'abord, les écritures ensuite */
   function barre() {
-    const act = document.querySelector('.act'), d = act && act.querySelector('.abs .ab:last-of-type'); if (!d) return;
+    const act = document.querySelector('.act'), d = act && act.querySelector('.abs .ab:last-of-type'); if (!d) return null;
+    const o = window.Barres && Barres.mesure ? Barres.mesure() : 0; if (o) return () => act.style.setProperty('--abx', o + 'px');
     let x = d.offsetWidth, e = d; while (e && e !== act) { x += e.offsetLeft; e = e.offsetParent }
-    if (e === act) act.style.setProperty('--abx', Math.round(x + 14) + 'px');
+    return e === act ? () => act.style.setProperty('--abx', Math.round(x + 14) + 'px') : null;
   }
   function apres() {
     if (!B) return;
     couches();
     const g = B.G, S = B.S;
     if (!S || S.screen !== 'battle' || !g) { if (rangs.size || gCourant) { videTout(); gCourant = null } return }
-    barre();
     if (g !== gCourant) { videTout(); gCourant = g }
     const plat = !B.V || !!document.querySelector('#hud.flat');
-    const vus = new Set();
-    for (const u of g.units) {
-      const liste = lire(u);
-      if (u.el) {
-        const t = u.el.getAttribute('title'); if (t) { u.el.dataset.efT = t; u.el.removeAttribute('title') }
-        if (!plat && u.el.isConnected) { u.el._efw = u.el.offsetWidth; u.el._efh = u.el.offsetHeight; u.el._efq = dansJeu(u.el.getBoundingClientRect()) }
-        if (plat) { const fx = u.el.querySelector('.effs'); if (fx) fx.innerHTML = visibles(liste).map(x => iconeHTML(x, 'efp')).join('') }
-      }
-      if (plat) continue;
-      if (u.giant && u.el) {           // géant ou titan : sa grande fiche en haut d'écran porte les icônes (sa tête sort souvent du cadre)
-        const fx = u.el.querySelector('.effs'), av = geants.get(u.uid) || new Set(), nv = new Set();
-        if (fx) fx.innerHTML = visibles(liste).map(x => { nv.add(x.k); return iconeHTML(x, 'efp' + (av.has(x.k) ? '' : ' nv')) }).join('');
-        geants.set(u.uid, nv); continue;
-      }
-      const r = rangDe(u); vus.add(String(u.uid));
-      const neuf = !r.sig && !r.vu; r.vu = 1;
-      remplir(r, liste, neuf);
-      r.lh = 0;
-    }
-    rangs.forEach((r, uid) => { if (!vus.has(String(uid))) { r.el.remove(); rangs.delete(uid) } });
+    /* v323 : toutes les lectures de taille d'abord, les écritures ensuite : une seule mise en page au lieu de trois */
+    const ecrit = barre();
+    if (!plat) for (const u of g.units) if (u.el && u.el.isConnected) { const e = u.el, ge = e.classList.contains('giant'); e._efw = !ge && e._lw || e.offsetWidth; e._efh = !ge && e._lh || e.offsetHeight; e._efq = ge ? dansJeu(e.getBoundingClientRect()) : null }
     // panneaux fixes (règle de la salle, journal, panneau du titan…), barre d'actions, bas de la barre du haut
     obstacles = []; actQ = null; haut = court0() ? 40 : 54;
     const app = document.getElementById('app');
@@ -283,6 +267,26 @@
         obstacles.push(q);
       }
     }
+    if (ecrit) ecrit();
+    const vus = new Set();
+    for (const u of g.units) {
+      const liste = lire(u);
+      if (u.el) {
+        const t = u.el.getAttribute('title'); if (t) { u.el.dataset.efT = t; u.el.removeAttribute('title') }
+        if (plat) { const fx = u.el.querySelector('.effs'); if (fx) fx.innerHTML = visibles(liste).map(x => iconeHTML(x, 'efp')).join('') }
+      }
+      if (plat) continue;
+      if (u.giant && u.el) {           // géant ou titan : sa grande fiche en haut d'écran porte les icônes (sa tête sort souvent du cadre)
+        const fx = u.el.querySelector('.effs'), av = geants.get(u.uid) || new Set(), nv = new Set();
+        if (fx) fx.innerHTML = visibles(liste).map(x => { nv.add(x.k); return iconeHTML(x, 'efp' + (av.has(x.k) ? '' : ' nv')) }).join('');
+        geants.set(u.uid, nv); continue;
+      }
+      const r = rangDe(u); vus.add(String(u.uid));
+      const neuf = !r.sig && !r.vu; r.vu = 1;
+      remplir(r, liste, neuf);
+      r.lh = 0;
+    }
+    rangs.forEach((r, uid) => { if (!vus.has(String(uid))) { r.el.remove(); rangs.delete(uid) } });
     // la ligne d'effets du dragon actif : mêmes icônes, le texte reste à côté
     document.querySelectorAll('.act .fxline .ef').forEach(s => {
       let k = null; for (const c of s.classList) if (c.indexOf('k-') === 0) k = c.slice(2);
@@ -423,7 +427,7 @@
     const W = el._efw, H = el._efh;
     if (!W || !H || el.classList.contains('giant')) return el._efq ? Object.assign({}, el._efq) : null;
     const m = RX.exec(el.style.transform || '');
-    if (!m) return el._efq ? Object.assign({}, el._efq) : null;
+    if (!m) return Object.assign({}, el._efq || (el._efq = dansJeu(el.getBoundingClientRect())));
     const X = +m[1], Y = +m[2], k = m[4] ? +m[4] : 1, cy = m[3] === '0' ? Y + H / 2 : Y - H / 2;
     return { l: X - W * k / 2, r: X + W * k / 2, t: cy - H * k / 2, b: cy + H * k / 2 };
   }
