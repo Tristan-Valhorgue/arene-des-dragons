@@ -92,7 +92,7 @@ const MONDES=[
   st:{t:'Chapitre 15 — La Citadelle astrale',
    i:'La contre-offensive ultime d’Abysmalis : une forteresse d’étoiles éteintes flotte au-dessus de la Citadelle des Dragons. L’Archonte de l’Abîme veut décapiter la Coalition avant qu’elle ne force le fond du Donjon.',
    q:'« Vous avez uni les cinq Clans… pour mieux tous les enterrer au même endroit ! »',
-   o:'L’Archonte éclate en poussière d’éclipse et la surface respire enfin. La voie est ouverte : il ne reste qu’à descendre achever Abysmalis dans le Donjon et briser ses derniers Seigneurs !',
+   o:'L’Archonte éclate en poussière d’éclipse et la surface respire enfin. Sous les débris de la citadelle, six feux répondent à la chute de l’Archonte. Les Seigneurs ont fortifié les accès au Panthéon. La Coalition va devoir les prendre un à un.',
    s:[['Les marches d’étoiles','Des yeux flottent dans le noir et te regardent monter.',['Les yeux','La garde des marches']],
     ['La nuée d’yeux','Le ciel entier s’ouvre en yeux. Ils clignent tous ensemble.',['Les premiers yeux','La nuée']],
     ['Le chevalier creux','Un chevalier sans corps garde le pont. Son armure est vide, et pourtant elle frappe.',['L’escorte','Le Chevalier du Néant']],
@@ -204,10 +204,10 @@ function effMob(t,k,n){
 const evt=(G,k)=>{if(G&&G.c2)G.c2.ev[k]=(G.c2.ev[k]||0)+1},has=(u,k)=>u.eff.some(e=>e.k===k),Nn=u=>F('N')(u),log=h=>F('log')(h),pop=(u,t,c)=>F('pop')(u,t,c),foes=u=>F('foes')(u);
 const vivants=(G,id)=>G.units.filter(x=>x.team===1&&!x.dead&&x.tpl.id===id);
 const ban=(t,sub)=>{if(J('V'))F('banner')(t,1,sub)};
-const cg=()=>{const G=J('G');return G&&G.c2&&G.mode==='solo'&&!G.kind?G:null};
+const cg=()=>{const G=J('G');return G&&G.c2&&G.mode==='solo'&&(!G.kind||G.kind==='hist')?G:null};
 const geoU=G=>G.units.find(x=>x.team===1&&!x.dead&&x.geo);
 function depart(G){
- if(!G||G.mode!=='solo'||G.kind||!NB||!(G.stage>S0))return;
+ if(!G||G.mode!=='solo'||(G.kind&&G.kind!=='hist')||!NB||!(G.stage>S0))return;
  G.c2={s:G.stage,nk:0,morts:{},vq:0,annonce:0,ev:{}};
  G.units.forEach(u=>{if(u.team===1)marque(G,u)});
 }
@@ -406,7 +406,7 @@ function retouche(h){
 function debloque(){
  try{
   if(!window.Histoire||!Histoire._etat)return;const h=Histoire._etat();if(!h||!h.v)return;
-  const SV=J('SV'),st=SV.stage|0;let ch=0;
+  const SV=J('SV'),st=SV.histStage|0;let ch=0;
   for(let j=0;j<NM;j++){const w=10+j;
    [['c2-monde-'+w,S0+6*j],['c2-boss-'+w,S0+6*j+5],['c2-fin-'+w,S0+6*j+6]].forEach(([id,n])=>{if(st>=n&&!h.v[id]){h.v[id]=2;ch=1}})}
   if(ch)F('save')();
@@ -421,15 +421,15 @@ const TENTE={};
 /* clic « Combattre » sur un geôlier pas encore battu : la scène, puis le combat */
 function avant(s){
  if(!NB||!B||!(s>S0)||(s-S0-1)%6!==5||!hOk())return false;
- const SV=J('SV'),w=prog(s).w,id='c2-boss-'+w;if(s!==(SV.stage|0)+1||vu(id)||TENTE[id])return false;
+ const SV=J('SV'),w=prog(s).w,id='c2-boss-'+w;if(s!==(SV.histStage|0)+1||vu(id)||TENTE[id])return false;
  TENTE[id]=1;Histoire.jouer(id,{ensuite:()=>F('startSolo')(s)});return true;
 }
 let ATT=0;
-function libre(){const S=J('S');return(S.screen==='home'||S.screen==='camp')&&!S.modal&&!S.fsAsk&&!S.fsHelp&&!document.hidden&&!document.querySelector('.caaa-ov')&&hOk()}
+function libre(){const S=J('S');return(S.screen==='home')&&!S.modal&&!S.fsAsk&&!S.fsHelp&&!document.hidden&&!document.querySelector('.caaa-ov')&&hOk()}
 function prochaine(){
- const SV=J('SV'),S=J('S'),st=SV.stage|0;
+ const SV=J('SV'),S=J('S'),st=SV.histStage|0;
  for(let j=0;j<NM;j++){const w=10+j;if(st>=S0+6*j+6&&!vu('c2-fin-'+w)&&!TENTE['c2-fin-'+w])return'c2-fin-'+w}
- if(S.screen==='camp'){let w=-1;try{w=F('campW')()}catch(e){}if(w>=10&&w<10+NM&&st>=S0+6*(w-10)&&SV.seen&&SV.seen[w]&&!vu('c2-monde-'+w)&&!TENTE['c2-monde-'+w])return'c2-monde-'+w}
+
  return'';
 }
 function apres(){
@@ -452,7 +452,7 @@ function onglet(){
 let POR=0;const MIEN={};
 function portraits(){
  if(POR||!B)return;
- try{if(!J('V')||!window.THREE||!window.Boss3D||(J('SV').stage|0)<S0-6)return}catch(e){return}
+ try{if(!J('V')||!window.THREE||!window.Boss3D||Math.max(J('SV').stage|0,J('SV').histStage|0)<S0-6)return}catch(e){return}
  POR=1;
  let L=[];try{const ART=J('ART'),AE=J('ARTE')||{};L=J('R').filter(c=>c.mob&&c.look&&!ART[c.id]&&!AE[c.id])}catch(e){return}if(!L.length)return;
  /* la page ne laisse les modèles d'Antigravity agir que sur un monstre dont le fichier est chargé (table B3OK, préchargement

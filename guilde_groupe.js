@@ -359,7 +359,7 @@
       } else if (v && !ici) {
         reste = Math.ceil((v.fin - maintenant()) / 1000); const G = _('G'), enc = G && !G.over && S.screen === 'battle';
         sig = v.id + (enc ? 'c' : '') + v.nb;
-        h = `<div><b>${esc(v.de)} t’invite</b><small>${esc(texteCible(v))}${enc ? ' · ton combat s’arrêtera' : v.nb > 1 ? ' · ' + v.nb + ' joueurs' : ''}</small></div><button class="btn" data-g="gRejoindre" data-b="${esc(v.id)}">Rejoindre</button><button class="btn ghost" data-g="gRefuser" data-b="${esc(v.id)}">Plus tard <i>${reste}</i></button>`;
+        h = `<div><b>${esc(v.de)} t’invite</b><small>${esc(texteCible(v))}${enc ? ' · ton combat s’arrêtera' : v.nb > 1 ? ' · ' + v.nb + ' joueurs' : ''}</small></div><button class="btn" data-g="gRejoindre" data-b="${esc(v.id)}">Rejoindre la partie</button><button class="btn ghost" data-g="gRefuser" data-b="${esc(v.id)}">Plus tard <i>${reste}</i></button>`;
       } else if (L.bloc === 'ailleurs' && S.screen === 'guilde') {
         sig = 'ail'; h = '<div><b>Ton compte est ouvert ailleurs</b><small>Un seul écran à la fois pour les groupes.</small></div><button class="btn" data-g="gReprendre">Reprendre ici</button>';
       }
@@ -385,6 +385,9 @@
 #grp-ban .btn{flex:none;min-height:40px;padding:7px 14px;font-size:14px;margin:0}#grp-ban .btn i{font-style:normal;opacity:.75;margin-left:4px;display:inline-block;min-width:1.3em;text-align:right;font-variant-numeric:tabular-nums}
 html.short #grp-ban,html.rot #grp-ban{top:calc(52px + env(safe-area-inset-top,0px));padding:6px 7px 6px 13px;gap:8px;max-width:min(560px,calc(var(--zw,100vw) - 12px))}
 html.short #grp-ban b,html.rot #grp-ban b{font-size:14px}html.short #grp-ban small,html.rot #grp-ban small{font-size:12px}html.short #grp-ban .btn,html.rot #grp-ban .btn{min-height:38px;padding:6px 12px;font-size:13px}
+#grp-ban:has([data-g="gRejoindre"]){flex-wrap:wrap;border-radius:18px}
+#grp-ban .btn[data-g="gRejoindre"]{min-height:48px;font-size:16px;padding:10px 16px;flex:1 0 auto}
+@media(max-width:540px){#grp-ban:has([data-g="gRejoindre"])>div{flex-basis:100%}}
 #grp-ban.cb small{white-space:normal}
 .gld-bossbar{left:auto!important;right:12px;transform:none!important;bottom:auto!important;top:176px;width:300px;box-sizing:border-box}html.short .gld-bossbar,html.rot .gld-bossbar{top:138px;width:250px;padding:5px 10px}html.short .gld-bb-marks,html.rot .gld-bb-marks{display:none}
 #gld-tour{font-size:13px;white-space:nowrap}#gld-tour .btn{min-height:32px;padding:4px 10px;font-size:12.5px;margin:0}

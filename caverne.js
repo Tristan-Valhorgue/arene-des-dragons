@@ -258,8 +258,8 @@ const chapitre=K=>{CHX[K.n]=K;if(!E.ch)E.ch=1};
 const KG=G=>(G&&G.cavC&&CHX[G.cavC])||null;
 const KE=()=>(E.ch>1&&CHX[E.ch])||null;
 const dernier=()=>{let n=1;for(const k in CHX)if(CHX[k].ouvert&&CHX[k].ouvert()&&+k>n)n=+k;return n};
-function onglets(){const l=[1,...Object.keys(CHX).map(Number).filter(k=>CHX[k].ouvert&&CHX[k].ouvert())].sort((a,b)=>a-b);if(l.length<2&&!(window.AtlasAventure&&J('V')))return'';
- return`<div class="cv-chs">${window.AtlasAventure&&J('V')?'<button data-x="cav:fly" style="color:#ffdc95;border-color:#c49b58;min-height:26px">Vol libre</button><button data-x="cav:atlas" style="color:#ffdc95;border-color:#c49b58;min-height:26px">Carte</button>':''}${l.length>1?l.map(n=>`<button class="${(E.ch||1)===n?'on':''}" data-x="cav:ch:${n}">${n===1?'Ch. 1 · Caverne':'Ch. '+n+' · '+CHX[n].court}</button>`).join(''):''}</div>`}
+function onglets(){const l=[1,...Object.keys(CHX).map(Number).filter(k=>CHX[k].ouvert&&CHX[k].ouvert())].sort((a,b)=>a-b);
+ return`<div class="av-path"><span>${['Caverne','Côte','Volcan'][(E.ch||1)-1]}</span><button type="button" data-x="cav:details" aria-expanded="false">Détails et niveaux</button></div><div class="cv-chs">${E.ch>1&&window.AtlasAventure&&J('V')?'<button data-x="cav:fly" style="color:#ffdc95;border-color:#c49b58;min-height:26px">Vol libre</button><button data-x="cav:atlas" style="color:#ffdc95;border-color:#c49b58;min-height:26px">Carte</button>':''}${l.length>1?l.map(n=>`<button class="${(E.ch||1)===n?'on':''}" data-x="cav:ch:${n}">${n===1?'Ch. 1 · Caverne':'Ch. '+n+' · '+CHX[n].court}</button>`).join(''):''}</div>`}
 
 /* ====================== progression, niveaux ====================== */
 /* ancienne sauvegarde (9 rencontres, sans c.e) → format à 30 rencontres ; refait sans risque à chaque lecture (le nuage peut remplacer SV à tout moment) */
@@ -538,7 +538,7 @@ function finBox(){
  if(e.boss&&r.first)st.push(`<p class="story">${HIST[e.boss]}</p>`);
  if(r.prime)st.push(`<p class="story"><b>Étage ${ET(i)+1} terminé</b> : prime de +${r.prime.gold} or et +${r.prime.gems} gemmes (comptées dans le butin).</p>`);
  const lab=e.boss&&r.first?(ET(i)===0?'Vers la galerie de la mer':ET(i)===1?'Descendre à l’étage 3':'Retour à la caverne'):r.first?'Continuer l’aventure':'Retour à la caverne';
- const nx=`<button class="btn big" data-go="cav">${lab}</button>${i+1<NR&&i+1<=lire().n?`<button class="btn ghost" data-x="cav:f:${i+1}">${RENC[i+1].boss?'Boss':'Rencontre '+(LO(i+1)+1)} tout de suite</button>`:''}`;
+ const nx=`<button class="btn big" data-go="cav">${r.first&&i===BOSSI[0]?'Sortir de la caverne':r.first&&i+1<NR?'Niveau suivant':lab}</button>`;
  return`<div class="endbox t0"><h2>${e.t}</h2>${st.join('')}<div class="loot">${curLt(r.gold,'','or')}${curLt(r.gems,'gm','gemmes',.12)}${r.chest?`<div class="lt new" style="animation-delay:.2s"><span class="chest sm" style="--c:${CH[r.chest].c}"><i></i></span><span><b>${CH[r.chest].n}</b></span></div>`:''}${curLt(r.steel,'st','acier',.25)}${F('gearLt')(r.gear,.3)}</div><div class="rowb">${nx}</div></div>`;
 }
 /* l'écran de gains écrit « Épreuve · mission 1 » pour les sortes qu'il ne connaît pas : on corrige le sous-titre */
@@ -910,30 +910,102 @@ function jeter(o){o.traverse(x=>{if(x.isMesh||x.isPoints){x.geometry.dispose()}}
 function tunnel(){
  const M=E.M,root=E.root,q=J('QL'),pts=[];for(let t=-1.6;t<=10.6;t+=.4)pts.push(NP(t).add(new THREE.Vector3(0,3.2,0)));
  const cu=new THREE.CatmullRomCurve3(pts),tg=new THREE.TubeGeometry(cu,170,9.5,18,false),p=tg.attributes.position,nm=tg.attributes.normal,NZ=F('NZ');
- for(let k=0;k<p.count;k++){const x=p.getX(k),y=p.getY(k),z=p.getZ(k),d=(NZ(x*.18+z*.05,z*.18+y*.1,3)-.5)*4.2;p.setXYZ(k,x+nm.getX(k)*d,Math.max(y+nm.getY(k)*d,-6),z+nm.getZ(k)*d)}
+ for(let k=0;k<p.count;k++){const x=p.getX(k),y=p.getY(k),z=p.getZ(k),d=(NZ(x*.18+z*.05,z*.18+y*.1,3)-.5)*4.2+(NZ(x*.78+y*.4,z*.66,2)-.5)*1.1;p.setXYZ(k,x+nm.getX(k)*d,Math.max(y+nm.getY(k)*d,-6),z+nm.getZ(k)*d)}
  tg.computeVertexNormals();uvs(tg,40,3);const tu=new THREE.Mesh(tg,M.paroi);root.add(tu);
  /* sol : un ruban qui suit le chemin */
- const N=240,pos=[],uv=[],id=[];for(let k=0;k<=N;k++){const t=-1.6+k*12.2/N,c=NP(t),s=cote(t);for(const w of[-9,9]){pos.push(c.x+s.x*w,.01,c.z+s.z*w);uv.push(w>0?3:0,k*.25)}if(k){const a=(k-1)*2;id.push(a,a+2,a+1,a+1,a+2,a+3)}}
+ // Terre tassée au centre, ballast sous les rails, talus sombres en pied de paroi.
+ // Les couleurs et le relief sont calculés une seule fois à la construction du tunnel.
+ const N=240,pos=[],uv=[],id=[],teintes=[];
+ const bandes=[-11,-8,-6.5,-5,-3.4,-2,0,1.4,2,2.4,2.9,3.35,3.8,5,6.5,8,11],pas=bandes.length;
+ const pierre=[1,.94,.87],humide=[.65,.84,.83],cendre=[.92,.65,.52],teinte=[pierre,humide,cendre][E.et|0]||pierre;
+ for(let k=0;k<=N;k++){
+  const t=-1.6+k*12.2/N,c=NP(t),s=cote(t);
+  for(let j=0;j<pas;j++){
+   const w=bandes[j],x=c.x+s.x*w,z=c.z+s.z*w,grain=NZ(x*.57,z*.48,2);
+   const bord=THREE.MathUtils.smoothstep(Math.abs(w)+grain*.7,4.8,9);
+   const rail=Math.max(0,1-Math.abs(w-2.87)/1.07);
+   const ombre=1-.43*bord-.37*rail-.22*Math.min(1,Math.abs(w)/4);
+   const ton=ombre*(.82+.37*grain);
+   pos.push(x,.01+bord*bord*(.21+grain*.93),z);
+   uv.push((w+9)/6,k*.25);
+   teintes.push(ton*teinte[0],ton*teinte[1],ton*teinte[2]);
+   if(k&&j){const a=k*pas+j;id.push(a-pas-1,a-pas,a-1,a-1,a-pas,a)}
+  }
+ }
  const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));sg.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));sg.setIndex(id);sg.computeVertexNormals();
- /* le ruban doit montrer sa face vers le haut : sinon il est invisible et on voit le fond du tube, 5 m plus bas */
- if(sg.attributes.normal.getY(0)<0){for(let k=0;k<id.length;k+=3){const x=id[k+1];id[k+1]=id[k+2];id[k+2]=x}sg.setIndex(id);sg.computeVertexNormals()}
+ sg.setAttribute('color',new THREE.Float32BufferAttribute(teintes,3));M.sol.vertexColors=true;
  const so=new THREE.Mesh(sg,M.sol);so.receiveShadow=true;root.add(so);
  const ST=[],RO=[],WO=[],TO=[],T2=[],FE=[],CR=[[],[],[]],CA=[],PD=[],OS=[];
  for(let k=0;k<(q?120:60);k++){const t=-1.4+hh(k,3)*11.8,c=NP(t),s=cote(t),w=rd(-7.5,7.5);ST.push(P_.stalactite(c.x+s.x*w,11-Math.abs(w)*.35,c.z+s.z*w,1.2+hh(k,4)*3.4,.25+hh(4,k)*.5))}
  for(let k=0;k<(q?60:30);k++){const t=-1.4+hh(k,13)*11.8,c=NP(t),s=cote(t),w=(k%2?1:-1)*rd(6.6,8.4);if(hh(k,14)<.5)ST.push(P_.stalagmite(c.x+s.x*w,c.z+s.z*w,1+hh(k,15)*3,.35+hh(15,k)*.6));else RO.push(P_.roche(c.x+s.x*w,c.z+s.z*w,.6+hh(k,16)*1.2,k))}
  const crs=[];for(let k=0;k<(q?34:16);k++){const t=-1+k*(11.3/(q?34:16)),c=NP(t),s=cote(t),w=(k%2?1:-1)*rd(6.8,8),x=c.x+s.x*w,z=c.z+s.z*w,cc=k%3;P_.cristaux(CR[cc],x,0,z,.9+hh(k,17)*1.2,k);crs.push([x,z,cc])}
  for(let k=0;k<(q?26:12);k++){const t=-1+hh(k,23)*11,c=NP(t),s=cote(t),w=(k%2?1:-1)*rd(5.4,7);P_.champignons(CA,PD,c.x+s.x*w,c.z+s.z*w,k+40)}
+ // Les deux rails suivent le tracé du couloir. Toutes les pièces statiques partagent les lots existants.
+ const mine=(t,w,y)=>NP(t).addScaledVector(cote(t),w).setY(y);
+ const poutre=(liste,a,b,r,h=r)=>{const v=b.clone().sub(a),g=new THREE.BoxGeometry(r,h,v.length()+.018);
+ g.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,0,1),v.normalize())));
+ liste.push(g.translate((a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2))};
+ for(let k=-8;k<80;k++){
+  const t=k/8;
+  for(const w of [2.4,3.35])poutre(FE,mine(t,w,.16),mine(t+.125,w,.16),.087,.105);
+  for(const n of [t,t+.0625])poutre(WO,mine(n,2.1,.07),mine(n,3.64,.07),.19,.095);
+ }
+ for(const t of [1.32,4.35,7.44]){
+  for(const w of [2.4,3.35]){
+   for(const a of [-.033,.033]){
+    const v=mine(t+a,w,.42);FE.push(TG(new THREE.CylinderGeometry(.23,.23,.13,10),v.x,v.y,v.z,1,1,1,0,0,Math.PI/2));
+   }
+   for(let j=0;j<3;j++)poutre(WO,mine(t-.052,w,.69+j*.235),mine(t+.052,w,.69+j*.235),.115,.21);
+  }
+  for(const a of [-.052,.052])poutre(WO,mine(t+a,2.31,.94),mine(t+a,3.44,.94),.1,.73);
+  for(let j=0;j<5;j++){const v=mine(t+(j-2)*.018,2.7+j%2*.28,1.08);RO.push(TG(new THREE.DodecahedronGeometry(.42,0),v.x,v.y,v.z))}
+ }
+ for(const t of [2.5,6.45]){
+  const pont=(k,off,h)=>mine(t+off,k*.8,4.9+.023*k*k+h);
+  for(let k=-9;k<=9;k++){
+   poutre(WO,pont(k,-.062,0),pont(k,.062,0),.71,.13);
+   for(const off of [-.055,.055]){
+    if(k%3===0)poutre(WO,pont(k,off,0),pont(k,off,1.02),.085);
+    if(k<9)poutre(WO,pont(k,off,.94),pont(k+1,off,.94),.07);
+   }
+  }
+ }
  E.fires=[];E.nodes=[];const b0=(E.et|0)*NE,Z=ETAGES[E.et|0];
  for(let i=0;i<NE;i++){const gi=b0+i,c=NP(i),s=cote(i),d=dirP(i),at=(w,f)=>new THREE.Vector3(c.x+s.x*w+d.x*f,0,c.z+s.z*w+d.z*f),nd={i,gi,fires:[],camp:null};
-  [-5.6,5.6].forEach(w=>{const p=at(w,-1.5);WO.push(P_.poteau(p.x,p.z,3.1));FE.push(TG(new THREE.CylinderGeometry(.2,.11,.28,8),p.x,3.2,p.z));nd.fires.push(feu(root,p.x,3.5,p.z,1,'#ff9a3c',E.mats))});
+  [-5.6,5.6].forEach(w=>{const p=at(w,-1.5);WO.push(P_.poteau(p.x,p.z,3.1));for(const sign of [-1,1])poutre(WO,at(w,sign*.55-1.5),p.clone().setY(1.36),.13);
+  for(const y of [.35,2.7,3.02])FE.push(TG(new THREE.CylinderGeometry(.21,.21,.115,8),p.x,y,p.z));FE.push(TG(new THREE.CylinderGeometry(.2,.11,.28,8),p.x,3.2,p.z));nd.fires.push(feu(root,p.x,3.5,p.z,1,'#ff9a3c',E.mats))});
   const cp=at(-3.4,1.6);for(let k=0;k<5;k++)WO.push(TG(new THREE.CylinderGeometry(.1,.12,1.3,6),cp.x+Math.sin(k*1.26)*.35,.22,cp.z+Math.cos(k*1.26)*.35,1,1,1,Math.PI/2.4,k*1.26,0));
   nd.camp=feu(root,cp.x,.5,cp.z,1.6,'#ff8a2a',E.mats);nd.cp=cp;
-  const tp=at(i%2?6.4:-6.6,4.5);(i%2?T2:TO).push(P_.tente(tp.x,tp.z,i*.7,1));WO.push(P_.poteau(tp.x,tp.z,2.6));
+  const w=i%2?6:-6,tp=at(w,4.5);
+  if(i%3===1)(i%2?T2:TO).push(P_.tente(tp.x,tp.z,i*.7,1));
+  else{
+   const a=(x,y,z)=>at(w+x,4.5+z).setY(y);
+   for(const side of [-1,1]){
+    for(const z of [-1,1])poutre(WO,a(side*1.25,0,z),a(side*1.25,2.06,z),.16);
+    for(let k=0;k<6;k++)poutre(WO,a(side*1.24,.17+k*.31,-1),a(side*1.24,.17+k*.31,1),.13,.285);
+    poutre(WO,a(side*.88,.04,-1),a(side*.88,1.93,-1),.73,.14);
+    for(let j=0;j<7;j++)poutre(i%2?T2:TO,a(0,3,-1.34+j*.44),a(side*1.6,1.89,-1.34+j*.44),.47,.12);
+   }
+   poutre(WO,a(0,3.05,-1.55),a(0,3.05,1.55),.18);
+   poutre(WO,a(-1.3,1.96,-1),a(1.3,1.96,-1),.21);
+  }
   const cx=at(i%2?-6.2:6.2,3);WO.push(P_.caisse(cx.x,cx.z,.9,i),P_.caisse(cx.x+.7,cx.z-.6,.6,i+1));const tn=at(i%2?-5.4:5.4,5.2);WO.push(P_.tonneau(tn.x,tn.z,.9));
   for(let k=0;k<4;k++){const o=at(rd(-6,6),rd(-4,4));OS.push(k%2?TG(new THREE.CylinderGeometry(.05,.05,.6,5),o.x,.06,o.z,1,1,1,Math.PI/2,k*2,0):TG(new THREE.SphereGeometry(.16,8,6),o.x,.13,o.z,1,.9,1.15))}
   if(RENC[gi].fuite)for(let k=0;k<5;k++){const o=at(-4+k*2,-5.5);E.orG=E.orG||[];E.orG.push(TG(bosse(new THREE.SphereGeometry(1,10,6,0,PI2,0,Math.PI/2),.15,2,k),o.x,0,o.z,.8+hh(k,1)*.6,.5,.8))}
   if(RENC[gi].boss==='roi'){const o=at(0,.6);RO.push(TG(new THREE.BoxGeometry(4,1,2.6),o.x,.5,o.z),TG(new THREE.BoxGeometry(3,4.4,.7),o.x,2.7,o.z-1.1));for(let k=0;k<6;k++)FE.push(TG(new THREE.ConeGeometry(.16,1.2,5),o.x-1.25+k*.5,5.3,o.z-1.1))}
   if(RENC[gi].boss==='contre'){[-4.5,4.5].forEach(w=>{const o=at(w,-3);WO.push(TG(new THREE.BoxGeometry(.35,7.5,.35),o.x,3.75,o.z))});const o=at(0,-3);WO.push(TG(new THREE.BoxGeometry(9.6,.45,.45),o.x,7.5,o.z,1,1,1,0,Math.atan2(d.x,d.z),0))}
+  if(i%3===1&&gi>=lire().n){
+   const worker=new THREE.Group(),loc=at(-4.4,-.38);
+   worker.position.copy(loc);root.add(worker);nd.worker=worker;
+   const peau=new THREE.MeshStandardMaterial({color:0x84914b});E.mats.push(peau);
+   const part=(parent,g,m,x,y,z)=>{const v=new THREE.Mesh(g,m);v.position.set(x,y,z);parent.add(v);return v};
+   part(worker,new THREE.CylinderGeometry(.24,.37,.77,7),M.bois,0,.51,0);
+   part(worker,new THREE.IcosahedronGeometry(.31,1),peau,0,1.04,0);
+   for(const k of [-1,1])part(worker,new THREE.ConeGeometry(.12,.38,5),peau,k*.33,1.12,0).rotation.z=-k*.98;
+   const outil=new THREE.Group();worker.add(outil);outil.position.set(.13,.74,0);nd.outil=outil;
+   part(outil,new THREE.BoxGeometry(.83,.085,.085),M.bois,.4,0,0);
+   part(outil,new THREE.BoxGeometry(.09,.49,.11),M.fer,.79,0,0);
+  }
   E.nodes.push(nd)}
  const mesh=(g,m,o)=>{if(!g)return;const x=new THREE.Mesh(g,m);x.castShadow=!!o;x.receiveShadow=true;root.add(x)};
  mesh(fusion(ST),M.roc);mesh(fusion(RO),M.roc);mesh(fusion(WO),M.bois);mesh(fusion(TO),M.toile);mesh(fusion(T2),M.toile2);mesh(fusion(FE),M.fer);mesh(fusion(OS),M.os);if(E.orG){mesh(fusion(E.orG),M.or);E.orG=null}
@@ -976,8 +1048,34 @@ function refaire(et){
  for(const k in E.mods)E.mods[k].forEach(m=>F('rm')(m.outer));E.mods={};
  if(E.root)jeter(E.root);E.root=new THREE.Group();J('T3').view.add(E.root);E.lum=E.lum2=null;E.dust=null;E.et=et;brume();tunnel();
 }
+// Le film ne démarre qu’à la première arrivée. Une sortie du mode annule la lecture.
+function escale(n,texte){
+ const sv=J('SV'),bit=1<<(n-1);
+ if(!sv||(sv.escalesVues&bit)||navigator.connection?.saveData||matchMedia('(prefers-reduced-motion: reduce)').matches)return Promise.resolve(false);
+ return new Promise(resolve=>{
+  const box=document.createElement('div'),v=document.createElement('video'),btn=document.createElement('button'),titre=document.createElement('p');
+  box.style.cssText='position:fixed;inset:0;background:#050610;z-index:2147483600;color:#fff4d5';
+  v.style.cssText='width:100%;height:100%;object-fit:contain';v.playsInline=true;v.muted=true;
+  titre.textContent=texte;titre.style.cssText='position:absolute;bottom:4%;left:0;right:0;text-align:center;margin:0;padding:1em 7%;background:linear-gradient(transparent,#050610bb);text-shadow:0 2px 4px #000;font:600 clamp(15px,1.5vw,25px)/1.4 Georgia';
+  btn.textContent='Passer ✕';btn.className='btn';btn.style.cssText='position:absolute;right:4%;top:5%';
+  box.append(v,titre,btn);document.body.appendChild(box);
+  let ended=false,timer;
+  const key=e=>{e.stopImmediatePropagation();if(['Escape','Enter',' '].includes(e.key)){e.preventDefault();finish(true)}};
+  function finish(ok){
+   if(ended)return;ended=true;clearTimeout(timer);removeEventListener('keydown',key,true);E.stopFilm=null;
+   v.onplaying=v.onerror=v.onended=null;v.pause();v.removeAttribute('src');v.load();box.remove();
+   resolve(ok);
+   if(ok&&sv===J('SV')){sv.escalesVues=(sv.escalesVues|0)|bit;F('save')()}
+  }
+  E.stopFilm=()=>finish(false);btn.onclick=v.onended=()=>finish(true);v.onerror=E.stopFilm;
+  addEventListener('keydown',key,true);timer=setTimeout(E.stopFilm,4000);
+  v.onplaying=()=>{clearTimeout(timer);timer=setTimeout(E.stopFilm,25000)};
+  v.src='img/cine/escale-'+n+'.mp4';v.play().catch(()=>finish(false));
+ });
+}
 async function arrivee(){
  const g=E.gen,c=lire(),f=Math.min(c.n,NR-1),et=ET(f),Z=ETAGES[et];E.f=f;cine(1);E.s=-1.2;E.sT=LO(f);
+ if(!f){await escale(1,'Les gobelins forgent des chaînes pour les Neuf. Suis les chariots jusqu’au port.');if(g!==E.gen||!E.live)return}
  msg(c.n>=NR?'La Caverne des gobelins':Z.nom,c.n>=NR?'Le roi est tombé. Les tunnels gardent encore de l’or.':`Étage ${et+1} · ${RENC[f].boss?'boss':'rencontre '+(LO(f)+1)+' sur '+NE} · niveau conseillé ${Z.conseil}`,'titre');F('sfx')('cast','ombre');
  await anim(Math.min(3200,1400+LO(f)*260),p=>{E.s=lerp(-1.2,LO(f),sm(p))});if(g!==E.gen)return;msg(null);cine(0);E.s=E.sT=LO(f);F('render')();
 }
@@ -1010,11 +1108,11 @@ async function retour(P){
 }
 /* sortie de l'étage 1 : course vers la lumière, puis la plage (la Côte) */
 async function sortie(g0){
- const g=g0||++E.gen;cine(1);E.plage=0;msg('Un courant d’air salé…','Une galerie latérale mène à la lumière du jour.','titre');F('sfx')('cast','lumiere');
+ const g=g0||++E.gen;cine(1);E.plage=0;msg('Un courant d’air salé…','Des maillons de fer balisent la sortie.','titre');F('sfx')('cast','lumiere');
  const s0=E.s;await anim(3000,p=>{E.s=lerp(s0,9.6,sm(p))});if(g!==E.gen)return;
  fondu(1,1);await pause(700);if(g!==E.gen||!E.live)return;
- plage();fondu(0,1);msg('La Côte','Le sel, le vent, et des voiles noires à l’horizon.','titre');F('sfx')('win');
- await pause(3200);if(g!==E.gen)return;const c=prog();if(!c.fin){c.fin=1;F('save')()}msg(null);cine(0);F('render')();
+ plage();fondu(0,1);msg('La Côte','Les chaînes sont à bord. Rattrape les voiles noires en vol.','titre');F('sfx')('win');
+ await pause(3200);if(g!==E.gen)return;const c=prog();if(!c.fin){c.fin=1;F('save')()}msg(null);cine(0);E.flyStart=!!CHX[2]?.ouvert();F('render')();
 }
 function plage(){
  if(E.root){jeter(E.root);E.root=null}E.mods={};E.plage=1;
@@ -1044,9 +1142,10 @@ function entrer(){
  ecoute();
 }
 function sortir(){
+ if(E.stopFilm)E.stopFilm();
  if(window.AtlasAventure)AtlasAventure.clear();
  {const K=KE();if(K&&K.sortir)try{K.sortir(E)}catch(e){console.warn('Caverne (chapitre) :',e)}}
- E.atlasDest=null;E.live=false;E.gen++;E.tw=[];E.cam=null;cine(0);E.msg=null;E.eq=0;fondu(0);
+ E.atlasDest=null;E.flyStart=false;E.live=false;E.gen++;E.tw=[];E.cam=null;cine(0);E.msg=null;E.eq=0;fondu(0);
  const T3=J('T3');if(E.pl)E.pl.forEach(([l,k])=>l.intensity=k);E.pl=null;T3.dl.castShadow=J('QL')>0;
  for(const k in E.mods)E.mods[k].forEach(m=>F('rm')(m.outer));E.mods={};
  if(E.root){jeter(E.root);E.root=null}if(E.mats)E.mats.forEach(m=>m.dispose&&m.dispose());E.mats=null;E.M=null;E.dust=null;E.lum=E.lum2=null;E.drs=null;E.plage=0;
@@ -1055,7 +1154,7 @@ function sortir(){
 function apres(){
  if(!B)return;const S=J('S'),V=J('V'),on=!!(V&&S.screen==='cav');
  if(S.screen==='cav'&&E.prev!=='cav'&&E.prev!=='battle'&&!E.live&&!E.pend){const n=dernier();if(n!==(E.ch||1)){E.ch=n}}
- if(on&&!E.live){E.flyStart=E.prev!=='cav'&&E.prev!=='battle'&&ouvert()&&!E.pend;entrer()}else if(!on&&E.live)sortir();
+ if(on&&!E.live){E.flyStart=E.ch>1&&E.prev!=='cav'&&E.prev!=='battle'&&ouvert()&&!E.pend;entrer()}else if(!on&&E.live)sortir();
  if(on){montreMsg();if(E.cine)document.body.classList.add('cv-cine')}
  regleBox(S);E.prev=S.screen;
 }
@@ -1064,7 +1163,7 @@ function frame(t,dt){
  const T3=J('T3'),c=T3.camera;camSize();T3.dl.castShadow=false;
  for(let k=E.tw.length-1;k>=0;k--){const w=E.tw[k];w.t+=E.skip?w.dur:dt;const p=Math.min(1,w.t/w.dur);w.fn(w.ease(p));if(p>=1){const j=E.tw.indexOf(w);if(j>=0)E.tw.splice(j,1);w.r()}}
  F('stepFx')(t,dt);if(!E.live)return;
- if(E.flyStart&&!E.cine&&!E.eq&&!E.plage&&!(window.VolcanCine&&VolcanCine.isPlaying())&&!(window.CineAAA&&CineAAA.isActive())&&window.VolAventure&&window.AtlasAventure){
+ if(E.flyStart&&!E.cine&&!E.eq&&(E.plage||E.ch>1)&&!(window.VolcanCine&&VolcanCine.isPlaying())&&!(window.CineAAA&&CineAAA.isActive())&&window.VolAventure&&window.AtlasAventure){
   E.flyStart=false;if(equipe().length&&!AtlasAventure.active()&&AtlasAventure.auto())x('fly')
  }
  if(window.AtlasAventure&&AtlasAventure.frame(t,dt))return;
@@ -1074,11 +1173,11 @@ function frame(t,dt){
  if(!E.cine)E.s+=(E.sT-E.s)*(1-Math.exp(-dt*.004));
  modeles();camNav(E.s,_p,_l);if(T3.shake>0){T3.shake-=dt;_p.x+=(Math.random()-.5)*.3;_p.y+=(Math.random()-.5)*.3}
  c.position.copy(_p);c.lookAt(_l);
- (E.nodes||[]).forEach(nd=>{if(Math.abs(nd.i-E.s)>2.5)return;nd.fires.forEach(f=>attise(f,t));if(nd.gi<lire().n&&!E.cine)nd.camp.k=.05;attise(nd.camp,t)});
+ (E.nodes||[]).forEach(nd=>{if(Math.abs(nd.i-E.s)>2.5)return;if(nd.worker){nd.worker.visible=nd.gi>=lire().n;const geste=Math.sin(t*3+nd.i);nd.outil.rotation.z=.14+geste;nd.worker.rotation.z=-.12+.11*geste}
+ nd.fires.forEach(f=>attise(f,t));if(nd.gi<lire().n&&!E.cine)nd.camp.k=.05;attise(nd.camp,t)});
  for(const k in E.mods)E.mods[k].forEach(m=>F('idleAnim')(m,t+m.ph0,_p));
  if(E.lum){const a=NP(clamp(E.s,0,NE)),b=NP(clamp(E.s,0,NE)+.3);E.lum.position.set(a.x,4,a.z-2);E.lum.intensity=2.2+Math.sin(t*13)*.12+Math.sin(t*7.7)*.1;E.lum2.position.set(b.x+3,2,b.z);E.lum2.intensity=.9+Math.sin(t*.8)*.2}
  if(E.dust){const D=E.dust,pa=D.pa,dtt=dt/1000;D.pts.position.set(_p.x,0,_p.z);for(let k=0;k<D.n;k++){let y=pa[k*3+1]+D.dy[k]*dtt;if(y>9)y=-1;pa[k*3+1]=y;pa[k*3]+=Math.sin(t*.4+k)*.002}D.pts.geometry.attributes.position.needsUpdate=true}
- if(window.AtlasAventure)AtlasAventure.guide(t,dt,NP,E.s,E.plage);
  F('draw')(c);
 }
 let ecoutes=0;
@@ -1119,6 +1218,12 @@ function simuler(n){
 }
 /* boutons data-x="cav:…" */
 function x(a,b){
+ if(a==='details'){
+  const box=document.querySelector('.cv:has(.av-path)');if(!box)return;
+  const open=box.classList.toggle('av-full'),btn=box.querySelector('[data-x="cav:details"]');
+  btn.setAttribute('aria-expanded',String(open));btn.textContent=open?'Réduire':'Détails et niveaux';return;
+ }
+ if((a==='atlas'||a==='fly')&&(!(E.ch>1)&&!E.plage||!CHX[2]?.ouvert()))return;
  if((a==='atlas'||a==='fly')&&window.AtlasAventure&&E.live&&!E.cine&&!E.eq){
   E.flyStart=false;if(a==='fly')AtlasAventure.auto(1);
   AtlasAventure.open((chapter,i)=>{
@@ -1127,7 +1232,7 @@ function x(a,b){
    }else aller(i);
   },a==='fly');return
  }
- if(a==='ch'){const n=+b||1;if(n>1&&!(CHX[n]&&CHX[n].ouvert()))return;if(n===(E.ch||1)&&E.live)return;if(E.live)sortir();E.ch=n;E.pend=null;return F('render')()}
+ if(a==='ch'){const n=+b||1;if(n>1&&!(CHX[n]&&CHX[n].ouvert()))return;if(n===(E.ch||1)&&E.live)return;if(E.live)sortir();E.flyStart=false;E.ch=n;E.pend=null;return F('render')()}
  if(a==='eq'){if(E.cine)return;E.eq=b==='1'?1:0;return F('render')()}
  if(a==='skip'){E.skip=1;return}
  {const K=KE();if(K)return K.x(a,b)}
@@ -1150,10 +1255,10 @@ function vue(){
  const SV=J('SV'),c=lire(),V=J('V'),nav=F('nav'),pic=F('pic'),byId=F('byId'),SHORT=F('SHORT');
  if(!V&&!E.live)E.f=Math.min(c.n,NR-1);
  if(!ouvert())return nav('Caverne des gobelins')+`<div class="cv"><aside class="cv-p lock"><div class="cv-h"><span class="cv-n">Caverne des gobelins</span><span class="cv-s lock">Fermée</span></div><p class="cv-t">Des rires aigus montent de la grotte, mais une barricade bloque l’entrée. 🔒 <b>${ferme()}</b>.</p><div class="cv-a"><button class="btn big" data-go="camp">Campagne</button></div></aside><div class="cv-msg"></div><div class="cv-fade"></div></div>`;
- if(E.plage)return nav('Aventure')+`<div class="cv"><aside class="cv-p"><div class="cv-h"><span class="cv-n">Chapitre 2 : la Côte</span><span class="cv-s ${CHX[2]?'cur':'lock'}">${CHX[2]?'Ouvert':'Bientôt'}</span></div><p class="cv-t">${CHX[2]&&CHX[2].annonce?CHX[2].annonce:CHAPITRES[1].txt}</p><p class="cv-r"><span class="cv-ok">Étage 1 de la Caverne terminé.</span> ${c.n>=NR?'Toute la Caverne est à toi.':'Sous la montagne, les Puits noyés et la Cité de fonte t’attendent encore.'}</p><div class="cv-a">${CHX[2]&&CHX[2].ouvert()?'<button class="btn big" data-x="cav:ch:2">Partir sur la Côte</button><button class="btn ghost" data-x="cav:retour">Retour dans la caverne</button>':'<button class="btn big" data-x="cav:retour">Retour dans la caverne</button>'}<button class="btn ghost" data-go="home">Accueil</button></div></aside><div class="cv-msg" aria-live="polite"></div><div class="cv-fade"></div><button class="btn ghost cv-skip" data-x="cav:skip">Passer ›</button></div>`;
+ if(E.plage)return nav('Aventure')+`<div class="cv"><aside class="cv-p"><div class="cv-h"><span class="cv-n">Chapitre 2 : la Côte</span><span class="cv-s ${CHX[2]?'cur':'lock'}">${CHX[2]?'Ouvert':'Bientôt'}</span></div><p class="cv-t">${CHX[2]&&CHX[2].annonce?CHX[2].annonce:CHAPITRES[1].txt}</p><p class="cv-r"><span class="cv-ok">Étage 1 de la Caverne terminé.</span> ${c.n>=NR?'Toute la Caverne est à toi.':'Sous la montagne, les Puits noyés et la Cité de fonte t’attendent encore.'}</p><div class="cv-a">${CHX[2]&&CHX[2].ouvert()?'<button class="btn big" data-x="cav:ch:2">Niveau suivant</button><button class="btn ghost" data-x="cav:fly">Vol libre</button><button class="btn ghost" data-x="cav:retour">Retour dans la caverne</button>':'<button class="btn big" data-x="cav:retour">Retour dans la caverne</button>'}<button class="btn ghost" data-go="home">Accueil</button></div></aside><div class="cv-msg" aria-live="polite"></div><div class="cv-fade"></div><button class="btn ghost cv-skip" data-x="cav:skip">Passer ›</button></div>`;
  const i=clamp(E.f|0,0,NR-1),et=ET(i),Z=ETAGES[et],e=RENC[i],k=i<c.n?'done':i===c.n?'cur':'lock',L=niv(i),r=REG.rec(i,L,k!=='done'),team=equipe(),tp=team.reduce((a,id)=>a+F('pOwn')(id),0),sh=SHORT();
  const ids=[];e.v.forEach(w=>w.forEach(s=>{if(!ids.includes(s.id))ids.push(s.id)}));precharge(ids);
- const btn=k==='lock'?'<button class="btn big" disabled>Verrouillée</button>':!team.length?'<button class="btn big" disabled>Aucune équipe</button>':k==='done'?`<button class="btn big" data-x="cav:sim:1">Simuler ×1</button><button class="btn ghost" data-x="cav:sim:5">×5</button><button class="btn ghost" data-x="cav:go">Rejouer</button>`:`<button class="btn big" data-x="cav:go">Combattre</button>`;
+ const btn=k==='lock'?'<button class="btn big" disabled>Verrouillée</button>':!team.length?'<button class="btn big" disabled>Aucune équipe</button>':k==='done'?`<button class="btn big" data-x="cav:sim:1">Simuler ×1</button><button class="btn ghost" data-x="cav:sim:5">×5</button><button class="btn ghost" data-x="cav:go">Rejouer</button>`:`<button class="btn big" data-x="cav:go">Niveau suivant</button>`;
  const pr=e.boss&&k!=='done'?REG.prime[et]:null;
  const rec=E.recap&&E.recap.i===i?(E.recap.c?`<span class="cv-ko">Conseil : ${E.recap.c}</span>`:`<span class="cv-ok">Reçu : ${E.recap.t}</span>`):`${k==='done'?'Rejouer':'1re victoire'} : <b>${(r.gold+(pr?pr.gold:0)).toLocaleString('fr-FR')} or</b> · <b>${r.gems+(pr?pr.gems:0)} gemme${r.gems>1?'s':''}</b> · ${r.steel} acier${r.chest?' · '+J('CH')[r.chest].n.toLowerCase():''}${pr&&!sh?' (prime d’étage comprise)':''}${modTx(e.boss?'cavB':'cav',k!=='done')}`;
  const ets=`<div class="cv-ets">${ETAGES.map((z,n)=>`<button class="${n===et?'on':''}${etOuvert(n)?'':' lk'}" data-x="cav:et:${n}" title="${z.nom} · niveau conseillé ${z.conseil}">${sh?'Ét. '+(n+1)+' · '+z.conseil.replace(' à ','-'):'Étage '+(n+1)+' · '+z.court}${etOuvert(n)?'':' <i class="pic pic-cad"></i>'}</button>`).join('')}</div>`;
@@ -1263,7 +1368,7 @@ function init(ev){
   cv_garde:{k:'basic',m:'hasard',p:.35,r:1,parmi:['cv_gobelot','cv_archer']},
   cv_ossegrise:{k:'basic',m:'tous',p:.4,r:1,parmi:['cv_gobelot','cv_archer'],max:2}});
 }
-const outils={get J(){return J},get F(){return F},E,ETAGES,ET,LO,NE,migre,deco,textures,TX,matieres,feu,attise,glo,P_,uvs,TG,fusion,bosse,hh,rd,clamp,lerp,sm,PI2,anim,pause,cine,msg,montreMsg,fondu,jeter,camSize,editeur,equipe,nivBase,regleBox,onglets,sansMarque,has,hit,addEff,pop,log,Nn,foes,allies,tmv,dmg,heal,shield,rnd,placeLibre,tourAnnonce,lire,prog};
+const outils={escale,get J(){return J},get F(){return F},E,ETAGES,ET,LO,NE,migre,deco,textures,TX,matieres,feu,attise,glo,P_,uvs,TG,fusion,bosse,hh,rd,clamp,lerp,sm,PI2,anim,pause,cine,msg,montreMsg,fondu,jeter,camSize,editeur,equipe,nivBase,regleBox,onglets,sansMarque,has,hit,addEff,pop,log,Nn,foes,allies,tmv,dmg,heal,shield,rnd,placeLibre,tourAnnonce,lire,prog};
 window.Caverne={chapitre,outils,CHX,init,hub,lieu,etiquette,vue,apres,actif,frame,salle,x,ia,depart,marques,fin,finBox,butin,REG,RENC,CHAPITRES,ETAGES,NR,
  /* pour les essais seulement */ get __e(){return E},get __b(){return B},xdef,niv,combat,veille,conseil,migre,lire,lie};
 })();

@@ -263,3 +263,32 @@ body #archipel .air .climb button[data-up] { width: 48px; min-height: 48px; bord
   body #archipel .air .target span { font-size: 10px; padding: 3px 5px; }
   body #archipel .air { background: linear-gradient(#04111cd9,transparent 20%,transparent 66%,#04111cf5); }
 }
+
+
+/* Le décor reste visible pendant le choix de la prochaine rencontre. */
+body .cv:has(.av-path) .cv-p {
+  background:linear-gradient(125deg,#151b24f7,#0c131bec 65%,#211d19e0);
+  border:1px solid #e3b9767d;border-radius:18px;box-shadow:0 12px 40px #02071188;
+}
+.av-path{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;gap:6px}
+.av-path span{color:#ebc789;letter-spacing:.13em;text-transform:uppercase;font:700 11px system-ui}
+.av-path button{cursor:pointer;background:#ffffff0b;border:1px solid #f5dfb247;color:#fff4d8;border-radius:10px;font:650 13px system-ui;min-height:36px;padding:5px 12px}
+.av-path button:hover,.av-path button[aria-expanded=true]{background:#eebd6829}
+body .cv:has(.av-path):not(.av-full) :is(.cv-chs,.cv-ets,.cv-tx,.cv-nw,.cv-en,.cv-hint,.cv-g,.cv-tmp,.cv-z,.cv-r,.cv-s){display:none}
+body .cv:has(.av-path):not(.av-full) .cv-p.cur .cv-ar{display:none}
+body .cv:has(.av-path):not(.av-full) .cv-n{font:650 13px system-ui;color:#c5d6e0}
+body .cv:has(.av-path):not(.av-full) .cv-ti{font:700 clamp(17px,2.7vh,24px)/1.15 Georgia,serif;color:#fff0ce;margin:3px 0 7px}
+body .cv:has(.av-path) .cv-a .btn.big{flex:1;min-height:44px;background:linear-gradient(#ffe49e,#da9e47);color:#281907;border:1px solid #ffdb94;text-shadow:none}
+body .cv:has(.av-path) .cv-chs{flex-wrap:wrap}
+body .cv:has(.av-path) .cv-chs button{min-width:80px;min-height:34px}
+body .cv:has(.av-path) .cv-chs:empty{display:none}
+body #archipel.flying .air [hidden]{display:none!important}
+body #archipel.flying .air footer{background:linear-gradient(100deg,#05141cd6,#0d1822ae);border:1px solid #f8d49155;padding:10px 14px;border-radius:17px}
+body #archipel.flying .air footer [data-nav=advance]{min-height:46px;font-weight:800}
+body #archipel.flying .air footer .help{display:none}
+body #archipel.flying .air footer [data-nav=advance]::after{content:'›';font-size:21px}
+@media(max-height:500px),(max-width:760px){
+ body #archipel.flying .air footer{padding:5px 8px;gap:5px}
+ body #archipel.flying .air footer [data-nav=advance]{min-height:39px}
+ .av-path{margin-bottom:3px}.av-path button{min-height:32px}
+}

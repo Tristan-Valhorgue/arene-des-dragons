@@ -19,6 +19,8 @@ window.VolAventure={create(a,m,O,allowed,progress,close){
  #archipel .air strong{font-size:clamp(16px,2.1vw,26px)}
  #archipel .air button{min-height:42px}
  .air .target{position:absolute;transform:translate(-50%,-100%);text-align:center;pointer-events:none;color:#ffdf89;font-size:22px}
+ .air::after{content:"";position:absolute;inset:0;pointer-events:none;background:#07101b;opacity:var(--cut,0)}
+ .air.landing :is(.stick,.climb,.target,.help){display:none!important}
  .air .target span{display:block;background:#101b28dc;color:#fff4d8;border:1px solid #ffd58985;padding:5px 10px;border-radius:20px;font-size:12px}
  .air .stick,.air .climb{position:absolute;bottom:115px;display:none}
  .air .stick{left:18px;border:1px solid #ffe6ad99;background:#07142055;border-radius:50%;width:108px;height:108px}
@@ -31,15 +33,16 @@ window.VolAventure={create(a,m,O,allowed,progress,close){
  <header><div><small class="meteo"></small><strong class="region"></strong></div><button data-nav="map">Carte</button><button data-nav="exit">Étapes</button></header>
  <div class="target"><span></span>▾</div>
  <div class="stick"><i></i></div><div class="climb"><button data-up="1" aria-label="Monter">↑</button><button data-up="-1" aria-label="Descendre">↓</button></div>
- <footer><div><small class="state"></small><strong class="mission"></strong><small class="help">ZQSD ou flèches · Espace / Maj pour l’altitude · M pour la carte · Échap pour les étapes</small></div>
- <button data-nav="pilot">Vol guidé</button><button class="current" data-nav="fight">Combattre</button></footer>`;
+ <footer><div><small class="state"></small><strong class="mission"></strong><small class="help">ZQSD · Espace / Maj pour l’altitude · Entrée pour avancer</small></div>
+ <button data-nav="pilot">Vol guidé</button><button hidden data-nav="fight">Rejouer</button><button class="current" data-nav="advance">Niveau suivant</button></footer>`;
  ui.appendChild(hud);
  const $=q=>hud.querySelector(q),stick=$('.stick'),pilotBtn=$('[data-nav=pilot]'),fightBtn=$('[data-nav=fight]');
  const marker=$('.target'),label=$('.target span'),area=$('.region'),weather=$('.meteo'),mission=$('.mission'),stateText=$('.state');
  const setText=(el,value)=>{if(el.textContent!==value)el.textContent=value};
  const wing=[],B3=J('B3OK');let cote=0;
  const keys=new Set(),actors=new Map(),mapBits=world.children.filter(o=>['mapOnly','fir','oak'].includes(o.name));
- let active=false,auto=false,started=false,yaw=0,alt=1.3,speed=0,roll=0,drag=null,thumb=null,sx=0,sy=0,up=0,nearest=-1,ready=false,focus=-1,env;
+ const nextBtn=$('[data-nav=advance]');
+ let active=false,auto=false,started=false,yaw=0,alt=4.35,speed=0,roll=0,drag=null,thumb=null,sx=0,sy=0,up=0,nearest=-1,ready=false,focus=-1,env;
  const region=i=>Math.floor(i/30),ok=i=>i>=0&&allowed(region(i))&&i%30<=progress(region(i));
  const record=i=>parts[region(i)]?.RENC[i%30];
  const tourne=(x,y)=>J('ROT')?[y,-x]:[x,y];   // html.rot : déplacement du doigt remis dans le sens du jeu
@@ -48,9 +51,9 @@ window.VolAventure={create(a,m,O,allowed,progress,close){
   const k=e.key.toLowerCase();if(e.ctrlKey||e.metaKey||e.altKey||/^(F\d+|Tab)$/.test(e.key))return;
   e.stopImmediatePropagation();e.preventDefault();if(e.repeat)return;
   if(k==='escape')return ui.querySelector('[data-nav=exit]').click();if(k==='m')return ui.querySelector('[data-nav=map]').click();
-  if(k==='e'||k==='enter')return fight();
+  if(k==='enter')return advance();if(k==='e')return fight();
   if(k==='g')return pilot();
-  keys.add(k);auto=false
+  if(!pose){keys.add(k);auto=false}
  }
  const release=e=>{if(active){keys.delete(e.key.toLowerCase());e.stopImmediatePropagation()}};
  window.addEventListener('keyup',release,true);window.addEventListener('blur',reset);
@@ -59,6 +62,7 @@ window.VolAventure={create(a,m,O,allowed,progress,close){
  hud.onpointerdown=e=>{
   const nb=e.target.closest('[data-nav]');
   if(nb){if(!e.isPrimary&&e.pointerType==='touch')tape={id:e.pointerId,nb};return}
+  if(pose)return;
   if(ready){
    const ray=new T.Raycaster();ray.setFromCamera(J('ndc')(e,{left:0,top:0,width:innerWidth,height:innerHeight}),cam);
    if(ray.intersectObjects((actors.get(nearest)||[]).map(n=>n.outer),true).length){fight();return}
@@ -94,7 +98,7 @@ window.VolAventure={create(a,m,O,allowed,progress,close){
   }
   if(!started){
    const v=marks[a.selected];yaw=Math.atan2(((region(a.selected)-1)*34-v.x)*1.95,-v.z||1);
-   pos.set(v.x-4.8*Math.sin(yaw),0,v.z-4.8*Math.cos(yaw));pos.y=ground(pos.x,pos.z)+alt;
+   pos.set(v.x-6.1*Math.sin(yaw),0,v.z-6.1*Math.cos(yaw));pos.y=ground(pos.x,pos.z)+alt;
    started=true
   }
   auto=focus!==-1&&focus!==a.selected;active=true;focus=a.selected;ready=false;speed=0;reset();
@@ -103,13 +107,46 @@ window.VolAventure={create(a,m,O,allowed,progress,close){
   document.activeElement?.blur()
  }
  function stop(){
+  endApproach();
   if(active)a.selected=focus;active=false;reset();ui.classList.remove('flying');scene.remove(group);scene.fog=null;scene.background=null;
   env?.restore();m.outer.rotation.order="XYZ";m.outer.rotation.x=m.outer.rotation.z=0;a.halo.visible=true;mapBits.forEach(o=>o.visible=true)
  }
- function pilot(){auto=!auto;reset()}
+ function pilot(){if(!pose){auto=!auto;reset()}}
+ // The next encounter is based on saved progress, never on a locked map pin.
+ function nextIndex(){
+  const ch=region(focus);
+  if(ch>0&&allowed(ch)&&progress(ch)<30)return ch*30+progress(ch);
+  for(const k of [1,2])if(allowed(k)&&progress(k)<30)return k*30+progress(k);
+  return -1
+ }
+ function advance(){
+  const i=nextIndex();
+  if(!active||i<30||!ok(i)||!O.equipe().length||window.Guilde?.pris?.())return;
+  engage(i)
+ }
  function fight(){
   if(!active||!ready||!ok(nearest)||!O.equipe().length||dist(nearest)>2.05)return;
-  const i=nearest,ch=region(i);ready=false;close();
+  engage(nearest)
+ }
+ let pose=null;
+ function endApproach(){
+  pose=null;m.fly=1;hud.classList.remove('landing');hud.style.removeProperty('--cut')
+ }
+ function engage(i){
+  if(pose)return;
+  if(reduce)return entrerCombat(i);
+  // L'axe de la porte passe entre deux tours. Ailleurs, privilégier la direction d'arrivée.
+  const v=marks[i],r=dist(i),boss=i%10===9;
+  const angle=boss?Math.PI/6:r>.1?Math.atan2(v.x-pos.x,v.z-pos.z):yaw;
+  const x=v.x-.84*Math.sin(angle),z=v.z-.84*Math.cos(angle);
+  const turn=Math.atan2(Math.sin(angle-yaw),Math.cos(angle-yaw));
+  const cut=r>3.6||Math.abs(turn)>1.3||pos.y-ground(x,z)>4.8||boss;
+  pose={i,temps:cut?-.14:0,x,z,angle,turn,cut,from:pos.clone(),yaw};
+  auto=false;reset();hud.classList.add('landing')
+ }
+ function entrerCombat(i){
+  const ch=region(i);if(!ch)return;
+  ready=false;close();
   if(ch+1!==(O.E.ch||1))Caverne.x('ch',ch+1);
   if(!(window.VolcanCine&&VolcanCine.isPlaying()))parts[ch].combat(i%30)
  }
@@ -122,7 +159,7 @@ window.VolAventure={create(a,m,O,allowed,progress,close){
  const nearby=[], ranges=new Float64Array(marks.length), limit=low?2:4;
  function scan(){
   nearest=-1;let min=Infinity;nearby.length=0;
-  for(let i=0;i<marks.length;i++){
+  for(let i=30;i<marks.length;i++){
    const r=dist(i);
    if(r<min){nearest=i;min=r}
    if(r>=8||!allowed(region(i))||i%30>progress(region(i))+1)continue;
@@ -169,34 +206,63 @@ window.VolAventure={create(a,m,O,allowed,progress,close){
   const target=marks[focus],delta=dist(focus);
   let turn=has('q','a','arrowleft')-has('d','arrowright')-sx;
   let push=has('z','w','arrowup')-has('s','arrowdown')+sy;
-  if(auto){
+  if(auto&&!pose){
    const angle=Math.atan2(target.x-pos.x,target.z-pos.z)-yaw,angleDiff=Math.atan2(Math.sin(angle),Math.cos(angle));
    turn=clamp(angleDiff*3,-1,1);
    push=Math.max(0,Math.cos(angleDiff))*clamp((delta-1.4)*.85,0,1);
    alt+=(1.25-alt)*k;
    if(delta<1.55&&Math.abs(angleDiff)<.26)auto=false
   }
-  yaw+=turn*d*2.15;roll+=(turn*.32-roll)*k;
-  speed+=(push*4.85-speed)*k;
-  alt=clamp(alt+(has(' ')-has('shift')+up)*d*3,.45,10);
+  if(pose){
+   const p=pose,v=marks[p.i],smooth=T.MathUtils.smoothstep;
+   p.temps+=d;speed=0;focus=p.i;
+   if(p.temps>=1.12){
+    endApproach();
+    if(active&&ok(p.i)&&O.equipe().length&&!window.Guilde?.pris?.())return entrerCombat(p.i)
+   }else if(p.temps<0){
+    hud.style.setProperty('--cut',smooth(p.temps,-.14,0))
+   }else{
+    if(p.cut){
+     p.cut=false;p.yaw=p.angle;p.turn=0;
+     const x=v.x-2.65*Math.sin(p.angle),z=v.z-2.65*Math.cos(p.angle);
+     p.from.set(x,Math.max(ground(x,z),ground(p.x,p.z))+1.68,z);
+     cam.userData.snap=true
+    }
+    if(hud.style.getPropertyValue('--cut'))hud.style.setProperty('--cut',1-smooth(p.temps,0,.18));
+    const u=smooth(p.temps,0,.82),descent=smooth(p.temps,.04,.84);
+    yaw=p.yaw+p.turn*smooth(p.temps,0,.6);roll*=1-k;
+    pos.x=p.from.x+(p.x-p.from.x)*u;pos.z=p.from.z+(p.z-p.from.z)*u;
+    const floor=ground(pos.x,pos.z);
+    pos.y=floor+Math.max(.41,p.from.y-floor)*(1-descent)+.012*descent;
+    alt=pos.y-floor;
+   }
+  }else{
+   yaw+=turn*d*2.15;roll+=(turn*.32-roll)*k;
+   speed+=(push*4.85-speed)*k;
+   alt=clamp(alt+(has(' ')-has('shift')+up)*d*3,.45,10);
+   const dx=Math.sin(yaw),dz=Math.cos(yaw);
+   pos.x=clamp(pos.x+dx*d*speed,-56,56);pos.z=clamp(pos.z+dz*d*speed,-26,26);
+   const floor=ground(pos.x,pos.z);
+   let y=floor+alt;
+   for(let j=1;j<=4;j++){const h=j*.18*speed;y=Math.max(y,ground(pos.x+dx*h,pos.z+dz*h)+alt-.3*j)}
+   pos.y=Math.max(floor+.41,pos.y+(y-pos.y)*k);
+  }
   const dx=Math.sin(yaw),dz=Math.cos(yaw);
-  pos.x=clamp(pos.x+dx*d*speed,-56,56);pos.z=clamp(pos.z+dz*d*speed,-26,26);
-  const floor=ground(pos.x,pos.z);
-  let y=floor+alt;
-  for(let j=1;j<=4;j++){const h=j*.18*speed;y=Math.max(y,ground(pos.x+dx*h,pos.z+dz*h)+alt-.3*j)}
-  pos.y=Math.max(floor+.41,pos.y+(y-pos.y)*k);
   const min=scan();
-  if(!auto&&min<1.95)focus=nearest;
+  if(!pose&&!auto&&min<1.95&&ok(nearest))focus=nearest;
   const regionId=region(focus),rec=record(focus),can=ok(focus);
   ready=focus===nearest&&min<2&&can&&pos.y-ground(marks[nearest].x,marks[nearest].z)<2.95;
   const n=clamp(Math.round(pos.x/34)+1,0,2);
-  setText(area,['Galeries hautes','Côte des Brisants','Terres volcaniques'][n]);
+  setText(area,['Falaises de la Caverne','Côte des Brisants','Terres volcaniques'][n]);
   setText(weather,env.weather(t,pos,reduce));
-  setText(mission,rec?.t||'Rencontre');
-  setText(stateText,!allowed(regionId)?'Chapitre verrouillé':!can?'Termine les étapes précédentes':ready?(J('COARSE')?'À portée':'À portée · E pour combattre'):dist(focus)<2?'Descends vers les ennemis':'Rencontre '+(focus%30+1)+' / 30 · '+Math.round(dist(focus)*6)+' m');
-  if(fightBtn.hidden!==!ready)fightBtn.hidden=!ready;setText(pilotBtn,auto?'Arrêter':'Vol guidé');
-  m.outer.position.copy(pos);m.outer.rotation.set(0,yaw,roll,'YXZ');
-  m.outer.scale.setScalar(.209/Math.max(.7,m.size||1));m.fly=1;F('idleAnim')(m,t);
+  const next=nextIndex(),replay=ready&&focus!==next;
+  if(nextBtn.hidden!==(next<0))nextBtn.hidden=next<0;
+  setText(mission,next<0?'Côte et Volcan terminés':(region(next)===1?'Côte':'Volcan')+' · '+(next%30+1)+'/30 · '+record(next).t);
+  setText(stateText,pose?'Atterrissage · '+rec.t:replay?'À proximité · '+rec.t:ready?'À portée · E pour combattre':auto?'Vol guidé · '+rec.t:'Prochaine rencontre');
+  if(fightBtn.hidden!==!replay)fightBtn.hidden=!replay;setText(pilotBtn,auto?'Arrêter':'Vol guidé');
+  const flare=pose?T.MathUtils.smoothstep(pose.temps,.28,.66)*(1-T.MathUtils.smoothstep(pose.temps,.66,.85)):0;
+  m.outer.position.copy(pos);m.outer.rotation.set(-.19*flare,yaw,roll,'YXZ');
+  m.outer.scale.setScalar(.209/Math.max(.7,m.size||1));m.fly=pose&&pose.temps>=.78?0:1;F('idleAnim')(m,t);
   wing.forEach((buddy,i)=>{
    const side=i?-1:1,phase=t*.46+i*3.14;
    const x=pos.x+dx*4.8+side*dz*(3.25+Math.cos(phase)),z=pos.z+dz*4.8-side*dx*(3.25+Math.cos(phase));
@@ -211,15 +277,16 @@ window.VolAventure={create(a,m,O,allowed,progress,close){
   crowd(t);
   // Maintain the shoulder framing as the viewport narrows. Look down more at altitude.
   const wide=T.MathUtils.smoothstep(aspect,.58,1.42),height=T.MathUtils.smoothstep(alt,1.6,9);
-  const back=3.14-.52*wide,offset=.44+.82*wide;
-  view.set(pos.x-dx*back-dz*offset,pos.y+1.53+1.35*height,pos.z-dz*back+dx*offset);
+  const approach=pose?T.MathUtils.smoothstep(pose.temps,0,.86):0;
+  const back=3.14-.52*wide+.31*height-approach*.77,offset=.44+.82*wide;
+  view.set(pos.x-dx*back-dz*offset,pos.y+1.53+1.35*height-.65*approach,pos.z-dz*back+dx*offset);
   view.y=Math.max(view.y,ground(view.x,view.z)+1.16);
   const snap=cam.userData.snap;
   if(snap){cam.position.copy(view);cam.userData.snap=false}else cam.position.lerp(view,1-Math.exp(-d*11));
   cam.position.y=Math.max(cam.position.y,ground(cam.position.x,cam.position.z)+.75);
   tmp.set(pos.x+dx*1.38-dz*offset*.21,pos.y+.49-.47*height,pos.z+dz*1.38+dx*offset*.21);
   if(snap)aim.copy(tmp);else aim.lerp(tmp,1-Math.exp(-d*19));
-  if(cam.aspect!==aspect){cam.aspect=aspect;cam.updateProjectionMatrix()}cam.lookAt(aim);
+  const fov=reduce?59:59+Math.round(Math.abs(speed)*10)*.1;if(cam.aspect!==aspect||cam.fov!==fov){cam.fov=fov;cam.aspect=aspect;cam.updateProjectionMatrix()}cam.lookAt(aim);
   if(!reduce)cam.rotateZ(roll*.095);
   cam.updateMatrixWorld();env.center(cam.position);
   const v=marks[focus];env.aimAt(v,can,rec?.boss,dist(focus));tmp.copy(v);tmp.y=ground(v.x,v.z)+1.43;tmp.project(cam);
@@ -229,7 +296,7 @@ window.VolAventure={create(a,m,O,allowed,progress,close){
   a.sea.material.uniforms.time.value=reduce?0:t;
   renderer.setRenderTarget(null);renderer.render(scene,cam)
  }
- return {get position(){return started?pos:null},get active(){return active},start,stop,key,frame,dispose,pilot,fight}
+ return {get position(){return started?pos:null},get active(){return active},start,stop,key,frame,dispose,pilot,fight,advance}
 }};
 function landscape(T,a,g,low){
  const {H,world}=a,fog=new T.FogExp2(0xa6c8cf,.049),sky=new T.Color(0xaccfe2);
@@ -441,10 +508,16 @@ function landscape(T,a,g,low){
  for(let i=0;i<(low?4:9);i++){
   const layer=mesh(new T.PlaneGeometry(158,94),veil);layer.rotation.x=-Math.PI*.5;layer.position.y=.6+i*.54;
  }
- const shadowMat=new T.ShaderMaterial({transparent:true,depthWrite:false,
+ const shadowMat=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{opacity:{value:.63}},
  vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
- fragmentShader:'varying vec2 v;void main(){gl_FragColor=vec4(.035,.035,.065,.63*(1.-smoothstep(.04,.5,length(v-.5))));}'});
- const shadow=mesh(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),shadowMat);
+ fragmentShader:'uniform float opacity;varying vec2 v;void main(){gl_FragColor=vec4(.035,.035,.065,opacity*(1.-smoothstep(.04,.5,length(v-.5))));}'});
+ const shadow=mesh(new T.PlaneGeometry(1,1,6,6).rotateX(-Math.PI/2),shadowMat.clone());
+ // Projeter la tache sur les triangles du terrain, sans traverser les pentes.
+ function projectShadow(o,x,z,size){
+  const p=o.geometry.attributes.position;
+  for(let i=0;i<p.count;i++)p.setY(i,Math.max(-.02,H(x+p.getX(i)*size,z+p.getZ(i)*size))+.018);
+  o.scale.set(size,1,size);o.position.set(x,0,z);o.frustumCulled=false;p.needsUpdate=true
+ }
  const drops=new Float32Array((low?200:520)*6);
  for(let i=0;i<drops.length;i+=6){
   const x=Math.random()*17-8.5,y=Math.random()*12,z=Math.random()*17-8.5;
@@ -477,9 +550,7 @@ function landscape(T,a,g,low){
  }
  return {sky,fog,aimAt,restore,center(p){dome.position.copy(p)},beginActors(){spot=0;spots.forEach(s=>s.visible=false)},contact(x,z){
   const o=spots[spot++];if(!o)return;o.visible=true;
-  const p=o.geometry.attributes.position;
-  for(let i=0;i<p.count;i++)p.setY(i,Math.max(0,H(x+p.getX(i),z+p.getZ(i)))+.026);
-  o.position.set(x,0,z);p.needsUpdate=true
+  projectShadow(o,x,z,1)
  },weather(t,pos,reduced){
   time.value=reduced?0:t;
   const smooth=T.MathUtils.smoothstep,coast=smooth(pos.x,-27,-7),lava=smooth(pos.x,7,27);
@@ -487,7 +558,7 @@ function landscape(T,a,g,low){
   rain.value=wet;ash.value=lava;
   const blend=(color,p)=>color.copy(p[0]).lerp(p[1],coast).lerp(p[2],lava).lerp(p[3],wet);
   blend(fog.color,horizons);blend(zenith.value,zeniths);blend(light.color,fills);
-  fog.density=(.036-.005*coast+.011*lava+.032*wet)*(1-.18*smooth(pos.y,3,11));
+  fog.density=(.030-.005*coast+.010*lava+.024*wet)*(1-.18*smooth(pos.y,3,11));
   sky.copy(fog.color);
   if(sea.airDensity&&sea.airHorizon){sea.airDensity.value=fog.density;sea.airHorizon.value.copy(fog.color)}
   if(sun){
@@ -500,7 +571,9 @@ function landscape(T,a,g,low){
    for(let i=1;i<drops.length;i+=6){drops[i]=((i*1.77-t*7)%12+12)%12;drops[i+3]=drops[i]-.16}
    geom.attributes.position.needsUpdate=true
   }
-  const h=Math.max(0,H(pos.x,pos.z));shadow.position.set(pos.x,h+.04,pos.z);shadow.scale.setScalar(1.8+pos.y*.12);
+  const h=Math.max(0,pos.y-Math.max(0,H(pos.x,pos.z)));
+  shadow.material.uniforms.opacity.value=.72/(1+h*.62);
+  projectShadow(shadow,pos.x,pos.z,.9+h*.19);
   return wet>.45?'Pluie · Vol libre':wet>.05?'Brume · Vol libre':'Éclaircies · Vol libre'
  },dispose(){
   land.material=old;soil.dispose();textures.forEach(t=>t.dispose());g.traverse(o=>{if(o.isInstancedMesh)o.dispose?.();o.geometry?.dispose()});materials.forEach(m=>m.dispose())

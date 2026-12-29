@@ -1,6 +1,6 @@
 /* Arène des Dragons — Boutique Premium & Paiement Stripe (window.BoutiqueStripe)
    - Onglet dédié « Offres & Gemmes » dans la Boutique :
-     1. Packs Spéciaux (Bienvenue, Aventurier, Conquérant, Coffres Magiques ×3)
+     1. Packs Spéciaux (Bienvenue, Aventurier, Conquérant, Coffres Mythiques ×3)
      2. Packs de Gemmes (6 paliers de 0,99 € à 49,99 €)
      3. Dragons légendaires (Kaldera, Léviathan, Gaïa, Solarion, Noxar)
    - Paiement sur la page de Stripe (Checkout), ouverte par le serveur du jeu : POST /api/boutique/commande
@@ -76,29 +76,29 @@
     {
       id: 'pack_bienvenue', cat: 'pack', name: 'Pack Bienvenue', price: '1,99 €', cents: 199,
       ribbon: '1 seule fois', ribbonCol: '#ef4444', accent: '#ffd166', once: true,
-      scene: 'c02_1', desc: '',
+      desc: '',
       perks: ['200 gemmes', '3 500 or', '2 coffres d’or'],
       rew: { gems: 200, gold: 3500, chests: { or: 2 }, epicRandom: 1 }
     },
     {
       id: 'pack_aventurier', cat: 'pack', name: 'Pack Aventurier', price: '4,99 €', cents: 499,
       accent: '#38bdf8',
-      scene: 'c05_1', desc: '',
+      desc: '',
       perks: ['550 gemmes', '8 000 or', '3 coffres d’or', '120 énergie en Campagne et en Aventure'],
       rew: { gems: 550, gold: 8000, chests: { or: 3 }, epicRandom: 1, energy: 120 }
     },
     {
       id: 'pack_conquerant', cat: 'pack', name: 'Pack Conquérant', price: '14,99 €', cents: 1499,
       accent: '#c084fc',
-      scene: 'c03_1', desc: '',
+      desc: '',
       perks: ['1 700 gemmes', '25 000 or', '3 coffres légendaires', '15 reliques par zone'],
       rew: { gems: 1700, gold: 25000, chests: { legende: 3 }, epicRandom: 1, relics: 15 }
     },
     {
-      id: 'pack_magique_x3', cat: 'pack', name: 'Trio Coffres Magiques', price: '19,99 €', cents: 1999,
+      id: 'pack_magique_x3', cat: 'pack', name: 'Trio Coffres Mythiques', price: '19,99 €', cents: 1999,
       accent: '#f472b6',
-      scene: 'c07_1', desc: 'Premier tirage de chaque coffre magique, légendaire garanti. 55 % de chances de recevoir un dragon entier (50 éclats si tu les as tous), sinon 10 éclats. À 5★, conversion en gemmes ou éclats épiques.',
-      perks: ['700 gemmes', '14 000 or', '3 coffres magiques'],
+      desc: 'Premier tirage de chaque coffre mythique, légendaire garanti. 55 % de chances de recevoir un dragon entier (50 éclats si tu les as tous), sinon 10 éclats. À 5★, conversion en gemmes ou éclats épiques.',
+      perks: ['700 gemmes', '14 000 or', '3 coffres mythiques'],
       rew: { gems: 700, gold: 14000, chests: { magique: 3 }, epicRandom: 1 }
     },
 
@@ -201,17 +201,17 @@
 
   // The gallery is a preview only. Checkout still uses the selected offer ID.
   const films = {
-    pack_bienvenue:'eclosion', pack_aventurier:'gaia',
-    pack_conquerant:'kaldera', pack_magique_x3:'noxar'
+    pack_bienvenue:'film_bienvenue', pack_aventurier:'film_aventurier',
+    pack_conquerant:'film_conquerant', pack_magique_x3:'film_magique_x3'
   };
-  const stills = {kaldera:'c03_3', leviathan:'c04_2', gaia:'c05_2', solarion:'c06_2', noxar:'c07_3'};
+  const filmOf = o => o.dragonId ? 'portrait_' + o.dragonId : films[o.id];
   const shelves = {pack:'Packs royaux',dragon:'Dragons',gem:'Gemmes'};
   const chosen = {};
   let shelf = 'pack', paused = false;
   const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const titleOf = o => o.dragonId ? (_('byId')?.(o.dragonId)?.name || o.name.split(' · ')[0]) :
     o.amount ? o.amount.toLocaleString('fr-FR') + ' gemmes' : o.name;
-  const posterOf = o => 'img/cine/' + (o.scene || stills[o.dragonId] || 'c04_1') + '.webp';
+  const posterOf = o => filmOf(o) ? SHOP_IMG + filmOf(o) + '.webp' : 'img/cine/c04_1.webp';
   const thumbOf = o => o.dragonId ? 'img/dragons/'+o.dragonId+'-bd.webp' : SHOP_IMG+o.id+'.webp';
   const available = cat => OFFERS.filter(o => o.cat===cat && vendue(o));
   function gallery(){
@@ -220,7 +220,7 @@
     if (!cats.includes(shelf)) shelf=cats[0];
     const list=available(shelf), o=list.find(x=>x.id===chosen[shelf]) || list[0];
     chosen[shelf]=o.id;
-    const film=o.dragonId || films[o.id], pack=shelf==='pack', gem=shelf==='gem';
+    const film=filmOf(o), pack=shelf==='pack', gem=shelf==='gem';
     const rewards=perksDe(o), bonus=pack?rewards.pop():'';
     const dragon=o.dragonId && rewards.shift();
     const bought=o.once && alreadyBought(o.id);
@@ -237,7 +237,7 @@
           <img class="tr-bg" src="${posterOf(o)}" alt="">
           ${film?`<video muted playsinline disablepictureinpicture preload="none" data-src="${SHOP_IMG}${film}.mp4?v=324" ${auto?`src="${SHOP_IMG}${film}.mp4?v=324" autoplay`:''}></video>`:''}
         </div>
-        ${!o.dragonId?`<img class="tr-treasure" alt="" src="${thumbOf(o)}">`:''}
+        ${!o.dragonId && !film?`<img class="tr-treasure" alt="" src="${thumbOf(o)}">`:''}
         ${controls}
         <div class="tr-story" aria-live="polite">
           <div class="tr-kicker">${tagline}</div>

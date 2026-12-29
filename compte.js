@@ -273,6 +273,7 @@
       const d = await api('PUT', '/api/compte/partie', { base: e.v == null ? 0 : e.v, partie: rec.partie }, e.j, keepalive);
       const x = majEn(x => { x.v = d.version; x.maj = d.maj; x.t = Date.now(); delete x.dt; if (L.gen === g) x.sale = 0 });
       L.echecs = 0; mettre(x && x.sale ? 'attente' : 'a_jour');
+      if (rec.partie.guildM && window.Bastion) queueMicrotask(() => Bastion.synchronise());
     } catch (er) {
       if (er.code === 'conflit') {
         const d = er.d || {};
@@ -808,5 +809,28 @@ html.short .hubtop .cpuce{margin-left:4px}
     try { return await api(meth, chemin, corps, e.j) }
     catch (er) { if (er.st === 401 && er.code === 'session') perdSession(); throw er }
   }
-  window.Compte = { init, puce, vue, combat, decore, quete, avant, sauve, niveau, besoin, XP, stock: () => Stock, session: () => ses && { nom: ses.nom }, enLigne, appel };
+  // Un transfert passe par la version synchronisée du compte avant toute modification locale.
+  async function mouvementGuilde(route,b,appliquer){
+    if(perdue()||L.conflit||L.vol)throw Error('Synchronisation en cours. Réessaie dans un instant.');
+    const avant=en(),sv=B.SV;
+    if(avant?.sale)await envoyer();
+    const e=en();
+    if(e?.j!==avant?.j||B.SV!==sv)throw Error('Compte modifié. Rouvre la guilde.');
+    if(!e?.j||e.v==null||e.sale||L.vol||L.conflit||perdue())throw Error('Synchronise ta partie avant l’échange.');
+    L.vol=1;
+    try{
+      const d=await appel('POST',route,{...b,base:e.v});
+      if(en()?.j!==e.j||sv!==B.SV||perdue())throw Error('Compte modifié. Recharge la sauvegarde en ligne.');
+      if(d.version!==e.v+1||!Number.isFinite(d.maj))throw Error('Synchronisation non confirmée. Recharge la sauvegarde en ligne.');
+      majEn(x=>{x.v=d.version;x.maj=d.maj;x.t=Date.now()});
+      appliquer(d.delta);
+      B.save();
+    }finally{
+      L.vol=0;L.encore=0;if(en()?.sale)planifier();
+    }
+  }
+  const entraide = (b, appliquer) => mouvementGuilde('/api/guilde/entraide', b, appliquer);
+  const coffreGuilde = (clan, semaine) => mouvementGuilde('/api/guilde/bastion',
+    { action: 'coffre', clan, semaine }, () => { B.SV.chests ||= {}; B.SV.chests.or = (B.SV.chests.or || 0) + 1 });
+  window.Compte = { entraide, coffreGuilde, init, puce, vue, combat, decore, quete, avant, sauve, niveau, besoin, XP, stock: () => Stock, session: () => ses && { nom: ses.nom }, enLigne, appel };
 })();

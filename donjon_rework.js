@@ -122,7 +122,7 @@
         basic:   { n: 'Griffe Impériale', t: 'enemy', f: (u, t) => { dispel(t); if (hit(u, t, 1.25).ok) addEff(t, 'defDown', 2); }, a: ['bite', { c: ['#ff3a6a', '#ffd166'] }], d: 'Frappe souveraine purge-buff.' },
         special: { n: 'Décret de l’Abîme', t: 'allEnemies', cd: 2, f: ao(1.0, 'defDown', 2), a: ['devour', { c: ['#ff3a6a', '#a855f7'] }], d: 'Brise les rangs.' },
         ult:     { n: 'Fin des Étoiles', t: 'allEnemies', f: (u) => { foes(u).forEach(x => { if (hit(u, x, 1.8).ok) { addEff(x, 'offDown', 2); addEff(x, 'defDown', 2); } }); heal(u, 0.16); }, a: ['devour', { c: ['#ff3a6a', '#ffd166'] }], d: 'Cataclysme ultime de l’Empereur.' },
-        passive: { n: 'Empereur Suprême', d: 'Scellé il y a 1 000 ans par les Cinq Fondateurs · 3 Phases · 5 capacités.' }
+        passive: { n: 'Empereur Suprême', d: 'Chasseur humain devenu dragon, scellé par les Cinq Fondateurs il y a mille ans · 3 phases · 5 capacités.' }
       }
     ];
   }
@@ -245,7 +245,7 @@
     const tierSuffix = djTier > 1 ? ` · Tier ${djTier === 2 ? 'II' : 'III'}` : '';
 
     // Courbe tactique : les Boss jouent plus souvent mais ne one-shot plus 4 dragons d'un coup !
-    const L = Math.round(38 + (f - 1) * 7.2 + pIdx * 12 + (isPalier ? 8 : 0));
+    const L = 38 + (f - 1) * 2;
     const hx = +(1.6 + f * 0.16 + pIdx * 0.45).toFixed(2);
     const ax = +(0.98 + f * 0.032 + pIdx * 0.08).toFixed(2);
     const gh = +(4.4 + f * 0.18 + pIdx * 0.6).toFixed(2);
@@ -272,6 +272,23 @@
           ]
         : [bossEntry];
 
+    // Même budget à étage égal, quelle que soit la répartition entre le chef et ses gardes.
+    const stat = _('statMul'), lookup = _('byId'), base = 1 + .08 * (L - 1);
+    function ajuster(groupe, pv, attaque) {
+      let hp = 0, atk = 0;
+      for (const x of groupe) {
+        const c = lookup(x.id), m = stat(c, x.l, 0);
+        hp += c.hp * m * (x.giant ? x.gh : x.boss ? x.eh : x.mn ? _('MN_HP') : 1) * (x.hx || 1);
+        atk += c.atk * m * (x.giant ? 1.2 : x.boss ? 1.15 : x.mn ? .75 : 1) * x.ax;
+      }
+      for (const x of groupe) {
+        x.hx = (x.hx || 1) * pv * base / hp;
+        x.ax *= attaque * base / atk;
+        if ((x.boss || x.giant) && groupe.length > 1) x.vs = 1.08;
+      }
+    }
+    ajuster(wave1, 4300 + 145 * f, 330 + 8 * f);
+    ajuster(wave2, 9200 + 470 * f, 240 + 7 * f);
     // Récompenses MASSIVES par étage + JACKPOT sur chaque palier (5, 10, 15, 20, 25, 30) !
     const palMul = isMega ? 2.6 : isPalier ? 1.85 : 1.0;
     const first = {

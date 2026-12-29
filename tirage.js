@@ -112,7 +112,56 @@ html.short #tir .tchip{font-size:13px;padding:3px 10px 3px 4px}html.short #tir .
  }
 
  /* ---------- géométrie de l'écran ---------- */
+ // Début de la révélation (secondes) et position normalisée de la bouche du coffre.
+ // Chaque film est purement visuel. Le tirage appartient exclusivement à openChest.
+ const films={bois:[1.65,.49,.59],argent:[2.15,.50,.52],or:[2.95,.50,.56],
+              legende:[3.65,.50,.49],magique:[3.45,.50,.60]};
+ let actif=null;
+ function film(type,o){
+  const cue=films[type];
+  if(!cue||!B||!B.V||navigator.connection?.saveData||matchMedia('(prefers-reduced-motion: reduce)').matches)return null;
+  const layer=document.createElement('div'),v=document.createElement('video'),skip=document.createElement('button');
+  layer.id='film-coffre';
+  layer.style.cssText='position:fixed;inset:0;z-index:37;background:#06050a;overflow:hidden';
+  v.muted=true;v.playsInline=true;v.disablePictureInPicture=true;
+  v.style.cssText='position:absolute;width:100%;height:100%;object-fit:contain;inset:0';
+  skip.type='button';skip.textContent='Passer ›';
+  skip.style.cssText='position:absolute;right: max(14px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));padding:12px 20px;border-radius:26px;background:#120d1edd;border:1px solid #dfbf84;color:white;font:bold 15px system-ui';
+  layer.append(v,skip);
+  return new Promise(resolve=>{
+   let fini=false,vu=false,temps=0,progres=performance.now();
+   function fermer(){
+    clearInterval(timer);
+    if(actif?.layer===layer)actif=null;
+    layer.remove();v.onerror=v.onplaying=v.onended=null;v.pause();v.removeAttribute('src');v.load();
+   }
+   function fin(ok){
+    if(fini)return;
+    fini=true;clearInterval(timer);skip.remove();
+    if(!ok){fermer();resolve(null);return}
+    actif={cue,layer};resolve(fermer);
+   }
+   const timer=setInterval(()=>{
+    if(B.S.open!==o||B.S.screen!=='open')return fin(false);
+    if(v.currentTime>temps){temps=v.currentTime;progres=performance.now()}
+    if(vu&&temps>=cue[0])return fin(true);
+    if(performance.now()-progres>1500)fin(false);
+   },50);
+   skip.onclick=e=>{e.stopPropagation();fin(true);fermer()};
+   v.onplaying=()=>{
+    if(!fini&&!vu&&B.S.open===o&&B.S.screen==='open'){vu=true;document.body.appendChild(layer)}
+   };
+   v.onended=()=>fin(vu);
+   v.onerror=()=>fin(false);
+   v.src='img/cine/coffre-'+type+'.mp4';
+   v.play().catch(()=>fin(false));
+  });
+ }
  function bouche(W,H){
+  if(actif){
+   const [,x,y]=actif.cue,w=Math.min(W,H*16/9);
+   return {x:W/2+(x-.5)*w,y:H/2+(y-.5)*w*9/16};
+  }
   /* bouche du coffre projetée à l'écran ; repli : centre bas */
   try{
    const T3=B.T3,ch=B.VW&&B.VW.chest;
@@ -296,6 +345,7 @@ html.short #tir .tchip{font-size:13px;padding:3px 10px 3px 4px}html.short #tir .
  }
 
  window.Tirage={
+  film,
   init(b){B=b},
   pre,
   /* appelé par chestAnim ; ne renvoie jamais d'erreur (le butin s'affiche quoi qu'il arrive) */

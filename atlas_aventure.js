@@ -17,7 +17,7 @@ function dragon(){
 }
 function guide(t,dt,path,s,hidden){
  const O=api(),E=O.E;
- if(hidden||E.cine||E.eq||!document.querySelector('[data-x="cav:atlas"]')){if(pet)pet.m.outer.visible=false;return}
+ if(E.ch===1||hidden||E.cine||E.eq||!document.querySelector('[data-x="cav:atlas"]')){if(pet)pet.m.outer.visible=false;return}
  const p=dragon();if(!p)return;
  const m=p.m,g=m.outer,ch=E.ch||1,pos=path(s-.32),next=path(s+.08);
  const a=Math.atan2(next.x-pos.x,next.z-pos.z);
@@ -48,7 +48,7 @@ function landscape(T,low){
  const detail=(x,z)=>noise(x*.16,z*.16)*1.6+noise(x*.39,z*.39)*.77+noise(x*.8,z*.8)*.36+noise(x*1.75,z*1.75)*.14-1.42;
  const range=(x,z)=>Math.max(0,1-Math.hypot(x*.061,z*.038));
  const crater=(x,z)=>Math.hypot(x-35,z+9);
- function H(x,z){
+ function relief(x,z){
   const a=range(x+34+.18*z,z-1),b=Math.max(range(x-.11*z,z+1),.68*range((x+8)*1.25,(z+12)*1.9)),c=range(x-34+.13*z,z),f=detail(x,z),d=crater(x,z);
   const cliffs=Math.max(0,1-Math.abs(x+35+Math.sin(z*.28)*3)*.14);
   const spur=1-Math.abs(2*noise(.23*x+.38*noise(x*.5,z*.24),z*.145)-1);
@@ -61,7 +61,30 @@ function landscape(T,low){
  const palettes=[['#b89463','#587648','#324b3f','#72695a','#c6cdc3'],['#e3ca8d','#8aa85b','#427058','#526a58','#83918a'],['#998070','#70443b','#493636','#443642','#261f2c']].map(p=>p.map(c=>new C(c))),fauve=new C('#765044'),gris=new C('#968678'),ecume=new C('#fff2c2');
  // Ombres des crêtes et occlusion des ravines, calculées une fois sur la grille.
  const stride=land.parameters.widthSegments+1,step=132/(stride-1);
- for(let i=0;i<pos.count;i++)pos.setY(i,H(pos.getX(i),pos.getZ(i)));
+ const rows=land.parameters.heightSegments,sz=82/rows;
+ for(let i=0;i<pos.count;i++)pos.setY(i,relief(pos.getX(i),pos.getZ(i)));
+ // Même diagonale que PlaneGeometry, y compris sur la grille mobile plus espacée.
+ function H(x,z){
+  const u=clamp((x+66)/step,0,stride-1),v=clamp((z+41)/sz,0,rows);
+  const i=Math.min(stride-2,Math.floor(u)),j=Math.min(rows-1,Math.floor(v)),n=i+j*stride;
+  const a=u-i,b=v-j,r=pos.getY(n+1),s=pos.getY(n+stride);
+  return a+b<=1?pos.getY(n)*(1-a-b)+r*a+s*b:pos.getY(n+stride+1)*(a+b-1)+r*(1-b)+s*(1-a)
+ }
+ // Une terrasse au pied de la patrouille, raccordée aux pentes et hors d'eau.
+ const marks=[],road=[],chimneys=[],windows=[],roofs=[];
+ for(let ch=0;ch<3;ch++)for(let i=0;i<30;i++){
+  const j=i%10,k=Math.floor(i/10),z=((k%2?9-j:j)-4.5)*3.25;
+  const x=(ch-1)*34+(k-1)*6.55+Math.sin(i*.94)*.85;
+  if(ch){
+   const y=Math.max(.26,H(x,z));
+   for(let b=Math.floor((z+39)/sz);b<=(z+43)/sz;b++)
+    for(let a=Math.floor((x+64)/step);a<=(x+68)/step;a++){
+     const n=a+b*stride,d=Math.hypot(pos.getX(n)-x,pos.getZ(n)-z);
+     if(d<1.88)pos.setY(n,mix(y,pos.getY(n),T.MathUtils.smoothstep(d,low?1.18:1.04,1.88)))
+    }
+  }
+  marks.push(new V(x,Math.max(.22,H(x,z))+.36,z));
+ }
  for(let i=0;i<pos.count;i++){
   const x=pos.getX(i),z=pos.getZ(i),h=pos.getY(i),k=clamp(Math.round(x/34)+1,0,2),p=palettes[k];
   if(h<-.45||Math.abs(x)>56||Math.abs(z)>35){ecume.toArray(cols,i*3);continue}
@@ -108,7 +131,8 @@ function landscape(T,low){
  float curl=sin(38.*level-time*2.+.48*w+.27*ripple);
  float surf=smoothstep(.71,.99,curl)*nearShore;
  c=mix(c,vec3(.015,.51,.47),nearShore*.71);
- c+=vec3(.93,1.,.92)*(surf*.48+smoothstep(.455,.51,level+.012*w)*.46);
+ c=mix(c,vec3(.57,.72,.53),smoothstep(.34,.52,level+.013*ripple)*.48);
+ c+=vec3(.93,1.,.92)*(surf*.44+smoothstep(.43,.525,level+.019*w+.009*ripple)*.39);
  vec3 eye=normalize(cameraPosition-seaP);
  vec3 normalSea=normalize(vec3(.085*w+.041*ripple,1.,.077*wave+.034*w));
  float gleam=max(0.,dot(reflect(-eye,normalSea),normalize(vec3(.48,.25,1.))));
@@ -121,14 +145,6 @@ function landscape(T,low){
  }`.replace('#include <encodings_fragment>',T.ShaderChunk.colorspace_fragment?'#include <colorspace_fragment>':'#include <encodings_fragment>')}));
  sea.rotation.x=-Math.PI*.5;sea.position.y=-.02;
  const pine=[],trunks=[],broad=[],timber=[],boulder=[],stone=[],tile=[],trail=[],boss=[],embers=[];
- const marks=[],road=[],chimneys=[],windows=[],roofs=[];
- for(let ch=0;ch<3;ch++){
-  for(let i=0;i<30;i++){
-   const j=i%10,k=Math.floor(i/10),z=((k%2?9-j:j)-4.5)*3.25;
-   const x=(ch-1)*34+(k-1)*6.55+Math.sin(i*.94)*.85;
-   marks.push(new V(x,Math.max(.22,H(x,z))+.36,z));
-  }
- }
  const route=new T.CatmullRomCurve3(marks,false,'centripetal');
  for(let i=0;i<=89*8;i++){
   const v=route.getPoint(i/(89*8));v.y=Math.max(.12,H(v.x,v.z))+.22;road.push(v);
@@ -168,15 +184,15 @@ function landscape(T,low){
    boulder.push([x,y,z,r*(.58+.42*bed),r*(volcanic?.44+1.3*bed:.42+.42*bed),r*.65,rock[bed<.37?0:bed<.67?1:2],bed*4+.52*r]);
   }
   else{
-   const h=r*(x< -17?2:1.55);
+   const h=r*(x< -17?1.8:1.32)*(.88+.13*Math.cos(x*7+z));
    trunks.push([x,y+h*.15,z,r*.085,h*.62,r*.085,'#57412d']);
    if(x< -17||rand()<.28){
     const c=rand()<.55?'#215543':'#386c54';
-    for(let b=0;b<3;b++)pine.push([x+.035*b,y+h*(.35+.2*b),z,r*(.57-.1*b),h*.55,r*(.55-.1*b),c])
+    for(let b=0;b<3;b++)pine.push([x+.035*b,y+h*(.35+.2*b),z,r*(.48-.08*b),h*.53,r*(.465-.08*b),c])
    }else{
     for(let b=0;b<(low?2:3);b++){
      const a=b*2.4+x;
-     broad.push([x+.29*r*Math.sin(a),y+h*(.44+b*.106),z+.28*r*Math.cos(a),r*.57,h*.36,r*.5,['#2d5239','#568142','#799942'][b]])
+     broad.push([x+.29*r*Math.sin(a),y+h*(.44+b*.106),z+.28*r*Math.cos(a),r*(.45+.06*Math.sin(z)),h*.35,r*.405,['#2d5239','#568142','#799942'][b]])
     }
    }
   }
@@ -193,6 +209,11 @@ function landscape(T,low){
     const k=clamp((u*dx+v*dz)/d2,0,1),dist=Math.hypot(u-k*dx,v-k*dz);
     if(dist<width&&pos.getY(n)>.06)baseColor.fromArray(cols,n*3).lerp(earth,.88*(1-dist*dist/(width*width))).multiplyScalar(.92+.14*salt(i,j)).toArray(cols,n*3);
    }
+ }
+ for(let i=30;i<marks.length;i++){
+  const v=marks[i],earth=i<60?'#ad936c':'#866052';
+  lane(v.x,v.z,v.x,v.z,1.23,earth);
+  if(i%10){const prev=marks[i-1];lane(prev.x,prev.z,v.x,v.z,low?.64:.42,earth)}
  }
  for(const v of villages){
   const phase=salt(Math.floor(v.x*8),Math.floor(v.z*7))*TAU;
@@ -285,6 +306,11 @@ function landscape(T,low){
     }
     add(stone,.24,t+.38,.08,.147,.86,.16,'#805646');
     beam(.24,t+.816,.08,.19,.065,.2,'#483934');
+    if(!low&&!north&&j%3===0){
+     for(const side of [-1,1])beam(side*w*.35,t*.42,.65,.045,t*.84,.045);
+     beam(0,t*.84,.63,w*.88,.048,.43,lava?'#9b5031':'#bf9158');
+     beam(0,.05,.59,w*.93,.1,.52);
+    }
     const [X,Z]=at(.24,.08);chimneys.push([X,h+t+.86,Z]);
     if(variant===1||variant===3){
      add(roofs,-.13,t+pitch*.53,-.33,.42,.18,.32,slate[0],Math.PI/2);
@@ -537,8 +563,9 @@ function clear(){
 }
 function open(reach,fly=false){
  if(atlas)return;
- const {E,J}=api(),parts=chapters(),ch=(E.ch||1)-1;
- const i=clamp((ch?parts[ch].__s:E).f|0,0,29),T=THREE;
+ const {E,J}=api(),parts=chapters(),ch=E.plage?1:(E.ch||1)-1;
+ if(ch===0||!Caverne.CHX[ch+1]?.ouvert())return;
+ const i=clamp(E.plage?parts[ch].lire().n:parts[ch].__s.f|0,0,29),T=THREE;
  const ui=document.createElement('section');
  ui.id='archipel';ui.setAttribute('role','dialog');ui.setAttribute('aria-label','Carte de l’aventure');ui.setAttribute('aria-modal','true');
  ui.innerHTML=`<style>
@@ -583,9 +610,10 @@ function open(reach,fly=false){
   if(btn('fly'))btn('fly').textContent=a.flight?.position?'Reprendre le vol':'Vol libre';
   const section=Math.floor(a.selected/30),idx=a.selected%30,count=progress(section),live=allowed(section);
   const rec=parts[section]&&parts[section].RENC[idx];
-  ui.querySelector('small').textContent=names[section]+'  ·  '+(idx+1)+'/30  ·  '+(!live?'Chapitre verrouillé':idx<count?'Vaincue':idx===count?'À affronter':'À découvrir');
+  ui.querySelector('small').textContent=names[section]+'  ·  '+(idx+1)+'/30  ·  '+(!live?'Chapitre verrouillé':idx<count?'Vaincue':idx===count?'Prochain combat':'À découvrir');
   ui.querySelector('strong').textContent=rec&&rec.t||'Rencontre '+(idx+1);
-  btn('go').disabled=!live;btn('go').textContent=live?'Rejoindre':'Verrouillé';
+  if(btn('fly'))btn('fly').disabled=!live||section===0;
+  btn('go').disabled=!live||idx>count;btn('go').textContent=!live||idx>count?'Verrouillé':idx===count?'Niveau suivant':'Rejouer';
   btn('prev').disabled=a.selected===0;btn('next').disabled=a.selected===89;
   for(let k=-1;k<3;k++)btn(k).classList.toggle('current',a.view===k);
   const pins=ui.querySelector('.av-pins');pins.replaceChildren();a.pins=[];
@@ -599,9 +627,10 @@ function open(reach,fly=false){
   }
  };
  function navigate(k){
-  if(k==='fly'){auto(1);a.flight?.start();return}
+  if(k==='fly'){if(a.selected<30||!allowed(Math.floor(a.selected/30)))return;auto(1);a.flight?.start();return}
   if(k==='map'){a.flight?.stop();a.view=-1;sync();return}
   if(k==='fight'){a.flight?.fight();return}
+  if(k==='advance'){a.flight?.advance();return}
   if(k==='pilot'){a.flight?.pilot();return}
   if(k==='exit'||k==='back'){if(a.flight?.position)auto(0);close();return}
   if(k==='go'){
@@ -618,7 +647,7 @@ function open(reach,fly=false){
  a.keys=e=>{
   if(e.defaultPrevented)return;
   if(a.flight?.active){a.flight.key(e);return}
-  if(e.key.toLowerCase()==='m'&&a.flight){e.stopImmediatePropagation();e.preventDefault();a.flight.start();return}
+  if(e.key.toLowerCase()==='m'&&a.flight){e.stopImmediatePropagation();e.preventDefault();btn('fly')?.click();return}
   const k={Escape:'back',ArrowRight:'next',ArrowLeft:'prev',ArrowUp:'prev',ArrowDown:'next'}[e.key];
   if(k){e.stopImmediatePropagation();e.preventDefault();navigate(k)}
  };

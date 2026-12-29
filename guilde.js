@@ -7,6 +7,20 @@
   const _ = c => EV(c);
 
   const CSS = `
+.gr-bilan{width:100%;margin:10px auto;font:600 clamp(11px,2.7vw,13px)/1.4 Inter,sans-serif;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.gr-bilan caption{padding:4px;color:#eee0bd}.gr-bilan th,.gr-bilan td{padding:4px 2px;border-bottom:1px solid #ffffff24}
+.gr-bilan th:first-child{text-align:left;overflow-wrap:anywhere;max-width:22vw}.gr-bilan thead{color:#ffd690;background:#120d235e}
+.raid-finale.gr-victoire{border-color:var(--teinte);padding-left:clamp(72px,11vh,96px);min-height:96px;text-shadow:0 2px 6px #000}
+.gr-victoire i{position:absolute;left:10px;top:calc(50% - 27px);width:54px;height:54px}
+.gr-victoire .por{width:100%;height:100%;overflow:hidden;box-shadow:0 0 0 2px var(--teinte),0 0 22px var(--teinte)}
+.gr-victoire span{color:var(--teinte);font-weight:700}
+@media(prefers-reduced-motion:no-preference){.gr-victoire i{animation:var(--chute) 1.35s .35s ease-in both}}
+@keyframes gr_r_volcan{55%{transform:scale(.88)}82%{opacity:1}to{transform:scale(2.5);opacity:0}}
+@keyframes gr_r_abysse{45%{transform:translate(18px,-12px) rotate(25deg)}to{transform:translate(-28px,90px) rotate(-95deg);opacity:0}}
+@keyframes gr_r_valkor{50%{transform:translateY(8px)}to{transform:translateY(-85px) scale(.5);opacity:0}}
+@keyframes gr_r_glaciaris{45%,65%{transform:translateX(-4px)}55%,75%{transform:translateX(4px)}to{transform:scale(1.7,.04);opacity:0}}
+@keyframes gr_r_neant{to{transform:rotate(-450deg) scale(0);opacity:0}}
+@keyframes gr_r_abysmalis{55%{transform:rotateY(180deg)}to{transform:rotateY(450deg) scaleY(2);opacity:0}}
 /* Barre % Boss & Tour Coop en combat manuel */
 .gld-bossbar{position:fixed;bottom:calc(126px + var(--sb,0px));left:50%;transform:translateX(-50%);z-index:12;width:min(440px,calc(100vw - 24px));
   padding:6px 12px;border-radius:12px;background:rgba(12,7,26,.88);border:1.5px solid rgba(255,209,102,.55);color:#fff6ec;font-family:Inter,sans-serif;pointer-events:none;box-shadow:0 6px 20px rgba(0,0,0,.55)}
@@ -101,6 +115,17 @@
       rew: { gold: 3200, pearl: 84, medal: 110, steel: 88 }
     }
   ];
+
+  // Le compteur de tours du boss et les unités sont déjà transmis dans la photo de combat.
+  const RITES = {
+    r_volcan: { technique: 'Éruption', conseil: 'Tous les 3 tours, la lave retire 6 % des PV max à chacun. Protégez le groupe.', teinte: '#ff9860', chute: 'Le cœur de lave éclate.', cycle: 3 },
+    r_abysse: { technique: 'Ressac', conseil: 'Tous les 2 tours, la marée vole jusqu’à 15 d’énergie par dragon. Lancez vos ultimes.', teinte: '#69e4ff', chute: 'Le courant emporte Léviathan.', cycle: 2 },
+    r_valkor: { technique: 'Pacte des os', conseil: 'Chaque garde vivant rend 1 % de vie à Valkor par tour. Éliminez les gardes.', teinte: '#90f7bb', chute: 'Les âmes captives s’envolent.' },
+    r_glaciaris: { technique: 'Prison de givre', conseil: 'À chaque tour, le dragon le plus proche de jouer perd 35 de jauge. Accélérez vos dragons.', teinte: '#aadaff', chute: 'La banquise se fend.' },
+    r_neant: { technique: 'Éclipse', conseil: 'Tous les 2 tours, Nihil efface les boucliers des dragons. Préférez les soins.', teinte: '#dcabff', chute: 'La couronne sombre dans le néant.', cycle: 2 },
+    r_abysmalis: { technique: 'Sceau impérial', conseil: 'Sous 50 % de vie, le boss gagne 5 % de bouclier par garde vivant, une seule fois.', teinte: '#ffc86b', chute: 'Le dernier sceau se brise.' }
+  };
+  RAIDS.forEach(r => Object.assign(r, RITES[r.id]));
 
   /* ==================== CAMPAGNE DE GUILDE (3 CHAPITRES · 15 ÉTAPES) ==================== */
   const CAMP_COOP = [
@@ -775,12 +800,25 @@
     const A = phaseA; if (!A) return; const R = GR();
     if (A.solo || A.seul) { if (A.dx && !A.parti) { A.parti = 1; compteFoule(A); arreteA(); bossDe(A) } return }
     if (A.dx && R.L.lien !== 'ok') { A.att = A.att || Date.now(); if (Date.now() - Math.max(A.att, R.L.coupe || 0) > REGL.seul) { A.c.seulA = 1; return _coupe(A.c) } }
-    const g = R.D.g; if (!g || g.moi !== g.chef || A.envoi && Date.now() - A.envoi < 5000) return; let dx = A.dx;
+    const g = R.D.g;
+    // Un lien encore ouvert peut masquer un chef figé ou une transition jamais confirmée.
+    // Laisser le temps au chef de finir sa bataille tant que son compteur avance.
+    if (A.dx) {
+      const horloge = g && g.chef !== g.moi ? String((R.D.p[g.chef] || {}).gw || '').split(':')[1] : '';
+      if (!A.attBoss || horloge !== A.horloge) { A.attBoss = Date.now(); A.horloge = horloge }
+      if (Date.now() - A.attBoss > 2 * REGL.seul) { A.c.seulA = 1; return _coupe(A.c) }
+    }
+    if (!g || g.moi !== g.chef || A.envoi && Date.now() - A.envoi < 5000) return; let dx = A.dx;
     if (!dx && (document.hidden || Date.now() - A.t > 240000)) for (const i in R.D.p) { const s = String(R.D.p[i].dx || ''), k = s.indexOf(':'); if (k > 0 && +s.slice(0, k) === A.c.run) { dx = s.slice(k + 1); break } }   // ma page est cachée : le résultat d'un allié (même calcul)
     if (!dx) return; A.envoi = Date.now(); A.c.suite = 0;
     R.phase(A.c, Object.assign({}, A.c.d, { k: 'boss', s: (A.o.seed ^ 0x5a5a5a) >>> 0, dx }));
   }
-  function compteFoule(A) { const gm = ensureSave(); if ((gm.m3 | 0) !== A.m3) return; const l = String(A.dx).split('|')[2]; if (l) prog('m3', RAIDS[A.ri].waves.reduce((a, w) => a + w.length, 0) + TIERS[A.ti].p1Extra); _('save')() }
+  function compteFoule(A) {
+    const gm = ensureSave(), l = String(A.dx).split('|')[2];
+    if (!l || (gm.m3 | 0) !== A.m3 || !marque(gm, A.c ? 'f' + cleDe(A.c) : '')) return;
+    prog('m3', RAIDS[A.ri].waves.reduce((a, w) => a + w.length, 0) + TIERS[A.ti].p1Extra);
+    _('save')();
+  }
   function bossDe(A) { boss(Object.assign({}, A.o, { seed: (A.o.seed ^ 0x5a5a5a) >>> 0 }), A.ri, A.ti, A.dx); if (A.c) finirSeul('Le groupe ne répond plus : tu termines ce Raid seul, avec tous ses dragons.') }
 
   /* ---------- Raid, 2e phase : le boss ---------- */
@@ -791,7 +829,8 @@
     st.raidIdx = ri; st.tierIdx = ti; st.tab = 'raid'; st.hubBuilt = false;
     const specs = String(p[2] || '').split(',').map(e => { const a = e.split('~'), i = /^\d+$/.test(a[0]) ? +a[0] : -1, b = o.specs[i]; if (!b || vus[i]) return null; vus[i] = 1; return Object.assign({}, b, { hp0: Math.max(.15, Math.min(1, (+a[1] || 100) / 100)), en0: Math.max(0, Math.min(100, +a[2] || 0)) }) }).filter(Boolean);
     if (!specs.length) {
-      st.note = `Raid perdu : les ${total} dragons sont tombés avant d’atteindre ${def.bossName.split(' · ')[0]}.`; st.noteBad = 1;
+      const miens = o.specs.filter(s => !o.c || (s.gOwn | 0) === o.c.moi).length;
+      st.note = `Raid perdu avant ${def.bossName.split(' · ')[0]} · Aucun survivant sur ${total}${o.c ? ' · Tes dragons 0/' + miens : ''}. Essaie l’ordre Tenir pour protéger la ligne.`; st.noteBad = 1;
       if (o.c) { o.c.parti = 1; GR().pose({ fi: o.c.run, cr: null }) } if (soloA) { soloA = 0; GR() && GR().seul(0) } return _('render')();
     }
     const gardes = (def.bossGuards || ['chevalier', 'mage']).filter(id => !!byId(id)).map((id, i) => ({
@@ -799,7 +838,8 @@
     }));
     const vague = [{ id: def.boss, l: lv + 3, giant: true, gh: +(tier.bossGh * 1.25 * fo[0]).toFixed(2), ax: +(tier.bossAtk * 1.08 * fo[1]).toFixed(2), k: 999 }].concat(gardes);
     const G = engage(Object.assign({}, o, { specs }), [vague], window.Champ && Champ.salle ? 'guerre#' + def.id : def.env, def.bossName.split(' · ')[0], { kind: 'raid', xd: { def, tier, totalInit: total, startSurv: specs.length, bossTurns: 0 } });
-    G.log = [`<b>${def.bossName}</b> (${tier.name}). ${specs.length} dragons sur ${total} ont survécu à la bataille${o.c ? ', avec ' + noms(o) : ''}. Butin dès 10 % de dégâts.`];
+    G.xd.effectifs = o.specs.map(s => s.gOwn | 0);
+    G.log = [`<b>${def.technique}</b> · ${def.conseil}`, `<b>${def.bossName}</b> (${tier.name}). ${specs.length} dragons sur ${total} ont survécu à la bataille${o.c ? ', avec ' + noms(o) : ''}. Butin dès 10 % de dégâts. Pour vaincre, éliminez aussi les gardes.`];
     annonce(def.bossName.split(' · ')[0].toUpperCase(), `${tier.name} · ${specs.length} dragons`); _('render')();
   }
   /* Raid seul : mes dragons, aucun réseau, aucun allié inventé */
@@ -814,7 +854,7 @@
     if (!G || !G.units) return 0;
     const boss = G.units.find(u => u.team === 1 && u.giant) || G.units.find(u => u.team === 1);
     if (!boss || !boss.max) return G.winner === 0 ? 100 : 0;
-    if (boss.dead || boss.hp <= 0) return 100;
+    if (boss.dead || boss.hp <= 0) return G.winner === 0 ? 100 : 99;
     return Math.min(99, Math.max(0, Math.round((1 - boss.hp / boss.max) * 100)));
   }
 
@@ -832,7 +872,7 @@
       if (win) {
         const first = !gm.cw.includes(stg.id); payer();
         const k = (first ? 1 : 0.45) * coopMul;
-        const toks = Math.round((first ? 95 : 45) * coopMul);
+        const toks = Math.round((first ? 95 : 0) * coopMul);
         const rw = {
           gcamp: 1, first, stageId: stg.id, title: stg.n, bonus,
           gold: Math.round((stg.rew.gold || 0) * k * goldMul), pearl: Math.round((stg.rew.pearl || 0) * k),
@@ -843,7 +883,11 @@
         gm.tokens = (gm.tokens | 0) + toks; gm.gxp = (gm.gxp | 0) + (first ? 65 : 25);
         if (rw.chest) SV.chests.or = (SV.chests.or | 0) + 1;
         if (first) gm.cw.push(stg.id);
-        if ((gm.camp | 0) < stg.id) gm.cwc = gm.camp = (gm.camp | 0) + 1;          // aider un allié plus avancé ne saute pas d'étape
+        // Une aide en avance compte pour cette étape uniquement. Rejoindre la suite
+        // déjà gagnée devient possible quand le dernier trou est comblé.
+        while (gm.cw.includes(gm.camp + 1)) gm.camp++;
+        gm.cwc = gm.camp;
+        rw.nextStage = first && gm.camp >= stg.id ? gm.camp + 1 : stg.id + 1;
         prog('m4', 1);
         G.rew = rw;
       } else {
@@ -865,22 +909,32 @@
 
     if (pal) {
       payer(); const m = tier.rewMul * pal.mul * coopMul;
-      const toks = Math.round(110 * tier.rewMul * pal.mul * coopMul);
+      // Chaque tranche du record est payée une seule fois par boss et difficulté.
+      const avant=PCT_TIERS.find(p=>prevBest>=p.min);
+      const gain=Math.max(0,pal.mul-(avant?.mul||0));
+      const toks = Math.round(110*tier.rewMul*pal.mul*coopMul)-Math.round(110*tier.rewMul*(avant?.mul||0)*coopMul);
       const rw = {
         raid: 1, win: !!win, pct, prevBest, newRec: pct > prevBest, bonus,
         pal, deadNow, totalInit, tierName: tier.name, bossName: def.bossName,
         gold: Math.round(def.rew.gold * m * goldMul), pearl: Math.round(def.rew.pearl * m),
         medal: Math.round(def.rew.medal * m), steel: Math.round(def.rew.steel * m),
         tokens: toks,
-        gear: pal.gear ? _('rollGear')(tier.gearTier, [11, 10]) : null,
-        chest: pal.chest ? 1 : 0
+        gear: pal.gear && !avant?.gear ? _('rollGear')(tier.gearTier, [11, 10]) : null,
+        chest: pal.chest && !avant?.chest ? 1 : 0
       };
       SV.gold += rw.gold; SV.pearl += rw.pearl; SV.medal = (SV.medal | 0) + rw.medal; SV.steel += rw.steel;
-      gm.tokens = (gm.tokens | 0) + toks; gm.gxp = (gm.gxp | 0) + Math.round(50 * tier.rewMul * pal.mul);
+      gm.tokens = (gm.tokens | 0) + toks; gm.gxp = (gm.gxp | 0) + Math.round(50 * tier.rewMul * gain);
       if (rw.chest) SV.chests.or = (SV.chests.or | 0) + 1;
-      if (pal.craft && window.Rangs && Rangs.coffreLoot) {
-        const mo = {}; for (let i = 0; i < pal.craft; i++) (Rangs.coffreLoot(pct >= 75 ? 'legende' : 'or') || []).forEach(p => { (mo[p.p] = mo[p.p] || { p: p.p, nom: p.nom, n: 0 }).n += p.n });
+      const morceaux=Math.max(0,pal.craft-(avant?.craft||0));
+      if (morceaux && window.Rangs && Rangs.coffreLoot) {
+        const mo = {}; for (let i = 0; i < morceaux; i++) (Rangs.coffreLoot(pct >= 75 ? 'legende' : 'or') || []).forEach(p => { (mo[p.p] = mo[p.p] || { p: p.p, nom: p.nom, n: 0 }).n += p.n });
         rw.mo = Object.values(mo);
+      }
+      const accomplis=RAIDS.filter(r=>(gm.best[r.id+'_t'+tier.id]||0)>=100).length;
+      rw.bilan=accomplis+'/'+RAIDS.length+' boss vaincus · '+(gain?'Nouveau palier':'Palier déjà récompensé');
+      if(win&&prevBest<100&&accomplis===RAIDS.length){
+        SV.chests.magique=(SV.chests.magique||0)+1;
+        rw.bilan+=' · Série complète · +1 coffre mythique';
       }
       G.rew = rw;
     } else {
@@ -889,9 +943,69 @@
     _('save')();
   }
 
+  // Superpose le mouvement du boss à la chute commune, sans minuterie ni état de jeu supplémentaire.
+  function chute3D(G, u, p, e) {
+    if (!u.dead || u.team !== 1 || !u.m || !G.xd || !G.xd.def) return;
+    const m = u.m, o = m.inner, arc = Math.sin(Math.PI * p), h = m.size * arc;
+    switch (G.xd.def.id) {
+      case 'r_volcan':
+        // Effondrement par à-coups, le poids du colosse écrase ses appuis.
+        o.position.y += h * (.12 * Math.abs(Math.sin(p * 15)) - .19);
+        o.rotation.z += .11 * arc * Math.sin(24 * p);
+        break;
+      case 'r_abysse':
+        // La vague le soulève et le renverse de l'autre côté.
+        o.position.y += .76 * h;
+        o.rotation.z = -1.44 * e - .46 * arc;
+        break;
+      case 'r_valkor':
+        o.position.y += h * .48;
+        o.rotation.z += Math.PI * 2 * p * p;
+        m.armL.rotation.x -= arc * 1.4;
+        m.armR.rotation.x -= arc * 1.4;
+        break;
+      case 'r_glaciaris': {
+        // Immobilité puis rupture soudaine de la glace.
+        const rupture = Math.max(0, (p - .67) / .33);
+        o.rotation.z = arc * .042 * Math.sin(p * 52) + 1.42 * rupture * rupture;
+        break;
+      }
+      case 'r_neant':
+        // La silhouette se contracte en spirale.
+        o.rotation.z -= Math.PI * 2 * e;
+        o.scale.setScalar(1 - .86 * e);
+        break;
+      case 'r_abysmalis':
+        // Dernier déploiement des ailes, puis chute sur les genoux.
+        m.wingR.rotation.z += .95 * arc;
+        m.wingL.rotation.z = -m.wingR.rotation.z;
+        m.head.rotation.x -= .8 * arc;
+        o.position.y += .4 * h * Math.cos(Math.PI * p);
+        o.rotation.z *= e;
+        break;
+    }
+  }
+
+  function bilanRaid(G) {
+    const { effectifs, startSurv, totalInit, bossTurns } = G.xd, N = G.gcoop;
+    const equipe = G.units.filter(u => u.team === 0);
+    const places = N ? N.c.places : [0];
+    const lignes = places.map(p => {
+      const miens = equipe.filter(u => !N || u.gOwn === p);
+      const nom = !N || p === N.moi ? 'Toi' : _('esc')(N.noms[p]);
+      const debut = effectifs ? effectifs.filter(i => !N || i === p).length : miens.length;
+      const actifs = miens.filter(u => !u.dead).length;
+      return `<tr><th scope="row">${nom}</th><td>${debut}</td><td>${miens.length}</td><td>${actifs}</td><td>${miens.reduce((s,u) => s + (u.toursRaid|0), 0)}</td></tr>`;
+    });
+    const morts = G.units.filter(u => u.team === 1 && !u.giant && u.dead).length;
+    return `<table class="gr-bilan"><caption>${startSurv}/${totalInit} au combat final · ${morts} garde${morts === 1 ? '' : 's'} à terre · ${bossTurns} tour${bossTurns === 1 ? '' : 's'} du boss</caption>
+      <thead><tr><th>Équipe</th><th>Départ</th><th>Boss</th><th>Fin</th><th>Tours finis</th></tr></thead><tbody>${lignes.join('')}</tbody></table>`;
+  }
+
   function finBox() {
     const G = _('G'), r = G.rew || {}, esc = _('esc'), gr = GR() && GR().D.g;
-    const bas = `<div class="rowb"><button class="btn big" data-go="guilde">${gr ? 'Retour au groupe' : 'Retour à la guilde'}</button><button class="btn ghost" data-go="home">Accueil</button></div>`;
+    const next = r.gcamp && !r.lost && (r.nextStage || r.stageId + 1) <= etapeMax() && (!gr || gr.moi === gr.chef);
+    const bas = `<div class="rowb">${next ? `<button class="btn big" data-x="gld:suivant">Suivant · Étape ${r.nextStage || r.stageId + 1}</button>` : ''}<button class="btn ${next?'ghost':'big'}" data-go="guilde">${gr ? 'Retour au groupe' : 'Retour à la guilde'}</button><button class="btn ghost" data-go="home">Accueil</button></div>`;
     const bonus = r.bonus ? ` · <b style="color:#7cf2a3">Bonus de groupe +${r.bonus} %</b>` : '';
     const jet = r.tokens ? `<div class="lt new"><span style="width:36px;display:grid;place-items:center">${GICO.tok.replace('<img ', '<img style="width:36px;height:36px;vertical-align:0" ')}</span><span><b>+${r.tokens} jetons de guilde</b><small>Pour la Boutique de guilde</small></span></div>` : '';
     const nm = (r.mo || []).reduce((a, p) => a + p.n, 0), mor = nm ? `<div class="lt new"><span style="flex:none;width:36px;display:grid;place-items:center">${Rangs.ico(r.mo[0].p, 34)}</span><span><b>+${nm} ${nm > 1 ? 'morceaux' : 'morceau'}</b><small>${r.mo.map(p => `${esc(p.nom)} ×${p.n}`).join(' · ')}</small></span></div>` : '';
@@ -900,11 +1014,14 @@
     if (r.deja) return `<div class="endbox t${r.win ? 0 : 1}"><h2>Combat terminé</h2><p>Tu as déjà reçu le butin de ce combat.</p>${bas}</div>`;
     if (r.gcamp) {
       if (r.lost) return `<div class="endbox t1"><h2>Étape ${r.stageId} perdue</h2><p>${esc(r.title.replace(/^Boss( Final)? : /, ''))} tient toujours. Changez d’équipe selon les éléments adverses, ou renforcez vos dragons.</p>${bas}</div>`;
-      return `<div class="endbox t0"><h2>Étape ${r.stageId} gagnée</h2><p class="story">${esc(r.title)}${r.first ? ' · première victoire' : ' · déjà gagnée'}${bonus}</p><div class="loot hloot">${butin}${cof('Boss du chapitre')}</div>${bas}</div>`;
+      return `<div class="endbox t0"><h2>Étape ${r.stageId} gagnée</h2><p class="story">${esc(r.title)}${r.first ? ' · première victoire' : ' · jetons déjà reçus'}${bonus}</p><div class="loot hloot">${butin}${cof('Boss du chapitre')}</div>${bas}</div>`;
     }
     const perdus = `${r.deadNow} dragon${r.deadNow > 1 ? 's' : ''} perdu${r.deadNow > 1 ? 's' : ''} sur ${r.totalInit}`;
-    if (!r.pal) return `<div class="endbox t1"><h2>Raid perdu</h2><p>${esc(r.bossName)} (${esc(r.tierName)}) n’a perdu que ${r.pct} % de sa vie. Le butin commence à <b>10 %</b> (${perdus}).</p>${bas}</div>`;
-    return `<div class="endbox t0"><h2>${r.win ? 'Boss vaincu' : `Raid terminé : ${r.pct} %`}</h2><p class="story"><b style="color:${r.pal.col}">${r.pal.name}</b> · ${esc(r.tierName)} · ${perdus}${r.newRec ? ' · <b>nouveau record</b>' : ''}${bonus}</p><div class="loot hloot">${butin}${r.gear ? _('gearLt')(r.gear, .25) : ''}${mor}${cof('Boss vaincu')}</div>${bas}</div>`;
+    const def = G.xd.def, bilan = bilanRaid(G);
+    if (!r.pal) return `<div class="endbox t1"><h2>Raid perdu</h2><p>${esc(r.bossName)} (${esc(r.tierName)}) n’a perdu que ${r.pct} % de sa vie. Le butin commence à <b>10 %</b> (${perdus}).</p>${bilan}<p>${def.conseil}</p>${bas}</div>`;
+    const scene = r.win ? `<div class="raid-finale gr-victoire" style="--raid:url(img/guilde/${def.id}.webp);--teinte:${def.teinte};--chute:gr_${def.id}"><i aria-hidden="true">${_('pic')(_('byId')(def.boss))}</i><strong>${esc(r.bossName)}</strong><span>${def.chute}</span></div>` : '';
+    const garde = !r.win && G.units.some(u => u.team === 1 && u.giant && u.dead);
+    return `<div class="endbox t0">${scene}<h2>${r.win ? 'Boss vaincu' : `Raid terminé · ${r.pct} %`}</h2><p class="story"><b style="color:${r.pal.col}">${r.pal.name}</b> · ${esc(r.tierName)} · ${perdus}${r.newRec ? ' · <b>nouveau record</b>' : ''}${bonus}</p>${garde ? '<p>Les gardes ont tenu. Éliminez-les aussi pour atteindre 100 %.</p>' : ''}${bilan}<p class="rew">${r.bilan||''}</p><div class="loot hloot">${butin}${r.gear ? _('gearLt')(r.gear, .25) : ''}${mor}${cof('Boss vaincu')}</div>${bas}</div>`;
   }
 
   function decoreCombat(html, G) {
@@ -914,8 +1031,11 @@
       const pct = bossPct(G);
       const pal = PCT_TIERS.find(p => pct >= p.min);
       const marks = [10, 25, 50, 75, 100].map(m => `<span class="${pct >= m ? 'hit' : ''}">${m} %</span>`).join('');
+      const def = G.xd.def, chef = G.units.find(x => x.giant && x.team === 1 && !x.dead);
+      const delai = def.cycle ? ' · ' + (def.cycle - G.xd.bossTurns % def.cycle) + ' t' : '';
+      const alerte = !chef ? 'Finissez les gardes' : chef.sceauRaid ? 'Sceau utilisé' : def.technique + delai;
       extra += `<div class="gld-bossbar">
-        <div class="gld-bb-top"><b style="color:${G.xd.tier.col};white-space:nowrap">${G.xd.tier.name}</b><em>${pct} % · ${pal ? pal.name : 'butin dès 10 %'}</em></div>
+        <div class="gld-bb-top"><b style="color:${def.teinte}">${alerte}</b><em>${pct} % · ${pal ? pal.name : 'butin dès 10 %'}</em></div>
         <div class="gld-bb-track"><div class="gld-bb-fill" style="width:${pct}%"></div></div>
         <div class="gld-bb-marks">${marks}</div>
       </div>`;
@@ -924,18 +1044,71 @@
     return html + extra;
   }
 
+  function riteRaid(G, boss, u) {
+    const { def, bossTurns } = G.xd;
+    const gardes = G.units.filter(x => x.team === 1 && x !== boss && !x.dead).length;
+    if (def.id === 'r_abysmalis') {
+      if (boss.sceauRaid || boss.hp * 2 > boss.max) return;
+      boss.sceauRaid = 1;
+      boss.sh += Math.round(boss.max * .05 * gardes);
+      _('pop')(boss, gardes ? '+' + gardes * 5 + ' % BOUCLIER' : 'SCEAU BRISÉ', 'buff');
+      return;
+    }
+    if (u !== boss || (def.cycle && bossTurns % def.cycle)) return;
+    const dragons = G.units.filter(x => !x.team && !x.dead);
+    if (!dragons.length) return;
+    switch (def.id) {
+      case 'r_volcan':
+        for (const d of dragons) {
+          // La lave respecte le bouclier et laisse au moins 1 PV, sans court-circuiter les règles de mort.
+          const brut = Math.round(d.max * .06), absorbe = Math.min(d.sh, brut);
+          d.sh -= absorbe;
+          const perte = Math.min(d.hp - 1, brut - absorbe);
+          d.hp -= perte;
+          if (perte) _('pop')(d, '−' + perte, 'dmg');
+        }
+        break;
+      case 'r_abysse': {
+        const vol = dragons.reduce((s, d) => { const n = Math.min(d.en, 15); d.en -= n; return s + n }, 0);
+        boss.en = Math.min(100, boss.en + vol);
+        break;
+      }
+      case 'r_valkor': {
+        const soin = Math.min(boss.max - boss.hp, Math.round(boss.max * gardes / 100));
+        if (!soin) return;
+        boss.hp += soin;
+        _('pop')(boss, '+' + soin, 'heal');
+        break;
+      }
+      case 'r_glaciaris': {
+        const cible = dragons.reduce((a, b) => a.tm >= b.tm ? a : b);
+        cible.tm = Math.max(0, cible.tm - 35);
+        _('pop')(cible, 'GIVRE', 'debuff');
+        break;
+      }
+      case 'r_neant':
+        dragons.forEach(d => { d.sh = 0 });
+        break;
+      default: return;
+    }
+    _('log')(`<b>${def.technique}</b> · ${def.conseil}`);
+    _('pop')(boss, def.technique.toUpperCase(), 'info');
+  }
+
   function onBossEndTurn(u) {
     const G = _('G');
     if (!G || G.kind !== 'raid' || !u || G.over) return;
+    if (!u.team) u.toursRaid = (u.toursRaid | 0) + 1;
     const boss = G.units.find(x => x.team === 1 && x.giant && !x.dead);
     if (!boss) return;
+    if (u === boss) G.xd.bossTurns = (G.xd.bossTurns | 0) + 1;
+    riteRaid(G, boss, u);
     // le boss gagne 10 de jauge de tour après chaque tour d'un dragon allié : il joue autant que l'équipe est nombreuse
     if (u.team === 0 && !(boss.eff || []).some(e => e.k === 'stun')) {
       boss.tm = Math.min(98, (boss.tm || 0) + 10);
       return;
     }
     if (u !== boss) return;
-    G.xd.bossTurns = (G.xd.bossTurns | 0) + 1;
     if (G.xd.bossTurns % 4 === 0) {
       const step = (G.xd.tier && G.xd.tier.rageStep) || 0.15;
       u.atk *= (1 + step);
@@ -972,7 +1145,7 @@
   const etapeMax = () => Math.min(CAMP_COOP.reduce((a, c) => a + c.stages.length, 0), (ensureSave().camp | 0) + 1);
   const _cible = mode => mode === 'raid' ? { raid: st.raidIdx | 0, tier: st.tierIdx | 0 } : { etape: Math.max(1, Math.min(etapeMax(), st.campSel || etapeMax())) };
   function _ouvre(mode) { st.tab = mode === 'raid' ? 'raid' : 'camp'; try { if (window.TeamUI) TeamUI.fermer() } catch (e) { } _('S').modal = null; degage(); _('leave')('guilde') }
-  const regles = () => [FORCE, CAMP_COOP, TIERS, RAIDS.map(r => [r.id, r.boss, r.bossGuards, r.waves])];
+  const regles = () => [FORCE, CAMP_COOP, TIERS, RAIDS.map(r => [r.id, r.boss, r.bossGuards, r.waves, r.technique, r.cycle])];
 
 
   function vue() {
@@ -1000,9 +1173,9 @@
     } else if (st.tab === 'raid') {
       panelHtml = GE.raid();
     } else if (st.tab === 'shop') {
-      panelHtml = window.GuildeBoutique ? GuildeBoutique.vue() : '';
-    } else {
       panelHtml = GE.tresor();
+    } else {
+      panelHtml = GE.membres();
     }
     return rend(GE.cadre(panelHtml));
   }
@@ -1023,6 +1196,20 @@
 
   function x(a, b) {
     const SV = _('SV');
+    if (a === 'suivant') {
+      const G = _('G'), r = G && G.rew, gr = GR() && GR().D.g;
+      if (!r || !r.gcamp || r.lost || (r.nextStage || r.stageId + 1) > etapeMax() || (gr && gr.moi !== gr.chef)) return;
+      st.campSel = r.nextStage || r.stageId + 1;
+      if (gr) {
+        const net = GR();
+        if (gr.cb && G.gcoop && net.D.c === G.gcoop.c) {
+          net.pose({ fi: G.gcoop.c.run });
+          net.finit(G.gcoop.c);
+        }
+        Groupe.x('gCible', String(st.campSel));
+      }
+      return _ouvre('camp');
+    }
     if (a !== 'kick') st.conf.kick = '';
     if (a !== 'leave') st.conf.leave = 0;
     if (window.GuildeEcrans && GuildeEcrans.x(a, b)) return;
@@ -1103,7 +1290,7 @@
     nivInfo: gldLvlInfo,
     missions: () => MISSIONS, cour: () => ({ modeles: st.hubModels.length }),
     init, vue, x, actif, frame, apres, fin, finBox, ready,
-    isAI, attend, publie, pump, ia, conseil, decoreCombat, onBossEndTurn,
+    isAI, attend, publie, pump, ia, conseil, decoreCombat, onBossEndTurn, chute3D,
     _combat, _coupe, _retour, _paye, faitLe, pris, _raidSeul: raidSeul, _cible, _ouvre, _copier: copier, specs: mySpecsStr, redessine: redessiner, regles, etapeMax, force,
     _force: FORCE, _essai: (mode, o, a, b) => mode === 'camp' ? campagne(o, a) : boss(o, a, b, o.dx), prog,
     ouvrirEquipe, appliquerEquipe, isSpeedLocked, syncSpeed,

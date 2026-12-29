@@ -170,12 +170,12 @@
   }
   /* Une victoire (ou une carte de simulation) de l'étape d : verse les morceaux dans SV.rg.m.
      Renvoie [{p, n}] (+ .pret = dragons qui viennent de pouvoir passer au rang suivant). */
-  function gain(d, first, simu) {
+  function gain(d, first, simu, histoire = false) {
     const g = sv(); if (!g || !d) return null;
     const s = d.s | 0; if (s < 1) return null;
     const k = (s - 1) % 6 + 1, a = Math.max(0, Math.min(2, Math.floor((s - 1) / 30))), L = {};
     surs(s).forEach(([p, n]) => { L[p] = (L[p] | 0) + n + (first ? 1 : 0) });
-    if (Math.random() < CHANCE[k === 6 ? 1 : 0]) { const P = POOL[a], p = P[Math.random() * P.length | 0]; L[p] = (L[p] | 0) + 1 }
+    if (!histoire && Math.random() < CHANCE[k === 6 ? 1 : 0]) { const P = POOL[a], p = P[Math.random() * P.length | 0]; L[p] = (L[p] | 0) + 1 }
     const out = Object.keys(L).map(p => { g.m[p] = (g.m[p] | 0) + L[p]; return { p, n: L[p] } });
     out.pret = nouveauxPrets(g);
     return out;

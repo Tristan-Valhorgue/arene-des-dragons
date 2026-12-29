@@ -379,11 +379,7 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
 
   function getHistStage(SV) {
     if (!SV) return 0;
-    // Histoire & Campagne unifiées en une seule chronologie fluide (aucun doublon !)
-    const cur = Math.max(SV.stage | 0, SV.histStage | 0);
-    if ((SV.histStage | 0) !== cur) SV.histStage = cur;
-    if ((SV.stage | 0) !== cur && cur >= 6) SV.stage = cur;
-    return cur;
+    return Math.max(SV.histCh1Done ? 6 : 0, SV.histStage | 0);
   }
 
   function isFreshSave(SV) {
@@ -532,7 +528,7 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
     });
     const G = J('G');
     if (G) {
-      G.log = ['<b>PROLOGUE · IL Y A 1 000 ANS</b> — Incarne les <b>5 Fondateurs Primordiaux</b> et scelle <b>Abysmalis, Empereur de l’Abîme</b> !'];
+      G.log = ['<b>PROLOGUE · IL Y A 1 000 ANS</b> — Abysmalis, jadis humain, prend la forme des dragons qu’il a massacrés. Ses neuf Seigneurs marchent sur les Clans. Incarne les <b>5 Fondateurs</b> et scelle leur empereur !'];
       try {
         const un = (G.units || []).find(u => u.team === 1);
         if (un && un.m && un.m.base) un.m.base.scale.setScalar(PRO_BOSS_SCALE);
@@ -676,10 +672,71 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
      v294 : le début du Chapitre 2 (étapes 7 à 9, et un peu la 11) aussi, sinon l'étape 9 arrête presque tous les nouveaux joueurs.
      Les étapes 10 et 12 se gagnent déjà sans aide (mesures : essais/v294/equil/RAPPORT.md). */
   const HIST_EASE = { 1: [.7, .85], 2: [.6, .78], 3: [.5, .65], 4: [.55, .7], 5: [.41, .59], 6: [.34, .47], 7: [.95, .96], 8: [.82, .88], 9: [.64, .76], 11: [.92, .95] };
-  function histWaves(sNum, waves) {
-    const z = HIST_EASE[sNum];
-    if (!z || (z[0] === 1 && z[1] === 1)) return waves;
-    return waves.map(w => w.map(x => Object.assign({}, x, { hx: (x.hx || 1) * z[0], ax: (x.ax || 1) * z[1] })));
+  // Chaque territoire a ses éclaireurs, sa meute, ses chasseurs et sa garde.
+  // Les rôles reviennent au fil du chapitre, jusqu'à la garde du chef.
+  const HIST_GARDES = [
+    ['gobelin', 'salamandre', 'chasseur', 'orque'],
+    ['forban', 'loup', 'harpon', 'ours'],
+    ['bandit', 'sanglier', 'basilic', 'moussu'],
+    ['aigle', 'griffon', 'mage', 'chevalier'],
+    ['corbeau', 'chauvesouris', 'assassin', 'sentinelle'],
+    ['forban', 'bandit', 'crocodile', 'harpon'],
+    ['bandit', 'basilic', 'sorciere', 'sanglier'],
+    ['aigle', 'loup', 'berserker', 'ours'],
+    ['gobelin', 'salamandre', 'chasseur', 'golem'],
+    ['squelette', 'chauvesouris', 'assassin', 'sentinelle']
+  ];
+
+  function chapitresHistoire() {
+    const liste = J('STORY');
+    return window.SermentCombat && liste ? liste.slice(0,15).concat(SermentCombat.chapitres) : liste;
+  }
+  function histEncounter(d) {
+    if (d.s >= 91 && window.SermentCombat) return SermentCombat.etape(d);
+    let waves = d.waves.map(w => w.slice());
+    const caps = d.caps.slice(), z = HIST_EASE[d.s];
+    let text = d.text;
+    if (HIST_GARDES[d.w]) {
+      const [scout, pack, hunter, guard] = HIST_GARDES[d.w];
+      // Reprendre le niveau et le gabarit du poste (nuée, champion…), jamais le boss.
+      const line = (n, ...ids) => ids.map((id, i) => ({ ...waves[n][i], id }));
+      switch (d.i) {
+        case 0: waves = [line(0, scout), line(1, scout, guard)]; break;
+        case 1: waves = [line(0, pack, pack, pack), line(1, hunter, pack)]; break;
+        case 2: waves = [line(0, scout, guard), waves[1].filter(x => x.boss)]; break;
+        case 3: waves = [line(0, hunter, scout)]; break;
+        case 4: waves = [line(0, scout, scout), line(1, hunter, guard), [{ ...waves[2].find(x => x.ch), id: guard }]]; break;
+        case 5: waves = [line(0, guard), waves[1]]; break;
+      }
+      if (d.s === 2) text = 'Les jeunes salamandres du Brasier défendent leur nid. Un chasseur veille sur elles.';
+      if (d.s === 38) waves = [line(0, scout, 'chamane', scout), line(1, 'chamane', guard)];
+    } else if (d.acte3) {
+      // Laisser au geôlier tous ses auxiliaires (lanternes, automates…).
+      // Le lieutenant est séparé de ses deux sentinelles.
+      switch (d.i) {
+        case 0: waves[0] = waves[0].slice(0, 2); break;
+        case 1: waves[0] = waves[0].slice(0, 3); break;
+        case 2: waves[1] = waves[1].filter(x => x.boss); break;
+        case 3:
+          waves[0] = waves[0].slice(0, 2);
+          if (d.s === 76) {
+            text = 'Les loups de givre surgissent de la neige et frappent les premiers.';
+            caps[0] = 'Les loups de givre';
+          }
+          break;
+        case 4: waves[1] = waves[1].filter(x => !x.mn); break;
+        case 5: waves[0] = waves[0].slice(0, 2); break;
+      }
+    } else if (d.w >= 15) {
+      // Acte IV : trois relais d'avant-garde, puis les escouades de boss intactes.
+      const front = waves[0].concat(waves[1]);
+      const third = Math.floor(front.length / 3);
+      waves.splice(0, 2, front.slice(0, third), front.slice(third, 2 * third), front.slice(2 * third));
+      const prelude = caps[0].split(' · ')[0];
+      caps.splice(0, 2, ...[1, 2, 3].map(n => prelude + ' · ' + n + '/3'));
+    }
+    if (z) waves = waves.map(w => w.map(x => ({ ...x, hx: (x.hx || 1) * z[0], ax: (x.ax || 1) * z[1] })));
+    return { ...d, waves, caps, text, ids: waves[waves.length - 1].map(x => x.id) };
   }
 
   function startStoryStage(sNum, skipCine) {
@@ -689,6 +746,7 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
     const maxSt = (J('NSTAGE') | 0) || 100;
     if (!SV || !stageDef || !beginBattle) return;
     sNum = Math.max(1, Math.min(maxSt, sNum | 0));
+    if (sNum > getHistStage(SV) + 1) return;
     if (!(SV.team || []).some(id => SV.owned[id])) {
       const go = J('leave'); if (go) go('dragons');
       if (window.EnergieReliques) EnergieReliques.showToast('Ton équipe est vide : ajoute un dragon, puis relance l’étape.');
@@ -696,6 +754,7 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
     }
     // Cinématiques automatiques au début de chaque chapitre et avant chaque boss
     if (!skipCine) {
+      if (sNum >= 91 && window.Histoire?.serment?.(sNum, () => startStoryStage(sNum, true))) return;
       const w = ((sNum - 1) / 6) | 0;
       const stepInCh0 = (sNum - 1) % 6;
       const seenA = (SV && SV.cineAAA) || {};
@@ -705,37 +764,41 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
         CineAAA.play(aaaMap[w], { auto: true, seule: 1, couvre: 1 }).then(() => startStoryStage(sNum, true));
         return;
       }
-      if (window.Histoire && Histoire.jouer && w < 10) {
-        const cid = stepInCh0 === 0 ? ('monde-' + w) : stepInCh0 === 5 ? ('boss-' + w) : '';
+      if (window.Histoire && Histoire.jouer && w < 15) {
+        const prefix = w >= 10 ? 'c2-' : '';
+        const cid = stepInCh0 === 0 ? (prefix + 'monde-' + w) : stepInCh0 === 5 ? (prefix + 'boss-' + w) : '';
         if (cid && (!he || !he.off) && !Histoire.vu(cid)) {
           Histoire.jouer(cid, { ensuite: () => startStoryStage(sNum, true) });
           return;
         }
       }
     }
-    if (sNum > 30) { const S0 = J('S'), go = J('startSolo'); if (S0 && go) { S0.stage = sNum; return go(sNum); } }
-    const d0 = stageDef(sNum), d = Object.assign({}, d0, { waves: histWaves(sNum, d0.waves) });
+    const waitBoss = J('b3Att');
+    if (sNum > 60 && !(sNum === 100 && window.SermentCombat) && waitBoss && waitBoss(sNum, () => startStoryStage(sNum, true))) return;
+    const d = histEncounter(stageDef(sNum));
     const team = (SV.team || []).filter(id => SV.owned[id]).slice(0, 5).map(id => ({
       id, l: SV.owned[id].l, s: SV.owned[id].s, g: gearB ? gearB(id) : 0
     }));
     if (!team.length) return;
     const chNum = Math.floor((sNum - 1) / 6) + 1;
     const stepInCh = ((sNum - 1) % 6) + 1;
-    beginBattle('solo', [team, d.waves[0]], d.env, ['Toi', 'l’ennemi'], {
+    const chapterSize = Math.min(6, (J('NSTAGE') || 100) - 6 * (chNum - 1));
+    if (beginBattle('solo', [team, d.waves[0]], d.env, ['Toi', 'l’ennemi'], {
       kind: 'hist',
       histStage: sNum,
       stage: sNum,
+      xd: d,
       waves: d.waves,
       wave: 0,
       envv: STV[(sNum - 1) % 6] || 0
-    });
+    }) === false) return;
     const G = J('G');
     if (G) {
       if (d.amb) G.units.forEach(u => { if (u.team) u.tm = 60; });
-      G.log = [`<b>Mode Histoire · Chapitre ${chNum} · Étape ${stepInCh}/6</b> — ${d.title}`];
+      G.log = [`<b>Mode Histoire · Chapitre ${chNum} · Étape ${stepInCh}/${chapterSize}</b> - ${d.title}`, d.text, d.caps[0]];
       if (V && banner) {
         const g = G;
-        setTimeout(() => { if (J('G') === g) banner(`HISTOIRE · CH. ${chNum}`, 1, `${d.title} (${stepInCh}/6)`); }, 500);
+        setTimeout(() => { if (J('G') === g) banner(`HISTOIRE · CH. ${chNum}`, 1, `${d.title} (${stepInCh}/${chapterSize})`); }, 500);
       }
     }
     if (render) render();
@@ -749,14 +812,17 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
     if (win) {
       const d = stageDef(sNum);
       const first = sNum > cur;
-      const rw = stageLoot(d, first);
+      // Le Dernier Serment remplace le lot du boss de Campagne, déjà doté d’un coffre mythique.
+      const loot = sNum === 100 && window.SermentFinal ? { ...d, first: { gold: 0, gems: 0, chest: null }, again: { ...d.again, gems: 0 } } : d;
+      const rw = stageLoot(loot, first, false, true);
       rw.hist = 1;
       rw.histStage = sNum;
-      if (qct) { qct('win'); if (d.giant) qct('boss'); }
+      if (qct && d.giant) qct('boss');
       if (first) {
         SV.histStage = Math.max(SV.histStage | 0, sNum);
-        if (sNum >= 6) SV.stage = Math.max(SV.stage | 0, sNum); // Chronologie unique à partir de la fin du Chapitre 1 (v278)
+
         const chDone = Math.floor(sNum / 6);
+        if (sNum % 6 === 0 && chDone <= 5) SV.sermentQG = chDone;
         SV.histChests = SV.histChests || {};
         if (sNum % 6 === 0 && chDone >= 1 && chDone <= 5 && !SV.histChests[chDone]) {
           SV.histChests[chDone] = 1;
@@ -768,6 +834,12 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
           }
         }
       }
+      if (sNum === 100 && window.SermentFinal) {
+        rw.serment = SermentFinal.accorder(SV);
+        if (first && !SV.hist?.off) setTimeout(() => {
+          if (J('G') === G && J('S').screen === 'battle' && !G.epilogue) nextFromStoryVictory(100);
+        }, 1700);
+      }
       G.rew = rw;
       if (save) save();
     } else {
@@ -776,22 +848,30 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
   }
 
   function nextFromStoryVictory(prevStage) {
+    if (+prevStage === 100 && window.SermentFinal) {
+      const g = J('G'), sv = J('SV');
+      if (!g?.rew?.hist || g.rew.lost || g.epilogue || getHistStage(sv) < 100) return;
+      g.epilogue = true;
+      return SermentFinal.jouer(sv, () => { if (J('SV') === sv && J('G') === g) J('leave')('home'); });
+    }
     const maxSt = (J('NSTAGE') | 0) || 100;
     const nextNum = (prevStage | 0) + 1;
-    if (prevStage % 6 === 0 && prevStage <= 60 && window.Histoire && Histoire.jouer) {
+    if (prevStage % 6 === 0 && prevStage <= 90 && window.Histoire && Histoire.jouer) {
       const w = ((prevStage / 6) | 0) - 1;
       const he = Histoire._etat ? Histoire._etat() : null;
       if (!he || !he.off) {
         const afterFin = () => {
           if (prevStage === 60) {
-            Histoire.jouer('epilogue', { ensuite: () => leaveToStory() });
+            const epilogue = () => Histoire.jouer('epilogue', { ensuite: leaveToStory });
+            if (window.CineAAA && !(J('SV').cineAAA || {}).cine_10) CineAAA.play('cine_10', { auto: true, seule: 1 }).then(epilogue, epilogue);
+            else epilogue();
           } else if (nextNum <= maxSt) {
             startStoryStage(nextNum);
           } else {
             leaveToStory();
           }
         };
-        Histoire.jouer('fin-' + w, { ensuite: afterFin });
+        Histoire.jouer((w >= 10 ? 'c2-fin-' : 'fin-') + w, { ensuite: afterFin });
         return;
       }
     }
@@ -804,6 +884,7 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
     const sNum = r.histStage | 0;
     const chNum = Math.floor((sNum - 1) / 6) + 1;
     const stepInCh = ((sNum - 1) % 6) + 1;
+    const chapterSize = Math.min(6, (J('NSTAGE') || 100) - 6 * (chNum - 1));
     if (r.lost) {
       /* v250 : la défaite dit quoi faire et y mène d'un clic (coffres d'abord tant qu'ils garantissent un dragon) */
       const SVd = J('SV') || {}, nCh = J('nChests') ? (J('nChests')() | 0) : 0, nT = (SVd.team || []).filter(id => SVd.owned && SVd.owned[id]).length, nO = Object.keys(SVd.owned || {}).length;
@@ -812,20 +893,26 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
         + (nT < 5 && nO > nT ? `Ton équipe peut compter <b>5 dragons</b> (tu en alignes ${nT}). ` : '')
         + 'Monte le <b>niveau</b> de tes dragons avec ton or, puis retente l’étape.';
       const bDr = `<button class="btn${coffreDabord ? '' : ' big'}" data-go="dragons">Améliorer mes dragons</button>`, bCo = nCh > 0 ? `<button class="btn${coffreDabord ? ' big' : ''}" data-go="chests">Ouvrir mes coffres (${nCh})</button>` : '';
-      return `<div class="endbox t1"><h2>Défaite · Histoire Ch. ${chNum} (${stepInCh}/6)</h2><p>${conseil}</p><div class="rowb">${coffreDabord ? bCo + bDr : bDr + bCo}<button class="btn" onclick="Onboarding.startStoryStage(${sNum},true)">Réessayer</button><button class="btn ghost" data-go="home">QG</button></div></div>`;
+      return `<div class="endbox t1"><h2>Défaite · Histoire Ch. ${chNum} (${stepInCh}/${chapterSize})</h2><p>${conseil}</p><div class="rowb">${coffreDabord ? bCo + bDr : bDr + bCo}<button class="btn" onclick="Onboarding.startStoryStage(${sNum},true)">Réessayer</button><button class="btn ghost" data-go="home">QG</button></div></div>`;
     }
     const maxStV = (J('NSTAGE') | 0) || 100;
-    const nextLabel = sNum >= maxStV ? 'Journal d’Histoire' : sNum === 60 ? 'Fin de l’Acte II' : sNum % 6 === 0 ? `Cinématique & Chapitre ${chNum + 1} ▶` : `Étape suivante (${stepInCh + 1}/6)`;
+    const nextLabel = sNum >= maxStV ? 'Voir le Dernier Serment' : sNum === 60 ? 'Fin de l’Acte II' : sNum === 96 ? 'Le Panthéon ▶' : sNum % 6 === 0 ? `Cinématique & Chapitre ${chNum + 1} ▶` : `Étape suivante (${stepInCh + 1}/${chapterSize})`;
+    const story = chapitresHistoire()[chNum - 1];
+    const resolution = sNum === 100 ? (r.serment ? '<p class="story">Gardien des Cinq · 100 000 or · 500 gemmes · 1 coffre mythique<br>Citadelle réunifiée · Abîme et Héroïque accessibles après leurs prérequis.</p>' : '') : stepInCh === chapterSize && sNum > 90 ? `<p class="story">${story.o}</p>` : '';
+    const conseil = r.first && sNum===1 && nChestsDispo() ? '<p class="story">Tes deux premières ouvertures ordinaires garantissent deux nouvelles recrues. Complète ton équipe avant la prochaine bataille.</p><button class="btn big" data-go="chests">Ouvrir mes coffres</button>' :
+      r.first && sNum===3 ? '<p class="story">Avant le col, renforce Maelström avec ton or. Son élément Eau te donnera l’avantage sur le Brasier.</p><button class="btn" data-go="dragons">Renforcer mon équipe</button>' :
+      r.first && sNum===6 ? '<p class="story">Le Brasier a relevé la première tour de ta citadelle. Deux coffres d’or t’attendent au Sanctuaire.</p><button class="btn big" onclick="Onboarding.premierSerment()">Voir le Serment et ouvrir mes coffres</button>' : '';
+    function nChestsDispo(){return (J('SV').firstChests||0)<2&&J('nChests')()>0}
     const nextBtn = `<button class="btn big" onclick="Onboarding.nextFromStoryVictory(${sNum})">${nextLabel}</button>`;
     let CHd = null, nChV = 0; try { CHd = J('CH'); nChV = J('nChests') ? (J('nChests')() | 0) : 0; } catch (e) { }
     const extraBanner = r.campUnlocked
-      ? `<p class="story" style="color:#7cf2a3"><b>✦ Premier Serment arraché !</b> +1 Coffre d’or · La carte du monde et la suite au <b>Chapitre 2</b> sont débloquées !</p>`
+      ? `<p class="story" style="color:#7cf2a3"><b>✦ Premier Serment arraché !</b> +1 Coffre d’or · Campagne 1 à 6 ouverte · L’Histoire continue au <b>chapitre 2</b>.</p>`
       : r.histChest
         ? `<p class="story" style="color:#ffd166"><b><img class="rpg-ic xs" src="img/icons/sh_chest_or.webp?v=296" alt="" draggable="false"> Chapitre ${r.histChest} terminé !</b> +1 Coffre d’or garanti ajouté à tes coffres !</p>`
         : '';
-    return `<div class="endbox t0"><h2>Victoire · Histoire Ch. ${chNum} (${stepInCh}/6)</h2>${extraBanner}
+    return `<div class="endbox t0"><h2>Victoire · Histoire Ch. ${chNum} (${stepInCh}/${chapterSize})</h2>${extraBanner}${r.first && stepInCh === chapterSize && chNum > 1 ? `<p class="story">Campagne · Monde ${chNum} ouvert (étapes ${sNum-chapterSize+1} à ${sNum}).</p>` : ''}${resolution}
       <div class="loot hloot">${r.gold && curLt ? curLt(r.gold, '', 'or') : ''}${r.gems ? `<div class="lt gold" style="animation-delay:.06s"><span class="coin gm"></span><span><b>+${r.gems} gemme${r.gems > 1 ? 's' : ''}</b></span></div>` : ''}${r.chest && CHd && CHd[r.chest] ? `<div class="lt new" style="animation-delay:.08s"><span class="chest sm" style="--c:${CHd[r.chest].c}"><i></i></span><span><b>1 ${CHd[r.chest].n}</b><small>${r.histChest ? 'Butin du boss' : 'À ouvrir dans tes coffres'}</small></span></div>` : ''}${r.pearl && curLt ? curLt(r.pearl, 'pe', 'perles', .1) : ''}${r.steel && curLt ? curLt(r.steel, 'st', 'acier', .15) : ''}${r.gear && gearLt ? gearLt(r.gear, .25) : ''}${r.fr && frLt ? frLt(r.fr, .3) : ''}${r.sim && simLt ? simLt(r.sim, .35) : ''}${r.histChest ? `<div class="lt new"><span class="chest sm" style="--c:#ffd166"><i></i></span><span><b>1 Coffre d’or</b><small>Récompense du Chapitre ${r.histChest}</small></span></div>` : ''}</div>
-      <div class="rowb">${nextBtn}${nChV > 0 ? `<button class="btn" data-go="chests">Ouvrir mes coffres (${nChV})</button>` : ''}<button class="btn ghost" onclick="Onboarding.leaveToStory()">Mode Histoire</button><button class="btn ghost" data-go="home">QG</button></div></div>`;
+      ${conseil}<div class="rowb">${nextBtn}${nChV > 0 && !(conseil && (sNum===1||sNum===6)) ? `<button class="btn" data-go="chests">Ouvrir mes coffres (${nChV})</button>` : ''}<button class="btn ghost" onclick="Onboarding.leaveToStory()">Mode Histoire</button><button class="btn ghost" data-go="home">QG</button></div></div>`;
   }
 
   function leaveToStory() {
@@ -835,7 +922,7 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
   }
 
   function openStoryModal(actFilter) {
-    const SV = J('SV'), STORY = J('STORY'), WORLDS = J('WORLDS');
+    const SV = J('SV'), STORY = chapitresHistoire(), WORLDS = J('WORLDS');
     const byId = J('byId'), pic = J('pic'), ELS = J('ELS') || {};
     if (!SV || !STORY) return;
     st.histOpen = true;
@@ -853,7 +940,7 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
       { id: 0, title: 'Acte I — Le Sang des Clans', sub: 'Ch. 1–5 · Unir les 5 Clans brisés par le Pacte', from: 0, to: 5 },
       { id: 1, title: 'Acte II — La Coalition des Peuples', sub: 'Ch. 6–10 · Rallier toutes les races, briser le Pacte', from: 5, to: 10 },
       { id: 2, title: 'Acte III — La Marée d’Abysmalis', sub: 'Ch. 11–15 · Les lieutenants d’Abysmalis', from: 10, to: 15 },
-      { id: 3, title: 'Acte IV — Le Jugement des Seigneurs', sub: 'Étapes 91–100 · Ultime assaut', from: 15, to: STORY.length }
+      { id: 3, title: 'Acte IV — Le Dernier Serment', sub: 'Étapes 91–100 · Ultime assaut', from: 15, to: STORY.length }
     ].filter(a => a.from < STORY.length);
     const curActDef = stage < 30 ? 0 : stage < 60 ? 1 : stage < 90 ? 2 : 3;
     const actIdx = (typeof actFilter === 'number' && ACTS[actFilter]) ? actFilter : Math.min(ACTS.length - 1, curActDef);
@@ -872,8 +959,8 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
       const nextSt = Math.min(base + chLen, stage + 1);
       const cls = done ? 'done' : unlocked ? 'cur' : 'lock';
       const wRow = (WORLDS && WORLDS[idx]) || [];
-      const wName = wRow[1] || ('Chapitre ' + (idx + 1));
-      const bossId = wRow[2] || '';
+      const wName = idx === 15 ? 'La Citadelle' : idx === 16 ? 'Le Panthéon' : wRow[1] || ('Chapitre ' + (idx + 1));
+      const bossId = idx === 16 ? 'dj_abysmalis' : idx === 15 ? 'boss_chevalier_neant' : wRow[2] || '';
       let bossC = null;
       try { if (byId && bossId) bossC = byId(bossId); } catch (e) { }
       const elCol = (bossC && ELS[bossC.el] && ELS[bossC.el].c) || sealCols[idx % 5] || '#ffd166';
@@ -888,13 +975,13 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
       const btnPlay = unlocked
         ? `<button class="oh-go" data-onb-st="${done ? base + chLen : nextSt}">${done ? 'Rejouer le boss' : `Jouer · Étape ${prog + 1}/${chLen}`}</button>`
         : `<button class="oh-go" disabled>Verrouillé</button>`;
-      const btnCine = !cineId ? '' : `<button class="oh-cine" data-onb-cine="${cineId}"${unlocked ? '' : ' disabled'}>▶ Cinématique</button>`;
-      const rewTxt = idx < 5 ? `<img class="rpg-ic xs" src="img/icons/sh_chest_or.webp?v=296" alt="" draggable="false"> 1 Coffre d’or garanti${done ? ' ✓' : ''}` : `<img class="rpg-ic xs" src="img/icons/qg_camp.webp?v=296" alt="" draggable="false"> ${idx < 10 ? 'Chapitre de la Coalition' : idx < 15 ? 'La Marée d’Abysmalis' : 'Le Jugement des Seigneurs'}${done ? ' ✓' : ''}`;
+      const btnCine = idx === 16 && done && window.SermentFinal ? '<button class="oh-cine" data-onb-cine="serment">▶ Le Dernier Serment</button>' : !cineId ? '' : `<button class="oh-cine" data-onb-cine="${cineId}"${unlocked ? '' : ' disabled'}>▶ Cinématique</button>`;
+      const rewTxt = idx < 5 ? `<img class="rpg-ic xs" src="img/icons/sh_chest_or.webp?v=296" alt="" draggable="false"> 1 Coffre d’or garanti${done ? ' ✓' : ''}` : `<img class="rpg-ic xs" src="img/icons/qg_camp.webp?v=296" alt="" draggable="false"> ${idx < 10 ? 'Chapitre de la Coalition' : idx < 15 ? 'La Marée d’Abysmalis' : idx === 15 ? 'Les portes du Panthéon' : 'Gardien des Cinq · 1 coffre mythique'}${done ? ' ✓' : ''}`;
       return `<div class="oh-ch ${cls}">
         ${porHtml}
         <div class="oh-body">
           <b>${ch.t}</b>
-          <small>${wName} · Boss : ${bossC ? bossC.name : 'Seigneur'}${idx === 0 && !done ? ' · Débloque la carte complète !' : ''}</small>
+          <small>${wName} · ${idx === 16 ? "Boss : Abysmalis" : idx === 15 ? "Les gardiens du seuil" : "Boss : " + ch.s[chLen - 1][0]}${idx === 0 && !done ? ' · Ouvre les étapes 1 à 6 de Campagne' : ''}</small>
           ${loreTxt ? `<p class="oh-lore">${loreTxt}</p>` : ''}
           <div class="oh-steps">${stepsHtml}</div>
           <span class="oh-rew">${rewTxt}</span>
@@ -920,7 +1007,7 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
         </div>
       </div>
       <div class="oh-acts-nav">${actTabs}</div>
-      <p class="oh-sub"><b>Une seule histoire fluide</b> : ta progression est partagée entre le <b>Mode Histoire</b> et la <b>Campagne</b>. ${curAct.sub}.</p>
+      <p class="oh-sub"><b>Histoire</b> · ${curAct.sub}. Chaque chapitre terminé ouvre le monde correspondant en Campagne.</p>
       <div class="oh-list">${rows}</div>
     </div>`;
     document.body.appendChild(el);
@@ -958,6 +1045,7 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
         const cid = b.dataset.onbCine;
         st.histOpen = false;
         removeEl('onb-hist-modal');
+        if (cid === 'serment' && getHistStage(SV) >= 100) return SermentFinal.jouer(SV, () => openStoryModal(actIdx));
         if (/^cine_\d+$/.test(cid) && window.CineAAA) {
           CineAAA.play(cid);
         } else if (window.Histoire && Histoire.jouer) {
@@ -1081,6 +1169,7 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
     const SV = J('SV'), S = J('S'), G = J('G');
     if (!SV || !S) return;
     injectCSS();
+    if (S.screen === 'home' && !bootBlocking() && getHistStage(SV) >= 100 && !SV.sermentFinal && window.SermentFinal?.accorder(SV)) J('save')();
     checkChapterChest();
 
     // Sécurité anti-softlock si le joueur a quitté le Prologue manuellement
@@ -1134,7 +1223,7 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
       const chIdx = Math.floor(hsNow / 6) + 1;
       const stInCh = (hsNow % 6) + 1;
       const actLbl = hsNow < 30 ? 'Acte I' : hsNow < 60 ? 'Acte II' : hsNow < 90 ? 'Acte III' : 'Acte IV';
-      const histSub = hsNow >= maxStD ? 'Histoire complète terminée ✓' : `${actLbl} · Ch. ${chIdx} (${stInCh}/6)`;
+      const histSub = hsNow >= maxStD ? 'Histoire complète terminée ✓' : `${actLbl} · Ch. ${chIdx} (${stInCh}/${hsNow >= 96 ? 4 : 6})`;
       const showHistBtn = !storyOnly;
       const questsOk = !window.Debloc || Debloc.ok('quests');
       const evN = window.Evenements ? Evenements.activeCount() : 0;
@@ -1149,7 +1238,7 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
         dock.innerHTML = `
           ${showHistBtn ? `<button id="onb-btn-hist" class="oh-hero">
             <span class="oh-hico">${onbImg('img/icons/dock_histoire.webp?v=296')}</span>
-            <span class="oh-htxt"><b>MODE HISTOIRE</b><small>${histSub}</small></span>
+            <span class="oh-htxt"><b>${hsNow>=maxStD?'HISTOIRE':'CONTINUER L’HISTOIRE'}</b><small>${histSub}</small></span>
             <span class="oh-arr">›</span>
           </button>` : ''}
           <div class="od-row">
@@ -1202,7 +1291,7 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
 
     const hs = getHistStage(SV);
     if (st.guideG && st.guideG !== G) st.guideG = null;   // « Compris » ne vaut que pour le combat en cours
-    if (S.screen === 'battle' && G && G.mode === 'solo' && G.kind !== 'prologue' && hs < 2 && !G.over && st.guideG !== G) {
+    if (S.screen === 'battle' && G && G.mode === 'solo' && G.kind === 'hist' && hs < 2 && !G.over && st.guideG !== G) {
       const abTarget = document.querySelector('button[data-ab="ult"]:not(:disabled)') || document.querySelector('button[data-ab="special"]:not(:disabled)') || document.querySelector('button[data-ab="basic"]:not(:disabled)');
       showTut('Guide de combat',
         'Touche un <b>ennemi</b> pour le viser, puis une <b>attaque</b> en bas. L’<b>Ultime</b> se lance quand l’énergie est à 100 %. <i>Feu › Nature › Eau › Feu.</i>',
@@ -1212,7 +1301,7 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
       /* v294 : plus rien à ouvrir = le tutoriel passe à la suite (ou se tait une fois l'Histoire commencée) */
       if (chBtn) {
         showTut('Ouvre ton coffre !',
-          'Touche <b>Ouvrir</b> : tes <b>2 premiers coffres</b>' + (nMagique(SV) ? ' (hors coffre magique)' : '') + ' garantissent un <b>nouveau dragon</b> !',
+          'Touche <b>Ouvrir</b> : tes <b>2 premiers coffres</b>' + (nMagique(SV) ? ' (hors coffre mythique)' : '') + ' garantissent un <b>nouveau dragon</b> !',
           { pointTo: chBtn });
       } else if (hs === 0) {
         showTut('Retourne au village',
@@ -1226,21 +1315,23 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
     } else if (S.screen === 'home' && SV.prologueDone) {
       const nCh = J('nChests') ? J('nChests')() : 0;
       const ds = dailyState(SV);
-      if (nAutres(SV) > 0 && (SV.firstChests | 0) < 2) {
+      if (hs > 0 && nAutres(SV) > 0 && (SV.firstChests | 0) < 2) {
         showTut('Ouvre ton coffre !',
-          'Tu as un coffre prêt ! Tes <b>2 premiers coffres</b>' + (nMagique(SV) ? ' (hors coffre magique)' : '') + ' garantissent un <b>nouveau dragon</b> et de l’équipement.',
+          'Tu as un coffre prêt ! Tes <b>2 premiers coffres</b>' + (nMagique(SV) ? ' (hors coffre mythique)' : '') + ' garantissent un <b>nouveau dragon</b> et de l’équipement.',
           { cta: 'Ouvrir mes coffres', onCta: () => { try { J('leave')('chests'); } catch (e) { } }, pointTo: '#onb-cta' });
       } else if (hs === 0) {
         showTut('Chapitre 1 — La Colère du Brasier',
-          'Nihil a scellé un Pacte de Sang avec Abysmalis : les cinq Clans se déchirent ! Touche <b>Mode Histoire</b> pour forger l’Union et débloquer la carte complète.',
+          'Nihil a scellé un Pacte de Sang avec Abysmalis : les cinq Clans se déchirent ! Touche <b>Mode Histoire</b> pour forger l’Union et ouvrir les six premières étapes de Campagne.',
           { cta: 'Ouvrir l’Histoire', onCta: () => openStoryModal(), pointTo: document.getElementById('onb-hist-cta') ? '#onb-hist-cta' : '#onb-btn-hist' });
-      } else if (ds.ready) {
+      } else if (hs===6 && SV.premiereCampagne && !SV.stage) {
+        showTut('Le premier monde est ouvert','Teste ton équipe en Campagne ou continue le récit au chapitre 2.',{cta:'Jouer la Campagne',onCta:()=>J('leave')('camp'),pointTo:'[data-go="camp"]'});
+      } else if (ds.ready && (hs >= 6 || SV.stage > 0)) {
         showTut('Récupère ton Cadeau du Jour !',
           'Chaque jour un nouveau cadeau t’attend dans <b style="white-space:nowrap"><img class="rpg-ic xs" src="img/icons/dock_cadeau.webp?v=296" alt="" draggable="false"> Cadeau du jour</b> (jusqu’à un <b>Coffre Légendaire</b> au 7e jour) !',
           { cta: 'Ouvrir le cadeau', onCta: () => openDailyModal(), pointTo: '#onb-btn-daily' });
       } else if (hs >= 1 && (SV.firstChests | 0) >= 1 && !SV.tutEquipSeen) {
         showTut('Améliore et équipe tes dragons',
-          'Dans <b>Mes dragons</b> (Sanctuaire), monte leur niveau et forge leurs <b>6 pièces d’équipement</b>.',
+          hs >= 6 ? 'Dans <b>Mes dragons</b>, monte le niveau de ton équipe et équipe tes dragons.' : 'Dans <b>Mes dragons</b>, utilise ton or pour renforcer Maelström. Son élément Eau est efficace contre le Feu du Brasier.',
           {
             cta: 'Voir mes dragons',
             onCta: () => { SV.tutEquipSeen = 1; try { J('save')(); J('leave')('dragons'); } catch (e) { } },
@@ -1332,6 +1423,11 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
     _ease: HIST_EASE,
     finHist,
     finHistBox,
+    premierSerment(){
+      const go=()=>{J('SV').premiereCampagne=1;J('save')();J('leave')('chests')};
+      if(window.Histoire?.jouer&&!Histoire._etat?.()?.off)Histoire.jouer('fin-0',{ensuite:go});
+      else go();
+    },
     leaveToStory,
     updateOverlays,
     getHistStage: () => getHistStage(J('SV')),

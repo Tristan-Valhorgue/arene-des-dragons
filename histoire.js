@@ -37,12 +37,13 @@ function etat(){
  const SV=SVx();if(!SV)return{v:{},p:{},off:0,lib:[]};let h=SV.hist;
  if(h&&typeof h==='object'&&h.v&&typeof h.v==='object'){if(!h.p)h.p={};if(!Array.isArray(h.lib))h.lib=[];return h}
  h=SV.hist={v:{},p:{},off:0,lib:[]};
- const n=NW(),cw=Math.floor((SV.stage||0)/6),seen=SV.seen||{};
+ const n=NW(),cw=Math.floor((SV.histStage||0)/6),seen={};
  for(let w=0;w<n;w++)['monde-','boss-','fin-'].forEach(k=>{const id=k+w;if(!ouvert(id))return;if(k==='monde-'&&w>=cw&&!seen[w])return;h.v[id]=2});
  ['epilogue','astrae','nihil'].forEach(id=>{if(ouvert(id))h.v[id]=2});
  return h}
 function ouvert(id){
- const SV=SVx()||{},s=Math.max(SV.histStage||0,SV.stage||0);let m;
+ const SV=SVx()||{},s=(SV.histStage||0);let m;
+ if((m=/^serment-(9[1-9]|100)$/.exec(id)))return s>=Number(m[1])-1;
  if(id==='ouverture')return true;
  if((m=/^monde-(\d+)$/.exec(id)))return s>=6*m[1];
  if((m=/^boss-(\d+)$/.exec(id)))return s>=6*m[1]+5;
@@ -58,23 +59,23 @@ function prochaine(ecran){
  const h=etat(),v=h.v,n=NW();
  if(ecran==='home'&&!v.ouverture&&(!window.Onboarding||SVx().prologueDone))return 'ouverture';
  for(let w=0;w<n;w++)if(!v['fin-'+w]&&ouvert('fin-'+w))return 'fin-'+w;
- if(!v.epilogue&&ouvert('epilogue'))return window.CineAAA&&v['fin-9']&&(SVx().stage|0)>=60&&!(SVx().cineAAA||{}).cine_10?'':'epilogue';   /* la fin de la cinématique 10 d'abord (voir pickAuto) */
+ if(!v.epilogue&&ouvert('epilogue'))return window.CineAAA&&v['fin-9']&&(SVx().histStage|0)>=60&&!(SVx().cineAAA||{}).cine_10?'':'epilogue';   /* la fin de la cinématique 10 d'abord (voir pickAuto) */
  for(const id of ['astrae','nihil'])if(!v[id]&&ouvert(id))return id;
- if(ecran==='camp'){const w=F('campW')();if(w>=0&&w<n&&!v['monde-'+w]&&ouvert('monde-'+w))return 'monde-'+w}
+
  return ''}
-function libre(){const S=Sx();return !H.on&&LORE&&J&&!etat().off&&(S.screen==='home'||S.screen==='camp')&&!S.fsAsk&&!S.fsHelp&&!S.modal&&!document.hidden&&!document.querySelector('.caaa-ov,#mix-clans')}
+function libre(){const S=Sx();return !H.on&&LORE&&J&&!etat().off&&(S.screen==='home')&&!S.fsAsk&&!S.fsHelp&&!S.modal&&!document.hidden&&!document.querySelector('.caaa-ov,#mix-clans')}
 function apres(){
  if(!J||H.on||H.att||!libre())return;
  const ec=Sx().screen,id=prochaine(ec);if(!id)return;
  H.att=setTimeout(()=>{H.att=0;if(libre()&&Sx().screen===ec&&prochaine(ec)===id)jouer(id)},450)}
 function suit(){
  if(!J||!LORE||H.on||etat().off)return false;const S=Sx();
- if(!(S.screen==='home'||S.screen==='camp')||S.fsAsk||S.fsHelp||S.modal||document.hidden)return false;
+ if(!(S.screen==='home')||S.fsAsk||S.fsHelp||S.modal||document.hidden)return false;
  const id=prochaine(S.screen);if(!id)return false;clearTimeout(H.att);H.att=0;jouer(id);return true}
 /* avant le combat contre le boss d'un monde (étapes 6, 12, …) : la scène, puis le combat */
 function avant(s){
  if(H.on||!LORE||!J||etat().off||(s-1)%6!==5)return false;
- const w=(s-1)/6|0,id='boss-'+w,SV=SVx();if(w>=NW()||etat().v[id]===1||s!==(SV.stage||0)+1)return false;
+ const w=(s-1)/6|0,id='boss-'+w,SV=SVx();if(w>=NW()||etat().v[id]===1||s!==(SV.histStage||0)+1)return false;
  jouer(id,{ensuite:()=>F('startSolo')(s)});return true}
 
 /* ---------- construction des scènes ---------- */
@@ -107,7 +108,59 @@ function scMonde(w,k){
   else if(w>=5)P.push({t:'carte',titre:nomDe(boss)+' vaincu',sous:w===NW()-1?'La dernière page de l’histoire se tourne.':'Les captifs sont libres.',ms:2400,son:'win'});
   return{titre:'Après le combat : '+nomDe(boss),musique:'menu',plans:P}}
  return null}
+/* Acte IV. Le journal et les scènes partagent les mêmes titres et amorces. */
+const dernierActe=[
+ {t:'Chapitre 16 – Le siège de la Citadelle',
+  i:'Sous les débris de la Citadelle astrale, six feux brûlent encore. Au premier signal, une armée surgit du port. Les cinq Clans se rassemblent sur les remparts.',
+  q:'« Nous avons laissé une porte ouverte. Juste assez grande pour vous. »',
+  o:'Les portes du Panthéon cèdent. Sur leur face intérieure, des milliers de noms ont été gravés à la pointe d’un couteau. Nihil reconnaît le premier.',
+  s:[
+   ['Le premier feu','Le premier des six feux vire au bleu. La mer se retire du port et découvre l’armée d’Abysmalis, déjà au pied de la Citadelle des Dragons.',['Le port à sec','La marée d’Abyssor']],
+   ['Les remparts','Des racines percent le mortier et descellent les pierres. Les gardes marchent sur un mur qui se dérobe sous leurs pieds.',['Les ronces du fossé','Les brise-murailles']],
+   ['Le dernier convoi','Les couveuses quittent la Citadelle par le col. Au-dessus du dernier traîneau, la neige prend la forme de deux bois immenses.',['Les éclaireurs du col','Le Roi Wendigo']],
+   ['Le retour des cinq Clans','Un fanion blanc se lève sur le col. Les œufs sont à l’abri. Les cinq Clans sortent ensemble et remontent la route des forges.',['Les machines de siège','La forge de Kragor']],
+   ['Le général de l’Abîme','Séraphon commande ses troupes par éclats de lumière. Son aile brisée renvoie chaque signal vers le cinquième feu.',['La garde solaire','Le général Séraphon']],
+   ['Les portes du Panthéon','Le dernier feu brûle entre deux vantaux de fer noir. Derrière eux, quelqu’un frappe trois coups, attend, puis recommence.',['Les guetteurs du seuil','Les gardiens des portes']]
+  ]},
+ {t:'Chapitre 17 – Le Dernier Serment',
+  i:'Dans le Panthéon, une piste de sang séché relie la salle des trophées aux cachots. Tout au bout, une lame de chasseur attend son maître.',
+  q:'« Je me souviens du goût de leur feu. Et toi, te souviens-tu de leurs noms ? »',
+  o:'Les cinq Serments se referment. Abysmalis est banni au fond du Donjon. À la Citadelle, les dragons libérés inscrivent leurs noms à côté des nôtres.',
+  s:[
+   ['Le premier trophée','Le premier nom est celui d’un dragon. À côté, une main humaine a gravé une date, puis une phrase. « Aujourd’hui, j’ai craché du feu. »',['La salle des trophées','Les souvenirs du chasseur']],
+   ['Les voix sous la pierre','Trois coups résonnent encore. Cette fois, tes dragons répondent. Sous les dalles, des centaines de griffes martèlent le plafond des cachots.',['Les sentinelles des geôles','Les maîtres des chaînes']],
+   ['La parole de Nihil','Les captifs se sont envolés. Seul Nihil reste devant les chaînes ouvertes. Il en ramasse un maillon et le pose dans ta main.',['Les ombres du Pacte','La garde du trône']],
+   ['Le Dernier Serment','Un homme aiguise son couteau devant un trône vide. Quatre lieutenants s’inclinent quand il se lève. Abysmalis a repris son premier visage.',['Le chasseur et ses quatre lieutenants','Le dragon aux cinq souffles','La faille de Nihil']]
+  ]}
+];
+const voix=[
+ ['leviathan','Léviathan','« Je retiendrai la mer. Repousse ceux qui marchent sur son lit, ou l’eau les portera jusqu’aux nids ! »'],
+ ['gaia','Gaïa','« Mes racines tiennent les pierres ensemble. Coupe celles qui suintent de la sève noire. Vite ! »'],
+ ['celeste','Céleste','« Je vois encore un œuf dans la cour. Je vais le chercher. Garde le col ouvert jusqu’à mon retour. »'],
+ ['kaldera','Kaldera','« La dernière fois que j’ai franchi ces portes, c’était pour brûler les nids de la Nuit. Aujourd’hui, ses éclaireurs me montrent le chemin. »'],
+ ['solarion','Solarion','« Céleste m’a confié le miroir de l’Aube. Je peux renvoyer un seul ordre au général. Que dirais-tu de “retraite” ? »'],
+ ['nihil','Nihil','« Trois coups. C’est ainsi que les petits de mon clan appelaient leurs parents sous les décombres. Écartez-vous. »'],
+ ['chasseur','Nihil','« Il y a mille ans, Abysmalis était un chasseur humain. À chaque victime, il absorbait la force d’un dragon. Les écailles ont suivi, puis les ailes. »'],
+ ['gaia','Gaïa','« Les chaînes passent toutes dans le même anneau. Brise-le et chaque prisonnier pourra ouvrir la cage de son voisin. »'],
+ ['nihil','Nihil','« Quand tu as brisé mon pacte, j’étais libre de partir. Je suis resté. Aujourd’hui, je choisis de combattre à tes côtés. »'],
+ ['dj_abysmalis','Abysmalis','« Les cinq Fondateurs m’ont enfermé une fois. Leurs descendants se sont déchirés pour ma liberté. Qui prêtera encore serment avec toi ? »']
+];
+function sceneSerment(s){
+ const [titre,texte]=dernierActe[s>96?1:0].s[(s-91)%6],[img,qui,replique]=voix[s-91];
+ const plans=[{t:'carte',titre,sous:'Acte IV · Étape '+s,ms:1700,son:'swipe'},
+  {t:'tableau',img:s===100?'chasseur':img,texte},
+  {t:'tableau',img:s===97?'nihil':img,qui,texte:replique}];
+ if(s===97)plans.push({t:'tableau',img:'dj_abysmalis',texte:'Sur la dernière fresque, le chasseur est devenu dragon. Cinq silhouettes l’enchaînent au fond du Donjon. Dans sa griffe, il serre encore son couteau.'});
+ if(s===99)plans.push({t:'tableau',img:'nihil',qui:'Nihil',texte:'« J’ouvrirai une faille jusqu’au Donjon. Quand tu la verras, frappe. Nous le renverrons là où les Fondateurs l’avaient scellé. »'});
+ return {id:'serment-'+s,titre,musique:s===100?'boss':'menu',plans};
+}
+function serment(s,ensuite){
+ if(!J||s<91||s>100||etat().off||vu('serment-'+s)||s!==(SVx().histStage|0)+1)return false;
+ if(!H.on)jouer(sceneSerment(s),{ensuite});
+ return true;
+}
 function construire(id,o){
+ if(/^serment-(9[1-9]|100)$/.test(id))return sceneSerment(Number(id.slice(8)));
  if(!LORE)return null;let m;
  if((m=/^(monde|boss|fin)-(\d+)$/.exec(id)))return scMonde(+m[2],m[1]);
  const sc=LORE.scenes[id];if(!sc)return null;
@@ -323,7 +376,7 @@ function tick(now){
  if(H.t>=H.ms)aller(H.i+1)}
 function fin(complet){
  if(!H.on||H.fini)return;H.fini=1;const o=H.o||{},id=H.id,SV=SVx(),h=etat();
- if(typeof id==='string'&&id){h.v[id]=1;const m=/^monde-(\d+)$/.exec(id);if(m&&SV){SV.seen=SV.seen||{};SV.seen[+m[1]]=1}}
+ if(typeof id==='string'&&id){h.v[id]=1;const m=/^monde-(\d+)$/.exec(id);if(m&&SV){SV.seen={};SV.seen[+m[1]]=1}}
  if(id==='liberation'&&o.dragon){if(!h.lib.some(x=>x.dragon===o.dragon&&x.boss===o.boss))h.lib.push({dragon:o.dragon,boss:o.boss||''})}
  try{F('save')()}catch(e){}
  cancelAnimationFrame(H.raf);
@@ -354,16 +407,17 @@ function listeScenes(){
  for(let w=0;w<n;w++){const t=ST[w].t;L.push(['monde-'+w,t,W[w][1]],['boss-'+w,'Avant le combat : '+nomDe(W[w][2]),'Chapitre '+(w+1)],['fin-'+w,'Après le combat : '+nomDe(W[w][2]),'Chapitre '+(w+1)])}
  L.push(['epilogue','Épilogue','Après le chapitre '+n],['astrae','Astraé se lie','Épreuve de l’Étoile'],['nihil','Nihil se lie','Épreuve de Nihil']);
  Object.keys((LORE&&LORE.scenes)||{}).forEach(id=>{if(!L.some(x=>x[0]===id)&&id!=='liberation')L.push([id,LORE.scenes[id].titre||id,''])});
+ for(let s=91;s<=100;s++)L.push(['serment-'+s,dernierActe[s>96?1:0].s[(s-91)%6][0],'Acte IV · Étape '+s]);
  return L}
 function condPage(p){
  const SV=SVx()||{},h=etat(),d=p.debloque||'toujours';let m;
  if(h.p[p.id])return true;if(d==='toujours')return true;if(d==='manuel')return false;
- if((m=/^etape:(\d+)$/.exec(d)))return (SV.stage||0)>=+m[1];
+ if((m=/^etape:(\d+)$/.exec(d)))return (SV.histStage||0)>=+m[1];
  if((m=/^possede:(\w+)$/.exec(d)))return !!(SV.owned||{})[m[1]];
  if((m=/^scene:([\w-]+)$/.exec(d)))return !!h.v[m[1]];
  if(d==='caverne_fin')return !!(SV.cav&&SV.cav.fin);
  return false}
-function indice(p){const d=p.debloque||'';let m;if((m=/^etape:(\d+)$/.exec(d)))return 'Se débloque à l’étape '+m[1]+' de la campagne.';if((m=/^possede:(\w+)$/.exec(d)))return 'Se débloque en recrutant '+nomDe(m[1])+'.';if(d==='caverne_fin')return 'Se débloque à la sortie de la Caverne des gobelins.';return 'Pas encore découverte.'}
+function indice(p){const d=p.debloque||'';let m;if((m=/^etape:(\d+)$/.exec(d)))return 'Se débloque à l’étape '+m[1]+' de l’Histoire.';if((m=/^possede:(\w+)$/.exec(d)))return 'Se débloque en recrutant '+nomDe(m[1])+'.';if(d==='caverne_fin')return 'Se débloque à la sortie de la Caverne des gobelins.';return 'Pas encore découverte.'}
 function vue(){
  const S=Sx(),SV=SVx(),h=etat(),hasAAA=!!window.CineAAA,tab=S.hsT||(hasAAA?'cine':'scenes'),nav=F('nav'),pic=F('pic'),byId=F('byId'),ELS=F('ELS');
  if(!LORE&&tab!=='cine'){/* textes pas arrivés : jamais de boucle render → vue → render ; après un échec, un nouvel essai au plus toutes les 4 s, sans faire clignoter l'écran */
@@ -380,7 +434,7 @@ function vue(){
  if(tab==='histoire'){
   const ST=F('STORY'),W=F('WORLDS'),n=NW(),P=[];
   (LORE.pages||[]).forEach(p=>{const ok=condPage(p);if(p.debloque==='manuel'&&!ok)return;P.push(ok?`<details class="hs-page"><summary>${esc(p.titre)}</summary><p>${esc(fmt(p.texte))}</p></details>`:`<div class="hs-page lock"><b>${esc(p.titre)}</b><small>${indice(p)}</small></div>`)});
-  for(let w=0;w<n;w++){const s=SV.stage||0;if(s<6*w){P.push(`<div class="hs-page lock"><b>Chapitre ${w+1}</b><small>Se débloque en atteignant ${esc(W[w][1])}.</small></div>`);continue}
+  for(let w=0;w<n;w++){const s=SV.histStage||0;if(s<6*w){P.push(`<div class="hs-page lock"><b>Chapitre ${w+1}</b><small>Se débloque en atteignant ${esc(W[w][1])}.</small></div>`);continue}
    P.push(`<details class="hs-page"><summary>${esc(ST[w].t)}</summary><p>${esc(ST[w].i)}</p>${s>=6*w+6?`<p class="hs-cit">${esc(ST[w].q)}</p><p>${esc(ST[w].o)}</p>`:'<p class="hs-cit">La suite s’écrit quand tu bats '+esc(nomDe(W[w][2]))+'.</p>'}</details>`)}
   corps=`<div class="hs-res"><b>En bref</b>${(LORE.resume||[]).slice(0,5).map(x=>`<p>${esc(x)}</p>`).join('')}</div><div class="hs-pages">${P.join('')}</div>`}
  if(tab==='clans'){
@@ -454,5 +508,5 @@ body.hs-on #onb-tut,body.hs-on #onb-ptr,body.hs-on #onb-pro-banner,body.hs-on #o
 
 /* ---------- branchement ---------- */
 function init(ev){J=ev;style();charger()}
-window.Histoire={init,apres,suit,avant,jouer,page,ajouter,vu,vue,x,bouton,musique,frame,actif:()=>!!H.on&&!!H.sc&&F('V'),_H:H,_etat:etat};
+window.Histoire={init,apres,suit,avant,jouer,page,ajouter,vu,vue,x,bouton,musique,frame,serment,dernierActe,actif:()=>!!H.on&&!!H.sc&&F('V'),_H:H,_etat:etat};
 })();

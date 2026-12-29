@@ -25,9 +25,9 @@
           qui: 'Chroniqueur', txt: 'Mille ans après le scellement d’Abysmalis, les descendants des cinq Fondateurs oublièrent leur serment. Quatre Clans encerclèrent la Nuit… Érèbe voulut capituler. Nihil refusa de s’agenouiller.'
         },
         {
-          img: 'img/cine/c01_2.webp', ms: 14000,
+          img: 'img/cine/c01_2.webp', ms: 9000,
           pan: [1.07, 1.22, -1.5, 1.5, -0.4, 0.4], shake: 540, flash: 'rgba(244,63,94,.52)', sfx: 'shatter',
-          qui: 'Nihil', txt: '« Vous vouliez nous brûler ? Alors regardez ce que j’ai ramené du Donjon ! »', suite: ['Chroniqueur', 'Sous la Citadelle, Nihil scella un Pacte de Sang avec Abysmalis.']
+          qui: 'Chroniqueur', txt: 'Sous la Citadelle, Nihil scella un Pacte de Sang avec Abysmalis.'
         },
         {
           img: 'img/cine/c01_3.webp', ms: 11700,
@@ -216,7 +216,7 @@
         {
           img: 'img/cine/c09_3.webp', ms: 12300,
           pan: [1.14, 1.03, 0, -1.5, 0, 0], shake: 500, flash: 'rgba(244,63,94,.52)', sfx: 'gong',
-          qui: 'Abysmalis, Empereur de l’Abîme', txt: '« Nihil n’était que la clé. Votre guerre m’a offert le monde… Descendez dans mon Donjon, si vous osez ! »'
+          qui: 'Chroniqueur', txt: 'Sous la Citadelle, Nihil scella un Pacte de Sang avec Abysmalis.'
         }
       ]
     },
@@ -232,14 +232,14 @@
           qui: 'Chroniqueur', txt: 'Tandis que toutes les races tiennent la ligne dehors, tu descends seul face au trône brisé de Nihil.', suite: ['Érèbe', '« Ne le tue pas par haine… brise son pacte. »']
         },
         {
-          img: 'img/cine/c10_2.webp', ms: 11500,
+          img: 'img/cine/c10_2.webp', ms: 8650,
           pan: [1.07, 1.23, -1.2, 1.2, 0, -0.5], shake: 580, flash: 'rgba(244,63,94,.58)', sfx: 'roar',
-          qui: 'Nihil', txt: '« Vous parlez d’union aujourd’hui ?! Où étiez-vous quand nos œufs brûlaient ?! Regarde ce que votre guerre a fait de moi ! »'
+          qui: 'Chroniqueur', txt: 'Quatre Clans encerclèrent la Nuit… Érèbe voulut capituler. Nihil refusa de s’agenouiller.'
         },
         {
-          img: 'img/cine/c10_3.webp', ms: 14500,
+          img: 'img/cine/c10_3.webp', ms: 8650,
           pan: [1.14, 1.02, 0, 0, 0, 0], flash: 'rgba(255,220,140,.58)', sfx: 'bloom',
-          qui: 'Chroniqueur', txt: 'Le pacte rompu, l’aube se lève sur les cinq Clans réconciliés. À l’écart, Nihil fixe le puits : « Tant qu’Abysmalis respire en bas… rien n’est fini. »'
+          qui: 'Chroniqueur', txt: 'Le pacte rompu, l’aube se lève sur les cinq Clans réconciliés. À l’écart, Nihil fixe le puits.'
         }
       ]
     }
@@ -442,7 +442,7 @@ html.short .caaa-txt{font-size:13px}
     _voixTm = setTimeout(() => {
       _voixTm = 0;
       try {
-        const a = new Audio(src);
+        const a = new Audio(src + '?v=paulk1');
         a.volume = 0.96 * volVoix();
         a.onended = () => { if (_voix === a) duckMusic(false); };
         a.onerror = () => { if (_voix === a) duckMusic(false); };
@@ -601,7 +601,7 @@ html.short .caaa-txt{font-size:13px}
     mus: '<svg viewBox="0 0 24 24" width="15" height="15" style="vertical-align:-3px" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>',
     musNon: '<svg viewBox="0 0 24 24" width="15" height="15" style="vertical-align:-3px" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" opacity=".55"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/><path d="M3 3l18 18"/></svg>'
   };
-  const voixLbl = () => (_voixOn && volVoix() > 0 ? DESSIN.son : DESSIN.muet) + ' Voix';
+  const voixLbl = () => (_voixOn && volVoix() > 0 ? DESSIN.son : DESSIN.muet) + ' Narrateur';
   const musLbl = () => (musOn() ? DESSIN.mus : DESSIN.musNon) + '<span class="caaa-w"> Musique</span>';
 
   function markSeen(id) {
@@ -805,7 +805,8 @@ html.short .caaa-txt{font-size:13px}
         if ((depth || film) && p.title) setTimeout(() => { if (cur === i) tc.classList.remove('on'); }, 4600);
 
         // Sous-titres cinéma
-        sw.innerHTML = `<div class="caaa-subbox">${p.qui ? `<span class="caaa-qui">${p.qui}</span>` : ''}<p class="caaa-txt">${p.txt}</p>${p.suite ? `<span class="caaa-qui" style="margin-top:8px">${p.suite[0]}</span><p class="caaa-txt">${p.suite[1]}</p>` : ''}</div>`;
+        const citation = p.qui && p.qui !== 'Chroniqueur' ? ' · Paroles de ' + p.qui : '';
+        sw.innerHTML = `<div class="caaa-subbox"><span class="caaa-qui">Narrateur${citation}</span><p class="caaa-txt">${p.txt}</p>${p.suite ? `<p class="caaa-txt">${p.suite[1]}</p>` : ''}</div>`;
 
         // Secousse & flash d'impact
         if (p.shake) {
@@ -941,16 +942,10 @@ html.short .caaa-txt{font-size:13px}
     if (document.querySelector('.niv-ov,.dbov,.cpov,.hs:not(.sort),#onb-timecard,#mix-clans')) return null;
     if (!suite && (activeClose || document.querySelector('.caaa-ov'))) return null;
     const seen = SV.cineAAA || {}, hv = (SV.hist && SV.hist.v) || {};
-    if ((S.screen === 'home' || S.screen === 'camp') && (SV.stage | 0) >= 60 && !seen.cine_10 && hv['fin-9'] && !hv.epilogue) return 'cine_10';
-    if (S.screen === 'home' && (SV.prologueDone || SV.tutDone || (SV.stage | 0) > 0) && !seen.cine_01) return 'cine_01';   /* joueur d'avant le Prologue : le Siège de la Nuit, une fois */
-    if (S.screen === 'home' && (SV.prologueDone || SV.tutDone || (SV.stage | 0) > 0) && !seen.cine_02) return 'cine_02';
-    if (S.screen === 'camp') {
-      const campW = _('campW');
-      const w = campW ? campW() : 0;
-      const map = ['cine_03', 'cine_04', 'cine_05', 'cine_06', 'cine_07'];
-      if (w >= 0 && w < 5 && !seen[map[w]]) return map[w];
-      if (w >= 5 && w < 9 && !seen.cine_08) return 'cine_08';
-    }
+    if ((S.screen === 'home') && (SV.histStage | 0) >= 60 && !seen.cine_10 && hv['fin-9'] && !hv.epilogue) return 'cine_10';
+    if (S.screen === 'home' && (SV.prologueDone || SV.tutDone || (SV.histStage | 0) > 0) && !seen.cine_01) return 'cine_01';   /* joueur d'avant le Prologue : le Siège de la Nuit, une fois */
+    if (S.screen === 'home' && (SV.prologueDone || SV.tutDone || (SV.histStage | 0) > 0) && !seen.cine_02) return 'cine_02';
+
     if ((S.screen === 'dj' || S.screen === 'tit') && !seen.cine_09) return 'cine_09';
     return null;
   }

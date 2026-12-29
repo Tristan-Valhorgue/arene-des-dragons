@@ -504,7 +504,7 @@ function showPlan(i){
   const speechText=p.t==='titre'
    ? [p.titre,p.sous,p.accroche].filter(Boolean).join('. ')
    : p.texte;
-  if(speechText)Narrateur.speak(speechText,{speaker:!!p.qui,rate:p.qui?.90:.95,pitch:p.qui?.78:.88});
+  // Pas de voix de synthèse du navigateur. Les sous-titres restent lisibles.
  }
 }
 

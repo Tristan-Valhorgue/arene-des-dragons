@@ -128,7 +128,7 @@
   if(!B)return null;const SV=B.SV,c=B.byId(id),o=SV.owned[id];if(!c||!o||o.s>=5)return null;
   try{
    if(!c.x&&c.rar!=='C'&&B.shardOffer().some(d=>d.id===id))return{x:'sh:'+id,n:5,prix:B.SHP[c.rar],mon:'perles',a:SV.pearl};
-   if(c.x&&!c.npc)return{x:'sh2:'+id,n:10,prix:80,mon:'médailles',a:SV.medal};
+   if(c.x&&!c.npc&&!['astrae','nihil'].includes(id))return{x:'sh2:'+id,n:10,prix:80,mon:'médailles',a:SV.medal};
    if(B.LEG&&B.LEG.includes(id))return{x:'qbuy:'+id,n:1,prix:B.LEGP,mon:'perles',a:SV.pearl};
   }catch(e){}
   return null;
@@ -150,6 +150,10 @@
  function fiche(id){
   if(!B)return '';const o=B.SV.owned[id];if(!o)return '';
   let h=eclats(id);if(o.s>=5)return h;
+  if(id==='astrae'||id==='nihil'){
+    const locked=window.Debloc&&!Debloc.ok('tri');
+    return h+`<p class="sub etsub">Termine les cinq paliers de son épreuve pour atteindre 5★. Les éclats de chaque palier sont uniques.</p><button class="btn big etbtn" data-x="arenaTrial:${id}"${locked?' disabled':''}>${locked?'Compte 25 · Histoire ch. 3 requis':'Rejoindre son épreuve'}</button>`;
+  }
   const a=achat(id),n=B.SV.sh[id]||0;
   if(a){
    const ok=a.a>=a.prix;
@@ -264,7 +268,7 @@
   let A,Z;const s0=o.s;try{o.s=avant;A=mes();o.s=apres;Z=mes()}finally{o.s=s0}
   const rows=[['PV',A.pv,Z.pv],['Attaque',A.atq,Z.atq],['Puissance',A.pui,Z.pui]];
   let deb='';
-  try{const n=(B.TRI||[]).reduce((a,T)=>a+T.m.filter(x=>Math.max(5,x.st||5)===apres).length,0);if(n)deb=`Débloque : tu remplis la condition d’étoiles de <b>${n} mission${n>1?'s':''} à ${apres}★</b> des Épreuves légendaires.`}catch(e){}
+  try{const n=(B.TRI||[]).reduce((a,T)=>a+T.m.filter(x=>(x.cp===c.el && (['feu','eau','nature'].includes(x.cp)?x.st:5)===apres)).length,0);if(n)deb=`Débloque : tu remplis la condition d’étoiles de <b>${n} mission${n>1?'s':''} à ${apres}★</b> des Épreuves légendaires.`}catch(e){}
   if(apres>=5)deb=(deb?deb+'<br>':'')+'<b>Étoiles au maximum.</b> Les prochains doublons donneront des gemmes.';
 
   const d=document.createElement('div');d.id='etc';d.setAttribute('role','dialog');d.setAttribute('aria-label',`${c.name} gagne une étoile`);

@@ -29,7 +29,7 @@
     { k: 's_forge', r: 'forge', sem: 1, n: 'Chariot d’acier', d: 'Six livraisons d’acier de forge en une.', c: 700, st: 1, niv: 1, img: 'icons/res_steel', q: '×600', don: { steel: 600 } },
     { k: 's_rel', r: 'rel', sem: 1, n: 'Grand reliquaire', d: '15 reliques de chaque région : Cavernes, Côte et Volcan.', c: 1050, st: 1, niv: 3, img: 'icons/sh_rel_tome', q: '3 × 15', don: { rel: { cav: 15, cote: 15, vol: 15 } } },
     { k: 's_leg', r: 'coffre', sem: 1, n: 'Paire légendaire', c: 1150, st: 1, niv: 6, img: 'icons/sh_chest_legende', q: '×2', don: { coffre: ['legende', 2] } },
-    { k: 's_mag', r: 'coffre', sem: 1, n: 'Coffre magique', c: 2200, st: 1, niv: 10, img: 'icons/sh_chest_magique', don: { coffre: ['magique', 1] } }
+    { k: 's_mag', r: 'coffre', sem: 1, n: 'Coffre mythique', c: 2200, st: 1, niv: 10, img: 'icons/sh_chest_magique', don: { coffre: ['magique', 1] } }
   ];
   const RAYONS = [['une', 'À la une', 'qg_guilde'], ['dragons', 'Dragons', 'sh_frag_0'], ['forge', 'Forge', 'sh_forge_caisse'], ['rel', 'Reliques', 'sh_rel_tome'], ['coffre', 'Coffres', 'sh_chest_or']];
 
@@ -171,7 +171,7 @@
     }
     return null;
   }
-  const nomCoffre = (t, n) => { const m = { argent: 'coffre d’argent', or: 'coffre d’or', legende: 'coffre légendaire', magique: 'coffre magique' }[t]; return n > 1 ? m.replace('coffre', 'coffres').replace(/(légendaire|magique)$/, '$1s') : m };
+  const nomCoffre = (t, n) => { const m = { argent: 'coffre d’argent', or: 'coffre d’or', legende: 'coffre légendaire', magique: 'coffre mythique' }[t]; return n > 1 ? m.replace('coffre', 'coffres').replace(/(légendaire|mythique)$/, '$1s') : m };
   function acheter(k, prixVu, drVu) {
     const gm = guildM(), q = bq(); st.err = '';
     const o = q && offre(k);

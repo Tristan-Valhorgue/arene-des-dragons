@@ -1003,7 +1003,7 @@ function fin(win){
  const b=c.best[t.k]=Array.isArray(c.best[t.k])?c.best[t.k]:[];const nouveau=part>(b[p]||0);if(nouveau)b[p]=Math.round(part*10000)/10000;rw.record=nouveau;
  SV.gold+=rw.gold;SV.gems+=rw.gems;SV.steel+=rw.steel;SV.pearl+=rw.pearl;SV.medal=(SV.medal|0)+rw.medal;if(rw.chest)SV.chests[rw.chest]=(SV.chests[rw.chest]|0)+1;
  if(win)F('qct')('boss');
- G.rew=rw;F('save')();E.pend={win,k:t.k,p,first,rew:rw,conseil:win?'':conseil(R)};
+ if(win&&p+1<REG.paliers.length)c.pal[t.k]=p+1;G.rew=rw;F('save')();E.pend={win,k:t.k,p,first,rew:rw,conseil:win?'':conseil(R)};
  if(J('V'))finCombatFx(win);
 }
 function degTxt(G){
@@ -1015,7 +1015,7 @@ function finBox(){
  const ch=r.chest?`<div class="lt new" style="animation-delay:.2s"><span class="chest sm" style="--c:${CH[r.chest].c}"><i></i></span><span><b>${CH[r.chest].n}</b></span></div>`:'';
  const loot=`<div class="loot">${curLt(r.gold,'','or')}${curLt(r.gems,'gm','gemmes',.12)}${curLt(r.pearl,'pe','perles',.16)}${curLt(r.medal,'md','médailles',.18)}${ch}${curLt(r.steel,'st','acier',.25)}${r.gear?F('gearLt')(r.gear,.3):''}</div>`;
  const pas=r.compte?'':`<p class="story">Tu as déjà reçu ${REG.tentatives} fois aujourd’hui les récompenses de dégâts : celles-ci ne comptent pas.</p>`;
- const act=`<div class="rowb"><button class="btn big" data-go="tit">Antre des Titans</button><button class="btn ghost" data-x="tit:re">Relancer l’assaut</button></div>`;
+ const act=`<div class="rowb"><button class="btn big" data-go="tit">${r.win&&R.p+1<REG.paliers.length?'Palier suivant · '+REG.paliers[R.p+1].n:'Antre des Titans'}</button><button class="btn ghost" data-x="tit:re">Relancer l’assaut</button></div>`;
  if(r.win)return`<div class="endbox t0"><h2>${t.nom} est apaisé !</h2><p class="story">${degTxt(G)}</p>${r.first?`<p class="story">Palier ${P.n} franchi pour la première fois${R.p+1<REG.paliers.length?` : le palier ${REG.paliers[R.p+1].n} s’ouvre.`:'. Tu as dompté ce titan.'}</p>`:''}${pas}${loot}${act}</div>`;
  return`<div class="endbox t1"><h2>Assaut terminé</h2><p>${degTxt(G)} <b>Conseil :</b> ${E.pend&&E.pend.conseil||conseil(R)}</p>${pas}${loot}${act}</div>`;
 }

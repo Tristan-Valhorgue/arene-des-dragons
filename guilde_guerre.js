@@ -352,31 +352,44 @@
   }
 
   /* ================================================================ l'ouverture ================================================================ */
-  const dejaVue = id => { const j = new Date(), c = id + j.getFullYear() + '-' + j.getMonth() + '-' + j.getDate(); let l = ''; try { l = localStorage.getItem('arene-guerre-vues') || ''; if (l.indexOf(c) < 0) localStorage.setItem('arene-guerre-vues', (l.split(',').filter(x => x.indexOf('' + j.getFullYear() + '-' + j.getMonth() + '-' + j.getDate()) > 0).concat(c)).join(',')) } catch (e) { } return l.indexOf(c) >= 0 };
+
   function ouverture() {
-    const id = B.cfg.raid.id, L = LIEU[id] || ['', ''], court = B.court, P = B.porte, cr = B.crete, V = B.V; B.etat = 'ouverture'; B.to = 0;
-    const etapes = court ? [
-      [0, () => { plan('o', {}, 9); B.plan.f = t => [-52 + t * 6, 17 - t * 2.2, 33 - t * 2, 12, 2, -1, 48]; B.titre = { n: B.cfg.raid.name, s: B.cfg.tier.name, l: L[0] }; B.sale = 1; cor() }],
-      [2.6, () => { B.titre = null; B.sale = 1; plan('o2', {}, 9); B.plan.f = t => [-49 + t * 3, 8, 18 - t, 14, 4, -1, 56]; B.cam.coupe = 1; charge() }], [4.4, () => bataille()]
-    ] : [
-      [0, () => { plan('o', {}, 9); B.plan.f = t => { const k = lis(0, 4.2, t); return [mix(-56, -31, k), mix(26, 9.5, k), mix(34, 27, k), mix(4, 14, k), mix(1, 3, k), -2, 48] }; tambours([0, .5, 1, 1.25, 1.5, 2, 2.5, 2.75, 3, 3.5], .8) }],
-      [.7, () => { B.titre = { n: B.cfg.raid.name, s: B.cfg.tier.name, l: L[0] }; B.sale = 1; cor() }],
-      [4.0, () => { B.titre = null; B.sale = 1; plan('o2', {}, 9); B.cam.coupe = 1; B.plan.f = t => [mix(-13, -22, lis(0, 3.4, t)), 4.2 + t * .35, mix(25, 22, lis(0, 3.4, t)), mix(-24, -29, lis(0, 3.4, t)), 5.2, 1, 52]; B.sous = `${B.S.n} dragon${B.S.n > 1 ? 's' : ''}, une seule ligne.`; B.plan.gare = 1; tambours([0, .5, 1, 1.25, 1.5, 2, 2.5, 2.75], .9) }],
-      [7.3, () => { B.sous = L[1]; B.sale = 1; plan('o3', {}, 9); B.cam.coupe = 1; B.plan.f = t => [mix(9, 14, lis(0, 3, t)), 3.6, mix(17, 13, lis(0, 3, t)), P.x - 9, 3.4, P.z + 1, 44]; cor(1) }],
-      [10.1, () => { B.sous = ''; B.sale = 1; const b = B.boss; if (b && b.m) { b.on = 1; b.x = cr.x; b.z = cr.z; b.h = B.hcrete; b.vol = 1 } plan('o4', {}, 9); B.cam.coupe = 1; B.plan.f = t => [cr.x - 17 + t * 1.3, sol(cr.x, cr.z) + B.hcrete + 2.2, cr.z + 20 - t, cr.x, sol(cr.x, cr.z) + B.hcrete + 4.2, cr.z, 44]; B.plan.pres = 13; if (B.C.X) B.C.jouer('eclair', { force: 1 }) }],
-      [10.7, () => { if (B.boss) { B.boss.gueule = 1.3; son('ult', B.boss.c.el) } }],
-      [12.4, () => { B.sous = 'Pour les cinq Clans, en avant !'; B.sale = 1; if (B.boss) B.boss.on = 0; plan('o5', {}, 9); B.cam.coupe = 1; B.plan.gare = 1; B.plan.f = t => [-50 + t * 5, 11.5 - t, 21 - t, 12, 2.5, -1, 52]; cor(); tambours([0, .18, .36, .54, .72, .9, 1.08, 1.26, 1.5], 1.1); charge() }],
-      [14.6, () => bataille()]
+    // Même durée en groupe, indépendamment des visites précédentes de chacun.
+    const R = B.cfg.raid, cr = B.crete, b = B.boss;
+    B.etat = 'ouverture'; B.to = 0; B.ouv = 5.5;
+    B.etapes = [
+      [0, () => {
+        if (b && b.m) { b.on = 1; b.x = cr.x; b.z = cr.z; b.h = B.hcrete; b.vol = 1 }
+        plan('o', {}, 9);
+        B.plan.f = t => b && b.m
+          ? [cr.x - 17 + t, sol(cr.x, cr.z) + B.hcrete + 2.2, cr.z + 20 - t, cr.x, sol(cr.x, cr.z) + B.hcrete + 4.2, cr.z, 44]
+          : [-52 + t * 6, 17 - t * 2.2, 33 - t * 2, 12, 2, -1, 48];
+        B.titre = { n: R.bossName.split(' · ')[0], s: R.name + ' · ' + B.cfg.tier.name, l: R.conseil || R.sub };
+        B.sale = 1; cor();
+      }],
+      [1.4, () => { if (b) { b.gueule = 1.1; son('ult', b.c.el) } }],
+      [3.8, () => {
+        if (b) b.on = 0;
+        plan('o2', {}, 9); B.plan.f = t => [-49 + t * 3, 8, 18 - t, 14, 4, -1, 56];
+        B.cam.coupe = 1; charge();
+      }],
+      [5.5, bataille]
     ];
-    B.etapes = etapes; B.ouv = court ? 4.4 : 14.6;
   }
   function charge() { melee(5.2) }
   function bataille() { B.etat = 'bataille'; B.titre = null; B.sous = ''; B.etapes = null; B.acc = 0; if (B.boss) B.boss.on = 0; B.carton = { t: TEMPS[1], s: 'Tiens la ligne, choisis le bon moment', d: 2.4 }; if (B.plan.k[0] === 'o') { plan('derriere', { dur: 3.2 }, 2); B.cam.coupe = 0 } musique(); B.sale = 1; if (!B.regOk) { B.regOk = 1; melee(5) } }
   const musique = () => { try { _('auScene')() } catch (e) { } };
   /* pendant l'ouverture, chacun rejoint sa place : les volants arrivent de derrière et se posent en vol, les lourds montent en ligne, l'ennemi sort de sa porte */
   function placeOuv(v, t) {
-    const u = v.u, c = B.court; if (u.camp) { if (u.vague !== 1) return null; const a = c ? 0 : 6.9 + (u.rang % 6) * .22, k = lis(a, a + (c ? 1.4 : 3.4), t), P = B.porte; return [mix(P.x - 1, u.x, k), mix(P.z + (u.rang % 3 - 1) * 1.6, u.z, k), u.air ? mix(9, u.h0, k) : 0] }
-    const r = u.rang; if (u.air) { const a = c ? -.5 : 2.4 + (r % 5) * .42, k = lis(a, a + 3.1, t); return [mix(u.x - 46, u.x, k), u.z + (1 - k) * (u.z > 0 ? 16 : -10), mix(25, u.h, lis(a, a + 3.3, t))] } const a = c ? -1 : 2.8 + (r % 4) * .3, k = lis(a, a + 3.4, t); return [mix(u.x - 13, u.x, k), u.z, 0];
+    const u = v.u;
+    if (u.camp) {
+      if (u.vague !== 1) return null;
+      const k = lis(0, 1.4, t), P = B.porte;
+      return [mix(P.x - 1, u.x, k), mix(P.z + (u.rang % 3 - 1) * 1.6, u.z, k), u.air ? mix(9, u.h0, k) : 0];
+    }
+    const k = u.air ? lis(-.5, 2.6, t) : lis(-1, 2.4, t);
+    return u.air ? [mix(u.x - 46, u.x, k), u.z + (1 - k) * (u.z > 0 ? 16 : -10), mix(25, u.h, lis(-.5, 2.8, t))]
+      : [mix(u.x - 13, u.x, k), u.z, 0];
   }
 
   /* ================================================================ le chef sort ================================================================ */
@@ -388,7 +401,7 @@
       [1.5, () => { const b = B.boss; if (b && b.m) { b.on = 1; b.de = [P.x + 1, P.z, 0]; b.vers = [D.x, D.z]; b.saut = 0; b.vol = 0 } B.sous = ''; B.sale = 1; tambours([0, .45, .9, 1.35], 1.3); X.jouer('eclair', { force: 1 }) }],
       [2.3, () => { plan('b2', {}, 9); B.cam.coupe = 1; B.plan.f = t => [D.x - 13 + t * .7, 4.4, D.z + 20 - t * .7, D.x + 1, mix(9, 4.2, lis(0, .8, t)), D.z, 50] }],
       [3.05, () => { X.jouer('onde', { x: D.x, z: D.z, r: 15 }); X.jouer('impact', { x: D.x, z: D.z, force: 1.7 }); if (X.X) X.X.secousse = 1; son('crit'); B.ligne = 1 }],
-      [3.6, () => { if (B.boss) B.boss.gueule = 1.6; son('ult', B.boss && B.boss.c.el); B.titre = { n: n[0], s: n[1] || '', l: '', boss: 1 }; B.sale = 1 }],
+      [3.6, () => { if (B.boss) B.boss.gueule = 1.6; son('ult', B.boss && B.boss.c.el); B.titre = { n: n[0], s: B.cfg.raid.technique || n[1] || '', l: B.cfg.raid.conseil || '', boss: 1 }; B.sale = 1 }],
       [5.7, () => { B.noir = 1; B.sale = 1 }], [6.3, () => termine()]
     ]; B.ouv = 6.3;
   }
@@ -418,6 +431,9 @@
 html.short .gw-h{padding-top:calc(5px + var(--st,0px));gap:8px;grid-template-columns:minmax(0,1fr) minmax(190px,270px) auto}html.short .gw-l b{font-size:14px}html.short .gw-l small{font-size:12px}html.short .gw-f{font-size:12px;gap:2px 7px}html.short .gw-f i{height:6px}html.short .gw-o{gap:4px}html.short .gw-o button{padding:0 9px;font-size:12.5px;min-height:38px}
 html.short .gw-u,html.short .gw-u .por{width:34px}html.short .gw-u .por{height:34px}html.short .gw-u.ko::after{top:16px;left:5px;right:5px}html.short .gw-u i{height:4px}html.short .gw-e{gap:3px 9px}html.short .gw-r{gap:6px}html.short .gw-r button{width:62px;height:62px;font-size:12px;padding:4px 1px}html.short .gw-r svg{width:27px;height:27px}html.short .gw-jn{bottom:calc(76px + var(--sb,0px));font-size:13px}html.short .gw-ct{top:19%}html.short .gw-ct b{font-size:23px}html.short .gw-ct small{font-size:14px}html.short .gw-ul b{font-size:21px}html.short .gw-ti b{font-size:31px}html.short .gw-ti p,html.short .gw-ti small{font-size:14.5px}html.short .gw-so{font-size:14.5px;padding:0 110px}html.short .gw-b{padding-top:18px;padding-bottom:calc(6px + var(--sb,0px))}
 html.w700:not(.short) .gw-h{grid-template-columns:minmax(0,1fr) auto;gap:8px}html.w700:not(.short) .gw-f{grid-column:1/-1;grid-row:2}html.w700:not(.short) .gw-o button{padding:0 9px;font-size:12.5px}html.w700:not(.short) .gw-o{gap:4px}html.w560:not(.short) .gw-h{grid-template-columns:1fr}html.w560:not(.short) .gw-f{grid-row:auto}html.w560:not(.short) .gw-b{flex-direction:column;align-items:stretch}html.w560:not(.short) .gw-r{justify-content:center}html.w560:not(.short) .gw-u,html.w560:not(.short) .gw-u .por{width:40px}html.w560:not(.short) .gw-u .por{height:40px}html.w560:not(.short) .gw-jn{bottom:190px;max-width:88%}html.w560:not(.short) .gw-so{padding:0 110px 0 12px;text-align:left}html.w560:not(.short) .gw-ti b{font-size:32px}
+.gw .gw-ti{max-width:min(86%,610px);padding:10px 16px;border-left:3px solid #e7c35a;background:linear-gradient(90deg,#090816ec,#09081695 85%,transparent);box-sizing:border-box}
+.gw .gw-ti p{max-width:39em;color:#fffbef}
+@media(max-height:460px){.gw .gw-ti{bottom:19%;padding:6px 12px}.gw .gw-ti b{font-size:clamp(21px,7vh,31px)}.gw .gw-ti p,.gw .gw-ti small{font-size:13px}}
 @media(prefers-reduced-motion:reduce){.gw-ct,.gw-ul,.gw-ti{animation:none}}`;
   const ICO = { C: '<path d="M4 25 21 8M21 8l-1 7M21 8l-7 1M9 27l-4-4M15 26l11-3-3-7"/>', V: '<path d="M6 26 24 8M24 8h-7M24 8v7M5 17l9-9M14 8H9M14 8v5M17 27l9-9M26 18h-5M26 18v5"/>', T: '<path d="M16 4 6 8v8c0 6 4 10 10 13 6-3 10-7 10-13V8L16 4zM16 9v15M10 14h12"/>' };
   const svg = k => `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k]}</svg>`;
@@ -462,6 +478,7 @@ ${B.carton ? `<div class="gw-ct" style="animation-delay:-${(B.carton.d0 - B.cart
   function avance(s) {                                                      // s : secondes écoulées à l'horloge
     if (!B || B.etat === 'attente' || (B.quitte && B.cfg.joueurs.length < 2)) return; const saute = s > 1.2 || document.hidden;
     if (B.etat !== 'bataille') { B.to += s; while (B && B.etapes && B.etapes.length && B.to >= B.etapes[0][0]) { const e = B.etapes.shift(), av = B.etat, r = B.to - e[0]; e[1](); if (B && B.plan) B.plan.t = Math.min(r, .1); if (B && B.etat !== av) { s = B.etat === 'bataille' ? r : 0; if (B.etat !== 'bataille') B.to = r; break } } if (!B || B.etat !== 'bataille') return }
+    if (!B.pousse && performance.now() - B.pauseChef > 3500) B.pousse = 1;
     B.acc += Math.min(s, 400) * B.vit * B.pousse; let g = saute ? 1e5 : 12; while (B.acc >= DT && g-- > 0 && !B.S.fini) { B.acc -= DT; unPas(saute) } if (g <= 0) B.acc = 0;
     for (let i = B.plus.length - 1; i >= 0; i--) { B.plus[i][0] -= s * B.vit; if (B.plus[i][0] <= 0) { const f = B.plus.splice(i, 1)[0][1]; if (!saute) f() } }
     if (B.carton && !B.carton.d0) B.carton.d0 = B.carton.d; if (B.carton && (B.carton.d -= s) <= 0) { B.carton = null; B.sale = 1 } if (B.ult && (B.ult.d -= s) <= 0) { B.ult = null; B.sale = 1 }
@@ -515,8 +532,8 @@ ${B.carton ? `<div class="gw-ct" style="animation-delay:-${(B.carton.d0 - B.cart
     if (!EV) init(window.MoteurAAA && MoteurAAA._ev); arreter(); if (!document.getElementById('gw-css')) { const s = document.createElement('style'); s.id = 'gw-css'; s.textContent = CSS; document.head.appendChild(s) }
     const js = o.joueurs && o.joueurs.length ? o.joueurs : [{ nom: '', moi: true, dragons: [] }], cfg = Object.assign({}, o, { joueurs: js }), cs = cfgSim(cfg);
     B = { cfg, cs, S: creeSim(cs), ordres: [], io: 0, acc: 0, vit: 1, pousse: 1, der: performance.now(), dv: performance.now(), T: 0, etat: '', to: 0, V: [], traits: [], souffles: [], plus: [], att: {}, fv: 0, cam: { p: new THREE.Vector3(), l: new THREE.Vector3(), f: 48, coupe: 1, ok: 0 }, plan: { k: 'large', d: {}, t: 0, rang: 9 }, large: 0, ts: 1, vus: {}, tex: [], ntex: 0, neuf: 0, tult: -9, tsui: 0, tc: 0, nc: 0, jt: 9, sale: 1, tel: essai('QL', 1) < 2 || !!essai('COARSE', false), moi: Math.max(0, js.findIndex(j => j.moi)) };
-    if (!cs.allies.length) { const f = cfg.fin, dx = B.S.dx(); B = null; setTimeout(() => f && f(dx), 0); return false } B.court = dejaVue(cfg.raid.id); B.porte = { x: 48, z: 0 }; B.pboss = { x: 22, z: -4 }; B.crete = B.porte; B.hcrete = 0; B.xcam = 41;
-    monte(); if (B.vueOk) ouverture(); else { B.etat = 'bataille'; B.plan = { k: 'large', d: {}, t: 0, rang: 2 } } musique(); B.der = performance.now(); clearInterval(minuteur); minuteur = setInterval(relais, 250); return true;
+    if (!cs.allies.length) { const f = cfg.fin, dx = B.S.dx(); B = null; setTimeout(() => f && f(dx), 0); return false } B.porte = { x: 48, z: 0 }; B.pboss = { x: 22, z: -4 }; B.crete = B.porte; B.hcrete = 0; B.xcam = 41;
+    monte(); ouverture(); musique(); B.der = performance.now(); clearInterval(minuteur); minuteur = setInterval(relais, 250); return true;
   }
   function relais() { if (!B) return clearInterval(minuteur); if (!window.__gwFilm && performance.now() - B.dv > 700) { avance(horloge()); if (B) peint(.25) } }   // 3D coupée ou page cachée : la bataille continue sans image
   function frame(t, dt) { if (!B) return; B.dv = performance.now(); const s = horloge(); avance(window.__guerreCap ? Math.min(s, window.__guerreCap) : s); if (!B) return; if (B.vueOk) dessine(t, Math.min(.1, s)); peint(Math.min(.1, s)) }
@@ -543,7 +560,16 @@ ${B.carton ? `<div class="gw-ct" style="animation-delay:-${(B.carton.d0 - B.cart
     partage: () => !B ? '' : (B.cfg.chefIci ? window.Guerre.pas() + ':' + B.vit : ':') + ':' + miens(),
     suit(j, txt, mene) {
       if (!B || B.rendu) return; const a = String(txt || '').split(':'), p = +a[0] | 0; window.Guerre.recoit(j, a[2]); if (!mene || !B) return; if (a[1]) window.Guerre.vitesse(+a[1]);
-      if (B.etat === 'ouverture' && p > 20) { bataille(); B.cam.coupe = 1 } if (!p && a[0] !== '' && B.etat === 'bataille') B.pousse = 0; else { const n = performance.now(); if (B.mp !== p) { B.mp = p; B.mt = n } window.Guerre.caler(n - B.mt > 3000 ? B.S.p : p) }   // position trop vieille (coupure) : allure normale
+      if (B.etat === 'ouverture' && p > 20) { bataille(); B.cam.coupe = 1 }
+      const n = performance.now();
+      if (!p && a[0] !== '' && B.etat === 'bataille') {
+        B.pauseChef ??= n;
+        B.pousse = n - B.pauseChef > 3500 ? 1 : 0;
+      } else {
+        B.pauseChef = null;
+        if (B.mp !== p) { B.mp = p; B.mt = n }
+        window.Guerre.caler(n - B.mt > 3000 ? B.S.p : p);
+      }
     },
     mene(v) { v = !!v; if (B && !!B.cfg.chefIci !== v) { B.cfg.chefIci = v; B.sale = 1; if (v) B.pousse = 1 } },
     resultat: () => B && B.resultat || '', _b: () => B, _sim: creeSim, _deroule: deroule, _reg: REG

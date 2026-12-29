@@ -47,7 +47,8 @@ const TEINTE=f=>f>20?(f===30?{feu:'#ff3a6a',sc:'#ffb0c8',br:'#1a0412'}:f===25?{f
  :f===10?{feu:'#d68cff',sc:'#f0c8ff',br:'#24123a'}:f>=6?{feu:'#5fe8c8',sc:'#a8ffe8',br:'#0c2426'}:f===5?{feu:'#ff5a2a',sc:'#ffb07a',br:'#34120e'}:{feu:'#ff9a3c',sc:'#ffd166',br:'#26180f'};
 const ROM=['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII','XIII','XIV','XV','XVI','XVII','XVIII','XIX','XX','XXI','XXII','XXIII','XXIV','XXV','XXVI','XXVII','XXVIII','XXIX','XXX'];
 const E={live:false,gen:0,root:null,f:1,s:1,sT:1,fl:{},segs:{},kov:{},tw:[],cam:null,skip:0,cine:0,pend:null,recap:null,msg:null,prev:'',w:0,h:0,ox:0,oy:0,M:null,Mset:null,drag:null,pl:null,wheel:0};
-const kindOf=f=>{if(E.kov[f])return E.kov[f];const cl=B.SV.dj||0;return f<=cl?'done':f===cl+1?'cur':'lock'};
+const scelle=f=>f>20&&(B.SV.dj|0)<=20&&(B.SV.histStage|0)<100;
+const kindOf=f=>{if(scelle(f))return 'lock';if(E.kov[f])return E.kov[f];const cl=B.SV.dj||0;return f<=cl?'done':f===cl+1?'cur':'lock'};
 const equipe=()=>B.SV.team.filter(id=>B.SV.owned[id]).slice(0,5);
 const CIBLE={done:{open:1,lit:.8,seal:.16,gold:1,ground:0,bar:0,dark:0,vg:.55},cur:{open:0,lit:1,seal:1,gold:1,ground:1,bar:0,dark:0,vg:0},lock:{open:0,lit:.1,seal:.45,gold:0,ground:.3,bar:1,dark:.82,vg:0}};
 
@@ -426,7 +427,7 @@ async function arrivee(fT,court){
  if(g!==E.gen)return;E.cam=null;E.s=E.sT=fT;msg(null);cine(0);
 }
 async function lancer(){
- const f=E.f,cl=B.SV.dj||0;if(E.cine||E.eq||f>cl+1||!equipe().length||!E.live)return;
+ const f=E.f,cl=B.SV.dj||0;if(E.cine||E.eq||scelle(f)||f>cl+1||!equipe().length||!E.live)return;
  const g=++E.gen,fl=E.fl[f];cine(1);E.skip=0;B.sfx('cast','ombre');
  if(fl){if(fl.boss)B.roar({m:fl.boss.m,team:1,dead:false,tpl:fl.boss.tpl,eff:[],sh:0,en:0});fl.tient={open:1,seal:1}}
  camNav(E.s,_p,_l);const p0=_p.clone(),l0=_l.clone(),gp=new V3(0,fl?fl.hs*.55:2,(fl?fl.ZG:-3.9)+1.2),ins=new V3(0,fl?fl.hs*.5:2,-12);if(fl){fl.g.localToWorld(gp);fl.g.localToWorld(ins)}
@@ -445,6 +446,10 @@ async function retour(P){
   await briser(f);msg(`Étage ${f} vaincu`,lootTxt(P.rew),'vic');B.sfx('lvl');
   await pause(1700);if(g!==E.gen)return;
   if(f>=NF)return finale(g,P);
+  if(scelle(f+1)){
+   E.recap={f,t:lootTxt(P.rew)};msg('L’Abîme sans étoiles','Termine le Dernier Serment dans l’Histoire pour briser le sceau.','sub');
+   await pause(2600);if(g!==E.gen)return;msg(null);cine(0);B.render();return;
+  }
   if(f%10===0){await passage(g,f);if(g!==E.gen)return}
   else{msg(`Étage ${f+1}`,'Un nouveau seuil s’ouvre…','sub');E.sT=f+1;E.f=f+1;
   await anim(1700,p=>{E.s=lerp(f,f+1,sm(p))});if(g!==E.gen)return}
@@ -576,14 +581,14 @@ function vue(){
  <div class="dq-b">${B.pic(b)}<span><b>${window.DonjonBosses?DonjonBosses.info(f).title:b.name}</b><small>${d.giant?'Boss Géant':'Boss'} · niveau ${d.L} · gardiens : ${gs.join(', ')}</small></span></div>
  ${window.DonjonBosses?DonjonBosses.cardHtml(f):''}
  <p class="dq-r">${rec?`<span class="dq-ok">Reçu${E.recap.f!==f?` à l’étage ${E.recap.f}`:''} : ${E.recap.t}</span>`:`${done?'Rejouer':'Première victoire'} : <b>${r.pearl} perles</b> · <b>${(r.gold).toLocaleString('fr-FR')} or</b>${r.gems?` · <b>${r.gems} gemmes</b>`:''}${r.medal?` · <b>${r.medal} médailles</b>`:''} · ${25+6*f} acier · ${r.fr} fragments · ${r.sim} carte${r.sim>1?'s':''}${modTx('dj',!done)}`}</p>
- ${ok?'':`<p class="dq-t">Franchis d’abord l’étage ${cl+1}.</p>`}
+ ${ok?'':`<p class="dq-t">${scelle(f)?'Termine l’Histoire (étape 100) et franchis l’étage 20 pour ouvrir l’Abîme.':`Franchis d’abord l’étage ${cl+1}.`}</p>`}
  <div class="dq-tm"><span class="dq-tmp">${team.map(id=>B.pic(B.byId(id))).join('')}</span><span class="dq-tmi">${team.length?`${team.length}/5 · ${B.SHORT()?'puiss.':'puissance'} ${tp}`:'Aucun dragon dans l’équipe'}</span>${B.teamPick?`<button class="btn ghost dq-tmb" data-x="djv:eq:1">${B.SHORT()?'Changer':'Changer l’équipe'}</button>`:''}</div>
  <div class="dq-a"><button class="btn ghost dq-ar" data-x="djv:to:${f-1}"${f>1?'':' disabled'} aria-label="Remonter à l’étage ${f-1}" title="Remonter">▲</button>${btn}<button class="btn ghost dq-ar" data-x="djv:to:${f+1}"${f<NF?'':' disabled'} aria-label="Descendre à l’étage ${f+1}" title="Descendre">▼</button></div></aside>
  <nav class="dq-g" aria-label="Étages du Donjon"><span class="dq-pr">${PROF.map((p,j)=>{const n=j*10+1,ok2=n<=cl+1;return `<button class="${j===pi?'on':''}" data-x="djv:to:${j===pi?f:clamp(cl+1,n,j*10+10)}" style="--pc:${p.c}"${ok2||j===pi?'':' disabled'} aria-label="${p.n}" title="${p.n}">${['I','II','III'][j]}</button>`}).join('')}</span>${Array.from({length:10},(_,i)=>{const n=P0+i+1,kk=kindOf(n);return `<button class="${kk}${n===f?' on':''}" data-x="djv:to:${n}" aria-label="Étage ${n}, ${{done:'vaincu',cur:'à conquérir',lock:'scellé'}[kk]}"${n===f?' aria-current="true"':''}>${n}</button>`}).join('')}</nav>
  <p class="dq-hint">Glisse pour descendre ou remonter · ↑ ↓ au clavier</p><div class="dq-msg" aria-live="polite"></div><div class="dq-fade"></div><button class="btn ghost dq-skip" data-x="djv:skip">Passer ›</button>${E.eq?editeur():''}</div>`;
 }
 /* bouton du lieu sur l'accueil (liste des lieux de vHome) */
-function lieu(){const cl=Math.min(B.SV.dj||0,NF);if(window.Debloc&&!Debloc.ok('dj'))return['dj','Donjon','🔒 '+Debloc.txt('dj'),''];return['dj','Donjon',cl>=NF?'Vaincu · rejoue pour le butin':`Étage ${cl+1}/${NF} · niveau ${B.djDef(cl+1).L}`,cl===10||cl===20?'hot':'']}
+function lieu(){const cl=Math.min(B.SV.dj||0,NF);if(window.Debloc&&!Debloc.ok('dj'))return['dj','Donjon','🔒 '+Debloc.txt('dj'),''];return['dj','Donjon',scelle(cl+1)?'Abîme scellé · Histoire 100':cl>=NF?'Vaincu · rejoue pour le butin':`Étage ${cl+1}/${NF} · niveau ${B.djDef(cl+1).L}`,cl===10||cl===20?'hot':'']}
 /* boutons de fin de combat gagné (gardés par l'écran de gains) */
 function boutons(r){return `<button class="btn big" data-go="dj">${r.f<NF&&r.first?`Descendre à l’étage ${r.f+1}`:'Retour au Donjon'}</button>${r.f<NF?`<button class="btn ghost" data-x="dj:${r.f+1}">Étage ${r.f+1} tout de suite</button>`:''}`}
 /* résultat d'un combat du donjon (appelé par finishDj, après l'ajout du butin à la sauvegarde) */

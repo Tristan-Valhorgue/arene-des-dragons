@@ -8,6 +8,7 @@
 
   /* ---------- styles dédiés du QG épuré ---------- */
   const CSS = `
+.qg-pin.qg-secondary{display:none!important}
 .qg-wrap{position:fixed;inset:0;pointer-events:none;z-index:4;font-family:Inter,system-ui,sans-serif}
 .qg-top{position:fixed;top:calc(6px + var(--st,0px));left:calc(8px + var(--sl,0px));right:calc(8px + var(--sr,0px));display:flex;align-items:center;gap:8px;justify-content:space-between;pointer-events:none;z-index:6}
 .qg-brand{display:flex;align-items:center;gap:6px;padding:4px 10px;border-radius:99px;background:rgba(12,8,24,.68);border:1px solid rgba(255,209,102,.28);backdrop-filter:blur(6px);pointer-events:auto}
@@ -1003,6 +1004,76 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
     };
   }
 
+  // Le trajet reste sur les pavés, entre l'étal, le bassin et le socle des dragons.
+  function habitants(base, HUB, SM, clans, anime) {
+    const n = clans + 2, tour = Math.PI * 2;
+    const laine = ['#ad5131','#2c688f','#3e7353','#80476c','#be873d','#457878','#914331'];
+    const peau = ['#d79868','#8e5539','#f0bc88','#b57950'];
+    const cuir = '#49322a', o = new THREE.Object3D(), couleur = new THREE.Color();
+    // Deux lots pour tout le village. Le second donne un bas évasé aux manteaux.
+    function lot(geo, count) {
+      const m = new THREE.InstancedMesh(geo, SM('#ffffff'), n * count);
+      m.raycast = () => {}; m.frustumCulled = false; m.receiveShadow = true;
+      m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      base.add(m);
+      return m;
+    }
+    const corps = lot(new THREE.SphereGeometry(1, 7, 5), 16);
+    const habits = lot(new THREE.CylinderGeometry(.68, 1, 1, 8), 2);
+    let debut = true, dernier = -1, x, z, cap, taille, cos, sin;
+    function membre(lot, i, col, dx, dy, dz, w, h, d, angle=0) {
+      o.position.set(x + taille*(dx*cos + dz*sin), .09 + taille*dy, z + taille*(dz*cos - dx*sin));
+      o.rotation.set(angle, cap, 0, 'YXZ');
+      o.scale.set(w*taille,h*taille,d*taille);
+      o.updateMatrix();
+      lot.setMatrixAt(i, o.matrix);
+      if (debut) lot.setColorAt(i, couleur.set(col));
+    }
+    function marche(t) {
+      if (!debut && t >= dernier && t-dernier < .045) return;
+      dernier = t;
+      for (let j=0; j<n; j++) {
+        const i = j*16, teint = peau[j%4], tissu = laine[j];
+        taille = 1 + .055*((j*3)%5);
+        const a = t*.34 + j*tour/n + .35, ca = Math.cos(a), sa = Math.sin(a);
+        x = .4 + 2.85*sa; z = 3.25 + 1.38*ca;
+        cap = Math.atan2(2.85*ca, -1.38*sa);
+        cos = Math.cos(cap); sin = Math.sin(cap);
+        // La foulée raccourcit dans les virages. Le pied arrière quitte le sol.
+        const phase = t*5.45 + j*1.7, lever = anime ? Math.cos(phase) : 0;
+        const pas = anime ? Math.sin(phase)*.34*Math.hypot(2.85*ca,1.38*sa)/5.45 : 0;
+        const b = -.85*pas*pas;
+        membre(corps,i,tissu,0,.81+b,0,.215,.265,.144);
+        membre(corps,i+1,teint,0,1.144+b,.025,.121,.155,.129);
+        membre(corps,i+2,j%2 ? '#553428' : cuir,0,1.208+b,-.016,.138,.119,.149);
+        membre(corps,i+3,j%3 ? '#dcb875' : tissu,0,1.015+b,0,.184,.078,.152);
+        membre(corps,i+4,cuir,0,.706+b,0,.207,.052,.147);
+        membre(corps,i+5,j%3 ? cuir : '#bf914c',0,1.238+b,-.01,j%3 ? .14 : .24,.048,j%3 ? .15 : .24);
+        membre(habits,2*j,tissu,0,.58+b,0,.25,.24,.18);
+        membre(habits,2*j+1,j%2 ? '#483346' : '#354660',0,.75+b,-.138,.254,.51,.085,-.23);
+        for (let k=0;k<2;k++) {
+          const s = k*2-1, r = i+6+5*k, p = s*pas, lift = Math.max(0,s*lever)*.105;
+          const knee = p*.5 + lift*.9;
+          membre(corps,r,'#473c37',s*.095,.431+b,knee*.5,.087,.18,.088,-knee*3.4);
+          membre(corps,r+1,cuir,s*.095,.184+(lift+b)*.5,(p+knee)*.5,.072,.16,.076,(knee-p)*4);
+          membre(corps,r+2,cuir,s*.095,.058+lift,p+.031,.078,.062,.131);
+          if (HUB.fete) {
+            const salut = anime ? .14*Math.sin(t*5+j) : 0;
+            membre(corps,r+3,tissu,s*.217,1.052+b,.067,.075,.201,.079,.35+salut);
+            membre(corps,r+4,teint,s*.223,1.277+b,.15+salut*.35,.063,.083,.061);
+          } else {
+            membre(corps,r+3,tissu,s*.207,.821+b,-p*.41,.073,.193,.079,p*2.35);
+            membre(corps,r+4,teint,s*.211,.635+b,.038-p*.81,.057,.086,.061,p*2.35-.32);
+          }
+        }
+      }
+      corps.instanceMatrix.needsUpdate = habits.instanceMatrix.needsUpdate = true;
+      debut = false;
+    }
+    marche(0);
+    if (anime) HUB.an.push(marche);
+  }
+
   /* ---------- construction du village QG 3D complet ---------- */
   function build() {
     st.modal = null;
@@ -1042,11 +1113,19 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
     menage();
     lumiere();
 
+    HUB.fete = !!SV.sermentFinal;
+    const clans = HUB.fete ? 5 : Math.min(5, Math.floor(_('histDone')()/6));
+    const anime = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const tours = [
+      [-27.5,-2.5,1.2,1.05,-.96,-.3], [-18.5,-18.5,.55,1,1,-.12],
+      [23.65,-10.5,-1.1,1,-1,.1], [-26.2,18.2,.85,.95,.9,.52]
+    ];
     /* --- 0. Socle du village : chemins, herbe, arbres, buissons, fleurs, lanternes, fanions --- */
     {
       const base = grp(0, 0, null);
       retainVillage(base);
       const gy = solY();
+      habitants(base, HUB, SM, clans, anime);
       let sd = 4242; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647, RR = (a, b) => a + rnd() * (b - a);
       const pick = a => a[rnd() * a.length | 0];
       const nod = o => { o.raycast = () => {}; return o };
@@ -1345,10 +1424,76 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
         });
 
         // 4 Tours de garde médiévales aux angles stratégiques de la citadelle (dégagées de la Guilde)
-        [[-27.5, -2.5, 1.2, 1.05], [-18.5, -18.5, 0.55, 1.0], [25.5, -10.5, -1.1, 1.0], [-26.2, 18.2, 0.85, 0.95]].forEach(([tx, tz, ry, sc]) => {
-          if (tx > coastX(tz) + 1.5) return;
-          placeDecoUHQ(base, 'tour_garde', tx, gy(tx, tz), tz, ry, sc);
+        const pierres = [], ruines = [], tissus = [];
+        const couleurs = ['#b43528','#276eb0','#307c51','#e4a235','#743f9f'];
+        const bloc = (x,y,z,w,h,d,c,ry=0,rz=0) => pierres.push([x,y,z,w,h,d,0,ry,rz,c]);
+        function bastion(x,z,y,clan) {
+          bloc(x,y+1,z,1.24,2.7,1.24,'#99897a');
+          bloc(x,y+.22,z,1.51,.49,1.51,'#736559');
+          bloc(x,y+2.35,z,1.54,.34,1.54,'#c9b392');
+          bloc(x,y+3.75,z,.105,2.55,.105,'#693e22');
+          bloc(x,y+4.81,z,1.38,.094,.1,'#e1b354');
+          tissus.push([x,y+3.82,z+.06,1.13,1.92,.054,0,0,0,couleurs[clan]]);
+          tissus.push([x,y+3.79,z+.06,.54,.54,.08,0,0,Math.PI/4,'#ffe5a0']);
+        }
+        tours.forEach(([tx,tz,ry,sc,dx,dz],index) => {
+          const y = gy(tx,tz), angle = Math.atan2(-dz,dx), restaure = index < clans;
+          if (restaure) placeDecoUHQ(base,'tour_garde',tx,y,tz,ry,sc);
+          else {
+            ruines.push([tx,y+.72,tz,1,1,1,0,0,0]);
+            for(let j=0;j<5;j++) bloc(tx+Math.cos(j*.66)*1.32,y+1.6,tz+Math.sin(j*.66)*1.32,.83,.5,.5,'#77736c',-j*.66,.07*j);
+            bloc(tx,y+1.7,tz,.14,3.8,.14,'#5b412e',0,.33);
+          }
+          // Une assise discontinue subsiste au sol jusqu'au retour du clan.
+          for(let j=0;j<4;j++) {
+            const x=tx+dx*(1.72+j), z=tz+dz*(1.72+j), sol=gy(x,z);
+            const h=restaure ? 1.92 : [.58,.23,.09,.36][j];
+            bloc(x,sol+h/2-.23,z,1.06,h+.46,1.02,restaure?'#a89784':'#766f63',angle);
+            if (!restaure) continue;
+            bloc(x,sol+h,z,1.065,.23,1.24,'#c9b392',angle);
+            bloc(x,sol+h+.33,z,.56,.47,.86,'#ab9b88',angle);
+          }
+          const x=tx+dx*5.45, z=tz+dz*5.45;
+          if (restaure) bastion(x,z,gy(x,z),index);
         });
+        // La Nuit ferme les deux ailes au sud, hors du podium du sanctuaire.
+        for (const s of [-1,1]) {
+          const x=-.5+s*7.65, z=11.8;
+          if (clans===5) bastion(x,z,gy(x,z),4);
+          else bloc(x,gy(x,z)+.16,z,1.51,.38,1.51,'#766f63');
+        }
+        // Les cinq enseignes entourent la place. Réutiliser les lots des remparts.
+        if (HUB.fete) {
+          couleurs.forEach((c,i)=>{
+            const x=.4+(i-2)*1.95, z=5.5-.22*(i-2)**2, y=gy(x,z), h=4.4-.31*Math.abs(i-2);
+            bloc(x,y+.22,z,.58,.56,.58,'#ecc480');
+            bloc(x,y+h/2,z,.088,h,.088,'#8e5c27');
+            bloc(x,y+h,z,1.36,.1,.1,'#ffd56c');
+            tissus.push([x,y+h-.91,z+.09,1.14,1.78,.052,0,0,0,c],
+              [x,y+h-.76,z+.09,.49,.49,.09,0,0,Math.PI/4,'#ffe7a3']);
+          });
+          if (anime) {
+            const pluie=IM(new THREE.PlaneGeometry(),new THREE.MeshBasicMaterial({side:THREE.DoubleSide}),
+              Array.from({length:72},(_,i)=>[0,0,0,1,1,1,0,0,0,i%2?'#ffde82':couleurs[i%5]]),false);
+            const o=new THREE.Object3D();
+            o.scale.set(.064,.142,1);
+            let last=-1;
+            HUB.an.push(t=>{
+              if(t>=last && t-last<.05)return;
+              last=t;
+              for(let i=0;i<pluie.count;i++){
+                o.position.set(.4+5*Math.sin(i*31)+.54*Math.sin(t+i),7-(t*1.56+i*3.823)%7,3+2.6*Math.cos(i*13));
+                o.rotation.set(t*3+i,t+i,t*2);
+                o.updateMatrix();pluie.setMatrixAt(i,o.matrix);
+              }
+              pluie.instanceMatrix.needsUpdate=true;
+            });
+          }
+        }
+        const pierre=ST('#ffffff');
+        IM(new THREE.BoxGeometry(),pierre,pierres,false);
+        if (ruines.length) IM(new THREE.CylinderGeometry(1.56,1.84,1.65,10),ST('#77736c'),ruines,false);
+        if (tissus.length) IM(new THREE.BoxGeometry(),SM('#ffffff'),tissus,false);
       }
 
       // === PAYSAGE FULL 3D FONDU : TRANSITION NATURELLE VERS LE PANORAMA DORÉ (SANS DÔMES GRIS) ===
@@ -1883,7 +2028,7 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
 
       // Tes 3 dragons de l'équipe vivent ici !
       const spots = [[0, 0.85, 0.3, 0.0, 1.2], [-3.0, 0.85, -0.7, 0.45, 0.94], [3.0, 0.85, -0.7, -0.45, 0.94]];
-      (SV.team || []).filter(id => SV.owned[id]).slice(0, 3).forEach((id, i) => {
+      [...new Set([SV.dragonQG,...(SV.team || [])])].filter(id => SV.owned[id]).slice(0, 3).forEach((id, i) => {
         const c = byId(id), m = buildModel(c.look, 0, spots[i][4]);
         m.base.visible = false;
         m.outer.position.set(-0.5 + spots[i][0], spots[i][1], 11.8 + spots[i][2]);
@@ -2008,6 +2153,13 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
     }
 
     /* Enregistre les positions 3D pour les étiquettes flottantes */
+    // Au premier retour du chapitre, ouvrir le cadre sur la tour du clan, puis rendre la main.
+    HUB.retour=null;
+    if(SV.sermentQG&&SV.sermentQG<=clans){
+      const k=SV.sermentQG-1,point=k===4?[-.5,11.8]:tours[k];
+      if(anime&&point&&SV.cine!==false)HUB.retour={x:point[0],z:point[1],debut:performance.now()};
+      delete SV.sermentQG;_('save')();
+    }
     prepareVols(HUB);
     HUB.lm = lieux().map(L => V3(L.pos[0], L.pos[1], L.pos[2]));
     /* lot qg 19/12 : modèles des monuments déjà en mémoire (retour d'un combat) : on les pose tout de suite, avant la première
@@ -2022,6 +2174,12 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
     _('stepFx')(t, dt);
     const c = T3.camera;
     if (HUB.vol) HUB.vol(dt);
+    if(T3.dl?.userData.qg && T3.lb){
+      const nuit=(1-Math.cos(t*Math.PI/180))*.5;
+      T3.dl.intensity=T3.lb.d*(1.54-1.10*nuit);
+      T3.hemi.intensity=T3.lb.h*(1.36-.54*nuit);
+      T3.dl.color.setRGB(1-.64*nuit,.78-.28*nuit,.46+.46*nuit);
+    }
     HUB.ms.forEach((m, i) => _('idleAnim')(m, t + i * 1.7, m.qgVol ? null : c.position));
     if (window.DragonsAAA3D) try { DragonsAAA3D.step(t, dt); } catch (e) {}
     HUB.an.forEach(f => f(t, dt));
@@ -2035,7 +2193,15 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
     // écran bas (téléphone couché) : caméra plus haute, le village s'étale en hauteur et laisse la place aux étiquettes
     const bas = _('ZH') <= 480, qc = qgc(HUB.w, HUB.h), rr = HUB.r;
     c.position.set(Math.sin(VW.a) * rr, qc.y + Math.sin(t * 0.22) * 0.3, Math.cos(VW.a) * rr + 4.5);
-    c.lookAt(qc.dx * Math.cos(VW.a), qc.vise[0], qc.vise[1] - qc.dx * Math.sin(VW.a));
+    const cibleX=qc.dx*Math.cos(VW.a),cibleZ=qc.vise[1]-qc.dx*Math.sin(VW.a);
+    if(HUB.retour){
+      const {x,z,debut}=HUB.retour,u=Math.min(1,(performance.now()-debut)/3200),k=VW.drag?0:1-u*u*(3-2*u);
+      c.position.x+=(x*.59-c.position.x)*k;
+      c.position.y+=(15-c.position.y)*k;
+      c.position.z+=(z+22-c.position.z)*k;
+      c.lookAt(cibleX*(1-k)+x*k,qc.vise[0]*(1-k)+3.6*k,cibleZ*(1-k)+z*k);
+      if(!k)HUB.retour=null;
+    }else c.lookAt(cibleX,qc.vise[0],cibleZ);
     _('draw')(c);
 
     if (++HUB.cutN > 90) { HUB.cutN = 0; coupeForet() }
@@ -2068,7 +2234,7 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
       ob.push([Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1)]);
     }
     els.forEach((el, i) => {
-      const L = HUB.lm[i]; if (!L || el.style.display === 'none') return;   // lieu fermé (debloc.js) : ni place ni collision
+      const L = HUB.lm[i]; if (!L || el.classList.contains('qg-secondary') || el.style.display === 'none') return;   // lieu fermé (debloc.js) : ni place ni collision
       v.copy(L).project(c);
       const on = v.z < 1 && v.z > -1 && Math.abs(v.x) < 1.06 && Math.abs(v.y) < 1.06;
       el.style.opacity = on ? '1' : '0';
@@ -2423,18 +2589,27 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
     const fsl = _('fsEl')() ? 'Quitter le plein écran' : 'Plein écran';
     const pins = lieux().map((L, i) => {
       const act = L.modal ? `data-x="qg:${L.id}"` : `data-go="${L.id}"`;
-      return `<button class="qg-pin t-${L.id} ${L.cls || ''}" ${act} data-h="${i}"><span class="qgi">${I[L.ico] || ''}</span><span>${L.label}</span>${L.badge ? `<span class="qgb">${L.badge}</span>` : ''}</button>`;
+      return `<button class="qg-pin ${['camp','sanctuaire','cav','guilde'].includes(L.id)?'':'qg-secondary'} t-${L.id} ${L.cls || ''}" ${act} data-h="${i}"><span class="qgi">${I[L.ico] || ''}</span><span>${L.label}</span>${L.badge ? `<span class="qgb">${L.badge}</span>` : ''}</button>`;
     }).join('');
 
     let modalHtml = '';
-    if (st.modal === 'sanctuaire') {
+    if (st.modal === 'inventaire' || st.modal === 'lieux') {
+      const inv=st.modal==='inventaire', clans=SV.sermentFinal?5:Math.min(5,Math.floor(_('histDone')()/6));
+      const richesses=[['Acier',SV.steel,'Atelier'],['Perles',SV.pearl,'Boutique'],['Médailles',SV.medal,'Épreuves'],['Jetons de guilde',SV.guildM?.tokens,'Bastion'],['Simulations',SV.sim,'Campagne']];
+      modalHtml=`<div class="qg-modal-bg"><div class="qg-backdrop" data-x="qg:close"></div><div class="qg-modal">
+      <div class="qg-mh"><h2>${inv?'Inventaire':'Citadelle · '+clans+'/5 clans'}</h2><button class="qg-close" aria-label="Fermer" data-x="qg:close">✕</button></div>
+      <div class="qg-grid">${inv?richesses.map(([n,v,d])=>`<div class="qg-card"><span><b>${n} · ${(v||0).toLocaleString('fr-FR')}</b><small>${d}</small></span></div>`).join(''):lieux().filter(l=>l.modal||!window.Debloc||Debloc.ok(l.id)).map(l=>`<button class="qg-card" ${l.modal?'data-x="qg:'+l.id+'"':'data-go="'+l.id+'"'}><span class="ci">${I[l.ico]||''}</span><b>${l.label}</b></button>`).join('')}</div>
+      ${SV.sermentFinal && window.SermentFinal ? `<button class="qg-card" style="width:100%;margin:10px 0" data-x="qg:serment"><span aria-label="Bannière des cinq clans" style="width:36px;height:44px;background:linear-gradient(90deg,#cf4934 20%,#408edf 20% 40%,#4bb584 40% 60%,#ffc259 60% 80%,#9951c4 80%);clip-path:polygon(0 0,100% 0,100% 80%,50% 100%,0 80%)"></span><span><b>Gardien des Cinq · Citadelle réunifiée</b><small>Revoir Le Dernier Serment ▶</small></span></button>` : `<p class="sub">${inv?'':'Chaque serment restaure une partie des remparts. '}</p>`}
+      <label>Dragon de la citadelle <select id="qg-compagnon" class="chip" style="max-width:62%;background:#201c31;color:#fff4cd">${Object.keys(SV.owned).filter(id=>_('byId')(id)).map(id=>`<option value="${id}" ${id===(SV.dragonQG||SV.team[0])?'selected':''}>${_('byId')(id).name}</option>`).join('')}</select></label>
+      </div></div>`;
+    } else if (st.modal === 'sanctuaire') {
       modalHtml = `<div class="qg-modal-bg"><div class="qg-backdrop" data-x="qg:close"></div>
         <div class="qg-modal">
           <div class="qg-mh"><h2>Sanctuaire des Dragons</h2><button class="qg-close" data-x="qg:close" aria-label="Fermer">✕</button></div>
           <div class="qg-grid">
             <button class="qg-card" data-go="dragons"><span class="ci">${I.sanctuaire}</span><span><b>Mes Dragons</b><small>${own} sur ${tot} dragons · équipes & niveaux</small></span></button>
             <button class="qg-card" data-go="chests"><span class="ci">${I.chests}</span><span><b>Coffres ${nc ? `(${nc})` : ''}</b><small>${nc ? nc + ' coffre' + (nc > 1 ? 's' : '') + ' à ouvrir' : 'Aucun coffre en attente'}</small></span></button>
-            <button class="qg-card" data-go="shop"><span class="ci">${I.shop}</span><span><b>Boutique</b><small>Coffres magiques, éclats & or</small></span></button>
+            <button class="qg-card" data-go="shop"><span class="ci">${I.shop}</span><span><b>Boutique</b><small>Coffres mythiques, éclats & or</small></span></button>
             <button class="qg-card" data-go="atelier"><span class="ci">${I.atelier}</span><span><b>Atelier</b><small>${SV.gear.length} équipements · inventaire illimité ∞</small></span></button>
           </div>
         </div>
@@ -2444,7 +2619,7 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
         <div class="qg-modal">
           <div class="qg-mh"><h2>Campagne & Aventures</h2><button class="qg-close" data-x="qg:close" aria-label="Fermer">✕</button></div>
           <div class="qg-grid">
-            <button class="qg-card" data-go="camp"><span class="ci">${I.camp}</span><span><b>Campagne</b><small>Le Pacte de l’Abîme & boss de chapitres</small></span></button>
+            <button class="qg-card" data-go="camp"><span class="ci">${I.camp}</span><span><b>Campagne</b><small>Maîtrise · 3 étoiles par combat</small></span></button>
             <button class="qg-card" data-go="exp"><span class="ci">${I.exp}</span><span><b>Expédition</b><small>Traque Sarn : butin & simulation rapide</small></span></button>
             <button class="qg-card" data-go="tri"><span class="ci">${I.tri}</span><span><b>Épreuves Légendaires</b><small>Recrute les champions des Clans, dont Nihil</small></span></button>
           </div>
@@ -2473,8 +2648,8 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
 
     return `<div class="qg-wrap">
       <header class="qg-top">
-        <div class="qg-brand"><b>Arène des Dragons</b><small>QG</small></div>
-        <div class="qg-res"><span class="gold"><img class="wico rpg-ic xs" src="img/icons/res_gold.webp?v=296" alt="">${(SV.gold|0).toLocaleString('fr-FR')}<em class="qgw"> or</em></span><span class="gem"><img class="wico rpg-ic xs" src="img/icons/res_gem.webp?v=296" alt="">${(SV.gems|0).toLocaleString('fr-FR')}<em class="qgw"> gemmes</em></span><span class="st"><img class="wico rpg-ic xs" src="img/icons/res_steel.webp?v=296" alt="">${(SV.steel|0).toLocaleString('fr-FR')}<em class="qgw"> acier</em></span><span class="pe"><img class="wico rpg-ic xs" src="img/icons/res_pearl.webp?v=296" alt="">${(SV.pearl|0).toLocaleString('fr-FR')}<em class="qgw"> perles</em></span><span class="md"><img class="wico rpg-ic xs" src="img/icons/res_medal.webp?v=296" alt="">${(SV.medal|0).toLocaleString('fr-FR')}<em class="qgw"> méd.</em></span></div>
+        <div class="qg-brand">${SV.sermentFinal?'<b>Citadelle réunifiée</b><small>Gardien des Cinq</small>':'<b>Arène des Dragons</b><small>QG</small>'}</div>
+        <div class="qg-res"><span class="gold"><img class="wico rpg-ic xs" src="img/icons/res_gold.webp?v=296" alt="">${(SV.gold|0).toLocaleString('fr-FR')}<em class="qgw"> or</em></span><span class="gem"><img class="wico rpg-ic xs" src="img/icons/res_gem.webp?v=296" alt="">${(SV.gems|0).toLocaleString('fr-FR')}<em class="qgw"> gemmes</em></span><button class="chip" style="pointer-events:auto" data-x="qg:inventaire">Inventaire</button></div>
         <div class="qg-acct">${window.Compte ? Compte.puce() : '<button class="btn ghost" data-go="acct">Compte</button>'}</div>
       </header>
       ${window.EnergieReliques && EnergieReliques.qgHtml ? EnergieReliques.qgHtml() : ''}
@@ -2482,6 +2657,7 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
       <nav class="qg-pins" aria-label="Lieux du QG">${pins}</nav>
       <div class="qg-hint">Glisse pour tourner · touche un lieu du village</div>
       <div class="qg-corner">
+        <button class="qg-ico" style="width:auto;padding:0 12px;font-weight:700" data-x="qg:lieux">Lieux</button>
         <button class="qg-ico" data-x="snd" aria-label="${sndLbl}" title="${sndLbl}">${sndIco}</button>
         <button class="qg-ico" data-x="mus" aria-label="${snd >= 2 ? 'Couper la musique' : 'Remettre la musique'}" title="${snd >= 2 ? 'Couper la musique' : 'Remettre la musique'}">${snd >= 2 ? I.musOn : I.musOff}</button>
         <button class="qg-ico" data-x="qg:rules" aria-label="Règles" title="Règles">${I.rules}</button>
@@ -2491,8 +2667,17 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
     </div>`;
   }
 
+  document.addEventListener('change',e=>{
+    if(e.target.id!=='qg-compagnon'||!EV)return;
+    const sv=_('SV'),id=e.target.value;
+    if(!sv.owned[id]||!_('byId')(id))return;
+    sv.dragonQG=id;_('save')();st.modal=null;
+    if(_('HUB').live)build();
+    _('render')();
+  });
   function x(a) {
-    if (a === 'sanctuaire' || a === 'aventures' || a === 'boss' || a === 'rules') st.modal = a;
+    if (a === 'serment' && _('SV').sermentFinal) return window.SermentFinal?.jouer(_('SV'));
+    if (a === 'inventaire' || a === 'lieux' || a === 'sanctuaire' || a === 'aventures' || a === 'boss' || a === 'rules') st.modal = a;
     else if (a === 'close') st.modal = null;
     _('render')();
   }

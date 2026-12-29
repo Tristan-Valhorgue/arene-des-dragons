@@ -1,5 +1,5 @@
 /* Arène des Dragons — Campagne, Acte IV : 10 nouveaux niveaux très durs (étapes 91 à 100)
-   avec 6 à 10 ennemis simultanés dans le cercle et des vagues remplies de BOSS multi-attaques !
+   avec cinq ennemis au maximum par vague dans le cercle et des vagues remplies de BOSS multi-attaques !
    Module autonome (window.CampagneBoss10), branché dans index.html. */
 (() => {
   'use strict';
@@ -18,7 +18,7 @@
   const EXTRA_STORY = [
     {
       t: 'Acte IV — Les Forteresses de l’Abîme',
-      i: 'Acculés par la Coalition des cinq Clans et des peuples unis, les Seigneurs de l’Abîme ont regroupé leurs dernières légions. Ici, ils attaquent en masse — jusqu’à 9 ennemis dans le cercle, menés par plusieurs boss à la fois.',
+      i: 'Acculés par la Coalition des cinq Clans et des peuples unis, les Seigneurs de l’Abîme ont regroupé leurs dernières légions. Ici, ils attaquent en masse — par vagues de cinq combattants au maximum.',
       q: '« Cinq dragons contre les armées d’Abysmalis ? Venez voir ce que vaut votre alliance ! »',
       o: 'Les six forteresses sont tombées. Au sommet du Panthéon noir, tous les Seigneurs survivants se réunissent pour l’ultime jugement.',
       s: [
@@ -27,19 +27,19 @@
         ['Blizzard du Roi Wendigo', 'Le Roi Wendigo mène une horde glaciale de 8 créatures.', ['Les spectres du nord', 'Le Roi Wendigo & sa horde (8 ennemis)']],
         ['L’Enclume de Kragor', 'Kragor et Tecton déchaînent la forge infernale avec 8 colosses.', ['Les automates d’airain', 'Kragor & Tecton (8 ennemis)']],
         ['Jugement des Cieux Brisés', 'Khépri-Râ et Séraphon descendent des cieux avec une garde radieuse de 8 guerriers.', ['La garde solaire', 'Khépri-Râ & Séraphon (8 ennemis)']],
-        ['La Crypte du Silence', 'Trois champions d’Ombre et leur cour, 9 ennemis à la fois, t’attendent dans les ténèbres.', ['L’escorte de la Brume', 'Sire Bâillon, Arachnia & Valkor (9 ennemis)']]
+        ['La Crypte du Silence', 'Trois champions d’Ombre et leur cour, neuf ennemis en renforts successifs, t’attendent dans les ténèbres.', ['L’escorte de la Brume', 'Sire Bâillon, Arachnia & Valkor (9 ennemis)']]
       ]
     },
     {
       t: 'Acte IV — Le Panthéon des Seigneurs',
-      i: 'L’ultime bataille de la Coalition : les derniers Seigneurs de l’Abîme s’unissent par groupes de 4 à 10 boss simultanés pour briser définitivement l’Union des Clans et des peuples.',
+      i: 'L’ultime bataille de la Coalition : les derniers Seigneurs de l’Abîme s’unissent en escouades successives pour briser définitivement l’Union des Clans et des peuples.',
       q: '« Dix champions, un seul cercle. Personne n’a jamais survécu à la colère de l’Abîme. »',
-      o: 'L’impossible est accompli : le Jugement des Seigneurs s’incline devant la Coalition. La guerre des Clans est close — ton nom entre dans la légende de l’Arène !',
+      o: 'Les bannières des cinq Clans se dressent sur le Panthéon. Cette fois, aucune ne flotte au-dessus des autres. La guerre des Clans est close. Au fond du Donjon, le sort d’Abysmalis se joue encore.',
       s: [
-        ['Conseil I : Feu & Glace', 'Quatre champions élémentaires et leur garde — 8 ennemis en même temps.', ['Les gardiens élémentaires', '4 champions : Tecton, Kragor, Wendigo & Abyssor (8 ennemis)']],
+        ['Conseil I : Feu & Glace', 'Quatre champions élémentaires et leur garde — 8 ennemis en deux groupes.', ['Les gardiens élémentaires', '4 champions : Tecton, Kragor, Wendigo & Abyssor (8 ennemis)']],
         ['Conseil II : Nature & Lumière', 'Quatre champions de l’Abîme et 5 gardes — 9 ennemis déchaînés.', ['Les gardiens de l’Abîme', '4 champions : Sylvarak, Malhydra, Khépri-Râ & Séraphon (9 ennemis)']],
-        ['L’Armée de l’Abîme (10 ennemis)', 'Dix adversaires à la fois dans le cercle, menés par Sourdine et 3 champions !', ['La marée noire (8 ennemis)', 'L’Armée de l’Abîme au complet (10 ennemis)']],
-        ['LE PANTHÉON DES 10 BOSS', 'L’affrontement légendaire ultime : les 12 champions de l’Abîme en deux vagues, dont 10 BOSS ÉPIQUES EN MÊME TEMPS dans le cercle !', ['Le Prélude des 6 champions', 'LES 10 BOSS DU PANTHÉON (10 boss !)']]
+        ['L’Armée de l’Abîme (10 ennemis)', 'Deux groupes de cinq adversaires, menés par Sourdine et 3 champions !', ['La marée noire (8 ennemis)', 'L’Armée de l’Abîme au complet (10 ennemis)']],
+        ['LE PANTHÉON DES 10 BOSS', 'L’affrontement légendaire ultime : survis au prélude puis aux deux escouades de cinq boss du Panthéon !', ['Le Prélude des 6 champions', 'LES 10 BOSS DU PANTHÉON (10 boss !)']]
       ]
     }
   ];
@@ -119,7 +119,7 @@
         [['boss_sourdine', 1, 3.2, 2.15], ['boss_chevalier_neant', 1, 3.0, 2.2], ['boss_sire_baillon', 1, 3.0, 2.1], ['boss_reine_araignee', 1, 2.9, 2.15], ['hist_faucheur_voile', 0, 2.1, 2.05], ['hist_gargouille_astrale', 0, 2.2, 2.0], ['hist_oeil_abime', 0, 2.1, 2.05], ['chevalier_peste', 0, 2.1, 2.05], ['arachne_cristal', 0, 2.1, 2.1], ['necro', 0, 2.2, 2.05]]
       ]
     },
-    // 100 : LE PANTHÉON DES 10 BOSS (10 BOSS SIMULTANÉS DANS LE CERCLE !)
+    // 100 : LE PANTHÉON DES 10 BOSS (deux escouades de cinq)
     {
       env: 'nuit', lvl: 100, amb: false,
       waves: [
@@ -138,7 +138,7 @@
     if (Array.isArray(ctx.WEL)) EXTRA_WEL.forEach(e => ctx.WEL.push(e));
     if (Array.isArray(ctx.WSET)) EXTRA_WSET.forEach(st => ctx.WSET.push(st));
     if (Array.isArray(ctx.STORY)) EXTRA_STORY.forEach(st => ctx.STORY.push(st));
-    try { if (window.Histoire && Histoire.ajouter) Histoire.ajouter({ pages: EXTRA_STORY.map((st, k) => ({ id: 'acte4-' + k, titre: st.t, texte: st.i + ' ' + st.o, debloque: 'etape:' + (S0 + (k ? NB : 6)) })) }) } catch (e) { }
+    try { if (window.Histoire && Histoire.ajouter) Histoire.ajouter({ pages: (Histoire.dernierActe || EXTRA_STORY).map((st, k) => ({ id: 'acte4-' + k, titre: st.t, texte: st.i + ' ' + st.o, debloque: 'etape:' + (S0 + (k ? NB : 6)) })) }) } catch (e) { }
   }
 
   function etape(s) {
@@ -149,10 +149,20 @@
     const i = (s - 1) % 6;
     const stStory = EXTRA_STORY[idx < 6 ? 0 : 1];
     const stInfo = stStory.s[idx < 6 ? idx : idx - 6];
-    const waves = def.waves.map((wv, wi) => wv.map(([id, isB, hx, ax], ki) => ({
-      id, l: def.lvl, k: wi * 20 + ki + (isB ? 50 : 1),
-      boss: !!isB, eh: isB ? 2.6 : 1, hx, ax, vs: idx === 9 ? (wi ? .92 : 1.08) : 0   // v295 : taille à l'écran seulement
-    })));
+    const waves = [], caps = [];
+    def.waves.forEach((wv, wi) => {
+      const count = Math.ceil(wv.length / 5);
+      for (let part = 0; part < count; part++) {
+        const offset = Math.floor(part * wv.length / count);
+        const group = wv.slice(offset, Math.floor((part + 1) * wv.length / count));
+        waves.push(group.map(([id, isB, hx, ax], ki) => ({
+          id, l: def.lvl, k: wi * 20 + offset + ki + (isB ? 50 : 1),
+          boss: !!isB, eh: isB ? 2.6 : 1, hx, ax,
+          vs: group.length >= 4 ? (isB ? .88 : .84) : (isB ? 1.04 : .94)
+        })));
+        caps.push(stInfo[2][wi] + (count > 1 ? ' · ' + (part + 1) + '/' + count : ''));
+      }
+    });
     const lw = waves[waves.length - 1];
     const isFinal = idx === 9;
     const isChapBoss = idx === 5 || idx >= 6;
@@ -167,7 +177,7 @@
       env: def.env,
       title: stInfo[0],
       text: stInfo[1],
-      caps: stInfo[2],
+      caps,
       quote: isChapBoss ? stStory.q : '',
       first: {
         gold: isFinal ? 5000 : 800 + 45 * s,

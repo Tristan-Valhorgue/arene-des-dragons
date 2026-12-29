@@ -441,7 +441,7 @@ function finBox(){
  if(r.lost)return`<div class="endbox t1"><h2>Défaite</h2><p><b>Conseil :</b> ${ST.pend&&ST.pend.conseil||conseil(G)}</p><div class="rowb"><button class="btn big" data-x="cav:f:${i}">Réessayer</button><button class="btn ghost" data-go="cav">Le Volcan</button><button class="btn ghost" data-go="dragons">Mes dragons</button></div></div>`;
  const CH=J('CH'),st=[];
  if(r.first&&TXT.fin[i])st.push(`<p class="story">${TXT.fin[i]}</p>`);
- const nx=i<NR-1?`<button class="btn big" data-go="cav">${r.first?'Continuer l’ascension':'Retour au Volcan'}</button>${i+1<=lire().n?`<button class="btn ghost" data-x="cav:f:${i+1}">Rencontre ${i+2} tout de suite</button>`:''}`:`<button class="btn big" data-go="cav">${r.first?'Regarder le cratère':'Retour au Volcan'}</button>`;
+ const nx=i<NR-1?`<button class="btn big" data-go="cav">${r.first?'Niveau suivant':'Retour à la région'}</button>`:`<button class="btn big" data-go="cav">${r.first?'Regarder le cratère':'Retour au Volcan'}</button>`;
  return`<div class="endbox t0"><h2>${e.t}</h2>${st.join('')}<div class="loot">${curLt(r.gold,'','or')}${curLt(r.gems,'gm','gemmes',.12)}${r.chest?`<div class="lt new" style="animation-delay:.2s"><span class="chest sm" style="--c:${CH[r.chest].c}"><i></i></span><span><b>${CH[r.chest].n}</b></span></div>`:''}${curLt(r.steel,'st','acier',.25)}${F('gearLt')(r.gear,.3)}</div><div class="rowb">${nx}</div></div>`;
 }
 const TXT={fin:{9:'Vulcanor s’effondre en blocs fumants. Le chemin des Forges s’ouvre derrière lui.',19:'Igniferra s’abat dans sa propre fonte. Plus haut, le cratère gronde.',29:'Cataclysme se fige dans la roche. La caldeira ne sautera pas : le volcan s’endort… et sur l’horizon, une lueur nouvelle.'}};
@@ -639,6 +639,10 @@ function camNav(s,pos,look){const a=NP(s-.7),b=NP(s+.3);pos.set(a.x,a.y+4.6,a.z+
 const anim=(d,f,e)=>O().anim(d,f,e),pause=ms=>O().pause(ms),msg=(t,s,c)=>O().msg(t,s,c),cine=o=>O().cine(o),fondu=(o,b)=>O().fondu(o,b);
 async function arrivee(){
  const E=O().E,g=E.gen,c=lire(),f=Math.min(c.n,NR-1);ST.f=f;cine(1);E.s=f-1.3;E.sT=f;
+ if(!f&&!(J('SV').volcan?.cv||[]).includes('volcan_ouverture')){
+  await O().escale(3,'Les Neuf veulent réveiller Cataclysme avec le souffle des captifs. Brise les chaînes.');
+  if(g!==E.gen||!E.live)return;
+ }
  msg('Les Terres Volcaniques',c.n>=NR?'Cataclysme dort dans la roche. La montagne donne encore ses trésors.':`Chapitre 3 · ${ZONES[zo(f)].nom} · rencontre ${f+1} sur ${NR}`,'titre');F('sfx')('cast','feu');
  await anim(2600,p=>{E.s=O().lerp(f-1.3,f,O().sm(p))});if(g!==E.gen)return;msg(null);cine(0);E.s=E.sT=f;F('render')();
 }
@@ -675,7 +679,7 @@ function entrer(E){
  const T3=J('T3');E.pl=T3.scene.children.filter(o=>o.isPointLight&&o!==T3.fl).map(l=>[l,l.intensity]);E.pl.forEach(([l])=>l.intensity=0);T3.fl.intensity=0;
  T3.envAnim.push((t,dt)=>{J('WIND').value=t;F('ptUpload')(dt)});
  scene(E);
- const P=ST.pend;ST.pend=null;ST.recap=null;if(!P&&lire().n===0)cinema('volcan_ouverture');
+ const P=ST.pend;ST.pend=null;ST.recap=null;
  if(P)retour(P);else if(E.prev==='battle'){const c=lire();ST.f=Math.min(c.n,NR-1);E.s=E.sT=ST.f}else if(ST.revoir){ST.revoir=0;ST.f=NR-1;E.s=E.sT=NR-1;finale()}else arrivee();
 }
 function sortir(E){
@@ -743,7 +747,7 @@ function vue(){
  if(ST.vue)return nav('Aventure')+`<div class="cv vc"><aside class="cv-p">${O().onglets()}<div class="cv-h"><span class="cv-n">Chapitre 4</span><span class="cv-s lock">À venir</span></div><p class="cv-t">Le volcan s’est endormi. Du haut du cratère, on voit au loin une lueur nouvelle. La suite de l’aventure arrive bientôt.</p><p class="cv-r"><span class="cv-ok">Chapitre 3 terminé : Vulcanor, Igniferra et Cataclysme sont tombés.</span></p><div class="cv-a"><button class="btn big" data-x="cav:retour">Revoir le Volcan</button><button class="btn ghost" data-go="home">Accueil</button></div></aside>${bas}</div>`;
  const i=O().clamp(ST.f|0,0,NR-1),e=RENC[i],z=zo(i),k=i<c.n?'done':i===c.n?'cur':'lock',L=niv(i),r=REG.rec(i,L,k!=='done'),team=O().equipe(),tp=team.reduce((a,id)=>a+F('pOwn')(id),0);
  const ids=[];e.v.forEach(w=>w.forEach(s=>{if(!ids.includes(s.id))ids.push(s.id)}));
- const btn=k==='lock'?'<button class="btn big" disabled>Verrouillée</button>':!team.length?'<button class="btn big" disabled>Aucune équipe</button>':k==='done'?`<button class="btn big" data-x="cav:sim:1">Simuler ×1</button><button class="btn ghost" data-x="cav:sim:5">×5</button><button class="btn ghost" data-x="cav:go">Rejouer</button>`:`<button class="btn big" data-x="cav:go">Combattre</button>`;
+ const btn=k==='lock'?'<button class="btn big" disabled>Verrouillée</button>':!team.length?'<button class="btn big" disabled>Aucune équipe</button>':k==='done'?`<button class="btn big" data-x="cav:sim:1">Simuler ×1</button><button class="btn ghost" data-x="cav:sim:5">×5</button><button class="btn ghost" data-x="cav:go">Rejouer</button>`:`<button class="btn big" data-x="cav:go">Niveau suivant</button>`;
  const rec=ST.recap&&ST.recap.i===i?(ST.recap.c?`<span class="cv-ko">Conseil : ${ST.recap.c}</span>`:`<span class="cv-ok">Reçu : ${ST.recap.t}</span>`):`${k==='done'?'Rejouer':'1re victoire'} : <b>${(r.gold).toLocaleString('fr-FR')} or</b> · <b>${r.gems} gemmes</b> · ${r.steel} acier${r.chest?' · '+J('CH')[r.chest].n.toLowerCase():''}${modTx(e.boss?'volcB':'volc',k!=='done')}`;
  const zl=`<p class="vc-z">${ZONES[z].nom}${e.waves||e.v.length>1?` · ${e.v.length} vagues`:''}</p>`;
  return nav('Les Terres Volcaniques')+`<div class="cv vc"><aside class="cv-p ${k}" aria-live="polite">${O().onglets()}${zl}<div class="cv-h"><span class="cv-n">${e.boss?'Boss':'Rencontre '+(i+1)}<small>${e.boss?' · rencontre '+(i+1):' / '+NR}</small></span><span class="cv-s ${k}">${{done:'Vaincue',cur:'À affronter',lock:'Plus loin'}[k]}</span></div>

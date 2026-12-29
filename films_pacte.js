@@ -6,13 +6,13 @@
   const films = {
     1:{url:'img/cine/pacte-1.mp4?v=324',first:0,cuts:[0,10.33333,20.16667,30]},
     2:{url:'img/cine/pacte-2.mp4?v=324',first:1,cuts:[0,8]},
-    3:{url:'img/cine/pacte-3.mp4?v=324',first:1,cuts:[0,8]},
+    3:{url:'img/cine/pacte-3.mp4?v=recit1',first:0,cuts:[0,11.5,20.4,30.9]},
     4:{url:'img/cine/pacte-4.mp4?v=324',first:1,cuts:[0,8]},
     5:{url:'img/cine/pacte-5.mp4?v=324',first:1,cuts:[0,8]},
     6:{url:'img/cine/pacte-6.mp4?v=324',first:1,cuts:[0,8]},
-    7:{url:'img/cine/pacte-7.mp4?v=324',first:1,cuts:[0,8]},
-    8:{url:'img/cine/pacte-8.mp4?v=324',first:1,cuts:[0,8]},
-    9:{url:'img/cine/pacte-9.mp4?v=324',first:2,cuts:[0,8]},
+    7:{url:'img/cine/pacte-7.mp4?v=recit1',first:0,cuts:[0,12.2,22.4,31.6]},
+    8:{url:'img/cine/pacte-8.mp4?v=recit1',first:0,cuts:[0,12,22.7,32.9]},
+    9:{url:'img/cine/pacte-9.mp4?v=recit1',first:0,cuts:[0,14.6,24.7,37]},
     10:{url:'img/cine/pacte-10.mp4?v=324',first:1,cuts:[0,8,15]}
   };
   /* économie de données demandée sur le téléphone, ou réseau très lent : pas de film */
@@ -58,7 +58,7 @@
     /* iPhone : le volume d'une vidéo ne se règle pas depuis la page. Le film y reste muet, sinon il couvrirait la voix. */
     let reglable=true;
     try{v.volume=.37;reglable=Math.abs(v.volume-.37)<.02}catch(e){reglable=false}
-    let muet=!reglable, gain=0;
+    let muet=true, gain=0; // Les voix proviennent exclusivement des prises séparées de Paul K.
     let active=false, paused=false, visible=false, closed=false, jete=false, epoch=0, attente=0;
     let coupe=false, saut=false;   /* pour le plan en cours : le réseau n'a pas suivi ; le film est déjà entré en cours de route */
     /* le plan en cours occupe le film de « debut » à « fin » (secondes) et dure « duree » ms */

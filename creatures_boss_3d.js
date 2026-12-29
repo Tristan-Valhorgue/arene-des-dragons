@@ -298,7 +298,7 @@
     propre numéro (à changer quand le fichier léger est republié seul : son adresse doit changer). */
  const LEGER={dj_abysmalis:1,dj_chronovex:1,dj_malefor:1,dj_mycora:1,dj_nyxaroth:1,dj_sylvanok:1,dj_thalassor:1,dj_vulkrag:1,dj_valkor:1,dj_glaciaris:1};
  const TACTILE=!!(window.matchMedia&&matchMedia('(pointer:coarse)').matches);
- const fichier=(key,url)=>{const q=url.indexOf('?'),nu=q<0?url:url.slice(0,q);return TACTILE&&LEGER[key]&&nu==='models/ennemis_aaa/'+key+'.glb'?'models/ennemis_aaa/'+key+'_tel.glb'+(LEGER[key]>1?'?v='+LEGER[key]:q<0?'':url.slice(q)):url};
+ const fichier=(key,url)=>{const q=url.indexOf('?'),nu=q<0?url:url.slice(0,q);return (TACTILE||(key==='dj_abysmalis'&&!!document.getElementById('ad-boot')))&&LEGER[key]&&nu==='models/ennemis_aaa/'+key+'.glb'?'models/ennemis_aaa/'+key+'_tel.glb'+(LEGER[key]>1?'?v='+LEGER[key]:q<0?'':url.slice(q)):url};
 
  function loadGLBUrl(key,url,cb){
   vu(key);

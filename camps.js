@@ -226,19 +226,18 @@
   /* ---------- 4. missions de camp (prolongent les épreuves légendaires : tableau TRI du jeu) ---------- */
   const PALIERS = [{ st: 1, lv: 8, w: ['nn', 'ncn'], medal: 30 }, { st: 2, lv: 12, w: ['mmmm', 'nen'], medal: 40 },
     { st: 2, lv: 16, w: ['ccn', 'nen'], medal: 50 }, { st: 3, lv: 20, w: ['nn', 'G'], medal: 70 }];
-  const NIHIL_ETOILES = [3, 3, 3, 4, 4];      // avant : 3, 3, 4, 4, 5 (l'équipe est désormais limitée à la Nuit)
-  const ECLATS_DEJA = 20;                     // champion déjà possédé : éclats au premier succès du dernier palier
+
   const MISSIONS = [
     { id: 'pyrrhos', cp: 'feu', t: 'L’Épreuve du Brasier', env: 'volcan', gh: 5, q: '« Montre-moi un feu qui ne s’éteint pas. »',
-      i: 'Pyrrhos ne se lie qu’au Clan du Brasier. Quatre paliers où seuls les dragons de feu peuvent entrer, chacun plus exigeant : chaque dragon aligné doit être à 5★ et au niveau demandé.',
+      i: 'Pyrrhos ne se lie qu’au Clan du Brasier. Quatre paliers où seuls les dragons de feu peuvent entrer, chacun plus exigeant : aligne cinq dragons à 1★, 2★, 2★ puis 3★ au niveau demandé.',
       o: 'Pyrrhos s’incline au milieu des cendres. « Ton feu tient. Le mien brûlera à côté. » Il rejoint ta réserve.',
       m: [['Les braises', 'Les gardiens du cratère éprouvent tes flammes.'], ['La coulée', 'Une nuée surgit du cratère, puis son gardien.'], ['Les forges ardentes', 'Deux champions du volcan, puis un vétéran.'], ['Face au Ravageur', 'Pyrrhos descend lui-même dans l’arène.']] },
     { id: 'nerys', cp: 'eau', t: 'L’Épreuve des Marées', env: 'plage', gh: 5, q: '« La mer garde ce qu’elle prend. »',
-      i: 'Nérys ne répond qu’au Clan des Marées. Quatre paliers où seuls les dragons d’eau peuvent entrer, chacun plus exigeant : chaque dragon aligné doit être à 5★ et au niveau demandé.',
+      i: 'Nérys ne répond qu’au Clan des Marées. Quatre paliers où seuls les dragons d’eau peuvent entrer, chacun plus exigeant : aligne cinq dragons à 1★, 2★, 2★ puis 3★ au niveau demandé.',
       o: 'Nérys referme les yeux et la marée se calme. « Tu sais attendre. Je viendrai. » Elle rejoint ta réserve.',
       m: [['Le reflux', 'Les gardiens de la grève testent ta patience.'], ['Les brisants', 'Une vague de petites bêtes, puis ce qui les pousse.'], ['La fosse', 'Deux champions remontent des profondeurs.'], ['Face à la Dame des abysses', 'Nérys sort de l’eau, immense.']] },
     { id: 'sylvaris', cp: 'nature', t: 'L’Épreuve de la Forêt', env: 'foret', gh: 5, q: '« La forêt ne pardonne pas aux pressés. »',
-      i: 'Sylvaris ne suit que le Clan de la Forêt. Quatre paliers où seuls les dragons de nature peuvent entrer, chacun plus exigeant : chaque dragon aligné doit être à 5★ et au niveau demandé.',
+      i: 'Sylvaris ne suit que le Clan de la Forêt. Quatre paliers où seuls les dragons de nature peuvent entrer, chacun plus exigeant : aligne cinq dragons à 1★, 2★, 2★ puis 3★ au niveau demandé.',
       o: 'Sylvaris replie ses crocs. « Tes racines sont profondes. Je pousserai avec toi. » Il rejoint ta réserve.',
       m: [['La lisière', 'Les guetteurs des sous-bois t’attendent.'], ['Les ronciers', 'Une nuée sort des buissons, puis son gardien.'], ['La canopée', 'Deux champions tombent des arbres.'], ['Face au Venin', 'Sylvaris se déroule entre les troncs.']] }
   ];
@@ -326,7 +325,7 @@
         else us.forEach(u => applique(u, f, 1));
       });
     }
-    if (g.kind === 'tri') { const T = B.TRI[g.ti]; if (T && T.cp) g.cpTri = { id: T.id, owned: !!B.SV.owned[T.id], first: (B.SV.tr[T.id] || 0) <= g.tmi, last: g.tmi === T.m.length - 1 } }
+
     annonceChefs(g);
   }
   /* rappel discret à l'écran + ligne du journal */
@@ -404,14 +403,8 @@
     if (y) { g.cp.sauve[t.team] = 1; t.hp = 1 + Math.round(t.max * .2); B.pop(t, 'RACINES PROFONDES', 'heal'); B.log(`${B.N(y)} retient ${B.N(t)} au bord de la chute.`); return true }
     return false;
   }
-  /* fin d'un combat : champion déjà possédé → éclats */
-  function fin(g) {
-    const x = g && g.cpTri; if (!x || g.winner !== 0 || x.done) return; x.done = 1;
-    if (x.first && x.last && x.owned) {
-      const msg = B.addSh(x.id, ECLATS_DEJA); if (g.rew) g.rew.cpSh = ECLATS_DEJA; B.save();
-      bandeau(`${emb(B.byId(x.id).el)}<span class="cpx"><b>+${ECLATS_DEJA} éclats ${window.deNom ? deNom(esc(B.byId(x.id).name)) : 'de ' + esc(B.byId(x.id).name)}</b><small>${esc(msg || 'Champion déjà dans ta réserve.')}</small></span>`);
-    }
-  }
+  // L’attribution et la sauvegarde sont centralisées dans finish2.
+  function fin() {}
   function bandeau(h) { let box = document.getElementById('cpann'); if (box) box.remove(); box = document.createElement('div'); box.id = 'cpann'; box.innerHTML = `<div class="cpan t0">${h}</div>`; document.body.appendChild(box); setTimeout(() => box.classList.add('out'), 5200); setTimeout(() => box.remove(), 6000) }
 
   /* ---------- missions de camp ---------- */
@@ -423,14 +416,14 @@
     const waves = m.w.map(s => s === 'G' ? [{ id: T.id, l: lv, giant: true, gh: T.gh || 5, k: 99 }] : [...s].map(P));
     return { lv, waves, title: m.t, text: m.d, caps: m.w.map((s, k) => s === 'G' ? B.byId(T.id).name : k ? 'La relève' : 'La garde'), quote: T.q };
   }
-  const triNote = T => T && T.cp ? `<p class="cpnote">${emb(T.cp)} <b>Mission de camp :</b> seuls les dragons ${esc(CAMPS[T.cp].du)} peuvent entrer. ${B.byId(T.id).name} est ${T.id === 'astrae' ? 'la championne' : 'le champion'} du ${esc(CAMPS[T.cp].n)} : ${T.id === 'astrae' ? 'elle' : 'il'} ne sort d’aucun coffre.${B.SV.owned[T.id] ? ` Déjà dans ta réserve : réussir le dernier palier rapporte ${ECLATS_DEJA} éclats.` : ''}</p>` : '';
+  const triNote = T => T && T.cp ? `<p class="cpnote">${emb(T.cp)} <b>${esc(CAMPS[T.cp].n)}</b> · Cinq dragons ${esc(CAMPS[T.cp].du)}. Chaque mission donne ses éclats une seule fois, dans l’ordre. Rejouer rapporte des ressources.</p>` : '';
 
   /* phrase de la condition d'une mission : précise le camp exigé */
   const triCamp = T => T && T.cp ? ` <b>${esc(CAMPS[T.cp].du)}</b>` : '';
   /* aide sous le choix d'équipe quand il manque des dragons : ceux du camp qui ne sont pas prêts, et ce qui leur manque */
   function triAide(T, m, n) {
     if (!T || !T.cp || n >= 5) return '';
-    const K = CAMPS[T.cp], own = B.SV.owned, reqSt = Math.max(5, m.st || 5);
+    const K = CAMPS[T.cp], own = B.SV.owned, reqSt = m.st;
     const pas = Object.keys(own).filter(id => { const c = B.byId(id), o = own[id]; return c && c.el === T.cp && (o.s < reqSt || o.l < m.lv) })
       .sort((x, y) => (own[y].l - own[x].l) || (own[y].s - own[x].s));
     const cartes = pas.map(id => { const c = B.byId(id), o = own[id];
@@ -568,11 +561,11 @@ ${pas.length ? `<p class="sub">Tes dragons ${esc(K.du)} pas encore prêts (ce qu
     /* champions : hors coffres (déjà exclus : x), hors perles, missions de camp */
     ORDRE.forEach(k => { const id = CAMPS[k].champ, c = B.byId(id); if (!c) return; c.x = 1; const i = B.LEG.indexOf(id); if (i >= 0) B.LEG.splice(i, 1) });
     B.TRI.forEach(T => { const k = ORDRE.find(j => CAMPS[j].champ === T.id); if (!k) return; T.cp = k; T.m.forEach(m => { m.cp = k }) });
-    const nh = B.TRI.find(T => T.id === 'nihil'); if (nh) nh.m.forEach((m, i) => { m.st = 5 });
+    B.TRI.forEach(T => T.m.forEach((m, i) => { m.st = i + 1 }));
     MISSIONS.forEach(M => {
       if (B.TRI.some(T => T.id === M.id)) return;
       B.TRI.push({ id: M.id, cm: 1, cp: M.cp, t: M.t, tier: 2, env: M.env, gh: M.gh, q: M.q, i: M.i, o: M.o,
-        m: PALIERS.map((p, j) => ({ t: M.m[j][0], d: M.m[j][1], st: 5, lv: p.lv, w: p.w.slice(), medal: p.medal, cp: M.cp })) });
+        m: PALIERS.map((p, j) => ({ t: M.m[j][0], d: M.m[j][1], st: p.st, lv: p.lv, w: p.w.slice(), medal: p.medal, cp: M.cp })) });
     });
   }
 

@@ -1,5 +1,5 @@
 /* Arène des Dragons — quêtes du jour (window.Quetes).
-   Chaque jour (heure de l'appareil), 3 quêtes tirées parmi les MODELES ci-dessous, adaptées à l'avancement.
+   Chaque jour (heure de l'appareil), 10 quêtes tirées parmi les MODELES ci-dessous, adaptées à l'avancement.
    Tout l'état vit dans SV.qj (suit la partie, donc le compte). La progression se lit surtout sur les compteurs
    que le jeu tient déjà (SV.ct.win, sim, up, forge, boss, SV.stage, niveaux des dragons) : écart depuis le relevé du matin.
    Sans ce fichier, le jeu marche comme avant (toutes les accroches sont gardées par window.Quetes). */
@@ -7,9 +7,9 @@
   'use strict';
 
   /* =================== RÉCOMPENSES (à régler ici) =================== */
-  /* « or » = OR_BASE + OR_PAR_ETAPE × étape atteinte (arrondi à 10), fixé au tirage du matin.
+  /* « or » = OR_BASE + OR_PAR_NIVEAU × niveaux de compte acquis (arrondi à 10), fixé au tirage du matin.
      Pour comparer : rejouer une étape gagnée rapporte 24 + 12 × étape en or (× 1,6 sur un géant) et 1 gemme. */
-  const OR_BASE = 300, OR_PAR_ETAPE = 24;
+  const OR_BASE = 300, OR_PAR_NIVEAU = 24;
   /* récompense de chaque modèle : TOUTES les quêtes du jour donnent de l'or (+ ressources) */
   const RECOMP = {
     win3:  { or: 1.1, acier: 12, sim: 2 },
@@ -25,8 +25,8 @@
     dj:    { or: 1.3, perles: 16, sim: 2 },
     lvl:   { or: 1.4, acier: 15 }
   };
-  const BONUS = { coffre: 'legende', or: 2.0, gemmes: 12, acier: 25, perles: 15 }; // les 3 quêtes du jour faites -> Coffre Légendaire + or !
-  const SERIE = { jours: 7, coffre: 'magique', gemmes: 25 };                      // tous les 7 jours « 3 sur 3 » -> Coffre Magique !
+  const BONUS = { coffre: 'legende', or: 2.0, gemmes: 12, acier: 25, perles: 15 }; // les 10 quêtes du jour faites -> Coffre Légendaire + or !
+  const SERIE = { jours: 7, coffre: 'magique', gemmes: 25 };                      // tous les 7 jours « 10 sur 10 » -> Coffre Mythique !
   /* XP de compte : comme un palier de quête (Compte.quete, 15 XP) par quête, et une fois pour le bonus */
 
   /* =================== MODÈLES DE QUÊTES =================== */
@@ -39,18 +39,28 @@
   const nCh = () => Object.values(B.SV.chests || {}).reduce((a, b) => a + (b | 0), 0);
   const elsOwned = () => [...new Set(Object.keys(B.SV.owned || {}).map(id => { const c = B.byId(id); return c && c.el }).filter(Boolean))];
   const MODELES = [
+    ...[
+      ['match', 4, 'Terminer 4 combats sans simulation'],
+      ['debout', 5, 'Cumuler 5 survivants lors de victoires'],
+      ['net', 1, 'Gagner sans perdre de dragon'],
+      ['vague', 2, 'Remporter 2 combats en solo'],
+      ['deploiement', 12, 'Déployer 12 dragons au total en combat'],
+      ['reserve', 1, 'Consulter la collection de dragons'],
+      ['inventaire', 1, 'Consulter tes coffres'],
+      ['endurant', 2, 'Gagner 2 combats avec un dragon à plus de la moitié de ses PV']
+    ].map(([k,n,t]) => ({ k, n, t, g:k, p:1, v:() => ct('qj_'+k), ok:() => true })),
     { k: 'win3', g: 'win', p: 3, n: 3, t: 'Gagner 3 combats', v: () => ct('win'), ok: () => true },
-    { k: 'win6', g: 'win', p: 2, n: 6, t: 'Gagner 6 combats', v: () => ct('win'), ok: sv => sv.stage >= 3 },
+    { k: 'win6', g: 'win', p: 2, n: 6, t: 'Gagner 6 combats', v: () => ct('win'), ok: sv => B.niveau() >= 5 },
     { k: 'elem', g: 'elem', p: 3, n: 2, t: 'Gagner 2 combats avec un dragon %e dans l’équipe', v: q => ct('qj_el_' + q.el), ok: () => elsOwned().length > 0 },
     { k: 'ult', g: 'ult', p: 3, n: 4, t: 'Déclencher 4 ultimes', v: () => ct('qj_ult'), ok: () => true },
-    { k: 'boss', g: 'boss', p: 2, n: 1, t: 'Vaincre 1 Ancien, géant ou boss de donjon', v: () => ct('boss'), ok: sv => sv.stage >= 6 },
+    { k: 'boss', g: 'boss', p: 2, n: 1, t: 'Vaincre 1 Ancien, géant ou boss de donjon', v: () => ct('boss'), ok: sv => (sv.histStage >= 6 || sv.stage >= 6 || ouvert('dj')) },
     { k: 'sim', g: 'sim', p: 2, n: 5, t: 'Utiliser 5 cartes de simulation', v: () => ct('sim'), ok: sv => sv.stage >= 1 && (sv.sim | 0) >= 5 },
-    { k: 'coffre', g: 'coffre', p: 2, n: 1, t: 'Ouvrir 1 coffre', v: () => ct('qj_coffre'), ok: sv => nCh() > 0 || (sv.gems | 0) >= 15 },
-    { k: 'up', g: 'forge', p: 2, n: 2, t: 'Améliorer 2 fois un module à la forge', v: () => ct('up'), ok: sv => (sv.gear || []).some(g => (g.l | 0) < 5) && (sv.steel | 0) >= 20 },
+    { k: 'coffre', g: 'coffre', p: 2, n: 1, t: 'Ouvrir 1 coffre', v: () => ct('qj_coffre'), ok: sv => nCh() > 0 },
+    { k: 'up', g: 'forge', p: 2, n: 2, t: 'Améliorer 2 fois un module à la forge', v: () => ct('up'), ok: sv => (sv.gear || []).reduce((n,g) => n + Math.max(0, 5 - (g.l | 0)), 0) >= 2 && (sv.steel | 0) >= 20 },
     { k: 'forge', g: 'forge', p: 1, n: 1, t: 'Forger 1 module avec des fragments', v: () => ct('forge'), ok: sv => Object.values(sv.fr || {}).some(n => n >= 10) },
-    { k: 'exp', g: 'mode', p: 2, n: 2, t: 'Gagner 2 combats d’expédition', v: () => ct('qj_exp'), ok: sv => sv.stage >= 4 && ouvert('exp') },
+    { k: 'exp', g: 'mode', p: 2, n: 2, t: 'Gagner 2 combats d’expédition', v: () => ct('qj_exp'), ok: sv => ouvert('exp') && (sv.ex?.node || 0) <= 8 },
     { k: 'dj', g: 'mode', p: 2, n: 1, t: 'Gagner 1 combat au Donjon', v: () => ct('qj_dj'), ok: sv => (sv.dj | 0) >= 1 && ouvert('dj') },
-    { k: 'lvl', g: 'lvl', p: 2, n: 3, t: 'Faire gagner 3 niveaux à tes dragons', v: () => lvSum(), ok: sv => Object.values(sv.owned || {}).some(o => (o.l | 0) < Math.min(B.MAXLVL, window.Debloc && Debloc.plaf ? Debloc.plaf() : 99)) }
+    { k: 'lvl', g: 'lvl', p: 2, n: 3, t: 'Faire gagner 3 niveaux à tes dragons', v: () => lvSum(), ok: sv => Object.values(sv.owned || {}).reduce((sum,o) => sum + Math.max(0, Math.min(B.MAXLVL, window.Debloc && Debloc.plaf ? Debloc.plaf() : 99) - o.l), 0) >= 3 }
   ];
 
   let B = null, msg = '';                         // pont vers le jeu (donné par index.html) ; message après une réclamation
@@ -68,17 +78,17 @@
   /* ---------- tirage fixé par la date ---------- */
   function graine(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) } return h >>> 0 }
   function alea(seed) { let a = seed; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 } }
-  const orDu = sv => Math.round((OR_BASE + OR_PAR_ETAPE * (sv.stage | 0)) / 10) * 10;
+  const orDu = sv => Math.round((OR_BASE + OR_PAR_NIVEAU * Math.max(0, B.niveau() - 1)) / 10) * 10;
   function prix(k, sv) {
-    const r = RECOMP[k] || {}, o = {};
+    const r = RECOMP[k] || { or: .45 }, o = {};
     if (r.or) o.gold = Math.round(orDu(sv) * r.or / 10) * 10;
     if (r.gemmes) o.gems = r.gemmes; if (r.acier) o.steel = r.acier; if (r.perles) o.pearl = r.perles;
     if (r.sim) o.sim = r.sim; if (r.coffre) o.chest = r.coffre;
     return o;
   }
-  function tirer(j) {
-    const sv = B.SV, r = alea(graine('arene-qj-' + j)), pool = MODELES.filter(m => { try { return m.ok(sv) } catch (e) { return false } }), out = [], grp = new Set();
-    while (out.length < 3 && pool.length) {
+  function tirer(j, deja = []) {
+    const sv = B.SV, r = alea(graine('arene-qj-' + j)), pool = MODELES.filter(m => { try { return m.ok(sv) } catch (e) { return false } }), out = deja.slice(), grp = new Set(deja.map(q => def(q.k)?.g));
+    while (out.length < 10 && pool.length) {
       const dispo = pool.filter(m => !grp.has(m.g)); if (!dispo.length) break;
       let x = r() * dispo.reduce((a, m) => a + m.p, 0), m = dispo[0];
       for (const d of dispo) { x -= d.p; if (x < 0) { m = d; break } }
@@ -92,19 +102,24 @@
 
   /* ---------- état du jour (SV.qj) ---------- */
   /* SV.qj = { j: 'AAAA-MM-JJ', l: [{k, n, el?, b: relevé du matin, r: récompense, c: réclamée}], bo: bonus réclamé,
-              sr: jours « 3 sur 3 » de la série en cours (0 à 6), tot: total de jours « 3 sur 3 » } */
+              sr: jours « 10 sur 10 » de la série en cours (0 à 6), tot: total de jours « 10 sur 10 » } */
   function etat() {
     const sv = B.SV, t = jour();
     let q = sv.qj;
     if (!q || typeof q !== 'object' || !Array.isArray(q.l) || typeof q.j !== 'string') q = sv.qj = { j: '', l: [], bo: 0, sr: 0, tot: 0 };
     if (t > q.j) {                                   // nouveau jour (si l'horloge recule, on garde les quêtes en cours)
-      const oldJ = q.j, oldSt = { l: q.l.slice(), bo: q.bo, sr: q.sr, tot: q.tot };
+      const oldJ = q.j, oldSt = { l: q.l.slice(), prime: q.prime, bo: q.bo, sr: q.sr, tot: q.tot };
       // Mettre à jour q.j et q.l AVANT reportHier() pour empêcher toute ré-entrance si xp() déclenche un rendu !
-      q.j = t; q.l = tirer(t); q.bo = 0;
+      q.j = t; q.l = tirer(t); q.bo = 0; q.prime = bonusObj(sv);
       const gain = oldJ ? reportHier(oldSt, q) : '';
       if (gain) B.toast('Quêtes du jour d’hier non réclamées, ajoutées : ' + gain + '.');
       setTimeout(() => { try { B.save(); } catch (e) { } }, 0);
     } else if (Array.isArray(q.l)) {
+      if (!q.prime) q.prime = bonusObj(sv);
+      if (q.l.length < 10 && q.j === t) {
+        q.l = tirer(t, q.l);
+        setTimeout(() => B.save(), 0);
+      }
       // Garantit que même les quêtes déjà tirées aujourd'hui donnent de l'or
       q.l.forEach(it => {
         if (it && it.r && !it.r.gold) {
@@ -127,7 +142,7 @@
     if (o.pearl) sv.pearl += o.pearl; if (o.sim) sv.sim += o.sim;
     if (o.chest) { sv.chests = sv.chests || {}; sv.chests[o.chest] = (sv.chests[o.chest] | 0) + 1 }
   }
-  const CHN = { bois: 'coffre en bois', argent: 'coffre d’argent', or: 'coffre d’or', legende: 'coffre légendaire', magique: 'coffre magique' };
+  const CHN = { bois: 'coffre en bois', argent: 'coffre d’argent', or: 'coffre d’or', legende: 'coffre légendaire', magique: 'coffre mythique' };
   function bonusObj(sv) {
     return { gold: Math.round(orDu(sv) * BONUS.or / 10) * 10, gems: BONUS.gemmes, steel: BONUS.acier, pearl: BONUS.perles, chest: BONUS.coffre };
   }
@@ -140,7 +155,7 @@
   }
   const xp = () => { if (window.Compte && Compte.quete) Compte.quete('jour') };
   function bonusVerse(st) {
-    const bo = bonusObj(B.SV);
+    const bo = st.prime || bonusObj(B.SV);
     verser(bo); st.bo = 1; xp();
     st.tot = (st.tot | 0) + 1; st.sr = (st.sr | 0) + 1;
     let s = txt(bo);
@@ -168,6 +183,12 @@
 
   /* ---------- ce que le jeu appelle ---------- */
   function init(b) { B = b; css() }
+  function visite(to) {
+    if (!B || (to !== 'dragons' && to !== 'chests')) return;
+    const k = to === 'dragons' ? 'reserve' : 'inventaire';
+    if (!etat().l.some(q => q.k === k && !q.c && !fait(q))) return;
+    ev('qj_' + k); B.save();
+  }
   function pret() {                                         // nombre de choses à réclamer (pastille du bouton Quêtes)
     if (!B) return 0; try {
       const st = etat(); let n = st.l.filter(q => !q.c && fait(q)).length;
@@ -180,7 +201,15 @@
   function ult(u, G) { if (!B || !G || G.auto || (G.mode !== 'solo' && G.mode !== 'pvp') || u.team !== moi(G)) return; ev('qj_ult') }
   function combat(G) {                                      // appelé une fois, juste après finish()
     if (!B || !G || G.auto || G.qjv || (G.mode !== 'solo' && G.mode !== 'pvp')) return; G.qjv = 1;
-    if (G.winner !== moi(G)) return;
+    const al = G.units.filter(u => u.team === moi(G) && u.tpl);
+    ev('qj_match');
+    if (al.length) ev('qj_deploiement', al.length);
+    if (G.winner !== moi(G)) { B.save(); return; }
+    const vivants = al.filter(u => !u.dead && u.hp > 0);
+    if (vivants.length) ev('qj_debout', vivants.length);
+    if (al.length && al.length === vivants.length) ev('qj_net');
+    if (vivants.some(u => u.hp > u.max / 2)) ev('qj_endurant');
+    if (G.mode === 'solo') ev('qj_vague');
     const els = new Set(G.units.filter(u => u.team === moi(G) && u.tpl).map(u => u.tpl.el));
     els.forEach(e => ev('qj_el_' + e));
     if (G.mode === 'solo' && G.kind === 'exp') ev('qj_exp');
@@ -193,7 +222,7 @@
   function vue() {
     if (!B) return '';
     const m0 = msg; msg = '';
-    const st = etat(), t = jour(), avance = st.j > t, all = tousFaits(st), allc = all, bo = bonusObj(B.SV);
+    const st = etat(), t = jour(), avance = st.j > t, all = tousFaits(st), allc = all, bo = st.prime || bonusObj(B.SV);
     const ligne = (q, i) => {
       const m = def(q.k), v = prog(q), ok = v >= q.n && !q.c, w = Math.round(v / q.n * 100);
       const tt = (m ? m.t : q.k).replace('%e', `<span class="el" style="--e:${elc(q.el)}">${ELN[q.el] || q.el}</span>`);
@@ -203,7 +232,7 @@
     const dots = Array.from({ length: SERIE.jours }, (_, i) => `<i class="${i < (st.sr | 0) ? 'on' : ''}"></i>`).join('');
     return `<section class="qjbox"><h3>Quêtes du jour <small class="qjt">${avance ? 'horloge de l’appareil en arrière : les quêtes restent celles du ' + st.j.split('-').reverse().join('/') : 'nouvelles dans <span data-qjt>' + reste() + '</span>'}</small></h3>${m0 ? `<p class="note">${m0}</p>` : ''}
 <div class="ql qjl">${st.l.map(ligne).join('') || '<p class="sub">Aucune quête du jour pour l’instant.</p>'}
-<div class="qi qjb${st.bo ? ' done' : ''}${allc && !st.bo ? ' qjok' : ''}"><span class="qt"><b>Les 3 quêtes du jour</b><small>${st.bo ? 'Bonus reçu' : `${st.l.filter(fait).length} / ${st.l.length}`} · <span class="qjr">${txt(bo)}</span></small><span class="qjs" title="Série">${dots}<small>Série ${st.sr | 0}/${SERIE.jours} : 1 ${CHN[SERIE.coffre]} et ${SERIE.gemmes} gemmes au ${SERIE.jours}e jour complet (un jour manqué n’efface rien)</small></span></span>`
+<div class="qi qjb${st.bo ? ' done' : ''}${allc && !st.bo ? ' qjok' : ''}"><span class="qt"><b>Les 10 quêtes du jour</b><small>${st.bo ? 'Bonus reçu' : `${st.l.filter(fait).length} / ${st.l.length}`} · <span class="qjr">${txt(bo)}</span></small><span class="qjs" title="Série">${dots}<small>Série ${st.sr | 0}/${SERIE.jours} : 1 ${CHN[SERIE.coffre]} et ${SERIE.gemmes} gemmes au ${SERIE.jours}e jour complet (un jour manqué n’efface rien)</small></span></span>`
       + `<button class="btn${allc && !st.bo ? '' : ' ghost'}" data-x="qj:b"${allc && !st.bo ? '' : ' disabled'}>${st.bo ? 'Reçu' : allc ? 'Bonus' : 'En cours'}</button></div></div></section>`;
   }
   const elc = e => ({ feu: '#ff6a2a', eau: '#3aa6e8', nature: '#5fbf4e', lumiere: '#ffd84d', ombre: '#a06be0' })[e] || '#fff';
@@ -235,5 +264,5 @@
     document.head.appendChild(st);
   }
 
-  window.Quetes = { init, pret, vue, x, ult, combat, ev, MODELES, RECOMP, BONUS, SERIE, _jour: jour, _etat: () => B && etat(), _prog: prog };
+  window.Quetes = { init, visite, pret, vue, x, ult, combat, ev, MODELES, RECOMP, BONUS, SERIE, _jour: jour, _etat: () => B && etat(), _prog: prog };
 })();
