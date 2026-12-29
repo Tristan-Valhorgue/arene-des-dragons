@@ -269,8 +269,8 @@
  let SH_PBR=null;
  const getShPBR=()=>{if(SH_PBR)return SH_PBR;const tl=new THREE.TextureLoader();
   const ld=p=>{const t=tl.load('models/qg_uhq/tex/'+p+'?v=135');t.wrapS=t.wrapT=THREE.RepeatWrapping;t.flipY=false;t.anisotropy=PETIT?2:4;return t};
-  return SH_PBR={stone:{n:ld('stone_nrm.jpg'),r:ld('stone_rgh.jpg'),s:.72},wood:{n:ld('wood_nrm.jpg'),r:ld('wood_rgh.jpg'),s:.68},
-   metal:{n:ld('metal_nrm.jpg'),r:ld('metal_rgh.jpg'),s:.42},cloth:{n:ld('cloth_nrm.jpg'),r:ld('cloth_rgh.jpg'),s:.48}}};
+  return SH_PBR={stone:{n:ld('stone_nrm.webp'),r:ld('stone_rgh.webp'),s:.72},wood:{n:ld('wood_nrm.webp'),r:ld('wood_rgh.webp'),s:.68},
+   metal:{n:ld('metal_nrm.webp'),r:ld('metal_rgh.webp'),s:.42},cloth:{n:ld('cloth_nrm.webp'),r:ld('cloth_rgh.webp'),s:.48}}};
  const pbrKind=m=>{if(m.e)return null;const n=(m.nm||'').toLowerCase();
   if(/mer|eau|vague|ecume|nuage|soleil|flamme|braise|lave|lueur|cristal|gemme|rubis|perle|fanal|magma/.test(n))return null;
   if(m.m>=.35||/fer|acier|or_|orbrillant|orproue|piecesor|laiton|bronze|ancre|ferraille|couronne|bouclier|minerai|pointefer/.test(n))return'metal';

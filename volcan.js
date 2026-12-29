@@ -550,7 +550,7 @@ function habille(m,L){
 /* ====================== la salle de combat : le volcan du jeu + le fond, le sol et les objets de la zone ====================== */
 const TEX={};
 function img(n,cb){const T=THREE,pre=/^2_/.test(n)?'img/decors/volcan':'img/decors/volcan_';if(TEX[n]){if(TEX[n].image&&TEX[n].image.width)cb(TEX[n]);else(TEX[n].q=TEX[n].q||[]).push(cb);return}
- const t=TEX[n]=new T.Texture();t.q=[cb];const im=new Image();im.onload=()=>{t.image=im;t.needsUpdate=true;const q=t.q;t.q=null;q.forEach(f=>f(t))};im.onerror=()=>{t.q=null};im.src=pre+n+'.webp'}
+ const t=TEX[n]=new T.Texture();t.q=[cb];const im=new Image();im.onload=()=>{t.image=im;t.needsUpdate=true;const q=t.q;t.q=null;q.forEach(f=>f(t))};im.onerror=()=>{t.q=null};if(window.Compact)Compact.img(im,pre+n+'.webp',()=>t.flipY);else im.src=pre+n+'.webp'}
 const PROPS=[
  [['vc_orgues_basalte',-21,-14,.4,2.2],['vc_geyser_soufre',22,-12,0,2],['vc_epave_calcinee',-26,3,1.2,2.4],['vc_bassin_soufre',25,4,0,1.8],['vc_falaise_basalte',0,-27,0,3],['vc_orgues_basalte',13,-23,2,2],['vc_cage_braise',-12,-24,.5,1.8]],
  [['vc_forge_fournaise',-21,-14,.5,2],['vc_enclume_forge',21,-12,0,2],['vc_chaine_geante',-26,3,.8,2],['vc_creuset_lave',25,4,0,1.9],['vc_pont_lave',0,-28,0,3],['vc_statue_dragon_obsidienne',13,-23,-.6,2],['vc_brasero_runique',-12,-24,0,1.8],['vc_falaise_basalte',-30,-10,.9,2.6]],

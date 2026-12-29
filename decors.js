@@ -140,7 +140,7 @@
   const e=cache[nom]={q:[cb]},im=new Image();
   im.onload=()=>{if(cache[nom]!==e)return;const t=new THREE.Texture(reduit(im,max));regle(t);t.needsUpdate=true;e.t=t;e.q.forEach(f=>f(t));e.q=null};
   im.onerror=()=>{e.q=null};
-  im.src=DIR+nom+(PETIT&&max===1024&&/^[a-z]+-sol$/.test(nom)?'-1024':'')+'.webp';   // v296 : version légère au téléphone
+  const ad=DIR+nom+(PETIT&&max===1024&&/^[a-z]+-sol$/.test(nom)?'-1024':'')+'.webp';if(window.Compact)Compact.img(im,ad,1);else im.src=ad;   // v296 : version légère au téléphone
  }
  const VS='varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
  /* l'image est lue deux fois en miroir autour du cylindre ; le haut et le bas se fondent dans le ciel du jeu */

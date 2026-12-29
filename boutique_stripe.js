@@ -235,7 +235,7 @@
       <section class="tr-stage tr-${shelf}" style="--tone:${o.accent||'#70dbff'}">
         <div class="tr-world">
           <img class="tr-bg" src="${posterOf(o)}" alt="">
-          ${film?`<video muted playsinline disablepictureinpicture preload="none" data-src="${SHOP_IMG}${film}.mp4" ${auto?`src="${SHOP_IMG}${film}.mp4" autoplay`:''}></video>`:''}
+          ${film?`<video muted playsinline disablepictureinpicture preload="none" data-src="${SHOP_IMG}${film}.mp4?v=324" ${auto?`src="${SHOP_IMG}${film}.mp4?v=324" autoplay`:''}></video>`:''}
         </div>
         ${!o.dragonId?`<img class="tr-treasure" alt="" src="${thumbOf(o)}">`:''}
         ${controls}

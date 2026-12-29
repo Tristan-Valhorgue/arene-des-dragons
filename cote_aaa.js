@@ -39,10 +39,10 @@ function getShPBR(){
  const tl=new T.TextureLoader();
  const ld=p=>{const t=tl.load('models/qg_uhq/tex/'+p+'?v=135');t.wrapS=t.wrapT=T.RepeatWrapping;t.flipY=false;t.anisotropy=4;return t};
  return(_shPBR={
-  stone:{n:ld('stone_nrm.jpg'),r:ld('stone_rgh.jpg'),s:.75},
-  wood:{n:ld('wood_nrm.jpg'),r:ld('wood_rgh.jpg'),s:.72},
-  metal:{n:ld('metal_nrm.jpg'),r:ld('metal_rgh.jpg'),s:.45},
-  cloth:{n:ld('cloth_nrm.jpg'),r:ld('cloth_rgh.jpg'),s:.50}
+  stone:{n:ld('stone_nrm.webp'),r:ld('stone_rgh.webp'),s:.75},
+  wood:{n:ld('wood_nrm.webp'),r:ld('wood_rgh.webp'),s:.72},
+  metal:{n:ld('metal_nrm.webp'),r:ld('metal_rgh.webp'),s:.45},
+  cloth:{n:ld('cloth_nrm.webp'),r:ld('cloth_rgh.webp'),s:.50}
  });
 }
 function inferPBR(nm,metal,isEm){

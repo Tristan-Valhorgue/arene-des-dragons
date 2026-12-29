@@ -13,14 +13,14 @@
   ];
 
   const PBR_TEX = [
-    'models/qg_uhq/tex/stone_nrm.jpg?v=135',
-    'models/qg_uhq/tex/stone_rgh.jpg?v=135',
-    'models/qg_uhq/tex/wood_nrm.jpg?v=135',
-    'models/qg_uhq/tex/wood_rgh.jpg?v=135',
-    'models/qg_uhq/tex/metal_nrm.jpg?v=135',
-    'models/qg_uhq/tex/metal_rgh.jpg?v=135',
-    'models/qg_uhq/tex/cloth_nrm.jpg?v=135',
-    'models/qg_uhq/tex/cloth_rgh.jpg?v=135'
+    'models/qg_uhq/tex/stone_nrm.webp?v=135',
+    'models/qg_uhq/tex/stone_rgh.webp?v=135',
+    'models/qg_uhq/tex/wood_nrm.webp?v=135',
+    'models/qg_uhq/tex/wood_rgh.webp?v=135',
+    'models/qg_uhq/tex/metal_nrm.webp?v=135',
+    'models/qg_uhq/tex/metal_rgh.webp?v=135',
+    'models/qg_uhq/tex/cloth_nrm.webp?v=135',
+    'models/qg_uhq/tex/cloth_rgh.webp?v=135'
   ];
 
   const QG_GLBS = [
@@ -79,6 +79,7 @@
   }
 
   function fetchQuiet(url) {
+    if (window.Compact && /\.glb(\?|$)/.test(url)) return Compact.chauffe(url).catch(() => null);
     return fetch(url, { cache: 'force-cache' })
       .then(r => r.ok ? r.arrayBuffer() : null)
       .catch(() => null);

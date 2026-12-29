@@ -902,6 +902,7 @@ html.short body .tui-slot b,html.short body .tui-card small,html.short body .en2
 <div id="app"></div>
 <div id="fx"></div>
 <script src="vendor/three-r128/three.min.js"></script>
+<script src="compact.js?v=324"></script>
 <script src="fluide.js?v=320"></script>
 <script src="paquets.js?v=323"></script>
 <script src="attaques.js?v=296"></script>
@@ -917,9 +918,9 @@ html.short body .tui-slot b,html.short body .tui-card small,html.short body .en2
 <script src="campagne2.js?v=303"></script>
 <script src="icones_ui.js?v=296"></script>
 <script src="arene_3d.js?v=311"></script>
-<script src="decors.js?v=320"></script>
+<script src="decors.js?v=324"></script>
 <script src="env_hd.js?v=311"></script>
-<script src="aaa.js?v=296"></script>
+<script src="aaa.js?v=324"></script>
 <script src="decors_campagne.js?v=311"></script>
 <script src="camps.js?v=297"></script>
 <script src="jauge.js?v=295"></script>
@@ -937,7 +938,7 @@ html.short body .tui-slot b,html.short body .tui-card small,html.short body .en2
 <script src="team_ui.js?v=311"></script>
 <script src="arene_rework.js?v=297"></script>
 <script src="colisee.js?v=311"></script>
-<script src="preloader.js?v=320"></script>
+<script src="preloader.js?v=324"></script>
 <script src="butin.js?v=295"></script>
 <script src="tirage.js?v=319"></script>
 <script src="equip.js?v=304"></script>
@@ -957,8 +958,8 @@ html.short body .tui-slot b,html.short body .tui-card small,html.short body .en2
 <script src="caverne.js?v=311"></script>
 <script src="titans.js?v=311"></script>
 <script src="cote.js?v=318"></script>
-<script src="cote_aaa.js?v=311"></script>
-<script src="volcan.js?v=318"></script>
+<script src="cote_aaa.js?v=324"></script>
+<script src="volcan.js?v=324"></script>
 <script src="volcan_aaa.js?v=296"></script>
 <script src="histoire.js?v=318"></script>
 <script src="histoire_coop_son.js?v=318"></script>
@@ -972,7 +973,7 @@ html.short body .tui-slot b,html.short body .tui-card small,html.short body .en2
 <script src="boutons.js?v=285"></script>
 <script src="barres.js?v=323"></script>
 <script src="aides.js?v=296"></script>
-<script src="qg_3d.js?v=320"></script>
+<script src="qg_3d.js?v=324"></script>
 <script src="debloc.js?v=295"></script>
 <script src="fondateurs_tete.js?v=283"></script>
 <script src="fondateurs_torse.js?v=283"></script>
@@ -987,7 +988,7 @@ html.short body .tui-slot b,html.short body .tui-card small,html.short body .en2
 <script src="onboarding_rework.js?v=318"></script>
 <script src="scellement.js?v=295"></script>
 <script src="vie_scene.js?v=311"></script>
-<script src="guilde_champ.js?v=311"></script>
+<script src="guilde_champ.js?v=324"></script>
 <script src="guilde_guerre.js?v=311"></script>
 <script src="guilde_groupe.js?v=311"></script>
 <script src="guilde_ecrans.js?v=311"></script>
@@ -1010,12 +1011,12 @@ html.short body .tui-slot b,html.short body .tui-card small,html.short body .en2
 <link rel="stylesheet" href="vitrines.css?v=318">
 <script src="vitrines.js?v=318" defer></script>
 <link rel="stylesheet" href="tresor.css?v=319">
-<script src="boutique_stripe.js?v=319"></script>
+<script src="boutique_stripe.js?v=324"></script>
 <link rel="stylesheet" href="comptoir.css?v=321">
 <script src="comptoir.js?v=318"></script>
 <script src="shop_fx.js?v=311"></script>
 <script src="musiques_clans.js?v=318"></script>
-<script src="films_pacte.js?v=318"></script>
+<script src="films_pacte.js?v=324"></script>
 <script src="cinematiques_aaa.js?v=318"></script>
 <script src="charte.js?v=296"></script>
 <script type="text/plain" data-lib="peerjs">/* PeerJS 1.5.5 — licence MIT — https://peerjs.com */
@@ -4878,7 +4879,7 @@ function vHome(){
  if(window.QG3D)return QG3D.vue();
  const st=Math.min(NSTAGE,SV.stage+1),own=Object.keys(SV.owned).length,nc=nChests(),
   L=[['camp','Campagne',SV.stage>=NSTAGE?'Terminée · rejoue pour gagner du butin':`${WORLDS[Math.floor((st-1)/6)][1]} · étape ${st}/${NSTAGE}`,'main'],['exp','Expédition',`${Math.min(10,SV.ex.node)}/10 · perles`],['tri','Épreuves légendaires',(window.Camps?'Champions des 5 camps · médailles':'Astraé, Nihil · médailles')],['dragons','Mes dragons',`${own} sur ${R.filter(c=>!c.npc).length}`],['chests','Coffres',nc?nc+' à ouvrir':'aucun pour l’instant',nc?'hot':''],['shop','Boutique','Coffres, forge, éclats, reliques'],['pvp','Arène en ligne',(window.Classement?'Duel en direct · arène classée':'3 contre 3, chacun son appareil')]];if(window.Donjon)L.push(Donjon.lieu());if(window.Caverne)L.push(Caverne.lieu());if(window.Titans)L.push(Titans.lieu());
- return `<div class="hub"><header class="hubtop"><h1 class="logo">Arène des Dragons<small class="ver">v323</small></h1><div class="hubres"><span class="gold">${SV.gold} or</span><span class="gem">${SV.gems} gemmes</span><span class="st">${SV.steel} acier</span><span class="pe">${SV.pearl} perles</span><span class="md">${SV.medal} médailles</span></div>${window.Compte?Compte.puce():''}</header>
+ return `<div class="hub"><header class="hubtop"><h1 class="logo">Arène des Dragons<small class="ver">v324</small></h1><div class="hubres"><span class="gold">${SV.gold} or</span><span class="gem">${SV.gems} gemmes</span><span class="st">${SV.steel} acier</span><span class="pe">${SV.pearl} perles</span><span class="md">${SV.medal} médailles</span></div>${window.Compte?Compte.puce():''}</header>
  ${S.toast?`<p class="toast hubtoast">${S.toast}</p>`:''}
  <nav class="hubl" aria-label="Menu principal">${L.map((x,i)=>`<button class="hl ${x[3]||''}" data-go="${x[0]}" data-h="${i}"><b>${x[1]}</b><span>${x[2]}</span></button>`).join('')}</nav>
  <footer class="hubbar">${window.Donjon?'':'<button class="btn ghost hot" data-go="dj">Donjon</button>'}${window.Histoire?Histoire.bouton():''}${window.Atelier?Atelier.bouton():''}<button class="btn ghost hot" data-go="quests">Quêtes${qready()?`<span class="badge">${qready()}</span>`:''}</button>${window.Camps?'<button class="btn ghost hot" data-go="camps">Camps</button>':''}<button class="btn ghost" data-go="duel">Duel local</button>${window.Compte?'':'<button class="btn ghost" data-go="acct">Compte</button>'}<button class="btn ghost fsb" data-x="fs" aria-label="Plein écran" title="Plein écran">${FSI}<span>${fsEl()?'Quitter le plein écran':'Plein écran'}</span></button><button class="btn ghost sndb" data-x="snd">Réglages audio</button><button class="btn ghost" data-act="gfx">Graphismes : ${['bas','moyens','élevés'][QL]}</button><details class="hrules"><summary class="btn ghost">Règles</summary>${(vHome0().match(/<ul class="rules">[\s\S]*?<\/ul>/)||[''])[0]}</details><span class="hubhint">Fais glisser pour tourner · clique un lieu ou son étiquette</span></footer></div>`;

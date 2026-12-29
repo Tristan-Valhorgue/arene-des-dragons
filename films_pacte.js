@@ -4,16 +4,16 @@
   'use strict';
   /* cuts = début de chaque plan dans le film, puis la fin du film (secondes) ; first = premier plan de la cinématique couvert par le film */
   const films = {
-    1:{url:'img/cine/pacte-1.mp4?v=318',first:0,cuts:[0,10.33333,20.16667,30]},
-    2:{url:'img/cine/pacte-2.mp4?v=318',first:1,cuts:[0,8]},
-    3:{url:'img/cine/pacte-3.mp4?v=318',first:1,cuts:[0,8]},
-    4:{url:'img/cine/pacte-4.mp4?v=318',first:1,cuts:[0,8]},
-    5:{url:'img/cine/pacte-5.mp4?v=318',first:1,cuts:[0,8]},
-    6:{url:'img/cine/pacte-6.mp4?v=318',first:1,cuts:[0,8]},
-    7:{url:'img/cine/pacte-7.mp4?v=318',first:1,cuts:[0,8]},
-    8:{url:'img/cine/pacte-8.mp4?v=318',first:1,cuts:[0,8]},
-    9:{url:'img/cine/pacte-9.mp4?v=318',first:2,cuts:[0,8]},
-    10:{url:'img/cine/pacte-10.mp4?v=318',first:1,cuts:[0,8,15]}
+    1:{url:'img/cine/pacte-1.mp4?v=324',first:0,cuts:[0,10.33333,20.16667,30]},
+    2:{url:'img/cine/pacte-2.mp4?v=324',first:1,cuts:[0,8]},
+    3:{url:'img/cine/pacte-3.mp4?v=324',first:1,cuts:[0,8]},
+    4:{url:'img/cine/pacte-4.mp4?v=324',first:1,cuts:[0,8]},
+    5:{url:'img/cine/pacte-5.mp4?v=324',first:1,cuts:[0,8]},
+    6:{url:'img/cine/pacte-6.mp4?v=324',first:1,cuts:[0,8]},
+    7:{url:'img/cine/pacte-7.mp4?v=324',first:1,cuts:[0,8]},
+    8:{url:'img/cine/pacte-8.mp4?v=324',first:1,cuts:[0,8]},
+    9:{url:'img/cine/pacte-9.mp4?v=324',first:2,cuts:[0,8]},
+    10:{url:'img/cine/pacte-10.mp4?v=324',first:1,cuts:[0,8,15]}
   };
   /* économie de données demandée sur le téléphone, ou réseau très lent : pas de film */
   const eco=()=>{const c=navigator.connection;return !!c&&(!!c.saveData||/2g$/.test(c.effectiveType||''))};

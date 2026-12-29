@@ -143,10 +143,10 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
       return t;
     };
     PBR_SHARED = {
-      stone: { nrm: ld('stone_nrm.jpg'), rgh: ld('stone_rgh.jpg'), s: 0.72 },
-      wood:  { nrm: ld('wood_nrm.jpg'),  rgh: ld('wood_rgh.jpg'),  s: 0.68 },
-      metal: { nrm: ld('metal_nrm.jpg'), rgh: ld('metal_rgh.jpg'), s: 0.42 },
-      cloth: { nrm: ld('cloth_nrm.jpg'), rgh: ld('cloth_rgh.jpg'), s: 0.48 }
+      stone: { nrm: ld('stone_nrm.webp'), rgh: ld('stone_rgh.webp'), s: 0.72 },
+      wood:  { nrm: ld('wood_nrm.webp'),  rgh: ld('wood_rgh.webp'),  s: 0.68 },
+      metal: { nrm: ld('metal_nrm.webp'), rgh: ld('metal_rgh.webp'), s: 0.42 },
+      cloth: { nrm: ld('cloth_nrm.webp'), rgh: ld('cloth_rgh.webp'), s: 0.48 }
     };
     return PBR_SHARED;
   }
