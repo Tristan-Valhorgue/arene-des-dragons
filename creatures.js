@@ -229,7 +229,7 @@
  }
  const AIL0=[.35,.8,.9],AILES={};
  /* numéro de chargement par modèle : ceux retouchés en v256 (textures) ; les autres gardent 147 */
- const VGLB={hantise:297,simulacre:297,clairon:297,bruine:297,corail:297,yggra:297,brasero:256,calcine:256,gaia:256,givrelame:256,gnomon:256,ignis:256,ignivar:256,nacrelune:256,nerys:256,prisme:256,fumerolle:265,pyrrhos:265,thalassa:256,thalweg:268},urlG=id=>DIR+id+'.glb?v='+(VGLB[id]||147);
+ const VGLB={hantise:297,simulacre:297,clairon:297,bruine:297,corail:297,yggra:297,brasero:256,calcine:256,gaia:256,givrelame:256,gnomon:256,ignis:256,ignivar:256,nacrelune:256,nerys:256,prisme:256,fumerolle:265,pyrrhos:265,thalassa:256,thalweg:268,erebe:332,nihil:332},urlG=id=>DIR+id+'.glb?v='+(VGLB[id]||147);
  /* cou déjà relevé dans le modèle : jamais la pose « cou relevé » (table COU) en plus */
  try{for(const i of ['hantise','simulacre'])delete COU[i]}catch(e){}
  /* cou relevé dans le modèle : corps cabré (body.rotation.x < 0), le cou et la tête reviennent vers l'avant, à l'affichage seulement.
