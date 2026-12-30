@@ -1096,29 +1096,14 @@ function refaire(et){
  for(const k in E.mods)E.mods[k].forEach(m=>F('rm')(m.outer));E.mods={};
  if(E.root)jeter(E.root);E.root=new THREE.Group();J('T3').view.add(E.root);E.lum=E.lum2=null;E.dust=null;E.et=et;brume();tunnel();
 }
-// Le film ne démarre qu’à la première arrivée. Une sortie du mode annule la lecture.
+// Le film ne démarre qu’à la première arrivée. Une sortie du mode annule la lecture. v331 : même lecteur que les autres films (avec le son).
 function escale(n,texte){
  const sv=J('SV'),bit=1<<(n-1);
- if(!sv||(sv.escalesVues&bit)||navigator.connection?.saveData||matchMedia('(prefers-reduced-motion: reduce)').matches)return Promise.resolve(false);
- return new Promise(resolve=>{
-  const box=document.createElement('div'),v=document.createElement('video'),btn=document.createElement('button'),titre=document.createElement('p');
-  box.style.cssText='position:fixed;inset:0;background:#050610;z-index:2147483600;color:#fff4d5';
-  v.style.cssText='width:100%;height:100%;object-fit:contain';v.playsInline=true;v.muted=true;
-  titre.textContent=texte;titre.style.cssText='position:absolute;bottom:4%;left:0;right:0;text-align:center;margin:0;padding:1em 7%;background:linear-gradient(transparent,#050610bb);text-shadow:0 2px 4px #000;font:600 clamp(15px,1.5vw,25px)/1.4 Georgia';
-  btn.textContent='Passer ✕';btn.className='btn';btn.style.cssText='position:absolute;right:4%;top:5%';
-  box.append(v,titre,btn);document.body.appendChild(box);
-  let ended=false,timer;
-  const key=e=>{e.stopImmediatePropagation();if(['Escape','Enter',' '].includes(e.key)){e.preventDefault();finish(true)}};
-  function finish(ok){
-   if(ended)return;ended=true;clearTimeout(timer);removeEventListener('keydown',key,true);E.stopFilm=null;
-   v.onplaying=v.onerror=v.onended=null;v.pause();v.removeAttribute('src');v.load();box.remove();
-   resolve(ok);
-   if(ok&&sv===J('SV')){sv.escalesVues=(sv.escalesVues|0)|bit;F('save')()}
-  }
-  E.stopFilm=()=>finish(false);btn.onclick=v.onended=()=>finish(true);v.onerror=E.stopFilm;
-  addEventListener('keydown',key,true);timer=setTimeout(E.stopFilm,4000);
-  v.onplaying=()=>{clearTimeout(timer);timer=setTimeout(E.stopFilm,25000)};
-  v.src='img/cine/escale-'+n+'.mp4';v.play().catch(()=>finish(false));
+ if(!sv||(sv.escalesVues&bit)||!window.FilmMoment)return Promise.resolve(false);
+ return FilmMoment.joue('escale-'+n,{fichier:'escale-'+n,texte,garde:()=>E.live}).then(r=>{
+  if(r==='non')return false;
+  if(sv===J('SV')){sv.escalesVues=(sv.escalesVues|0)|bit;F('save')()}
+  return true;
  });
 }
 async function arrivee(){

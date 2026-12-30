@@ -2745,7 +2745,7 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
     const { visibles } = etatVillage();
     const pins = lieux().filter(L => visibles.has(L.id)).map((L, i) => {
       const act = L.modal ? `data-x="qg:${L.id}"` : `data-go="${L.id}"`;
-      return `<button class="qg-pin ${['camp','sanctuaire','cav','guilde'].includes(L.id)?'':'qg-secondary'} t-${L.id} ${L.cls || ''}" ${act} data-h="${i}"><span class="qgi">${I[L.ico] || ''}</span><span>${L.label}</span>${L.badge ? `<span class="qgb">${L.badge}</span>` : ''}</button>`;
+      return `<button class="qg-pin ${['camp','sanctuaire','cav','guilde','dj','pvp','exp'].includes(L.id)?'':'qg-secondary'} t-${L.id} ${L.cls || ''}" ${act} data-h="${i}"><span class="qgi">${I[L.ico] || ''}</span><span>${L.label}</span>${L.badge ? `<span class="qgb">${L.badge}</span>` : ''}</button>`;
     }).join('');
 
     let modalHtml = '';

@@ -974,6 +974,11 @@ async function sortieDeTerre(){
 async function lancer(){
  const t=choisi(),p=palChoisi(t.k);if(E.cine||!equipes().some(x=>x.length)||p>vaincus(t.k))return;
  E.prep=0;if(!J('V')||!E.live){combat(t.k,p);return}
+ if(t.k==='gorgefonte'&&window.FilmMoment&&!FilmMoment.vu('gorgefonte')){   /* v331 : son film, une seule fois */
+  if(E.film)return;E.film=1;const g0=E.gen;
+  try{await FilmMoment.premiere('gorgefonte',{garde:()=>E.live&&E.gen===g0})}finally{E.film=0}
+  if(g0!==E.gen||!E.live||E.cine)return;
+ }
  const g=++E.gen;cine(1);F('render')();const m=E.m;if(m){F('roar')({m,team:1,dead:false,tpl:F('byId')(t.id),eff:[],sh:0,en:0});F('shake')(700);if(window.TitansAAA3D&&TitansAAA3D.eclat)TitansAAA3D.eclat(m,1.5)}
  msg('À l’assaut !',`${t.nom} · palier ${REG.paliers[p].n}`,'titre');F('sfx')('swipe');
  const d0=E.dist;await anim(1300,p_=>{E.dist=lerp(d0,7,ei(p_));if(E.lum)E.lum.intensity=1.9+p_*2.2},e=>e);if(g!==E.gen)return;fondu(1);await pause(450);if(g!==E.gen||!E.live)return;

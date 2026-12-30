@@ -102,6 +102,17 @@
 #etc.short .etc-row b{font-size:17px}
 #etc.short .etc-deb{padding:4px 8px;margin-bottom:6px;font-size:12px}
 #etc.short .etc-ok{min-height:42px}
+/* v331 : cérémonie sur film : l'image 3D du jeu passe au premier plan, sous le texte */
+body.et3d #gl{display:block!important;visibility:visible;z-index:8999;filter:none!important}
+#etc.film{opacity:0;transition:opacity .22s}
+#etc.film.la{opacity:1}
+#etc .etc-cache{position:absolute;inset:0;display:grid;place-items:center;background:#04030a;transition:opacity .55s;pointer-events:none}
+#etc .etc-cache i{display:block;width:54px;height:54px;opacity:0;animation:etch 1.2s .45s ease-in-out infinite}
+#etc .etc-cache svg{width:100%;height:100%}#etc .etc-cache path{fill:url(#etg3)}
+@keyframes etch{50%{opacity:.9;transform:scale(1.12)}}
+#etc .etc-ombre{position:absolute;inset:0;opacity:0;pointer-events:none;background:linear-gradient(90deg,rgba(5,3,14,0) 42%,rgba(5,3,14,.62) 64%,rgba(5,3,14,.86))}
+#etc .etc-ombre.bas{background:linear-gradient(180deg,rgba(5,3,14,0) 42%,rgba(5,3,14,.8) 62%,rgba(5,3,14,.94))}
+#etc.film .etc-row{background:rgba(255,255,255,.1)}
 `;
  const DEFS='<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+
   '<linearGradient id="etg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9b0"/><stop offset="1" stop-color="#d9922e"/></linearGradient>'+
@@ -150,6 +161,7 @@
  function fiche(id){
   if(!B)return '';const o=B.SV.owned[id];if(!o)return '';
   let h=eclats(id);if(o.s>=5)return h;
+  if(pret(id))prepare(o.s+1);
   if(id==='astrae'||id==='nihil'){
     const locked=window.Debloc&&!Debloc.ok('tri');
     return h+`<p class="sub etsub">Termine les cinq paliers de son épreuve pour atteindre 5★. Les éclats de chaque palier sont uniques.</p><button class="btn big etbtn" data-x="arenaTrial:${id}"${locked?' disabled':''}>${locked?'Compte 25 · Histoire ch. 3 requis':'Rejoindre son épreuve'}</button>`;
@@ -166,16 +178,22 @@
  /* ---------- file d'attente : la cérémonie attend que l'écran soit calme ---------- */
  const Q=[];let occupe=false,veille=0,calme=0;
  function file(id,avant,apres){
-  try{if(!B||apres<=avant)return;Q.push({id,avant,apres});if(!veille)veille=setInterval(tic,200)}catch(e){}
+  try{if(!B||apres<=avant)return;Q.push({id,avant,apres});prepare(apres);if(!veille)veille=setInterval(tic,200)}catch(e){}
  }
+ /* le film arrive pendant que l'écran se calme */
+ const prepare=n=>{try{if(B.V&&window.FilmMoment&&n>0&&n<6)FilmMoment.charge('etoile-'+n)}catch(e){}};
+ /* vrai hors de tout combat, bataille du Raid en groupe comprise */
+ const hors=()=>!!B.S&&B.S.screen!=='battle'&&!(window.Guilde&&Guilde.pris&&Guilde.pris());
+ /* Braséro a deux films à lui : son éveil (première étoile) et ses cinq étoiles, une seule fois chacun */
+ const prologue=e=>{const k=e.id==='brasero'?(e.apres>=5?'cinq':e.avant===0?'brasero':''):'';return k&&window.FilmMoment?FilmMoment.premiere(k,{garde:hors}).catch(()=>{}):Promise.resolve()};
  function tic(){
   if(occupe)return;if(!Q.length){clearInterval(veille);veille=0;return}
-  const S=B.S,ok=S&&S.screen!=='battle'&&!(S.screen==='open'&&S.open&&!S.open.done)&&!document.querySelector('.cutin');
+  const S=B.S,ok=S&&hors()&&!(S.screen==='open'&&S.open&&!S.open.done)&&!document.querySelector('.cutin');
   if(!ok){calme=0;return}
   const now=performance.now();if(!calme){calme=now;return}
   if(now-calme<(S.screen==='open'?1300:120))return;
   const e=Q.shift();calme=0;occupe=true;
-  ceremonie(e.id,e.avant,e.apres).catch(()=>{}).then(()=>{occupe=false;try{B.render()}catch(x){}});
+  prologue(e).then(()=>hors()?ceremonie(e.id,e.avant,e.apres):void Q.unshift(e)).catch(()=>{}).then(()=>{occupe=false;try{B.render()}catch(x){}});
  }
 
  /* ---------- outils ---------- */
@@ -241,14 +259,19 @@
 
  /* ---------- la cérémonie ---------- */
  // moments clés (secondes)
+ const M2={elan:2.35,cri:3.2,flash:3.6,pan:4.7,titre:4.95,ligne:5.25,pas:.3,ok:6.3};   /* v331 : sur le film, en secondes du film */
  const M={vient:0,conv:.55,blanc:.8,blancF:1.7,pulse:1.7,pulseF:3.25,flash:3.6,chute:4.3,coup:4.58,pan:4.9,titre:5.25,ligne:5.6,pas:.3,ok:6.7};
  let C=null;
  function ceremonie(id,avant,apres,opt={}){
   return new Promise(res=>{
    let fin=false;
    const fermer=()=>{if(fin)return;fin=true;try{C&&C.stop()}catch(e){}C=null;res()};
+   apres=Math.max(1,Math.min(5,apres|0));avant=Math.max(0,Math.min(apres-1,avant|0));
+   const fixe=()=>{try{if(B.ART&&B.ART[id])charge(B.ARTD+id+'.webp',1800).then(go);else go(false)}catch(e){go(false)}};
    const go=img=>{try{lance(id,avant,apres,Object.assign({},opt,{img}),fermer)}catch(e){try{console.warn('Etoiles : cérémonie abandonnée',e)}catch(x){}const d=document.getElementById('etc');if(d)d.remove();fermer()}};
-   try{if(B.ART&&B.ART[id])charge(B.ARTD+id+'.webp',1800).then(go);else go(false)}catch(e){go(false)}
+   /* v331 : le film « Ascension » avec le dragon posé dessus ; sinon la cérémonie d'avant */
+   if(!filmOk(opt))return fixe();
+   try{lanceFilm(id,avant,apres,opt,fermer).then(ok=>{if(!ok&&!fin)fixe()},()=>{if(!fin)fixe()})}catch(e){console.warn('Etoiles : film',e);const d=document.getElementById('etc');if(d)d.remove();fixe()}
   });
  }
  /* l'illustration est chargée avant de commencer (2 nouveaux essais si le serveur ne répond pas) */
@@ -257,19 +280,185 @@
    im.onload=()=>fin(true);im.onerror=()=>{if(n++<2)setTimeout(()=>{im.src=src+'?r='+n},300);else fin(false)};im.src=src;
    setTimeout(()=>fin(n<3),ms)});  // lente mais pas en erreur : on garde l'illustration, elle s'affichera en arrivant
  }
- function lance(id,avant,apres,opt,fermer){
-  styles();
-  const old=document.getElementById('etc');if(old)old.remove();
-  const c=B.byId(id),SV=B.SV,el=(B.ELS[c.el]||{c:'#ffd166'}),col=el.c,rgb=hexRgb(col),art=!!opt.img;
-  avant=Math.max(0,Math.min(5,avant|0));apres=Math.max(avant+1,Math.min(5,apres|0));
-  const court=opt.court||(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
-  /* statistiques avant / après (mêmes calculs que la fiche : on remet un instant l'ancien nombre d'étoiles) */
+ /* statistiques avant / après (mêmes calculs que la fiche : on remet un instant l'ancien nombre d'étoiles) */
+ function infos(id,avant,apres){
+  const c=B.byId(id),SV=B.SV;
   const o=SV.owned[id]||{l:1,s:apres},mes=()=>{const st=o.s,m=B.statMul(c,o.l,st),gb=B.gearB?B.gearB(id):{hp:0,atk:0};return{pv:Math.round(c.hp*m*(1+(gb.hp||0)/100)),atq:Math.round(c.atk*m*(1+(gb.atk||0)/100)),pui:B.pOwn(id)}};
   let A,Z;const s0=o.s;try{o.s=avant;A=mes();o.s=apres;Z=mes()}finally{o.s=s0}
   const rows=[['PV',A.pv,Z.pv],['Attaque',A.atq,Z.atq],['Puissance',A.pui,Z.pui]];
   let deb='';
   try{const n=(B.TRI||[]).reduce((a,T)=>a+T.m.filter(x=>(x.cp===c.el && (['feu','eau','nature'].includes(x.cp)?x.st:5)===apres)).length,0);if(n)deb=`Débloque : tu remplis la condition d’étoiles de <b>${n} mission${n>1?'s':''} à ${apres}★</b> des Épreuves légendaires.`}catch(e){}
   if(apres>=5)deb=(deb?deb+'<br>':'')+'<b>Étoiles au maximum.</b> Les prochains doublons donneront des gemmes.';
+  return{rows,deb};
+ }
+ const panneau=(c,apres,{rows,deb})=>`<div class="etc-pan"><h2 class="etc-tt t${tier(apres)}">${c.name} ${apres>=5?'atteint':'passe à'} <span style="white-space:nowrap"><b>${apres} étoile${apres>1?'s':''}</b> !</span></h2>
+   <p class="etc-sub">Ses PV et son attaque augmentent.</p>
+   <div class="etc-rows">${rows.map(r=>`<div class="etc-row"><em>${r[0]}</em><span class="a">${r[1]}</span><i>→</i><b>${r[1]}</b><small>+${r[2]-r[1]}</small></div>`).join('')}</div>
+   ${deb?`<p class="etc-deb">${deb}</p>`:''}
+   <button class="btn big etc-ok">Continuer</button></div>`;
+ /* ---------- v331 : la cérémonie sur le film « Ascension » ----------
+    Les cinq films montrent un socle vide qui s'allume, puis les étoiles. Le vrai dragon du joueur (modèle 3D du jeu) est posé dessus,
+    éclairé par la couleur du film ; il prend son élan et rugit au moment de l'éclair (3,6 s, comme dans les films).
+    Une scène à part, dessinée par le moteur du jeu : rien de la scène en cours n'est touché. Film impossible : la cérémonie d'avant (lance). */
+ /* [couleur du cercle, lumière du ciel, centre du cercle (0 = haut de l'image), hauteur de la caméra (degrés)] */
+ const FILMS=[null,['#ff8f45','#8f97d6',.785,9.4],['#4aa8ff','#5fb2c4',.8,11],['#b45cff','#8a78dc',.765,7],['#ffab2e','#b8ab78',.84,7.6],['#cfeeff','#6fa6d8',.85,6.8]];
+ let plein=false,filmKO=-1e9;   /* film pas venu : pas de nouvel essai pendant une minute */
+ const filmOk=opt=>performance.now()-filmKO>6e4&&!opt.court&&!opt.manuel&&!!(window.FilmMoment&&FilmMoment.possible()&&window.THREE&&B.V&&B.T3&&B.idle&&B.twRun)&&!perdu();
+ const perdu=()=>{try{return B.T3.renderer.getContext().isContextLost()}catch(e){return true}};
+ /* rend true si le film a pris la main (fermer sera appelé), false s'il n'est pas venu */
+ function lanceFilm(id,avant,apres,opt,fermer){
+  const T=window.THREE,T3=B.T3,r=T3.renderer,c=B.byId(id),F=FILMS[apres],nom='etoile-'+apres,col=(B.ELS[c.el]||{c:'#ffd166'}).c,I=infos(id,avant,apres);
+  const old=document.getElementById('etc');if(old)old.remove();
+  const d=document.createElement('div');d.id='etc';d.className='film';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-label',`${c.name} gagne une étoile`);d.style.setProperty('--e',col);
+  d.innerHTML=`<div class="etc-ombre"></div><canvas class="etc-cv"></canvas>${panneau(c,apres,I)}<div class="etc-ind">Touche l’écran pour passer</div><div class="etc-cache"><i>${STAR('on')}</i></div>`;
+  document.body.appendChild(d);void d.offsetWidth;d.classList.add('la');
+  const q=s=>d.querySelector(s),pan=q('.etc-pan'),tt=q('.etc-tt'),rws=[...d.querySelectorAll('.etc-row')],debE=q('.etc-deb'),ok=q('.etc-ok'),ind=q('.etc-ind'),cache=q('.etc-cache'),ombre=q('.etc-ombre'),cv=q('.etc-cv'),ctx=cv.getContext('2d');
+  const v=FilmMoment.video(nom);let sc=null,cam=null,m=null,u=null,quad=null,tex=null,sol=null,key=null,rim=null,hemi=null,anneau=null,avantL=null,L={},raf=0,stop=false,parti=false,son=false,rendu=null,renonce=null;
+  const lache=()=>{
+   cancelAnimationFrame(raf);removeEventListener('keydown',clav,true);removeEventListener('resize',place);document.removeEventListener('visibilitychange',vis);
+   v.fin();if(son){son=false;FilmMoment.musique(-1)}plein=false;document.body.classList.remove('et3d');
+   try{if(tex)tex.dispose();if(quad){quad.geometry.dispose();quad.material.dispose()}if(sol){sol.geometry.dispose();sol.material.dispose()}if(key&&key.shadow&&key.shadow.map){key.shadow.map.dispose();key.shadow.map=null}
+    if(m){sc.remove(m.outer);if(B.clr)B.clr(m.outer)}}catch(e){}
+   try{if(rendu&&rendu[2]===innerWidth&&rendu[3]===innerHeight)r.setSize(rendu[0],rendu[1],false)}catch(e){}
+  };
+
+  /* la scène : mêmes lumières (en nombre et en genre) que celle du jeu, pour que les programmes déjà fabriqués resservent */
+  function scene(){
+   sc=new T.Scene();sc.environment=T3.scene.environment;const f=T3.scene.fog;if(f)sc.fog=f.isFogExp2?new T.FogExp2(0x000000,0):new T.Fog(0x000000,9e3,1e4);
+   const pts=[];
+   T3.scene.traverseVisible(o=>{
+    let l=null;
+    if(o.isHemisphereLight){l=new T.HemisphereLight(0xffffff,0xffffff,0);if(!hemi)hemi=l}
+    else if(o.isDirectionalLight){l=new T.DirectionalLight(0xffffff,0);if(!key){key=l;l.castShadow=o.castShadow}else if(!rim)rim=l;sc.add(l.target)}
+    else if(o.isPointLight){l=new T.PointLight(0xffffff,0,60,o.decay);pts.push(l)}
+    else if(o.isAmbientLight)l=new T.AmbientLight(0xffffff,0);
+    else if(o.isSpotLight)l=new T.SpotLight(0xffffff,0);
+    if(l)sc.add(l)});
+   [anneau,avantL]=pts;
+   m=B.buildModel(c.look,0,1.15);if(m.base)m.base.visible=false;m.home=new T.Vector3();m.ry=-.42;m.outer.position.set(0,0,0);m.outer.rotation.y=m.ry;sc.add(m.outer);
+   u={m,team:0,dead:false,tpl:c,eff:[],sh:0,en:0};
+   const k=(B.cadre&&B.cadre(id))||[4.4,7.4],hv=Math.max(k[0]/.5,k[1]/(.58*16/9)),fov=24,R=hv/2/Math.tan(fov*Math.PI/360),p=F[3]*Math.PI/180;
+   L.k=k;L.hv=hv;
+   cam=new T.PerspectiveCamera(fov,16/9,.1,400);cam.position.set(0,R*Math.sin(p),R*Math.cos(p));cam.lookAt(0,0,0);cam.updateMatrixWorld();cam.updateProjectionMatrix();L.P0=cam.projectionMatrix.clone();
+   const S=hv/8.5;
+   if(key){key.position.set(-5*S,11*S,8*S);key.target.position.set(0,k[0]*.4,0);const sh=key.shadow,b=Math.max(k[0],k[1])*.8;Object.assign(sh.camera,{left:-b,right:b,top:b,bottom:-b,near:.5,far:40*S});sh.camera.updateProjectionMatrix();sh.mapSize.set(1024,1024);const s0=T3.dl&&T3.dl.shadow;sh.bias=s0?s0.bias:-.0006;sh.normalBias=s0?s0.normalBias:.03}
+   if(rim){rim.position.set(3*S,6*S,-10*S);rim.target.position.set(0,k[0]*.5,0)}
+   if(anneau){anneau.position.set(0,.5*S,3.4*S);anneau.color.set(F[0])}
+   if(avantL){avantL.position.set(0,.6*S,-3.2*S);avantL.color.set(F[0])}
+   if(hemi){hemi.color.set(F[1]).lerp(new T.Color('#ffffff'),.45);hemi.groundColor.set(F[0])}
+   if(key)key.color.set(F[1]).lerp(new T.Color('#fff4e2'),.5);if(rim)rim.color.set(F[0]).lerp(new T.Color('#ffffff'),.35);
+   /* ombre du dragon sur la pierre du film */
+   sol=new T.Mesh(new T.PlaneGeometry(k[1]*2.4,k[1]*2.4),new T.ShadowMaterial({opacity:.4}));sol.rotation.x=-Math.PI/2;sol.position.y=.012;sol.receiveShadow=true;sc.add(sol);
+   /* l'image du film, derrière tout, sans retouche de couleur */
+   tex=new T.VideoTexture(v,T.UVMapping,T.ClampToEdgeWrapping,T.ClampToEdgeWrapping,T.LinearFilter,T.LinearFilter,T.RGBAFormat);tex.generateMipmaps=false;
+   quad=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({uniforms:{t:{value:tex},z:{value:new T.Vector4(1,1,0,0)},n:{value:0}},toneMapped:false,fog:false,depthTest:false,depthWrite:false,
+    vertexShader:'varying vec2 p;void main(){p=position.xy;gl_Position=vec4(position.xy,0.,1.);}',
+    fragmentShader:'uniform sampler2D t;uniform vec4 z;uniform float n;varying vec2 p;void main(){vec2 u=(p-z.zw)/z.xy*.5+.5;vec2 o=max(-u,u-1.);vec3 c=texture2D(t,clamp(u,.002,.998)).rgb*(1.-smoothstep(-.07,.004,o.x))*(1.-smoothstep(-.01,.05,o.y));gl_FragColor=vec4(c*n,1.);}'}));
+   quad.frustumCulled=false;quad.renderOrder=-1e6;sc.add(quad);
+  }
+  function place(){
+   const W=d.clientWidth||innerWidth,H=d.clientHeight||innerHeight,land=W>H*1.15;d.classList.toggle('short',H<=480);
+   d.style.setProperty('--tt',Math.round(Math.max(22,Math.min(40,(land?W*.036:W*.07))))+'px');
+   L.W=W;L.H=H;L.land=land;const pw=land?Math.min(390,W*.42):Math.min(420,W-32);
+   pan.style.width=pw+'px';pan.style.textAlign=land?'left':'center';
+   if(land){pan.style.left=(W-pw-Math.max(16,W*.035))+'px';pan.style.top='50%';pan.style.bottom='auto';pan.style.transform='translateY(-50%)'}else{pan.style.left=(W-pw)/2+'px';pan.style.top='auto';pan.style.bottom='18px';pan.style.transform='none'}
+   ombre.classList.toggle('bas',!land);L.pw=pw;
+   const dpr=Math.min(devicePixelRatio||1,1.5);cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);L.dpr=dpr;
+   if(parti)try{r.setSize(W,H,false)}catch(e){}
+  }
+  /* cadrage : le film remplit l'écran (les étoiles du haut restent entières), puis il se rapproche et se décale pour laisser la place au panneau */
+  function cadre(t){
+   const {W,H,land}=L,pp=eIO(seg(t,M2.pan-.25,M2.pan+.75)),z=1+.02*seg(t,0,M2.flash)+.03*eOut(seg(t,M2.flash,M2.flash+.5))+(land?.02:0)*pp;
+   /* écran très large : le film garde sa hauteur (étoiles et socle entiers), ses côtés se fondent dans le noir */
+   const fw=(land?Math.max(Math.min(W,H*1.92),H*16/9):W*1.42)*z,fh=fw*9/16,fx=(W-fw)/2-(land?Math.min(L.pw*.42,W*.17)*pp:0),fy=land?-(fh-H)*.22:Math.max(0,H*.1);
+   const a=fw/W,b=(2*fx+fw)/W-1,e=fh/H,g=1-(2*fy+fh)/H;
+   quad.material.uniforms.z.value.set(a,e,b,g);
+   const P=cam.projectionMatrix.copy(L.P0).elements,dy=e*(1-2*F[2])+g;     /* même recadrage pour la caméra, et le pied du dragon au centre du cercle */
+   for(let i=0;i<4;i++){P[i*4]=a*P[i*4]+b*P[i*4+3];P[i*4+1]=e*P[i*4+1]+dy*P[i*4+3]}
+   cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
+   L.cx=((a*0+b)+1)/2*W;L.cy=(1-(dy+e*L.k[0]/L.hv))/2*H;
+  }
+  const R=alea(id.length*131+apres*17),etin=[],pluie=[];
+  for(let i=0;i<56;i++)etin.push({a:R()*Math.PI*2,v:.25+R()*.75,s:1.4+R()*2.6,ph:R()*6,g:.35+R()*.4,du:1.2+R()*1.4,bl:R()<.5});
+  for(let i=0;i<34;i++)pluie.push({x:R(),t0:M2.flash+.1+R()*2.4,v:.16+R()*.2,s:1+R()*2,ph:R()*6,dx:(R()-.5)*.08});
+  function etoile4(x,y,s,a){ctx.globalAlpha=a;ctx.beginPath();ctx.moveTo(x,y-s*2.2);ctx.quadraticCurveTo(x,y,x+s*2.2,y);ctx.quadraticCurveTo(x,y,x,y+s*2.2);ctx.quadraticCurveTo(x,y,x-s*2.2,y);ctx.quadraticCurveTo(x,y,x,y-s*2.2);ctx.fill()}
+  function etincelles(t){
+   if(t<M2.flash&&!L.sale)return;const {W,H,dpr}=L;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);L.sale=0;if(t<M2.flash||t>M2.flash+5.6)return;L.sale=1;
+   ctx.globalCompositeOperation='lighter';const dg=Math.hypot(W,H)/2;
+   for(const p of etin){const s=t-M2.flash;if(s>p.du)continue;const k=s/p.du,vv=dg*p.v*eOut(Math.min(1,s/.9));ctx.fillStyle=p.bl?'#fff':col;etoile4(L.cx+Math.cos(p.a)*vv*.9,L.cy+Math.sin(p.a)*vv*.75+H*p.g*s*s*.35,p.s*(1-k*.5),Math.max(0,(1-k)*(.6+.4*Math.sin(s*14+p.ph))))}
+   for(const p of pluie){const s=t-p.t0;if(s<0||s>3)continue;ctx.fillStyle=p.s>2.2?col:'#fff';etoile4((p.x+p.dx*s)*W,-10+s*H*p.v*1.1,p.s,Math.min(1,s*3)*Math.max(0,1-s/3)*(.5+.4*Math.sin(s*9+p.ph)))}
+   ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
+  }
+  /* lumières et corps à l'instant t du film */
+  function vit(t,now,dt){
+   const A=.25+.75*eIO(seg(t,.6,2.6)),fl=t>=M2.flash-.12?(1-seg(t,M2.flash+.05,M2.flash+1.3))*seg(t,M2.flash-.12,M2.flash+.02):0,seul=sc.environment?1:1.7;
+   if(hemi)hemi.intensity=(.34+.22*A+.5*fl)*seul;if(key)key.intensity=(.62+.25*A)*seul;if(rim)rim.intensity=.7+.75*A+2*fl;
+   const vac=1+.07*Math.sin(now*9)+.05*Math.sin(now*23);if(anneau)anneau.intensity=(1.35*A+3.2*fl)*vac;if(avantL)avantL.intensity=(1.1*A+2.4*fl)*vac;
+   B.idle(m,now);
+   const monte=eIO(seg(t,M2.elan,M2.flash))*(1-eIO(seg(t,M2.flash+.35,M2.flash+1.05)));
+   if(monte>0||L.haut){m.inner.position.y=monte*L.k[0]*.08;L.haut=monte>0}
+   m.fly=t>M2.elan&&t<M2.flash+.75?1:0;m.outer.rotation.y=m.ry+.16*eIO(seg(t,M2.pan-.4,M2.pan+1.2))+.05*Math.sin(now*.35);
+   if(!L.cri&&t>=M2.cri&&t<M2.flash+1){L.cri=1;try{Promise.resolve(B.roar(u)).catch(()=>{})}catch(e){}}
+  }
+  function panneauA(t){
+   ombre.style.opacity=eOut(seg(t,M2.pan-.2,M2.pan+.5)).toFixed(3);pan.style.opacity=eOut(seg(t,M2.pan,M2.pan+.3)).toFixed(3);
+   const pT=seg(t,M2.titre,M2.titre+.4);tt.style.transform=`scale(${lerp(.6,1,eBack(pT)).toFixed(3)})`;tt.style.transformOrigin=L.land?'0 50%':'50% 50%';tt.style.opacity=pT.toFixed(3);
+   rws.forEach((x,i)=>{const t0=M2.ligne+i*M2.pas,p=seg(t,t0,t0+.35),n=Math.round(lerp(I.rows[i][1],I.rows[i][2],eOut(seg(t,t0+.1,t0+.45))));x.style.opacity=p.toFixed(3);x.style.transform=`translateX(${((1-eOut(p))*24).toFixed(1)}px)`;const b=x.children[3];if(b.textContent!=String(n))b.textContent=n});
+   if(debE)debE.style.opacity=seg(t,M2.ligne+3*M2.pas,M2.ligne+3*M2.pas+.35).toFixed(3);
+   const po=seg(t,M2.ok,M2.ok+.3);ok.style.opacity=po.toFixed(3);ok.classList.toggle('on',po>.5);pan.classList.toggle('on',po>.5);
+   ind.style.opacity=(t>.8&&t<M2.ok?.9*Math.min(1,(t-.8)*2):0).toFixed(2);
+  }
+  let t=0,av=performance.now(),dern=0,cale=0;
+  const sons=[[M2.titre,()=>{if(!son)B.sfx(apres>=5?'win':'lvl')}],[M2.flash,()=>{if(!son)B.sfx('chest')}],...I.rows.map((x,i)=>[M2.ligne+i*M2.pas+.1,()=>B.sfx('ui')])];
+  function boucle(){
+   if(stop)return;raf=requestAnimationFrame(boucle);
+   const n=performance.now(),dt=Math.min(60,n-av);av=n;
+   /* le film donne l'heure ; s'il s'arrête (réseau, fin), le reste de la cérémonie continue sans lui */
+   const f=v.currentTime||0;if(f>dern+.001&&!v.ended){dern=f;cale=0;if(f>t||t-f>.4&&t<M2.pan)t=f;else t+=dt/1000*(t-f>.4?1:.5)}else{cale+=dt;if(v.ended||cale>900)t+=dt/1000}
+   for(const s of sons)if(s[0]>(L.ts||0)&&s[0]<=t)try{s[1]()}catch(e){}L.ts=Math.max(L.ts||0,t);
+   try{
+    B.twRun(dt,dt);if(window.DragonsAAA3D)DragonsAAA3D.step(n/1000,dt);
+    cadre(t);vit(t,n/1000,dt);const g=quad.material.uniforms.n;g.value=1;
+    const e0=r.toneMappingExposure;r.toneMappingExposure=1;r.setRenderTarget(null);r.render(sc,cam);r.toneMappingExposure=e0;
+   }catch(e){if(!L.err){L.err=1;console.warn('Etoiles : film',e)}}
+   etincelles(t);panneauA(t);
+  }
+  function passer(){if(!parti){if(renonce)renonce();return}const vers=t<M2.flash-.1?M2.flash-.08:t<M2.ok?M2.ok+.35:0;if(!vers)return;t=vers;dern=Math.min(vers,6.9);L.ts=vers>M2.flash?M2.ok:L.ts;if(vers<4)L.cri=0;try{v.currentTime=dern}catch(e){}}
+  function finir(){
+   if(stop)return;stop=true;cache.innerHTML='';cache.style.transition='opacity .22s';cache.style.opacity=1;try{B.sfx('ui')}catch(e){}
+   setTimeout(()=>{lache();fermer();cache.style.transition='opacity .3s';d.style.pointerEvents='none';pan.remove();ombre.remove();cv.remove();ind.remove();requestAnimationFrame(()=>requestAnimationFrame(()=>{cache.style.opacity=0;setTimeout(()=>d.remove(),320)}))},235);
+  }
+  const clav=e=>{if(['Enter',' ','Escape'].includes(e.key)){e.preventDefault();e.stopPropagation();if(t>=M2.ok)finir();else passer()}};
+  const vis=()=>{if(document.hidden)v.pause();else if(parti&&!v.ended)v.pars()};
+  d.addEventListener('click',e=>{e.stopPropagation();if(e.target===ok&&ok.classList.contains('on'))return finir();if(t<M2.ok)passer()});
+  ['pointerdown','touchstart','mousedown'].forEach(n=>d.addEventListener(n,e=>e.stopPropagation(),{passive:true}));
+  addEventListener('keydown',clav,true);addEventListener('resize',place);document.addEventListener('visibilitychange',vis);
+  C={stop:()=>{},aller:x=>{t=x},passer,finir,get t(){return t},id,film:true};
+  /* le film et le modèle doivent être là avant de lever le rideau (4 s au plus) */
+  return new Promise(res=>{
+   let n=0,pr=performance.now();const rate=ko=>{if(stop||parti)return;if(ko===1)filmKO=performance.now();clearInterval(iv);stop=true;C=null;lache();d.remove();res(false)};let pret=false;v.onerror=()=>rate(1);renonce=()=>{if(n>450)rate()};
+   v.preload='auto';try{v.load()}catch(e){}
+   const iv=setInterval(()=>{
+    const x=performance.now();n+=Math.min(160,x-pr);pr=x;if(perdu())return rate();
+    if(!pret&&n>160){pret=true;try{scene();place()}catch(e){console.warn('Etoiles : scène',e);return rate()}}
+    const modele=!window.Creat||!Creat.pret||Creat.pret(id)||n>3000;
+    if(pret&&modele&&v.paused&&!document.hidden)v.pars().then(okv=>{if(!okv)rate()});   /* iPhone : rien n'arrive avant play() */
+    if(pret&&!v.paused&&v.currentTime>.03){
+      clearInterval(iv);
+      parti=true;plein=true;res(true);const s=r.getSize(new T.Vector2());rendu=[s.x,s.y,innerWidth,innerHeight];r.setSize(L.W,L.H,false);document.body.classList.add('et3d');
+      if(v.sonore()){son=true;FilmMoment.musique(1)}
+      av=performance.now();boucle();requestAnimationFrame(()=>requestAnimationFrame(()=>{cache.style.opacity=0}));
+    }else if(n>4200)rate(1);
+   },40);
+  });
+ }
+ function lance(id,avant,apres,opt,fermer){
+  styles();
+  const old=document.getElementById('etc');if(old)old.remove();
+  const c=B.byId(id),el=(B.ELS[c.el]||{c:'#ffd166'}),col=el.c,rgb=hexRgb(col),art=!!opt.img;
+  avant=Math.max(0,Math.min(5,avant|0));apres=Math.max(avant+1,Math.min(5,apres|0));
+  const court=opt.court||(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const {rows,deb}=infos(id,avant,apres);
 
   const d=document.createElement('div');d.id='etc';d.setAttribute('role','dialog');d.setAttribute('aria-label',`${c.name} gagne une étoile`);
   d.style.setProperty('--e',col);d.style.setProperty('--r',(B.RARS[c.rar]||{}).c||'#b8c0cc');
@@ -280,11 +469,7 @@
     <div class="etc-card">${art?`<img src="${opt.img}" alt="">`:`<div class="etc-pic">${B.pic(c)}</div>`}<div class="etc-noir"></div><div class="etc-blanc"></div></div>
     <canvas class="etc-glow"></canvas><canvas class="etc-sil"></canvas></div></div>
   <div class="etc-onde"></div><div class="etc-flash"></div>
-  <div class="etc-pan"><h2 class="etc-tt t${tier(apres)}">${c.name} ${apres>=5?'atteint':'passe à'} <b>${apres} étoile${apres>1?'s':''}</b> !</h2>
-   <p class="etc-sub">Ses PV et son attaque augmentent.</p>
-   <div class="etc-rows">${rows.map(r=>`<div class="etc-row"><em>${r[0]}</em><span class="a">${r[1]}</span><i>→</i><b>${r[1]}</b><small>+${r[2]-r[1]}</small></div>`).join('')}</div>
-   ${deb?`<p class="etc-deb">${deb}</p>`:''}
-   <button class="btn big etc-ok">Continuer</button></div>
+  ${panneau(c,apres,{rows,deb})}
   <div class="etc-ind">Touche l’écran pour passer</div>`;
   (document.body||document.documentElement).appendChild(d);
   const q=s=>d.querySelector(s),fond=q('.etc-fond'),cv=q('.etc-cv'),sc=q('.etc-sc'),dr=q('.etc-dr'),ray=q('.etc-ray'),halo=q('.etc-halo'),card=q('.etc-card'),noir=q('.etc-noir'),blanc=q('.etc-blanc'),
@@ -441,6 +626,6 @@
  }
  function init(pont){B=pont;styles()}
 
- window.Etoiles={init,rang,mini,badge,eclats,fiche,file,ceremonie,essai,pret,achat,
+ window.Etoiles={plein:()=>plein,init,rang,mini,badge,eclats,fiche,file,ceremonie,essai,pret,achat,
   get _c(){return C},_aller:x=>C&&C.aller(x),_passer:()=>C&&C.passer(),_finir:()=>C&&C.finir(),get _file(){return Q.length+(occupe?1:0)}};
 })();

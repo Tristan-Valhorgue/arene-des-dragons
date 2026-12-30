@@ -22,7 +22,7 @@
   s.textContent=`
 #tir{position:fixed;inset:0;z-index:38;overflow:hidden;pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 #tir .tdim{position:absolute;inset:0;background:radial-gradient(ellipse at var(--cx,50%) var(--cy,60%),rgba(10,4,24,.2),rgba(4,2,12,.78));opacity:0;pointer-events:none}
-#tir .tpass{position:absolute;right:max(12px,var(--st,0px));top:64px;z-index:3;font:700 14px Inter,system-ui,sans-serif;color:#fff6ec;background:rgba(16,10,32,.78);border:2px solid rgba(255,255,255,.25);border-radius:999px;padding:8px 16px;cursor:pointer}
+#tir .tpass,#film-coffre .tpass{position:absolute;right:max(12px,var(--st,0px));top:64px;z-index:3;font:700 14px Inter,system-ui,sans-serif;color:#fff6ec;background:rgba(16,10,32,.78);border:2px solid rgba(255,255,255,.25);border-radius:999px;padding:8px 16px;cursor:pointer}
 #tir .tpass:hover{border-color:var(--gold,#ffd166)}
 #tir .thint{position:absolute;left:0;right:0;bottom:10px;text-align:center;font:600 12px Inter,system-ui,sans-serif;color:rgba(255,246,236,.55);pointer-events:none}
 #tir .tc{position:absolute;left:0;top:0;will-change:transform;pointer-events:none;perspective:900px}
@@ -70,7 +70,7 @@
 #tir .tbig{position:absolute;left:0;right:0;text-align:center;font:400 clamp(30px,calc(var(--vw,1vw)*6),64px) Anton,Impact,sans-serif;letter-spacing:.03em;color:#ffd166;text-shadow:0 4px 0 #3a1c00,0 0 30px #ff9a2a;opacity:0;pointer-events:none;transform:scale(1.6)}
 #tir .tbig small{display:block;font:800 clamp(12px,calc(var(--vw,1vw)*1.4),17px) Inter,system-ui,sans-serif;color:#fff6ec;letter-spacing:.12em;text-shadow:0 2px 6px #000}
 html.short #tir .trib{top:12px}
-html.short #tir .tpass{top:auto;bottom:max(10px,env(safe-area-inset-bottom,0px));padding:6px 13px;font-size:13px}
+html.short #tir .tpass,html.short #film-coffre .tpass{top:auto;bottom:max(10px,env(safe-area-inset-bottom,0px));padding:6px 13px;font-size:13px}
 html.short #tir .tchip{font-size:13px;padding:3px 10px 3px 4px}html.short #tir .tchip .coin{width:18px;height:18px}
 @media(max-width:720px){html.short #tir .tmin .tchip{font-size:11.5px;padding:1px 7px 1px 3px;gap:4px}html.short #tir .tmin .tchip>:first-child:not(.tv){width:20px!important;height:20px!important}}
 `;
@@ -116,60 +116,85 @@ html.short #tir .tchip{font-size:13px;padding:3px 10px 3px 4px}html.short #tir .
  // Chaque film est purement visuel. Le tirage appartient exclusivement à openChest.
  const films={bois:[1.65,.49,.59],argent:[2.15,.50,.52],or:[2.95,.50,.56],
               legende:[3.65,.50,.49],magique:[3.45,.50,.60]};
- let actif=null;
- function film(type,o){
-  const cue=films[type];
-  if(!cue||!B||!B.V||navigator.connection?.saveData||matchMedia('(prefers-reduced-motion: reduce)').matches)return null;
-  const layer=document.createElement('div'),v=document.createElement('video'),skip=document.createElement('button');
-  layer.id='film-coffre';
+ /* v331 (demande de Tristan) : plus de coffre 3D pendant l'ouverture. Le film EST la scène : il s'ouvre, les cartes en sortent, et sa dernière image
+    (coffre ouvert) reste derrière la liste du butin jusqu'à ce qu'on quitte l'écran. Film impossible (économie de données, animations réduites, réseau coupé) :
+    les deux images du même film, fermé puis ouvert. Ailleurs (boutique, accueil, vitrines) les coffres 3D ne changent pas. */
+ let actif=null;                                   /* {layer, cue, o, cache} : la scène affichée */
+ const FM=()=>window.FilmMoment;
+ const dav={};
+ function charge(type){const f=FM(),t=films[type]?type:'or';if(!dav[t])dav[t]=[0,1].map(i=>{const m=new Image();m.src='img/cine/coffre-'+t+'-'+i+'.webp?v=331';return m});if(f)f.charge('coffre-'+t)}
+ function cadre(W,H){                              /* le film remplit l'écran tant qu'il n'y perd presque rien, sinon il garde ses bords */
+  const r=W/H,plein=r>1.5&&r<2.4,w=plein?Math.max(W,H*16/9):Math.min(W,H*16/9);return{plein,w,h:w*9/16};
+ }
+ const libre=a=>{a.fini=true;clearInterval(a.iv);if(a.ro)a.ro.disconnect();if(a.v)a.v.fin();if(a.son){a.son=0;FM().musique(-1)}a.layer.remove()};
+ function scene(type,o,nb){
+  css();
+  const cue=films[type]||films.or,nom='coffre-'+(films[type]?type:'or'),avant=actif;
+  const layer=document.createElement('div'),decor=document.createElement('div'),img0=new Image(),img1=new Image(),skip=document.createElement('button');
+  layer.id='film-coffre';layer.setAttribute('aria-hidden','false');
   layer.style.cssText='position:fixed;inset:0;z-index:37;background:#06050a;overflow:hidden';
-  v.muted=true;v.playsInline=true;v.disablePictureInPicture=true;
-  v.style.cssText='position:absolute;width:100%;height:100%;object-fit:contain;inset:0';
+  decor.style.cssText='position:absolute;inset:0;transition:transform .6s cubic-bezier(.3,.7,.2,1)';
+  const pose='position:absolute;inset:0;width:100%;height:100%;object-fit:contain;';
+  img0.alt=img1.alt='';img0.decoding=img1.decoding='async';img0.style.cssText=pose;img1.style.cssText=pose+'opacity:0;transition:opacity .28s';
+  img0.src='img/cine/'+nom+'-0.webp?v=331';img1.src='img/cine/'+nom+'-1.webp?v=331';
   skip.type='button';skip.textContent='Passer ›';
-  skip.style.cssText='position:absolute;right: max(14px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));padding:12px 20px;border-radius:26px;background:#120d1edd;border:1px solid #dfbf84;color:white;font:bold 15px system-ui';
-  layer.append(v,skip);
+  skip.className='tpass';
+  decor.append(img0,img1);layer.append(decor,skip);
+  if(nb>1){const n=document.createElement('div');n.style.cssText='position:absolute;left:0;right:0;bottom:9%;text-align:center;font:400 clamp(30px,calc(var(--vw,1vw)*5),62px) Anton,Impact,sans-serif;color:#ffd98a;text-shadow:0 3px 0 #2a1204,0 0 26px #ff9a2a99;letter-spacing:.03em;pointer-events:none;transition:opacity .3s';n.textContent=nb+' coffres';layer.append(n);layer._nb=n}
+  document.body.appendChild(layer);
+  const a=actif={layer,decor,cue,o,v:null,son:0,cache:false,range:false,fini:false};
+  const taille=()=>{const f=cadre(layer.clientWidth||innerWidth,layer.clientHeight||innerHeight).plein?'cover':'contain';for(const e of [img0,img1,a.v])if(e)e.style.objectFit=f;if(a.range)recule(a)};
+  if(window.ResizeObserver){a.ro=new ResizeObserver(taille);a.ro.observe(layer)}taille();
+  if(avant)setTimeout(()=>libre(avant),60);         /* coffre suivant : l'ancienne image tient jusqu'à la nouvelle */
+  const vivant=()=>B.S.open===o&&B.S.screen==='open';
+  /* écran quitté : la scène s'en va avec lui */
+  a.iv=setInterval(()=>{if(!vivant()&&actif===a&&!(B.S.screen==='open'&&B.S.open&&B.S.open!==o)){actif=null;libre(a)}},60);
   return new Promise(resolve=>{
-   let fini=false,vu=false,temps=0,progres=performance.now();
-   function fermer(){
-    clearInterval(timer);
-    if(actif?.layer===layer)actif=null;
-    layer.remove();v.onerror=v.onplaying=v.onended=null;v.pause();v.removeAttribute('src');v.load();
-   }
-   function fin(ok){
-    if(fini)return;
-    fini=true;clearInterval(timer);skip.remove();
-    if(!ok){fermer();resolve(null);return}
-    actif={cue,layer};resolve(fermer);
-   }
-   const timer=setInterval(()=>{
-    if(B.S.open!==o||B.S.screen!=='open')return fin(false);
-    if(v.currentTime>temps){temps=v.currentTime;progres=performance.now()}
-    if(vu&&temps>=cue[0])return fin(true);
-    if(performance.now()-progres>1500)fin(false);
-   },50);
-   skip.onclick=e=>{e.stopPropagation();fin(true);fermer()};
-   v.onplaying=()=>{
-    if(!fini&&!vu&&B.S.open===o&&B.S.screen==='open'){vu=true;document.body.appendChild(layer)}
+   let suite=false,ouvert=false;
+   const go=()=>{if(!suite){suite=true;skip.remove();resolve(vivant())}};
+   /* la dernière image prend la place du film (même vue), et la vidéo est rendue */
+   const fige=()=>{if(ouvert||a.fini)return;ouvert=true;const f=()=>{if(a.fini)return;img1.style.opacity=1;setTimeout(()=>{if(a.v){a.v.fin();a.v=null}if(a.son){a.son=0;FM().musique(-1)}},320)};(img1.decode?img1.decode():Promise.resolve()).then(f,f)};
+   /* sans film : le coffre fermé tremble, un éclair, le coffre ouvert */
+   const images=()=>{
+    if(suite||a.fini)return go();const doux=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    try{if(!doux&&img0.animate)img0.animate([{transform:'scale(1)'},{transform:'scale(1.02) rotate(-.4deg)'},{transform:'scale(1.03) rotate(.5deg)'},{transform:'scale(1.05) rotate(-.5deg)'},{transform:'scale(1.06)'}],{duration:900,easing:'ease-in'})}catch(e){}
+    setTimeout(()=>{if(suite||a.fini||!vivant())return go();try{B.sfx('chest')}catch(e){}if(!doux)eclair('#fff',a);fige();setTimeout(go,doux?150:350)},doux?250:900);
    };
-   v.onended=()=>fin(vu);
-   v.onerror=()=>fin(false);
-   v.src='img/cine/coffre-'+type+'.mp4';
-   v.play().catch(()=>fin(false));
+   skip.onclick=e=>{e.stopPropagation();fige();go()};
+   layer.addEventListener('pointerdown',e=>e.stopPropagation());
+   const f=FM();
+   if(!f||!f.possible())return images();
+   const v=a.v=f.video(nom);let att=0,av=performance.now(),temps=0,vu=false,bruit=false;      /* att : attente du film (ms), sans les moments où la page entière est figée */
+   v.style.cssText=pose+'opacity:0';decor.insertBefore(v,img1);taille();
+   const garde=setInterval(()=>{
+    if(a.fini||a.v!==v){clearInterval(garde);return go()}
+    const n=performance.now();att+=Math.min(160,n-av);av=n;if(document.hidden)att=0;if(v.currentTime>temps+.005){temps=v.currentTime;att=0;if(!vu){vu=true;v.style.opacity=1;if(v.sonore()){a.son=1;f.musique(1)}}}
+    if(vu&&temps>=cue[0]){if(!bruit){bruit=true;if(!suite&&!v.sonore())try{B.sfx('chest')}catch(e){}}go()}
+    if(att>(vu?2500:5000)){clearInterval(garde);if(suite)fige();else if(vu){fige();go()}else{a.v=null;v.fin();images()}}
+   },40);
+   v.onended=()=>{clearInterval(garde);fige();go()};
+   v.onerror=()=>{clearInterval(garde);if(vu){fige();go()}else if(a.v===v){a.v=null;v.fin();images()}};
+   v.pars().then(ok=>{if(!ok&&!vu&&a.v===v){clearInterval(garde);a.v=null;v.fin();images()}});
   });
  }
+ /* éclair et secousse posés sur le film */
+ function eclair(c,a=actif){if(!a||a.fini)return;const d=document.createElement('div');d.style.cssText='position:absolute;inset:0;background:'+c+';opacity:.75;transition:opacity .45s;pointer-events:none';a.layer.append(d);void d.offsetWidth;d.style.opacity=0;setTimeout(()=>d.remove(),480)}
+ function choc(ms){try{if(actif&&!matchMedia('(prefers-reduced-motion: reduce)').matches)actif.layer.animate([0,-7,6,-5,4,-2,0].map((x,i)=>({transform:`translate(${x}px,${i%2?-x/2:x/2}px)`})),{duration:ms})}catch(e){}}
+ /* la liste du butin est affichée : la scène passe derrière elle et se décale dans la place qui reste */
+ function recule(a){
+  const f=document.querySelector('#app aside.fiche');if(!f)return;
+  const L=a.layer.getBoundingClientRect(),W=a.layer.clientWidth,H=a.layer.clientHeight,rot=document.documentElement.classList.contains('rot'),x=rot?H-f.offsetWidth:0;
+  const cote=f.offsetWidth<W*.8;
+  a.decor.style.transform=cote?`translateX(${-Math.round(f.offsetWidth/2)}px)`:`translateY(${-Math.round(f.offsetHeight/2)}px)`;
+ }
+ function range(){const a=actif;if(!a||a.fini)return;a.range=true;if(a.layer._nb)a.layer._nb.style.opacity=0;a.layer.style.zIndex=1;a.layer.style.pointerEvents='none';recule(a)}
+ /* un nouveau dragon est présenté en 3D : la scène s'efface le temps de sa présentation */
+ function voile(on){const a=actif;if(a&&!a.fini){a.cache=!!on;a.layer.style.visibility=on?'hidden':'visible'}}
  function bouche(W,H){
   if(actif){
-   const [,x,y]=actif.cue,w=Math.min(W,H*16/9);
-   return {x:W/2+(x-.5)*w,y:H/2+(y-.5)*w*9/16};
+   const [,x,y]=actif.cue,c=cadre(W,H);
+   return {x:W/2+(x-.5)*c.w,y:H/2+(y-.5)*c.h};
   }
-  /* bouche du coffre projetée à l'écran ; repli : centre bas */
-  try{
-   const T3=B.T3,ch=B.VW&&B.VW.chest;
-   if(B.V&&T3&&T3.camera&&ch&&window.THREE){
-    const v=new THREE.Vector3(0,1.25,0);ch.g.localToWorld(v);v.project(T3.camera);
-    if(isFinite(v.x)&&isFinite(v.y)&&v.z<1)return{x:cl((v.x+1)/2*W,40,W-40),y:cl((1-v.y)/2*H,H*.3,H*.92)};
-   }
-  }catch(e){}
   return{x:W/2,y:H*.72};
  }
 
@@ -215,7 +240,7 @@ html.short #tir .tchip{font-size:13px;padding:3px 10px 3px 4px}html.short #tir .
   const H=horloge(),dim=ov.querySelector('.tdim');
   const vivant=()=>!H.dead&&B.S.open===o&&B.S.screen==='open';
   const son=(n,x)=>{if(!H.skip&&vivant())try{B.sfx(n,x)}catch(e){}};
-  const fx3=f=>{if(!H.skip&&vivant()&&B.V)try{f()}catch(e){}};
+  const fx3=f=>{if(!actif&&!H.skip&&vivant()&&B.V)try{f()}catch(e){}};   /* derrière le film, les effets 3D ne se verraient pas */
   /* toucher = accélérer (×3 puis ×6) ; « Passer » ou Échap = tout de suite la liste */
   let passe=false;const passer=()=>{passe=true;H.finish()};
   ov.querySelector('.tpass').addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();passer()});
@@ -309,10 +334,10 @@ html.short #tir .tchip{font-size:13px;padding:3px 10px 3px 4px}html.short #tir .
     await H.anim(D(520),p=>{place(k,top.x,top.y+Math.sin(p*Math.PI*2)*4,.62+.06*Math.sin(p*Math.PI),540)});
     /* plongée vers sa place, s'agrandit */
     await H.anim(D(380),p=>{const x=top.x+(P.x-top.x)*p,y=top.y+(P.y-top.y)*p;place(k,x,y,.62+(fin-.62)*eBack(p),540+180*p);traine(k,x,y)},eIn);
-    son('crit');fx3(()=>B.shake(D(350)));k.rg.classList.add('go');etincelles(P.x,P.y,k.rc,14);
+    son('crit');if(!H.skip)choc(D(350));k.rg.classList.add('go');etincelles(P.x,P.y,k.rc,14);
     /* retournement */
     await H.anim(D(460),p=>{flipTo(k,180*eOut(p));place(k,P.x,P.y,fin*(1+.08*Math.sin(p*Math.PI)),0)});
-    k.d.classList.add('on');fx3(()=>B.flash(k.rc));etincelles(P.x,P.y,'#ffffff',10);
+    k.d.classList.add('on');if(!H.skip)eclair(k.rc);etincelles(P.x,P.y,'#ffffff',10);
     if(it.kind==='new')son('lvl');
     await H.anim(D(520),p=>{big.style.opacity=1-cl((p-.4)/.6);dim.style.opacity=1-p*.55});
     big.remove();chips.style.opacity=1;
@@ -345,7 +370,9 @@ html.short #tir .tchip{font-size:13px;padding:3px 10px 3px 4px}html.short #tir .
  }
 
  window.Tirage={
-  film,
+  scene,range,voile,charge,
+  /* vrai quand la scène du coffre couvre l'écran : le décor 3D caché derrière n'est pas dessiné */
+  plein:()=>!!actif&&!actif.fini&&!actif.cache,
   init(b){B=b},
   pre,
   /* appelé par chestAnim ; ne renvoie jamais d'erreur (le butin s'affiche quoi qu'il arrive) */

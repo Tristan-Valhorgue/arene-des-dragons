@@ -665,8 +665,13 @@ function open(reach,fly=false){
    pins.appendChild(button);a.pins.push([button,a.view<0?new T.Vector3((k-1)*34,1,16.9):a.marks[index]])
   }
  };
+ /* v331 : tout premier vol libre : le film, puis le vol */
+ function envol(){
+  const go=()=>{if(atlas===a)a.flight?.start()};
+  if(window.FilmMoment&&!FilmMoment.vu('envol'))FilmMoment.premiere('envol',{garde:()=>atlas===a,ecart:60000}).then(go);else go();
+ }
  function navigate(k){
-  if(k==='fly'){if(a.selected<30||!allowed(Math.floor(a.selected/30)))return;auto(1);a.flight?.start();return}
+  if(k==='fly'){if(a.selected<30||!allowed(Math.floor(a.selected/30)))return;auto(1);envol();return}
   if(k==='map'){a.flight?.stop();a.view=-1;sync();return}
   if(k==='fight'){a.flight?.fight();return}
   if(k==='advance'){a.flight?.advance();return}
@@ -684,13 +689,13 @@ function open(reach,fly=false){
  }
  ui.onclick=e=>{const el=e.target.closest('button');if(el&&el.dataset.nav)navigate(el.dataset.nav)};
  a.keys=e=>{
-  if(e.defaultPrevented)return;
+  if(e.defaultPrevented||window.FilmMoment&&FilmMoment.actif())return;   /* un film joue : c'est lui qui prend les touches */
   if(a.flight?.active){a.flight.key(e);return}
   if(e.key.toLowerCase()==='m'&&a.flight){e.stopImmediatePropagation();e.preventDefault();btn('fly')?.click();return}
   const k={Escape:'back',ArrowRight:'next',ArrowLeft:'prev',ArrowUp:'prev',ArrowDown:'next'}[e.key];
   if(k){e.stopImmediatePropagation();e.preventDefault();navigate(k)}
  };
- window.addEventListener('keydown',a.keys,true);sync();if(fly&&a.flight)a.flight.start();else btn(-1).focus()
+ window.addEventListener('keydown',a.keys,true);sync();if(fly&&a.flight)envol();else btn(-1).focus()
 }
 function frame(t,dt){
  const a=atlas;if(!a)return false;

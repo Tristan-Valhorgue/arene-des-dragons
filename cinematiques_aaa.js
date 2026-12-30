@@ -252,6 +252,7 @@
 .caaa-ov{position:fixed;inset:0;z-index:2147483400;background:#04020a;color:#fff;overflow:hidden;font-family:Inter,system-ui,sans-serif;user-select:none;-webkit-user-select:none;opacity:0;animation:caaaIn .38s ease-out forwards}
 .caaa-ov.out{opacity:0!important;transition:opacity .42s ease}
 .caaa-ov.net{animation:none;opacity:1}
+.caaa-att{position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(13px,2vw,17px);letter-spacing:.04em;color:#cfc8e6;opacity:0;animation:caaaIn .6s ease-out 1.1s forwards}
 .caaa-cbtn .caaa-n{display:none}
 @media(max-width:760px){.caaa-cbtn .caaa-w{display:none}.caaa-cbtn .caaa-n{display:inline}}
 @keyframes caaaIn{to{opacity:1}}
@@ -633,6 +634,37 @@ html.short .caaa-txt{font-size:13px}
     }
   }
 
+  /* v331 : le vrai film arrive : écran noir (6 s au plus), puis la cinématique ; sans film au bout de ce temps, la scène de secours */
+  function attend(id, c0, opts) {
+    return new Promise(resolve => {
+      const ov = document.createElement('div'); let fini = false, att = 0, der = Date.now();
+      ov.className = 'caaa-ov' + (opts.net ? ' net' : '');
+      ov.innerHTML = '<div class="caaa-att">La cinématique arrive…</div><div class="caaa-bar top" style="background:none;border:none"><div class="caaa-head"></div><div class="caaa-ctrls"><button type="button" class="caaa-cbtn">Passer ✕</button></div></div>';
+      document.body.appendChild(ov);
+      let nee = 0;   /* compté à partir de la première image, comme dans play() : un double-clic ne passe pas aussi celle-ci */
+      requestAnimationFrame(() => requestAnimationFrame(() => { nee = Date.now(); }));
+      const fin = joue => {
+        if (fini) return; fini = true; clearInterval(iv);
+        window.removeEventListener('keydown', touche, true);
+        if (activeClose === ferme) activeClose = null;
+        play(id, Object.assign({}, opts, { net: 1, pret: 1 })).then(resolve, resolve);
+        if (!joue && activeClose) activeClose(false);   /* « Passer » : la même sortie que pendant la cinématique */
+        requestAnimationFrame(() => requestAnimationFrame(() => ov.remove()));
+      };
+      const ferme = () => { if (fini) return; fini = true; clearInterval(iv); window.removeEventListener('keydown', touche, true); musJeu(false); ov.remove(); resolve(); };
+      const passe = () => { if (opts.suite && (!nee || Date.now() - nee < 650)) return; fin(false); };
+      const touche = e => { e.stopImmediatePropagation(); if (e.key === 'Escape') { e.preventDefault(); passe(); } };
+      window.addEventListener('keydown', touche, true);
+      ov.querySelector('button').onclick = e => { e.stopPropagation(); passe(); };
+      activeClose = ferme;
+      const iv = setInterval(() => {   /* page figée ou cachée : ce temps-là ne compte pas */
+        const n = Date.now(); if (!document.hidden) att += Math.min(150, n - der); der = n;
+        if (document.hidden) return;
+        if (att >= 6000 || !window.FilmsPacte?.arrive?.(+c0.num)) fin(true);
+      }, 80);
+    });
+  }
+
   function play(id, opts) {
     opts = opts || {};
     if(document.getElementById('abyss-opening'))return Promise.resolve();
@@ -641,6 +673,7 @@ html.short .caaa-txt{font-size:13px}
 
     const c0 = byCineId(id);
     if (!c0) return Promise.resolve();
+    if (!opts.pret && window.FilmsPacte?.arrive?.(+c0.num)) return attend(id, c0, opts);
     const c = opts.auto && c0.apres ? Object.assign({}, c0, { plans: c0.plans.slice(c0.apres) }) : c0;
     if (c !== c0) apresDuel = true;
     const idxAll = CINES.findIndex(x => x.id === c.id);

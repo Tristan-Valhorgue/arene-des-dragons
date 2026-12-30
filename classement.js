@@ -694,5 +694,5 @@ html.short .cltab li{min-height:50px}
     if(kind==='cld')E.selDef=t;
     else if(kind==='cla'){cl()[kAtt()]=t;B.save()}
     B.render();
-  }, active: () => !!B && !B.S.pvp && (E.vue === 'classee' || E.vue === 'entrainement'), init, vue, fin, finBox, quitte, decore, regle, CHIFFRES, base, pseudo, inscrit, retirer };
+  }, active: () => !!B && !B.S.pvp && (E.vue === 'classee' || E.vue === 'entrainement'), init, vue, saison, fin, finBox, quitte, decore, regle, CHIFFRES, base, pseudo, inscrit, retirer };
 })();

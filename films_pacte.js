@@ -260,13 +260,23 @@
   /* GitHub garde sous la main les fichiers demandés depuis peu ; un gros film oublié met 1 à 3 s à sortir. On les réclame
      d'avance, un par un, deux octets chacun : ils partent aussitôt le moment venu. */
   const reveille=async()=>{
-    if(eco()||!grand())return;
-    const L=['img/cine/brasero-ouverture.mp4?v=328','img/cine/scellement-abysmalis.mp4?v=328',films[1].url,'img/cine/abysmalis-ouverture.mp4?v=328',...Object.values(films).filter(f=>f.hd).map(f=>f.url)];
-    for(const u of new Set(L)){try{await fetch(HD(u),{headers:{Range:'bytes=0-1'},cache:'no-store',priority:'low'}).then(r=>r.status===206?r.arrayBuffer():r.body&&r.body.cancel())}catch(e){return}}
+    if(eco())return;
+    const L=['img/cine/brasero-ouverture.mp4?v=328','img/cine/scellement-abysmalis.mp4?v=328',films[1].url,'img/cine/abysmalis-ouverture.mp4?v=328',...Object.values(films).map(f=>f.url)];
+    const doubles=new Set([...L.slice(0,4),...Object.values(films).filter(f=>f.hd).map(f=>f.url)]);   /* v331 : tous les films, et sur téléphone aussi */
+    for(const u of new Set(L)){try{await fetch(grand()&&doubles.has(u)?HD(u):u,{headers:{Range:'bytes=0-1'},cache:'no-store',priority:'low'}).then(r=>r.status===206?r.arrayBuffer():r.body&&r.body.cancel())}catch(e){return}}
   };
   if(/^https:/.test(location.protocol))setTimeout(reveille,2500);
   /* vrai pendant que le film couvre l'écran : le décor du jeu, caché derrière, n'est pas dessiné (comme derrière une scène 3D) */
   FilmsPacte.plein=()=>!!courant&&courant.plein();
+  /* v331 : le film couvre la cinématique dès sa première image, mais il n'est pas encore là : mieux vaut un noir bref que la scène de secours */
+  FilmsPacte.arrive=num=>{
+    if(!films[num]||films[num].first||eco()||navigator.onLine===false)return false;
+    prepare(num);
+    const v=pret&&pret.num===num&&pret.v;
+    if(!v||v.error)return false;
+    let a=0;for(let i=0;i<v.buffered.length;i++)if(v.buffered.start(i)<=v.currentTime+.1)a=Math.max(a,v.buffered.end(i)-v.currentTime);
+    return !(v.readyState>=4||v.readyState>=3&&(v.networkState===1||a>=3.5));
+  };
   /* vrai si le film est déjà prêt et couvre tous les plans : la scène 3D qui resterait cachée derrière n'est pas fabriquée */
   FilmsPacte.entier=(num,plans)=>!!films[num]&&!eco()&&!!pret&&pret.num===num&&pret.v.readyState>=3&&!films[num].first&&films[num].cuts.length>plans;
 })();
