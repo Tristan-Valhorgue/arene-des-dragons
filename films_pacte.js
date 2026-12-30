@@ -5,7 +5,7 @@
   /* cuts = début de chaque plan dans le film, puis la fin du film (secondes) ; first = premier plan de la cinématique couvert par le film */
   const films = {
     1:{url:'img/cine/pacte-1.mp4?v=324',first:0,cuts:[0,10.33333,20.16667,30]},
-    2:{url:'img/cine/pacte-2.mp4?v=324',first:1,cuts:[0,8]},
+    2:{url:'img/cine/brasero-ouverture.mp4?v=349',first:0,cuts:[0,10.6,20.25,30]},
     3:{url:'img/cine/pacte-3.mp4?v=recit1',first:0,cuts:[0,11.5,20.4,30.9]},
     4:{url:'img/cine/pacte-4.mp4?v=324',first:1,cuts:[0,8]},
     5:{url:'img/cine/pacte-5.mp4?v=324',first:1,cuts:[0,8]},

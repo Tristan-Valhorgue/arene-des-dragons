@@ -63,7 +63,7 @@ html:not(.short):not(.rot) body.battle:not(.gfight):has(.djr-bbar) .logbox{max-w
 html:not(.rot) #onb-tut.cbt{background:rgba(18,11,38,.97)!important}
 html:not(.short):not(.rot) body.battle:not(.bbx) .act .fxline{text-shadow:0 1px 3px #000,0 0 6px #000;color:#efe8ff}
 /* 8. fin de combat : victoire dorée avec rayons, défaite rouge sombre (butin.js : bt-v / bt-d) */
-html:not(.rot) .bt:is(.bt-v,.bt-d) .bt-in{border-width:1.5px;background:linear-gradient(180deg,rgba(56,37,98,.97),rgba(18,11,38,.98));box-shadow:0 0 0 5px rgba(12,7,26,.6),0 0 80px rgba(255,190,70,.3),0 22px 60px rgba(0,0,0,.7)}
+html:not(.rot) .bt:is(.bt-v,.bt-d) .bt-in{border-width:1.5px}
 html:not(.rot) .bt:is(.bt-v,.bt-d) .bt-h{justify-content:center;text-align:center}
 html:not(.rot) .bt:is(.bt-v,.bt-d) .bt-h h2{font-size:54px;line-height:1.4;margin:-10px 0;letter-spacing:.05em;text-transform:uppercase;text-shadow:none;background:linear-gradient(180deg,#fffbe6 20%,#ffd166 60%,#d98a1e);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 2px rgba(0,0,0,.65))}
 html.short:not(.rot) .bt:is(.bt-v,.bt-d) .bt-h h2{font-size:32px;margin:-6px 0}

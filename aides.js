@@ -20,7 +20,7 @@
   /* écran -> aide (sert aussi à placer le bouton « ? ») ; l'ordre donne la priorité */
   const AIDES = {
     barres: {
-      titre: 'Cacher les barres',
+      titre: 'Masquer les barres',
       quand: () => {
         const S = g('S'), G = g('G'), SV = g('SV') || {};
         if (!SV.tutDone && Math.max(SV.histStage | 0, SV.stage | 0) < 2) return false;   // v295 : pas pendant les deux combats guidés
@@ -29,8 +29,8 @@
       /* un moment calme : au joueur de jouer, rien ne bouge */
       calme: () => { const G = g('G'); return !!G && !G.busy && !!G.active && G.active.team === 0 && !D.body.classList.contains('cine') },
       texte: () => tactile()
-        ? 'Cet œil cache la barre du bas (tes attaques restent) ; l’autre, en haut, celle du haut.'
-        : 'Cet œil cache la barre du bas (tes attaques restent) ; l’autre, en haut, cache celle du haut. Au clavier : B pour le bas, H pour le haut.'
+        ? 'Touche un œil pour masquer sa barre. Les attaques restent visibles.'
+        : 'Chaque œil masque sa barre. B pour le bas, H pour le haut.'
     },
     modules: {
       titre: 'Les modules',
@@ -145,7 +145,7 @@
       el.classList.toggle('cote', cote); el.style.width = cote ? Math.min(320, place) + 'px' : '';
       const w = el.offsetWidth, h = el.offsetHeight, cx = r.left + r.width / 2;
       if (cote) {
-        const y = Math.max(8, Math.min(H - h - 8, r.top + r.height / 2 - h / 2));
+        const y = Math.max(8, Math.min(H - h - (H <= 480 ? 2 : 8), r.top + r.height / 2 - h / 2));
         el.style.left = r.right + 14 + 'px'; el.style.top = y + 'px';
         el.style.setProperty('--fy', Math.max(14, Math.min(h - 14, r.top + r.height / 2 - y)) + 'px');
         return;
@@ -254,6 +254,11 @@
 html.short #aides-box{max-width:min(330px,calc(100vw - 16px));padding:8px 11px;font-size:12.5px;line-height:1.35}
 html.short #aides-box>b{font-size:13px}
 html.short #aides-box>button{min-height:32px;padding:5px 14px;font-size:12.5px}
+/* Garder la bulle dans la bande des commandes, sous les pieds des combattants. */
+html.short:not(.rot) #aides-box.bulle.cote{padding:5px 8px;gap:0 7px;font-size:12px;line-height:1.2}
+html.short:not(.rot) #aides-box.bulle.cote>b{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+html.short:not(.rot) #aides-box.bulle.cote>p{grid-column:1;grid-row:1;text-wrap:pretty}
+html.short:not(.rot) #aides-box.bulle.cote>button{grid-row:1;padding:5px 9px;min-height:36px}
 html.rot #aides-box{left:50%;top:auto;bottom:10px;transform:translateX(-50%)}
 html.rot #aides-box.bulle{bottom:auto;top:58px}
 body:has(#tui-mod) #aides-box{z-index:11600}

@@ -241,7 +241,10 @@ function landscape(T,low){
    const beam=(u,y,b,W,L,D,c=wood,roll=0,pitch=0)=>add(timber,u,y,b,W,L,D,c,0,roll,pitch);
    const glass=(u,y,b,W,L,D)=>add(windows,u,y,b,W,L,D,j%3?'#ffc270':'#ffdd9e');
    lane(cx,cz,...at(0,-.31),low?.78:.49,paving);
-   add(stone,0,(bottom-h)/2,0,w+.09,h-bottom+.09,.81,lava?'#503841':'#756452');
+   // Englober aussi les creux à mi-mur, sans changer l'implantation du village.
+   const toe=Math.min(bottom,ground(0,-.4)-.08,ground(0,.4)-.08,
+    ground(-w*.5,0)-.08,ground(w*.5,0)-.08);
+   add(stone,0,(toe-h)/2,0,w+.09,h-toe+.09,.81,lava?'#503841':'#756452');
    add(stone,0,t/2,0,w,t,.72,lava?'#956057':north?'#b8aa91':['#e6c699','#c99164','#d8b697'][j%3]);
    beam(0,t-.025,0,w+.13,.09,.87);
    beam(0,t-.086,0,w+.066,.043,.798,'#352623');
@@ -257,25 +260,30 @@ function landscape(T,low){
     beam(0,t*.76,s*.37,w,.045,.042);
     beam(s*(w/2+.01),t*.52,0,.04,.29,.21);
     glass(s*(w/2+.037),t*.52,0,.022,.2,.125);
-    beam(s*(w/2+.025),t*.52,0,.055,.21,.019);
+    if(!low)beam(s*(w/2+.025),t*.52,0,.055,.21,.019);
     beam(s*(w/2+.03),t*.52-.15,0,.08,.045,.28);
     for(const d of [-1,1]){
      const u=d*w*.3,y=t*.54;
      beam(u,y,s*.375,.18,.25,.04);
      glass(u,y,s*.399,.12,.17,.018);
      {
-      beam(u,y,s*.416,.017,.19,.018);
+      if(!low)beam(u,y,s*.416,.017,.19,.018);
       beam(u,y-.13,s*.41,.24,.035,.086);
       beam(u+d*.119,y,s*.39,.057,.22,.036,trim);
-      beam(u,y+.02,s*.412,.13,.017,.024);
+      if(!low)beam(u,y+.02,s*.412,.13,.017,.024);
      }
     }
    }
    beam(0,.22,-.39,.23,.46,.066,'#352423');
    beam(0,.46,-.43,.31,.05,.12);
-   const rise=h-ground(0,-.58);
-   for(let k=0;k<Math.min(5,Math.ceil(rise/.095));k++)
-    beam(0,-.04-.09*k,-.46-k*.084,.36,.105,.15,'#92806c');
+   // Perron maçonné : contremarches pleines ancrées dans la pente.
+   const steps=clamp(Math.ceil((h-ground(0,-.58))/.095),1,5);
+   const drop=clamp((h-ground(0,-.46-(steps-1)*.084))/steps,.06,.15);
+   for(let k=0;k<steps;k++){
+    const b=-.46-k*.084,top=.024-drop*k;
+    const foot=Math.min(top-.065,ground(-.18,b)-h-.06,ground(.18,b)-h-.06);
+    add(stone,0,(foot+top)/2,b,.36,top-foot,.084,'#92806c');
+   }
    if(tower){
     const high=t+.36;
     beam(0,t+.05,0,1.04,.12,1);
@@ -295,34 +303,56 @@ function landscape(T,low){
     beam(0,high+peak+.17,0,.04,.53,.04,'#ba8943');
     beam(.18,high+peak+.33,0,.35,.15,.035,lava?'#df7425':'#ac2620');
    }else{
-    const pitch=(north?.63:.42)+variant*.04;
-    add(roofs,0,t+pitch*.5,0,w+.2,pitch,1.02,roof);
-    beam(0,t+pitch,0,w+.24,.055,.08);
+    // Pignon sur rue pour les échoppes, en retour pour les logis à galerie.
+    const cross=variant===2,turn=cross?Math.PI/2:0;
+    const span=cross?w+.24:variant===0?1.13:1.02,len=cross?.96:w+.2;
+    const pitch=span*((north?.63:lava?.39:.46)+variant*.045);
+    const rafter=(u,y,b,W,L,D,tilt=0)=>
+     add(timber,cross?b:u,y,cross?-u:b,W,L,D,wood,turn,0,tilt);
+    add(roofs,0,t+pitch*.5,0,len,pitch,span,roof,turn);
+    rafter(0,t+pitch,0,len+.05,.055,.08);
     for(const s of [-1,1]){
-     beam(0,t,s*.507,w+.24,.058,.052);
-     beam(s*(w*.5+.102),t+.16,0,.032,.17,.13);
+     rafter(0,t,s*span*.5,len+.04,.058,.052);
+     rafter(s*(len*.5+.006),t+pitch*.46,0,.038,pitch*.94,.048);
      for(const d of [-1,1])
-      beam(s*(w*.5+.103),t+pitch*.5,d*.25,.043,.05,Math.hypot(.51,pitch),wood,0,d*Math.atan2(pitch,.51));
+      rafter(s*(len*.5+.004),t+pitch*.5,d*span*.264,.043,.05,
+       Math.hypot(span*.4725,pitch),d*Math.atan2(pitch,span*.4725));
     }
-    add(stone,.24,t+.38,.08,.147,.86,.16,'#805646');
-    beam(.24,t+.816,.08,.19,.065,.2,'#483934');
-    if(!low&&!north&&j%3===0){
-     for(const side of [-1,1])beam(side*w*.35,t*.42,.65,.045,t*.84,.045);
-     beam(0,t*.84,.63,w*.88,.048,.43,lava?'#9b5031':'#bf9158');
-     beam(0,.05,.59,w*.93,.1,.52);
+    const flue=pitch+(cross?.07:.18);
+    add(stone,.24,t+flue*.5,.08,.147,flue,.16,'#805646');
+    beam(.24,t+flue,.08,.19,.065,.2,'#483934');
+    if(variant===0){
+     // Appentis aval, poteaux posés sur le sol réel.
+     for(const side of [-1,1]){
+      const u=side*w*.35,base=Math.min(.01,ground(u,.68)-h-.05);
+      beam(u,(t*.73+base)/2,.68,.054,t*.73-base,.054);
+     }
+     beam(0,t*.73,.68,w*.89,.052,.054);
+     beam(0,t*.73+.118,.56,w*.96,.058,.46,lava?'#934331':north?'#4b5964':'#af7944',0,.52);
     }
-    const [X,Z]=at(.24,.08);chimneys.push([X,h+t+.86,Z]);
+    const [X,Z]=at(.24,.08);chimneys.push([X,h+t+flue+.04,Z]);
     if(variant===1||variant===3){
-     add(roofs,-.13,t+pitch*.53,-.33,.42,.18,.32,slate[0],Math.PI/2);
-     beam(-.13,t+pitch*.24,-.33,.26,pitch*.45,.29);
-     glass(-.13,t+pitch*.25,-.484,.114,.117,.018);
+     const bay=variant===1,front=bay?-.57:-.484,depth=bay?.54:.38;
+     const width=bay?w*.6:.26,u=bay?0:-.13,rise=bay?pitch*.56:.21;
+     const eave=t+pitch*.46,foot=bay?.49:t;
+     add(roofs,u,eave+rise*.5,front+depth*.5,depth+.13,rise,width+.11,roof,Math.PI/2);
+     beam(u,(foot+eave)/2,front+depth*.5,width,eave-foot,depth,bay?'#86563a':wood);
+     glass(u,eave-.135,front-.01,width*.58,.155,.026);
+     beam(u,eave-.135,front-.028,.026,.18,.025);
+     if(bay)for(const d of [-1,1]){
+      beam(d*width*.45,(foot+eave)/2,front,.042,eave-foot,.04);
+      beam(d*width*.45,.34,-.458,.045,.36,.048,wood,0,-.67);
+     }
     }
     if(variant===1){
      beam(0,.48,-.52,w,.065,.36);
      beam(0,.71,-.68,w,.034,.04,trim);
      for(let k=-3;k<=3;k++)beam(k*w/7,.6,-.68,.026,.23,.03);
     }else if(variant===2){
-     for(const s of [-1,1])beam(s*.28,.23,-.7,.035,.58,.035);
+     for(const s of [-1,1]){
+      const foot=Math.min(0,ground(s*.28,-.7)-h-.05);
+      beam(s*.28,(.49+foot)/2,-.7,.035,.49-foot,.035);
+     }
      for(let k=-2;k<=2;k++)beam(k*.15,.54,-.54,.15,.042,.46,k%2?trim:'#dfbc85',0,-.29);
     }else if(!low){
      for(const s of [-1,1])beam(s*w*.21,t*.26,.394,.033,t*.5,.038,wood,s*.77);
@@ -391,18 +421,23 @@ function landscape(T,low){
  for(let i=0;i<pos.count;i++)for(let c=0;c<3;c++)cols[i*3+c]*=1-shadeMask[i];
  const masonry=sh=>{
   devant(sh);
-  sh.vertexShader='varying vec3 blockP;\n'+sh.vertexShader.replace('#include <begin_vertex>',`
+  const vars='varying vec3 blockP;varying float wallHeight;\n';
+  sh.vertexShader=vars+sh.vertexShader.replace('#include <begin_vertex>',`
    #include <begin_vertex>
-   blockP=position*vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));`);
-  sh.fragmentShader='varying vec3 blockP;\n'+sh.fragmentShader.replace('#include <color_fragment>',`
+   wallHeight=length(instanceMatrix[1].xyz);
+   blockP=position*vec3(length(instanceMatrix[0].xyz),wallHeight,length(instanceMatrix[2].xyz));`);
+  sh.fragmentShader=vars+sh.fragmentShader.replace('#include <color_fragment>',`
    #include <color_fragment>
-   vec2 course=vec2((blockP.x+blockP.z)*4.,blockP.y*9.);
-   float fade=1.-smoothstep(.28,.92,fwidth(course.y));
+   vec2 course=vec2((blockP.x+blockP.z)*4.,(blockP.y-.5*wallHeight)*9.);
+   float fade=1.-smoothstep(.28,.92,max(fwidth(course.x),fwidth(course.y)));
    course.x+=.5*mod(floor(course.y),2.);
    vec2 edge=abs(fract(course)-.5);
    float grout=smoothstep(.39,.5,max(edge.x,edge.y));
    float tint=fract(sin(dot(floor(course),vec2(12.1,7.3)))*1562.);
-   diffuseColor.rgb*=.91+fade*(.2*tint-.32*grout);
+   float footing=smoothstep(.0,.24,.5*wallHeight+blockP.y);
+   float overhang=smoothstep(.0,.19,.5*wallHeight-blockP.y);
+   float patina=mix(1.,.55+.21*footing+.24*overhang,smoothstep(.22,.54,wallHeight));
+   diffuseColor.rgb*=patina*(.91+fade*(.2*tint-.32*grout));
   `);
  };
  const joinery=sh=>{
@@ -429,7 +464,7 @@ function landscape(T,low){
   `);
   sh.fragmentShader=face+'varying vec3 roofCoord;\n'+sh.fragmentShader.replace('#include <color_fragment>',`
    #include <color_fragment>
-   vec2 cell=vec2(roofCoord.x*11.,roofCoord.y*8.);
+   vec2 cell=vec2(${gable?'roofCoord.x':'roofCoord.x+roofCoord.z'}*11.,roofCoord.y*8.);
    float vis=1.-smoothstep(.2,.8,max(fwidth(cell.x),fwidth(cell.y)));
    ${gable?`
    float board=(roofCoord.z+.5)*12.;
@@ -443,8 +478,9 @@ function landscape(T,low){
    }else{`:''}
    cell.x+=.5*mod(floor(cell.y),2.);
    float tileTone=fract(sin(dot(floor(cell),vec2(11.25,4.76)))*987.);
-   float grooves=smoothstep(.83,1.,fract(cell.x))+.8*smoothstep(.77,1.,fract(cell.y));
-   diffuseColor.rgb*=.91+vis*(.22*tileTone-.32*grooves+.085*cos(cell.x*6.283));
+   float lip=fract(cell.y);
+   float grooves=smoothstep(.83,1.,fract(cell.x))+smoothstep(.72,1.,lip);
+   diffuseColor.rgb*=.91+vis*(.22*tileTone-.32*grooves+.085*cos(cell.x*6.283)+.12*(1.-smoothstep(.0,.17,lip)));
    ${gable?'}':''}
   `);
  };
@@ -452,7 +488,10 @@ function landscape(T,low){
  const gabledRoof=sh=>roofSurface(sh,true);
  function batch(list,geo,glow=false){
   const mat=glow?new T.MeshBasicMaterial():new T.MeshStandardMaterial({roughness:.91});
-  if(!glow)mat.onBeforeCompile=list===boulder?strata:list===stone?masonry:list===timber?joinery:list===roofs?gabledRoof:list===spires||list===tile?shingles:devant;
+  // En vol, effacer les vitres avec la façade pour ne pas laisser des
+  // rectangles lumineux suspendus entre la caméra et le dragon.
+  if(list===windows)mat.onBeforeCompile=devant;
+  else if(!glow)mat.onBeforeCompile=list===boulder?strata:list===stone?masonry:list===timber?joinery:list===roofs?gabledRoof:list===spires||list===tile?shingles:devant;
   const inst=new T.InstancedMesh(geo,mat,list.length),agent=new T.Object3D();
   list.forEach(([x,y,z,w,h,d,c,rotation,roll=0,pitch=0],i)=>{agent.position.set(x,y,z);agent.scale.set(w,h,d);agent.rotation.set(pitch,rotation??rand()*6.28,roll,'YXZ');agent.updateMatrix();inst.setMatrixAt(i,agent.matrix);inst.setColorAt(i,color.set(c).multiplyScalar(.85+rand()*.28))});
   inst.frustumCulled=false;world.add(inst);if(list===trail||list===boss)inst.name='mapOnly';if(list===pine)inst.name='fir';if(list===broad)inst.name='oak'

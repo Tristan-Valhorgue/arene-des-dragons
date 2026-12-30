@@ -37,7 +37,7 @@ function makeLavaMat(cDark,cMid,cHot,scaleU=6,scaleV=6){
     float hot=smoothstep(.62,.88,f2);
     vec3 col=mix(uC0,uC1,crust);
     col=mix(col,uC2,hot);
-    float edge=smoothstep(0.,.14,vU.y)*smoothstep(1.,.86,vU.y);
+    float edge=smoothstep(0.,.14,vU.y)*(1.-smoothstep(.86,1.,vU.y));
     gl_FragColor=vec4(col*(.7+hot*.55),edge*.92);
    }`,
   transparent:true,depthWrite:false,side:T.DoubleSide
@@ -67,11 +67,11 @@ function makeArenaLavaRing(zoneIdx){
     if(r<.66||r>1.)discard;
     float ang=atan(q.y,q.x);
     float f=fbm(vec2(ang*3.5+uT*.14,r*7.-uT*.22));
-    float vein=smoothstep(.62,.70,f)*smoothstep(.80,.70,f);
-    float hot=smoothstep(.66,.70,f)*smoothstep(.74,.70,f);
+    float vein=smoothstep(.62,.70,f)*(1.-smoothstep(.70,.80,f));
+    float hot=smoothstep(.66,.70,f)*(1.-smoothstep(.70,.74,f));
     vec3 col=mix(uC1,uC2,hot);
     float fadeIn=smoothstep(.68,.76,r);
-    float fadeOut=smoothstep(1.,.84,r);
+    float fadeOut=1.-smoothstep(.84,1.,r);
     gl_FragColor=vec4(col*.85,vein*fadeIn*fadeOut*.7);
    }`,
   transparent:true,depthWrite:false,side:T.DoubleSide
@@ -106,11 +106,12 @@ function makeEmbers(count,spreadX,spreadZ,maxH,colHex,baseX=0){
  });
  const pts=new T.Points(g,mat);
  const step=(t,dt)=>{
-  const d=Math.min(.05,dt||.016);
+  // envRun transmet des millisecondes, les vitesses sont en mètres par seconde.
+  const d=Math.min(64,dt??16)*.001;
   const a=g.attributes.position.array;
   let cx=1e9,cy=0,cz=0;try{const p=Caverne.outils.J('T3').camera.position;cx=p.x;cy=p.y;cz=p.z}catch(e){}
   for(let i=0;i<count;i++){
-   a[i*3]+=vel[i*3]*d+Math.sin(t*1.6+i)*.012;
+   a[i*3]+=(vel[i*3]+Math.sin((t-d*.5)*1.6+i)*.72)*d;
    a[i*3+1]+=vel[i*3+1]*d;
    a[i*3+2]+=vel[i*3+2]*d;
    {const x=a[i*3]-cx,y=a[i*3+1]-cy,z=a[i*3+2]-cz;if(x*x+y*y+z*z<BRAISE.loin*BRAISE.loin)a[i*3+1]=maxH+1}
@@ -225,7 +226,7 @@ function hookVolcan(){
       vec3 lava=mix(vec3(.88,.76,.22),mix(vec3(1.,.36,.08),vec3(1.,.24,.06),z2),z1);
       vec3 col=mix(rock,lava*.62,crack*.38);
       // Fondu progressif dans la brume volcanique de l'horizon vers le fond (z = -24 -> -92)
-      float fogK=smoothstep(-18.,-92.,vW.z);
+      float fogK=1.-smoothstep(-92.,-18.,vW.z);
       vec3 fogC=mix(vec3(.35,.31,.29),mix(vec3(.33,.22,.18),vec3(.34,.19,.16),z2),z1);
       col=mix(col,fogC,fogK*.9);
       gl_FragColor=vec4(col,1.);
@@ -308,7 +309,7 @@ function hookVolcan(){
       float z1=smoothstep(65.,115.,vW.x);
       float z2=smoothstep(155.,205.,vW.x);
       vec3 c=mix(vec3(.52,.47,.44),mix(vec3(.50,.36,.30),vec3(.50,.32,.26),z2),z1);
-      float v=smoothstep(0.,.28,vU.y)*smoothstep(1.,.12,vU.y);
+      float v=smoothstep(0.,.28,vU.y)*(1.-smoothstep(.12,1.,vU.y));
       gl_FragColor=vec4(c,v*(.26+.34*n));
      }`,
     transparent:true,depthWrite:false,side:T.DoubleSide

@@ -114,7 +114,7 @@
         varying vec3 vN, vV; varying float vY;
         void main() {
           float edge = pow(abs(dot(normalize(vN), normalize(vV))), 2.2);
-          float vFade = smoothstep(0.0, 0.32, vY) * smoothstep(1.0, 0.22, vY);
+          float vFade = smoothstep(0.0, 0.32, vY) * (1.-smoothstep(0.22,1.0,vY));
           float shimmer = 0.85 + 0.15 * sin(uT * 0.9 + vY * 4.0);
           gl_FragColor = vec4(uC, uO * edge * vFade * shimmer);
         }
@@ -365,14 +365,38 @@
     return (craterTex[el] = t);
   }
   /* éclat de pierre : l'octaèdre est cabossé (les sommets d'un même coin bougent ensemble), même nombre de triangles */
+  const coins = [];
   function cabosse(geo) {
     const p = geo.attributes.position, K = {}; let n = 3;
     for (let i = 0; i < p.count; i++) {
       const k = [p.getX(i), p.getY(i), p.getZ(i)].map(v => Math.round(v * 100)).join();
+      const nouveau = !K[k];
       const d = K[k] || (K[k] = [0, 1, 2].map(j => Math.sin(++n * 12.9 + j * 4.1)));
       p.setXYZ(i, p.getX(i) + d[0] * .055, p.getY(i) + d[1] * .055, p.getZ(i) + d[2] * .055);
+      if (nouveau) coins.push(p.getX(i), p.getY(i), p.getZ(i));
     }
     p.needsUpdate = true; geo.computeVertexNormals();
+  }
+
+  // Le sommet le plus bas varie avec la rotation et le fondu de chaque éclat.
+  function toucheSol(d, e, sec) {
+    if (d.y > .55) return;
+    let bas = 0;
+    for (let j = 0; j < coins.length; j += 3) {
+      bas = Math.min(bas, e[1] * coins[j] + e[5] * coins[j + 1] + e[9] * coins[j + 2]);
+    }
+    const contact = .025 - bas;
+    if (d.y > contact) return;
+    e[13] = d.y = contact;
+    if (d.vy < -Math.max(.5, 23 * sec)) {
+      d.vy *= -.45;
+      d.vx *= .68; d.vz *= .68;
+      d.vrx *= .6; d.vry *= .6; d.vrz *= .6;
+    } else {
+      d.vy = d.vrx = d.vry = d.vrz = 0;
+      const frein = Math.exp(-10 * sec);
+      d.vx *= frein; d.vz *= frein;
+    }
   }
 
   function initChaos() {
@@ -455,6 +479,18 @@
     }
   }
 
+  // Réutiliser la trace de cette cible, puis une place libre ou la plus effacée.
+  function traceImpact(pool, pos) {
+    let libre, ancienne;
+    for (const tr of pool) {
+      if (tr.life <= 0) { if (!libre) libre = tr; continue }
+      const p = tr.mesh.position;
+      if ((pos.x - p.x) ** 2 + (pos.z - p.z) ** 2 < .16) return tr;
+      if (!ancienne || tr.life / tr.l0 < ancienne.life / ancienne.l0) ancienne = tr;
+    }
+    return libre || ancienne;
+  }
+
   function spawnImpact(pos, col, power) {
     if (!inited || !pos) return;
     const QL = J('QL');
@@ -502,7 +538,7 @@
     }
 
     // Cratère lumineux fissuré au sol (visible dès la frame 0)
-    const cr = craters.find(c => c.life <= 0) || craters[0];
+    const cr = traceImpact(craters, pos);
     if (cr) {
       cr.life = cr.l0 = CRACK.vie + pwr * 200;
       cr.maxSc = CRACK.taille + pwr * 2.1;
@@ -510,20 +546,20 @@
       cr.mesh.position.set(pos.x, 0.145, pos.z);
       cr.mesh.rotation.z = Math.random() * Math.PI * 2;
       cr.mesh.material.color.set('#ffffff');
-      cr.mesh.material.opacity = 0.96;
+      cr.mesh.material.opacity = CRACK.force;
       cr.mesh.scale.setScalar(cr.maxSc * 0.72);
       cr.mesh.visible = true;
     }
 
     // Onde de choc 3D en expansion rapide
-    const wv = waves.find(w => w.life <= 0) || waves[0];
+    const wv = traceImpact(waves, pos);
     if (wv) {
       wv.life = wv.l0 = 640 + pwr * 180;
       wv.maxR = 4.8 + pwr * 2.8;
-      wv.mesh.position.set(pos.x, 0.34, pos.z);
+      wv.mesh.position.set(pos.x, 0.18, pos.z);
       wv.mesh.material.color.set(col || '#ffd166');
       wv.mesh.material.opacity = 0.92;
-      wv.mesh.scale.setScalar(1.4);
+      wv.mesh.scale.setScalar(1.2);
       wv.mesh.visible = true;
     }
 
@@ -571,7 +607,7 @@
       '  c=clamp(c+(c-n*.25)*.48,0.,1.);' +
       '  float bMul=1.0+uShock*0.48;' +
       '  c+=(texture2D(b1,uv).rgb*.45+texture2D(b2,uv).rgb*.58)*bMul*(1.-.55*dot(c,vec3(.33)));' +
-      '  c*=mix(.68,1.,smoothstep(.84,.26,length(q*vec2(1.,.82))));' +
+      '  c*=mix(.68,1.,(1.-smoothstep(.26,.84,length(q*vec2(1.,.82)))));' +
       '  c=mix(c,c*c*(3.-2.*c),.22);' +
       '  float l=dot(c,vec3(.299,.587,.114));' +
       '  c*=mix(uG,vec3(1.),smoothstep(0.,.7,l));' +
@@ -700,17 +736,6 @@
         d.x += d.vx * sec;
         d.y += d.vy * sec;
         d.z += d.vz * sec;
-        if (d.y < 0.11) {
-          d.y = 0.11;
-          if (d.vy < -0.5) {
-            d.vy = -d.vy * 0.45;
-            d.vx *= 0.68;
-            d.vz *= 0.68;
-            d.vrx *= 0.6; d.vry *= 0.6; d.vrz *= 0.6;
-          } else {
-            d.vy = 0; d.vx *= 0.85; d.vz *= 0.85;
-          }
-        }
         d.rx += d.vrx * sec;
         d.ry += d.vry * sec;
         d.rz += d.vrz * sec;
@@ -719,6 +744,7 @@
         _dObj.rotation.set(d.rx, d.ry, d.rz);
         _dObj.scale.set(d.sc * (d.ax || 0.7) * fade, d.sc * (d.ay || 1.4) * fade, d.sc * (d.az || 0.5) * fade);
         _dObj.updateMatrix();
+        toucheSol(d, _dObj.matrix.elements, sec);
         debrisMesh.setMatrixAt(i, _dObj.matrix);
       }
       if (dirty) debrisMesh.instanceMatrix.needsUpdate = true;

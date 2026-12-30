@@ -858,29 +858,36 @@
     return Math.min(99, Math.max(0, Math.round((1 - boss.hp / boss.max) * 100)));
   }
 
+  // L'aperçu utilise le groupe actuel, le versement utilise l'effectif au départ.
+  const multiplicateur = n => window.Groupe && Groupe.BONUS[n] || 1;
+  function butinCamp(stg, first, coopMul, goldPct) {
+    const k = (first ? 1 : 0.45) * coopMul;
+    return {
+      gold: Math.round((stg.rew.gold || 0) * k * (1 + goldPct / 100)), pearl: Math.round((stg.rew.pearl || 0) * k),
+      steel: Math.round((stg.rew.steel || 0) * k), medal: Math.round((stg.rew.medal || 0) * k),
+      tokens: first ? Math.round(95 * coopMul) : 0, chest: first && stg.rew.chest ? 1 : 0
+    };
+  }
+
   function fin(win) {
     const G = _('G'), SV = _('SV'), gm = ensureSave();
     if (!G || G.rew || (G.kind !== 'gcamp' && G.kind !== 'raid')) return;
     SV.chests = SV.chests || {};
     const cle = G.gcoop ? cleDe(G.gcoop.c) : '', payer = () => marque(gm, cle && 'b' + cle);
     if (cle && gm.px.includes('b' + cle)) { G.rew = { deja: 1, win: !!win }; return }
-    const coopMul = G.gcoop ? Groupe.BONUS[G.gcoop.nb] || 1 : 1, bonus = Math.round((coopMul - 1) * 100);   // joueurs présents au départ
+    const coopMul = multiplicateur(G.gcoop ? G.gcoop.nb : 1), bonus = Math.round((coopMul - 1) * 100);   // joueurs présents au départ
     const glv = gldLvlInfo(gm.gxp);
     const goldMul = 1 + glv.goldPct / 100;
     if (G.kind === 'gcamp') {
       const { stg } = G.xd;
       if (win) {
         const first = !gm.cw.includes(stg.id); payer();
-        const k = (first ? 1 : 0.45) * coopMul;
-        const toks = Math.round((first ? 95 : 0) * coopMul);
         const rw = {
           gcamp: 1, first, stageId: stg.id, title: stg.n, bonus,
-          gold: Math.round((stg.rew.gold || 0) * k * goldMul), pearl: Math.round((stg.rew.pearl || 0) * k),
-          steel: Math.round((stg.rew.steel || 0) * k), medal: Math.round((stg.rew.medal || 0) * k),
-          tokens: toks, chest: first && stg.rew.chest ? 1 : 0
+          ...butinCamp(stg, first, coopMul, glv.goldPct)
         };
         SV.gold += rw.gold; SV.pearl += rw.pearl; SV.steel += rw.steel; SV.medal = (SV.medal | 0) + rw.medal;
-        gm.tokens = (gm.tokens | 0) + toks; gm.gxp = (gm.gxp | 0) + (first ? 65 : 25);
+        gm.tokens = (gm.tokens | 0) + rw.tokens; gm.gxp = (gm.gxp | 0) + (first ? 65 : 25);
         if (rw.chest) SV.chests.or = (SV.chests.or | 0) + 1;
         if (first) gm.cw.push(stg.id);
         // Une aide en avance compte pour cette étape uniquement. Rejoindre la suite
@@ -1261,7 +1268,7 @@
 
   function init(ev) {
     EV = ev;
-    if (window.GuildeEcrans) GuildeEcrans.init({ _, st, TIERS, RAIDS, CAMP_COOP, MISSIONS, gldToday, gldLvlInfo, ensureSave, ready, membres, moi, memeNom, monNom, dansGuilde, jjmm, x: (a, b) => window.Guilde.x(a, b) });
+    if (window.GuildeEcrans) GuildeEcrans.init({ _, st, TIERS, RAIDS, CAMP_COOP, MISSIONS, gldToday, gldLvlInfo, multiplicateur, butinCamp, ensureSave, ready, membres, moi, memeNom, monNom, dansGuilde, jjmm, x: (a, b) => window.Guilde.x(a, b) });
     if (!document.getElementById('gld-css')) {
       const s = document.createElement('style'); s.id = 'gld-css'; s.textContent = CSS; document.head.appendChild(s);
     }

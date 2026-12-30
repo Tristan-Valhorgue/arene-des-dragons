@@ -733,8 +733,89 @@
     return sc;
   }
 
+  // Le film est prêt pendant le combat. La mise en scène 3D reste disponible hors ligne.
+  let reserve = null;
+  function prepare() {
+    const net = navigator.connection;
+    if (reserve || net?.saveData || /2g$/.test(net?.effectiveType || '')) return;
+    const v = document.createElement('video');
+    v.muted = v.playsInline = v.disablePictureInPicture = true;
+    v.preload = 'auto';
+    v.src = 'img/cine/scellement-abysmalis.mp4?v=349';
+    reserve = v;
+  }
+  function libere(v) {
+    v.onplaying = v.onended = v.onerror = v.ontimeupdate = null;
+    v.pause(); v.removeAttribute('src'); v.load(); v.remove();
+  }
+  function film(ctx, v) {
+    const G = ctx.G, boss = G.units.find(u => u.team === 1);
+    const rideau = document.createElement('div');
+    rideau.id = 'scel-film';
+    rideau.style.cssText = 'position:fixed;inset:0;z-index:2147483590;background:#05030e;color:#ffe9b7;opacity:0;transition:opacity .22s';
+    v.style.cssText = 'width:100%;height:100%;object-fit:contain;display:block';
+    const commandes = document.createElement('div');
+    commandes.style.cssText = 'position:absolute;top:max(3%,env(safe-area-inset-top));right:3%;display:flex;gap:8px';
+    const bouton = t => {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = t;
+      b.style.cssText = 'background:#0b0a1bc9;color:white;border:1px solid #fff5;border-radius:22px;padding:12px 19px;font:600 14px system-ui;cursor:pointer';
+      commandes.append(b); return b;
+    };
+    const pause = bouton('Pause'), passer = bouton('Passer ✕');
+    const titre = document.createElement('div');
+    titre.textContent = 'Abysmalis est scellé au fond du Donjon';
+    titre.style.cssText = 'position:absolute;bottom:7%;width:100%;text-align:center;text-transform:uppercase;letter-spacing:.1em;font:700 clamp(14px,2.4vw,36px) Georgia;color:#fff4db;text-shadow:0 2px 6px black;opacity:0;transition:opacity .45s';
+    rideau.append(v, commandes, titre); document.body.append(rideau);
+    let timer, termine = false, suspendu = false, resolve;
+    const sc = { promesse: new Promise(r => { resolve = r }), get T(){return v.currentTime}, passe: () => fin(true), couper: () => fin(true) };
+    ACT = sc; ETAT.active = true;
+    function fin(court, erreur = false) {
+      if (termine) return;
+      termine = true; clearTimeout(timer); window.removeEventListener('keydown', clavier, true);
+      const t = v.currentTime;
+      ACT = null; ETAT.active = false;
+      if (erreur && t < 8) {
+        libere(v); rideau.remove();
+        resolve(joue({...ctx, sansFilm:true, court:t>2})); return;
+      }
+      boss.hp = 0; boss.dead = true; boss.fell = 1;
+      if (boss.m?.outer) boss.m.outer.visible = false;
+      G.over = true; G.winner = 0;
+      ETAT.jouees++; ETAT.derniere = {film:true, T:t, court, coupe:erreur};
+      // Le rideau noir reste le temps que le carton suivant soit opaque : sinon le combat réapparaît un quart de seconde.
+      libere(v); commandes.remove(); titre.remove(); rideau.style.pointerEvents = 'none'; resolve();
+      setTimeout(() => { rideau.style.opacity = '0'; setTimeout(() => rideau.remove(), 260); }, 620);
+    }
+    function surveille() {
+      clearTimeout(timer);
+      if (!suspendu && !termine) timer = setTimeout(() => fin(true,true), v.currentTime > 0 ? 3200 : 2100);
+    }
+    function lecture() {
+      surveille();
+      v.play().catch(e => { if (!suspendu && e.name !== 'AbortError') fin(true,true); });
+    }
+    function clavier(e) {
+      e.stopImmediatePropagation();
+      if (e.key === 'Escape') { e.preventDefault(); fin(true); }
+    }
+    window.addEventListener('keydown',clavier,true);
+    pause.onclick = () => {
+      suspendu = !suspendu; pause.textContent = suspendu ? 'Reprendre' : 'Pause';
+      if (suspendu) { clearTimeout(timer); v.pause(); } else lecture();
+    };
+    passer.onclick = sc.passe;
+    v.onplaying = () => { rideau.style.opacity = '1'; surveille(); };
+    v.ontimeupdate = () => { if (v.currentTime >= 9.7) titre.style.opacity = '1'; if (!v.paused) surveille(); };
+    v.onended = () => fin(false);
+    v.onerror = () => fin(true,true);
+    lecture(); return sc.promesse;
+  }
   function joue(ctx) {
     if (ACT && ACT.promesse) return ACT.promesse;
+    if (!ctx?.sansFilm && !ctx?.court && ctx?.G?.kind === 'prologue' && !ctx.G.quit) prepare();
+    const v = reserve; reserve = null;
+    if (v && !v.error && !ctx?.court && !ctx?.sansFilm && ctx?.G?.kind === 'prologue' && !ctx.G.quit && ctx.G.units.some(u => u.team === 1)) return film(ctx,v);
+    if (v) libere(v);
     let libre = null; const pr = new Promise(r => { libre = r; });
     let rendu = false; const resoudre = () => { if (!rendu) { rendu = true; try { libre(); } catch (e) { } } };
     let sc = null;
@@ -752,7 +833,7 @@
   }
 
   window.Scellement = {
-    joue, TF, etat: ETAT,
+    joue, prepare, TF, etat: ETAT,
     passe() { if (ACT) ACT.passe(); },
     coupe() { if (ACT) ACT.couper('demande'); },
     get actif() { return !!ACT; }, get temps() { return ACT ? ACT.T : -1; }

@@ -46,7 +46,8 @@ window.VolAventure={create(a,m,O,allowed,progress,close){
  const region=i=>Math.floor(i/30),ok=i=>i>=0&&allowed(region(i))&&i%30<=progress(region(i));
  const record=i=>parts[region(i)]?.RENC[i%30];
  const tourne=(x,y)=>J('ROT')?[y,-x]:[x,y];   // html.rot : déplacement du doigt remis dans le sens du jeu
- const reset=()=>{keys.clear();thumb=drag=null;sx=sy=up=0;stick.firstChild.style.transform=''};
+ let steering=0;
+ const reset=()=>{keys.clear();thumb=drag=null;sx=sy=up=steering=0;stick.firstChild.style.transform=''};
  function key(e){
   const k=e.key.toLowerCase();if(e.ctrlKey||e.metaKey||e.altKey||/^(F\d+|Tab)$/.test(e.key))return;
   e.stopImmediatePropagation();e.preventDefault();if(e.repeat)return;
@@ -63,7 +64,7 @@ window.VolAventure={create(a,m,O,allowed,progress,close){
   const nb=e.target.closest('[data-nav]');
   if(nb){if(!e.isPrimary&&e.pointerType==='touch')tape={id:e.pointerId,nb};return}
   if(pose)return;
-  if(ready){
+   if(ready&&!e.target.dataset.up&&!stick.contains(e.target)){
    const ray=new T.Raycaster();ray.setFromCamera(J('ndc')(e,{left:0,top:0,width:innerWidth,height:innerHeight}),cam);
    if(ray.intersectObjects((actors.get(nearest)||[]).map(n=>n.outer),true).length){fight();return}
   }
@@ -140,7 +141,8 @@ window.VolAventure={create(a,m,O,allowed,progress,close){
   const angle=boss?Math.PI/6:r>.1?Math.atan2(v.x-pos.x,v.z-pos.z):yaw;
   const x=v.x-.84*Math.sin(angle),z=v.z-.84*Math.cos(angle);
   const turn=Math.atan2(Math.sin(angle-yaw),Math.cos(angle-yaw));
-  const cut=r>3.6||Math.abs(turn)>1.3||pos.y-ground(x,z)>4.8||boss;
+  // Trop près de la cible, reprendre l'axe sous le fondu pour éviter de reculer dans le décor.
+  const cut=r<.84||r>3.6||Math.abs(turn)>1.3||pos.y-ground(x,z)>4.8||boss;
   pose={i,temps:cut?-.14:0,x,z,angle,turn,cut,from:pos.clone(),yaw};
   auto=false;reset();hud.classList.add('landing')
  }
@@ -223,12 +225,12 @@ window.VolAventure={create(a,m,O,allowed,progress,close){
     hud.style.setProperty('--cut',smooth(p.temps,-.14,0))
    }else{
     if(p.cut){
-     p.cut=false;p.yaw=p.angle;p.turn=0;
+     p.cut=false;p.temps=0;p.yaw=p.angle;p.turn=roll=0;
      const x=v.x-2.65*Math.sin(p.angle),z=v.z-2.65*Math.cos(p.angle);
      p.from.set(x,Math.max(ground(x,z),ground(p.x,p.z))+1.68,z);
      cam.userData.snap=true
     }
-    if(hud.style.getPropertyValue('--cut'))hud.style.setProperty('--cut',1-smooth(p.temps,0,.18));
+    if(hud.style.getPropertyValue('--cut')||p.temps===0)hud.style.setProperty('--cut',1-smooth(p.temps,0,.18));
     const u=smooth(p.temps,0,.82),descent=smooth(p.temps,.04,.84);
     yaw=p.yaw+p.turn*smooth(p.temps,0,.6);roll*=1-k;
     pos.x=p.from.x+(p.x-p.from.x)*u;pos.z=p.from.z+(p.z-p.from.z)*u;
@@ -237,7 +239,10 @@ window.VolAventure={create(a,m,O,allowed,progress,close){
     alt=pos.y-floor;
    }
   }else{
-   yaw+=turn*d*2.15;roll+=(turn*.32-roll)*k;
+   // Amortir le lacet manuel, sans retarder la correction de cap du guidage.
+   turn=clamp(turn,-1,1);push=clamp(push,-1,1);
+   steering=auto||reduce?turn:steering+(turn-steering)*(1-Math.exp(-13*d));
+   yaw+=steering*d*2.15;roll+=(steering*.32-roll)*k;
    speed+=(push*4.85-speed)*k;
    alt=clamp(alt+(has(' ')-has('shift')+up)*d*3,.45,10);
    const dx=Math.sin(yaw),dz=Math.cos(yaw);
@@ -262,7 +267,10 @@ window.VolAventure={create(a,m,O,allowed,progress,close){
   if(fightBtn.hidden!==!replay)fightBtn.hidden=!replay;setText(pilotBtn,auto?'Arrêter':'Vol guidé');
   const flare=pose?T.MathUtils.smoothstep(pose.temps,.28,.66)*(1-T.MathUtils.smoothstep(pose.temps,.66,.85)):0;
   m.outer.position.copy(pos);m.outer.rotation.set(-.19*flare,yaw,roll,'YXZ');
-  m.outer.scale.setScalar(.209/Math.max(.7,m.size||1));m.fly=pose&&pose.temps>=.78?0:1;F('idleAnim')(m,t);
+  m.outer.scale.setScalar(.209/Math.max(.7,m.size||1));m.fly=pose&&pose.temps>=.78?0:1;
+  // La garde au sol ne modifie que la pose. Conserver la trajectoire du pilote.
+  const garde=1-T.MathUtils.smoothstep(alt,.10,.55);
+  F('idleAnim')(m,t,null,garde);
   wing.forEach((buddy,i)=>{
    const side=i?-1:1,phase=t*.46+i*3.14;
    const x=pos.x+dx*4.8+side*dz*(3.25+Math.cos(phase)),z=pos.z+dz*4.8-side*dx*(3.25+Math.cos(phase));
@@ -272,7 +280,7 @@ window.VolAventure={create(a,m,O,allowed,progress,close){
    if(cam.userData.snap)b.position.copy(tmp);else b.position.lerp(tmp,1-Math.exp(-d*1.52));
    b.position.y=Math.max(b.position.y,ground(b.position.x,b.position.z)+1.16);
    b.scale.setScalar(.155/Math.max(.7,buddy.size||1));b.rotation.set(0,yaw+.33*Math.sin(phase),roll*.8+Math.sin(phase)*.13,'YXZ');
-   F('idleAnim')(buddy,t)
+   F('idleAnim')(buddy,t,null,reduce?null:0)
   });
   crowd(t);
   // Maintain the shoulder framing as the viewport narrows. Look down more at altitude.

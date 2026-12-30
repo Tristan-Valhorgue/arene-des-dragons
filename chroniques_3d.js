@@ -479,8 +479,33 @@ window.Chroniques3D=(()=>{
   skip.onclick=finish;
   function key(e){e.stopImmediatePropagation();if(e.key==='Escape'){e.preventDefault();finish()}}
   window.addEventListener('keydown',key,true);
-  try{cut=mount(ov.querySelector('.set'),get,0,finish);if(!cut)throw Error('WebGL');cut.set(0,7000)}
-  catch(e){console.warn('Ouverture',e);finish()}
+  const stage=ov.querySelector('.set');
+  function secours(){
+   if(closed)return;
+   cut?.dispose();cut=null;
+   try{cut=mount(stage,get,0,finish);if(!cut)throw Error('WebGL');cut.set(0,7000);if(paused)cut.pause(true)}
+   catch(e){console.warn('Ouverture',e);finish()}
+  }
+  // Master local sans piste sonore. Ne lancer le rendu 3D que si la lecture échoue.
+  const reseau=navigator.connection;
+  if(reseau?.saveData||/2g$/.test(reseau?.effectiveType||''))secours();
+  else{
+   const v=document.createElement('video');let timer,vu=false,retire=false;
+   v.muted=true;v.playsInline=true;v.disablePictureInPicture=true;
+   v.style.cssText='position:absolute;width:100%;height:100%;object-fit:contain;inset:0;pointer-events:none;background:#05030e;opacity:0;transition:opacity .28s';
+   const echec=()=>{if(retire||closed||paused)return;if(vu&&v.currentTime>4)finish();else secours()};
+   const surveille=()=>{clearTimeout(timer);if(!paused&&!retire)timer=setTimeout(echec,vu?3200:2400)};
+   const joue=()=>{surveille();v.play().catch(e=>{if(e.name!=='AbortError')echec()})};
+   cut={
+    pause(on){if(on){clearTimeout(timer);v.pause()}else joue()},
+    dispose(){retire=true;clearTimeout(timer);v.onplaying=v.onerror=v.onended=v.onwaiting=v.ontimeupdate=null;
+     v.pause();v.removeAttribute('src');v.load();v.remove();if(playing===this)playing=null}
+   };
+   v.onplaying=()=>{vu=true;v.style.opacity='1';surveille()};
+   v.ontimeupdate=()=>{if(vu&&!v.paused)surveille()};
+   v.onwaiting=surveille;v.onerror=echec;v.onended=finish;
+   v.src='img/cine/abysmalis-ouverture.mp4?v=349';stage.appendChild(v);playing=cut;joue()
+  }
   return true
  }
  return {open,mount,plein:()=>!!attente||!!playing&&!playing.sort}

@@ -41,8 +41,7 @@
     const prev = mat.onBeforeCompile;
     const pk = mat.customProgramCacheKey;
     const dflt = prev === T.Material.prototype.onBeforeCompile;
-    const tierTag = rk >= 1.05 ? 'L' : rk >= 0.85 ? 'E' : rk >= 0.6 ? 'R' : 'C';
-    const key = (dflt ? '' : (pk ? pk.call(mat) : 'p')) + '|drgv4_' + cfg.mode;
+    const key = (dflt ? '' : (pk ? pk.call(mat) : 'p')) + '|drgv5_' + cfg.mode;
 
     const uC1 = { value: new T.Color(cfg.c1) };
     const uC2 = { value: new T.Color(cfg.c2) };
@@ -121,10 +120,16 @@
         .replace(
           '#include <roughnessmap_fragment>',
           `#include <roughnessmap_fragment>
-           // Polished scale ridges, matte recesses. Keep the original ORM texture.
+           // Reuse the packed occlusion channel from creatures.js (same UV).
+           float drgOpen = 1.0;
            #ifdef USE_ROUGHNESSMAP
+             #ifdef USE_AOMAP
+               drgOpen = smoothstep(0.35, 0.98, texelRoughness.r);
+               diffuseColor.rgb *= 0.72 + 0.28 * drgOpen;
+             #endif
              float drgPolish = 1.0 - smoothstep(0.32, 0.78, roughnessFactor);
-             roughnessFactor *= 1.0 - drgPolish * ${cfg.mode === 1 ? '0.21' : '0.135'};
+             roughnessFactor *= 1.0 - drgPolish * drgOpen * ${cfg.mode === 1 ? '0.21' : '0.135'};
+             roughnessFactor += (1.0 - drgOpen) * (1.0 - roughnessFactor) * 0.38;
            #endif`
         )
         .replace(
@@ -139,7 +144,18 @@
             float _finish = 1.0 - smoothstep(0.22, 0.82, roughnessFactor);
             vec3 _edgeTint = mix(uDrgRim, vec3(1.0), 0.13 * _finish * _edge);
             float _rimLight = _dfr * uDrgK.y * (0.56 + _edge * (0.60 + 0.18 * _finish));
-            gl_FragColor.rgb += _dGlow * (0.72 + 0.36 * _finish) + _edgeTint * _rimLight;
+            // A broad sky reflection broken up by the sculpted scale normals.
+            // The geometric normal keeps the silhouette stable as the rig turns.
+            #ifdef USE_NORMALMAP
+              vec3 drgSky = vec3(-0.48, 0.84, 0.25);
+              float drgFacet = dot(_dn - geometryNormal, drgSky);
+              float drgBand = smoothstep(0.52, 0.98, dot(reflect(-_dv, _dn), drgSky));
+              float drgGlint = drgBand * drgBand * (0.045 + 0.14 * _finish);
+              vec3 drgPearl = mix(uDrgRim, vec3(1.0), 0.58);
+              gl_FragColor.rgb += drgPearl * drgOpen * (drgGlint + 0.12 * max(drgFacet, 0.0));
+              _rimLight *= 0.60 + 0.40 * drgOpen;
+            #endif
+            gl_FragColor.rgb += _dGlow * (0.52 + 0.36 * _finish + 0.20 * drgOpen) + _edgeTint * _rimLight;
           }
           #include <tonemapping_fragment>`
         );

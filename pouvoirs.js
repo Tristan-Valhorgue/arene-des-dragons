@@ -244,8 +244,8 @@
     if (dealt <= 0 || u.team === t.team || g.pvRic) return;
     g.pvRic = 1;
     try {
-      if (B.has(t, 'miroir') && !u.dead) { const v = Math.max(1, Math.round(dealt * CH.miroir)); B.pop(t, 'MIROIR', 'buff'); son('hit'); B.dmg(u, v, false, 'miroir') }
-      if (B.has(t, 'chaine')) g.units.forEach(o => { if (o !== t && !o.dead && o.team === t.team && B.has(o, 'chaine')) B.dmg(o, Math.max(1, Math.round(dealt * CH.chaine)), false, 'chaîne') });
+      if (B.has(t, 'miroir') && !u.dead) { const v = Math.max(1, Math.round(dealt * CH.miroir)); B.pop(t, 'MIROIR', 'buff'); son('hit'); B.dmg(u, v, false, 'miroir', t) }
+      if (B.has(t, 'chaine')) g.units.forEach(o => { if (o !== t && !o.dead && o.team === t.team && B.has(o, 'chaine')) B.dmg(o, Math.max(1, Math.round(dealt * CH.chaine)), false, 'chaîne', u) });
     } finally { g.pvRic = 0 }
   }
   /* compétence bloquée par MUET */

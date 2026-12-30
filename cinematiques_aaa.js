@@ -406,7 +406,7 @@ html.short .caaa-txt{font-size:13px}
     try {
       const t = _aud.ctx.currentTime;
       _aud.master.gain.cancelScheduledValues(t);
-      _aud.master.gain.setTargetAtTime(on ? 0.11 : 0.25, t, 0.22);
+      _aud.master.gain.setTargetAtTime(on ? 0.11 : 0.25, t, on ? 0.075 : 0.38);
     } catch (e) { }
   }
 
@@ -434,6 +434,19 @@ html.short .caaa-txt{font-size:13px}
   /* la voix suit le curseur « Bruitages et voix » : pleine à 65 % (réglage de départ, niveau d'avant les curseurs), plus basse en dessous, coupée à 0 */
   const volVoix = () => window.MixClans ? Math.min(1, MixClans.value('fx') / 65) : (_('SV') || {}).snd === 0 ? 0 : 1;
 
+  /* Prises Paul K. c01_1 à c10_3, mesure intégrée EBU R128.
+     Atténuation uniquement, cible −18,5 LUFS. Aucun traitement au décodage. */
+  const niveauxPaul = [
+    0.933,1,0.944,0.944,0.966,0.944,0.955,0.912,0.881,
+    0.912,0.933,0.923,0.912,0.944,0.933,0.944,0.902,0.912,
+    0.923,0.912,0.891,0.933,0.977,0.923,0.933,0.944,1,
+    0.933,1,0.989
+  ];
+  function niveauPlan(src) {
+    const m = /(?:^|\/)c(0[1-9]|10)_([123])\.mp3$/i.exec(src);
+    return m ? niveauxPaul[(Number(m[1])-1)*3 + Number(m[2])-1] : .96;
+  }
+
   function playVoiceFor(imgPath, partie) {
     const src = String(imgPath || '').replace('img/cine/', 'snd/cine/').replace(/\.webp$/i, '.mp3');
     const va = _voixOn && volVoix() > 0 && src.endsWith('.mp3');
@@ -443,14 +456,20 @@ html.short .caaa-txt{font-size:13px}
       _voixTm = 0;
       try {
         const a = new Audio(src + '?v=paulk1');
-        a.volume = 0.96 * volVoix();
-        a.onended = () => { if (_voix === a) duckMusic(false); };
-        a.onerror = () => { if (_voix === a) duckMusic(false); };
+        a.volume = niveauPlan(src) * volVoix();
+        // Une promesse rejetée sur le plan précédent ne doit pas relever la musique du suivant.
+        const fin = () => {
+          if (_voix !== a) return;
+          _voix = null;
+          a.onended = a.onerror = null;
+          duckMusic(false);
+        };
+        a.onended = a.onerror = fin;
         _voix = a;
         if (partie) a.addEventListener('playing', () => { if (_voix === a) partie(); }, { once: true });
         duckMusic(true);
         const pr = a.play();
-        if (pr && pr.catch) pr.catch(() => duckMusic(false));
+        if (pr && pr.catch) pr.catch(fin);
       } catch (e) { duckMusic(false); }
     }, 380);
   }
@@ -481,7 +500,7 @@ html.short .caaa-txt{font-size:13px}
     const master = ctx.createGain();
     master.gain.value = 0.0001;
     master.connect(window.VieSon ? VieSon.sortie(ctx,1) : ctx.destination);
-    master.gain.setTargetAtTime(SV.snd >= 2 ? (gardeVoix && _voix && !_voix.ended ? 0.11 : 0.28) : 0.0001, ctx.currentTime, 0.35);
+    master.gain.setTargetAtTime(SV.snd >= 2 ? (gardeVoix && _voix && !_voix.ended ? 0.11 : 0.25) : 0.0001, ctx.currentTime, 0.35);
 
     const lp = ctx.createBiquadFilter();
     lp.type = 'lowpass';
@@ -785,7 +804,10 @@ html.short .caaa-txt{font-size:13px}
         }catch(err){depth.dispose();depth=null;console.warn('Plan 3D',err)}
 
         film?.set(c0.plans.indexOf(p),p.ms);
-        if (nextCine && i === c.plans.length - 1) window.FilmsPacte?.prepare?.(+nextCine.num);
+        if (i === c.plans.length - 1) {
+          if (nextCine) window.FilmsPacte?.prepare?.(+nextCine.num);
+          else if (opts.auto && !opts.seule && c.id === 'cine_01' && !_('SV')?.cineAAA?.cine_02) window.FilmsPacte?.prepare?.(2);
+        }
         ov.querySelectorAll('.caaa-shot').forEach((el, k) => el.classList.toggle('on', k === i));
         ov.querySelectorAll('.caaa-seg').forEach((el, k) => {
           el.classList.remove('done', 'cur');
@@ -865,7 +887,11 @@ html.short .caaa-txt{font-size:13px}
           shotAt = Date.now();
           tm = setTimeout(() => showShot(cur + 1), rem);
           if (voixDue) playVoiceFor(c.plans[cur].img);
-          else if (_voix && _voixOn && !_voix.ended) { try { _voix.play(); } catch (_) { } }
+          else if (_voix && _voixOn && !_voix.ended) {
+            const a = _voix;
+            try { a.play()?.catch(() => { if (_voix === a) stopVoice(); }); }
+            catch (_) { if (_voix === a) stopVoice(); }
+          }
           voixDue = false;
         }
       };

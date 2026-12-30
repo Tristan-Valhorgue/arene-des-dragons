@@ -158,14 +158,14 @@
     const sp = u.el ? u.el.querySelectorAll('.effs > .ef') : [];
     const pas = [];
     sp.forEach(s => { const x = depuisPastille(s, u); if (x) pas.push(x) });
-    if (!u.el && u.sh > 0) pas.push({ k: 'prot', g: 'prot', f: 'b2', b: court(Math.round(u.sh)), nom: 'Protection', d: 'Absorbe ' + Math.round(u.sh) + ' dégâts', tete: 1 });
+    if (u.sh > 0 && !pas.some(x => x.k === 'prot')) pas.push({ k: 'prot', g: 'prot', f: 'b2', b: court(Math.round(u.sh)), nom: 'Protection', d: 'Absorbe ' + Math.round(u.sh) + ' dégâts', tete: 1 });
     pas.forEach(x => out.push(x));
     (u.eff || []).forEach(e => { const x = depuisEff(e); x.tete = 1; out.push(x) });
     const vu = {};
     out.forEach(x => { if (vu[x.k]) x.k += '#' + (vu[x.k]++); else vu[x.k] = 1 });   // deux repères au même nom restent deux icônes
     return out;
   }
-  const rang = x => RANG[x.f] != null ? RANG[x.f] : 6;
+  const rang = x => x.k === 'prot' ? 0.5 : RANG[x.f] != null ? RANG[x.f] : 6;
   const visibles = l => l.filter(x => x.tete).map((x, i) => [x, i]).sort((a, b) => rang(a[0]) - rang(b[0]) || a[1] - b[1]).map(a => a[0]);
 
   /* ---------------- la couche des rangées ---------------- */
@@ -355,11 +355,19 @@
       const ti = maintenant(); if (r.m !== m || ti - (r.tt || 0) > 2500) { r.m = m; r.tt = ti; r.top = hauteur(m, hk) }
       v3.set(p.x, p.y + r.top + iy, p.z); v3.project(T3.camera);
       it.x = (v3.x + 1) / 2 * w; it.y = (1 - v3.y) / 2 * h; it.z = v3.z;
-      if (v3.z > 1 || it.x < 0 || it.x > w || it.y > h || it.y < 0) { cacheRang(r); continue }   // hors de l'image (gros plans) : on cache
+      if (!(v3.z > -1 && v3.z < 1 && Number.isFinite(it.x) && Number.isFinite(it.y)) || it.x < 0 || it.x > w || it.y > h || it.y < 0) { cacheRang(r); continue }   // hors de l'image (gros plans) : on cache
       devant.push(it);
     }
     devant.sort((a, b) => a.z - b.z);
     const poses = [];
+    // popSuit fournit déjà les rectangles en coordonnées de jeu, même en mode tourné.
+    const chiffres = B.pops;
+    if (chiffres && chiffres.length && !document.body.classList.contains('cine')) {
+      const now = maintenant();
+      for (const p of chiffres) if (now < p.fin && p.d.isConnected) {
+        poses.push({ l: p.x - 2, t: p.y - 2, r: p.x + p.w + 2, b: p.y + p.h + 2 });
+      }
+    }
     const libre = (c, uid) => {                      // gêne d'une place : 0 = parfaite
       let p = 0;
       if (c.t < haut0) p += 1e6 + (haut0 - c.t) * 100;
@@ -375,7 +383,10 @@
     const boite = (k, v, n, L, T) => {            // rectangle occupé (le petit chiffre dépasse un peu en bas à droite)
       const a = s * k, gg = gap * k, lo = n * a + (n - 1) * gg;
       const W = v ? a : lo, H = v ? lo : a;
-      return { l: L, t: T, r: L + W + 3 * k, b: T + H + 3 * k, W, H, k, v };
+      const marge = (court ? 3 : 4) * k;
+      L = Math.max(2, Math.min(L, w - W - marge - 2));
+      T = Math.max(haut0, Math.min(T, h - H - marge - 2));
+      return { l: L, t: T, r: L + W + marge, b: T + H + marge, W, H, k, v };
     };
     const choisir = (it, cands) => {
       const r = it.r; let best = null, bp = Infinity;
@@ -422,13 +433,13 @@
   }
   /* rectangle d'une fiche, calculé d'après la position que le jeu vient d'écrire (sans relire la page à chaque image) :
      translate(X px, Y px) translate(-50%, 0 ou -100%) [scale(k)] ; repli : le rectangle relevé après le dernier affichage */
-  const RX = /translate\(\s*(-?[\d.]+)px\s*,\s*(-?[\d.]+)px\s*\)\s*translate\(\s*-50%\s*,\s*(0|-100%)\s*\)(?:\s*scale\(\s*([\d.]+)\s*\))?/;
+  const RX = /translate\(\s*(-?[\d.]+)px\s*,\s*(-?[\d.]+)px\s*\)\s*translate\(\s*-50%\s*,\s*(0(?:px|%)?|-100%)\s*\)(?:\s*scale\(\s*([\d.]+)\s*\))?/;
   function boiteFiche(el) {
     const W = el._efw, H = el._efh;
     if (!W || !H || el.classList.contains('giant')) return el._efq ? Object.assign({}, el._efq) : null;
     const m = RX.exec(el.style.transform || '');
     if (!m) return Object.assign({}, el._efq || (el._efq = dansJeu(el.getBoundingClientRect())));
-    const X = +m[1], Y = +m[2], k = m[4] ? +m[4] : 1, cy = m[3] === '0' ? Y + H / 2 : Y - H / 2;
+    const X = +m[1], Y = +m[2], k = m[4] ? +m[4] : 1, cy = m[3] !== '-100%' ? Y + H / 2 : Y - H / 2;
     return { l: X - W * k / 2, r: X + W * k / 2, t: cy - H * k / 2, b: cy + H * k / 2 };
   }
   function poser(it, c) {

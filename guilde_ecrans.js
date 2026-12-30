@@ -139,7 +139,7 @@
   /* ---------- invitations reçues ---------- */
   function invitations(e) {
     if (!e.invitations.length) return '';
-    return e.invitations.map(v => `<div class="ge-inv"><span class="ge-cd" data-cd="${esc(v.id)}"></span>
+    return e.invitations.map(v => `<div class="ge-inv"><span class="ge-cd" role="timer" aria-label="Temps restant" data-cd="${esc(v.id)}"></span>
       <div><b>${esc(v.de)} t’invite</b><small>${nomMode(v.mode)} : ${esc(cibleTxt(v.mode, v.cible))}${v.nb ? ` · ${pl(v.nb | 0, 'joueur')} dans le groupe` : ''}</small></div>
       <button class="btn" data-x="gld:gRejoindre:${esc(v.id)}">Rejoindre la partie</button><button class="btn ghost" data-x="gld:gRefuser:${esc(v.id)}">Plus tard</button></div>`).join('');
   }
@@ -155,8 +155,8 @@
       else if (m.invite === 'refuse') b = '<em class="non">Pas maintenant</em>';
       else if (m.occupe === 'combat') b = '';   // il finit d'abord son combat
       else if (g && g.enCombat || plein) b = `<button class="btn ghost" disabled>${plein ? 'Complet' : 'Inviter'}</button>`;
-      else if (g) b = `<button class="btn" data-x="gld:gInviter:${esc(m.nom)}">Inviter</button>`;
-      else if (!choix) b = `<button class="btn" data-x="gld:choix:${esc(m.nom)}">Inviter</button>`;
+      else if (g) b = `<button class="btn" data-x="gld:gInviter:${esc(m.nom)}" aria-label="Inviter ${esc(m.nom)}">Inviter</button>`;
+      else if (!choix) b = `<button class="btn" data-x="gld:choix:${esc(m.nom)}" aria-label="Inviter ${esc(m.nom)}">Inviter</button>`;
     }
     const etat = !m.enLigne ? 'hors ligne' : m.occupe === 'combat' ? 'en combat' : m.occupe === 'groupe' ? 'dans un groupe' : 'en ligne';
     return `<div class="ge-mb${m.enLigne ? ' la' : ''}"><i class="ge-pt${m.occupe ? ' oc' : ''}"></i><div><b>${esc(m.nom)}</b><small>${m.niveau ? `Niv. ${m.niveau | 0} · ` : ''}${etat}</small></div>${b}</div>${choix ? `<div class="ge-ch"><span>L’inviter pour</span><button class="btn" data-x="gld:inv:camp">Campagne</button><button class="btn" data-x="gld:inv:raid">Raid</button></div>` : ''}`;
@@ -216,8 +216,7 @@
       <div class="ge-gr-c gld-def">${corps}</div>
       <div class="ge-bas">${err}<div class="ge-2b">${rd ? `<button class="btn big" data-x="gld:goRaid">Attaquer seul</button>` : ''}${former}</div>${absent ? '' : code}</div></section>`;
   }
-  const BONUS = { 2: 30, 3: 35, 4: 40, 5: 45 };
-  const bonus = n => BONUS[n] ? `Butin de groupe : +${BONUS[n]} %.` : 'Prêt au départ.';
+  const bonus = n => n > 1 ? `Butin de groupe : +${Math.round((E.multiplicateur(n) - 1) * 100)} %.` : 'Prêt au départ.';
 
   /* ---------- Bastion ---------- */
   function raidMoment(gm) { for (let t = 0; t < E.TIERS.length; t++) for (let r = 0; r < E.RAIDS.length; r++) if ((gm.best[E.RAIDS[r].id + '_t' + E.TIERS[t].id] | 0) < 100) return [r, t]; return [E.RAIDS.length - 1, E.TIERS.length - 1] }
@@ -231,7 +230,9 @@
   const eligible = b => !!(b && b.objectif > 0 && b.total >= b.objectif && !b.recu && contribution(b, E.moi().nom)?.points > 0 && b.fin * 1000 > Date.now());
   function objectif(b) {
     if (!b) return `<div class="ge-objective"><small>${statut() || 'Objectif collectif indisponible pour le moment.'}</small></div>`;
-    return `<div class="ge-objective">Cette semaine<span>${nb(b.total)} / ${nb(b.objectif)} pts</span>
+    const manque = Math.max(0, b.objectif - b.total);
+    const bilan = b.fin * 1000 <= Date.now() ? 'Semaine terminée' : manque ? `Encore ${pl(manque, 'point')}` : 'Objectif atteint';
+    return `<div class="ge-objective">${bilan}<span>${nb(b.total)} / ${nb(b.objectif)} pts</span>
       <progress aria-label="Objectif collectif" value="${+b.total}" max="${+b.objectif}"></progress>
       <small>Fin le ${dateCourte(b.fin)} · Tes points : ${nb(contribution(b, E.moi().nom)?.points)}</small></div>`;
   }
@@ -301,6 +302,8 @@
   }
   function campagne() {
     const gm = E.ensureSave(), fait = gm.camp | 0, tot = nbEtapes(), max = Math.min(tot, fait + 1), s = sel(), dej = gm.cw.includes(s), S = etape(s), ch = chapitre(s), g = grp().groupe, W = 1400, H = 672;
+    const mul = E.multiplicateur(g && g.mode === 'camp' ? arr(g.joueurs).length : 1), or = E.gldLvlInfo(gm.gxp).goldPct;
+    const butin = E.butinCamp(S, !dej, mul, or);
     const P = PTS.map(p => [p[0] * W / 100, p[1] * H / 100]);
     const trace = (a, b) => { let d = ''; for (let i = a; i < b; i++) { const p = P[i], q = P[i + 1], mx = (p[0] + q[0]) / 2, dy = (i % 2 ? 1 : -1) * 16; d += `M${p[0]} ${p[1]}Q${mx} ${(p[1] + q[1]) / 2 + dy} ${q[0]} ${q[1]}` } return d };
     const noeuds = []; E.CAMP_COOP.forEach(c => c.stages.forEach(x => {
@@ -314,7 +317,7 @@
     return `<div class="ge-2c"><div class="ge-g"><div class="ge-carte" data-z="ca"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><path class="a" d="${trace(0, tot - 1)}"/><path class="b" d="${trace(0, tot - 1)}"/><path class="c" d="${trace(0, Math.max(0, max - 1))}"/></svg><i class="ge-nuit" style="background:${nuit}"></i>${chs}${noeuds.join('')}</div>
       <section class="ge-et" data-z="et"><div class="ge-et-t"><h3>${S.id}. ${esc(S.n)}</h3><small>${pl(S.waves.length, 'vague')} · ${nv}${dej ? ' · déjà gagnée' : ''}</small><p>${esc(ch.desc)}</p></div>
         <div class="ge-et-e"><small>Ennemis</small><div>${ennemis(S).slice(0, 9).map(id => portrait(id)).join('')}</div></div>
-        <div class="ge-et-r"><small>${dej ? 'Rejouer · sans jetons' : 'Première victoire'}</small><div>${dej ? gains(Object.keys(S.rew).reduce((o, k) => { if (k !== 'chest') o[k] = Math.round(S.rew[k] * .45); return o }, {}), 0) : gains(S.rew, 95)}</div></div></section></div>
+        <div class="ge-et-r"><small>${dej ? 'Rejouer · sans jetons' : 'Première victoire'}${mul > 1 ? ' · groupe +' + Math.round((mul - 1) * 100) + ' %' : ''}${or ? ' · or de guilde +' + or + ' %' : ''}</small><div>${gains(butin)}</div></div></section></div>
       ${panneau('camp')}</div>`;
   }
 
@@ -338,13 +341,18 @@
       const c = contribution(b, m.nom);
       return { m, soi, la: soi || !!ami?.enLigne, points: c?.points || 0, connexion: c?.connexion };
     }).sort((a, z) => z.points - a.points || z.la - a.la || a.m.nom.localeCompare(z.m.nom));
+    let rang = 0;
+    ms.forEach((m, i) => {
+      if (!i || m.points !== ms[i - 1].points) rang = i + 1;
+      m.rang = m.points > 0 ? rang : 0;
+    });
     const disponibles = e.lien === 'ok' ? triMembres(e.membres.filter(m => m.enLigne && !E.memeNom(m.nom, moi.nom))) : [];
     return `<div class="ge-2c ge-tre ge-effectif">
       <section class="ge-gr" data-z="mb"><h3>Membres <span>${ms.length}/${(g.max | 0) || 20}</span>${chef ? `<button class="ge-lien" data-x="gld:gerer">${st.gerer ? 'Terminé' : 'Gérer'}</button>` : ''}</h3>
       <small>${b ? 'Classement des contributions de la semaine' : 'Classement temporairement indisponible'}</small>
-      <div class="ge-gr-c gld-def">${ms.map(({ m, soi, la, points, connexion }, i) => {
+      <div class="ge-gr-c gld-def">${ms.map(({ m, soi, la, points, connexion, rang }) => {
         const conf = E.memeNom(st.conf.kick, m.nom);
-        return `<div class="ge-mb${la ? ' la' : ''}">${b ? `<strong>#${i + 1}</strong>` : ''}<i class="ge-pt"></i>
+        return `<div class="ge-mb${soi ? ' ge-soi' : ''}${la ? ' la' : ''}">${b ? `<strong class="ge-rang" data-place="${rang}">${rang ? "#" + rang : "—"}</strong>` : ''}<i class="ge-pt"></i>
         <div><b>${esc(m.nom)}${soi ? ' (toi)' : ''}</b><small>${m.role === 'chef' ? 'Chef' : esc(m.role || 'membre')}${m.niveau ? ' · niv. ' + (m.niveau | 0) : ''}${m.rejoint ? ' · depuis le ' + E.jjmm(m.rejoint) : ''}</small>
         <small>${la ? 'En ligne' : 'Dernière connexion · ' + dateCourte(connexion)}</small></div>
         ${st.gerer && chef && !soi ? `<button class="btn${conf ? '' : ' ghost'}" data-x="gld:kick:${esc(m.nom)}"${occ}>${conf ? 'Confirmer' : 'Renvoyer'}</button>` : b ? `<strong>${nb(points)} pts</strong>` : ''}</div>`;
@@ -364,7 +372,7 @@
     finally { retrait = false; if (ici()) maj() }
   }
   function coffre(b) {
-    const etat = !b ? '' : b.recu ? 'Déjà reçu cette semaine' : b.fin * 1000 <= Date.now() ? 'Semaine terminée' : b.total < b.objectif ? 'Objectif en cours' : !eligible(b) ? 'Contribue pour le recevoir' : retrait ? 'Retrait en cours…' : 'Recevoir mon coffre';
+    const etat = !b ? '' : b.recu ? 'Déjà reçu cette semaine' : b.fin * 1000 <= Date.now() ? 'Semaine terminée' : b.total < b.objectif ? `Encore ${pl(b.objectif - b.total, 'point')}` : !eligible(b) ? 'Contribue pour le recevoir' : retrait ? 'Retrait en cours…' : "Recevoir mon coffre d’or";
     return `<section class="ge-gr" data-z="coffre"><h3>${im('sh_chest_or')} Coffre collectif</h3><div class="ge-gr-c gld-def">
       ${objectif(b)}<p>Une fois l’objectif atteint, chaque contributeur peut retirer un coffre d’or par semaine, toutes guildes confondues.</p>
       ${b ? `<button class="btn" data-x="gld:coffre"${!eligible(b) || retrait ? ' disabled' : ''}>${etat}</button><small role="status">${statut()}</small>` : ''}
@@ -567,7 +575,17 @@
     });
     rends(f); rebours();
   }
-  function rebours() { const l = grp().invitations; document.querySelectorAll('.ge-cd').forEach(c => { const v = l.find(o => String(o.id) === c.dataset.cd), r = v ? Math.max(0, Math.ceil(v.reste)) : 0; const t = r ? String(r) : ''; if (c.textContent !== t) c.textContent = t }) }
+  function rebours() {
+    const l = grp().invitations;
+    document.querySelectorAll('.ge-cd').forEach(c => {
+      const v = l.find(o => String(o.id) === c.dataset.cd);
+      const r = v ? Math.max(0, Math.ceil(v.reste)) : 0;
+      const t = r ? r + ' s' : '0 s';
+      if (c.textContent === t) return;
+      c.textContent = t;
+      c.classList.toggle('urgent', r <= 5);
+    });
+  }
   function tic() {
     if (!E || !ici()) { return }
     const g = grp().groupe, id = g ? g.id : null;
@@ -693,6 +711,10 @@ button.ge-pl.vide{cursor:pointer}button.ge-pl.vide:hover{border-color:#ffd166;ba
 .ge .ge-code .btn[data-x="gld:gCode"],.ge-inv .btn[data-x^="gld:gRejoindre"]{min-height:48px!important;font-size:16px!important;padding:10px 16px!important;white-space:normal}
 .ge-inv{flex-wrap:wrap;pointer-events:auto;display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:14px;background:linear-gradient(90deg,#4a2f12,#271a3f);border:1px solid #ffd166;box-shadow:0 10px 30px rgba(0,0,0,.5)}.ge-inv>div{flex:1;min-width:0}.ge-inv b{display:block;font-size:16px;color:#fff2cf;overflow:hidden;text-overflow:ellipsis}.ge-inv small{color:#eadfff}
 .ge-cd{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;border:2px solid #ffd166;font:400 16px Anton,Impact,sans-serif;color:#ffe6b0;flex:none}
+.ge-cd.urgent{border-color:#ffab87;color:#ffcfb3;background:#602c23}
+.ge-inv .ge-cd{width:auto;min-width:40px;padding-inline:5px;border-radius:20px;white-space:nowrap;box-sizing:border-box;font-variant-numeric:tabular-nums}
+.ge-inv>div{flex-basis:160px;overflow-wrap:anywhere}
+@media(max-width:520px){.ge-inv>div{flex-basis:60%}.ge-inv .btn{flex:auto}}
 .ge-gr .ge-inv{flex-wrap:wrap;gap:8px;padding:9px 11px}.ge-gr .ge-inv>div{flex:1 0 60%}.ge-gr .ge-inv .btn{flex:1}
 .ge-gr .ge-mb .btn{min-height:36px}
 /* Bastion : la cour en 3D reste visible au milieu */
@@ -781,6 +803,11 @@ html.short .ge-seul{padding:14px 18px;gap:9px}html.short .ge-seul h3{font-size:2
 .ge-fanion{display:grid;grid-template-columns:30% auto;align-items:center;gap:6px 10px;padding:12px;border:1px solid #e8be7d88;border-radius:14px;background:linear-gradient(125deg,#18112c44,#160d2bed 55%),var(--fanion);overflow-wrap:anywhere;text-shadow:0 1px 5px #090615}
 .ge-fanion svg{width:100%}.ge-fanion h3{font-size:20px}.ge-fanion p,.ge-fanion button,.ge-objective small{grid-column:1/-1}.ge-fanion button{justify-self:start}
 .ge-objective small{font-weight:500}.ge-faire>.gld-def>*{flex:none}
+.ge-effectif .ge-rang{min-width:28px;text-align:center;color:#d7cde0;font-variant-numeric:tabular-nums}
+.ge-effectif [data-place="1"]{color:#ffda75}.ge-effectif [data-place="2"]{color:#d2dfef}.ge-effectif [data-place="3"]{color:#edab82}
+.ge-effectif .ge-soi{background:linear-gradient(90deg,#ffcf621a,transparent);border-radius:8px}
+.ge-objective span{text-align:right;font-variant-numeric:tabular-nums}
+.ge-collecte [data-x="gld:coffre"]:enabled{box-shadow:0 0 15px #f4bc4c38}
 .ge-evenement{border-top:1px solid #ffdc971f;padding:6px 0;overflow-wrap:anywhere}.ge-evenement small{display:block;color:#ffdc97}
 .ge-edition label{display:grid;margin:10px 0;gap:5px}.ge-edition input,.ge-edition select{min-width:0;width:100%;box-sizing:border-box;font:16px system-ui;border-radius:9px;border:1px solid #ffdc9777;background:#120d24;color:#fff4dc;height:42px;padding:4px 8px;user-select:text}
 .ge-raccourcis,.ge-comptoir{display:flex;justify-content:center;gap:6px;flex:none;pointer-events:auto}.ge-raccourcis .btn{flex:1;padding-inline:5px}

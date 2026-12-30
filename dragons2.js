@@ -169,7 +169,7 @@
     if (id === 'fumerolle' && !t.d2boum) {
       t.d2boum = 1; const fs = B.alive(1 - t.team); if (!fs.length) return;
       B.log(`${B.N(t)} explose !`); B.sfx('crit');
-      fs.forEach(x => { if (x.dead) return; const d = Math.max(1, Math.round(t.atk * K.boum * B.DMG * B.elemMul(t.tpl.el, x.tpl.el) * 100 / (100 + x.tpl.def))); B.dmg(x, d, false, 'explosion'); B.addEff(x, 'burn', 1) });
+      fs.forEach(x => { if (x.dead) return; const d = Math.max(1, Math.round(t.atk * K.boum * B.DMG * B.elemMul(t.tpl.el, x.tpl.el) * 100 / (100 + x.tpl.def))); B.dmg(x, d, false, 'explosion', t); B.addEff(x, 'burn', 1, t) });
     }
   }
   function partage(u, t, d) {
@@ -178,7 +178,7 @@
     if (!w) return d;
     const part = Math.round(d * (B.has(w, 'courant') ? K.courantFort : K.courant)); if (part <= 0) return d;
     const pris = Math.max(1, Math.round(part * K.courantPris));
-    B.dmg(w, pris, false, 'courant partagé'); if (!w.dead) B.en(w, Math.min(8, Math.round(pris / w.max * 80)), 1);
+    B.dmg(w, pris, false, 'courant partagé', u); if (!w.dead) B.en(w, Math.min(8, Math.round(pris / w.max * 80)), 1);
     return d - part;
   }
   function lance(u, k) {

@@ -53,6 +53,9 @@
 .ar-mode{flex:1 1 200px;padding:12px 18px;border-radius:14px;border:1.5px solid rgba(255,255,255,.18);
   background:rgba(16,10,34,.82);color:#dfd6f8;font:800 15px Inter,sans-serif;cursor:pointer;text-align:center;
   transition:transform .14s,border-color .14s,background .14s}
+.ar-modes .ar-mode{flex:1 1 0;min-width:0;padding:11px 6px}
+.ar-modes [data-cl="mode:classee"]{border-color:#82bdea9c;background:linear-gradient(145deg,#193956,#1a1835);color:#cdf0ff}
+@media(max-width:680px){.ar-modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.ar-modes .ar-mode{font-size:13px;padding:8px 4px}.ar-modes .ar-mode small{font-size:10px}}
 .ar-mode:hover{border-color:rgba(255,209,102,.6);transform:translateY(-1px)}
 .ar-mode.on{background:linear-gradient(155deg,rgba(255,209,102,.22),rgba(124,58,237,.22));border-color:#ffd166;color:#ffd166;
   box-shadow:0 6px 24px rgba(255,209,102,.22)}
@@ -110,7 +113,9 @@
 .ar-pts em{font-style:normal;color:#ff8a8a;margin-left:6px}
 .ar-go{padding:8px 16px;border:none;border-radius:10px;font:800 12.5px Inter,sans-serif;cursor:pointer;
   background:linear-gradient(180deg,#ffe596,#f5b224);color:#1a1033}
-.ar-go:hover{filter:brightness(1.07)}
+.ar-go:enabled:hover{filter:brightness(1.07)}
+.ar-go:disabled{background:#332c42;color:#ddd5ec;cursor:default;box-shadow:none}
+.ar-opp-ft{flex-wrap:wrap}
 
 .ar-lb{list-style:none;margin:0;padding:0;display:grid;gap:7px}
 .ar-lb li{display:grid;grid-template-columns:42px 1fr auto auto;align-items:center;gap:10px;padding:9px 13px;border-radius:12px;
@@ -120,6 +125,8 @@
 .ar-lb .who b{font-size:14px;color:#fff;margin-right:8px}
 .ar-lb .who small{font-size:11.5px;color:#b8aed6}
 .ar-lb .pts{font:800 14px Inter,sans-serif;color:#ffd166}
+.ar-rk-info .ar-next{color:#fff1cd;font-weight:700}.ar-lb .who{min-width:0;overflow-wrap:anywhere}
+@media(max-width:520px){.ar-lb li{grid-template-columns:30px minmax(0,1fr) auto;gap:4px 8px;padding:8px}.ar-lb .ar-rk-tag{grid-column:2/-1;justify-self:start}.ar-lb .pts{grid-column:3;grid-row:1}.ar-lb .who b{margin:0}}
 
 .ar-rew-tbl{display:grid;gap:8px}
 .ar-rew-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 14px;border-radius:12px;
@@ -322,7 +329,7 @@
   function claimDailyRankReward() {
     const SV = _('SV'), ar = ensureAR(), today = todayKey();
     if (ar.daily && today <= ar.daily) return;
-    if (!playedToday()) { st.mal = st.msg = 'Joue au moins 1 combat classé aujourd’hui pour débloquer ta récompense quotidienne !'; _('render')(); return; }
+    if (!playedToday()) { st.mal = st.msg = 'Joue au moins 1 défi solo aujourd’hui pour débloquer ta récompense quotidienne !'; _('render')(); return; }
     const rk = rankOf(ar.pts | 0);
     const rw = rk.rew;
     ar.daily = today;
@@ -343,7 +350,7 @@
     const teamIds = myTeam5();
     if (!opp || !teamIds.length) return;
     if (battlesLeft() <= 0) {
-      st.mal = st.msg = `Tu as utilisé tes ${DAILY_BATTLES} combats classés aujourd’hui ! Reviens demain.`;
+      st.mal = st.msg = `Tu as utilisé tes ${DAILY_BATTLES} défis solo aujourd’hui ! Reviens demain.`;
       return _('render')();
     }
     const ar = ensureAR();
@@ -361,7 +368,7 @@
       arenaOpp: opp
     });
     const G = _('G');
-    G.log = [`<b>Arène classée 5 contre 5</b> — ${myName} vs ${opp.name} (${opp.rank.n} · ${opp.pts} pts)`];
+    G.log = [`<b>Défis solo 5 contre 5</b> — ${myName} vs ${opp.name} (${opp.rank.n} · ${opp.pts} pts)`];
     _('render')();
   }
 
@@ -454,9 +461,10 @@
     const ar = ensureAR();
     const rk = rankOf(ar.pts | 0);
     const nxt = nextRankOf(ar.pts | 0);
-    const pct = nxt ? Math.min(100, Math.round(((ar.pts - rk.min) / Math.max(1, nxt.min - rk.min)) * 100)) : 100;
+    const wins = ar.w | 0, losses = ar.l | 0, total = wins + losses;
+    const pct = nxt ? Math.max(0, Math.min(99, Math.floor((ar.pts - rk.min) * 100 / Math.max(1, nxt.min - rk.min)))) : 100;
     const today = todayKey();
-    const canClaim = ar.daily !== today;
+    const canClaim = !ar.daily || today > ar.daily;
     const team = myTeam5();
     const duelTxt = (window.Duel && Duel.texte) ? Duel.texte() : '', duelBad = !!(window.Duel && Duel.enErreur && Duel.enErreur());
 
@@ -471,8 +479,8 @@
       let inner = '';
       if (st.sub === 'defis') {
         const bLeft = battlesLeft();
-        inner = `<p class="ar-note"><b>Entraînement classé :</b> ces équipes sont jouées par l’ordinateur. Tes points, ton rang et tes récompenses comptent vraiment. Quitter = défaite, et le combat du jour est utilisé.</p><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:13px;font-weight:700;color:#d9d0f2">
-          <span>${arImg('qg_pvp', 'xs')} Combats classés restants aujourd’hui : <b style="color:${bLeft > 0 ? '#ffd166' : '#ff6b6b'}">${bLeft} / ${DAILY_BATTLES}</b></span>
+        inner = `<p class="ar-note"><b>Défis solo :</b> ces équipes sont jouées par l’ordinateur. Tes points, ton rang et tes récompenses comptent vraiment. Quitter = défaite, et le combat du jour est utilisé.</p><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:13px;font-weight:700;color:#d9d0f2">
+          <span>${arImg('qg_pvp', 'xs')} Défis restants aujourd’hui : <b style="color:${bLeft > 0 ? '#ffd166' : '#ff6b6b'}">${bLeft} / ${DAILY_BATTLES}</b></span>
           <span style="opacity:.78">Réinitialisation chaque jour à minuit</span>
         </div><div class="ar-grid">${st.opps.map((o, i) => `
           <div class="ar-opp">
@@ -487,7 +495,7 @@
             }).join('')}</div>
             <div class="ar-opp-ft">
               <span class="ar-pts">+${o.winPts + bonusSerie((ar.streak | 0) + 1)} pts <em>${o.losePts} pts</em></span>
-              <button type="button" class="ar-go" data-ar="fight:${i}"${team.length ? '' : ' disabled'}>Combattre à 5 contre 5</button>
+              <button type="button" class="ar-go" data-ar="fight:${i}"${team.length && bLeft ? '' : ' disabled'}>${!bLeft ? "Défis épuisés" : !team.length ? "Équipe requise" : "Combattre à 5 contre 5"}</button>
             </div>
           </div>`).join('')}</div>`;
       } else if (st.sub === 'classement') {
@@ -514,14 +522,15 @@
             <div class="ar-rk-ico">${rkImg(rk, 'hero')}</div>
             <div class="ar-rk-info" style="flex:1;min-width:0">
               <h3>${rk.n} · ${ar.pts} pts</h3>
-              <p>${ar.w | 0}V / ${ar.l | 0}D${ar.streak >= 2 ? ` · Série ×${ar.streak}` : ''}${nxt ? ` · Prochain : ${rkImg(nxt, 'xs')} ${nxt.n} (${nxt.min} pts)` : ' · Rang maximum !'}</p>
-              <div class="ar-prog"><i style="width:${pct}%"></i></div>
+              <p>${wins} V · ${losses} D${total ? ' · ' + Math.round(100 * wins / total) + ' % de victoires' : ''}${ar.streak >= 2 ? ` · Série ×${ar.streak}` : ''}</p>
+              <p class="ar-next">${nxt ? `${rkImg(nxt, 'xs')} ${nxt.n} à ${nxt.min} pts · encore ${nxt.min - ar.pts} pt${nxt.min - ar.pts > 1 ? 's' : ''}` : 'Rang maximal atteint'}</p>
+              <div class="ar-prog" role="progressbar" aria-label="Progression du rang solo" aria-valuenow="${pct}"><i style="width:${pct}%"></i></div>
             </div>
           </div>
           <div class="ar-card ar-daily">
             <div class="ar-daily-h"><b>${arImg('dock_cadeau', 'sm')} Récompense quotidienne (${rkImg(rk, 'xs')} ${rk.n})</b></div>
             <div class="ar-daily-rew">${rewBadges(rk.rew)}</div>
-            <button type="button" class="ar-claim" data-ar="claim"${canClaim && playedToday() ? '' : ' disabled'}>${!canClaim ? '✓ Déjà récupérée aujourd’hui — reviens demain !' : playedToday() ? `Réclamer ma récompense (${rk.n})` : 'Joue 1 combat classé pour débloquer'}</button>
+            <button type="button" class="ar-claim" data-ar="claim"${dailyReady() ? '' : ' disabled'}>${!canClaim ? '✓ Déjà récupérée aujourd’hui — reviens demain !' : playedToday() ? `Réclamer ma récompense (${rk.n})` : 'Joue un défi solo pour débloquer le gain'}</button>
           </div>
         </div>
         ${st.msg ? `<div class="ar-msg${st.mal === st.msg ? ' mal' : ''}">${esc(st.msg)}</div>` : ''}
@@ -562,9 +571,11 @@
         </div>`;
     }
 
-    return nav('Arène 5 contre 5') + `<main class="ar-wrap">
+    return nav('Arène') + `<main class="ar-wrap">
       <div class="ar-modes">
-        <button type="button" class="ar-mode${st.mode === 'classee' ? ' on' : ''}" data-ar="mode:classee">${arImg('qg_tri', 'md')} Partie Classée<small>Contre l’ordinateur · rangs et récompenses chaque jour</small></button>
+        <button type="button" class="ar-mode${st.mode === 'classee' ? ' on' : ''}" data-ar="mode:classee">${arImg('qg_tri', 'md')} Défis solo<small>5 contre 5 · récompense du jour</small></button>
+        ${window.Classement?.active ? `<button type="button" class="ar-mode" data-cl="mode:classee">${arImg('qg_tri', 'md')} Classé en ligne<small>3 ou 5 dragons · défenses jouées par l’IA</small></button>
+        <button type="button" class="ar-mode" data-cl="mode:entrainement">${arImg('qg_pvp','md')} Entraînement<small>Gratuit · sans enjeu</small></button>` : ''}
         <button type="button" class="ar-mode${st.mode === 'privee' ? ' on' : ''}" data-ar="mode:privee">${arImg('qg_pvp', 'md')} Partie Privée<small>5 contre 5 en direct contre un ami, avec un code</small></button>
       </div>
       ${body}

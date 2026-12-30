@@ -110,6 +110,23 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
   const coastX = z => 25.0 + Math.sin(z * 0.13) * 2.8 + Math.cos(z * 0.06) * 1.4 + 5.6 * Math.exp(-((z + 18.5) * (z + 18.5)) / 78.0);
 
   /* ---------- 1 badge discret et moderne par monument 3D du QG ---------- */
+  // Même règle pour le chargement, le décor et les repères. Les accès restent gérés par debloque.
+  function etatVillage() {
+    const sv = _('SV'), histoire = _('histDone')(), acquis = _('debloque');
+    const clans = sv.sermentFinal ? 5 : Math.min(5, Math.floor(histoire / 6));
+    const visibles = new Set(['sanctuaire']);
+    for (const id of Object.keys(UHQ_IDS)) {
+      if (id === 'tit' && !window.Titans) continue;
+      if (id === 'shop' ? histoire > 0 || sv.stage > 0 || sv.sermentFinal : acquis(id)) visibles.add(id);
+    }
+    const maisons = clans ? clans + 1 : histoire >= 3 ? 1 : 0;
+    return { visibles, maisons, clans, cle: [clans, maisons, ...visibles].join('/') };
+  }
+  function actualiser() {
+    const hub = _('HUB');
+    if (hub.live && hub.etatVillage !== etatVillage().cle) hub.live = false;
+  }
+
   function lieux() {
     const qr = _('qready')(), nc = _('nChests')();
     const L = [
@@ -573,7 +590,7 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
     const mkC = n => { const c = document.createElement('canvas'); c.width = c.height = n; return c; };
     // 1. Pavés médiévaux 512x512 (Albedo + Normal — 4x plus rapide au démarrage, même netteté avec anisotropy 8)
     const CN = 512, cc = mkC(CN), cctx = cc.getContext('2d');
-    cctx.fillStyle = '#5a5042'; cctx.fillRect(0, 0, CN, CN);
+    cctx.fillStyle = '#877d6e'; cctx.fillRect(0, 0, CN, CN);
     const ch = new Float32Array(CN * CN).fill(0.15);
     let s = 1337; const rn = () => (s = (s * 16807) % 2147483647) / 2147483647;
     const rows = 14, rh = CN / rows;
@@ -582,8 +599,8 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
       for (let k = -1; k <= cols; k++) {
         const bx = k * cw + off + (rn() - 0.5) * 4;
         const by = r * rh + (rn() - 0.5) * 3;
-        const bw = cw - 8 + (rn() - 0.5) * 3;
-        const bh = rh - 8 + (rn() - 0.5) * 3;
+        const bw = cw - 5 + (rn() - 0.5) * 2;
+        const bh = rh - 5 + (rn() - 0.5) * 2;
         const tone = 162 + (rn() * 44 | 0);
         const warm = 14 + (rn() * 16 | 0);
         const rr = Math.min(255, tone + warm), gg = Math.min(255, tone + (warm >> 1)), bb = Math.max(95, tone - 18 + (rn() * 14 | 0));
@@ -618,7 +635,7 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
     }
     const cobCol = new THREE.CanvasTexture(cc);
     cobCol.wrapS = cobCol.wrapT = THREE.RepeatWrapping; cobCol.anisotropy = 8; cobCol.encoding = THREE.sRGBEncoding;
-    const cobNrm = h2n(ch, CN, 5.2);
+    const cobNrm = h2n(ch, CN, 2.6);
     cobNrm.anisotropy = 8; cobNrm.flipY = true;
 
     // lot qg 19/12 : les textures de feuillage et d'écorce (2 et 3) servaient aux arbres à facettes, remplacés par vegetation()
@@ -1005,14 +1022,13 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
   }
 
   // Le trajet reste sur les pavés, entre l'étal, le bassin et le socle des dragons.
-  function habitants(base, HUB, SM, clans, anime) {
+  function habitants(base, HUB, SM, clans, anime, glowT) {
     const n = clans + 2, tour = Math.PI * 2;
     const laine = ['#ad5131','#2c688f','#3e7353','#80476c','#be873d','#457878','#914331'];
     const peau = ['#d79868','#8e5539','#f0bc88','#b57950'];
     const cuir = '#49322a', o = new THREE.Object3D(), couleur = new THREE.Color();
-    // Deux lots pour tout le village. Le second donne un bas évasé aux manteaux.
-    function lot(geo, count) {
-      const m = new THREE.InstancedMesh(geo, SM('#ffffff'), n * count);
+    function lot(geo, count, mat = SM('#ffffff')) {
+      const m = new THREE.InstancedMesh(geo, mat, n * count);
       m.raycast = () => {}; m.frustumCulled = false; m.receiveShadow = true;
       m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       base.add(m);
@@ -1020,6 +1036,11 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
     }
     const corps = lot(new THREE.SphereGeometry(1, 7, 5), 16);
     const habits = lot(new THREE.CylinderGeometry(.68, 1, 1, 8), 2);
+    // Deux empreintes diffuses par habitant, regroupées sans passe d'ombres dynamique.
+    const ombres = lot(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2), 2,
+      new THREE.MeshBasicMaterial({map:glowT(), color:'#211725', transparent:true,
+        opacity:.52, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-3, polygonOffsetUnits:-3}));
+    ombres.receiveShadow = false;
     let debut = true, dernier = -1, x, z, cap, taille, cos, sin;
     function membre(lot, i, col, dx, dy, dz, w, h, d, angle=0) {
       o.position.set(x + taille*(dx*cos + dz*sin), .09 + taille*dy, z + taille*(dz*cos - dx*sin));
@@ -1040,23 +1061,31 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
         cap = Math.atan2(2.85*ca, -1.38*sa);
         cos = Math.cos(cap); sin = Math.sin(cap);
         // La foulée raccourcit dans les virages. Le pied arrière quitte le sol.
-        const phase = t*5.45 + j*1.7, lever = anime ? Math.cos(phase) : 0;
-        const pas = anime ? Math.sin(phase)*.34*Math.hypot(2.85*ca,1.38*sa)/5.45 : 0;
+        // En appui, le pied recule à la vitesse du sol, quelle que soit la taille du marcheur.
+        const phase = t*6.2 + j*1.7, lever = anime ? Math.cos(phase) : 0;
+        const pas = anime ? Math.asin(Math.sin(phase))*.34*Math.hypot(2.85*ca,1.38*sa)/(6.2*taille) : 0;
         const b = -.85*pas*pas;
         membre(corps,i,tissu,0,.81+b,0,.215,.265,.144);
+        const axe = cap;
+        if (anime) cap += .34*Math.sin(t*1.32+j*2.7);
         membre(corps,i+1,teint,0,1.144+b,.025,.121,.155,.129);
         membre(corps,i+2,j%2 ? '#553428' : cuir,0,1.208+b,-.016,.138,.119,.149);
+        membre(corps,i+5,j%3 ? cuir : '#bf914c',0,1.238+b,-.01,j%3 ? .14 : .24,.048,j%3 ? .15 : .24);
+        cap = axe;
         membre(corps,i+3,j%3 ? '#dcb875' : tissu,0,1.015+b,0,.184,.078,.152);
         membre(corps,i+4,cuir,0,.706+b,0,.207,.052,.147);
-        membre(corps,i+5,j%3 ? cuir : '#bf914c',0,1.238+b,-.01,j%3 ? .14 : .24,.048,j%3 ? .15 : .24);
         membre(habits,2*j,tissu,0,.58+b,0,.25,.24,.18);
         membre(habits,2*j+1,j%2 ? '#483346' : '#354660',0,.75+b,-.138,.254,.51,.085,-.23);
         for (let k=0;k<2;k++) {
-          const s = k*2-1, r = i+6+5*k, p = s*pas, lift = Math.max(0,s*lever)*.105;
+          const s = k*2-1, r = i+6+5*k, p = s*pas, lift = Math.max(0,s*lever)**2*.105;
           const knee = p*.5 + lift*.9;
           membre(corps,r,'#473c37',s*.095,.431+b,knee*.5,.087,.18,.088,-knee*3.4);
           membre(corps,r+1,cuir,s*.095,.184+(lift+b)*.5,(p+knee)*.5,.072,.16,.076,(knee-p)*4);
           membre(corps,r+2,cuir,s*.095,.058+lift,p+.031,.078,.062,.131);
+          o.position.y = .092;
+          o.scale.set(.64*taille,1,.91*taille);
+          o.updateMatrix();
+          ombres.setMatrixAt(2*j+k,o.matrix);
           if (HUB.fete) {
             const salut = anime ? .14*Math.sin(t*5+j) : 0;
             membre(corps,r+3,tissu,s*.217,1.052+b,.067,.075,.201,.079,.35+salut);
@@ -1067,7 +1096,7 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
           }
         }
       }
-      corps.instanceMatrix.needsUpdate = habits.instanceMatrix.needsUpdate = true;
+      corps.instanceMatrix.needsUpdate = habits.instanceMatrix.needsUpdate = ombres.instanceMatrix.needsUpdate = true;
       debut = false;
     }
     marche(0);
@@ -1114,7 +1143,9 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
     lumiere();
 
     HUB.fete = !!SV.sermentFinal;
-    const clans = HUB.fete ? 5 : Math.min(5, Math.floor(_('histDone')()/6));
+    const { visibles, maisons, clans, cle } = etatVillage();
+    HUB.etatVillage = cle;
+    if (!visibles.has('shop')) T3.fl.intensity = 0;
     const anime = !matchMedia('(prefers-reduced-motion: reduce)').matches;
     const tours = [
       [-27.5,-2.5,1.2,1.05,-.96,-.3], [-18.5,-18.5,.55,1,1,-.12],
@@ -1125,7 +1156,7 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
       const base = grp(0, 0, null);
       retainVillage(base);
       const gy = solY();
-      habitants(base, HUB, SM, clans, anime);
+      habitants(base, HUB, SM, clans, anime, glowT);
       let sd = 4242; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647, RR = (a, b) => a + rnd() * (b - a);
       const pick = a => a[rnd() * a.length | 0];
       const nod = o => { o.raycast = () => {}; return o };
@@ -1140,21 +1171,20 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
         m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true;
         m.castShadow = !!sh; m.receiveShadow = true; m.frustumCulled = false; nod(m); base.add(m); return m;
       };
-      voieHaute(base,HUB,IM,SM,rk);
+      if (visibles.has('camp')) voieHaute(base,HUB,IM,SM,rk);
       const qm = qgMaps();
       const cobCol = qm._v251a || (qm._v251a = qm.cobCol.clone()); // v251 : copie gardée d'une construction à l'autre
       cobCol.repeat.set(3.2, 3.2); cobCol.needsUpdate = true;
       const cobNrm = qm._v251b || (qm._v251b = qm.cobNrm.clone()); // v251
       cobNrm.repeat.set(3.2, 3.2); cobNrm.needsUpdate = true;
-      const pathM = SM('#e8dcc6', { map: cobCol, normalMap: cobNrm, normalScale: new THREE.Vector2(0.88, 0.88), roughness: 0.78, envMapIntensity: 0.85, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
-      const aveCol = qm._v251c || (qm._v251c = qm.cobCol.clone()); // v251
-      aveCol.repeat.set(1.2, 4.2); aveCol.needsUpdate = true;
-      const aveNrm = qm._v251d || (qm._v251d = qm.cobNrm.clone()); // v251
-      aveNrm.repeat.set(1.2, 4.2); aveNrm.needsUpdate = true;
+      // Le canevas de relief est retourné en Y au chargement, sa pente verticale aussi.
+      const pathM = SM('#e8dcc6', { map: cobCol, normalMap: cobNrm, normalScale: new THREE.Vector2(0.88, -0.88), roughness: 0.78, envMapIntensity: 0.85, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
       // Avenues pavées à bords fondus organiques (zéro découpe rectangulaire ni Z-fighting aux croisements !)
-      const aveM = SM('#e2d3b8', { map: aveCol, normalMap: aveNrm, normalScale: new THREE.Vector2(0.85, 0.85), roughness: 0.82, envMapIntensity: 0.8, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+      const aveM = SM('#e2d3b8', { map: cobCol, normalMap: cobNrm, normalScale: new THREE.Vector2(0.85, -0.85), roughness: 0.82, envMapIntensity: 0.8, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
       aveM.onBeforeCompile = function (sh) {
-        sh.vertexShader = 'varying vec2 vAvUv;\n' + sh.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\nvAvUv = uv;');
+        // Garder les UV locaux pour le fondu, caler les pierres sur le disque de la place.
+        sh.vertexShader = 'varying vec2 vAvUv;\n' + sh.vertexShader.replace('#include <uv_vertex>',
+          'vAvUv = uv;\nvec2 sol = (modelMatrix * vec4(position, 1.0)).xz;\nvUv = (uvTransform * vec3(vec2(sol.y-0.5, sol.x)/10.4 + 0.5, 1.0)).xy;');
         sh.fragmentShader = 'varying vec2 vAvUv;\n' + sh.fragmentShader.replace(
           '#include <map_fragment>',
           `#include <map_fragment>
@@ -1169,9 +1199,14 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
           }`
         );
       };
-      aveM.customProgramCacheKey = () => 'qg_ave_feather_v2';
+      aveM.customProgramCacheKey = () => 'qg_ave_feather_v3';
       // Place centrale pavée HD + avenues pavées fondues étagées sans Z-fighting
-      nod(cyl(base, pathM, 5.2, 5.6, 0.14, 0, 0.02, 0.5, 48));
+      const place = nod(cyl(base, pathM, 5.2, 5.6, 0.14, 0, 0.02, 0.5, 48));
+      // Reprendre la projection du plateau sur son biseau pour éviter les stries au bord.
+      const {position, uv, normal} = place.geometry.attributes;
+      for (let i=0; i<position.count; i++) {
+        if (normal.getY(i) < .99) uv.setXY(i, .5+position.getZ(i)/10.4, .5+position.getX(i)/10.4);
+      }
       [[0, -7.2, 2.7, 14.4, 0], [-6.5, 0, 12.8, 2.4, 0], [6.8, 2.2, 12.4, 2.3, -0.25], [0, 5.5, 2.8, 9.4, 0], [-6.5, 5.0, 11.4, 2.2, 0.62], [6.5, -5.2, 12.4, 2.3, 0.65], [-7.2, -5.6, 12.4, 2.3, -0.68]].forEach(([x, z, w, d, ry], idx) => {
         const av = new THREE.Mesh(new THREE.PlaneGeometry(w, d), aveM);
         av.rotation.order = 'YXZ'; av.rotation.set(-Math.PI / 2, ry, 0);
@@ -1261,6 +1296,7 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
       const stop = { camp: 3.2, cav: 5.6, dj: 4.4, exp: 6.9, tri: 4.7, guilde: 3.8, pvp: 4.3, tit: 3.9 };
       lieux().forEach(L => {
         if (!(L.id in stop)) return;
+        const marque = [seg.length, peb.length];
         const x = L.pos[0], z = L.pos[2], r = Math.hypot(x, z), dx = x / r, dz = z / r, ry = Math.atan2(dx, dz), end = r - stop[L.id];
         for (let s = 12.6; s < end; s += 1.35) {
           const sx = dx * s, sz = dz * s, y = gy(sx, sz);
@@ -1271,7 +1307,8 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
             peb.push([px, y + 0.06, pz, k, k * 0.55, k * 0.9, 0, RR(0, 3), 0, pick(['#9b9388', '#857d72', '#b0a798'])]);
           });
         }
-        // une lanterne au bout de chaque sentier
+        // Garder le même tirage de végétation quand un sentier apparaît.
+        if (!visibles.has(L.id)) { seg.length = marque[0]; peb.length = marque[1]; return; }
         lant.push([dx * end + dz * 1.5, dz * end - dx * 1.5]);
       });
       const rockGeo = rocGeo();
@@ -1378,25 +1415,27 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
       // === VILLAGE MÉDIÉVAL FULL 3D : MAISONS À COLOMBAGES, FONTAINE DU DRAGON & TOURS DE GARDE ===
       {
         // Fontaine du Dragon sur le bord de la place pavée + jets d'eau animés
-        const fx = -4.8, fz = 3.6, fy = gy(fx, fz);
-        placeDecoUHQ(base, 'fontaine', fx, fy, fz, 0.4, 0.92);
-        const fDrops = [];
-        const dropM = new THREE.MeshBasicMaterial({ color: '#a8f0ff', transparent: true, opacity: 0.78, depthWrite: false });
-        const dropG = new THREE.SphereGeometry(0.08, 6, 5);
-        for (let i = 0; i < 16; i++) {
-          const dm = nod(new THREE.Mesh(dropG, dropM)); base.add(dm);
-          fDrops.push({ m: dm, a: (i / 16) * 6.283, ph: (i % 4) * 0.25 });
-        }
-        HUB.an.push(t => {
-          for (const d of fDrops) {
-            const p = (t * 1.15 + d.ph) % 1;
-            const rad = 0.22 + p * 1.15;
-            d.m.position.set(fx + Math.cos(d.a) * rad, fy + 2.45 + Math.sin(p * Math.PI) * 0.95 - p * 1.35, fz + Math.sin(d.a) * rad);
-            d.m.scale.setScalar(0.65 + (1 - p) * 0.7);
+        if (clans >= 1) {
+          const fx = -4.8, fz = 3.6, fy = gy(fx, fz);
+          placeDecoUHQ(base, 'fontaine', fx, fy, fz, 0.4, 0.92);
+          const fDrops = [];
+          const dropM = new THREE.MeshBasicMaterial({ color: '#a8f0ff', transparent: true, opacity: 0.78, depthWrite: false });
+          const dropG = new THREE.SphereGeometry(0.08, 6, 5);
+          for (let i = 0; i < 16; i++) {
+            const dm = nod(new THREE.Mesh(dropG, dropM)); base.add(dm);
+            fDrops.push({ m: dm, a: (i / 16) * 6.283, ph: (i % 4) * 0.25 });
           }
-        });
+          HUB.an.push(t => {
+            for (const d of fDrops) {
+              const p = (t * 1.15 + d.ph) % 1;
+              const rad = 0.22 + p * 1.15;
+              d.m.position.set(fx + Math.cos(d.a) * rad, fy + 2.45 + Math.sin(p * Math.PI) * 0.95 - p * 1.35, fz + Math.sin(d.a) * rad);
+              d.m.scale.setScalar(0.65 + (1 - p) * 0.7);
+            }
+          });
 
-        // 6 Maisons médiévales à colombages (maison_a & maison_b) nichées autour du village + fumées de cheminée
+          // 6 Maisons médiévales à colombages (maison_a & maison_b) nichées autour du village + fumées de cheminée
+        }
         const COTTAGES = [
           ['maison_a', -11.4, 2.8, 1.15, 0.92],
           ['maison_b', 10.4, -3.4, -1.28, 0.94],
@@ -1406,7 +1445,7 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
           ['maison_b', 10.6, 4.6, -1.55, 0.88]
         ];
         const smokeP = [], smokeBase = [];
-        COTTAGES.forEach(([id, cx, cz, ry, sc]) => {
+        COTTAGES.slice(0, maisons).forEach(([id, cx, cz, ry, sc]) => {
           const cy = gy(cx, cz);
           placeDecoUHQ(base, id, cx, cy, cz, ry, sc);
           for (let s = 0; s < 4; s++) {
@@ -1429,8 +1468,19 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
         const bloc = (x,y,z,w,h,d,c,ry=0,rz=0) => pierres.push([x,y,z,w,h,d,0,ry,rz,c]);
         function bastion(x,z,y,clan) {
           bloc(x,y+1,z,1.24,2.7,1.24,'#99897a');
-          bloc(x,y+.22,z,1.51,.49,1.51,'#736559');
+          bloc(x,y-.05,z,1.51,1.02,1.51,'#736559');
+          bloc(x,y+.49,z,1.42,.14,1.42,'#b5a48a');
+          bloc(x,y+2.09,z,1.38,.21,1.38,'#746453');
           bloc(x,y+2.35,z,1.54,.34,1.54,'#c9b392');
+          // Archères sous les consoles et merlons d'angle encadrant l'étendard.
+          for(const s of [-1,1]){
+            bloc(x+s*.624,y+1.36,z,.034,.68,.122,'#392f29');
+            bloc(x,y+1.36,z+s*.624,.122,.68,.034,'#392f29');
+            for(const d of [-1,1]){
+              bloc(x+s*.55,y+1.95,z+d*.55,.31,.44,.31,'#af9b80');
+              bloc(x+s*.53,y+2.68,z+d*.53,.41,.38,.41,'#ac9882');
+            }
+          }
           bloc(x,y+3.75,z,.105,2.55,.105,'#693e22');
           bloc(x,y+4.81,z,1.38,.094,.1,'#e1b354');
           tissus.push([x,y+3.82,z+.06,1.13,1.92,.054,0,0,0,couleurs[clan]]);
@@ -1441,18 +1491,65 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
           if (restaure) placeDecoUHQ(base,'tour_garde',tx,y,tz,ry,sc);
           else {
             ruines.push([tx,y+.72,tz,1,1,1,0,0,0]);
-            for(let j=0;j<5;j++) bloc(tx+Math.cos(j*.66)*1.32,y+1.6,tz+Math.sin(j*.66)*1.32,.83,.5,.5,'#77736c',-j*.66,.07*j);
+            // Conserver un pan de tour côté extérieur. Les rangs décalés
+            // disparaissent progressivement jusqu'à la brèche côté cour.
+            const depart=Math.atan2(tz,tx)-1.884;
+            for(let j=0;j<7;j++){
+              const a=depart+j*.628;
+              bloc(tx+Math.cos(a)*1.29,y+1.69,tz+Math.sin(a)*1.29,
+                .51,.41,.8,j%2?'#908271':'#756c60',-a,.032*(j-3));
+              if(j>0&&j<5){
+                const b=a+.314;
+                bloc(tx+Math.cos(b)*1.28,y+2.06,tz+Math.sin(b)*1.28,
+                  .49,.39,.79,j%2?'#9f907c':'#887c71',-b,.03*j);
+              }
+            }
+            for(let j=0;j<3;j++){
+              const a=depart-1-j*.73,r=1.98+.26*(j%2);
+              const x=tx+Math.cos(a)*r,z=tz+Math.sin(a)*r;
+              bloc(x,gy(x,z)+.08,z,.56,.45,.73,'#948674',a,.23-j*.24);
+            }
             bloc(tx,y+1.7,tz,.14,3.8,.14,'#5b412e',0,.33);
           }
-          // Une assise discontinue subsiste au sol jusqu'au retour du clan.
-          for(let j=0;j<4;j++) {
-            const x=tx+dx*(1.72+j), z=tz+dz*(1.72+j), sol=gy(x,z);
-            const h=restaure ? 1.92 : [.58,.23,.09,.36][j];
-            bloc(x,sol+h/2-.23,z,1.06,h+.46,1.02,restaure?'#a89784':'#766f63',angle);
-            if (!restaure) continue;
-            bloc(x,sol+h,z,1.065,.23,1.24,'#c9b392',angle);
-            bloc(x,sol+h+.33,z,.56,.47,.86,'#ab9b88',angle);
+          // Un échafaudage en bois sur la seule aile en cours de restauration.
+          // Les poteaux suivent la pente, les madriers restent de niveau.
+          if (index === clans) {
+            const cx=tx+dx*3.65, cz=tz+dz*3.65;
+            const haut=Math.max(y,gy(cx,cz),gy(tx+dx*4.72,tz+dz*4.72))+1.68;
+            for (const s of [-1,1]) {
+              const bx=cx-s*dz*.78, bz=cz+s*dx*.78;
+              for (const bout of [-1,1]) {
+                const px=bx+bout*dx, pz=bz+bout*dz, pied=gy(px,pz)-.14;
+                bloc(px,(haut+.79+pied)/2,pz,.13,haut+.79-pied,.13,'#60422c',angle);
+              }
+              bloc(bx,haut+.67,bz,2.25,.1,.11,'#aa7846',angle);
+              bloc(bx,haut-.57,bz,2.28,.13,.11,'#88603c',angle,s*.5);
+              bloc(bx,haut,bz,2.54,.14,.56,'#b58855',angle);
+            }
           }
+          // Relever les assises une seule fois. La courtine restaurée est de
+          // niveau ; seul son soubassement descend jusqu'au terrain.
+          const assises=Array.from({length:4},(_,j)=>{
+            const x=tx+dx*(1.72+j), z=tz+dz*(1.72+j);
+            return {x,z,sol:gy(x,z)};
+          });
+          const couronne=Math.max(...assises.map(p=>p.sol))+1.92;
+          for(let j=0;j<4;j++) {
+            const {x,z,sol}=assises[j];
+            if (!restaure) {
+              const h=[.58,.23,.09,.36][j];
+              bloc(x,sol+h/2-.23,z,1.06,h+.46,1.02,'#766f63',angle);
+              continue;
+            }
+            const pied=Math.min(sol,assises[j-1]?.sol??sol,assises[j+1]?.sol??sol)-.42;
+            const largeur=Math.hypot(dx,dz);
+            bloc(x,(couronne+pied)/2,z,largeur,couronne-pied,1.02,j%2?'#a89784':'#a3927e',angle);
+            bloc(x,(sol+.36+pied)/2,z,largeur,sol+.36-pied,1.18,'#7b6959',angle);
+            bloc(x,couronne-.21,z,.28,.33,1.24,'#907d65',angle);
+            bloc(x,couronne+.33,z,.54,.47,.86,'#ab9b88',angle);
+            bloc(x,couronne+.58,z,.63,.1,.94,'#ceba9b',angle);
+          }
+          if(restaure)bloc(tx+dx*3.22,couronne,tz+dz*3.22,4*Math.hypot(dx,dz),.23,1.26,'#c9b392',angle);
           const x=tx+dx*5.45, z=tz+dz*5.45;
           if (restaure) bastion(x,z,gy(x,z),index);
         });
@@ -1533,7 +1630,8 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
 
         // Ombres de contact douces (AO au sol) sous tous les monuments du village
         const aoMat = new THREE.MeshBasicMaterial({ map: glowT(), color: '#1a2012', transparent: true, opacity: 0.36, depthWrite: false });
-        [[-18.5, 13.8, 10.0], [13.8, 16.5, 10.5], [23.5, -18.5, 12.0], [-28.5, -13.0, 11.5], [0, -27.5, 12.5], [0.5, -2.5, 8.5], [-24.0, 2.8, 9.5], [-0.5, 11.8, 13.5], [-16.5, -26.0, 9.5]].forEach(([ax, az, sc]) => {
+        [[-18.5, 13.8, 10.0], [13.8, 16.5, 10.5], [23.5, -18.5, 12.0], [-28.5, -13.0, 11.5], [0, -27.5, 12.5], [0.5, -2.5, 8.5], [-24.0, 2.8, 9.5], [-0.5, 11.8, 13.5], [-16.5, -26.0, 9.5]].forEach(([ax, az, sc], i) => {
+          if (!visibles.has(['guilde','pvp','dj','cav','camp','shop','tri','sanctuaire','tit'][i])) return;
           const ao = nod(new THREE.Mesh(new THREE.PlaneGeometry(sc, sc), aoMat));
           ao.rotation.x = -Math.PI / 2; ao.position.set(ax, gy(ax, az) + 0.04, az);
           base.add(ao);
@@ -1580,7 +1678,7 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
       HUB.an.push(t => { halo.forEach((g, i) => { const f = 0.9 + Math.sin(t * 7 + i * 1.7) * 0.06 + Math.sin(t * 13 + i) * 0.04; g.scale.setScalar(1.5 * f); g.material.opacity = 0.62 + f * 0.15 }) });
 
       // Guirlandes de fanions sur le fond de la place (entre les lanternes de derrière)
-      {
+      if (clans >= 2) {
         const L = [200, 250, 290, 340].map(d => { const a = d * Math.PI / 180; return [Math.cos(a) * 6.3, 2.5, 0.5 + Math.sin(a) * 6.3] });
         const fl2 = [], pts = [], FC = ['#e04848', '#ffd166', '#3f7fe0', '#f3e6c8', '#7cc46a'];
         for (let s = 0; s < L.length - 1; s++) {
@@ -1600,7 +1698,7 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
       }
 
       // Finitions QG : bordure de pierre taillée + rosace de laiton sur la place + papillons / poussières d'or
-      {
+      if (clans >= 1) {
         const curb = [];
         for (let i = 0; i < 28; i++) {
           const a = (i / 28) * Math.PI * 2;
@@ -1635,7 +1733,7 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
         base.add(plazaLight);
         const seaLight = new THREE.PointLight('#64d2ff', 0.85, 26, 1.5);
         seaLight.position.set(22, 5.5, 4);
-        base.add(seaLight);
+        if (visibles.has('exp')) base.add(seaLight);
 
         // Massifs de fleurs vives autour de la place et des sentiers
         const flr = [];
@@ -1669,7 +1767,7 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
     }
 
     /* --- 1. OUVERTURE DANS LA FALAISE -> Campagne (Nord) --- */
-    {
+    if (visibles.has('camp')) {
       const g = grp(0, -27.5, 'camp'), rkM = ST('#6c645a'), dkM = ST('#4b453e'), archM = ST('#a49b88'), gd = SM('#eab84a', { metalness: 0.65, roughness: 0.28 });
       // Massifs rocheux sculptés en strates (gauche & droite) + crêtes
       [[-5.6, 2.4, 0, 3.8, 3.2, 2.8], [-5.2, 5.8, -0.3, 3.2, 3.0, 2.4], [-4.5, 8.6, -0.5, 2.4, 2.5, 2.0],
@@ -1708,7 +1806,7 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
     }
 
     /* --- 2. TROU DANS LA MONTAGNE -> Caverne des Gobelins (Nord-Ouest) --- */
-    {
+    if (visibles.has('cav')) {
       const g = grp(-28.5, -13.0, 'cav', 0.82), mtM = ST('#5e5854'), dkM = SM('#100c14', { roughness: 1 }), irM = SM('#3a3e48', { metalness: 0.75, roughness: 0.35 });
       // Montagne rocheuse sculptée en étages + pic central + rochers moussus
       [[0, 4.6, -1.8, 5.2, 5.4, 4.8, mtM], [-3.4, 2.8, -0.6, 3.2, 3.4, 3.0, ST('#4c4745')],
@@ -1753,7 +1851,7 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
     }
 
     /* --- 3. GRAND DONJON -> Donjon (Nord-Est) --- */
-    {
+    if (visibles.has('dj')) {
       const g = grp(23.5, -18.5, 'dj', -0.62), stD = ST('#3a354b'), stL = ST('#585070'), roofM = SM('#201734', { roughness: 0.62 }), gd = SM('#eab84a', { metalness: 0.72, roughness: 0.26 });
       // Socle fortifié à degrés + corps principal crénelé
       box(g, stD, 6.8, 1.1, 6.8, 0, 0.55, 0);
@@ -1794,7 +1892,7 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
     }
 
     /* --- 4. MARCHAND AU MILIEU DU VILLAGE -> Boutique (Centre) --- */
-    {
+    if (visibles.has('shop')) {
       const g = grp(0.5, -2.5, 'shop', -0.15), iron = SM('#2c2c34', { metalness: 0.78, roughness: 0.34 }), gd = SM('#eab84a', { metalness: 0.7, roughness: 0.28 });
       // Socle en bois planchéié + 4 poteaux sculptés avec équerres
       box(g, WD, 4.9, 0.16, 3.6, 0, 0.08, 0);
@@ -1837,7 +1935,7 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
 
     /* --- 5. PORT D'EXPÉDITION SUR UN VRAI OCÉAN ANIMÉ -> Expédition (Est) --- */
     {
-      const g = grp(29.5, -1.5, 'exp', -0.18);
+      const g = visibles.has('exp') ? grp(29.5, -1.5, 'exp', -0.18) : null;
       // VRAI OCÉAN AAA en coordonnées monde : houle fine, reflets couchant Lumen, caustiques + fusion 100 % sans aucune bande verticale !
       const ocMat = new THREE.ShaderMaterial({
         uniforms: Object.assign({ uT: { value: 0 } }, RAC || {}),
@@ -1956,15 +2054,25 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
       });
       const ocean = new THREE.Mesh(new THREE.PlaneGeometry(220, 300, 56, 72), ocMat);
       ocean.rotation.x = -Math.PI / 2; ocean.position.set(118, 0.08, 0); ocean.raycast = () => {}; T3.view.add(ocean);
-      // Faisceau lumineux tournant du phare du port
-      const lBeam = new THREE.Mesh(new THREE.ConeGeometry(2.0, 16, 12, 1, true), faisceau('#ffe89c', 0.22));
-      lBeam.rotation.z = Math.PI / 2; lBeam.position.set(8, 0, 0);
-      const lPiv = new THREE.Group(); lPiv.position.set(-4.7, 5.8, 3.2); lPiv.userData.keep = 1; lPiv.add(lBeam); g.add(lPiv);
-      // Ondes d'écume autour du galion
-      const rip = [0, 1, 2].map(() => {
-        const r = new THREE.Mesh(new THREE.RingGeometry(1.1, 1.28, 40), new THREE.MeshBasicMaterial({ color: '#e6f9ff', transparent: true, opacity: 0, depthWrite: false }));
-        r.rotation.x = -Math.PI / 2; r.raycast = () => {}; r.userData.keep = 1; g.add(r); return r;
-      });
+      if (g) {
+        // Faisceau lumineux tournant du phare du port
+        const lBeam = new THREE.Mesh(new THREE.ConeGeometry(2.0, 16, 12, 1, true), faisceau('#ffe89c', 0.22));
+        lBeam.rotation.z = Math.PI / 2; lBeam.position.set(8, 0, 0);
+        const lPiv = new THREE.Group(); lPiv.position.set(-4.7, 5.8, 3.2); lPiv.userData.keep = 1; lPiv.add(lBeam); g.add(lPiv);
+        // Ondes d'écume autour du galion
+        const rip = [0, 1, 2].map(() => {
+          const r = new THREE.Mesh(new THREE.RingGeometry(1.1, 1.28, 40), new THREE.MeshBasicMaterial({ color: '#e6f9ff', transparent: true, opacity: 0, depthWrite: false }));
+          r.rotation.x = -Math.PI / 2; r.raycast = () => {}; r.userData.keep = 1; g.add(r); return r;
+        });
+        HUB.an.push(t => {
+          lPiv.rotation.y = t * 0.7;
+          rip.forEach((r, i) => {
+            const p = (t * 0.34 + i / 3) % 1;
+            r.position.set(2.6 + (i - 1) * 1.4, 0.14, -0.4 + (i === 1 ? 2.5 : -2.0));
+            r.scale.setScalar(0.8 + p * 4.2); r.material.opacity = 0.45 * (1 - p);
+          });
+        });
+      }
       HUB.an.push(t => {
         ocMat.uniforms.uT.value = t;
         if (RAC && ocMat.uniforms.uOn) {
@@ -1979,17 +2087,11 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
             ocMat.uniforms.uPH.value = RAC.uPH.value;
           }
         }
-        lPiv.rotation.y = t * 0.7;
-        rip.forEach((r, i) => {
-          const p = (t * 0.34 + i / 3) % 1;
-          r.position.set(2.6 + (i - 1) * 1.4, 0.14, -0.4 + (i === 1 ? 2.5 : -2.0));
-          r.scale.setScalar(0.8 + p * 4.2); r.material.opacity = 0.45 * (1 - p);
-        });
       });
     }
 
     /* --- 6. TEMPLE DANS LE VILLAGE -> Épreuves légendaires (Ouest) --- */
-    {
+    if (visibles.has('tri')) {
       const g = grp(-24.0, 2.8, 'tri', 0.55), mb = ST('#cfc6d8'), gd = SM('#eab84a', { metalness: 0.65, roughness: 0.28 });
       // Escalier + plateforme sacrée
       cyl(g, mb, 3.8, 4.2, 0.5, 0, 0.25, 0, 20);
@@ -2043,7 +2145,7 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
     }
 
     /* --- 8. HALLE DE GUILDE -> Guilde & Raid Coop (Sud-Ouest) --- */
-    {
+    if (visibles.has('guilde')) {
       const g = grp(-18.5, 13.8, 'guilde', 0.65 + Math.PI), st = ST('#8a8278'), wallM = SM('#e4dac4', { roughness: 0.88 }), roofM = SM('#1d4482', { roughness: 0.66 }), gd = SM('#f2c44d', { metalness: 0.68, roughness: 0.28 });
       // Soubassement en pierre + corps à colombages médiévaux
       box(g, st, 5.8, 0.85, 4.5, 0, 0.42, 0);
@@ -2091,7 +2193,7 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
     }
 
     /* --- 9. COLISÉE -> Arène en ligne (Sud-Est) --- */
-    {
+    if (visibles.has('pvp')) {
       const g = grp(13.8, 16.5, 'pvp', -0.7), st = ST('#9e9484'), stD = ST('#756d62'), gd = SM('#eab84a', { metalness: 0.68, roughness: 0.28 });
       g.scale.setScalar(0.90);
       // Socle sablonneux + gradins + colonnade extérieure façon Colisée
@@ -2123,7 +2225,7 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
     }
 
     /* --- 10. CRATÈRE DES TITANS (si module Titans présent) --- */
-    if (window.Titans) {
+    if (visibles.has('tit')) {
       const g = grp(-16.5, -26.0, 'tit', 0.35), rkM = ST('#34282b'), dkM = ST('#22181c'), irM = SM('#3a3236', { metalness: 0.72, roughness: 0.36 });
       // Couronne volcanique escarpée + 6 pics d'obsidienne inclinés vers le centre
       const rim = new THREE.Mesh(new THREE.TorusGeometry(2.85, 0.92, 9, 18), rkM);
@@ -2161,7 +2263,7 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
       delete SV.sermentQG;_('save')();
     }
     prepareVols(HUB);
-    HUB.lm = lieux().map(L => V3(L.pos[0], L.pos[1], L.pos[2]));
+    HUB.lm = lieux().filter(L => visibles.has(L.id)).map(L => V3(L.pos[0], L.pos[1], L.pos[2]));
     /* lot qg 19/12 : modèles des monuments déjà en mémoire (retour d'un combat) : on les pose tout de suite, avant la première
        image. Avant, ils n'arrivaient qu'après (setTimeout de grp) : les formes provisoires étaient dessinées pour rien. */
     T3.view.children.slice().forEach(g => { const go = g.userData && g.userData.qgLieu; if (go && UHQ_CACHE[go]) mountUHQ(g, go); });
@@ -2587,7 +2689,8 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
     const sndIco = snd === 0 ? I.sndOff : snd === 1 ? I.sndMid : I.sndOn;
     const sndLbl = 'Réglages audio';
     const fsl = _('fsEl')() ? 'Quitter le plein écran' : 'Plein écran';
-    const pins = lieux().map((L, i) => {
+    const { visibles } = etatVillage();
+    const pins = lieux().filter(L => visibles.has(L.id)).map((L, i) => {
       const act = L.modal ? `data-x="qg:${L.id}"` : `data-go="${L.id}"`;
       return `<button class="qg-pin ${['camp','sanctuaire','cav','guilde'].includes(L.id)?'':'qg-secondary'} t-${L.id} ${L.cls || ''}" ${act} data-h="${i}"><span class="qgi">${I[L.ico] || ''}</span><span>${L.label}</span>${L.badge ? `<span class="qgb">${L.badge}</span>` : ''}</button>`;
     }).join('');
@@ -2698,7 +2801,11 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
   // The scene and loader share a single download and parse for each model.
   async function prepare(onProgress) {
     getSharedPBR();
-    const ids = [...Object.keys(UHQ_IDS), 'maison_a','maison_b','tour_garde','fontaine'];
+    const { visibles, maisons, clans } = etatVillage();
+    const ids = [...visibles];
+    if (maisons) ids.push('maison_a');
+    if (maisons > 1) ids.push('maison_b');
+    if (clans) ids.push('tour_garde','fontaine');
     let cursor = 0, loaded = 0;
     async function worker() {
       while (cursor < ids.length) {
@@ -2711,5 +2818,5 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
   function whenReady() {
     return Promise.all([...Object.values(UHQ_PROM), ...pbrReady]);
   }
-  window.QG3D = { init, cam, build, frame, vue, x, open, whenReady, prepare, matiere: matiereMaps };
+  window.QG3D = { init, cam, actualiser, build, frame, vue, x, open, whenReady, prepare, matiere: matiereMaps };
 })();

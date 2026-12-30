@@ -384,10 +384,10 @@ function makeMaelstrom(rIn,rOut){
     vec2 p=vUv*2.0-1.0;float r=length(p);if(r>1.0)discard;
     float a=atan(p.y,p.x);
     float sw=sin(a*5.0-r*14.0+uTime*3.6)*0.5+0.5;
-    float foam=smoothstep(0.62,0.95,sw)*smoothstep(0.12,0.45,r)*smoothstep(1.0,0.65,r);
+    float foam=smoothstep(0.62,0.95,sw)*smoothstep(0.12,0.45,r)*(1.0-smoothstep(0.65,1.0,r));
     vec3 col=mix(vec3(0.03,0.10,0.24),vec3(0.14,0.48,0.68),smoothstep(0.15,0.85,r));
     col=mix(col,vec3(0.84,0.96,1.0),foam*0.85);
-    float alpha=smoothstep(1.0,0.62,r)*(0.82-0.25*smoothstep(0.5,1.0,r));
+    float alpha=(1.0-smoothstep(0.62,1.0,r))*(0.82-0.25*smoothstep(0.5,1.0,r));
     gl_FragColor=vec4(col,alpha);
    }`
  });
@@ -521,7 +521,12 @@ function addClouds(parent,animArr){
   cl.position.set(-40+i*22,28+(i%4)*5,-75-(i%3)*28);
   g.add(cl);clouds.push(cl);
  }
- animArr.push(t=>{if(!g.parent)return;clouds.forEach((c,i)=>{c.position.x+=0.012*(1+(i%3)*.3);if(c.position.x>260)c.position.x=-50})});
+ let debut;
+ animArr.push(t=>{
+  if(!g.parent)return;
+  const temps=t-(debut??=t);
+  clouds.forEach((c,i)=>{c.position.x=-50+(10+i*22+.72*temps*(1+(i%3)*.3))%310});
+ });
 }
 
 let _embT=null;
@@ -532,10 +537,16 @@ function addSeaSpray(parent,animArr){
  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(pos,3));
  const mat=new T.PointsMaterial({map:embrunTex(),color:'#fff8e0',size:.22,transparent:true,opacity:.55,depthWrite:false});
  const pts=new T.Points(geo,mat);parent.add(pts);
+ const origine=pos.slice();let debut;
  animArr.push(t=>{
   if(!pts.parent)return;
   const a=geo.attributes.position.array;
-  for(let i=0;i<N;i++){a[i*3+1]+=0.006*Math.sin(t*1.5+i);a[i*3]+=0.018;if(a[i*3]>165)a[i*3]=-15}
+  const temps=t-(debut??=t);
+  for(let i=0;i<N;i++){
+   const j=i*3;
+   a[j]=-15+(origine[j]+15+1.08*temps)%180;
+   a[j+1]=origine[j+1]-.24*Math.cos(t*1.5+i);
+  }
   geo.attributes.position.needsUpdate=true;
  });
 }

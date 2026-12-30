@@ -165,7 +165,7 @@
       float a=clamp(core+flareH*.42*(1.-d)+flareV*.24*(1.-d),0.,1.);
       vec3 rim=vC.rgb*.78;
       vec3 mid=vC.rgb*1.25;
-      vec3 c=mix(rim,mid,smoothstep(1.,.3,d));
+      vec3 c=mix(rim,mid,(1.-smoothstep(.3,1.,d)));
       c=mix(c,vec3(1.,0.98,0.92),hot*.85+flareH*.22);
       float k=a*vC.a;
       gl_FragColor=vec4(pow(max(c,vec3(0.)),vec3(.4545))*k*1.12,k*.72);
@@ -178,7 +178,7 @@
      void main(){
       vec2 q=gl_PointCoord-.5;float d=length(q)*2.;if(d>1.)discard;
       float n=fbm(gl_PointCoord*4.2+vec2(vC.r*7.1,vC.b*5.3));
-      float billow=smoothstep(1.,.14,d+(n-.5)*.42);
+      float billow=(1.-smoothstep(.14,1.,d+(n-.5)*.42));
       // Éclairage volumétrique simulé (haut-gauche clair, bas-droite ombré)
       float shade=.72+.34*clamp(-q.x*.9-q.y*1.1+.35,0.,1.)+(n-.5)*.28;
       vec3 c=vC.rgb*shade;
@@ -207,7 +207,7 @@
      ?`${GLSL_NOISE}uniform vec3 uC1,uC2;uniform float uP;void main(){
        float edge=sin(vU.y*3.14159);float tip=sin(vU.x*3.14159);
        float n=fbm(vec2(vU.x*8.-uP*6.,vU.y*4.));
-       float rim=smoothstep(.15,.48,edge)*smoothstep(.92,.55,edge);
+       float rim=smoothstep(.15,.48,edge)*(1.-smoothstep(.55,.92,edge));
        float core=smoothstep(.45,.88,edge)*tip;
        vec3 c=mix(uC2*1.6,vec3(.04,.01,.08),core*.88)+uC1*rim*n;
        float a=clamp((edge*tip*.95)*(0.5+n*.6),0.,1.)*(1.-uP*uP);
@@ -250,7 +250,7 @@
     mExtra=makeShader(`uniform vec3 uC;uniform float uA;void main(){
      vec2 q=vU-.5;float d=length(q)*2.;if(d>1.)discard;
      float s=exp(-abs(q.x)*18.)*exp(-abs(q.y)*2.8)+exp(-abs(q.y)*18.)*exp(-abs(q.x)*2.8);
-     float ring=smoothstep(.65,.82,d)*smoothstep(1.,.85,d)*.65;
+     float ring=smoothstep(.65,.82,d)*(1.-smoothstep(.85,1.,d))*.65;
      float a=clamp(pow(1.-d,2.4)+s*${isLight?'1.25':'0.82'}+ring,0.,1.)*uA;
      gl_FragColor=vec4(mix(uC,vec3(1.),.7)*1.55,a);
     }`,{uC:{value:c1},uA:{value:1}},true);
@@ -514,7 +514,7 @@
     const mV=makeShader(`${GLSL_NOISE}uniform vec3 uC1,uC2;uniform float uT,uA;void main(){
      float n=fbm(vec2(vU.x*8.+uT*5.,vU.y*5.-uT*4.));
      float bands=.45+.55*sin(vU.x*18.84+vU.y*12.-uT*16.+n*3.);
-     float fade=smoothstep(0.,.18,vU.y)*smoothstep(1.,.15,vU.y);
+     float fade=smoothstep(0.,.18,vU.y)*(1.-smoothstep(.15,1.,vU.y));
      vec3 c=mix(uC1,uC2,bands*.65+vU.y*.3);
      gl_FragColor=vec4(c*1.35,clamp(fade*(.5+.5*bands)*uA,0.,1.));
     }`,{uC1:{value:c1},uC2:{value:c2},uT:{value:0},uA:{value:1}},true);
@@ -549,7 +549,7 @@
    const mG=makeShader(`${GLSL_NOISE}uniform vec3 uC1,uC2;uniform float uT,uA;void main(){
     float n=fbm(vec2(vU.x*6.,vU.y*8.-uT*10.));
     float streak=.5+.5*sin(vU.x*18.+n*4.);
-    float fade=smoothstep(0.,.12,vU.y)*smoothstep(1.,.22,vU.y);
+    float fade=smoothstep(0.,.12,vU.y)*(1.-smoothstep(.22,1.,vU.y));
     gl_FragColor=vec4(mix(uC1,mix(uC2,vec3(1.),.6),streak*.65+vU.y*.3)*1.4,fade*uA);
    }`,{uC1:{value:c1},uC2:{value:c2},uT:{value:0},uA:{value:1}},true);
    mG._vfxOwned=1;
@@ -604,9 +604,9 @@
     if(isWater){
      fs=`uniform vec3 uC1,uC2;uniform float uP;void main(){
       vec2 q=vU*2.-1.;float r=length(q);if(r>1.)discard;
-      float w1=smoothstep(.70,.85,r)*smoothstep(1.,.86,r);
-      float w2=smoothstep(.45,.58,r)*smoothstep(.68,.58,r)*.75;
-      float w3=smoothstep(.22,.32,r)*smoothstep(.40,.32,r)*.45;
+      float w1=smoothstep(.70,.85,r)*(1.-smoothstep(.86,1.,r));
+      float w2=smoothstep(.45,.58,r)*(1.-smoothstep(.58,.68,r))*.75;
+      float w3=smoothstep(.22,.32,r)*(1.-smoothstep(.32,.40,r))*.45;
       float caust=.78+.22*sin(atan(q.y,q.x)*10.+r*16.-uP*14.);
       vec3 c=mix(uC1,vec3(.92,.98,1.),(w1+w2)*.6)*1.3;
       float a=(w1+w2+w3)*caust*(1.-uP)*(1.-uP*.3);
@@ -617,8 +617,8 @@
       vec2 q=vU*2.-1.;float r=length(q);if(r>1.)discard;
       float ang=atan(q.y,q.x);
       float petal=.82+.18*sin(ang*6.+uP*4.);
-      float outer=smoothstep(.62,.84,r/petal)*smoothstep(1.02,.86,r/petal);
-      float inner=smoothstep(.35,.48,r)*smoothstep(.58,.48,r)*.6;
+      float outer=smoothstep(.62,.84,r/petal)*(1.-smoothstep(.86,1.02,r/petal));
+      float inner=smoothstep(.35,.48,r)*(1.-smoothstep(.48,.58,r))*.6;
       vec3 c=mix(uC1,uC2,outer*.65+inner*.4)*1.35;
       float a=(outer+inner)*(1.-uP)*(1.-uP*.3);
       gl_FragColor=vec4(c,clamp(a,0.,1.));
@@ -627,8 +627,8 @@
      fs=`uniform vec3 uC1,uC2;uniform float uP;void main(){
       vec2 q=vU*2.-1.;float r=length(q);if(r>1.)discard;
       float ang=atan(q.y,q.x);
-      float outer=smoothstep(.68,.86,r)*smoothstep(1.,.88,r);
-      float star=pow(max(0.,cos(ang*8.+uP*6.)),6.)*smoothstep(.25,.95,r)*smoothstep(1.,.85,r);
+      float outer=smoothstep(.68,.86,r)*(1.-smoothstep(.88,1.,r));
+      float star=pow(max(0.,cos(ang*8.+uP*6.)),6.)*smoothstep(.25,.95,r)*(1.-smoothstep(.85,1.,r));
       vec3 c=mix(uC1,vec3(1.,0.98,0.9),star*.75+outer*.45)*1.45;
       float a=(outer+star*.85)*(1.-uP)*(1.-uP*.3);
       gl_FragColor=vec4(c,clamp(a,0.,1.));
@@ -637,8 +637,8 @@
      fs=`${GLSL_NOISE}uniform vec3 uC1,uC2;uniform float uP;void main(){
       vec2 q=vU*2.-1.;float r=length(q);if(r>1.)discard;
       float n=fbm(q*3.5+vec2(uP*2.,-uP*2.));
-      float voidCore=smoothstep(.68,.35,r)*(1.-uP)*.78;
-      float rim=smoothstep(.58,.82,r+n*.14)*smoothstep(1.,.84,r);
+      float voidCore=(1.-smoothstep(.35,.68,r))*(1.-uP)*.78;
+      float rim=smoothstep(.58,.82,r+n*.14)*(1.-smoothstep(.84,1.,r));
       vec3 c=mix(vec3(.03,.01,.06),mix(uC1,uC2,n)*1.5,rim);
       float a=clamp(voidCore+rim*(1.-uP),0.,1.);
       gl_FragColor=vec4(c,a);
@@ -648,8 +648,8 @@
      fs=`${GLSL_NOISE}uniform vec3 uC1,uC2;uniform float uP;void main(){
       vec2 q=vU*2.-1.;float r=length(q);if(r>1.)discard;
       float n=fbm(q*4.5-vec2(0.,uP*3.));
-      float outer=smoothstep(.60,.85,r+n*.12)*smoothstep(1.,.86,r);
-      float cracks=smoothstep(.45,.72,n)*smoothstep(.88,.2,r)*.55;
+      float outer=smoothstep(.60,.85,r+n*.12)*(1.-smoothstep(.86,1.,r));
+      float cracks=smoothstep(.45,.72,n)*(1.-smoothstep(.2,.88,r))*.55;
       vec3 c=mix(uC1,uC2,outer*.55+cracks)+vec3(1.)*pow(outer,3.)*.55;
       float a=(outer+cracks)*(1.-uP)*(1.-uP*.32);
       gl_FragColor=vec4(c*1.4,clamp(a,0.,1.));
@@ -695,7 +695,7 @@
    const m=makeShader(`${GLSL_NOISE}uniform vec3 uC1,uC2;uniform float uT,uA;void main(){
     float n=fbm(vec2(vU.x*7.,vU.y*8.-uT*10.));
     float w=.45+.55*sin(vU.y*16.-uT*22.+n*4.0);
-    float fade=smoothstep(0.,.16,vU.y)*smoothstep(1.,.28,vU.y);
+    float fade=smoothstep(0.,.16,vU.y)*(1.-smoothstep(.28,1.,vU.y));
     vec3 c=mix(uC1,uC2,w*.6+n*.4);
     gl_FragColor=vec4(c*1.35,clamp(fade*(.38+.62*w)*uA,0.,1.));
    }`,{uC1:{value:c1},uC2:{value:c2},uT:{value:0},uA:{value:.72}},true);
@@ -707,7 +707,7 @@
 
    // Noyau interne haute pression
    const mIn=makeShader(`uniform vec3 uC;uniform float uA;void main(){
-    float fade=smoothstep(0.,.14,vU.y)*smoothstep(1.,.40,vU.y);
+    float fade=smoothstep(0.,.14,vU.y)*(1.-smoothstep(.40,1.,vU.y));
     gl_FragColor=vec4(mix(uC,vec3(1.),.72)*1.55,fade*uA);
    }`,{uC:{value:c2},uA:{value:.55}},true);
    mIn._vfxOwned=1;
@@ -764,9 +764,9 @@
    const mR=makeShader(`uniform vec3 uC1,uC2;uniform float uP;void main(){
     vec2 q=vU*2.-1.;float r=length(q);if(r>1.)discard;
     float ang=atan(q.y,q.x);
-    float ring1=smoothstep(.76,.88,r)*smoothstep(.98,.88,r);
-    float ring2=smoothstep(.46,.56,r)*smoothstep(.64,.56,r);
-    float spokes=pow(max(0.,sin(ang*8.+uP*12.)),5.)*smoothstep(.48,.92,r)*smoothstep(1.,.86,r);
+    float ring1=smoothstep(.76,.88,r)*(1.-smoothstep(.88,.98,r));
+    float ring2=smoothstep(.46,.56,r)*(1.-smoothstep(.56,.64,r));
+    float spokes=pow(max(0.,sin(ang*8.+uP*12.)),5.)*smoothstep(.48,.92,r)*(1.-smoothstep(.86,1.,r));
     float a=(ring1+ring2*.75+spokes*.95)*sin(uP*3.14159);
     gl_FragColor=vec4(mix(uC1,uC2,spokes+ring2*.45)*1.45,clamp(a,0.,1.));
    }`,{uC1:{value:c1},uC2:{value:c2},uP:{value:0}},true);
@@ -779,7 +779,7 @@
      float h=1.-vU.y;
      float n=fbm(vec2(vU.x*8.+uP*3.,vU.y*5.-uP*6.));
      float bands=.45+.55*sin(vU.x*25.13+uP*16.+n*3.);
-     float a=smoothstep(0.,.22,vU.y)*smoothstep(1.,.12,vU.y)*bands*sin(uP*3.14159)*.66;
+     float a=smoothstep(0.,.22,vU.y)*(1.-smoothstep(.12,1.,vU.y))*bands*sin(uP*3.14159)*.66;
      gl_FragColor=vec4(mix(uC1,uC2,h*.6+n*.3)*1.48,clamp(a,0.,1.));
     }`,{uC1:{value:c1},uC2:{value:c2},uP:{value:0}},true);
     mP._vfxOwned=1;
@@ -916,7 +916,7 @@
    const mCol=makeShader(`${GLSL_NOISE}uniform vec3 uC1,uC2;uniform float uT,uA;void main(){
     float n=fbm(vec2(vU.x*7.+uT*2.2,vU.y*5.-uT*7.5));
     float rays=.48+.52*sin(vU.x*25.13+uT*10.+n*3.);
-    float fade=smoothstep(0.,.18,vU.y)*smoothstep(1.,.15,vU.y);
+    float fade=smoothstep(0.,.18,vU.y)*(1.-smoothstep(.15,1.,vU.y));
     vec3 c=mix(uC1,mix(uC2,vec3(1.),.3),rays*.5+n*.3)*1.2;
     gl_FragColor=vec4(c,clamp(fade*smoothstep(.05,.9,vF)*(.45+.55*rays)*uA,0.,1.));
    }`,{uC1:{value:c1},uC2:{value:c2},uT:{value:0},uA:{value:o}},true);
@@ -1007,7 +1007,7 @@
    const mCore=makeShader('uniform vec3 uC;void main(){gl_FragColor=vec4(mix(uC,vec3(1.),.72)*1.6,1.);}',{uC:{value:c2}},true);
    const mTail=makeShader(`${GLSL_NOISE}uniform vec3 uC1,uC2;uniform float uT;void main(){
     float n=fbm(vec2(vU.x*6.,vU.y*8.-uT*14.));
-    float fade=smoothstep(0.,.18,vU.y)*smoothstep(1.,.1,vU.y);
+    float fade=smoothstep(0.,.18,vU.y)*(1.-smoothstep(.1,1.,vU.y));
     gl_FragColor=vec4(mix(uC1,uC2,vU.y*.65+n*.35)*1.45,fade*(.62+.38*n));
    }`,{uC1:{value:c1},uC2:{value:c2},uT:{value:0}},true);
    mCore._vfxOwned=mTail._vfxOwned=1;
@@ -1056,7 +1056,7 @@
    // Bouclier de rentrée atmosphérique + traîne conique
    const mFire=makeShader(`${GLSL_NOISE}uniform vec3 uC1,uC2;uniform float uT;void main(){
     float n=fbm(vec2(vU.x*7.,vU.y*10.-uT*16.));
-    float fade=smoothstep(0.,.14,vU.y)*smoothstep(1.,.08,vU.y);
+    float fade=smoothstep(0.,.14,vU.y)*(1.-smoothstep(.08,1.,vU.y));
     gl_FragColor=vec4(mix(uC1,mix(uC2,vec3(1.),.55),n*.7+vU.y*.3)*1.55,fade*(.55+.45*n));
    }`,{uC1:{value:c1},uC2:{value:c2},uT:{value:0}},true);
    mRock._vfxOwned=mFire._vfxOwned=1;
@@ -1068,8 +1068,8 @@
    // Réticule d'impact pulsant au sol avant l'atterrissage
    const mRet=makeShader(`uniform vec3 uC;uniform float uP;void main(){
     vec2 q=vU*2.-1.;float r=length(q);if(r>1.)discard;
-    float outer=smoothstep(.76,.90,r)*smoothstep(1.,.92,r);
-    float fill=smoothstep(uP+.05,uP-.08,r)*.32;
+    float outer=smoothstep(.76,.90,r)*(1.-smoothstep(.92,1.,r));
+    float fill=(1.-smoothstep(uP-.08,uP+.05,r))*.32;
     gl_FragColor=vec4(uC*1.4,clamp(outer*.9+fill,0.,1.));
    }`,{uC:{value:c1},uP:{value:0}},true);
    mRet._vfxOwned=1;
@@ -1283,7 +1283,7 @@
      float s1=fbm(vec2(vU.x*6.283+sin(vU.y*4.-uT*1.8)*.35, vU.y*3.2-uT*1.65));
      float s2=fbm(vec2(vU.x*10.0-uT*.55, vU.y*5.2-uT*2.55));
      float wisp=smoothstep(.34,.86,s1*.62+s2*.38);
-     float vFade=smoothstep(0.,.26,vU.y)*smoothstep(1.,.22,vU.y);
+     float vFade=smoothstep(0.,.26,vU.y)*(1.-smoothstep(.22,1.,vU.y));
      float colMix=clamp(vU.y*.45+wisp*.55,0.,1.);
      vec3 c=mix(uC1,uC2,colMix)*.82;
      float a=clamp(wisp*vFade*softEdge*.18*uInt,0.,.18);
@@ -1381,7 +1381,7 @@
     const m=makeShader(`uniform vec3 uC1,uC2;uniform float uT;void main(){
      vec2 q=vU*2.-1.;float r=length(q);if(r>1.)discard;
      float ang=atan(q.y,q.x);
-     float ring=smoothstep(.68,.84,r)*smoothstep(1.,.86,r);
+     float ring=smoothstep(.68,.84,r)*(1.-smoothstep(.86,1.,r));
      float rays=pow(max(0.,sin(ang*6.+uT*4.)),4.)*smoothstep(.45,.88,r);
      float pulse=.72+.28*sin(uT*5.5);
      gl_FragColor=vec4(mix(uC1,uC2,rays*.6+.2)*1.32,clamp((ring*.75+rays*.55)*pulse,0.,.85));

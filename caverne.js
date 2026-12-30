@@ -916,14 +916,16 @@ function tunnel(){
  // Terre tassée au centre, ballast sous les rails, talus sombres en pied de paroi.
  // Les couleurs et le relief sont calculés une seule fois à la construction du tunnel.
  const N=240,pos=[],uv=[],id=[],teintes=[];
- const bandes=[-11,-8,-6.5,-5,-3.4,-2,0,1.4,2,2.4,2.9,3.35,3.8,5,6.5,8,11],pas=bandes.length;
+ // Les ferrures du portique commencent à 3,18 du centre du tunnel.
+ const voie=2.24,rails=[voie-.475,voie+.475];
+ const bandes=[-11,-8,-6.5,-5,-3.4,-2,0,1,1.4,rails[0],voie,rails[1],3.2,5,6.5,8,11],pas=bandes.length;
  const pierre=[1,.94,.87],humide=[.65,.84,.83],cendre=[.92,.65,.52],teinte=[pierre,humide,cendre][E.et|0]||pierre;
  for(let k=0;k<=N;k++){
   const t=-1.6+k*12.2/N,c=NP(t),s=cote(t);
   for(let j=0;j<pas;j++){
    const w=bandes[j],x=c.x+s.x*w,z=c.z+s.z*w,grain=NZ(x*.57,z*.48,2);
    const bord=THREE.MathUtils.smoothstep(Math.abs(w)+grain*.7,4.8,9);
-   const rail=Math.max(0,1-Math.abs(w-2.87)/1.07);
+   const rail=Math.max(0,1-Math.abs(w-voie)/1.07);
    const ombre=1-.43*bord-.37*rail-.22*Math.min(1,Math.abs(w)/4);
    const ton=ombre*(.82+.37*grain);
    pos.push(x,.01+bord*bord*(.21+grain*.93),z);
@@ -942,23 +944,35 @@ function tunnel(){
  for(let k=0;k<(q?26:12);k++){const t=-1+hh(k,23)*11,c=NP(t),s=cote(t),w=(k%2?1:-1)*rd(5.4,7);P_.champignons(CA,PD,c.x+s.x*w,c.z+s.z*w,k+40)}
  // Les deux rails suivent le tracé du couloir. Toutes les pièces statiques partagent les lots existants.
  const mine=(t,w,y)=>NP(t).addScaledVector(cote(t),w).setY(y);
- const poutre=(liste,a,b,r,h=r)=>{const v=b.clone().sub(a),g=new THREE.BoxGeometry(r,h,v.length()+.018);
- g.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,0,1),v.normalize())));
+ // Conserver la face large des traverses à plat, même dans les virages.
+ // Les montants verticaux peuvent recevoir l'axe de la façade.
+ const up=new THREE.Vector3(0,1,0),axe=new THREE.Vector3(),large=new THREE.Vector3(),haut=new THREE.Vector3(),repere=new THREE.Matrix4();
+ const poutre=(liste,a,b,r,h=r,facade=null)=>{
+ const v=axe.subVectors(b,a),g=new THREE.BoxGeometry(r,h,v.length()+.018);
+ v.normalize();
+ if(facade)large.copy(facade);
+ else if(Math.abs(v.y)>.99999)large.set(1,0,0);
+ else large.crossVectors(up,v).normalize();
+ haut.crossVectors(v,large).normalize();
+ g.applyMatrix4(repere.makeBasis(large,haut,v));
  liste.push(g.translate((a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2))};
  for(let k=-8;k<80;k++){
   const t=k/8;
-  for(const w of [2.4,3.35])poutre(FE,mine(t,w,.16),mine(t+.125,w,.16),.087,.105);
-  for(const n of [t,t+.0625])poutre(WO,mine(n,2.1,.07),mine(n,3.64,.07),.19,.095);
+  for(const w of rails)poutre(FE,mine(t,w,.16),mine(t+.125,w,.16),.087,.105);
+  for(const n of [t,t+.0625])poutre(WO,mine(n,voie-.77,.055),mine(n,voie+.77,.055),.19,.105);
  }
  for(const t of [1.32,4.35,7.44]){
-  for(const w of [2.4,3.35]){
+  for(const w of rails){
    for(const a of [-.033,.033]){
-    const v=mine(t+a,w,.42);FE.push(TG(new THREE.CylinderGeometry(.23,.23,.13,10),v.x,v.y,v.z,1,1,1,0,0,Math.PI/2));
+    const v=mine(t+a,w,.4425),roue=new THREE.CylinderGeometry(.23,.23,.13,12);
+    roue.applyMatrix4(repere.makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(up,cote(t+a))));
+    FE.push(roue.translate(v.x,v.y,v.z));
    }
    for(let j=0;j<3;j++)poutre(WO,mine(t-.052,w,.69+j*.235),mine(t+.052,w,.69+j*.235),.115,.21);
   }
-  for(const a of [-.052,.052])poutre(WO,mine(t+a,2.31,.94),mine(t+a,3.44,.94),.1,.73);
-  for(let j=0;j<5;j++){const v=mine(t+(j-2)*.018,2.7+j%2*.28,1.08);RO.push(TG(new THREE.DodecahedronGeometry(.42,0),v.x,v.y,v.z))}
+  for(const a of [-.052,.052])poutre(WO,mine(t+a,voie-.565,.94),mine(t+a,voie+.565,.94),.1,.73);
+  poutre(WO,mine(t-.052,voie,.57),mine(t+.052,voie,.57),.88,.12);
+  for(let j=0;j<5;j++){const v=mine(t+(j-2)*.018,voie+(j%2?1:-1)*.14,1.08);RO.push(TG(new THREE.DodecahedronGeometry(.42,0),v.x,v.y,v.z))}
  }
  for(const t of [2.5,6.45]){
   const pont=(k,off,h)=>mine(t+off,k*.8,4.9+.023*k*k+h);
@@ -966,7 +980,17 @@ function tunnel(){
    poutre(WO,pont(k,-.062,0),pont(k,.062,0),.71,.13);
    for(const off of [-.055,.055]){
     if(k%3===0)poutre(WO,pont(k,off,0),pont(k,off,1.02),.085);
-    if(k<9)poutre(WO,pont(k,off,.94),pont(k+1,off,.94),.07);
+    // Une travée par paire de montants. Les deux longerons portent
+    // toutes les planches et se prolongent dans la roche aux extrémités.
+    if(k%3===0&&k<9){
+     poutre(WO,pont(k,off,.94),pont(k+3,off,.94),.07);
+     poutre(WO,pont(k,off,-.154),pont(k+3,off,-.154),.14,.22);
+    }
+    if(Math.abs(k)===9){
+     const ancre=mine(t+off,Math.sign(k)*11.8,6.61);
+     poutre(WO,pont(k,off,-.154),ancre,.19,.24);
+     poutre(WO,pont(k,off,1.02),ancre,.092);
+    }
    }
   }
  }
@@ -980,17 +1004,41 @@ function tunnel(){
   if(i%3===1)(i%2?T2:TO).push(P_.tente(tp.x,tp.z,i*.7,1));
   else{
    const a=(x,y,z)=>at(w+x,4.5+z).setY(y);
+   const sommet=2.86+.18*(i%3)+.09*(i%2),decalage=i%2?.13:-.09;
+   const toile=i%2?T2:TO;
    for(const side of [-1,1]){
-    for(const z of [-1,1])poutre(WO,a(side*1.25,0,z),a(side*1.25,2.06,z),.16);
-    for(let k=0;k<6;k++)poutre(WO,a(side*1.24,.17+k*.31,-1),a(side*1.24,.17+k*.31,1),.13,.285);
-    poutre(WO,a(side*.88,.04,-1),a(side*.88,1.93,-1),.73,.14);
-    for(let j=0;j<7;j++)poutre(i%2?T2:TO,a(0,3,-1.34+j*.44),a(side*1.6,1.89,-1.34+j*.44),.47,.12);
+    for(const z of [-1,1])poutre(WO,a(side*1.25,-.09,z),a(side*1.25,2.15,z),.16,.16,s);
+    for(let k=0;k<4;k++)poutre(WO,a(side*1.24,.24+k*.48,-1),a(side*1.24,.24+k*.48,1),.13,.46);
+    poutre(WO,a(side*.88,.04,-1),a(side*.88,1.93,-1),.73,.14,s);
+    // Deux fermes portent la toile. Les pans se prolongent au-delà
+    // des sablières selon la même pente, quel que soit le dévers.
+    const rive=side*1.58,pente=(sommet-2.15)/(side*1.25-decalage);
+    const bord=sommet-(rive-decalage)*pente;
+    for(let j=0;j<3;j++){
+     const z=(j-1)*1.02;
+     poutre(toile,a(decalage,sommet,z),a(rive,bord,z),1.02,.08);
+    }
+    for(const z of [-1,1])poutre(WO,a(decalage,sommet-.09,z),a(rive,bord-.09,z),.14,.14);
+    poutre(WO,a(side*1.25,2.06,-1.52),a(side*1.25,2.06,1.52),.16,.19);
    }
-   poutre(WO,a(0,3.05,-1.55),a(0,3.05,1.55),.18);
-   poutre(WO,a(-1.3,1.96,-1),a(1.3,1.96,-1),.21);
+   // Fond fermé et deux jambages. L'ouverture donne sur l'entrée du tunnel.
+   for(let k=0;k<4;k++)poutre(WO,a(-1.24,.24+k*.48,1),a(1.24,.24+k*.48,1),.13,.46);
+   for(const side of [-1,1])poutre(WO,a(side*.52,-.04,-1.04),a(side*.52,1.96,-1.04),.13,.16,s);
+   poutre(WO,a(decalage,sommet,-1.61),a(decalage,sommet,1.61),.18);
+   for(const z of [-1,1]){
+    poutre(WO,a(-1.3,1.96,z),a(1.3,1.96,z),.21);
+    poutre(WO,a(decalage,1.96,z),a(decalage,sommet,z),.125,.125,s);
+   }
   }
   const cx=at(i%2?-6.2:6.2,3);WO.push(P_.caisse(cx.x,cx.z,.9,i),P_.caisse(cx.x+.7,cx.z-.6,.6,i+1));const tn=at(i%2?-5.4:5.4,5.2);WO.push(P_.tonneau(tn.x,tn.z,.9));
-  for(let k=0;k<4;k++){const o=at(rd(-6,6),rd(-4,4));OS.push(k%2?TG(new THREE.CylinderGeometry(.05,.05,.6,5),o.x,.06,o.z,1,1,1,Math.PI/2,k*2,0):TG(new THREE.SphereGeometry(.16,8,6),o.x,.13,o.z,1,.9,1.15))}
+  // Os entiers sur les bas-côtés, hors des traverses et du chemin central.
+  for(let k=0;k<4;k++){
+   const az=rd(-6,6),f=rd(-4,4),wOs=k%2?3.79+.064*az:-2.42+.14*az;
+   const bout=sign=>at(wOs+sign*.23*Math.sin(az),f+sign*.23*Math.cos(az)).setY(.082);
+   const p=bout(-1),q=bout(1);
+   poutre(OS,p,q,.068);
+   for(const v of [p,q])OS.push(TG(new THREE.IcosahedronGeometry(.09),v.x,v.y,v.z,1,.87,.82));
+  }
   if(RENC[gi].fuite)for(let k=0;k<5;k++){const o=at(-4+k*2,-5.5);E.orG=E.orG||[];E.orG.push(TG(bosse(new THREE.SphereGeometry(1,10,6,0,PI2,0,Math.PI/2),.15,2,k),o.x,0,o.z,.8+hh(k,1)*.6,.5,.8))}
   if(RENC[gi].boss==='roi'){const o=at(0,.6);RO.push(TG(new THREE.BoxGeometry(4,1,2.6),o.x,.5,o.z),TG(new THREE.BoxGeometry(3,4.4,.7),o.x,2.7,o.z-1.1));for(let k=0;k<6;k++)FE.push(TG(new THREE.ConeGeometry(.16,1.2,5),o.x-1.25+k*.5,5.3,o.z-1.1))}
   if(RENC[gi].boss==='contre'){[-4.5,4.5].forEach(w=>{const o=at(w,-3);WO.push(TG(new THREE.BoxGeometry(.35,7.5,.35),o.x,3.75,o.z))});const o=at(0,-3);WO.push(TG(new THREE.BoxGeometry(9.6,.45,.45),o.x,7.5,o.z,1,1,1,0,Math.atan2(d.x,d.z),0))}
@@ -1177,7 +1225,20 @@ function frame(t,dt){
  nd.fires.forEach(f=>attise(f,t));if(nd.gi<lire().n&&!E.cine)nd.camp.k=.05;attise(nd.camp,t)});
  for(const k in E.mods)E.mods[k].forEach(m=>F('idleAnim')(m,t+m.ph0,_p));
  if(E.lum){const a=NP(clamp(E.s,0,NE)),b=NP(clamp(E.s,0,NE)+.3);E.lum.position.set(a.x,4,a.z-2);E.lum.intensity=2.2+Math.sin(t*13)*.12+Math.sin(t*7.7)*.1;E.lum2.position.set(b.x+3,2,b.z);E.lum2.intensity=.9+Math.sin(t*.8)*.2}
- if(E.dust){const D=E.dust,pa=D.pa,dtt=dt/1000;D.pts.position.set(_p.x,0,_p.z);for(let k=0;k<D.n;k++){let y=pa[k*3+1]+D.dy[k]*dtt;if(y>9)y=-1;pa[k*3+1]=y;pa[k*3]+=Math.sin(t*.4+k)*.002}D.pts.geometry.attributes.position.needsUpdate=true}
+ if(E.dust){
+  // Volume mobile, grains fixes dans la galerie. Recycler uniquement aux bords.
+  const D=E.dust,pa=D.pa,dtt=Math.min(dt,64)*.001;
+  const dx=(D.x??_p.x)-_p.x,dz=(D.z??_p.z)-_p.z;
+  D.pts.position.set(D.x=_p.x,0,D.z=_p.z);
+  for(let k=0;k<D.n;k++){
+   const j=3*k,x=pa[j]+dx+Math.sin(t*.4+k)*.12*dtt,z=pa[j+2]+dz;
+   pa[j]=x-18*Math.floor((x+9)/18);
+   pa[j+2]=z-28*Math.floor((z+14)/28);
+   const y=pa[j+1]+D.dy[k]*dtt;
+   pa[j+1]=y>9?-1:y;
+  }
+  D.pts.geometry.attributes.position.needsUpdate=true;
+ }
  F('draw')(c);
 }
 let ecoutes=0;

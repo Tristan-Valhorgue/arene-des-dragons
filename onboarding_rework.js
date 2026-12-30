@@ -534,6 +534,8 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
         if (un && un.m && un.m.base) un.m.base.scale.setScalar(PRO_BOSS_SCALE);
       } catch (e) { }
       proCam(true);
+      // Laisser le premier rendu et ses shaders passer avant le téléchargement du film.
+      setTimeout(() => { if (st.inPrologue && !st.proCrushing && J('G') === G) window.Scellement?.prepare?.(); }, 1800);
     }
     try {
       const banner = J('banner');
@@ -552,10 +554,14 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
     document.body.appendChild(tc);
     setTimeout(() => {
       try { if (onDone) onDone(); } catch (e) { console.error('Onboarding carton', e); }
-      setTimeout(() => {
+      // Le carton ne s'efface qu'une fois la cinématique opaque (appareil lent : son fondu démarre en retard) : le village ne se voit pas à travers.
+      const sort = n => {
+        const c = document.querySelector('.caaa-ov');
+        if (c && n < 60 && +getComputedStyle(c).opacity < .99) { setTimeout(sort, 50, n + 1); return; }
         tc.classList.add('out');
         setTimeout(() => tc.remove(), 560);
-      }, 420);
+      };
+      setTimeout(sort, 420, 0);
     }, 2800);
   }
 

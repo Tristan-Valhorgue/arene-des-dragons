@@ -55,7 +55,7 @@
     finally { clearTimeout(to) }
     let d = {}; try { d = await r.json() } catch (e) { }
     if (!r.ok) {
-      if (r.status === 401 && id) { delete cl().ids[b]; E.moi = null; B.save() }   // identité perdue (serveur remis à zéro)
+      if (r.status === 401 && id && ident() === id) { delete cl().ids[b]; E.moi = null; B.save() }   // identité perdue (serveur remis à zéro)
       throw err(d.code || 'http', d.erreur || ('Erreur ' + r.status), r.status, d);
     }
     return d;
@@ -121,13 +121,16 @@
   /* ---------- chargements ---------- */
   async function charger(quoi) {
     if (!ident()) return;
-    const f = fmt();
+    const f = fmt(), joueur = ident();
     E.busy = 1; rafraichir();
     try {
       await envoyer();
+      if (ident() !== joueur) { E.busy = 0; return rafraichir() }
       if (f === 5 && !cinqOk()) E.regles = await api('GET', '/api/regles');
       if (f === 5 && !cinqOk()) { E.vieux = 1; E.moi = null; E.busy = 0; return rafraichir() }   // serveur pas encore à jour
-      E.moi = await api('GET', '/api/moi' + q(f));
+      const profil = await api('GET', '/api/moi' + q(f));
+      if (ident() !== joueur || fmt() !== f) { E.busy = 0; return rafraichir() }
+      E.moi = profil;
       if (f === 5 && E.moi.format !== 5) { E.vieux = 1; E.moi = null; E.busy = 0; return rafraichir() }
       E.vieux = 0;
       // défense : à jour avec les niveaux / étoiles / équipement actuels (envoi automatique si elle a changé)
@@ -137,7 +140,8 @@
       if (!E.regles) try { E.regles = await api('GET', '/api/regles') } catch (e) { }
       if (quoi === 'att' && E.moi.equipe) { const r = await api('GET', '/api/adversaires' + q(f)); E.adv = r.adversaires; E.vus = E.adv.map(x => x.id) }
       if (quoi === 'tab') E.tab = await api('GET', '/api/classement' + q(f));
-      if (quoi === 'jr') E.jr = await api('GET', '/api/journal' + q(f));
+      if (quoi === 'jr') E.jr = await api('GET', '/api/journal' + (saison() && window.AreneStats ? '?revanches=1' + q(f, '&') : q(f)));
+      suivreLigue();
       if (E.bad) { E.msg = ''; E.bad = 0 }
     } catch (e) { E.msg = e.message; E.bad = 1 }
     E.busy = 0; rafraichir();
@@ -157,7 +161,7 @@
     nom = String(nom || '').trim().normalize('NFC');
     if (!PSEUDO_OK.test(nom)) return dire('Le pseudo doit faire 3 à 16 caractères : lettres (accents permis), chiffres, _ ou -.', 1);
     E.busy = 1; rafraichir();
-    try { E.moi = await api('PUT', '/api/moi/pseudo', { pseudo: nom }); SV().name = E.moi.pseudo; B.save(); E.edit = 0; E.busy = 0; dire('Pseudo changé : ' + E.moi.pseudo + '.') }
+    try { const r = await api('PUT', '/api/moi/pseudo', { pseudo: nom }); if (E.moi) E.moi.pseudo = r.pseudo; SV().name = r.pseudo; B.save(); E.edit = 0; E.busy = 0; dire('Pseudo changé : ' + r.pseudo + '.') }
     catch (e) { E.busy = 0; dire(e.message, 1) }
   }
   async function poserDefense() {
@@ -191,16 +195,20 @@
     try { B.beginBattle('rank', [mine.slice(0, f).map(x => Object.assign({}, x, { g: x.g || 0 })), foes], env, [pseudo().slice(0, 16), String(nom).slice(0, 16)], { cl: info }) }
     finally { if (pal) C.palTest = avant }
   }
-  async function attaquer(i) {
-    const a = E.adv && E.adv[i]; if (!a || E.busy) return;
+  async function attaquer(i, revanche) {
+    const a = revanche ? E.jr && E.jr.defenses[i] : E.adv && E.adv[i]; if (!a || E.busy) return;
+    if (revanche && (!a.revanche || !a.ticket || !E.moi || !E.moi.equipe || E.moi.attaques <= 0)) return;
     const f = fmt(), mine = attIds(); if (mine.length !== f) return dire(`Il te faut ${f} dragons pour attaquer.`, 1);
     E.busy = 1; rafraichir();
     try {
       await envoyer();
-      const t = await api('POST', '/api/attaques' + q(f), { defenseur: a.id });
+      if (cl().enc && cl().enc.b === base()) throw err('attente', 'Un résultat reste à envoyer. Réessaie une fois la connexion rétablie.');
+      const t = revanche ? await api('POST', '/api/revanche/' + encodeURIComponent(a.ticket) + q(f), {})
+        : await api('POST', '/api/attaques' + q(f), { defenseur: a.id });
       if (f === 5 && t.format !== 5) throw err('vieux', 'Le serveur du classement ne connaît pas encore le 5 contre 5.');
       const c = cl(); c.enc = { b: base(), t: t.ticket, d: Date.now(), min: t.duree_min | 0, adv: t.adversaire.pseudo, gain: t.gain, perte: t.perte, v: null };
-      B.save(); E.busy = 0;
+      if (window.AreneStats) c.enc.bilan = window.AreneStats.depart(t.ticket, f, mine);
+      E.jr = null; B.save(); E.busy = 0;
       if (E.moi) E.moi.attaques = t.attaques;
       lancer(mine.map(id => specDe(id, f)), t.adversaire.equipe, t.adversaire.pseudo, { ticket: t.ticket, gain: t.gain, perte: t.perte, adv: t.adversaire.pseudo, robot: t.adversaire.robot });
     } catch (e) { E.busy = 0; E.conf = null; dire(e.message, 1) }
@@ -209,15 +217,24 @@
   let enCours = null;
   function envoyer() { if (!enCours) enCours = envoyer0().finally(() => { enCours = null }); return enCours }
   async function envoyer0() {
-    const c = cl(), e = c.enc; if (!e || e.v == null || e.b !== base() || !ident()) return null;
+    const c = cl(), e = c.enc, joueur = ident(); if (!e || e.v == null || e.b !== base() || !joueur) return null;
     const reste = e.d + (e.min + 1) * 1000 - Date.now(); if (reste > 0) await dodo(Math.min(reste, 60000));
+    if (c !== cl() || joueur !== ident()) return null;
     let out;
-    try { const r = await api('POST', `/api/attaques/${encodeURIComponent(e.t)}/resultat`, { victoire: !!e.v }); out = { va: r.va, ok: 1 }; if ((r.format || 3) === fmt()) E.moi = r }
+    try {
+      const r = await api('POST', `/api/attaques/${encodeURIComponent(e.t)}/resultat`, { victoire: !!e.v });
+      if (c !== cl() || joueur !== ident()) return null;
+      out = { va: r.va, ok: 1 };
+      if ((r.format || 3) === fmt()) { E.moi = r; out.mouvement = suivreLigue() }
+    }
     catch (er) {
       if (er.code === 'reseau' || er.st >= 500 || er.st === 429 || er.code === 'jeton') return { attente: 1 };   // on garde, renvoi plus tard
       out = { va: er.d && er.d.va, refus: er.message };   // ticket déjà compté, expiré, trop rapide : on l'oublie
     }
-    if (cl().enc && cl().enc.t === e.t) { delete cl().enc; B.save() }
+    if (cl() === c && c.enc && c.enc.t === e.t) {
+      if (out.ok && e.bilan && window.AreneStats) window.AreneStats.valider(c, e.bilan);
+      delete c.enc; B.save()
+    }
     E.adv = null;
     return out;
   }
@@ -228,11 +245,12 @@
     const r = win ? CHIFFRES.victoire : CHIFFRES.defaite, sv = SV();
     sv.gold += r.or; sv.gems += r.gemmes; try { B.qct('pvp') } catch (e) { }
     G.rew = { win, or: r.or, gemmes: r.gemmes, etat: 'envoi' };
-    const c = cl(); if (c.enc && c.enc.t === i.ticket) { c.enc.v = win; c.enc.f = Date.now() }
+    const c = cl(); if (c.enc && c.enc.t === i.ticket) { c.enc.v = win; c.enc.f = Date.now(); if (window.AreneStats) c.enc.bilan = window.AreneStats.bilan(G, win) }
     B.save();
     envoyer().then(o => {
       G.rew.etat = !o ? 'perdu' : o.attente ? 'attente' : o.refus ? 'refus' : 'ok';
       if (o && o.va != null) G.rew.va = o.va; if (o && o.refus) G.rew.refus = o.refus;
+      if (o && o.mouvement) G.rew.mouvement = o.mouvement;
       if (B.G === G) B.render();
     });
   }
@@ -243,13 +261,13 @@
       if (!G.over) {                                   // combat classé quitté = défaite
         G.over = true;
         if (!(G.cl && G.cl.local)) {
-          const c = cl(); if (c.enc && c.enc.t === G.cl.ticket) { c.enc.v = false; c.enc.f = Date.now(); B.save() }
+          const c = cl(); if (c.enc && c.enc.t === G.cl.ticket) { c.enc.v = false; c.enc.f = Date.now(); if (window.AreneStats) c.enc.bilan = window.AreneStats.bilan(G, false); B.save() }
           E.msg = `Combat quitté : compté comme une défaite (${plus(-(G.cl.perte | 0))} points).`; E.bad = 0;
           envoyer().then(() => { E.adv = null; charger(E.onglet) });
         }
         return 'pvp';
       }
-      if (to === 'pvp') { E.adv = null; setTimeout(() => charger(E.onglet), 0) }
+      if (to === 'pvp' && !(G.cl && G.cl.local)) { E.adv = null; setTimeout(() => charger(E.onglet), 0) }
       return to;
     }
     if (to === 'pvp' && S.screen !== 'pvp') { E.vue = 'choix'; E.msg = ''; E.conf = null; E.edit = 0 }
@@ -290,9 +308,12 @@
 
   /* ---------- clics ---------- */
   function action(a, v) {
+    if (a === 'prime') return reclamer(+v);
+    if (a === 'rev') return attaquer(+v, true);
+    if (E.busy && ['tab', 'go', 'poser', 'autres', 'reessai', 'edit'].includes(a)) return;
     if (a === 'fmt') { if (!E.busy) changerFormat(+v); return }
     if (a === 'chef5') { const [k, id] = v.split(':'), t = k === 'def' ? E.selDef : cl()[kAtt()] = attIds().slice(); const i = t ? t.indexOf(id) : -1; if (i > 0) { t.splice(i, 1); t.unshift(id); B.save() } return B.render() }
-    if (a === 'mode') { E.vue = v; E.msg = ''; E.conf = null; E.edit = 0; if (v === 'classee') { E.regles = null; E.vieux = 0; if (ident()) charger(E.onglet) } if (v === 'entrainement') E.entr = robotsLocaux(); return B.render() }
+    if (a === 'mode') { E.vue = v; E.msg = ''; E.conf = null; E.edit = 0; if (v === 'classee' && !E.busy) { E.regles = null; E.vieux = 0; E.moi = E.adv = E.jr = E.tab = null; if (ident()) charger(E.onglet) } if (v === 'entrainement') E.entr = robotsLocaux(); return B.render() }
     if (a === 'tab') { E.onglet = v; E.msg = ''; E.conf = null; E.attPick = 0; B.render(); return charger(v) }
     if (a === 'edit') { E.edit = E.edit ? 0 : 1; E.msg = ''; return B.render() }
     if (a === 'poser') return poserDefense();
@@ -327,6 +348,57 @@
     e.preventDefault(); e.stopPropagation(); const v = (f.querySelector('input') || {}).value;
     if (f.dataset.clf === 'entrer') entrer(v); else if (f.dataset.clf === 'pseudo') changerPseudo(v);
   }, true);
+
+  /* ---------- saisons : le serveur décide des paliers et des gains ---------- */
+  function saison() {
+    const s = E.moi && E.moi.saison;
+    return s && Array.isArray(s.ligues) && s.ligues.length && ident() ? s : null;
+  }
+  const cleFormat = () => [base(), ident().id, fmt()].join('/');
+  function suivreLigue() {
+    const s = saison(); if (!s) return;
+    const c = cl(), k = cleFormat(), ligues = c.ligues || (c.ligues = {});
+    const avant = ligues[k], rang = s.ligues.findIndex(x => x.nom === s.ligue);
+    if (rang < 0 || (avant && avant.numero === s.numero && avant.rang === rang)) return;
+    ligues[k] = { numero: s.numero, rang }; B.save();
+    if (!avant || avant.numero !== s.numero) return;
+    const msg = (rang > avant.rang ? 'Promotion en ligue ' : 'Rétrogradation en ligue ') + s.ligue;
+    E.msg = msg; E.bad = 0;
+    return msg;
+  }
+  function primes(s) {
+    const etats = (cl().primes || {})[cleFormat()] || {};
+    const liste = new Map((s.recompenses || []).map(x => [x.numero, x]));
+    // Une demande acceptée dont la réponse s’est perdue ne figure plus dans la liste serveur.
+    for (const x of Object.values(etats)) if (x && x.cle) liste.set(x.numero, x);
+    return [...liste.values()].filter(x => etats[x.numero] !== true);
+  }
+  const butinSaison = x => `${Number(x.or).toLocaleString('fr-FR')} or · ${Number(x.gemmes)} gemmes`;
+  async function reclamer(numero) {
+    const s = saison(); if (E.busy || !s || !Number.isSafeInteger(numero)) return;
+    const lot = primes(s).find(x => x.numero === numero); if (!lot) return;
+    const sv = SV(), id = ident(), f = fmt(), k = cleFormat(), c = cl();
+    const registre = c.primes || (c.primes = {}), etats = registre[k] || (registre[k] = {});
+    E.busy = 1; E.msg = ''; E.bad = 0; rafraichir();
+    try {
+      if (!etats[numero]) {
+        const cle = Array.from(crypto.getRandomValues(new Uint8Array(16)), x => x.toString(16).padStart(2, '0')).join('');
+        etats[numero] = { numero, cle, ligue: lot.ligue, or: lot.or, gemmes: lot.gemmes };
+        B.save();
+      }
+      const { cle } = etats[numero];
+      const r = await api('POST', '/api/saisons/' + numero + '/recompense' + q(f), { cle });
+      if (SV() !== sv || ident() !== id || c !== cl() || etats[numero].cle !== cle) return;
+      if (r.numero !== numero || ![r.or, r.gemmes].every(x => Number.isSafeInteger(x) && x >= 0))
+        throw err('prime', 'Récompense non confirmée. Réessaie dans un instant.');
+      etats[numero] = true; sv.gold += r.or; sv.gems += r.gemmes; B.save();
+      E.msg = `Saison ${numero} · ${r.ligue} — Tu reçois ${butinSaison(r)}.`;
+    } catch (e) {
+      if (SV() !== sv || ident() !== id) return;
+      if (e.code === 'prix_retire') { etats[numero] = true; B.save() }
+      E.msg = e.message; E.bad = 1;
+    } finally { E.busy = 0; rafraichir() }
+  }
 
   /* ---------- affichage ---------- */
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -382,6 +454,39 @@
      <span class="clst"><small>Points</small><b>${m ? m.points : '…'}</b></span>
      <span class="clst"><small>Attaques</small><b>${att}</b></span></div>`;
   }
+  const insignes = { Bronze: 'bronze', Argent: 'argent', Or: 'or', Platine: 'platine', Diamant: 'diamant', 'Maître': 'maitre', 'Légende': 'legende' };
+  const couleursLigue = { bronze: '#efac77', argent: '#dce3f2', or: '#ffcf62', platine: '#74deff', diamant: '#aabaff', maitre: '#d4a3ff', legende: '#ffea84' };
+  const couleurLigue = nom => Object.hasOwn(insignes, nom) ? couleursLigue[insignes[nom]] : 'var(--gold)';
+  const insigne = nom => Object.hasOwn(insignes, nom) ? `<img alt="" width="44" height="44" src="img/icons/rank_${insignes[nom]}.webp?v=296">` : '';
+  function bandeauSaison() {
+    const s = saison(); if (!s) return '';
+    const i = s.ligues.findIndex(x => x.nom === s.ligue), ici = s.ligues[i], suite = s.ligues[i + 1];
+    if (!ici) return '';
+    const lot = s.ligues.find(x => x.nom === s.meilleure) || ici;
+    const pts = Number(E.moi.points), restant = Math.max(0, s.fin - s.maintenant);
+    const temps = restant >= 86400 ? Math.floor(restant / 86400) + ' j ' + Math.floor(restant % 86400 / 3600) + ' h' : hm(restant);
+    const pct = suite ? Math.max(0, Math.min(100, (pts - ici.seuil) * 100 / Math.max(1, suite.seuil - ici.seuil))) : 100;
+    return `<section class="clsaison" style="--ligue:${couleurLigue(s.ligue)}" aria-label="Saison classée">
+      <div class="clpalier">${insigne(s.ligue)}<span><small>Saison ${esc(s.numero)} · fin dans ${temps}</small><strong>${esc(s.ligue)}</strong></span></div>
+      <div class="clobjectif"><b>${suite ? `Encore ${Math.max(0, suite.seuil - pts)} pts pour passer en ${esc(suite.nom)}` : 'Ligue maximale'}</b>
+        <div class="clbarre" role="progressbar" aria-label="Progression en ${esc(s.ligue)}" aria-valuenow="${Math.floor(pct)}"><div style="width:${pct}%"></div></div>
+        <small>${i ? `Rétrogradation en ${esc(s.ligues[i - 1].nom)} sous ${Number(ici.seuil)} pts` : 'Aucune rétrogradation en Bronze'}</small></div>
+      <details class="clpaliers"><summary>Record · ${esc(lot.nom)} · ${Number(s.record)} pts${s.meilleur_rang ? ' · Meilleur rang #' + Number(s.meilleur_rang) : ''} — Récompenses</summary>
+        <p>Saison de 28 jours, jusqu’au ${new Date(s.fin * 1000).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' })}. Tes points de départ pour la prochaine saison seront à mi-chemin entre ton score final et 1 000.</p>
+        <p>${s.participe ? 'Ta récompense de fin de saison est garantie, même en cas de rétrogradation.' : 'Termine une attaque classée pour obtenir la récompense de fin de saison.'} La meilleure ligue atteinte détermine le gain.</p>
+        <ol>${s.ligues.map(x => `<li${x === lot ? ' class="record"' : ''}>${insigne(x.nom)}<b>${esc(x.nom)}</b><span>${Number(x.seuil)} pts</span><span>${butinSaison(x)}</span></li>`).join('')}</ol>
+      </details>
+      <small class="clgain">${s.participe ? 'Fin de saison' : 'Après une attaque'} · ${butinSaison(lot)}</small>
+      ${primes(s).map(x => `<button class="btn clprime" data-cl="prime:${Number(x.numero)}"${E.busy ? ' disabled' : ''}>Saison ${Number(x.numero)} · ${esc(x.ligue)} — Récupérer ${butinSaison(x)}</button>`).join('')}
+    </section>`;
+  }
+  function hall(t) {
+    if (!Array.isArray(t.hall)) return '';
+    return `<details class="clhall"><summary>Hall des champions · ${fmt()} contre ${fmt()}</summary>
+      ${t.hall.length ? `<ol>${t.hall.map(x => `<li><small>Saison ${Number(x.numero)}</small><b>#${Number(x.rang)} · ${esc(x.pseudo)}</b><span>${esc(x.ligue)} · ${Number(x.points)} pts</span></li>`).join('')}</ol>`
+        : '<p class="sub">Les podiums apparaîtront ici dès la fin de la première saison disputée.</p>'}
+    </details>`;
+  }
   function ongletDef() {
     const m = E.moi, sel = E.selDef, f = fmt();
     if (sel) {
@@ -395,6 +500,10 @@
     return `<div class="cldef">${trio(m.equipe, 1)}<span><b>Ma défense${f === 5 ? ' à 5' : ''}</b><small>Puissance ${pTrio(m.equipe.map(x => x.id).filter(possede))} · jouée par l’ordinateur quand on t’attaque</small><small>Défenses : ${bl.defenses_gagnees | 0} gagnée${bl.defenses_gagnees > 1 ? 's' : ''}, ${bl.defenses_perdues | 0} perdue${bl.defenses_perdues > 1 ? 's' : ''}</small></span></div>
     <div class="rowb l"><button class="btn" data-cl="defedit">Changer ma défense</button></div>`;
   }
+  function origine(robot) {
+    if (robot == null) return '';
+    return robot ? '<i class="clbot">Robot</i>' : '<i class="clbot clhum">Joueur</i>';
+  }
   function ongletAtt() {
     const m = E.moi;
     if (m && !m.equipe) return `<p class="sub">Pose d’abord ton équipe de défense : tu apparaîtras dans le classement et tu pourras attaquer.</p><div class="rowb l"><button class="btn big" data-cl="tab:def">Ma défense</button></div>`;
@@ -406,7 +515,7 @@
     if (!E.adv) return h + `<p class="sub">${E.busy ? 'Recherche d’adversaires…' : ''}</p>`;
     if (!E.adv.length) return h + '<p class="sub">Aucun adversaire pour l’instant.</p>';
     h += `<div class="cladv">${E.adv.map((a, i) => `<div class="clcarte${E.conf === i ? ' on' : ''}">
-      <div class="clqui"><b>${esc(a.pseudo)}</b>${a.robot ? '<i class="clbot">robot</i>' : ''}<small>${a.points} pts</small></div>
+      <div class="clqui"><b>${esc(a.pseudo)}</b>${origine(a.robot)}<small>${a.points} pts</small></div>
       ${trio(a.equipe, 1)}
       <div class="clvar"><span class="up">Victoire ${plus(a.gain)}</span><span class="dn">Défaite ${plus(-a.perte)}</span></div>
       ${E.conf === i ? `<p class="clwarn">Quitter un combat commencé compte comme une défaite.</p><div class="rowb l"><button class="btn" data-cl="go:${i}"${E.busy || mes.length < f ? ' disabled' : ''}>Lancer le combat</button><button class="btn ghost" data-cl="conf:">Annuler</button></div>`
@@ -417,14 +526,14 @@
   function ongletTab() {
     const t = E.tab; if (!t) return `<p class="sub">${E.busy ? 'Chargement du classement…' : ''}</p>`;
     const dedans = t.lignes.some(x => x.moi);
-    return `<p class="sub">${t.total} équipe${t.total > 1 ? 's' : ''} classée${t.total > 1 ? 's' : ''}. Les robots tiennent compagnie en attendant d’autres joueurs.</p>
-    <ol class="cltab">${t.lignes.map(x => `<li class="${x.moi ? 'moi' : ''}"><span class="clr">${x.rang}</span><span class="cln"><b>${esc(x.pseudo)}</b>${x.robot ? '<i class="clbot">robot</i>' : ''}${x.moi ? '<i class="clyou">toi</i>' : ''}</span>${trio(x.equipe)}<span class="clp2">${x.points}</span></li>`).join('')}
+    return hall(t) + `<p class="sub">${t.total} équipe${t.total > 1 ? 's' : ''} classée${t.total > 1 ? 's' : ''}. L’ordinateur joue toutes les défenses, y compris celles des joueurs.</p>
+    <ol class="cltab">${t.lignes.map(x => `<li data-rang="${Number(x.rang)}" class="${x.moi ? 'moi' : ''}"><span class="clr">${x.rang}</span><span class="cln"><b>${esc(x.pseudo)}</b>${x.moi ? '' : origine(x.robot)}${x.moi ? '<i class="clyou">toi</i>' : ''}</span>${trio(x.equipe)}<span class="clp2">${x.ligue ? `<small style="color:${couleurLigue(x.ligue)}">${esc(x.ligue)}</small>` : ''}${x.points}</span></li>`).join('')}
     ${!dedans && t.moi && t.moi.rang ? `<li class="moi sep"><span class="clr">${t.moi.rang}</span><span class="cln"><b>${esc(t.moi.pseudo)}</b><i class="clyou">toi</i></span><span></span><span class="clp2">${t.moi.points}</span></li>` : ''}</ol>`;
   }
   function ongletJr() {
     const j = E.jr; if (!j) return `<p class="sub">${E.busy ? 'Chargement…' : ''}</p>`;
     const L = (l, f) => l.length ? `<ul class="cljr">${l.map(f).join('')}</ul>` : '<p class="sub">Rien pour l’instant.</p>';
-    return `<h3 class="clh3">Mes défenses</h3>${L(j.defenses, x => `<li><span>${ilya(x.quand)}</span><span><b>${esc(x.adversaire)}</b> t’a attaqué : ${x.victoire_adverse ? 'ta défense a perdu' : 'ta défense a gagné'}</span><b class="${x.variation >= 0 ? 'up' : 'dn'}">${plus(x.variation)}</b></li>`)}
+    return `<h3 class="clh3">Mes défenses</h3>${L(j.defenses, (x, i) => `<li><span>${ilya(x.quand)}</span><span><b>${esc(x.adversaire)}</b> t’a attaqué : ${x.victoire_adverse ? 'ta défense a perdu' : 'ta défense a gagné'}${window.AreneStats ? window.AreneStats.revanche(x, i, E.busy || !E.moi || !E.moi.equipe || E.moi.attaques <= 0, fmt(), B) : ''}</span><b class="${x.variation >= 0 ? 'up' : 'dn'}">${plus(x.variation)}</b></li>`)}
     <h3 class="clh3">Mes attaques</h3>${L(j.attaques, x => `<li><span>${ilya(x.quand)}</span><span>contre <b>${esc(x.adversaire)}</b> : ${x.victoire ? 'victoire' : x.abandon ? 'défaite (abandon)' : 'défaite'}</span><b class="${x.variation >= 0 ? 'up' : 'dn'}">${plus(x.variation)}</b></li>`)}`;
   }
   function vueClassee() {
@@ -433,9 +542,10 @@
     if (E.vieux && fmt() === 5) return tete('Arène classée') + `<main class="pg clp">${formats()}${note()}${vueVieux()}</main>`;
     if (!E.moi && !E.busy && !E.msg) setTimeout(() => charger(E.onglet), 0);
     const o = E.onglet, T = [['att', 'Attaquer'], ['def', 'Ma défense'], ['tab', 'Classement'], ['jr', 'Journal']];
-    const p = o === 'def' ? ongletDef() : o === 'tab' ? ongletTab() : o === 'jr' ? ongletJr() : ongletAtt();
-    return tete('Arène classée') + `<main class="pg clp">${formats()}${entete()}${note()}${fmt() === 5 ? regle5() : ''}
-    <div class="sortbar cltabs" role="tablist">${T.map(([k, n]) => `<button class="chip${o === k ? ' on' : ''}" role="tab" aria-selected="${o === k}" data-cl="tab:${k}">${n}</button>`).join('')}</div>
+    if (window.AreneStats) T.push(['stats', 'Stats']);
+    const p = o === 'stats' && window.AreneStats ? window.AreneStats.vue(cl(), fmt(), B) : o === 'def' ? ongletDef() : o === 'tab' ? ongletTab() : o === 'jr' ? ongletJr() : ongletAtt();
+    return tete('Arène classée') + `<main class="pg clp">${formats()}${entete()}${note()}${bandeauSaison()}${fmt() === 5 ? regle5() : ''}
+    <div class="sortbar cltabs" role="tablist">${T.map(([k, n]) => `<button class="chip${o === k ? ' on' : ''}" role="tab" aria-selected="${o === k}" data-cl="tab:${k}"${E.busy ? ' disabled' : ''}>${n}</button>`).join('')}</div>
     <section class="clpan">${p}</section></main>`;
   }
   function vueEntr() {
@@ -462,6 +572,7 @@
     else if (r.etat === 'ok' && r.va != null) pts = `<p class="clres ${r.va >= 0 ? 'up' : 'dn'}">${plus(r.va)} points</p>`;
     else if (r.etat === 'refus') pts = `<p class="clres dn">${esc(r.refus)}${r.va != null ? ` (${plus(r.va)} points)` : ''}</p>`;
     else pts = `<p class="clres">Résultat gardé sur ton appareil : il partira à la prochaine ouverture de l’arène classée (${w ? plus(i.gain) : plus(-i.perte)} points annoncés).</p>`;
+    if (r.mouvement) pts += `<p class="clres" role="status">${esc(r.mouvement)}</p>`;
     const f5 = i.f === 5 ? ' · 5 contre 5' : '';
     const loot = !i.local && (r.or || r.gemmes) ? `<div class="loot">${r.or ? `<div class="lt gold"><span class="coin"></span><span><b>+${r.or} or</b></span></div>` : ''}${r.gemmes ? `<div class="lt gold" style="animation-delay:.12s"><span class="coin gm"></span><span><b>+${r.gemmes} gemmes</b></span></div>` : ''}</div>` : '';
     return `<div class="endbox t${w ? 0 : 1}"><h2>${w ? 'Victoire' : 'Défaite'}</h2><p>Contre <b>${esc(i.adv || G.names[1])}</b>${f5} · ${G.turn} tour${G.turn > 1 ? 's' : ''}.</p>${pts}${loot}
@@ -508,6 +619,8 @@
 .clcarte.on{border-color:var(--gold)}.clcarte .btn{min-height:44px}
 .clqui{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}.clqui b{font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:150px}.clqui small{margin-left:auto;color:var(--gold);font-weight:800;font-size:14px}
 .clbot,.clyou{font:800 11px Inter,sans-serif;font-style:normal;padding:1px 7px;border-radius:99px;background:rgba(255,255,255,.14);color:var(--muted)}.clyou{background:var(--gold);color:#1c1238}
+.clbot.clhum{background:#96e8ce1c;color:#a6f4d8}.clbot{color:#e0d9eb}.cltab .cln i{flex:none}
+@media(max-width:480px){.cltab .cln{flex-direction:column;align-items:flex-start;gap:2px}.cltab .cln b{max-width:100%}}
 .clvar{display:flex;gap:10px;font-weight:800;font-size:14px}.up{color:#7dff9d}.dn{color:#ff9d8a}
 .clwarn{margin:0;font-size:13px;color:#ffd0a8;font-weight:700}
 .clsel{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:6px 0 10px}
@@ -517,6 +630,11 @@
 .cltab li{display:grid;grid-template-columns:40px minmax(0,1fr) auto 64px;gap:8px;align-items:center;padding:4px 10px;border-radius:12px;background:rgba(255,255,255,.05);min-height:46px}
 .cltab li.moi{background:rgba(255,209,102,.18);border:1px solid var(--gold)}.cltab li.sep{margin-top:8px}
 .cltab .clr{font:400 20px Anton,Impact,sans-serif;color:var(--muted);text-align:center}.cltab .cln{display:flex;gap:6px;align-items:center;min-width:0}
+.cltab [data-rang="1"]{--medaille:#ffda75}
+.cltab [data-rang="2"]{--medaille:#d2dfef}
+.cltab [data-rang="3"]{--medaille:#edab82}
+.cltab :is([data-rang="1"],[data-rang="2"],[data-rang="3"]) .clr{display:grid;place-items:center;justify-self:center;width:30px;height:34px;background:linear-gradient(145deg,#fff5db,var(--medaille) 60%,#0003),var(--medaille);color:#241920;clip-path:polygon(0 0,100% 0,100% 75%,50% 100%,0 75%);padding-bottom:4px;box-sizing:border-box}
+.cltab .clp2{font-variant-numeric:tabular-nums}
 .cltab .cln b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cltab .clp2{text-align:right;font-weight:800;color:var(--gold)}
 .cltab .clm .por{width:30px;height:30px}
 .cljr{list-style:none;margin:0;padding:0;display:grid;gap:4px}.cljr li{display:grid;grid-template-columns:90px minmax(0,1fr) 48px;gap:8px;align-items:center;padding:6px 10px;border-radius:10px;background:rgba(255,255,255,.05);font-size:14px}
@@ -534,6 +652,24 @@ html.short .clbot,html.short .clyou,html.short .clm i,html.short .clslot i{font-
 html.short .cladv{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 html.short .clcarte{padding:8px 10px;gap:6px}
 html.short .cltab li{min-height:50px}
+.clsaison,.clhall{border:1px solid #e6b36066;border-radius:14px;background:linear-gradient(115deg,#442e28de,#211928ee 55%,#161827eb);padding:10px 14px;margin:8px 0}
+.clsaison{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:6px 18px;font-size:14px}
+.clpalier{display:flex;align-items:center;gap:8px}.clpalier strong,.clp2 small{display:block}.clpalier strong{font:400 22px Anton,Impact,sans-serif;color:var(--ligue)}
+.clsaison{box-shadow:inset 3px 0 var(--ligue)}.clpalier img{filter:drop-shadow(0 2px 6px #0009)}
+.clpalier small,.clobjectif small,.clp2 small{color:var(--muted);font-size:12px}
+.clbarre{height:6px;margin:5px 0;background:#ffffff25;border-radius:8px;overflow:hidden}.clbarre div{height:100%;background:linear-gradient(90deg,var(--ligue),#fff1c8)}
+.clpaliers,.clprime{grid-column:1/-1}.clgain{grid-column:1/-1;color:var(--gold);font-size:13px}
+.clpaliers summary,.clhall summary{cursor:pointer;color:var(--gold);font-weight:700;padding:5px 0}
+.clpaliers ol,.clhall ol{padding:0;list-style:none;margin:0}.clpaliers li,.clhall li{display:grid;grid-template-columns:30px 1fr 1fr 2fr;gap:6px;align-items:center;border-top:1px solid var(--line);padding:6px 0}.clpaliers li.record{color:var(--gold)}.clpaliers li img{width:28px;height:28px}.clhall li{grid-template-columns:auto minmax(0,1fr) auto;overflow-wrap:anywhere}
+.clpaliers li span:last-child{text-align:right}.clprime{white-space:normal!important}
+@media(max-width:640px){
+ .clsaison{grid-template-columns:1fr;padding:8px 10px}.clpalier span{display:flex;flex-direction:row-reverse;align-items:center;gap:12px}.clpalier img{width:34px;height:34px}
+ .clpaliers li{grid-template-columns:30px 1fr auto}.clpaliers li span:last-child{grid-column:2/-1;text-align:left}
+ .clhall li{grid-template-columns:auto minmax(0,1fr)}.clhall li span{grid-column:2}
+ .cltab li{grid-template-columns:30px minmax(0,1fr) 60px}.cltab li>:nth-child(3){grid-column:2/-1;grid-row:2}.cltab li .clp2{grid-column:3;grid-row:1}
+ .clhd .clst{flex:1;padding:5px 8px;min-width:0}.clme{flex-basis:100%}.cljr li{grid-template-columns:minmax(0,1fr) 44px}.cljr li>span:first-child{grid-column:1/-1}
+ html.short .cladv{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+}
 `;
   function init(bridge) {
     B = bridge;
@@ -558,5 +694,5 @@ html.short .cltab li{min-height:50px}
     if(kind==='cld')E.selDef=t;
     else if(kind==='cla'){cl()[kAtt()]=t;B.save()}
     B.render();
-  }, init, vue, fin, finBox, quitte, decore, regle, CHIFFRES, base, pseudo, inscrit, retirer };
+  }, active: () => !!B && !B.S.pvp && (E.vue === 'classee' || E.vue === 'entrainement'), init, vue, fin, finBox, quitte, decore, regle, CHIFFRES, base, pseudo, inscrit, retirer };
 })();

@@ -63,12 +63,21 @@
 
   /* ---------- l'écran commun ---------- */
   /* o = { cls:'v'|'d'|'s', k, titre, sous, badge, story:[html], info, team:[{c,l,ko}], gains:[], xp:{p0,p1,gain}|null, act:html } */
+  const mouvementReduit = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   function horaire(o) {
     const n = o.gains.length, pas = n ? Math.max(150, Math.min(300, 2000 / n)) : 0, g0 = 650;
     o.dg = o.gains.map((_, i) => Math.round(g0 + i * pas));
     o.dx = n ? o.dg[n - 1] + 350 : g0;
     o.total = o.dx + (o.xp ? 1000 : 0) + 250;
     return o;
+  }
+  function bilanMaitrise(texte) {
+    if (!texte) return '';
+    const [etoiles, ...suite] = texte.split(' · ');
+    const score = (etoiles.match(/★/g) || []).length;
+    return '<div class="bt-maitrise"><strong aria-label="' + score + ' étoiles sur 3">' +
+      esc(etoiles) + '</strong><span>' + esc(suite.slice(0, 2).join(' · ')) + '</span>' +
+      (suite.length > 2 ? '<small>' + esc(suite.slice(2).join(' · ')) + '</small>' : '') + '</div>';
   }
   function ecran(o) {
     const e = o.fin ? 1e9 : now() - o.t0, fin = o.fin || e > o.total, lu = o.gains.length === 1 || o.gains.filter(x => x.t === 'gear').length === 1;
@@ -83,10 +92,10 @@
     return `<div class="bt bt-${o.cls}${fin ? ' bt-fin' : ''}" data-btk="${o.k}" style="--e:${Math.min(e, 1e7)}ms" role="dialog" aria-label="${esc(o.titre)}">
 <div class="bt-in"><header class="bt-h"><h2>${o.titre}</h2>${o.badge ? `<span class="bt-badge">${o.badge}</span>` : ''}${o.sous ? `<small class="bt-sous">${o.sous}</small>` : ''}</header>
 <div class="bt-mid"><div class="bt-side">${team}${xp}${o.info && !vide ? `<p class="bt-info">${o.info}</p>` : ''}</div>
-<div class="bt-gains">${o.story.map(s => `<div class="bt-story">${s}</div>`).join('')}<div class="bt-grid">${gains}</div></div></div>
+<div class="bt-gains">${bilanMaitrise(o.maitrise)}${o.story.map(s => `<div class="bt-story">${s}</div>`).join('')}<div class="bt-grid">${gains}</div></div></div>
 <div class="bt-act">${o.act}</div><span class="bt-skip" aria-hidden="true">Touche pour tout voir</span></div></div>`;
   }
-  function etat(o) { o.k = 'b' + (++nk); o.t0 = now(); ETATS.set(o.k, o); if (ETATS.size > 30) ETATS.delete(ETATS.keys().next().value); horaire(o); boucle(); return o }
+  function etat(o) { if (mouvementReduit()) o.fin = true; o.k = 'b' + (++nk); o.t0 = now(); ETATS.set(o.k, o); if (ETATS.size > 30) ETATS.delete(ETATS.keys().next().value); horaire(o); boucle(); return o }
 
   /* compteurs et barre d'XP (le jeu peut redessiner l'écran à tout moment : tout dépend de l'heure de départ) */
   function boucle() { if (!raf) raf = requestAnimationFrame(tic) }
@@ -142,7 +151,7 @@
         else if (G.kind) { const T = B.TRI[G.ti]; sous = (T ? T.t : 'Épreuve') + ' · mission ' + ((G.tmi | 0) + 1); if (gagne && r.gold >= 300) badge = 'Première réussite' }
         else if (G.stage) { const d = B.stageDef(G.stage); sous = 'Étape ' + G.stage + ' · ' + d.title; if (r.first) badge = 'Première victoire' }
         o = etat({
-          cls: gagne ? 'v' : 'd', titre: tt, sous, badge, story: gagne ? story : [], info: duel || pvp || !gagne ? info : '', act,
+          cls: gagne ? 'v' : 'd', titre: tt, sous, badge, maitrise: gagne ? r.maitrise : '', story: gagne ? story : [], info: duel || pvp || !gagne ? info : '', act,
           team: G.units.filter(u => u.team === moi).slice(0, 6).map(u => ({ c: u.tpl, l: u.lvl, ko: u.dead })),
           gains: gainsCombat(r, G), xp: gagne ? xpCompte(G) : null
         });
@@ -157,7 +166,7 @@
   function simu(T, st) {
     if (!B || !T || !T.n) return;
     dernier = { T, st };
-    montrer(T, st, true);
+    montrer(T, st, !mouvementReduit());
   }
   function montrer(T, st, intro) {
     fermer(true);
@@ -222,7 +231,7 @@
 
   const CSS = `
 .bt{position:fixed;inset:0;z-index:40;display:grid;place-items:center;grid-template-rows:minmax(0,100%);padding:10px;pointer-events:auto;background:radial-gradient(ellipse at 50% 40%,rgba(30,18,60,.55),rgba(6,4,16,.82));animation:btFond .35s both;animation-delay:calc(0ms - var(--e,0ms));text-align:left}
-.bt-in{position:relative;width:min(880px,100%);max-height:min(100%,calc(var(--zh,100vh) - 20px));display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:8px;background:rgba(40,26,80,.96);border:3px solid var(--gold,#ffd166);border-radius:20px;padding:12px 16px;box-shadow:0 16px 60px rgba(0,0,0,.6);animation:btBoite .45s cubic-bezier(.2,1.4,.4,1) both;animation-delay:calc(0ms - var(--e,0ms))}
+.bt-in{position:relative;width:min(880px,100%);max-height:min(100%,calc(var(--zh,100vh) - 20px));display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:8px;background:radial-gradient(ellipse at 12% 0%,#42315380,transparent 58%),linear-gradient(150deg,#241c36fa,#110f20fa);border:1px solid #d5ab61;border-radius:20px;padding:12px 16px;box-shadow:inset 0 0 0 3px #100c19,inset 0 0 0 4px #edcd882e,0 16px 60px #060411bd;animation:btBoite .45s cubic-bezier(.2,1.4,.4,1) both;animation-delay:calc(0ms - var(--e,0ms))}
 .bt-d .bt-in{border-color:#8b7fae;background:rgba(30,24,52,.96)}.bt-s .bt-in{border-color:#7fd8ff}
 .bt-h{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
 .bt-h h2{margin:0;font:400 40px/1 Anton,Impact,sans-serif;color:var(--gold,#ffd166);text-shadow:0 3px 0 #1c0308;animation:btTitre .6s cubic-bezier(.2,1.6,.4,1) both;animation-delay:calc(120ms - var(--e,0ms))}
@@ -314,6 +323,15 @@ html.short .bt-story{font-size:12px;max-height:none;margin-bottom:5px}
 html.short .bt-info{font-size:12px}
 html.short .bt-act .btn{min-height:40px;padding:8px 14px;font-size:14px}html.short .bt-act .btn.big{font-size:15px;padding:8px 18px}
 html.short .bt-skip{bottom:-17px}
+.bt-maitrise{display:flex;flex-wrap:wrap;align-items:center;gap:3px 12px;padding:5px 10px 7px;margin-bottom:8px;border-block:1px solid #e6bf7340;background:linear-gradient(95deg,#efb35318,transparent);color:#fff1cf;font-size:13px;font-weight:700}
+.bt-maitrise strong{color:#ffd477;font:20px/1.2 system-ui;letter-spacing:2px}
+.bt-maitrise small{flex-basis:100%;font-size:12px;font-weight:500;line-height:1.35;color:#e3daf5}
+.bt-gains,.bt-side{scrollbar-width:thin;scrollbar-color:#b19b7b66 transparent}
+.bt-side{min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.bt-g:not(.bt-new){background:linear-gradient(120deg,#ffffff12,#ffffff06);box-shadow:inset 0 0 0 1px #e6dcff1c}
+.bt-tx b,.bt-xp{font-variant-numeric:tabular-nums}
+.bt-act .btn:focus-visible{outline:2px solid #fff3cd;outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.bt,.bt *{animation:none!important;transition:none!important}}
 html.short .bt-cote .por{width:50px;height:50px}html.short .bt-cote .big .por{width:64px;height:64px}html.short .bt-vt b{font-size:36px}
 html.w560 .bt-mid{grid-template-columns:1fr}html.w560 .bt-eq,html.w560 .bt-w2{grid-column:auto}html.w560 .bt-side{grid-template-columns:auto 1fr;align-items:center}
 `;

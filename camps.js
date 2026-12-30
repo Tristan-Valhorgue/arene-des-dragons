@@ -347,7 +347,7 @@
         /* un titre qui arrive sur le bandeau le cache à l'instant même (sans attendre le relevé suivant) */
         try { const fx = document.getElementById('fx'); if (fx && window.MutationObserver) { mo = new MutationObserver(M => { try { const b = box.getBoundingClientRect(); if (M.some(m => [...m.addedNodes].some(e => e.nodeType === 1 && e.matches('.cast') && surBandeau(e, b)))) { box.classList.add('sous'); neuf = performance.now() } } catch (er) { } }); mo.observe(fx, { childList: true, subtree: true }) } } catch (er) { }
         const fin = () => { clearInterval(garde); if (mo) mo.disconnect() };
-        const garde = setInterval(() => { if (!box.isConnected) return fin(); const t = performance.now(); if (!box.classList.contains('sous')) lu += t - t1; t1 = t;
+        const garde = setInterval(() => { if (!box.isConnected) return fin(); if (B.G !== g || g.over) { box.remove(); return fin() } const t = performance.now(); if (!box.classList.contains('sous')) lu += t - t1; t1 = t;
           if (lu >= CHEF_ATT.lu || t - t0 >= CHEF_ATT.vie) { fin(); box.classList.add('out'); setTimeout(() => box.remove(), 800); return }
           if (t - neuf < 250) return; /* le titre tout neuf est encore transparent : on ne rouvre pas le bandeau sous lui */
           let s = false; try { s = sousTitre(box) } catch (er) { } box.classList.toggle('sous', s) }, 100); try { box.classList.toggle('sous', sousTitre(box)) } catch (er) { }

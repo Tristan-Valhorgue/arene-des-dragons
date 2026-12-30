@@ -178,6 +178,37 @@
   const mat=new THREE.MeshStandardMaterial({name:small?'cuir':'plate',vertexColors:true,metalness:small?.21:.65,roughness:small?.56:.35,side:THREE.DoubleSide});
   const piece=new THREE.Mesh(geo,mat);piece.castShadow=piece.receiveShadow=true;node.add(piece);
  }
+ // GLB v303 : tête vers +Z. Au-delà des jarrets, seule la queue
+ // subsiste. Même champ de flexion pour les poils et les écailles.
+ // Deux formes relatives partagées, ombres natives, aucune copie par image.
+ function prepareQueue(sc,id){
+  const wolf=id==='loup';
+  if(!wolf&&id!=='crocodile')return;
+  if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  // Three r128 réserve huit attributs pour le morphing en plus du maillage.
+  if(E.T3.renderer?.capabilities?.maxAttributes<14)return;
+  const start=wolf?.82:1.12,len=wolf?1.03:1.60,amp=wolf?.18:.245;
+  sc.traverse(o=>{
+   if(!o.isMesh||!(wolf?/^fur_wolf$/:/^(croc_scale|stone_crest)$/).test(o.material.name))return;
+   const g=o.geometry,p=g.attributes.position,n=g.attributes.normal;
+   if(!n||g.morphAttributes.position)return;
+   const attr=()=>new THREE.BufferAttribute(new Float32Array(p.count*3),3);
+   const base=attr(),tip=attr(),nb=attr(),nt=attr();
+   for(let i=0;i<p.count;i++){
+    const u=(-p.getZ(i)-start)/len;
+    if(u<=0)continue;
+    // Déplacement latéral et pente nuls à la racine. Y et Z restent fixes.
+    base.setX(i,amp*2*u*u*(1-u));tip.setX(i,amp*u*u*u);
+    // Normale transformée par l'inverse transposée du cisaillement.
+    const k=amp*n.getX(i)/len;
+    nb.setZ(i,k*(4*u-6*u*u));nt.setZ(i,k*3*u*u);
+   }
+   g.morphTargetsRelative=true;
+   g.morphAttributes.position=[base,tip];g.morphAttributes.normal=[nb,nt];
+   o.material.morphTargets=o.material.morphNormals=true;
+   o.updateMorphTargets();
+  });
+ }
  function parseGLB(buf){
   const dv=new DataView(buf);
   if(dv.getUint32(0,true)!==0x46546C67)return null;
@@ -327,6 +358,7 @@
      if(!sc)sc=parseGLB(buf);
      if(sc){
       cuirass(sc,key);
+      prepareQueue(sc,key);
       if(window.MoteurAAA&&MoteurAAA.enhanceModel)MoteurAAA.enhanceModel(sc,1.15);
       GLB_CACHE[key]=sc;
      }
@@ -381,11 +413,23 @@
   const mats=[];
 
   let grip=null;
+  const queues=tid==='loup'||tid==='crocodile'?[]:null;
+  function queueGlb(t){
+   if(!queues.length)return;
+   const wolf=tid==='loup',ph=this.ph;
+   const speed=Math.min(1,(this.vm?.vh||0)*.32);
+   const slow=Math.sin(t*(wolf?1.07:.61)+ph);
+   const wave=t*(wolf?2.45:1.32)+ph+.65*slow;
+   const force=.49+.24*slow+.26*speed;
+   const a=force*Math.sin(wave),b=force*Math.sin(wave-(wolf?.61:.82));
+   for(let i=0;i<queues.length;i++){queues[i][0]=a;queues[i][1]=b}
+  }
   const mountScene=sc=>{
    const cl=sc.clone(true);if(TAILLE[tid]&&!sc.name.startsWith('portrait_'))cl.scale.multiplyScalar(TAILLE[tid]);
    cl.traverse(o=>{
     if(!o.isMesh)return;
     o.castShadow=o.receiveShadow=true;
+    if(queues&&o.morphTargetInfluences)queues.push(o.morphTargetInfluences);
     const ms=Array.isArray(o.material)?o.material:[o.material];
     const cloned=ms.map(m=>{
      const cm=m.clone();
@@ -439,7 +483,7 @@
   return{
    neck:nk[0],nsg:nk,tsg,outer,inner,fig,body,by,head,armL,armR,legL,legR,kn,
    eyes,jaw,sn,tail:tsg[0],wingL,wingR,wh:[wingL.h,wingR.h],ch,blob,mats,bub,halo,base,size,
-   handR:grip,fly:(L&&L.fly)||tid==='ti_aurelith'||tid==='ti_noctherax'?1:0,fk:1,tk:0,ly:0,ph:Math.random()*6,kind:tid,titanGlb:1
+   queueGlb:queues?queueGlb:null,handR:grip,fly:(L&&L.fly)||tid==='ti_aurelith'||tid==='ti_noctherax'?1:0,fk:1,tk:0,ly:0,ph:Math.random()*6,kind:tid,titanGlb:1
   };
  }
 
