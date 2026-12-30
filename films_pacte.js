@@ -59,7 +59,9 @@
       v._hd=films[num].url;v.src=HD(v._hd);
       /* 1,8 s après le départ, il doit y avoir au moins 2,5 s de film d'avance (deuxième lecture un peu plus tard : la page a pu être figée) */
       const court=()=>v._hd&&v.style.opacity!=='1'&&!(v.buffered.length&&(v.buffered.end(v.buffered.length-1)-v.buffered.start(v.buffered.length-1)>=2.5));
-      setTimeout(()=>{if(court())setTimeout(()=>{if(court())allege(v)},350)},1800);
+      /* rien reçu du tout alors que la ligne est rapide : c'est le serveur qui cherche le fichier, on lui laisse 2,8 s de plus */
+      const juge=n=>{if(!court())return;if(n<7&&!v.buffered.length&&debit()>=18)setTimeout(()=>juge(n+1),400);else allege(v)};
+      setTimeout(()=>{if(court())setTimeout(()=>juge(0),350)},1800);
     }else v.src=films[num].url;
     amorce(v);
     return v;
@@ -200,7 +202,14 @@
     v.onplaying=vu;
     v.onseeked=()=>{if(!v.paused&&v.readyState>=3)vu()};
     /* réseau en retard : la dernière image tient un instant avant de rendre la main (plus longtemps au changement de plan : l'appareil cherche l'image) */
-    v.onwaiting=()=>{if(!attente)attente=setTimeout(()=>{attente=0;if(active&&!paused&&v._joue&&v.readyState<3){if(v._hd){v._joue=false;reveal(false);saut=false;allege(v)}else{lent=true;perdu()}}},v.seeking?2400:900)};
+    const cale=()=>{
+      attente=0;
+      if(!active||paused||!v._joue||v.readyState>=3)return;
+      /* des images sont déjà là, ou la ligne est rapide : c'est l'appareil ou le serveur qui reprend son souffle, une seconde de plus (une fois par film) */
+      if(v._hd&&!v._souffle&&(avance()>=1||debit()>=18)){v._souffle=true;attente=setTimeout(cale,1000);return}
+      if(v._hd){v._joue=false;reveal(false);saut=false;allege(v)}else{lent=true;perdu()}
+    };
+    v.onwaiting=()=>{if(!attente)attente=setTimeout(cale,v.seeking?2400:900)};
     v.onerror=perdu;
     function fige(){   /* le son s'éteint en 150 ms, la dernière image reste */
       if(closed)return;
@@ -248,6 +257,14 @@
   };
   FilmsPacte.prepare=prepare;
   FilmsPacte.adresse=adresse;
+  /* GitHub garde sous la main les fichiers demandés depuis peu ; un gros film oublié met 1 à 3 s à sortir. On les réclame
+     d'avance, un par un, deux octets chacun : ils partent aussitôt le moment venu. */
+  const reveille=async()=>{
+    if(eco()||!grand())return;
+    const L=['img/cine/brasero-ouverture.mp4?v=328','img/cine/scellement-abysmalis.mp4?v=328',films[1].url,'img/cine/abysmalis-ouverture.mp4?v=328',...Object.values(films).filter(f=>f.hd).map(f=>f.url)];
+    for(const u of new Set(L)){try{await fetch(HD(u),{headers:{Range:'bytes=0-1'},cache:'no-store',priority:'low'}).then(r=>r.status===206?r.arrayBuffer():r.body&&r.body.cancel())}catch(e){return}}
+  };
+  if(/^https:/.test(location.protocol))setTimeout(reveille,2500);
   /* vrai pendant que le film couvre l'écran : le décor du jeu, caché derrière, n'est pas dessiné (comme derrière une scène 3D) */
   FilmsPacte.plein=()=>!!courant&&courant.plein();
   /* vrai si le film est déjà prêt et couvre tous les plans : la scène 3D qui resterait cachée derrière n'est pas fabriquée */
