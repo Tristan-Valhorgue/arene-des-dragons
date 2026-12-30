@@ -52,14 +52,36 @@ function centerOf(a,b){
  if(!ts.length)return B&&B.center?B.center(a):V3(0,0,0);
  const c=V3();ts.forEach(u=>c.add(posOf(u)));return c.multiplyScalar(1/ts.length);
 }
+/* racine : pointe courbe et noueuse, 1 de haut, une seule forme partagée */
+let GRA=null;
+function racine(){
+ if(GRA)return GRA;const g=GRA=new T.ConeGeometry(.13,1,12,16),a=g.attributes.position;
+ for(let i=0;i<a.count;i++){const y=a.getY(i)+.5,x=a.getX(i),z=a.getZ(i),w=Math.atan2(z,x),k=1+.1*Math.sin(y*17+w*2)+.13*Math.sin(w*4+y*6)+.05*Math.sin(y*41+w);a.setXYZ(i,x*k+.24*y*y-.05*Math.sin(y*9),y,z*k+.05*Math.sin(y*7))}
+ g.computeVertexNormals();return g;
+}
+const ecorce=()=>mkStd('#4a3a28','#000000',0,.95,0);
 function burst(pos,c1,c2,n=26,sp=9,up=4.5){
  if(B&&B.pfx)B.pfx(pos,{n,col:c1,col2:c2||c1,sp,up,g:9.5,drag:.88,life:680,size:.22,bn:1});
+}
+/* eau de la lame de fond, peinte une fois : dos sombre, crête d'écume déchirée, creux strié, bouillon au pied */
+let TXV=null;
+function texVague(){
+ if(TXV)return TXV;const W=512,H=256,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');let s=11;const al=()=>{s=(s*16807)%2147483647;return s/2147483647};
+ const g=x.createLinearGradient(0,0,0,H);[[0,'#0c2f3e'],[.3,'#145062'],[.47,'#3d93a2'],[.58,'#9fd3d8'],[.66,'#2b7c8d'],[.8,'#0d3f50'],[1,'#0a2c3a']].forEach(q=>g.addColorStop(q[0],q[1]));x.fillStyle=g;x.fillRect(0,0,W,H);
+ for(let i=0;i<260;i++){const px=al()*W,y=H*(.6+al()*.36),l=10+al()*46;x.strokeStyle=al()<.6?'rgba(150,215,222,'+(.05+al()*.16)+')':'rgba(4,24,34,'+(.08+al()*.16)+')';x.lineWidth=.7+al()*2;x.beginPath();x.moveTo(px,y);x.quadraticCurveTo(px+(al()-.5)*16,y-l*.5,px+(al()-.5)*20,y-l);x.stroke()}
+ for(let i=0;i<150;i++){const px=al()*W,y=H*al()*.45;x.strokeStyle='rgba(120,190,205,'+(.04+al()*.1)+')';x.lineWidth=1+al()*3;x.beginPath();x.moveTo(px-20,y);x.quadraticCurveTo(px,y+(al()-.5)*14,px+20+al()*20,y);x.stroke()}
+ const ec=(yc,et,n,a)=>{for(let i=0;i<n;i++){const px=al()*W,b=.5+.5*Math.sin(px*.045)*Math.sin(px*.021+2),y=H*(yc+(al()+al()-1)*et*(.35+b)),r=.8+al()*al()*7*(.4+b);x.fillStyle='rgba('+(225+al()*30|0)+',246,250,'+a*(.25+al()*.75)+')';for(const d of [-W,0,W]){const rx=r*(1+al()),an=al()*3;if(px+d+rx<0||px+d-rx>W)continue;x.beginPath();x.ellipse(px+d,y,rx,r*.7,an,0,6.3);x.fill()}}};
+ ec(.56,.1,900,.6);ec(.6,.2,420,.35);ec(.97,.08,500,.6);ec(.03,.05,200,.4);
+ x.globalCompositeOperation='destination-in';const f=x.createLinearGradient(0,0,W,0);f.addColorStop(0,'rgba(0,0,0,0)');f.addColorStop(.12,'#000');f.addColorStop(.88,'#000');f.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=f;x.fillRect(0,0,W,H);
+ TXV=new T.CanvasTexture(cv);TXV.encoding=T.sRGBEncoding;TXV.anisotropy=4;return TXV;
 }
 function shockRing(g,pos,col,r1,r2,dur){
  const m=new T.Mesh(geo(new T.RingGeometry(r1,r2,36)),mkMat(col,{blending:T.AdditiveBlending,side:T.DoubleSide}));
  m.rotation.x=-Math.PI/2;m.position.set(pos.x,.12,pos.z);g.add(m);
  return B.tw(dur,p=>{m.scale.setScalar(.3+p*3.8);m.material.opacity=Math.max(0,1-p)},B.easeOut);
 }
+/* poussière chassée au ras du sol par le choc (r = force) */
+function souffle(pos,c1,c2,r){if(B&&B.pfx)B.pfx(V3(pos.x,.25,pos.z),{n:Math.round(9+r*8),col:c1,col2:c2,sp:4+r*4,up:.7,g:1.2,drag:.86,life:620,size:.34,bn:1})}
 function impactFlash(g,pos,col,intensity=5,dist=14,ms=420){
  const pl=new T.PointLight(col,intensity,dist);
  pl.position.set(pos.x,pos.y+1.8,pos.z);g.add(pl);
@@ -74,22 +96,19 @@ function impactFlash(g,pos,col,intensity=5,dist=14,ms=420){
 async function titan_gorgefonte_forge(a,b,ap){
  const g=makeGroup(),c=centerOf(a,b);
  try{
-  const anvil=new T.Mesh(geo(new T.BoxGeometry(2.8,1.5,1.6)),mkStd('#2b2220','#ff5511',.9,.4,.8));
-  anvil.position.set(c.x,12,c.z);g.add(anvil);
-  const ring=new T.Mesh(geo(new T.TorusGeometry(2.6,.18,10,36)),mkMat('#ff7722',{blending:T.AdditiveBlending}));
-  ring.rotation.x=Math.PI/2;ring.position.set(c.x,.2,c.z);g.add(ring);
+  const anvil=new T.Mesh(geo(new T.BoxGeometry(2.8,1.5,1.6)),mkStd('#2a201d','#ff4a12',.05,.95,0));
+  const rch=window.TitansAAA3D&&TitansAAA3D.roche&&TitansAAA3D.roche(1);if(rch){anvil.geometry=rch;anvil.castShadow=true;anvil.material.color.set('#1d1715');anvil.material.emissiveIntensity=.02;for(let i=0;i<4;i++){const e=new T.Mesh(rch,anvil.material);e.position.set((i-1.5)*.62,-.1+(i%2)*.34,(i%2?-.42:.5));e.rotation.set(i*1.7,i*2.3,i);e.scale.setScalar(.42+(i%3)*.13);anvil.add(e)}}
+  anvil.position.set(c.x,12,c.z-(rch?.6:0));g.add(anvil);const AK=rch?1.3:1;anvil.scale.setScalar(AK);
   await B.tw(440,p=>{
-   anvil.position.y=12*(1-p*p)+.75;
-   ring.scale.setScalar(.4+p*1.4);ring.rotation.z=p*4;
+   anvil.position.y=12*(1-p*p)+.75;if(rch){anvil.rotation.z=(1-p)*.7;if(Math.random()<.7)B.pfx(anvil.position,{n:1,col:'#ffb04a',col2:'#ff3a0a',sp:1.2,up:.6,g:-.4,drag:1,life:460,size:.24})}
   },B.easeIn);
   B.flash('#ff7a2a');B.shake(950);ap();
   impactFlash(g,c,'#ff6618',8,18,650);
-  shockRing(g,c,'#ff5511',.6,1.2,720);
-  shockRing(g,c,'#ffdd66',.3,.7,520);
+  souffle(c,'#6b5a4e','#3a2a22',1.2);
+  souffle(c,'#6b5a4e','#3a2a22',.7);
   burst(c.clone().setY(1),'#ffaa33','#ff3300',42,13,6.5);
   await B.tw(680,p=>{
-   anvil.scale.setScalar(1-p*.5);anvil.position.y=.75-p*1.2;
-   ring.scale.setScalar(1.8+p*4.5);ring.material.opacity=1-p;
+   anvil.scale.setScalar(AK*(1-p*(rch?.85:.5)));anvil.position.y=.75-p*(rch?2.1:1.2);
   },B.easeOut);
  }finally{clean(g)}
 }
@@ -102,18 +121,19 @@ async function titan_gorgefonte_catapulte(a,b,ap){
   for(let i=0;i<8;i++){
    const tgt=ts.length?posOf(ts[i%ts.length]):c.clone();
    const dst=tgt.clone().add(V3((Math.random()-.5)*2.4,0,(Math.random()-.5)*2.4));
-   const m=new T.Mesh(geo(new T.DodecahedronGeometry(.58+Math.random()*.28,0)),mkStd('#361810','#ff6a1a',1.4,.5,.3));
-   m.position.copy(src);g.add(m);
-   rocks.push({m,dst,h:5.5+Math.random()*3.5,delay:i*.06});
+   const rch=window.TitansAAA3D&&TitansAAA3D.roche&&TitansAAA3D.roche(1),m=new T.Mesh(rch||geo(new T.DodecahedronGeometry(.7,0)),mkStd('#2b2421','#ff5a1c',.04,.95,0));
+   m.scale.setScalar(rch?.42+Math.random()*.3:1);m.rotation.set(i*1.7,i*2.3,i);m.position.copy(src);m.visible=false;m.castShadow=true;g.add(m);
+   rocks.push({m,dst,h:4.5+Math.random()*2.5,delay:.29+i*.028});
   }
   let done=false;
   await B.tw(860,p=>{
    rocks.forEach(r=>{
-    const q=Math.max(0,Math.min(1,(p-r.delay)/(1-r.delay*.9)));
-    r.m.position.lerpVectors(src,r.dst,q);
-    r.m.position.y=src.y*(1-q)+Math.sin(q*Math.PI)*r.h;
-    r.m.rotation.x+=.14;r.m.rotation.z+=.11;
-    if(q>.92&&!r.hit){r.hit=1;burst(r.dst,'#ff9922','#ff3300',14,8,4);shockRing(g,r.dst,'#ff6622',.3,.7,420)}
+    const q=Math.max(0,Math.min(1,(p-r.delay)/.42));if(p<r.delay)return;
+    if(!r.s){const k=a.m&&a.m._tiV&&a.m.armR&&a.m.armR.k;r.s=k?k.getWorldPosition(V3()):src;r.m.visible=true}
+    r.m.position.lerpVectors(r.s,r.dst,q);
+    r.m.position.y=r.s.y*(1-q)+Math.sin(q*Math.PI)*r.h;
+    r.m.rotation.x+=.14;r.m.rotation.z+=.11;if(q>.04&&q<.92&&Math.random()<.5)B.pfx(r.m.position,{n:1,col:'#ffb04a',col2:'#ff3a0a',sp:.6,up:.3,g:-.6,drag:1,life:420,size:.2});
+    if(q>.92&&!r.hit){r.hit=1;burst(r.dst,'#ff9922','#ff3300',14,8,4);souffle(r.dst,'#6b5a4e','#3a2a22',.7)}
    });
    if(p>.68&&!done){done=true;B.shake(780);B.flash('#ff8833');ap();impactFlash(g,c,'#ff6611',7,16,500)}
   },B.lin);
@@ -137,7 +157,7 @@ async function titan_ondulame_abyssal(a,b,ap){
   const geysers=(ts.length?ts:[{m:{outer:{position:c}}}]).map(u=>{
    const p=posOf(u);
    const col=new T.Mesh(geo(new T.CylinderGeometry(.55,1.1,8.5,14,1,true)),mkMat('#48d6ff',{blending:T.AdditiveBlending,opacity:0}));
-   col.position.set(p.x,4.2,p.z);col.scale.set(1,.05,1);g.add(col);
+   col.position.set(p.x,4.2,p.z);col.scale.set(1,.05,1);g.add(col);for(const q of [.8,.6,.4]){const e=new T.Mesh(col.geometry,col.material);e.scale.set(q,1-.12*q,q);col.add(e)}
    return {col,p};
   });
   await B.tw(480,p=>{mWhirl.uniforms.uT.value=p*3;mWhirl.uniforms.uA.value=p*.95},B.easeOut);
@@ -147,7 +167,7 @@ async function titan_ondulame_abyssal(a,b,ap){
   await B.tw(720,p=>{
    const k=Math.sin(p*Math.PI);
    mWhirl.uniforms.uT.value=3+p*4;mWhirl.uniforms.uA.value=(1-p)*.9;
-   geysers.forEach(x=>{x.col.scale.set(1+p*.4,Math.max(.05,k*1.2),1+p*.4);x.col.rotation.y=p*9;x.col.material.opacity=k*.85});
+   geysers.forEach(x=>{x.col.scale.set(1+p*.4,Math.max(.05,k*1.2),1+p*.4);x.col.rotation.y=p*9;x.col.material.opacity=k*.24;if(Math.random()<.6)B.pfx(V3(x.p.x,k*7,x.p.z),{n:1,col:'#e6f6fa',col2:'#7fc4d8',sp:2.2,up:1.6,g:9,drag:.95,life:620,size:.2,bn:1})});
   },B.lin);
  }finally{clean(g)}
 }
@@ -157,19 +177,24 @@ async function titan_ondulame_vague(a,b,ap){
  const g=makeGroup(),src=posOf(a),c=centerOf(a,b);
  try{
   const dir=c.clone().sub(src).setY(0).normalize();
-  const wave=new T.Mesh(geo(new T.CylinderGeometry(2.6,2.8,9.5,18,1,true,0,Math.PI*.75)),mkMat('#1ea8f5',{blending:T.AdditiveBlending,side:T.DoubleSide,opacity:.85}));
-  wave.rotation.z=Math.PI/2;
+  /* profil [avant, hauteur] : dos en pente, face creuse, lèvre qui retombe ; la hauteur varie le long de la crête */
+  const PV=[[-3.1,0],[-2.2,.55],[-1.3,1.45],[-.55,2.35],[.1,2.95],[.7,3.1],[1.15,2.85],[1.3,2.45],[.95,2.3],[.45,1.75],[.2,1],[.35,.35],[.8,0]],NS=26,NP=PV.length,vp=[],ix=[],vu=[];
+  for(let i=0;i<=NS;i++){const s=i/NS*2-1,h=Math.pow(Math.max(0,1-Math.pow(Math.abs(s),2.6)),.7)*(.84+.1*Math.sin(s*5.3+1)+.09*Math.sin(s*11.7)),av=-1.5*s*s+.25*Math.sin(s*7.1);
+   PV.forEach((q,j)=>{vp.push(s*5.2,q[1]*h,q[0]*(.45+.55*h)+av);vu.push(i/NS,1-j/(NP-1))});}
+  for(let i=0;i<NS;i++){for(let j=0;j<NP-1;j++){const k=i*NP+j;ix.push(k,k+NP,k+1,k+1,k+NP,k+NP+1)}}
+  const gv=geo(new T.BufferGeometry());gv.setAttribute('position',new T.Float32BufferAttribute(vp,3));gv.setAttribute('uv',new T.Float32BufferAttribute(vu,2));gv.setIndex(ix);
+  const eau=mkMat('#ffffff',{map:texVague(),side:T.DoubleSide,toneMapped:false,depthWrite:true,opacity:.96}),wave=new T.Mesh(gv,eau);
   const grp=new T.Group();grp.add(wave);
-  grp.position.copy(src).setY(2.2);grp.lookAt(c.clone().setY(2.2));
+  grp.position.copy(src).setY(0);grp.lookAt(c.clone().setY(0));
   g.add(grp);
   let done=false;
   await B.tw(780,p=>{
-   grp.position.lerpVectors(src.clone().setY(2.2),c.clone().add(dir.clone().multiplyScalar(2.2)).setY(2.2),p);
-   grp.scale.setScalar(.55+Math.sin(p*Math.PI)*.75);
-   if(Math.random()<.7)burst(grp.position.clone().setY(.6),'#e8fbff','#2bb6ff',5,6,3.5);
-   if(p>.62&&!done){done=true;B.shake(760);B.flash('#7ce8ff');ap();shockRing(g,c,'#4cd4ff',.6,1.3,620)}
+   grp.position.lerpVectors(src.clone().add(dir.clone().multiplyScalar(2.6)),c.clone().add(dir.clone().multiplyScalar(2.2)),p).setY(0);
+   const mt=Math.min(1,p/.3),hv=mt*mt*(3-2*mt)*(1-.25*p);grp.scale.set(.6+.45*p,Math.max(.03,hv*1.12),.75+.3*p);
+   for(let k=0;k<3;k++){const s=(Math.random()*2-1)*4.2*grp.scale.x;B.pfx(grp.position.clone().add(V3(dir.z*s,2.6*grp.scale.y*(1-s*s/26),-dir.x*s)),{n:2,col:'#f2fbff',col2:'#a9d6e2',sp:1.8,up:1.6,g:7,drag:1,life:520,size:.2})}
+   if(p>.62&&!done){done=true;B.shake(760);B.flash('#7ce8ff');ap();souffle(c,'#dcecf0','#8fa3ad',1.3)}
   },B.easeIn);
-  await B.tw(280,p=>{wave.material.opacity=(1-p)*.85},B.lin);
+  await B.tw(280,p=>{eau.opacity=.96*(1-p);grp.scale.y=Math.max(.02,.84*(1-p))},B.lin);
  }finally{clean(g)}
 }
 
@@ -177,23 +202,16 @@ async function titan_ondulame_vague(a,b,ap){
 async function titan_sylvorne_ramure(a,b,ap){
  const g=makeGroup(),src=posOf(a),c=centerOf(a,b);
  try{
-  const antlers=new T.Group();
-  for(const sx of [-1,1]){
-   const main=new T.Mesh(geo(new T.CylinderGeometry(.12,.26,4.2,8)),mkStd('#6ce868','#b8ff66',1.3,.3,.2));
-   main.position.set(sx*1.5,2.2,0);main.rotation.z=-sx*.55;antlers.add(main);
-   for(let k=0;k<3;k++){
-    const br=new T.Mesh(geo(new T.ConeGeometry(.14,1.6,6)),mkStd('#ffe57f','#ffe57f',1.6));
-    br.position.set(sx*(1.2+k*.65),2.4+k*.7,.2);br.rotation.z=-sx*(.25+k*.18);antlers.add(br);
-   }
-  }
-  antlers.position.copy(src).setY(1.8);antlers.lookAt(c.clone().setY(1.8));g.add(antlers);
+  /* une ligne de racines crève le sol, du Titan jusqu'aux dragons, de plus en plus hautes */
+  const mr=ecorce(),R=[],dir=c.clone().sub(src).setY(0),lg=dir.length()||1;dir.normalize();
+  for(let i=0;i<17;i++){const k=(i+.5)/17,m=new T.Mesh(racine(),mr),cote=(i%3-1)*(.5+k*1.5)+(Math.random()-.5)*.7,d=2.2+(lg-1.2)*k;
+   m.position.set(src.x+dir.x*d-dir.z*cote,-.1,src.z+dir.z*d+dir.x*cote);m.rotation.set((Math.random()-.5)*.5,Math.atan2(-dir.z,dir.x)+(Math.random()-.5)*.9,-.25-Math.random()*.3);m.castShadow=true;m.visible=false;g.add(m);R.push({m,d:.3+k*.38,h:1.3+k*2.1+Math.random()*.7})}
   let done=false;
   await B.tw(680,p=>{
-   antlers.position.lerpVectors(src.clone().setY(1.8),c.clone().setY(1.4),p*p);
-   antlers.scale.setScalar(.7+p*.65);
-   if(p>.72&&!done){done=true;B.shake(840);B.flash('#9eff6b');ap();shockRing(g,c,'#76f048',.5,1.2,680);burst(c.clone().setY(1),'#e2ff99','#35c84a',34,11,5.5)}
+   R.forEach(o=>{const q=Math.max(0,Math.min(1,(p-o.d)/.14));if(!q)return;if(!o.m.visible){o.m.visible=true;B.pfx(o.m.position.clone().setY(.2),{n:4,col:'#7a6a48',col2:'#93a552',sp:3,up:3.2,g:10,drag:.9,life:520,size:.2,bn:1})}const e=1-Math.pow(1-q,3);o.m.scale.set(o.h*1.35,o.h*e,o.h*1.35)});
+   if(p>.72&&!done){done=true;B.shake(840);B.flash('#9eff6b');ap();souffle(c,'#8a7d58','#4d4632',1.2);burst(c.clone().setY(1),'#e2ff99','#35c84a',34,11,5.5)}
   },B.easeIn);
-  await B.tw(320,p=>{antlers.scale.setScalar(1.35+p*.4);antlers.traverse(o=>{if(o.material){o.material.transparent=true;o.material.opacity=1-p}})},B.easeOut);
+  await B.tw(320,p=>{R.forEach(o=>{o.m.scale.y=o.h*Math.max(.01,1-p*p)})},B.lin);
  }finally{clean(g)}
 }
 
@@ -201,23 +219,23 @@ async function titan_sylvorne_ramure(a,b,ap){
 async function titan_sylvorne_foret(a,b,ap){
  const g=makeGroup(),ts=targetsOf(a,b),c=centerOf(a,b);
  try{
-  const roots=[];
+  const roots=[],mf=ecorce();
   const list=ts.length?ts:[{m:{outer:{position:c}}}];
   list.forEach(u=>{
    const p=posOf(u);
    for(let k=0;k<3;k++){
     const ang=k*2.09+Math.random()*.5;
-    const sp=new T.Mesh(geo(new T.ConeGeometry(.38,4.6,6)),mkStd('#3c6828','#88ff44',.65,.6,.1));
-    sp.position.set(p.x+Math.cos(ang)*1.1,-2.2,p.z+Math.sin(ang)*1.1);
-    sp.rotation.set(Math.sin(ang)*.22,0,-Math.cos(ang)*.22);
+    const sp=new T.Mesh(racine(),mf);
+    sp.position.set(p.x+Math.cos(ang)*1.35,-4.4,p.z+Math.sin(ang)*1.35);sp.scale.set(2.9,4.4,2.9);sp.castShadow=true;
+    sp.rotation.set(0,Math.PI-ang,-.12);
     g.add(sp);roots.push(sp);
    }
   });
-  await B.tw(460,p=>{roots.forEach(r=>r.position.y=-2.2+p*4.2)},B.easeOut);
+  await B.tw(460,p=>{roots.forEach((r,i)=>r.position.y=-4.4+4.3*Math.max(0,Math.min(1,(p-(i%3)*.12)/.72)))},B.easeOut);
   B.shake(760);B.flash('#a8ff66');ap();
   impactFlash(g,c,'#88ff44',6,16,520);
   burst(c.clone().setY(2),'#e8ff99','#45b832',36,10,6);
-  await B.tw(540,p=>{roots.forEach(r=>{r.position.y=2.0-p*4.4})},B.easeIn);
+  await B.tw(540,p=>{roots.forEach(r=>{r.position.y=-.1-p*4.4})},B.easeIn);
  }finally{clean(g)}
 }
 
@@ -225,23 +243,15 @@ async function titan_sylvorne_foret(a,b,ap){
 async function titan_aurelith_soleil(a,b,ap){
  const g=makeGroup(),c=centerOf(a,b);
  try{
-  const rings=[];
-  for(let i=0;i<3;i++){
-   const tr=new T.Mesh(geo(new T.TorusGeometry(2.2+i*.95,.09,8,42)),mkMat(i===1?'#ffffff':'#ffd452',{blending:T.AdditiveBlending}));
-   tr.position.set(c.x,6.2,c.z);g.add(tr);rings.push(tr);
-  }
   const beam=new T.Mesh(geo(new T.CylinderGeometry(1.4,1.9,14,18,1,true)),mkMat('#ffe885',{blending:T.AdditiveBlending,opacity:0}));
-  beam.position.set(c.x,7,c.z);g.add(beam);
-  await B.tw(520,p=>{
-   rings.forEach((r,i)=>{r.rotation.x=p*(3+i*2);r.rotation.y=p*(2.5-i*1.5);r.scale.setScalar(.3+p*.85)});
-  },B.easeOut);
+  beam.position.set(c.x,7,c.z);g.add(beam);for(const q of [.84,.68,.52,.36]){const e=new T.Mesh(beam.geometry,beam.material);e.scale.set(q,1,q);beam.add(e)}
+  await B.tw(520,p=>{beam.material.opacity=.08*p*p;beam.scale.set(.35+.25*p,1,.35+.25*p)},B.easeOut);
   B.flash('#fff2b2');B.shake(920);ap();
   impactFlash(g,c,'#ffd866',9,20,660);
-  shockRing(g,c,'#ffd166',.6,1.3,760);
+  souffle(c,'#efe4c8','#cbbfa4',1.3);
   burst(c.clone().setY(1.2),'#ffffff','#ffcc33',40,12,6);
   await B.tw(680,p=>{
-   const k=1-p;beam.material.opacity=k*.92;beam.scale.set(1+p*.6,1,1+p*.6);
-   rings.forEach((r,i)=>{r.rotation.x+=.09*(i+1);r.material.opacity=k});
+   const k=1-p;beam.material.opacity=k*.26;beam.scale.set(1+p*.6,1,1+p*.6);
   },B.easeOut);
  }finally{clean(g)}
 }
@@ -255,43 +265,52 @@ async function titan_aurelith_jugement(a,b,ap){
    const ang=i*Math.PI/4;
    const from=V3(c.x+Math.cos(ang)*7.5,7.2,c.z+Math.sin(ang)*7.5);
    const len=from.distanceTo(c);
-   const bm=new T.Mesh(geo(new T.CylinderGeometry(.16,.34,len,10,1,true)),mkMat(i%2?'#88f4ff':'#ffe066',{blending:T.AdditiveBlending}));
+   const bm=new T.Mesh(geo(new T.CylinderGeometry(.03,.17,len,10,1,true)),mkMat(i%2?'#ffd27a':'#ffb84a',{blending:T.AdditiveBlending,opacity:0}));
    bm.position.copy(from).lerp(c,.5);bm.lookAt(c);bm.rotateX(Math.PI/2);
    g.add(bm);beams.push(bm);
   }
-  await B.tw(440,p=>{beams.forEach((m,i)=>{m.scale.set(p*1.2,1,p*1.2);m.material.opacity=p})},B.easeOut);
+  await B.tw(440,p=>{beams.forEach((m,i)=>{m.scale.set(p*1.2,1,p*1.2);m.material.opacity=p*.5})},B.easeOut);
   B.flash('#ffffff');B.shake(860);ap();
   impactFlash(g,c,'#fff2aa',9,20,600);
-  shockRing(g,c,'#98f5ff',.5,1.1,680);
+  souffle(c,'#efe4c8','#cbbfa4',1.1);
   burst(c.clone().setY(1.2),'#ffffff','#ffd866',36,13,5);
-  await B.tw(480,p=>{beams.forEach(m=>{m.material.opacity=1-p;m.scale.set(1.2+p,1,1.2+p)})},B.easeOut);
+  await B.tw(480,p=>{beams.forEach(m=>{m.material.opacity=(1-p)*.5;m.scale.set(1.2+p*.5,1,1.2+p*.5)})},B.easeOut);
  }finally{clean(g)}
 }
 
 /* 9. TITAN NOCTHÉRAX — Mâchoire du Mangeur d'Étoiles (Trou noir + étoiles aspirées) */
+let TXN=null;
+function texNuit(dech){
+ TXN=TXN||{};const k=dech?1:0;if(TXN[k])return TXN[k];const W=dech?128:256,H=256,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');let s=dech?29:7;const al=()=>{s=(s*16807)%2147483647;return s/2147483647};
+ if(dech){const g=[],d=[];for(let i=0;i<=26;i++){const v=i/26,l=Math.sin(v*Math.PI),m=W/2+Math.sin(v*7.3)*9+(al()-.5)*9;g.push([m-l*(9+al()*21),v*(H-12)+6]);d.push([m+l*(9+al()*21),v*(H-12)+6])}
+  const f=()=>{x.beginPath();g.forEach((q,i)=>i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]));d.slice().reverse().forEach(q=>x.lineTo(q[0],q[1]));x.closePath()};
+  x.shadowColor='rgba(120,70,190,.9)';x.shadowBlur=16;f();x.fillStyle='#1b0d33';x.fill();x.shadowBlur=0;x.lineWidth=1.6;x.strokeStyle='rgba(176,140,226,.75)';x.stroke();x.save();f();x.clip()}
+ const g2=x.createLinearGradient(0,0,W,H);g2.addColorStop(0,'#0a0616');g2.addColorStop(.5,'#160a2c');g2.addColorStop(1,'#05030c');x.fillStyle=g2;if(dech)x.globalAlpha=.86;x.fillRect(0,0,W,H);x.globalAlpha=1;
+ for(let i=0;i<14;i++){const px=al()*W,y=al()*H,r=14+al()*38,h=x.createRadialGradient(px,y,0,px,y,r);h.addColorStop(0,'rgba(92,52,150,.26)');h.addColorStop(1,'rgba(92,52,150,0)');x.fillStyle=h;x.fillRect(px-r,y-r,r*2,r*2)}
+ for(let i=0;i<(dech?70:130);i++){x.fillStyle='rgba('+(205+al()*50|0)+',212,255,'+(.3+al()*.7)+')';const r=.4+al()*al()*1.5;x.beginPath();x.arc(al()*W,al()*H,r,0,7);x.fill()}
+ if(dech)x.restore();const tx=new T.CanvasTexture(cv);tx.encoding=T.sRGBEncoding;return TXN[k]=tx;
+}
 async function titan_noctherax_devoreur(a,b,ap){
  const g=makeGroup(),c=centerOf(a,b);
  try{
-  const bh=new T.Mesh(geo(new T.SphereGeometry(1.4,20,14)),mkMat('#090412',{opacity:.98}));
+  const bh=new T.Mesh(geo(new T.SphereGeometry(1.4,20,14)),mkMat('#ffffff',{map:texNuit(0),side:T.DoubleSide,toneMapped:false}));
   bh.position.set(c.x,3.2,c.z);g.add(bh);
-  const halo=new T.Mesh(geo(new T.TorusGeometry(2.1,.22,10,40)),mkMat('#b566ff',{blending:T.AdditiveBlending}));
-  halo.position.copy(bh.position);g.add(halo);
   const stars=[];
   for(let i=0;i<16;i++){
    const ang=Math.random()*6.28,rad=5.5+Math.random()*3.5;
-   const st=new T.Mesh(geo(new T.OctahedronGeometry(.22,0)),mkMat('#e6ccff',{blending:T.AdditiveBlending}));
+   const st=new T.Mesh(geo(new T.OctahedronGeometry(.075,0)),mkMat('#e6ccff',{blending:T.AdditiveBlending}));
    st.userData.p0=V3(c.x+Math.cos(ang)*rad,2+Math.random()*4,c.z+Math.sin(ang)*rad);
    st.position.copy(st.userData.p0);g.add(st);stars.push(st);
   }
   await B.tw(560,p=>{
-   bh.scale.setScalar(.3+p*1.25);halo.rotation.x=p*5;halo.rotation.y=p*7;halo.scale.setScalar(.4+p*1.1);
+   bh.scale.setScalar(.3+p*1.25);bh.rotation.y=p*1.6;bh.rotation.z=p*.7;if(Math.random()<.8)B.pfx(bh.position,{n:2,col:'#3a2458',col2:'#120a20',sp:2.4,up:.2,g:0,drag:2,life:420,size:.5});
    stars.forEach(s=>s.position.lerpVectors(s.userData.p0,bh.position,p*p));
   },B.easeIn);
   B.flash('#a052ff');B.shake(980);ap();
   impactFlash(g,c,'#a655ff',8,18,650);
-  shockRing(g,c,'#b866ff',.6,1.4,780);
+  souffle(c,'#6a6078','#332c40',1.4);
   burst(bh.position,'#e2b8ff','#5c18b8',44,14,5);
-  await B.tw(520,p=>{bh.scale.setScalar(1.55*(1-p));halo.scale.setScalar(1.5+p*3.2);halo.material.opacity=1-p},B.easeOut);
+  await B.tw(520,p=>{bh.scale.setScalar(Math.max(.01,1.55*(1-p)))},B.easeOut);
  }finally{clean(g)}
 }
 
@@ -302,7 +321,7 @@ async function titan_noctherax_fracture(a,b,ap){
   const rifts=[];
   for(let i=0;i<5;i++){
    const ang=(i-2)*.42;
-   const rf=new T.Mesh(geo(new T.PlaneGeometry(.45,7.2)),mkMat(i%2?'#ff55d4':'#9448ff',{blending:T.AdditiveBlending,side:T.DoubleSide}));
+   const rf=new T.Mesh(geo(new T.PlaneGeometry(1.5,6.4)),mkMat('#ffffff',{map:texNuit(1),side:T.DoubleSide,toneMapped:false}));
    rf.position.set(c.x+(i-2)*1.5,2.4,c.z+(i%2?-.8:.8));
    rf.rotation.set(0,ang,.35*(i%2?1:-1));
    rf.scale.set(.05,.05,1);g.add(rf);rifts.push(rf);
@@ -310,8 +329,8 @@ async function titan_noctherax_fracture(a,b,ap){
   await B.tw(420,p=>{rifts.forEach(r=>r.scale.set(p*1.4,p*1.2,1))},B.easeOut);
   B.flash('#c85cff');B.shake(840);ap();
   impactFlash(g,c,'#c055ff',7,16,520);
-  burst(c.clone().setY(1.6),'#ff88ee','#6e22d4',34,12,4.5);
-  await B.tw(480,p=>{rifts.forEach(r=>{r.material.opacity=1-p;r.scale.x=1.4+p*1.6})},B.easeOut);
+  burst(c.clone().setY(1.6),'#cbb4f0','#4a2a86',34,12,4.5);
+  await B.tw(480,p=>{rifts.forEach(r=>{r.material.opacity=1-p*p;r.scale.x=1.4*(1-p*.92)})},B.easeOut);
  }finally{clean(g)}
 }
 
@@ -600,7 +619,7 @@ function hookCine(){
     if(rt){
      const name=rt[k]||rt.ult||rt.special;
      const fn=ANIMS[name];
-     if(fn)return (a,b,ap)=>fn(a,b,ap);
+     if(fn)return (a,b,ap)=>{if(window.TitansAAA3D&&TitansAAA3D.geste)try{TitansAAA3D.geste(a,name,B)}catch(e){}return fn(a,b,ap)};
     }
    }
   }
@@ -612,6 +631,7 @@ hookCine();
 
 window.BossFX={
  ANIMS,ROUTE,
+ images:k=>k==='ondulame'?[texVague()]:k==='noctherax'?[texNuit(0),texNuit(1)]:[],
  play(name,a,b,ap){const fn=ANIMS[name];return fn?fn(a,b,ap||(()=>{})):Promise.resolve()}
 };
 })();

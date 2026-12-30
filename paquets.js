@@ -162,7 +162,7 @@
     m.name = 'paquet'; m.castShadow = false; m.receiveShadow = r.rs; m.renderOrder = r.ro; m.matrixAutoUpdate = false; m.raycast = rien; m.userData.lot = F.q ? lot : null;
     F.L.forEach(function (q) { if (!q.o.frustumCulled) cull = false; q.lot = lot; }); if (F.mob) cull = false; m.frustumCulled = cull; G.add(m); LOTS.push(lot);
     if (F.mob) { lot.S = F.L.map(function (q) { return miroir(q.o); }); lot.n = F.L.length; }
-    if (F.q) { m.frustumCulled = false; lot.cull = cull; } else prend(lot);
+    if (F.q) { m.frustumCulled = false; lot.cull = cull; if (!F.mob) teinte(lot); } else prend(lot);
   }
   /* le paquet remplace ses objets à l'écran et dans l'ombre */
   function prend(lot) {

@@ -508,6 +508,7 @@
   if(!E||!window.THREE)return null;
   if(c&&window.BestiaireHumain&&BestiaireHumain.has(c.id))return buildTitanGLB(c.id,L,team,mul,'models/ennemis_aaa/');
   const tid=detectTitanId(L,c);
+  if(tid&&window.Creat&&Creat.actif&&Creat.dispo(tid)&&!(Creat.rate&&Creat.rate(tid)))return null;   /* Titans à squelette : creatures.js */
   if(tid)return buildTitanGLB(tid,L,team,mul,'models/titans_aaa/');
   const mid=detectMobGlb(L,c);
   if(mid&&beau(mid))return buildTitanGLB(ACTE3[mid],L,team,mul,'models/ennemis_aaa/');

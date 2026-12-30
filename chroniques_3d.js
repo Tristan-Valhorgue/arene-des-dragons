@@ -316,7 +316,7 @@ window.Chroniques3D=(()=>{
    const ids=cast[num][index].split(' ');if(!index&&window.Creat)Creat.pre(cast[num].join(' ').split(' '));if(!num)for(const id of ['fond_feu','fond_eau','fond_nature','fond_lumiere','fond_ombre'])if(get('byId')(id))ids.push(id);
    ids.forEach((id,j)=>{
     const tpl=get('byId')(id)||get('byId')('nihil');if(!tpl)return;
-    const m=get('buildModel')(tpl.look,0,1);
+    const m=get('buildModel')(tpl.look,0,1);if(!m.cr&&m.fig)m.fig.visible=true;
     for(const k of ['base','blob','bub','halo'])if(m[k])m[k].visible=false;
     m.el=null;scene.add(m.outer);
     const e={m,s0:m.outer.scale.clone(),but:!num?(j?1.32:4.15):ids.length===1?4.05:ids.length===2?3.13:2.41,x:(j-(ids.length-1)/2)*(ids.length===2?3.54:2.8)};
@@ -392,6 +392,7 @@ window.Chroniques3D=(()=>{
      get('idleAnim')(m,t+j*.91);
      const sh=shadows[j];sh.visible=true;sh.position.set(X,.046,Z);sh.scale.setScalar((founder?.45:1)/(1+(Y-y)*.17))
     });
+    if(window.TitansAAA3D)try{TitansAAA3D.step(t,dt*1000,scene)}catch(e){}
     if(models.some(e=>e.etat!==etat(e.m)))return;
     pool.visible=night||fire||frost||coast;clock.value=t;energy.value=.08+fireAt*.9;
     // Keep an evenly lit central volume while the camera arcs around the cast.

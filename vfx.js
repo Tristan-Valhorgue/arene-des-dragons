@@ -758,6 +758,7 @@
    if(!C||!C.V||!u||!u.m||k==='basic')return;
    ensureGeo();
    const el=elOf(u),ult=k==='ult',E=elCol(u),p=C.upos(u);
+   if(u.m._tiV&&u.m._tiV.peau){pulseLight(V3().set(p.x,2.6,p.z),E.a,ult?3.6:2.2,ult?15:11,ult?880:480);return}   /* Titans : la charge se lit sur le corps (titans_aaa_3d.js) */
    const c1=col3(E.a),c2=col3(E.b),dur=ult?880:480;
    const g=C.grp();g.position.set(p.x,.07,p.z);
 
@@ -1356,8 +1357,8 @@
   const alive=!u.dead&&u.m&&u.m.outer;
 
   // Aura Nen douce aux VRAIES couleurs du personnage (contour fin, zéro éblouissement)
-  const wantShield=alive&&u.sh>0;
-  const wantUlt=alive&&!wantShield&&u.en>=100;
+  const titV=!!(u.m&&u.m._tiV&&u.m._tiV.peau),wantShield=alive&&!titV&&u.sh>0;
+  const wantUlt=alive&&!titV&&!wantShield&&u.en>=100;
   if(wantShield||wantUlt){
    const [c1,c2]=charAuraCols(u,wantShield);
    const inten=wantShield?.56:.44;
@@ -1374,7 +1375,7 @@
    removeNenAura(fx.nen);fx.nen=null;
   }
 
-  if(alive&&u.en>=100){
+  if(alive&&!titV&&u.en>=100){
    if(!fx.ultRing){
     ensureGeo();
     const E=elCol(u),c1=col3(E.a),c2=col3(E.b);

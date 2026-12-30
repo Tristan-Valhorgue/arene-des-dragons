@@ -307,21 +307,22 @@ function getEclipseTex(){
  });
 }
 /* Fissures radiales 512×512 (sortie de terre, phase 2/3, cataclysme) */
+/* fentes du sol : bords sombres, cœur qui luit ; tracé cassé, inégal, plus large près du Titan (toujours le même dessin) */
+function getFonduTex(){return TX.fondu||(TX.fondu=mkTex(64,(x,s)=>{const g=x.createLinearGradient(0,0,0,s);g.addColorStop(0,'#000');g.addColorStop(.5,'#6a6a6a');g.addColorStop(1,'#fff');x.fillStyle=g;x.fillRect(0,0,s,s)}))}
 function getCracksTex(){
  if(TX.cracks)return TX.cracks;
- return TX.cracks=mkTex(512,(x,s)=>{
-  const c=s/2;x.lineCap='round';x.lineJoin='round';
-  const branch=(ang,r0,r1,w,depth)=>{
-   const segs=4,pts=[[c+Math.cos(ang)*r0,c+Math.sin(ang)*r0]];let a=ang,rr=r0;
-   for(let j=1;j<=segs;j++){rr=lerp(r0,r1,j/segs);a+=((Math.sin(j*12.7+ang*7)*.5)*.28);pts.push([c+Math.cos(a)*rr,c+Math.sin(a)*rr])}
-   [w*2.8,w].forEach((lw,p)=>{
-    x.strokeStyle=p?'rgba(255,255,255,0.96)':'rgba(255,255,255,0.28)';x.lineWidth=lw;
-    x.beginPath();pts.forEach((pt,idx)=>idx?x.lineTo(pt[0],pt[1]):x.moveTo(pt[0],pt[1]));x.stroke();
-   });
-   if(depth>0)for(let k=1;k<pts.length-1;k++)if((k+depth)%2===0)branch(a+(k%2?.45:-.45),lerp(r0,r1,k/segs),r1*.92,w*.55,depth-1);
+ return TX.cracks=mkTex(1024,(x,s)=>{
+  const c=s/2;let g=7;const al=()=>{g=(g*16807)%2147483647;return g/2147483647};
+  const fente=(px,py,ang,long,larg,prof)=>{
+   const n=Math.max(4,Math.round(long/26)),P=[[px,py,larg]];let a=ang;
+   for(let j=1;j<=n;j++){a+=(al()-.5)*(j%2?1.15:.7);a+=(ang-a)*.35;const l=long/n*(.6+al()*.8);px+=Math.cos(a)*l;py+=Math.sin(a)*l;P.push([px,py,larg*Math.pow(1-j/n,.8)*(.55+al()*.75)]);
+    if(prof>0&&j>0&&al()<.42)fente(px,py,a+(al()<.5?-1:1)*(.55+al()*.6),long*(.22+al()*.25),larg*.5*(1-j/n*.6),prof-1)}
+   const bande=(k,coul)=>{x.fillStyle=coul;x.beginPath();const G=[],D=[];P.forEach((p,i)=>{const q=P[Math.min(i+1,P.length-1)],o=P[Math.max(i-1,0)],dx=q[0]-o[0],dy=q[1]-o[1],l=Math.hypot(dx,dy)||1,w=p[2]*k*.5;G.push([p[0]-dy/l*w,p[1]+dx/l*w]);D.push([p[0]+dy/l*w,p[1]-dx/l*w])});
+    G.concat(D.reverse()).forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.closePath();x.fill()};
+   bande(2.3,'rgba(10,8,8,.5)');bande(1.35,'rgba(16,10,8,.85)');bande(.62,'rgba(150,150,150,.95)');bande(.3,'rgba(255,255,255,1)');
   };
-  for(let i=0;i<14;i++)branch(i/14*PI2+Math.sin(i*3.1)*.12,26,238,3.6,1);
-  maskRadialFade(x,s,190,252);
+  let a=.4;for(let i=0;i<8;i++){a+=PI2/8*(.7+al()*.6);const r=s*(.05+al()*.05);fente(c+Math.cos(a)*r,c+Math.sin(a)*r,a+(al()-.5)*.5,s*(.2+al()*.22),s*(.012+al()*.012),2)}
+  maskRadialFade(x,s,s*.3,s*.5);
  });
 }
 function disposeNode(obj){
@@ -335,44 +336,20 @@ function disposeNode(obj){
   if(obj.parent)obj.parent.remove(obj);
  }catch(e){}
 }
-function mkSocle(t,radius,parent,withShards){
- const grp=new THREE.Group(),cBase=new THREE.Color(t.col),cFury=new THREE.Color('#ff3614'),T3=J('T3');
- const mkPlane=(r,tex,op,y)=>{
-  const mat=new THREE.MeshBasicMaterial({color:cBase.clone(),map:tex,transparent:true,opacity:op,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,toneMapped:false});
-  const m=new THREE.Mesh(new THREE.PlaneGeometry(r*2,r*2),mat);m.rotation.x=-PI/2;m.position.y=y;grp.add(m);return{m,mat};
- };
- const glow=mkPlane(radius*1.08,T3.glowTex,.24,.03);
- const seal=mkPlane(radius*1.12,getSealTex(t.k),.75,.045);
- const cracks=mkPlane(radius*1.16,getCracksTex(),.18,.05);
- const outer=mkPlane(radius*1.28,getRuneTex(),.52,.06);
- const shards=[];
- if(withShards){
-  const smat=new THREE.MeshStandardMaterial({color:t.col,emissive:t.col,emissiveIntensity:1.1,roughness:.22,metalness:.25,flatShading:true});
-  for(let i=0;i<6;i++){
-   const a=i/6*PI2,sh=new THREE.Mesh(new THREE.OctahedronGeometry(.26,0),smat);
-   sh.scale.set(.7,2.4,.7);sh.position.set(Math.cos(a)*radius*.96,.68,Math.sin(a)*radius*.96);
-   grp.add(sh);shards.push({m:sh,a,r:radius*.96,mat:smat});
-  }
- }
+/* sous le Titan : le sol fendu, qui luit par les fentes. Plus de sceau, de cercle de runes ni de cristaux dressés. */
+function mkSocle(t,radius,parent){
+ const grp=new THREE.Group(),cBase=new THREE.Color(t.col),cFury=new THREE.Color('#ff3614');
+ const mat=new THREE.MeshBasicMaterial({color:cBase.clone(),map:getCracksTex(),transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide,toneMapped:false});
+ const sol=new THREE.Mesh(new THREE.PlaneGeometry(radius*2.3,radius*2.3),mat);sol.rotation.x=-PI/2;sol.rotation.z=.7;sol.position.y=.05;grp.add(sol);
  if(parent)parent.add(grp);
- const tmpC=new THREE.Color();
- return{
-  grp,seal,outer,cracks,glow,shards,
-  update(tt,st){
-   const fur=st.fur||0,ph=st.phase||1,cata=st.cata||0,crackK=st.crack||0,dim=st.dim!=null?st.dim:1;
-   const spd=1+fur*1.3+(ph-1)*.45+(cata>0?1.1:0);
-   seal.m.rotation.z=tt*.16*spd;outer.m.rotation.z=-tt*.26*spd;cracks.m.rotation.z=seal.m.rotation.z*.5;
-   tmpC.copy(cBase).lerp(cFury,clamp(fur*.55+(ph===3?.3:0),0,.75));
-   seal.mat.color.copy(tmpC);outer.mat.color.copy(tmpC);glow.mat.color.copy(tmpC);
-   if(cata>0){const p=.5+.5*Math.sin(tt*(cata===1?12:7));outer.mat.color.lerp(new THREE.Color('#ffffff'),p*.45)}
-   const pulse=.85+.15*Math.sin(tt*2.4);
-   seal.mat.opacity=clamp((.58+.18*fur+(ph-1)*.1+(cata>0?.22:0))*pulse*dim,0,1);
-   outer.mat.opacity=clamp((.4+.22*fur+(cata>0?.32:0))*dim,0,1);
-   cracks.mat.opacity=clamp((.12+fur*.35+(ph-1)*.18+crackK+.08*Math.sin(tt*3.5))*dim,0,1);
-   glow.mat.opacity=clamp((.2+fur*.22+(ph-1)*.08+(cata>0?.25:0))*dim,0,.85);
-   shards.forEach((s,i)=>{s.m.position.y=.7+Math.sin(tt*1.9+i*1.1)*.22;s.m.rotation.y=tt*.9+i;s.mat.emissiveIntensity=.9+.4*Math.sin(tt*2.5+i)});
-  }
- };
+ let op=0;
+ return{grp,update(tt,st){
+  const fur=st.fur||0,ph=st.phase||1,cata=st.cata||0,crackK=st.crack||0,dim=st.dim!=null?st.dim:1;
+  const n=.5+.5*Math.sin(tt*.9+Math.sin(tt*.43)*2),b=Math.pow(.5+.5*Math.sin(tt*2.3+Math.sin(tt*1.27)*1.9),2);
+  mat.color.copy(cBase).lerp(cFury,clamp(fur*.45+(ph===3?.22:0),0,.6));
+  const but=clamp((.13+.05*n+fur*.2+(ph-1)*.12+crackK*.75+(cata?(cata===1?.55:.34)+.25*b:0))*dim,0,.95);
+  op+=(but-op)*.06;mat.opacity=op;
+ }};
 }
 function titanDim(u){
  const m=u&&u.m,pos=m&&m.outer?m.outer.position:new THREE.Vector3(0,0,0);
@@ -408,12 +385,7 @@ function cleanupCombatFx(){
 function finCombatFx(win){
  if(!combatFx)return;
  combatFx.ending=1;
- if(combatFx.furMesh)combatFx.furMesh.visible=false;
- if(combatFx.phaseGrp)combatFx.phaseGrp.visible=false;
- if(combatFx.cataGrp)combatFx.cataGrp.visible=false;
- if(combatFx.carGrp)combatFx.carGrp.visible=false;
- if(combatFx.mirGrp)combatFx.mirGrp.visible=false;
- if(combatFx.preEcl)combatFx.preEcl.visible=false;
+ if(window.TitansAAA3D&&TitansAAA3D.plaques&&combatFx.u)TitansAAA3D.plaques(combatFx.u.m,false);if(combatFx.carGrp)combatFx.carGrp.visible=false;
  cleanTeam0Fx();
  const fx=combatFx;
  pushCombatAnim(win?700:450,p=>{if(fx!==combatFx)return;fx.socleDim=1-p},()=>{if(fx===combatFx)cleanupCombatFx()});
@@ -425,74 +397,26 @@ function initCombatFx(G,u,t){
  const d=titanDim(u),cCol=new THREE.Color(t.col);
  const socle=mkSocle(t,5.4,root,false);socle.grp.position.copy(u.m.home).setY(.02);
  const light=new THREE.PointLight(t.col,0,26,1.3);light.position.copy(u.m.home).setY(3.4);root.add(light);
- /* Aura de fureur en shader GLSL FBM montant */
- const furMat=new THREE.ShaderMaterial({
-  uniforms:{uT:{value:0},uFur:{value:0},uC1:{value:cCol.clone()},uC2:{value:new THREE.Color('#ff320a')}},
-  vertexShader:'varying vec2 vU;varying vec3 vN,vV;void main(){vU=uv;vec4 mv=modelViewMatrix*vec4(position,1.);vV=normalize(-mv.xyz);vN=normalize(normalMatrix*normal);gl_Position=projectionMatrix*mv;}',
-  fragmentShader:'precision mediump float;uniform float uT,uFur;uniform vec3 uC1,uC2;varying vec2 vU;varying vec3 vN,vV;float hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1.,0.)),f.x),mix(hs(i+vec2(0.,1.)),hs(i+vec2(1.,1.)),f.x),f.y);}float fbm(vec2 p){return ns(p)*.65+ns(p*2.13+vec2(4.1,1.7))*.35;}void main(){float ndv=abs(dot(normalize(vN),normalize(vV)));float edge=smoothstep(.04,.65,ndv);float w1=fbm(vec2(vU.x*8.+sin(vU.y*5.-uT*4.)*.4,vU.y*3.2-uT*3.1));float w2=fbm(vec2(vU.x*13.-uT*1.2,vU.y*5.5-uT*4.6));float fl=smoothstep(.26,.82,w1*.6+w2*.4);float vf=smoothstep(0.,.18,vU.y)*smoothstep(1.,.12,vU.y);vec3 c=mix(uC1,uC2,clamp(uFur*.75+vU.y*.4,0.,1.))*1.35;float a=clamp(fl*vf*edge*(.22+.62*uFur),0.,.78);gl_FragColor=vec4(c,a);}',
-  transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide
- });
- const furMesh=new THREE.Mesh(new THREE.CylinderGeometry(d.r*1.12,d.r*1.38,d.h*1.05,28,1,true),furMat);
- furMesh.position.copy(d.pos).setY(d.h*.52);furMesh.visible=false;root.add(furMesh);
- /* Anneaux de Phase 2 / Phase 3 */
- const phaseGrp=new THREE.Group();phaseGrp.position.copy(d.pos);phaseGrp.visible=false;root.add(phaseGrp);
- const phMat1=new THREE.MeshBasicMaterial({color:cCol.clone(),transparent:true,opacity:.7,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false});
- const phMat2=new THREE.MeshBasicMaterial({color:new THREE.Color('#ff5a2a'),transparent:true,opacity:.75,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false});
- const phR1=new THREE.Mesh(new THREE.TorusGeometry(d.r*1.18,.09,8,48),phMat1);phR1.position.y=d.h*.5;phR1.rotation.x=PI*.38;phaseGrp.add(phR1);
- const phR2=new THREE.Mesh(new THREE.TorusGeometry(d.r*1.32,.08,8,48),phMat2);phR2.position.y=d.h*.54;phR2.rotation.x=-PI*.34;phR2.visible=false;phaseGrp.add(phR2);
- /* Complexe de Charge du Cataclysme (anneaux d'énergie + halo de tension + jauge au sol) */
- const cataGrp=new THREE.Group();cataGrp.position.copy(d.pos);cataGrp.visible=false;root.add(cataGrp);
- const haloMat=new THREE.ShaderMaterial({
-  uniforms:{uT:{value:0},uUrg:{value:0},uRup:{value:0},uC1:{value:cCol.clone()}},
-  vertexShader:'varying vec3 vN,vV;varying vec2 vU;void main(){vU=uv;vec4 mv=modelViewMatrix*vec4(position,1.);vV=normalize(-mv.xyz);vN=normalize(normalMatrix*normal);gl_Position=projectionMatrix*mv;}',
-  fragmentShader:'precision mediump float;uniform float uT,uUrg,uRup;uniform vec3 uC1;varying vec3 vN,vV;varying vec2 vU;void main(){float ndv=abs(dot(normalize(vN),normalize(vV)));float fr=pow(clamp(1.-ndv,0.,1.),1.75);float bands=.5+.5*sin(vU.y*28.-uT*(8.+uUrg*10.));vec3 col=mix(uC1,vec3(1.,.94,.8),clamp(uUrg*.35+uRup*.6,0.,1.))*1.5;float a=clamp((fr*.85+bands*.22)*(.55+.35*sin(uT*9.)),0.,.9);gl_FragColor=vec4(col,a);}',
-  transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide
- });
- const cataHalo=new THREE.Mesh(new THREE.SphereGeometry(d.r*1.16,24,18),haloMat);cataHalo.position.y=d.h*.52;cataGrp.add(cataHalo);
- const cataRings=[];
- for(let i=0;i<3;i++){
-  const rm=new THREE.MeshBasicMaterial({color:i===1?'#ffffff':t.col,transparent:true,opacity:.85,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false});
-  const r=new THREE.Mesh(new THREE.TorusGeometry(d.r*1.25,.085,8,44),rm);r.rotation.x=PI/2;cataGrp.add(r);cataRings.push({m:r,mat:rm});
- }
- const cataGroundMat=new THREE.MeshBasicMaterial({color:cCol.clone(),map:getRuneTex(),transparent:true,opacity:.85,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,toneMapped:false});
- const cataGround=new THREE.Mesh(new THREE.PlaneGeometry(d.r*3.4,d.r*3.4),cataGroundMat);cataGround.rotation.x=-PI/2;cataGround.position.y=.09;cataGrp.add(cataGround);
- /* Carapace de scories (Gorgefonte) */
- let carGrp=null,carShards=[];
+ /* Fureur, phases, charge du cataclysme, miroir, éclipse : c'est le corps lui-même qui les montre (titans_aaa_3d.js, etat()).
+    Au sol, les fentes s'ouvrent pendant la charge. Plus de cylindre, de halo, d'anneaux, de dôme ni de facettes autour de lui. */
+ const cataGroundMat=new THREE.MeshBasicMaterial({color:cCol.clone(),map:getCracksTex(),transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide,toneMapped:false});
+ const cataGround=new THREE.Mesh(new THREE.PlaneGeometry(15,15),cataGroundMat);cataGround.rotation.x=-PI/2;cataGround.rotation.z=2.1;cataGround.position.set(d.home.x,.09,d.home.z);cataGround.visible=false;root.add(cataGround);
+ /* Carapace de scories (Gorgefonte) : plaques posées sur la peau ; anciens rochers cachés, montrés seulement autour du dessin de secours */
+ let shMat=null,carGrp=null,carShards=[];
  if(t.k==='gorgefonte'){
-  carGrp=new THREE.Group();carGrp.position.copy(d.pos);carGrp.visible=false;root.add(carGrp);
-  const shMat=new THREE.MeshStandardMaterial({color:'#241510',emissive:'#ff5a14',emissiveIntensity:1.15,roughness:.58,metalness:.35,flatShading:true});
-  const coreMat=new THREE.MeshBasicMaterial({color:'#ff7a1a',transparent:true,opacity:.14,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false});
-  const core=new THREE.Mesh(new THREE.IcosahedronGeometry(d.r*1.08,1),coreMat);core.position.y=d.h*.48;core.scale.y=1.18;carGrp.add(core);
-  for(let i=0;i<10;i++){
-   const row=i<6?0:1,ang=(row?((i-6)/4):i/6)*PI2+(row?.4:0),rad=d.r*(row?.85:1.12),yy=d.h*(row?.72:.42);
-   const s=new THREE.Mesh(new THREE.DodecahedronGeometry(.62,0),shMat);
-   s.scale.set(1.25,.85,.45);carGrp.add(s);carShards.push({m:s,ang,rad,yy,row});
+  shMat=new THREE.MeshStandardMaterial({color:'#15100e',emissive:'#ff5a14',emissiveIntensity:.03,roughness:.9,metalness:.05,flatShading:true});
+  {
+   carGrp=new THREE.Group();carGrp.position.copy(d.pos);carGrp.visible=false;root.add(carGrp);
+   for(let i=0;i<10;i++){
+    const row=i<6?0:1,ang=(row?((i-6)/4):i/6)*PI2+(row?.4:0),rad=d.r*(row?.6:.8),yy=d.h*(row?.72:.42);
+    const s=new THREE.Mesh(new THREE.DodecahedronGeometry(.62,0),shMat);s.scale.set(1.25,.85,.45);s.position.set(Math.cos(ang)*rad,yy,Math.sin(ang)*rad);s.lookAt(0,yy,0);carGrp.add(s);
+   }
   }
-  carGrp.userData={shMat,coreMat};
  }
- /* Prisme Miroir solaire (Aurélith) */
- let mirGrp=null,mirFacets=[];
- if(t.k==='aurelith'){
-  mirGrp=new THREE.Group();mirGrp.position.copy(d.pos);mirGrp.visible=false;root.add(mirGrp);
-  const domeMat=new THREE.MeshBasicMaterial({color:'#ffe48a',transparent:true,opacity:.22,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,toneMapped:false});
-  const dome=new THREE.Mesh(new THREE.OctahedronGeometry(d.r*1.28,1),domeMat);dome.position.y=d.h*.52;dome.scale.y=1.15;mirGrp.add(dome);
-  const gMat=new THREE.MeshBasicMaterial({color:'#fff6c8',transparent:true,opacity:.85,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false});
-  const g1=new THREE.Mesh(new THREE.TorusGeometry(d.r*1.32,.07,8,48),gMat);g1.position.y=d.h*.52;g1.rotation.x=PI*.3;mirGrp.add(g1);
-  const g2=new THREE.Mesh(new THREE.TorusGeometry(d.r*1.24,.06,8,48),gMat);g2.position.y=d.h*.52;g2.rotation.y=PI*.4;mirGrp.add(g2);
-  const fMat=new THREE.MeshStandardMaterial({color:'#fff3c4',emissive:'#ffd166',emissiveIntensity:1.1,roughness:.08,metalness:.85,transparent:true,opacity:.86,flatShading:true});
-  for(let i=0;i<6;i++){
-   const m=new THREE.Mesh(new THREE.OctahedronGeometry(.46,0),fMat);m.scale.set(.55,1.45,.18);mirGrp.add(m);mirFacets.push({m,a:i/6*PI2});
-  }
-  mirGrp.userData={dome,domeMat,g1,g2,gMat,fMat};
- }
- /* Couronne pré-éclipse (Nocthérax) */
- let preEcl=null,preEclMat=null;
- if(t.k==='noctherax'){
-  preEclMat=new THREE.MeshBasicMaterial({color:'#b07dff',map:getEclipseTex(),transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,toneMapped:false});
-  preEcl=new THREE.Mesh(new THREE.PlaneGeometry(5.2,5.2),preEclMat);preEcl.position.copy(d.pos).setY(d.h+1.3);preEcl.visible=false;root.add(preEcl);
- }
- combatFx={G,u,t,root,socle,light,furMesh,furMat,phaseGrp,phR1,phR2,phMat1,phMat2,cataGrp,cataHalo,haloMat,cataRings,cataGround,cataGroundMat,
-  carGrp,carShards,carAnim:1,mirGrp,mirFacets,mirAnim:1,preEcl,preEclMat,vtxMap:new Map(),rootMap:new Map(),anims:[],socleDim:1,dimActive:0,_ptAcc:0,_lastPh:1,_animFn:null};
+ /* les grandes images peintes de ce Titan (racines, vague, tourbillon, éclipse, déchirures de nuit) : prêtes avant le premier coup, pas pendant */
+ try{const px=(window.BossFX&&BossFX.images?BossFX.images(t.k):[]).concat(t.k==='sylvorne'?[getSealTex('sylvorne')]:t.k==='ondulame'?[getVortexTex(),getRuneTex()]:t.k==='noctherax'?[getEclipseTex()]:[]);if(T3.renderer)px.forEach(q=>T3.renderer.initTexture(q))}catch(e){console.warn('Titans (images) :',e)}
+ combatFx={G,u,t,root,socle,light,cataGround,cataGroundMat,cataK:0,shMat,
+  carGrp,vtxMap:new Map(),rootMap:new Map(),anims:[],socleDim:1,dimActive:0,_ptAcc:0,_lastPh:1,_animFn:null};
  combatFx._animFn=(tt,dt)=>stepCombatFx(tt,dt);
  T3.envAnim.push(combatFx._animFn);
 }
@@ -504,8 +428,8 @@ function ensureVortex(x){
  const disc=new THREE.Mesh(new THREE.PlaneGeometry(3.8,3.8),matD);disc.rotation.x=-PI/2;grp.add(disc);
  const matR=new THREE.MeshBasicMaterial({color:'#bff4ff',map:getRuneTex(),transparent:true,opacity:.85,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,toneMapped:false});
  const ring=new THREE.Mesh(new THREE.PlaneGeometry(4.2,4.2),matR);ring.rotation.x=-PI/2;ring.position.y=.02;grp.add(ring);
- const matH=new THREE.MeshBasicMaterial({color:'#5ee0ff',transparent:true,opacity:.36,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,toneMapped:false});
- const helix=new THREE.Mesh(new THREE.CylinderGeometry(.95,1.55,2.2,18,1,true),matH);helix.position.y=1.1;grp.add(helix);
+ const matH=new THREE.MeshBasicMaterial({color:'#5ee0ff',map:getFonduTex(),transparent:true,opacity:.16,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,toneMapped:false});
+ const helix=new THREE.Mesh(new THREE.CylinderGeometry(.95,1.55,2.2,18,1,true),matH);helix.position.y=1.1;grp.add(colonneDouce(helix,[.8,.6]));
  v={grp,disc,ring,helix,matD,matR,matH,t:0};fx.vtxMap.set(x,v);return v;
 }
 function ensureRoots(x){
@@ -530,81 +454,27 @@ function stepCombatFx(tt,dt){
  const G=J('G'),S=J('S'),T3=J('T3');
  if(!G||G!==fx.G||!S||S.screen!=='battle'||!J('V')){cleanupCombatFx();return}
  const u=fx.u,R=G.tit;if(!u||!R)return;
+ {const act=G.active===u&&!!(u.m&&u.m._tiV),Q=window.TCAD&&TCAD.pc;if(Q){if(!Q.fo0)Q.fo0=Q.fo;Q.fo=Q.fo0*(act?1.4:1)}
+  if(act){if(!fx.ondes||!fx.ondes.length){fx.ondes=[];T3.scene.traverse(o=>{const g=o.isMesh&&o.geometry;if(g&&g.type==='RingGeometry'&&g.parameters&&g.parameters.innerRadius===.91)fx.ondes.push(o)})}
+   for(const o of fx.ondes)o.visible=false}}
  const d=titanDim(u),furK=clamp(R.fur/REG.fureurMax,0,1),dim=(fx.socleDim!=null?fx.socleDim:1)*(u.tpl.id==='ti_aurelith'?.45:1);
  const cataOn=!fx.ending&&(u.tC>0||u._cataWait);
  const seveOk=R.id==='sylvorne'&&!has(u,'burn')&&!has(u,'scandal');
  fx.socle.grp.position.set(d.home.x,.02,d.home.z);
  fx.socle.update(tt,{fur:fx.ending?0:furK,phase:R.ph,cata:cataOn?(u.tC<=1?1:2):0,crack:R.ph>=2?.25:0,dim:R.id==='sylvorne'&&!seveOk?dim*.55:dim});
  fx.light.position.set(d.pos.x,3.4+d.iy,d.pos.z);
- /* Aura de Fureur */
- if(!fx.ending&&!u.dead&&R.fur>0.01){
-  fx.furMesh.visible=true;fx.furMesh.position.set(d.pos.x,d.h*.52+d.iy,d.pos.z);
-  fx.furMat.uniforms.uT.value=tt;fx.furMat.uniforms.uFur.value=clamp(R.fur/1.5,0.12,1);
- }else fx.furMesh.visible=false;
- /* Phases 2 & 3 */
- if(!fx.ending&&!u.dead&&R.ph>=2){
-  fx.phaseGrp.visible=true;fx.phaseGrp.position.set(d.pos.x,d.pos.y+d.iy,d.pos.z);
-  fx.phR1.rotation.z=tt*1.6;fx.phR1.rotation.y=tt*.7;fx.phMat1.opacity=.45+.25*Math.sin(tt*3.5);
-  fx.phR2.visible=R.ph>=3;
-  if(R.ph>=3){fx.phR2.rotation.z=-tt*2.4;fx.phR2.rotation.x=-PI*.34+Math.sin(tt*2)*.15;fx.phMat2.opacity=.55+.3*Math.sin(tt*5)}
- }else fx.phaseGrp.visible=false;
- /* Charge du Cataclysme : anneaux d'énergie + halo de tension + particules montantes */
- if(!fx.ending&&!u.dead&&cataOn){
-  fx.cataGrp.visible=true;fx.cataGrp.position.set(d.pos.x,d.pos.y+d.iy,d.pos.z);
-  const urg=u.tC<=1?1:0,rup=u.tH0?clamp((u.tH0-(u.hp+u.sh))/R.rup,0,1):0;
-  fx.haloMat.uniforms.uT.value=tt;fx.haloMat.uniforms.uUrg.value=urg;fx.haloMat.uniforms.uRup.value=rup;
-  fx.cataHalo.scale.setScalar(1+.06*Math.sin(tt*(urg?11:6)));
-  fx.cataGround.position.set(d.home.x-d.pos.x,.09-d.iy,d.home.z-d.pos.z);
-  fx.cataGround.rotation.z=tt*(urg?2.4:1.1);fx.cataGroundMat.opacity=.65+.3*Math.sin(tt*(urg?10:5));
-  fx.cataRings.forEach((cr,i)=>{
-   const f=(tt*(urg?.95:.52)+i/3)%1;
-   cr.m.position.y=.2+f*d.h*.95;cr.m.scale.setScalar(1.25-.45*f);cr.m.rotation.z=tt*(i%2?-2.5:2.5);
-   cr.mat.opacity=Math.sin(f*PI)*(urg?.95:.72);
-  });
- }else fx.cataGrp.visible=false;
+ /* Ce que le corps doit montrer */
+ const urg=u.tC<=1?1:0,rup=cataOn&&u.tH0?clamp((u.tH0-(u.hp+u.sh))/R.rup,0,1):0,car=!fx.ending&&!u.dead&&R.id==='gorgefonte'&&!!u.tCar&&u.sh>0,mir=!fx.ending&&!u.dead&&R.id==='aurelith'&&!!u.tMir;
+ if(window.TitansAAA3D&&TitansAAA3D.etat&&u.m)TitansAAA3D.etat(u.m,{cam:(J('T3')||{}).camera,cata:cataOn&&!u.dead?1:0,urg,rup,ph:fx.ending?1:R.ph,fur:fx.ending?0:furK,car,mir,ecl:!fx.ending&&!u.dead&&R.id==='noctherax'&&R.ecl<=1});
+ {const T3=J('T3');if(T3&&T3.ring&&G.active===u&&u.m&&u.m._tiV&&u.m._tiV.peau)T3.ring.visible=false}   /* son tour : sa fiche s'encadre, pas de cercle sous ses pieds */
+ /* Charge du cataclysme : les fentes du sol s'ouvrent autour de lui */
+ {const b=!fx.ending&&!u.dead&&cataOn?1:0;fx.cataK+=(b-fx.cataK)*Math.min(1,dt/(b?900:420));fx.cataGround.visible=fx.cataK>.02;
+  if(fx.cataGround.visible){const s=Math.pow(.5+.5*Math.sin(tt*(urg?3.6:2.1)+Math.sin(tt*1.3)*1.8),2);fx.cataGround.scale.setScalar(.45+.55*eo(fx.cataK));fx.cataGroundMat.opacity=fx.cataK*(.4+(urg?.4:.2)*s)}}
  /* Carapace de scories (Gorgefonte) */
- if(fx.carGrp){
-  const showCar=!fx.ending&&!u.dead&&R.id==='gorgefonte'&&u.tCar&&u.sh>0;
-  fx.carGrp.visible=!!showCar;
-  if(showCar){
-   fx.carGrp.position.set(d.pos.x,d.pos.y+d.iy,d.pos.z);fx.carAnim=Math.min(1,fx.carAnim+dt/320);
-   const k=1+(1-eo(fx.carAnim))*.85;
-   fx.carShards.forEach((s,i)=>{
-    const a=s.ang+tt*(s.row?-.45:.35);
-    s.m.position.set(Math.cos(a)*s.rad*k,s.yy+Math.sin(tt*2.4+i)*.22,Math.sin(a)*s.rad*k);
-    s.m.lookAt(d.pos.x,d.pos.y+d.iy+s.yy,d.pos.z);s.m.rotation.z+=tt*.6+i;
-   });
-   fx.carGrp.userData.shMat.emissiveIntensity=.9+.45*Math.sin(tt*4);
-   fx.carGrp.userData.coreMat.opacity=.12+.06*Math.sin(tt*5);
-  }
- }
- /* Miroir solaire (Aurélith) */
- if(fx.mirGrp){
-  const showMir=!fx.ending&&!u.dead&&R.id==='aurelith'&&u.tMir;
-  fx.mirGrp.visible=!!showMir;
-  if(showMir){
-   fx.mirGrp.position.set(d.pos.x,d.pos.y+d.iy,d.pos.z);fx.mirAnim=Math.min(1,fx.mirAnim+dt/320);
-   const sc=eo(fx.mirAnim),ud=fx.mirGrp.userData;
-   fx.mirGrp.scale.setScalar(Math.max(.05,sc));
-   ud.dome.rotation.y=tt*.45;ud.domeMat.opacity=.07+.04*Math.sin(tt*4);ud.gMat.opacity=.5;
-   ud.g1.rotation.z=tt*1.7;ud.g2.rotation.x=-tt*1.4;ud.g2.rotation.z=tt*.9;
-   fx.mirFacets.forEach((f,i)=>{
-    const a=f.a+tt*1.05;f.m.position.set(Math.cos(a)*d.r*1.36,d.h*.52+Math.sin(tt*2.6+i)*.35,Math.sin(a)*d.r*1.36);
-    f.m.rotation.set(0,-a+PI/2,Math.sin(tt*2+i)*.15);
-   });
-   if(u._mirHit){u._mirHit=0;fxMiroirReflet(u)}
-  }
- }
- /* Pré-éclipse (Nocthérax) */
- if(fx.preEcl){
-  const showPre=!fx.ending&&!u.dead&&R.id==='noctherax'&&R.ecl<=1;
-  fx.preEcl.visible=showPre;
-  if(showPre){
-   fx.preEcl.position.set(d.pos.x,d.h+1.3,d.pos.z);
-   if(T3&&T3.camera)fx.preEcl.quaternion.copy(T3.camera.quaternion);
-   fx.preEclMat.opacity=.55+.35*Math.sin(tt*5);
-  }
- }
+ if(fx.shMat){const pose=window.TitansAAA3D&&TitansAAA3D.plaques&&TitansAAA3D.plaques(u.m,car,fx.shMat);
+  if(fx.carGrp){fx.carGrp.visible=car&&!pose&&(!u.m.fig||u.m.fig.visible);fx.carGrp.position.set(d.pos.x,d.pos.y+d.iy,d.pos.z)}
+  if(car)fx.shMat.emissiveIntensity=.03+.02*Math.sin(tt*.9+Math.sin(tt*.4)*2)}
+ if(u._mirHit){if(mir)fxMiroirReflet(u);u._mirHit=0}
  /* Vortex marin d'Ondulame & Racines lumineuses de Sylvorne sur l'équipe 0 */
  const alive0=G.units.filter(x=>x.team===0&&!x.dead&&x.m);
  alive0.forEach(x=>{
@@ -633,16 +503,6 @@ function stepCombatFx(tt,dt){
  if(!fx.ending&&!u.dead&&fx._ptAcc>=110){
   fx._ptAcc=0;const pfx=F('pfx');
   if(pfx){
-   if(R.fur>.15){
-    const nF=Math.min(4,1+Math.floor(R.fur));
-    pfx({x:d.pos.x,y:.6,z:d.pos.z},{n:nF,col:R.fur>=1?'#ff4a1a':fx.t.col,col2:'#ffd166',sp:1.4,up:2.8+R.fur,g:-1.2,drag:.9,tb:3,life:820,size:.2,spread:d.r*1.5});
-   }
-   if(cataOn){
-    const a=Math.random()*PI2,rr=d.r*1.25;
-    pfx({x:d.pos.x+Math.cos(a)*rr,y:.25,z:d.pos.z+Math.sin(a)*rr},{n:u.tC<=1?4:2,col:u.tC<=1?'#ffffff':fx.t.col,col2:fx.t.col,sp:.9,up:4.5,g:-2,drag:.6,life:780,size:u.tC<=1?.24:.18});
-   }
-   if(R.id==='gorgefonte'&&u.tCar&&u.sh>0)pfx({x:d.pos.x,y:d.h*.45,z:d.pos.z},{n:2,col:'#ff6a1a',col2:'#ffd166',sp:2.1,up:1.4,g:3,drag:.8,life:600,size:.17,spread:d.r*1.4});
-   if(R.id==='aurelith'&&u.tMir)pfx({x:d.pos.x,y:d.h*.5,z:d.pos.z},{n:2,col:'#fff4b8',col2:'#ffd166',sp:1.6,up:1.1,g:-.5,drag:1.4,life:650,size:.16,spread:d.r*1.6});
    if(R.id==='ondulame')fx.vtxMap.forEach((v,x)=>{const up=F('upos')(x);pfx({x:up.x,y:.2,z:up.z},{n:2,col:x.hp<x.max*REG.mareeSeuil&&!x.sh?'#ff7096':'#8fe0ff',col2:'#ffffff',ring:1,sp:2.2,up:2.2,drag:1.5,life:520,size:.15})});
   }
  }
@@ -658,131 +518,111 @@ function fxPhaseTransition(u,ph){
  const d=titanDim(u),t=combatFx.t,pfx=F('pfx');
  combatFx.flashLum=ph===3?6.5:4.5;
  F('shake')(ph===3?850:520);F('flash')(t.col+(ph===3?'66':'44'));
- F('ringFx')(d.pos,t.col,10+ph*2,900);F('ringFx')(d.pos,'#ffffff',6+ph,650);
- if(pfx)pfx({x:d.pos.x,y:1.2,z:d.pos.z},{n:ph===3?38:24,col:t.col,col2:'#ffffff',sp:9+ph*2,up:5,g:6,drag:.9,life:950,size:.28,bn:1});
+ if(window.TitansAAA3D&&TitansAAA3D.eclat)TitansAAA3D.eclat(u.m,ph===3?1.5:1.1);
+ souffleSol(d.pos,ph===3?9:6);
+ if(pfx)pfx({x:d.pos.x,y:1.2,z:d.pos.z},{n:ph===3?30:18,col:t.col,col2:'#ffe9c8',sp:8+ph*2,up:5,g:9,drag:.9,life:950,size:.2,bn:1});
  if(ph===3)try{F('roar')(u)}catch(e){}
  const grp=new THREE.Group();grp.position.copy(d.pos);combatFx.root.add(grp);
- const matP=new THREE.MeshBasicMaterial({color:ph===3?'#ff5a2a':t.col,transparent:true,opacity:.75,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,toneMapped:false});
- const pil=new THREE.Mesh(new THREE.CylinderGeometry(d.r*.9,d.r*1.35,d.h*2.2,24,1,true),matP);pil.position.y=d.h*1.1;grp.add(pil);
  const matC=new THREE.MeshBasicMaterial({color:t.col,map:getCracksTex(),transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,toneMapped:false});
  const cr=new THREE.Mesh(new THREE.PlaneGeometry(13,13),matC);cr.rotation.x=-PI/2;cr.position.y=.08;grp.add(cr);
- pushCombatAnim(780,p=>{pil.scale.set(1+p*1.4,1,1+p*1.4);matP.opacity=.75*(1-p);matC.opacity=.95*(1-p)},()=>disposeNode(grp));
+ pushCombatAnim(1300,p=>{matC.opacity=.95*(1-p)*(1-p)},()=>disposeNode(grp));
 }
 function fxCataAnnonce(u,col){
  if(!combatFx||!u||!u.m)return;
- const d=titanDim(u),pfx=F('pfx');combatFx.flashLum=3.6;
- if(pfx)pfx({x:d.pos.x,y:.4,z:d.pos.z},{n:22,col:col||combatFx.t.col,col2:'#ffffff',ring:1,sp:3.2,up:5.2,g:-1.5,drag:.8,life:900,size:.24});
- const mat=new THREE.MeshBasicMaterial({color:col||combatFx.t.col,transparent:true,opacity:.55,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,toneMapped:false});
- const m=new THREE.Mesh(new THREE.CylinderGeometry(d.r*.65,d.r*1.15,d.h*1.7,20,1,true),mat);m.position.set(d.pos.x,d.h*.85,d.pos.z);combatFx.root.add(m);
- pushCombatAnim(620,p=>{m.scale.set(1.2-p*.45,1+p*.2,1.2-p*.45);mat.opacity=.55*Math.sin(p*PI)},()=>disposeNode(m));
+ combatFx.flashLum=2.6;const d=titanDim(u);if(window.TitansAAA3D&&TitansAAA3D.eclat)TitansAAA3D.eclat(u.m,.9);
+ souffleSol(d.pos,5);
 }
 function fxCataBrise(u){
  if(!combatFx||!u||!u.m)return;
  const d=titanDim(u),pfx=F('pfx');combatFx.flashLum=5.5;
- F('ringFx')(d.pos,'#ffffff',10,700);F('ringFx')(d.pos,'#ffd166',7,550);
+ if(window.TitansAAA3D&&TitansAAA3D.eclat)TitansAAA3D.eclat(u.m,1.6);
  if(pfx)pfx({x:d.pos.x,y:d.h*.5,z:d.pos.z},{n:34,col:'#ffffff',col2:'#ffd166',sp:11,up:3.5,g:9,drag:.85,life:800,size:.26,bn:1});
- const grp=new THREE.Group();grp.position.copy(d.pos);combatFx.root.add(grp);
- const rings=[];
- for(let i=0;i<3;i++){
-  const mat=new THREE.MeshBasicMaterial({color:i%2?'#ffd166':'#ffffff',transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false});
-  const r=new THREE.Mesh(new THREE.TorusGeometry(d.r*1.2,.1,8,40),mat);r.position.y=d.h*(.25+i*.25);r.rotation.set(PI/2+.2*(i-1),i*.5,0);grp.add(r);rings.push({m:r,mat});
- }
- pushCombatAnim(480,p=>rings.forEach((r,i)=>{r.m.scale.setScalar(1+p*2.6);r.m.rotation.z+=.12*(i%2?1:-1);r.mat.opacity=.9*(1-p)}),()=>disposeNode(grp));
 }
 function fxCataclysmeImpact(u,pv){
  if(!combatFx||!u||!u.m)return;
  const d=titanDim(u),t=combatFx.t,pfx=F('pfx'),fs=pv?[pv]:foes(u);
  combatFx.flashLum=6.5;
  const ctr=new THREE.Vector3();if(fs.length){fs.forEach(x=>ctr.add(F('upos')(x)));ctr.multiplyScalar(1/fs.length)}else ctr.set(-5,0,0);
- F('ringFx')(ctr,t.col,pv?8:14,850);F('ringFx')(ctr,'#ffffff',pv?5:9,650);
+ souffleSol(ctr,pv?8:14);F('smoke')(ctr.clone().setY(.5),pv?5:9,POUS(t,'#4a413b'),2.6,.9);
  const grp=new THREE.Group();combatFx.root.add(grp);
  const matC=new THREE.MeshBasicMaterial({color:t.col,map:getCracksTex(),transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,toneMapped:false});
  const cr=new THREE.Mesh(new THREE.PlaneGeometry(pv?8:14,pv?8:14),matC);cr.rotation.x=-PI/2;cr.position.set(ctr.x,.08,ctr.z);grp.add(cr);
  const beams=fs.map(x=>{
-  const xp=F('upos')(x),bm=new THREE.MeshBasicMaterial({color:t.col,transparent:true,opacity:.72,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,toneMapped:false});
-  const b=new THREE.Mesh(new THREE.CylinderGeometry(.55,1.35,14,16,1,true),bm);b.position.set(xp.x,7,xp.z);grp.add(b);
+  const xp=F('upos')(x),bm=new THREE.MeshBasicMaterial({color:t.col,transparent:true,opacity:.055,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,toneMapped:false});
+  const b=colonneDouce(new THREE.Mesh(new THREE.CylinderGeometry(.55,1.35,14,16,1,true),bm),[.8,.6,.42,.25]);b.position.set(xp.x,7,xp.z);grp.add(b);
   if(pfx)pfx({x:xp.x,y:.8,z:xp.z},{n:22,col:t.col,col2:'#ffffff',sp:9.5,up:5.5,g:11,drag:.85,life:750,size:.26,bn:1});
   return{m:b,mat:bm};
  });
- pushCombatAnim(760,p=>{matC.opacity=.95*(1-p);beams.forEach(b=>{b.m.scale.set(1+p*1.1,1,1+p*1.1);b.mat.opacity=.72*(1-p)})},()=>disposeNode(grp));
+ pushCombatAnim(760,p=>{matC.opacity=.95*(1-p);beams.forEach(b=>{b.m.scale.set(1+p*1.1,1,1+p*1.1);b.mat.opacity=.055*(1-p)})},()=>disposeNode(grp));
 }
 function fxCarapacePose(u){
  if(!combatFx||!u||!u.m)return;
- combatFx.carAnim=0;combatFx.flashLum=3.4;
+ combatFx.flashLum=2.4;
  const d=titanDim(u),pfx=F('pfx');
- F('ringFx')(d.pos,'#ff6a1a',7,650);
- if(pfx)pfx({x:d.pos.x,y:1.5,z:d.pos.z},{n:24,col:'#ff6a1a',col2:'#ffd166',inw:d.r*2.1,life:360,size:.25});
+ if(pfx)pfx({x:d.pos.x,y:1.2,z:d.pos.z},{n:16,col:'#8a5a40',col2:'#ff7a2a',sp:3,up:4.5,g:9,drag:.9,life:620,size:.2,spread:d.r*1.2,bn:1});
  F('smoke')(F('wp')(u,1.5),6,'#2a1a14',2.2,.9);
 }
 function fxCarapaceBris(u){
  if(!combatFx||!u||!u.m)return;
  const d=titanDim(u),pfx=F('pfx');combatFx.flashLum=4.8;
- F('ringFx')(d.pos,'#ff6a1a',9,700);F('ringFx')(d.pos,'#ffffff',6,520);F('shake')(450);
+ F('shake')(450);if(window.TitansAAA3D&&TitansAAA3D.eclat)TitansAAA3D.eclat(u.m,1.3);
  if(pfx)pfx({x:d.pos.x,y:d.h*.48,z:d.pos.z},{n:36,col:'#ff7a1a',col2:'#ffd166',sp:11.5,up:4.5,g:16,drag:.75,life:820,size:.26,bn:2});
  F('smoke')(F('wp')(u,1.6),7,'#2c1f1a',2.2,1.1);
  const grp=new THREE.Group();grp.position.copy(d.pos);combatFx.root.add(grp);
- const mat=new THREE.MeshStandardMaterial({color:'#2c1a14',emissive:'#ff6a1a',emissiveIntensity:1.5,roughness:.5,flatShading:true});
+ const mat=new THREE.MeshStandardMaterial({color:'#17110f',emissive:'#ff6a1a',emissiveIntensity:.14,roughness:.9,flatShading:true});
  const shards=[];
  for(let i=0;i<12;i++){
-  const a=i/12*PI2+rd(-.2,.2),m=new THREE.Mesh(new THREE.DodecahedronGeometry(.48,0),mat);
-  m.scale.set(1.2,.75,.5);m.position.set(Math.cos(a)*d.r,d.h*(.25+Math.random()*.45),Math.sin(a)*d.r);grp.add(m);
+  const a=i/12*PI2+rd(-.2,.2),m=new THREE.Mesh(window.TitansAAA3D&&TitansAAA3D.roche?TitansAAA3D.roche():new THREE.DodecahedronGeometry(.48,0),mat);
+  m.scale.set(.6,.42,.3);m.position.set(Math.cos(a)*d.r,d.h*(.25+Math.random()*.45),Math.sin(a)*d.r);grp.add(m);
   shards.push({m,vx:Math.cos(a)*rd(5,10),vy:rd(3,7.5),vz:Math.sin(a)*rd(5,10),rx:rd(-8,8),rz:rd(-8,8),y0:m.position.y,x0:m.position.x,z0:m.position.z});
  }
  pushCombatAnim(780,p=>{
   const s=p*.78;shards.forEach(q=>{
    const y=Math.max(.12,q.y0+q.vy*s-9.5*s*s);
    q.m.position.set(q.x0+q.vx*s,y,q.z0+q.vz*s);q.m.rotation.x=q.rx*s;q.m.rotation.z=q.rz*s;
-   q.m.scale.setScalar(Math.max(.02,1-p*.85));
-  });mat.emissiveIntensity=1.5*(1-p);
+   q.m.scale.multiplyScalar(p>.6?.94:1);
+  });mat.emissiveIntensity=.14*(1-p);
  },()=>disposeNode(grp));
 }
 function fxEngloutissement(mq,bas){
  if(!combatFx||!mq||!mq.m)return;
  const p0=F('upos')(mq),pfx=F('pfx');
- F('ringFx')(p0,'#3ac8ff',bas?7:4.5,820);if(bas)F('ringFx')(p0,'#ffffff',4.5,600);
+ souffleSol(p0,bas?7:4.5,'#cfe6ee');
  if(pfx)pfx({x:p0.x,y:.6,z:p0.z},{n:bas?34:22,col:'#8fe0ff',col2:'#2299ff',sp:bas?9:6.5,up:bas?7.5:5,g:13,drag:.8,life:800,size:.22,bn:1});
  F('smoke')(F('wp')(mq,.8),bas?6:4,'#d8f6ff',1.6,.9);
  const grp=new THREE.Group();grp.position.set(p0.x,.06,p0.z);combatFx.root.add(grp);
  const matD=new THREE.MeshBasicMaterial({color:'#3ac8ff',map:getVortexTex(),transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,toneMapped:false});
  const disc=new THREE.Mesh(new THREE.PlaneGeometry(bas?6.2:4.6,bas?6.2:4.6),matD);disc.rotation.x=-PI/2;grp.add(disc);
- const matC=new THREE.MeshBasicMaterial({color:'#9be8ff',transparent:true,opacity:.75,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,toneMapped:false});
- const geyser=new THREE.Mesh(new THREE.CylinderGeometry(bas?1.4:1.0,.5,bas?9.5:6,20,1,true),matC);geyser.position.y=bas?4.7:3;grp.add(geyser);
+ const matC=new THREE.MeshBasicMaterial({color:'#7fcfe8',transparent:true,opacity:.13,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,toneMapped:false});
+ const geyser=new THREE.Mesh(new THREE.CylinderGeometry(bas?1.4:1.0,.5,bas?9.5:6,20,1,true),matC);geyser.position.y=bas?4.7:3;grp.add(colonneDouce(geyser,[.8,.6,.4]));
  pushCombatAnim(820,p=>{
   const k=Math.sin(p*PI);disc.rotation.z=-p*10;disc.scale.setScalar(.8+p*.9);matD.opacity=.95*(1-p);
-  geyser.rotation.y=p*12;geyser.scale.set(.7+k*.8,Math.max(.08,k*1.15),.7+k*.8);matC.opacity=.75*k;
+  geyser.rotation.y=p*12;geyser.scale.set(.7+k*.8,Math.max(.08,k*1.15),.7+k*.8);matC.opacity=.13*k;
  },()=>disposeNode(grp));
 }
 function fxSeve(u){
  if(!combatFx||!u||!u.m)return;
  const d=titanDim(u),pfx=F('pfx');
- F('ringFx')(d.pos,'#8be04a',6.5,720);
+ if(window.TitansAAA3D&&TitansAAA3D.eclat)TitansAAA3D.eclat(u.m,.9);
  if(pfx)pfx({x:d.pos.x,y:.7,z:d.pos.z},{n:22,col:'#b7f36b',col2:'#fff6b0',sp:1.6,up:3.8,g:-1.2,drag:.9,tb:4,life:920,size:.22,spread:d.r*1.4});
- const grp=new THREE.Group();grp.position.copy(d.pos);combatFx.root.add(grp);
- const rings=[];
- for(let i=0;i<2;i++){
-  const mat=new THREE.MeshBasicMaterial({color:i?'#e9ffb0':'#8be04a',transparent:true,opacity:.85,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false});
-  const r=new THREE.Mesh(new THREE.TorusGeometry(d.r*1.15,.08,8,40),mat);r.rotation.x=PI/2;grp.add(r);rings.push({m:r,mat});
- }
- pushCombatAnim(680,p=>rings.forEach((r,i)=>{const q=clamp(p*1.2-i*.18,0,1);r.m.position.y=.2+q*d.h*.92;r.m.scale.setScalar(1.1-.25*q);r.mat.opacity=.85*Math.sin(q*PI)}),()=>disposeNode(grp));
 }
 function fxRacines(x){
  if(!x)return;x._tiRoot=1;
  if(!combatFx||!x.m)return;
  ensureRoots(x);
  const p0=F('upos')(x),pfx=F('pfx');
- F('ringFx')(p0,'#8be04a',3.5,580);
+ souffleSol(p0,3.5);
  if(pfx)pfx({x:p0.x,y:.4,z:p0.z},{n:18,col:'#8be04a',col2:'#e9ffb0',sp:4.2,up:3.5,g:4,drag:1.2,tb:5,life:780,size:.2});
 }
 function fxMiroirDebut(u){
  if(!combatFx||!u||!u.m)return;
- combatFx.mirAnim=0;combatFx.flashLum=4.2;
+ combatFx.flashLum=3.2;if(window.TitansAAA3D&&TitansAAA3D.eclat)TitansAAA3D.eclat(u.m,1.1);
  const d=titanDim(u),pfx=F('pfx');
  if(pfx)pfx({x:d.pos.x,y:d.h*.5,z:d.pos.z},{n:26,col:'#ffffff',col2:'#ffd166',sp:6.5,up:2,g:1,drag:1.3,life:720,size:.22});
 }
 function fxMiroirReflet(u){
  if(!combatFx||!u||!u.m)return;
- const d=titanDim(u),pfx=F('pfx');combatFx.flashLum=4.4;
- F('ringFx')(d.pos,'#fff1b8',5.5,420);
+ const d=titanDim(u),pfx=F('pfx');combatFx.flashLum=3.4;if(window.TitansAAA3D&&TitansAAA3D.eclat)TitansAAA3D.eclat(u.m,1);
  if(pfx)pfx({x:d.pos.x-1.2,y:d.h*.5,z:d.pos.z},{n:16,col:'#ffffff',col2:'#ffd166',sp:9,up:1,g:2,drag:1.2,life:460,size:.22});
 }
 function fxMiroirFin(u){
@@ -803,7 +643,6 @@ function fxEclipse(u){
  const drains=[];
  targets.forEach(x=>{
   const xp=F('upos')(x);
-  F('ringFx')(xp,'#b07dff',3.2,650);
   if(pfx)pfx({x:xp.x,y:1.2,z:xp.z},{n:12,col:'#b07dff',col2:'#ff5a8a',sp:2.2,up:3.4,g:-1,drag:1.1,life:800,size:.2});
   for(let k=0;k<3;k++){
    const o=new THREE.Mesh(new THREE.OctahedronGeometry(.22,0),matOrbs);grp.add(o);
@@ -854,16 +693,27 @@ function depart(G){
  const R=G.tit={k:0,n:G.titEq.length,p:G.titP,id:t.k,deg:G.titEq.map(()=>0),fur:0,ph:1,phM:1,cata:0,brises:0,tours:0,max:u.max,rup:rupt(t.k,G.titP),ecl:REG.eclipse,dead:[]};
  G.t0=1e9;/* pas d'« anti-enlisement » du jeu : c'est la fureur du titan qui fait finir l'assaut */u.titan=1;u.enr=1;u.en=0;u.atk0=u.atk;u.tT=0;u.tC=0;piege(u,R);
 }
-/* juste après la construction 3D : le titan encore plus grand, cercle de runes au sol */
+/* souffle au ras du sol, à la place des cerceaux de couleur */
+function souffleSol(p,r,c){const f=F('pfx'),t=combatFx&&combatFx.t;c=c||(t&&POUS(t,'#8a8078'))||'#8a8078';if(f)f({x:p.x,y:.25,z:p.z},{n:Math.round(8+r*2.2),col:c,col2:'#4a413b',sp:2+r*.75,up:.8,g:1.4,drag:.9,life:760,size:.34,spread:r*.18,bn:1})}
+/* colonne à bord fondu : épaisseurs emboîtées, même forme et même matière */
+function colonneDouce(b,L){for(const q of L){const e=new THREE.Mesh(b.geometry,b.material);e.scale.set(q,1,q);b.add(e)}return b}
+/* l'onde en anneau du moteur, cachée pour les Titans */
+function sansOnde(){const S=(J('T3')||{}).scene;if(S)S.traverse(o=>{if(o.isMesh&&o.visible&&o.position.y===.18&&/Ring/.test(o.geometry&&o.geometry.type||''))o.visible=false})}
+const POUS=(t,c)=>window.TitansAAA3D&&(TitansAAA3D.REG[t.id]||{}).pous||c;   /* poussière de la couleur de son sol */
+function taillePose(m){if(!m._tiV||!m._tiV.peau)return 0;m.outer.scale.setScalar(1);return TitansAAA3D.taille(m,J('ZH')<=480?'tel':'pc')}
+/* juste après la construction 3D : le titan encore plus grand, sol fendu sous lui */
 function monte(G){
  if(!G||G.kind!=='tit'||!J('V'))return;const u=G.units.find(x=>x.titan);if(!u||!u.m)return;const m=u.m,t=TI(G.titK);
+ if(!(window.TitansAAA3D&&TitansAAA3D.taille&&taillePose(m))){
+ if(m._tiV)m.surPose=()=>{if(taillePose(m)&&combatFx&&combatFx.u===u)combatFx.socleDim=1};
  /* plus grand qu'un Ancien, mais jamais coupé par le haut de l'écran : hauteur plafonnée */
  let k=REG.taille;try{const b=new THREE.Box3().setFromObject(m.outer),h=b.max.y-b.min.y;if(h>0)k=clamp(REG.hauteur/h,.75,REG.taille)}catch(e){}
  m.outer.scale.setScalar(k);m.hk=(m.hk||1)*k;
  /* repère « affaibli » (cône rouge du jeu) : juste au-dessus du sommet réel du titan, quel que soit son modèle */
- try{m.outer.updateMatrixWorld(true);const bb=new THREE.Box3(),sk=[m.blob,m.base,m.deb,m.bub,m.halo],vu=o=>{if(sk.indexOf(o)>=0||!o.visible||/^tit_aaa_/.test(o.name||''))return;
+ try{m.outer.updateMatrixWorld(true);const bb=new THREE.Box3(),sk=[m.blob,m.base,m.deb,m.bub,m.halo],vu=o=>{if(sk.indexOf(o)>=0||(!o.visible&&o!==m.fig)||/^tit_aaa_/.test(o.name||''))return;
   if(o.isMesh&&o.geometry&&o.geometry.attributes&&o.geometry.attributes.position){const g=o.geometry;if(!g.boundingBox)g.computeBoundingBox();bb.union(g.boundingBox.clone().applyMatrix4(o.matrixWorld))}o.children.forEach(vu)};
   vu(m.outer);const top=(bb.max.y-m.outer.position.y)/k;if(isFinite(top)&&top>0&&top<60)m.dky=top+.45/k}catch(e){}
+ }
  try{initCombatFx(G,u,t)}catch(e){console.warn('Titans (cercle) :',e)}
 }
 const titan=G=>G&&G.units.find(x=>x.titan&&x.team===1);
@@ -895,14 +745,14 @@ function relais(G){
 }
 /* ====================== mécaniques ====================== */
 function tourAnnonce(u,txt,ban,sub,col){
- pop(u,txt,'debuff');if(J('V')){if(ban)F('banner')(ban,1,sub);if(u.m){F('ringFx')(F('upos')(u),col||'#ff8a2a',9,900);F('burstAt')(F('wp')(u,2.6),col||'#ffb347',20,1);fxCataAnnonce(u,col)}}
+ pop(u,txt,'debuff');if(J('V')){if(ban)F('banner')(ban,1,sub);if(u.m){F('burstAt')(F('wp')(u,1.2),col||'#ffb347',12,1);fxCataAnnonce(u,col)}}
  F('sfx')('buff');F('render')();F('later')(()=>F('endTurn')(u),1100);
 }
 function cataclysme(u){
  const G=J('G'),R=G.tit,t=TI(R.id),pv=foes(u).find(x=>has(x,'taunt'));R.cata++;u.tC=0;u._cataWait=0;
  if(pv){log(`${Nn(pv)} encaisse seul ${t.cata} !`);hit(u,pv,REG.coupProv/.55)}
  else{log(`<b>${t.cata}</b> s’abat sur toute ton équipe !`);foes(u).forEach(x=>hit(u,x,REG.coupTous/.55))}
- if(J('V')){F('shake')(900);F('flash')(t.col+'55');fxCataclysmeImpact(u,pv);if(window.MoteurAAA){const tp=pv&&pv.m?F('upos')(pv):new THREE.Vector3(-4.5,0,0);MoteurAAA.ultImpact(tp,t.col,1.75);}}
+ if(J('V')){F('shake')(900);F('flash')(t.col+'55');fxCataclysmeImpact(u,pv);if(window.MoteurAAA){const tp=pv&&pv.m?F('upos')(pv):new THREE.Vector3(-4.5,0,0);MoteurAAA.ultImpact(tp,t.col,1.75);sansOnde();}}
 }
 function carapace(u,R){
  if(u.dead)return;shield(u,REG.carapace);u.tCar=1;pop(u,'CARAPACE DE SCORIES','buff');log(`${Nn(u)} se couvre d’une <b>carapace de scories</b> : elle renvoie ${Math.round(REG.carapaceRenvoi*100)} % des coups tant qu’elle tient.`);
@@ -927,11 +777,11 @@ function propre(u,R){
   const mq=foes(u).find(x=>x.tMq);
   if(mq){mq.tMq=0;
    const bas=mq.hp<mq.max*REG.mareeSeuil&&!mq.sh;
-   if(V&&mq.m){F('ringFx')(F('upos')(mq),'#3ac8ff',4,800);F('burstAt')(F('wp')(mq,1),'#8fe0ff',22,0);F('shake')(500);fxEngloutissement(mq,bas)}
+   if(V&&mq.m){F('burstAt')(F('wp')(mq,1),'#8fe0ff',22,0);F('shake')(500);fxEngloutissement(mq,bas)}
    if(bas){log(`<b>${t.nom} engloutit ${Nn(mq)} !</b>`);pop(mq,'ENGLOUTI','crit');dmg(mq,mq.hp+mq.sh,false,'englouti')}
    else{log(`${t.nom} tente d’engloutir ${Nn(mq)}, qui résiste.`);dmg(mq,Math.max(1,Math.round(mq.max*REG.mareeCoup*(has(mq,'defUp')?.5:1))),false,'marée')}
    F('sfx')('crit');F('render')();F('later')(()=>F('endTurn')(u),1000);return true}
-  if(u.tT%REG.maree===1){const x=plusBlesse(u);if(x){x.tMq=1;pop(x,'MARQUÉ PAR LA MARÉE','debuff');log(`${t.nom} fixe ${Nn(x)} : <b>il l’engloutira à son prochain tour</b> s’il est sous ${Math.round(REG.mareeSeuil*100)} % de PV.`);if(V){F('banner')('Marqué par la marée',1,x.tpl.name+' : soigne-le ou protège-le');if(x.m){ensureVortex(x);F('ringFx')(F('upos')(x),'#3ac8ff',3.2,650)}}}}
+  if(u.tT%REG.maree===1){const x=plusBlesse(u);if(x){x.tMq=1;pop(x,'MARQUÉ PAR LA MARÉE','debuff');log(`${t.nom} fixe ${Nn(x)} : <b>il l’engloutira à son prochain tour</b> s’il est sous ${Math.round(REG.mareeSeuil*100)} % de PV.`);if(V){F('banner')('Marqué par la marée',1,x.tpl.name+' : soigne-le ou protège-le');if(x.m){ensureVortex(x)}}}}
   return false}
  if(R.id==='sylvorne'){
   if(!has(u,'burn')&&!has(u,'scandal')&&u.hp<u.max){const v=Math.round(u.max*REG.seve);u.hp=Math.min(u.max,u.hp+v);pop(u,'SÈVE +'+nb(v),'heal');if(V)fxSeve(u)}
@@ -1061,8 +911,9 @@ function scene(k,entree){
  E.socle=null;E.lum=null;E.rimLum=null;E.ring=null;
  F('viewClear')(t.monde);
  E.root=new THREE.Group();T3.view.add(E.root);
- const m=F('buildModel')(t.look,1,2*REG.taille);m.base.visible=false;m.outer.position.set(0,0,-2);m.outer.rotation.y=0;m.ph0=Math.random()*9;E.root.add(m.outer);E.m=m;E.mk=k;
- E.socle=mkSocle(t,6.2,E.root,true);E.socle.grp.position.set(0,.04,-2);
+ const m=F('buildModel')(t.look,1,2*REG.taille);m.base.visible=false;m.outer.position.set(0,0,-2);m.outer.rotation.y=m._tiV&&window.TitansAAA3D?-.3*((TitansAAA3D.REG[t.id]||{}).vis||0):0;m.ph0=Math.random()*9;E.root.add(m.outer);E.m=m;E.mk=k;
+ if(window.TitansAAA3D&&TitansAAA3D.taille){if(m._tiV&&m._tiV.peau)TitansAAA3D.taille(m,'antre');else if(m._tiV)m._tiV.mode='antre'}
+ E.socle=mkSocle(t,6.2,E.root);E.socle.grp.position.set(0,.04,-2);
  const L=new THREE.PointLight(t.col,1.9,44,1.2);L.position.set(0,5.5,2.5);E.root.add(L);E.lum=L;
  const RL=new THREE.PointLight(t.col,1.4,38,1.3);RL.position.set(0,7.5,-7.5);E.root.add(RL);E.rimLum=RL;
  E.dist=17;if(entree)return sortieDeTerre();
@@ -1071,17 +922,20 @@ async function sortieDeTerre(){
  const g=++E.gen,m=E.m,t=TI(E.mk);if(!m)return;cine(1);const u={m,team:1,dead:false,tpl:F('byId')(t.id),eff:[],sh:0,en:0};
  cleanEmerge();
  const em=new THREE.Group();em.position.set(0,0,-2);if(E.root)E.root.add(em);E.emerge=em;
- const debMat=new THREE.MeshStandardMaterial({color:'#38302c',emissive:t.col,emissiveIntensity:.85,roughness:.72,flatShading:true});
+ const debMat=new THREE.MeshStandardMaterial({color:'#38302c',emissive:t.col,emissiveIntensity:.04,roughness:.95,flatShading:true});
  const shards=[];
  for(let i=0;i<14;i++){
-  const a=i/14*PI2+rd(-.2,.2),r0=rd(1.5,5.2),s=new THREE.Mesh(new THREE.DodecahedronGeometry(rd(.32,.65),0),debMat);
-  s.scale.set(rd(.7,1.4),rd(.6,1.5),rd(.7,1.4));s.position.set(Math.cos(a)*r0,-.5,Math.sin(a)*r0);em.add(s);
-  shards.push({m:s,x0:Math.cos(a)*r0,z0:Math.sin(a)*r0,vx:Math.cos(a)*rd(3,6.8),vz:Math.sin(a)*rd(3,6.8),vy:rd(6,11.5),rx:rd(-6,6),rz:rd(-6,6),delay:rd(0,.35)});
+  const a=i/14*PI2+rd(-.2,.2),r0=rd(1.5,5.2),ro=window.TitansAAA3D&&TitansAAA3D.roche?TitansAAA3D.roche():0,s=new THREE.Mesh(ro||new THREE.DodecahedronGeometry(1,0),debMat),sr=rd(.26,.6);
+  s.visible=false;s.position.set(Math.cos(a)*r0,-.5,Math.sin(a)*r0);em.add(s);
+  shards.push({m:s,sx:sr*rd(.8,1.3),sy:sr*rd(.7,1.2),sz:sr*rd(.8,1.3),x0:Math.cos(a)*r0,z0:Math.sin(a)*r0,vx:Math.cos(a)*rd(3,6.8),vz:Math.sin(a)*rd(3,6.8),vy:rd(6,11.5),rx:rd(-6,6),rz:rd(-6,6),delay:rd(0,.35)});
  }
  const crMat=new THREE.MeshBasicMaterial({color:t.col,map:getCracksTex(),transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,toneMapped:false});
  const crMesh=new THREE.Mesh(new THREE.PlaneGeometry(16,16),crMat);crMesh.rotation.x=-PI/2;crMesh.position.y=.08;em.add(crMesh);
  const pos=new THREE.Vector3(0,.2,-2),pfx=F('pfx');
- m.outer.position.y=-17;msg(t.nom,t.ep,'titre');F('sfx')('cast',t.el);F('shake')(2150);
+ m.outer.position.y=-17;msg(t.nom,t.ep,'titre');
+ /* il ne sort de terre qu'une fois son modèle arrivé (8 s au plus) : ensuite c'est le dessin de secours qui sort ; « Passer » coupe l'attente */
+ if(window.Creat&&Creat.pret){const t0=performance.now();while(!E.skip&&!Creat.pret(t.id)&&!(m.fig&&m.fig.visible)&&performance.now()-t0<9000){await pause(120);if(g!==E.gen){cleanEmerge();return}}}
+ F('sfx')('cast',t.el);F('shake')(2150);
  /* Phase 1 : grondement souterrain et fractures lumineuses */
  await anim(340,p=>{
   E.emergP=p*.4;crMat.opacity=p*.95;crMesh.scale.setScalar(.7+.3*p);
@@ -1101,31 +955,26 @@ async function sortieDeTerre(){
    if(q<=0){s.m.visible=false;return}
    s.m.visible=true;const tt=q*1.25;
    s.m.position.set(s.x0+s.vx*tt,Math.max(-.4,tt*s.vy-7.5*tt*tt),s.z0+s.vz*tt);
-   s.m.rotation.x=s.rx*tt;s.m.rotation.z=s.rz*tt;s.m.scale.setScalar(1-q*.4);
+   s.m.rotation.x=s.rx*tt;s.m.rotation.z=s.rz*tt;s.m.scale.set(s.sx,s.sy,s.sz).multiplyScalar(1-q*.4);
   });
-  if(p>nextRing){nextRing+=.28;F('ringFx')(pos,p>.7?t.col:'#c9bfa8',6+p*7,680);F('smoke')(pos.clone().add(new THREE.Vector3(rd(-4,4),.5,rd(-3,3))),3,'#3a3430',2.4,.8)}
+  if(p>nextRing){nextRing+=.16;F('smoke')(pos.clone().add(new THREE.Vector3(rd(-4,4),.5,rd(-3,3))),3,POUS(t,'#3a3430'),2.4,.8)}
   if(pfx&&Math.random()<.55)pfx({x:rd(-4.5,4.5),y:.35,z:-2+rd(-3.5,3.5)},{n:3,col:Math.random()<.5?t.col:'#c9bfa8',col2:'#ffffff',sp:4.2,up:5.2,g:10,drag:.8,life:680,size:.22,bn:1});
  });
  if(g!==E.gen){cleanEmerge();return}
  m.outer.position.set(0,0,-2);E.emergP=0;
  /* Phase 3 : impact final, pilier d'énergie et rugissement */
- F('ringFx')(pos,t.col,13,950);F('ringFx')(pos,'#ffffff',8,650);
+ if(window.TitansAAA3D&&TitansAAA3D.eclat)TitansAAA3D.eclat(m,1.4);
  if(pfx)pfx({x:0,y:1.2,z:-2},{n:38,col:t.col,col2:'#ffffff',sp:8.5,up:6.5,g:6,drag:.9,life:1050,size:.28,bn:1});
- F('smoke')(pos.clone().setY(.6),6,'#3a3430',2.8,1.1);
+ souffleSol(pos,6,POUS(t,'#3a3430'));
  F('flash')(t.col+'55');F('roar')(u);F('sfx')('ult');
- if(E.root){
-  const pMat=new THREE.MeshBasicMaterial({color:t.col,transparent:true,opacity:.72,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,toneMapped:false});
-  const pil=new THREE.Mesh(new THREE.CylinderGeometry(1.4,2.8,20,24,1,true),pMat);pil.position.set(0,10,-2);E.root.add(pil);
-  pushLairFx(760,q=>{pil.scale.set(1+q*1.8,1,1+q*1.8);pMat.opacity=.72*(1-q)},()=>disposeNode(pil));
- }
  cleanEmerge();
- if(window.MoteurAAA)MoteurAAA.impact({x:0,y:0.4,z:-2},t.col,1.55);
+ if(window.MoteurAAA){MoteurAAA.impact({x:0,y:0.4,z:-2},((J('ELS')||{})[t.el]||{}).c||t.col,1.55);const S=(J('T3')||{}).scene;/* sans l'anneau de l'onde */if(S)S.traverse(o=>{if(o.isMesh&&o.visible&&o.position.y===.18&&Math.abs(o.scale.x-1.2)<1e-6)o.visible=false})};
  await pause(1450);if(g!==E.gen)return;msg(null);cine(0);F('render')();
 }
 async function lancer(){
  const t=choisi(),p=palChoisi(t.k);if(E.cine||!equipes().some(x=>x.length)||p>vaincus(t.k))return;
  E.prep=0;if(!J('V')||!E.live){combat(t.k,p);return}
- const g=++E.gen;cine(1);F('render')();const m=E.m;if(m){F('roar')({m,team:1,dead:false,tpl:F('byId')(t.id),eff:[],sh:0,en:0});F('shake')(700);F('ringFx')(new THREE.Vector3(0,.2,-2),t.col,10,800)}
+ const g=++E.gen;cine(1);F('render')();const m=E.m;if(m){F('roar')({m,team:1,dead:false,tpl:F('byId')(t.id),eff:[],sh:0,en:0});F('shake')(700);if(window.TitansAAA3D&&TitansAAA3D.eclat)TitansAAA3D.eclat(m,1.5)}
  msg('À l’assaut !',`${t.nom} · palier ${REG.paliers[p].n}`,'titre');F('sfx')('swipe');
  const d0=E.dist;await anim(1300,p_=>{E.dist=lerp(d0,7,ei(p_));if(E.lum)E.lum.intensity=1.9+p_*2.2},e=>e);if(g!==E.gen)return;fondu(1);await pause(450);if(g!==E.gen||!E.live)return;
  msg(null);cine(0);combat(t.k,p);
@@ -1134,7 +983,7 @@ const ei=e=>e*e;
 async function retour(P){
  const g=E.gen,t=TI(P.k);cine(1);
  await pause(400);if(g!==E.gen)return;
- if(P.win){if(E.m){E.m.outer.position.y=0;const p0=new THREE.Vector3(0,.2,-2);F('ringFx')(p0,t.col,11,900);F('burstAt')(new THREE.Vector3(0,3,-2),t.col,28,3)}msg(P.first?'Titan apaisé !':'Victoire',P.first?`Palier ${REG.paliers[P.p].n} franchi pour la première fois`:`${t.nom} retombe dans son sommeil`,'vic');F('sfx')(P.first?'lvl':'coin')}
+ if(P.win){if(E.m){E.m.outer.position.y=0;F('burstAt')(new THREE.Vector3(0,3,-2),t.col,28,3)}msg(P.first?'Titan apaisé !':'Victoire',P.first?`Palier ${REG.paliers[P.p].n} franchi pour la première fois`:`${t.nom} retombe dans son sommeil`,'vic');F('sfx')(P.first?'lvl':'coin')}
  else{F('shake')(400);F('sfx')('debuff');msg('Assaut terminé',`${pc(P.rew?P.rew.part:0)} % de ses PV · ${P.conseil}`,'def')}
  await pause(P.win?2400:3400);if(g!==E.gen)return;msg(null);cine(0);F('render')();
 }
@@ -1142,6 +991,7 @@ function entrer(){
  if(ouvert()&&window.Histoire&&Histoire.page)try{Histoire.page('titans')}catch(e){}/* page « Titans » des Chroniques */
  const T3=J('T3');E.live=true;E.gen++;E.tw=[];E.fx=[];E.skip=0;E.w=0;E.m=null;E.mk='';E.prep=0;E.ptAcc=0;
  const t=choisi();scene(t.k,false);
+ if(ouvert()&&!E.av&&window.Creat&&Creat.actif&&Creat.url&&window.Compact&&Compact.chauffe&&!(navigator.connection&&navigator.connection.saveData)){E.av=1;(async()=>{const t0=performance.now();while(!Creat.pret(t.id)&&performance.now()-t0<20000)await new Promise(r=>setTimeout(r,300));for(const q of TIT){if(!E.live){E.av=0;return}if(q.id!==t.id&&!Creat.pret(q.id))try{await Compact.chauffe(Creat.url(q.id))}catch(e){}}})()}
  const P=E.pend;E.pend=null;
  if(P)retour(P);else if(ouvert()&&E.prev!=='battle')sortieDeTerre();
  ecoute();

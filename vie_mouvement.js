@@ -108,8 +108,8 @@ function neuf(m,t){
  outils();VM.stats.modeles++;
  const S={g:((graine+=7919)*48271)%2147483647||1,t,w:1,x:new Float64Array(NR),v:new Float64Array(NR),c:new Float64Array(NR)};
  for(let i=0;i<5;i++)alea(S);
- S.titan=/^ti_/.test(m.kind||'');
- S.drag=!!(m.tsg&&m.tsg.length>=8&&!m.titanGlb&&!m.hum&&!m.kind);
+ S.titan=!!m._tiV||/^ti_/.test(m.kind||'');   /* _tiV : titans_aaa_3d.js, posé à la construction */
+ S.drag=!S.titan&&!!(m.tsg&&m.tsg.length>=8&&!m.titanGlb&&!m.hum&&!m.kind);
  if(S.drag){
   if(!angleAppui)angleAppui=new THREE.Euler();
   S.ondes=new Float64Array(m.tsg.length);
@@ -506,6 +506,7 @@ function pas(m,t,tp,fl,tip,lift,ql){
 
 /* ---------- coup reçu : la réaction part du côté d'où vient le coup ---------- */
 VM.coup=(m,A)=>{
+ if(VM.actif&&m&&m._tiV&&window.TitansAAA3D&&TitansAAA3D.choc)try{return TitansAAA3D.choc(m,A)}catch(e){return}
  const S=m&&m.vm;if(!VM.actif||!S||S.titan)return;
  try{let x=0,z=1,f=.45;
   if(A&&A.m&&A.m.outer&&A.m!==m){V3.copy(A.m.outer.position);V3.sub(m.outer.position);const a=m.outer.rotation.y,l=Math.hypot(V3.x,V3.z)||1,dx=V3.x/l,dz=V3.z/l;x=dx*cos(a)-dz*sin(a);z=dx*sin(a)+dz*cos(a);f=1}

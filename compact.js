@@ -106,6 +106,7 @@
     setTimeout(function () { var x = BM.get(im); if (x && x.b === b) lache(im); }, 30000);            // jamais montrée : la mémoire est rendue, l'image d'origine reste
   }
   C.garde = garde;
+  C.vue = function (im) { var x = BM.get(im); return x && !x.y ? x.b : im; };
   /* trop d'images déjà décodées qui attendent d'être montrées : la suivante prend l'ancien chemin (elle sera décodée au moment de servir) */
   function decode(blob, y) {
     if (poids + cours * 4.2e6 > MAX) return Promise.reject(0);

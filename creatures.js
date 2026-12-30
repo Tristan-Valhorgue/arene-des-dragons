@@ -17,7 +17,7 @@
    Essais : ?creat=liste:brasero lit models/creatures2/brasero.glb même s'il n'est pas dans DISPO ;
             ?creat=essai:brasero lit essais/creatures2_test/brasero.glb. */
 (()=>{
- const DISPO='bouture sylvaris yggra prisme brasero bruine scorie pyroclaste corail suie rocaille sylve mycelia fulgur givrelame ronce lueur maelstrom pyrrhos miasme nocturne ignis erebe abysse fumerolle gaia hantise ignivar kaldera leviathan lierre mordeseve nacrelune nerys nihil noxar remous sequoia thalassa thalweg umbrielle orfeo aurea astrae solarion gnomon aurore celeste clairon ossuaire simulacre calcine cendrelys';
+ const DISPO='ti_gorgefonte ti_ondulame ti_sylvorne ti_aurelith ti_noctherax bouture sylvaris yggra prisme brasero bruine scorie pyroclaste corail suie rocaille sylve mycelia fulgur givrelame ronce lueur maelstrom pyrrhos miasme nocturne ignis erebe abysse fumerolle gaia hantise ignivar kaldera leviathan lierre mordeseve nacrelune nerys nihil noxar remous sequoia thalassa thalweg umbrielle orfeo aurea astrae solarion gnomon aurore celeste clairon ossuaire simulacre calcine cendrelys';
  const Q=(location.search.match(/[?&]creat=([^&]*)/)||[])[1];
  let DIR='models/creatures2/',LISTE=DISPO.split(' ').filter(Boolean);
  if(Q&&Q.indexOf('essai:')===0){DIR='essais/creatures2_test/';LISTE=decodeURIComponent(Q.slice(6)).split(',').filter(Boolean)}
@@ -110,8 +110,8 @@
  /* ---------- lecture d'un GLB v2 (glTF 2.0 standard : un maillage avec peau, une matière, textures intégrées) ---------- */
  const cache={};let recents=[],averti={};
  function lire(id,fini){
-  const e=cache[id]={q:[]},t0=performance.now();
-  const rate=x=>{e.rate=1;const q=e.q;e.q=null;C.stats.rates++;if(!averti[id]){averti[id]=1;console.warn('creatures.js : '+id+' : modèle illisible, dessin d\'origine gardé',x||'')}fini&&fini()};
+  const t0=performance.now(),e=cache[id]={q:[],t0};
+  const rate=x=>{e.rate=1;const q=e.q;e.q=null;C.stats.rates++;/* Titans : le dessin de secours, caché en attendant, doit réapparaître */if(q&&/^ti_/.test(id))q.forEach(f=>{try{f()}catch(y){}});if(!averti[id]){averti[id]=1;console.warn('creatures.js : '+id+' : modèle illisible, dessin d\'origine gardé',x||'')}fini&&fini()};
   if(!window.fetch||!window.TextDecoder)return rate('navigateur');
   fetch(urlG(id)).then(r=>{if(!r.ok)throw 'absent';return r.arrayBuffer()}).then(ab=>{
    const dv=new DataView(ab);if(dv.getUint32(0,true)!==0x46546C67||dv.getUint32(4,true)!==2)throw 'pas un GLB';
@@ -140,7 +140,7 @@
    const ok=()=>{if(--att||e.rate)return;e.ok=1;C.stats.charges++;C.stats.ms[id]=Math.round(performance.now()-t0);const q=e.q;e.q=null;q.forEach(f=>f());fini&&fini()};
    ks.forEach(k=>{const gi=J.images[im[k]],v=gi&&J.bufferViews[gi.bufferView];if(!v)throw 'image';
     const u=URL.createObjectURL(new Blob([new Uint8Array(ab,B+(v.byteOffset||0),v.byteLength)],{type:gi.mimeType})),img=new Image();
-    img.onload=()=>{URL.revokeObjectURL(u);e.im[k]=reduire(img);ok()};img.onerror=()=>{URL.revokeObjectURL(u);rate('image')};img.src=u});
+    img.onload=()=>{URL.revokeObjectURL(u);e.im[k]=reduire(img,/^ti_/.test(id)?2:1);ok()};img.onerror=()=>{URL.revokeObjectURL(u);rate('image')};img.src=u});
   }).catch(rate);
  }
  /* le fichier ne garde que la moitié droite : on refait la gauche (miroir x, os gauche/droite échangés, triangles
@@ -160,9 +160,9 @@
   U.nz=g.u.nz;W.nz=g.w.nz;return {p:P,n:N,t:null,u:U,j:Jn,w:W,i:I};
  }
  /* téléphone : textures réduites avant envoi à la carte graphique (moins de mémoire) */
- function reduire(img){
-  const s=Math.max(img.width,img.height);if(s<=TEX)return img;
-  const k=TEX/s,c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+ function reduire(img,f){
+  const lim=TEX*(f||1),s=Math.max(img.width,img.height);if(s<=lim)return img;
+  const k=lim/s,c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
   c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c;
  }
  /* textures (partagées entre exemplaires), refaites depuis l'image gardée si elles ont été libérées */
@@ -172,6 +172,7 @@
   [['col',1],['nrm',0],['orm',0],['lum',1]].forEach(([k,s])=>{if(e.im[k]&&!e.tx[k])e.tx[k]=mk(e.im[k],s)});
   recents=[id].concat(recents.filter(x=>x!==id));
   recents.splice(GARDE_TEX).forEach(k=>{const f=cache[k];if(f&&f.tx){Object.keys(f.tx).forEach(x=>{f.tx[x]&&f.tx[x].dispose()});f.tx=null}});
+  if(PETIT)recents.filter(k=>/^ti_/.test(k)).slice(2).forEach(k=>{recents.splice(recents.indexOf(k),1);const f=cache[k];if(f&&f.tx){Object.keys(f.tx).forEach(x=>{f.tx[x]&&f.tx[x].dispose()});f.tx=null}});   /* Titans : deux au plus, leurs images sont lourdes */
  }
  /* géométrie partagée entre exemplaires (la peau est calculée par la carte graphique, os par exemplaire) */
  function geometrie(e){
@@ -284,7 +285,8 @@
    if((e.x.yeux===0||SANS_YEUX.indexOf(id)>=0)&&m.eyes)m.eyes.visible=false;
    cabre(m,CABRE[id]);
    m.mats.push(mat);m.cr=id;m.crR=null;C.stats.poses++;
-   if(window.DragonsAAA3D&&DragonsAAA3D.dressV2)try{DragonsAAA3D.dressV2(m,x,mat,id)}catch(er){}
+   if(/^ti_/.test(id)){m.fig.visible=true;if(window.TitansAAA3D&&TitansAAA3D.dressV2)try{TitansAAA3D.dressV2(m,x,mat,id,e)}catch(er){console.error('TitansAAA3D',id,er)}}
+   else if(window.DragonsAAA3D&&DragonsAAA3D.dressV2)try{DragonsAAA3D.dressV2(m,x,mat,id)}catch(er){}
   }catch(err){C.stats.rates++;if(!averti[id+'p']){averti[id+'p']=1;console.warn('creatures.js : '+id+' : modèle non posé, dessin d\'origine gardé',err)}}
  }
  C.pose=(m,id)=>{
@@ -295,10 +297,15 @@
   if(!e){lire(id);e=cache[id]}
   if(!e.q)return;
   m.crR=repos(m);   // le jeu va animer les articulations avant l'arrivée du modèle
-  e.q.push(()=>{if(m.outer.parent&&!e.rate)appliquer(m,id,e);else m.crR=null});
+  /* Titans : jamais le dessin de secours pendant l'attente (de la poussière à sa place) ; il revient si le fichier manque, ou 8 s après la demande du fichier */
+  if(/^ti_/.test(id)){const r=8000-(performance.now()-e.t0);if(r>0){m.fig.visible=false;setTimeout(()=>{if(!m.cr)m.fig.visible=true},r)}if(window.TitansAAA3D&&TitansAAA3D.attente)try{TitansAAA3D.attente(m,id)}catch(er){}}
+  /* un Titan déjà vaincu garde le corps qu'il avait */
+  e.q.push(()=>{if(m.outer.parent&&!e.rate&&!(m._tiV&&m.vieU&&m.vieU.dead))appliquer(m,id,e);else m.crR=null;if(!m.cr)m.fig.visible=true});
  };
  C.pre=ids=>{if(!C.actif)return;(ids||[]).forEach(id=>{if(id&&LISTE.indexOf(id)>=0&&!cache[id])lire(id)})};
  C.dispo=id=>LISTE.indexOf(id)>=0;
+ /* vrai si le fichier a été demandé et n'a pas pu être lu */
+ C.rate=id=>!!(cache[id]&&cache[id].rate);
  /* v250 : vrai quand le modèle est lu (ou a échoué : le dessin d'origine sert alors) — le Prologue attend ses 6 dragons */
  C.pret=id=>!C.actif||LISTE.indexOf(id)<0||!!(cache[id]&&(cache[id].ok||cache[id].rate));
  C.decrire=decrire;C.noms=noms;
