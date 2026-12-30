@@ -18,28 +18,55 @@
   };
   /* économie de données demandée sur le téléphone, ou réseau très lent : pas de film */
   const eco=()=>{const c=navigator.connection;return !!c&&(!!c.saveData||/2g$/.test(c.effectiveType||''))};
-  /* Full HD sur un ordinateur bien relié ; 720p sur téléphone, tablette, petit écran, réseau lent, ou dès qu'un film n'a pas suivi */
+  /* Full HD sur un ordinateur ; 720p sur téléphone, tablette, petit écran, ligne trop lente, ou dès qu'un film n'a pas suivi.
+     Le débit annoncé par le navigateur (downlink) est faux une fois sur deux : on regarde celui des gros fichiers déjà reçus par la page. */
   let lent=false;
-  const grand=()=>{
-    const c=navigator.connection;
-    return !lent&&!matchMedia('(pointer:coarse)').matches&&Math.max(screen.width,screen.height)*(window.devicePixelRatio||1)>=1500
-      &&!(c&&(c.downlink<8||/[23]g$/.test(c.effectiveType||'')));
+  const debit=()=>{   /* Mbit/s ; null quand la page est venue du cache (rien à mesurer) */
+    try{
+      const L=performance.getEntriesByType('resource').filter(e=>e.transferSize>150000&&e.responseEnd>e.responseStart).sort((x,y)=>x.responseStart-y.responseStart);
+      let o=0,t=0,f=0;
+      for(const e of L){o+=e.transferSize;const d=Math.max(e.responseStart,f);if(e.responseEnd>d){t+=e.responseEnd-d;f=e.responseEnd}}
+      return o>1e6&&t>0?o*8/t/1000:null;
+    }catch(e){return null}
   };
-  const adresse=url=>grand()?url.replace('.mp4','-hd.mp4'):url;
+  const grand=sur=>{   /* sur : il faut une preuve que la ligne est rapide (films qui n'ont pas de deuxième essai) */
+    const c=navigator.connection;
+    if(lent||matchMedia('(pointer:coarse)').matches||Math.max(screen.width,screen.height)*(window.devicePixelRatio||1)<1500||c&&/[23]g$/.test(c.effectiveType||''))return false;
+    const d=debit();
+    return d!==null?d>=18:sur?!!c&&c.downlink>=8:true;
+  };
+  const HD=url=>url.replace('.mp4','-hd.mp4');
+  const adresse=url=>grand(true)?HD(url):url;
+  /* la ligne ne suit pas le Full HD : le même film en 720p, sans attendre qu'il cale */
+  function allege(v){
+    if(!v._hd)return false;
+    lent=true;const u=v._hd;v._hd=null;
+    v.src=u;amorce(v);
+    return true;
+  }
+  /* en 4G, un téléphone ne charge une vidéo qu'une fois lancée : lancée muette avant d'être montrée, et arrêtée aussitôt */
+  function amorce(v){
+    v.muted=true;v._amorce=true;
+    const p=v.play(),fini=()=>{v._amorce=false;if(!v._joue)v.pause()};
+    if(p)p.then(fini,()=>{v._amorce=false});else fini();
+  }
   function cree(num){
     const v=document.createElement('video');
     v.className='pacte-film';
     v.playsInline=true;v.preload='auto';v.disablePictureInPicture=true;v.disableRemotePlayback=true;
     v.setAttribute('aria-hidden','true');
-    v.src=films[num].hd?adresse(films[num].url):films[num].url;
-    /* en 4G, un téléphone ne charge une vidéo qu'une fois lancée : lancée muette avant d'être montrée, et arrêtée aussitôt */
-    v.muted=true;v._amorce=true;
-    const p=v.play(),fini=()=>{v._amorce=false;if(!v._joue)v.pause()};
-    if(p)p.then(fini,()=>{v._amorce=false});else fini();
+    if(films[num].hd&&grand()){
+      v._hd=films[num].url;v.src=HD(v._hd);
+      /* 1,8 s après le départ, il doit y avoir au moins 2,5 s de film d'avance (deuxième lecture un peu plus tard : la page a pu être figée) */
+      const court=()=>v._hd&&v.style.opacity!=='1'&&!(v.buffered.length&&(v.buffered.end(v.buffered.length-1)-v.buffered.start(v.buffered.length-1)>=2.5));
+      setTimeout(()=>{if(court())setTimeout(()=>{if(court())allege(v)},350)},1800);
+    }else v.src=films[num].url;
+    amorce(v);
     return v;
   }
   const arrete=v=>{v._joue=false;if(!v._amorce)v.pause()};
   function jette(v){
+    v._hd=null;
     v.onloadedmetadata=v.onplaying=v.onseeked=v.onwaiting=v.onerror=null;
     v.pause();v.removeAttribute('src');v.load();v.remove();
   }
@@ -173,7 +200,7 @@
     v.onplaying=vu;
     v.onseeked=()=>{if(!v.paused&&v.readyState>=3)vu()};
     /* réseau en retard : la dernière image tient un instant avant de rendre la main (plus longtemps au changement de plan : l'appareil cherche l'image) */
-    v.onwaiting=()=>{if(!attente)attente=setTimeout(()=>{attente=0;if(active&&!paused&&v._joue&&v.readyState<3){lent=true;perdu()}},v.seeking?2400:900)};
+    v.onwaiting=()=>{if(!attente)attente=setTimeout(()=>{attente=0;if(active&&!paused&&v._joue&&v.readyState<3){if(v._hd){v._joue=false;reveal(false);saut=false;allege(v)}else{lent=true;perdu()}}},v.seeking?2400:900)};
     v.onerror=perdu;
     function fige(){   /* le son s'éteint en 150 ms, la dernière image reste */
       if(closed)return;

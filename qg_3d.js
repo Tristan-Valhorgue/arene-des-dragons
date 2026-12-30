@@ -109,6 +109,55 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
   /* ---------- ligne de côte Est élargie (océan pour x > coastX(z), promontoire sec sous le Donjon) ---------- */
   const coastX = z => 25.0 + Math.sin(z * 0.13) * 2.8 + Math.cos(z * 0.06) * 1.4 + 5.6 * Math.exp(-((z + 18.5) * (z + 18.5)) / 78.0);
 
+  /* ---------- relief et bosquets autour du village (v329) ----------
+     Avant : relief tiré au hasard à chaque visite, forêt du décor coupée triangle par triangle (feuillages sans tronc), arbres et
+     rochers sans ombre sur un sol nu. Maintenant : un relief fixe, des bosquets plantés dessus, la même chose à chaque visite. */
+  const douce = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t) };
+  const relief = (x, z) => {
+    const r = Math.hypot(x, z), n = Math.sin(x * 0.11 + 1.3) * Math.cos(z * 0.09 + 0.4);
+    const g = Math.sin(x * 0.055 + z * 0.031 + 2.1) * 0.62 + Math.cos(z * 0.07 - x * 0.024) * 0.38;
+    return 0.04 + 0.34 * douce(19, 36, r) * (1 + n) + douce(42, 78, r) * (1 - douce(86, 118, r)) * (2.3 + 1.5 * g);
+  };
+  // hauteur vraie du sol affiché : au bord de mer il descend sous l'eau, comme dans raccord()
+  const solFixe = (x, z) => { const k = douce(-1.0, 6.8, x - coastX(z)); return relief(x, z) * (1 - k) - 2.8 * k };
+  /* bosquets : x, z, rayon, nombre d'arbres, taille mini, taille maxi, part de sapins. Rien devant le village (z > 2) à moins de 58 m,
+     rien côté mer. */
+  const BOSQ = [
+    [-45, -12, 7, 8, 1.3, 1.9, 0.15], [-47, -29, 7, 8, 1.4, 2.0, 0.3], [-35, -50, 7, 8, 1.5, 2.1, 0.25], [-17, -51, 7, 8, 1.4, 2.0, 0.2],
+    [2, -52, 7, 8, 1.5, 2.1, 0.35], [14, -57, 5, 5, 1.4, 1.9, 0.3], [-60, -20, 9, 9, 1.6, 2.3, 0.4], [-62, 4, 8, 8, 1.6, 2.2, 0.25],
+    [-60, 23, 7, 7, 1.5, 2.2, 0.3], [-52, 42, 8, 7, 1.5, 2.2, 0.2], [-34, 58, 9, 7, 1.5, 2.1, 0.3], [-8, 66, 9, 6, 1.5, 2.1, 0.3],
+    [-53, -52, 9, 9, 1.7, 2.4, 0.45], [-24, -70, 11, 9, 1.8, 2.5, 0.5], [0, -73, 10, 8, 1.8, 2.4, 0.5], [-73, -38, 9, 7, 1.9, 2.5, 0.5],
+    [-76, -8, 9, 6, 1.9, 2.4, 0.45], [-75, 20, 9, 6, 1.8, 2.4, 0.4]
+  ];
+  let BOIS = null;
+  function bois() {
+    if (BOIS) return BOIS;
+    let s = 5227; const rn = () => (s = (s * 16807) % 2147483647) / 2147483647, RR = (a, b) => a + rn() * (b - a);
+    const arbres = [], buissons = [], touffes = [], rochers = [], ombres = [];
+    const libre = (x, z, d) => x < coastX(z) - 5 && !(z > 2 && Math.hypot(x, z) < 57) && Math.hypot(x, z) > 37.5
+      && !(z > -44 && z < -33.5 && x > -40) && !arbres.some(a => Math.hypot(a[0] - x, a[2] - z) < d);
+    BOSQ.forEach(([cx, cz, R, n, t0, t1, ps]) => {
+      for (let k = 0, e = 0; k < n && e < 60; e++) {
+        const a = rn() * 6.283, d = Math.sqrt(rn()) * R, x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d, t = RR(t0, t1) * (d > R * 0.72 ? 0.8 : 1);
+        if (!libre(x, z, 1.55 * t + 0.6)) continue;
+        const p = rn() < ps, u = rn(); k++;
+        arbres.push([x, solFixe(x, z) - 0.13 * t, z, t, p ? 'p' : 'f', u < 0.5 ? 'v1' : u < 0.9 ? 'v2' : 'or', Math.hypot(x, z)]);
+        ombres.push([x, z, (p ? 1.5 : 1.9) * t, (p ? 3.4 : 2.7) * t]);
+      }
+      // lisière : buissons, rochers à demi enterrés, herbes hautes au pied des troncs
+      for (let k = 0; k < 5; k++) {
+        const a = rn() * 6.283, d = R * RR(0.75, 1.25), x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d, t = RR(0.8, 1.5);
+        if (!libre(x, z, 1.5)) continue;
+        if (k < 4) { buissons.push([x, solFixe(x, z) - 0.1 * t, z, t]); ombres.push([x, z, 1.35 * t, 0]); }
+        else { const m = RR(0.9, 1.7); rochers.push([x, solFixe(x, z) + m * 0.1, z, m * 1.35, m * 0.75, m, RR(-0.15, 0.15), RR(0, 6), RR(-0.15, 0.15), ['#8a8378', '#9d9484', '#77716a'][rn() * 3 | 0]]); ombres.push([x, z, 1.75 * m, 0]); }
+      }
+    });
+    arbres.forEach(a => { for (let j = 0; j < 2; j++) { const w = rn() * 6.283, d = RR(0.5, 1.5) * a[3], x = a[0] + Math.cos(w) * d, z = a[2] + Math.sin(w) * d; touffes.push([x, solFixe(x, z), z, RR(0.7, 1.15)]) } });
+    // herbe entre le village (elle s'arrêtait net à 32 m) et la lisière
+    for (let k = 0; k < 620; k++) { const a = rn() * 6.283, r = 30 + Math.pow(rn(), 1.3) * 30, x = Math.cos(a) * r, z = Math.sin(a) * r; if (x < coastX(z) - 4.5) touffes.push([x, solFixe(x, z), z, RR(0.5, 0.95)]) }
+    return BOIS = { arbres, buissons, touffes, rochers, ombres };
+  }
+
   /* ---------- 1 badge discret et moderne par monument 3D du QG ---------- */
   // Même règle pour le chargement, le décor et les repères. Les accès restent gérés par debloque.
   function etatVillage() {
@@ -665,7 +714,7 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
      feuilles du jeu, balancement au vent), avec un cœur sombre pour le volume. Tout tient en 4 objets (feuilles, aiguilles,
      herbe, bois) au lieu de 5, avec 5 fois moins de triangles. Les géométries et matériaux sont faits UNE fois et gardés
      (userData.shared : le nettoyage du jeu ne les libère pas, l'accueil les retrouve à chaque retour de combat). */
-  let VEG = null;
+  const VEGS = {};
   function lisse(g) {   // normales lissées d'une géométrie sans index (sinon three.js fait des facettes plates)
     const p = g.attributes.position, n = p.count, acc = new Map(), key = i => Math.round(p.getX(i) * 1e3) + ',' + Math.round(p.getY(i) * 1e3) + ',' + Math.round(p.getZ(i) * 1e3);
     g.computeVertexNormals(); const N = g.attributes.normal;
@@ -673,9 +722,10 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
     for (let i = 0; i < n; i++) { const a = acc.get(key(i)), l = Math.hypot(a[0], a[1], a[2]) || 1; N.setXYZ(i, a[0] / l, a[1] / l, a[2] / l); }
     N.needsUpdate = true; return g;
   }
-  function vegetation(base, arbres, buissons, touffes, rk) {
+  function vegetation(base, arbres, buissons, touffes, rk, loin) {
+    let VEG = VEGS[+!!loin];
     if (!VEG) {
-      let sd = 90317; const rn = () => (sd = (sd * 16807) % 2147483647) / 2147483647, RR = (a, b) => a + rn() * (b - a);
+      let sd = loin ? 41521 : 90317; const rn = () => (sd = (sd * 16807) % 2147483647) / 2147483647, RR = (a, b) => a + rn() * (b - a);
       const lot = () => ({ P: [], N: [], U: [], C: [], I: [] });
       const F = lot(), S = lot(), G = lot(), B = lot();   // feuilles, aiguilles, herbe, bois (troncs + cœurs sombres)
       const v = new THREE.Vector3(), m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), e3 = new THREE.Euler(), s3 = new THREE.Vector3(), nm = new THREE.Vector3();
@@ -712,10 +762,12 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
         ro: ['#cf7f9f', '#e39dba', '#f2bfd3'].map(C),   // cerisier en fleurs
         sa: ['#34704a', '#448556', '#559a5e'].map(C)    // sapin
       };
-      const feuillu = (x, y, z, t, pal) => {
+      // la lumière du soir gagne avec la distance (r = éloignement du village, absent pour les arbres du village)
+      const soir = C('#b98f45'), dore = (pal, r) => r ? pal.map(c => c.clone().lerp(soir, 0.5 * douce(38, 86, r))) : pal;
+      const feuillu = (x, y, z, t, pal, r) => {
         solide(gTronc, x, y + 1.05 * t, z, 0.27 * t, 2.1 * t, 0.27 * t, RR(-0.05, 0.05), RR(0, 3), RR(-0.05, 0.05), brun, 0.7, 1);
         // Branches fourchues et contreforts du tronc dans le lot d'écorce.
-        for(let i=0;i<6;i++){
+        for(let i=0;i<(r>52?0:r?3:6);i++){
           const a=i*2.4+x, dx=Math.cos(a), dz=-Math.sin(a), scale=t*(.87+.16*Math.cos(z+i));
           solide(gTronc,x+dx*.32*t,y+.17*t,z+dz*.32*t,.14*t,.88*t,.14*t,0,a,-1.98,brun,.58,.89);
           solide(gTronc,x+dx*.42*scale,y+(1.54+.12*i)*t,z+dz*.42*scale,.124*t,1.31*scale,.12*t,0,a,-.76,brun,.72,1.08);
@@ -732,8 +784,8 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
           }
         }
       };
-      const sapin = (x, y, z, t) => {
-        const pal = PAL.sa, ry0 = RR(0, 6.283);
+      const sapin = (x, y, z, t, r) => {
+        const pal = dore(PAL.sa, r), ry0 = RR(0, 6.283);
         solide(gTronc, x, y + 0.6 * t, z, 0.17 * t, 1.2 * t, 0.17 * t, 0, 0, 0, brunS, 0.7, 1);
         solide(gCone, x, y + 2.5 * t, z, 0.95 * t, 3.6 * t, 0.95 * t, 0, ry0, 0, pal[0].clone().multiplyScalar(0.6), 0.75, 1.25);
         for (let e = 0; e < 7; e++) {
@@ -751,8 +803,8 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
         for (let j = 0; j < 3; j++) { const a = j * 2.094 + RR(0, 1); carte(F, x + Math.cos(a) * R * 0.6, y + R * 0.42, z + Math.sin(a) * R * 0.6, R * 1.7, R * 1.5, 0.5, 0.5, RR(-0.2, 0.2), RR(0, 3.14), 0, x, y - R * 0.5, z, null, c, RR(0.7, 0.8), RR(0.95, 1.08)); }
       };
       arbres.forEach(a => {
-        if (a[4] === 'p') sapin(a[0], a[1], a[2], a[3]);
-        else feuillu(a[0], a[1], a[2], a[3], PAL[a[5]] || PAL.v1);
+        if (a[4] === 'p') sapin(a[0], a[1], a[2], a[3], a[6]);
+        else feuillu(a[0], a[1], a[2], a[3], dore(PAL[a[5]] || PAL.v1, a[6]), a[6]);
       });
       const vb = ['#467f36', '#5a9440', '#3c7332', '#659f48'].map(C);
       buissons.forEach((a, i) => buisson(a[0], a[1], a[2], a[3], vb[i % 4]));
@@ -772,7 +824,7 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
       const sway = _('sway'), lT = _('leafT')(), nT = _('needleT')(), gT = _('grassT')();
       const fm = (t, at, k, rg) => { const m = new THREE.MeshStandardMaterial({ color: '#ffffff', vertexColors: true, map: t, alphaTest: at, roughness: rg, envMapIntensity: 0.4 }); sway(m, k); return m; };
       const dm = (t, at) => new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: t, alphaTest: at });
-      VEG = [
+      VEG = VEGS[+!!loin] = [
         F.I.length && { g: geo(F), m: fm(lT, 0.3, 0.1, 0.85), d: dm(lT, 0.3), sh: true },
         S.I.length && { g: geo(S), m: fm(nT, 0.22, 0.06, 0.85), d: dm(nT, 0.22), sh: true },
         G.I.length && { g: geo(G), m: fm(gT, 0.5, 0.16, 0.9), d: null, sh: false },
@@ -781,10 +833,35 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
     }
     VEG.forEach(e => {
       const o = new THREE.Mesh(e.g, e.m);
-      o.castShadow = e.sh; o.receiveShadow = true; o.raycast = () => {}; o.userData.shared = true;
+      o.castShadow = e.sh && !loin; o.receiveShadow = !loin; o.raycast = () => {}; o.userData.shared = true;
       if (e.d) o.customDepthMaterial = e.d;
       base.add(o);
     });
+  }
+
+  /* ombres douces des bosquets : une tache au pied, une ombre couchée à l'opposé du soleil. Un seul objet, posé sur le relief. */
+  let OMB = null;
+  function ombresSol(base, L, glowT) {
+    if (!OMB) {
+      const P = [], U = [], I = [], dx = 0.66, dz = -0.75;   // sens des ombres (soleil en SOL)
+      const tache = (cx, cz, a, b, h) => {   // a = demi-longueur dans le sens de l'ombre, b = demi-largeur
+        const n0 = P.length / 3, K = 4;
+        for (let j = 0; j <= K; j++) for (let i = 0; i <= K; i++) {
+          const u = i / K, v = j / K, s = (u * 2 - 1) * a, t = (v * 2 - 1) * b, x = cx + dx * s - dz * t, z = cz + dz * s + dx * t;
+          P.push(x, solFixe(x, z) + h, z); U.push(u, v);
+        }
+        for (let j = 0; j < K; j++) for (let i = 0; i < K; i++) { const q = n0 + j * (K + 1) + i; I.push(q, q + K + 2, q + 1, q, q + K + 1, q + K + 2) }
+      };
+      L.forEach(([x, z, r, h], k) => {
+        tache(x, z, h ? r * 0.75 : r, h ? r * 0.75 : r, 0.09 + (k % 5) * 0.006);
+        if (h) tache(x + dx * h * 0.8, z + dz * h * 0.8, r * 1.55, r * 1.2, 0.12 + (k % 7) * 0.006);
+      });
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
+      g.setIndex(P.length / 3 > 65535 ? new THREE.Uint32BufferAttribute(I, 1) : new THREE.Uint16BufferAttribute(I, 1)); g.computeBoundingSphere();
+      OMB = { g, m: new THREE.MeshBasicMaterial({ map: glowT(), color: '#16200c', transparent: true, opacity: 0.8, depthWrite: false }) };
+    }
+    const o = new THREE.Mesh(OMB.g, OMB.m); o.raycast = () => {}; o.userData.shared = true; o.renderOrder = -1; base.add(o);
   }
 
   /* ---------- lot qg 19/12 : oiseaux du ciel de l'accueil ----------
@@ -1389,6 +1466,7 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
           if (!nearMon(rx, rz, 0.5)) ro.push([rx, y0 + k * 0.25, rz, k * 1.3, k * 0.7, k, RR(0, 0.4), RR(0, 3), 0, pick(['#8a8378', '#9d9484', '#77716a'])]);
         }
       });
+      ro.push(...bois().rochers);
       IM(rockGeo, SM('#ffffff', { map: rk.col, normalMap: rk.nrm, normalScale: new THREE.Vector2(0.9, 0.9), roughness: 0.88 }), ro, true);
 
       // Touffes d'herbe 3D organiques dans les prairies du village (remplace les billes de fleurs plates)
@@ -1410,6 +1488,9 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
         { let q = 7717; const r2 = () => (q = (q * 16807) % 2147483647) / 2147483647;
           for (let k = 0; k < 150; k++) { const a = r2() * 6.283, r = 6.2 + r2() * 7.2, px = Math.cos(a) * r, pz = Math.sin(a) * r, h = 0.5 + r2() * 0.45; if (Math.hypot(px + 0.5, pz - 11.8) < 6.9 || Math.hypot(px, pz - 0.5) < 5.9 || !libre(px, pz)) continue; tf.push([px, 0, pz, h]); } }
         vegetation(base, arb, bu.map(a => [a[0], a[1] - 0.32 * a[5], a[2], a[5]]), tf, rk);
+        const B = bois();
+        vegetation(base, B.arbres, B.buissons, B.touffes, rk, true);
+        ombresSol(base, B.ombres, glowT);
       }
 
       // === VILLAGE MÉDIÉVAL FULL 3D : MAISONS À COLOMBAGES, FONTAINE DU DRAGON & TOURS DE GARDE ===
@@ -2387,26 +2468,14 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
     });
   }
 
-  /* ---------- forêt du décor : on retire les arbres qui envahissent le village ou bouchent le premier plan ---------- */
+  /* ---------- forêt et rochers du décor : cachés à l'accueil, les bosquets de bois() les remplacent ---------- */
   function coupeForet() {
     const E = _('T3').env; if (!E) return;
-    const v = new THREE.Vector3();
     E.traverse(o => {
-      if (!o.isMesh || o.isInstancedMesh || !o.geometry || !o.geometry.index) return;
-      const g = o.geometry; if (g.userData.qgCut) return;
-      const leaf = !!o.customDepthMaterial, hx = o.material && o.material.color ? o.material.color.getHexString() : '', trunk = hx === '4a3524' || hx === '110904';
-      if (!leaf && !trunk) return;
-      o.updateWorldMatrix(true, false);
-      g.userData.qgCut = 1;
-      const P = g.attributes.position, A = g.index.array, mw = o.matrixWorld; let n = 0;
-      for (let i = 0; i < A.length; i += 3) {
-        let x = 0, z = 0;
-        for (let q = 0; q < 3; q++) { v.fromBufferAttribute(P, A[i + q]).applyMatrix4(mw); x += v.x; z += v.z }
-        x /= 3; z /= 3;
-        const r = Math.hypot(x, z);
-        if (r < 34 || (z > 2 && r < 58) || x > coastX(z) - 3.0) { A[i] = A[i + 1] = A[i + 2] = 0; n++ }
-      }
-      if (n) g.index.needsUpdate = true;
+      if (!o.isMesh || o.isInstancedMesh || !o.geometry || !o.geometry.index || !o.material || !o.material.color) return;
+      const hx = o.material.color.getHexString();
+      // feuillages (ombre découpée), troncs, rochers : remplacés par bois()
+      if (o.customDepthMaterial || hx === '4a3524' || hx === '110904' || hx === '77756a' || hx === '2f2d24') o.visible = false;
     });
   }
 
@@ -2482,8 +2551,8 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
 
       // Transition ultra-progressive prairie verte -> herbes dorées des collines (accordée exactement au panorama peint !)
       float _rMod = _rad + (_fbm - 0.5) * 14.0;
-      float _goldK = smoothstep(26.0, 56.0, _rMod);
-      float _farK  = smoothstep(48.0, 88.0, _rMod);
+      float _goldK = smoothstep(46.0, 88.0, _rMod);
+      float _farK  = smoothstep(66.0, 104.0, _rMod);
       vec3 _baseCol = mix(_meadow, _gGold, _goldK * 0.82);
       _baseCol = mix(_baseCol, _gFar, _farK * 0.78);
 
@@ -2505,7 +2574,7 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
 
       // Contact AO subtil au cœur du village
       float _vilAo = mix(0.90, 1.0, smoothstep(5.0, 18.0, _rad));
-      diffuseColor.rgb = _baseCol * _vilAo;
+      diffuseColor.rgb = _baseCol * _vilAo * mix(vec3(0.50, 0.56, 0.46), vec3(1.0), vColor.r);   // vColor.r : sous-bois, 1 = plein soleil
     }`;
   function racMat(m, leaf, isTer) {
     if (!m || m.userData.qgRac || !m.isMeshStandardMaterial) return;
@@ -2541,8 +2610,8 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
     const T3 = _('T3'), E = T3.env, HUB = _('HUB'); if (!E || !window.THREE) return;
     if (!RAC) RAC = {
       uPm: { value: null }, uPT: { value: new THREE.Vector3(1, 1, 1) }, uPN: { value: new THREE.Vector2(1, 0) },
-      // fondu organique quintique 3D -> 2D calé sur le vrai pied des collines (46 m -> 98 m, zéro rayure verticale !)
-      uPF: { value: new THREE.Vector4(46, 98, 1.4, 7.6) },
+      // fondu organique quintique 3D -> 2D : il commence derrière les bosquets et finit dans la pente cachée par la croupe
+      uPF: { value: new THREE.Vector4(70, 112, 9, 16) },
       uPR: { value: 178 }, uPY: { value: 0 }, uPH: { value: 1 }, uRot: { value: 0 }, uOn: { value: 0 }
     };
     RAC.uOn.value = 0; RAC.uRot.value = E.rotation.y; RAC.fond = null;
@@ -2554,34 +2623,18 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
       g.userData.qgRel = 1;
       const h0 = new Float32Array(n), x0 = P.getX(0), z0 = P.getZ(0), dx = P.getX(1) - x0, dz = P.getZ(N) - z0;
       for (let i = 0; i < n; i++) h0[i] = P.getY(i);
-      // flou séparable (2 passes de boîte, rayon 3 cases ≈ 6 m) : arêtes vives -> croupes arrondies
-      const flou = (src, R) => {
-        const a = new Float32Array(n), b = new Float32Array(n);
-        for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { let s = 0, c = 0; for (let k = -R; k <= R; k++) { const xx = x + k; if (xx >= 0 && xx < N) { s += src[y * N + xx]; c++ } } a[y * N + x] = s / c }
-        for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { let s = 0, c = 0; for (let k = -R; k <= R; k++) { const yy = y + k; if (yy >= 0 && yy < N) { s += a[yy * N + x]; c++ } } b[y * N + x] = s / c }
-        return b;
-      };
-      const hb = flou(flou(h0, 3), 3), dl = new Float32Array(n);
+      const dl = new Float32Array(n), om = bois().ombres;
       const csE = Math.cos(E.rotation.y), snE = Math.sin(E.rotation.y);
       for (let i = 0; i < n; i++) {
-        const x = P.getX(i), z = P.getZ(i), r = Math.hypot(x, z);
-        const nz = Math.sin(x * 0.09 + z * 0.07) * 5.0 + Math.cos(x * 0.16 - z * 0.13) * 3.0;
-        const rn = r + nz, w = smst(22, 48, rn);
+        const x = P.getX(i), z = P.getZ(i), r = Math.hypot(x, z), w = smst(13.4, 19, r);
         const wx = x * csE + z * snE, wz = -x * snE + z * csE;
-        const sh = wx - coastX(wz);
-        let h = h0[i];
-        if (w > 0) {
-          let t = hb[i] * (1 - 0.84 * smst(32, 72, rn));
-          t = t + (Math.min(t, 0.65) - t) * smst(62, 104, rn);
-          h = h0[i] + (t - h0[i]) * w;
-        }
-        if (sh > -6.5) {
-          const seaK = smst(-1.0, 6.8, sh);
-          h = h * (1 - seaK) + (-2.8) * seaK;
-        }
+        const h = h0[i] * (1 - w) + solFixe(wx, wz) * w;
+        let c = 1;   // lumière au sol : 1 en plein soleil, moins sous les arbres
+        if (r > 34 && r < 96) for (const q of om) if (q[3]) { const d = Math.hypot(wx - q[0] - q[3] * 0.3, wz - q[1] + q[3] * 0.34) / (q[2] * 1.7); if (d < 1) c *= 1 - 0.34 * (1 - d * d) }
+        c = Math.max(0.25, c); Co.setXYZ(i, c, c, c);
         dl[i] = h0[i] - h; P.setY(i, h);
       }
-      P.needsUpdate = true; g.computeVertexNormals(); g.computeBoundingSphere();
+      P.needsUpdate = Co.needsUpdate = true; g.computeVertexNormals(); g.computeBoundingSphere();
       // rochers et arbres posés sur ces collines : ils descendent avec le sol
       const bil = (x, z) => {
         const fx = Math.max(0, Math.min(N - 1.001, (x - x0) / dx)), fz = Math.max(0, Math.min(N - 1.001, (z - z0) / dz)), ix = fx | 0, iz = fz | 0, u = fx - ix, v = fz - iz, i = iz * N + ix;
@@ -2592,7 +2645,7 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
         if (o.position.lengthSq() > 1e-6 || o.geometry.userData.qgRel) return;
         const G = o.geometry, Q = G.attributes.position; let k = 0;
         G.userData.qgRel = 1;
-        for (let i = 0; i < Q.count; i++) { const x = Q.getX(i), z = Q.getZ(i); if (x * x + z * z < 1849) continue; const d = bil(x, z); if (d) { Q.setY(i, Q.getY(i) - d); k++ } }
+        for (let i = 0; i < Q.count; i++) { const x = Q.getX(i), z = Q.getZ(i); if (x * x + z * z < 178) continue; const d = bil(x, z); if (d) { Q.setY(i, Q.getY(i) - d); k++ } }
         if (k) { Q.needsUpdate = true; G.computeBoundingSphere(); G.computeBoundingBox() }
       });
     }
