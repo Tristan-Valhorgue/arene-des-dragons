@@ -98,8 +98,8 @@
     let nav = '';
     if (gm) {
       const e = grp(), gr = e.groupe, bq = window.GuildeBoutique && GuildeBoutique.pret ? (() => { try { return GuildeBoutique.pret() | 0 } catch (er) { return 0 } })() : 0;
-      const ong = [['hub', 'Bastion', 'qg_sanctuaire', e.invitations.length], ['camp', 'Campagne', 'qg_camp', gr && gr.mode === 'camp' ? '•' : 0], ['raid', 'Raids', 'qg_pvp', gr && gr.mode === 'raid' ? '•' : 0], ['guild', 'Membres', 'qg_guilde', 0], ['shop', 'Trésor', 'qg_shop', n + bq + Number(eligible(collectif()))]];
-      nav = `<nav class="ge-nav">${ong.map(t => `<button class="gld-tab${st.tab === t[0] ? ' on' : ''}" data-x="gld:tab:${t[0]}">${im(t[2])}<span>${t[1]}</span>${t[3] ? `<span class="gbdg${t[3] === '•' ? ' pt' : ''}">${t[3] === '•' ? '' : t[3]}</span>` : ''}</button>`).join('')}</nav>`;
+      const ong = [['hub', 'Bastion', 'qg_sanctuaire', e.invitations.length], ['camp', 'Campagne', 'qg_camp', gr && gr.mode === 'camp' ? '•' : 0], ['raid', 'Raids', 'qg_pvp', gr && gr.mode === 'raid' ? '•' : 0], ...(window.GuildeChat ? [['chat', 'Chat', '', GuildeChat.pastille()]] : []), ['guild', 'Membres', 'qg_guilde', 0], ['shop', 'Trésor', 'qg_shop', n + bq + Number(eligible(collectif()))]];
+      nav = `<nav class="ge-nav">${ong.map(t => `<button class="gld-tab${st.tab === t[0] ? ' on' : ''}" data-x="gld:tab:${t[0]}">${t[2] ? im(t[2]) : GuildeChat.icone()}<span>${t[1]}</span>${t[3] ? `<span class="gbdg${t[3] === '•' ? ' pt' : ''}">${t[3] === '•' ? '' : t[3] > 99 ? '99+' : t[3]}</span>` : ''}</button>`).join('')}</nav>`;
     }
     const nv = gm ? E.gldLvlInfo(gm.gxp) : null;
     return `<div class="gld-wrap ge">
@@ -289,7 +289,7 @@
     const dr = `<h3>En ligne <span>${on.length}</span><button class="ge-lien" data-x="gld:tab:guild">Membres</button></h3>
       <div class="ge-gr-c gld-def">${on.slice(0, 3).map(m => ligneMembre(m, e, 1)).join('') || `<p>${e.lien === 'ok' ? 'Aucun autre membre connecté.' : 'Invitations indisponibles. Le raid solo reste accessible.'}</p>`}
       ${historique(b)}</div>`;
-    return `<div class="ge-invs" data-z="inv">${invitations(e)}</div><div class="ge-hub"><section class="ge-faire" data-z="af"><div class="gld-def">${b ? banniere(b) : ''}${objectif(b)}${b && statut() ? `<div class="ge-objective"><small>${statut()}</small></div>` : ''}<div class="ge-raccourcis"><button class="btn ghost" data-x="gld:tab:shop">${eligible(b) ? "Voir le coffre" : "Coffre collectif"}</button><button class="btn ghost" data-x="gld:${g ? 'gDragons' : 'equipe'}"${g?.enCombat ? ' disabled' : ''}>Équipe</button></div><button class="btn" data-x="gld:salon">Chat · Dons et échanges</button>${af.join('')}</div></section><section class="ge-gr ge-la" data-z="la">${dr}${e.err ? `<div class="ge-bas"><p class="gld-warn">${esc(e.err)}</p></div>` : ''}</section></div>`;
+    return `<div class="ge-invs" data-z="inv">${invitations(e)}</div><div class="ge-hub"><section class="ge-faire" data-z="af"><div class="gld-def">${b ? banniere(b) : ''}${objectif(b)}${b && statut() ? `<div class="ge-objective"><small>${statut()}</small></div>` : ''}<div class="ge-raccourcis"><button class="btn ghost" data-x="gld:tab:shop">${eligible(b) ? "Voir le coffre" : "Coffre collectif"}</button><button class="btn ghost" data-x="gld:${g ? 'gDragons' : 'equipe'}"${g?.enCombat ? ' disabled' : ''}>Équipe</button></div><button class="btn" data-x="gld:tab:chat">Chat et entraide</button>${af.join('')}</div></section><section class="ge-gr ge-la" data-z="la">${dr}${e.err ? `<div class="ge-bas"><p class="gld-warn">${esc(e.err)}</p></div>` : ''}</section></div>`;
   }
 
   /* ---------- Campagne ---------- */
@@ -335,6 +335,7 @@
 
   /* ---------- Guilde et Trésor ---------- */
   function membres() {
+    if (st.tab === 'chat' && window.GuildeChat) return '<div class="gc-hote" data-z="chat"></div>';   // le chat se pose lui-même par-dessus (guilde_chat.js) ; data-z : la zone change quand on quitte la guilde, donc l'écran se redessine
     const g = st.srv.v.guilde, e = grp(), moi = E.moi(), chef = moi.role === 'chef', occ = st.act ? ' disabled' : '', b = collectif();
     const ms = E.membres().map(m => {
       const ami = e.membres.find(j => E.memeNom(j.nom, m.nom)), soi = E.memeNom(m.nom, moi.nom);
@@ -355,12 +356,13 @@
         return `<div class="ge-mb${soi ? ' ge-soi' : ''}${la ? ' la' : ''}">${b ? `<strong class="ge-rang" data-place="${rang}">${rang ? "#" + rang : "—"}</strong>` : ''}<i class="ge-pt"></i>
         <div><b>${esc(m.nom)}${soi ? ' (toi)' : ''}</b><small>${m.role === 'chef' ? 'Chef' : esc(m.role || 'membre')}${m.niveau ? ' · niv. ' + (m.niveau | 0) : ''}${m.rejoint ? ' · depuis le ' + E.jjmm(m.rejoint) : ''}</small>
         <small>${la ? 'En ligne' : 'Dernière connexion · ' + dateCourte(connexion)}</small></div>
+        ${!soi && b?.clan && !st.gerer ? `<button class="ge-drapeau" data-x="gld:signaler:${esc(m.nom)}" aria-label="Signaler ${esc(m.nom)}" title="Signaler ce membre">⚑</button>` : ''}
         ${st.gerer && chef && !soi ? `<button class="btn${conf ? '' : ' ghost'}" data-x="gld:kick:${esc(m.nom)}"${occ}>${conf ? 'Confirmer' : 'Renvoyer'}</button>` : b ? `<strong>${nb(points)} pts</strong>` : ''}</div>`;
       }).join('')}</div></section>
       <section class="ge-gr" data-z="inviter"><h3>Inviter</h3><div class="ge-gr-c gld-def">
       <p>Pour rejoindre la guilde, partage ce code.</p><div class="ge-2b"><button class="btn ghost" data-x="gld:copy"><b class="ge-cod">${esc(g.code)}</b> Copier</button>${chef && st.gerer ? `<button class="btn ghost" data-x="gld:newcode"${occ}>Nouveau code</button>` : ''}</div>
       ${invitations(e)}<h4>Jouer ensemble</h4>${disponibles.map(m => ligneMembre(m, e, 1)).join('') || `<p>${e.lien === 'ok' ? 'Aucun autre membre connecté.' : 'Invitations de groupe indisponibles.'}</p>`}
-      <button class="btn" data-x="gld:salon">Chat · Dons et échanges</button>
+      <button class="btn" data-x="gld:tab:chat">Chat et entraide</button>
       <button class="ge-lien" data-x="gld:leave"${occ}>${st.conf.leave ? 'Toucher encore pour quitter la guilde' : 'Quitter la guilde'}</button></div></section></div>`;
   }
   let retrait = false;
@@ -399,108 +401,63 @@
 
   /* ---------- boutons d'écran ; répond vrai si le bouton est à nous ---------- */
   function dessine() { _('render')(); return true }
-  function onglet(t) { if (st.tab !== t) { st.haut = 1; st.liste = 0; st.choix = '' } st.tab = t }
-  function salon(){
-    if(document.getElementById('entraide'))return;
-    const box=document.createElement('dialog'),sv=_('SV'),route='/api/guilde/entraide';
-    box.id='entraide';box.className='raid-manuel';box.style.width='min(590px,94vw)';
-    box.innerHTML=`<form method="dialog"><button class="btn ghost" style="float:right">Fermer</button></form>
-      <h2 id="titre-salon">Salon de guilde</h2><p role="status">Connexion…</p>
-      <button class="btn ghost" id="reessayer" hidden>Actualiser</button>
-      <section hidden><div id="fil" style="max-height:24vh;overflow:auto;overflow-wrap:anywhere"></div>
-      <form id="discussion"><input maxlength="200" required aria-label="Message" placeholder="Écrire à la guilde"><button class="btn">Envoyer</button></form>
-      <h3>Entraide</h3><div id="offres"></div>
-      <form id="troc"><label>Je cherche <select name="cherche"></select></label>
-      <label>Je propose <select name="propose"></select></label>
-      <label>Quantité <input type="number" name="n" min="1" max="5" value="1" required style="width:60px"></label>
-      <button class="btn">Déposer la demande</button></form>
-      <small>Une demande à la fois, de 1 à 5 éclats de même rareté, hors légendaires. Les éclats proposés sont réservés jusqu’à acceptation ou annulation.</small></section>`;
-    box.setAttribute('aria-labelledby','titre-salon');
-    document.body.appendChild(box);box.showModal();
-    const q=s=>box.querySelector(s),info=q('p'),form=q('#troc'),fil=q('#fil'),nom=id=>esc(_('byId')(id)?.name||id);
-    const retry=q('#reessayer'),stock=id=>sv.sh?.[id]||0,max=id=>sv.owned?.[id]?.s>=5;
-    const initial='40 derniers messages · Visibles par la guilde';
-    let timer,occupe=false,choix=false,seq=0,lecture=false,clan,reprise=0;
-    box.onclose=()=>{clearInterval(timer);box.remove()};
-    async function lire(){
-      if(!box.open||sv!==_('SV')||_('S').screen!=='guilde'){box.close();return}
-      if(lecture)return;
-      const i=++seq;lecture=true;
-      try{
-        const d=await Compte.appel('GET',route);
-        if(!box.open||seq!==i)return;
-        if(sv!==_('SV')||(choix&&clan!==d.clan)){box.close();return}
-        clan=d.clan;
-        if(!retry.hidden)info.textContent=initial;
-        retry.hidden=true;reprise=0;
-        if(!choix){
-          choix=true;info.textContent=initial;
-          q('section').hidden=false;
-          const ids=Object.keys(d.dragons).filter(id=>_('byId')(id));
-          form.elements.cherche.onchange=()=>{
-            const {cherche,propose,n}=form.elements,avant=cherche.value;
-            const lib={C:'Commun',R:'Rare',E:'Épique'};
-            cherche.innerHTML=ids.filter(id=>!max(id)).map(id=>`<option value="${esc(id)}">${nom(id)} · ${lib[d.dragons[id]]} (${stock(id)})</option>`).join('');
-            if(avant&&!max(avant))cherche.value=avant;
-            propose.innerHTML='<option value="">Demande de don</option>'+ids.filter(id=>id!==cherche.value&&d.dragons[id]===d.dragons[cherche.value]&&stock(id)>0).map(id=>`<option value="${esc(id)}">${nom(id)} (${stock(id)} en stock)</option>`).join('');
-            propose.onchange=()=>{n.max=propose.value?Math.min(5,stock(propose.value)):5};
-            propose.onchange();
-          };form.elements.cherche.onchange();
-        }
-        const bas=fil.scrollHeight-fil.scrollTop-fil.clientHeight<24;
-        fil.innerHTML=d.lignes.filter(l=>l.texte).reverse().map(l=>`<p><small>${Number.isFinite(l.date)?new Date(l.date*1000).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}):''}</small> <b>${l.moi?'Moi':esc(l.nom)}</b> · ${esc(l.texte)}</p>`).join('')||'Aucun message. Lance la discussion !';
-        if(bas)fil.scrollTop=fil.scrollHeight;
-        const offres=d.lignes.filter(l=>l.cherche);
-        form.hidden=offres.some(l=>l.moi)||!form.elements.cherche.value;
-        const html=offres.map(l=>{
-          const mode=l.moi?l.accepte?'retirer':'annuler':'accepter';
-          const manque=!l.moi&&(stock(l.cherche)<l.n?'Stock insuffisant':l.propose&&max(l.propose)?'Dragon reçu déjà à 5 ★':'');
-          const details=l.accepte?'À récupérer':l.moi?'Ta demande en attente':esc(l.nom)+' recherche';
-          return `<p><b>${details}</b> · ${l.n} × ${nom(l.cherche)} ${!l.accepte&&l.propose?'contre '+l.n+' × '+nom(l.propose):''}
-            ${l.moi?'':'<small>Ton stock de '+nom(l.cherche)+' · '+stock(l.cherche)+'</small>'}
-            <button class="btn" data-offre="${l.id}" data-mode="${mode}" data-confirm="Donner ${l.n} × ${nom(l.cherche)} à ${esc(l.nom)}${l.propose?' et recevoir '+l.n+' × '+nom(l.propose):' sans contrepartie'} ?" ${manque?'disabled':''}>${manque||(l.moi?l.accepte?'Récupérer':'Annuler':l.propose?'Échanger':'Donner')}</button></p>`;
-        }).join('')||'<p>Aucune demande en attente.</p>';
-        if(q('#offres')._html!==html){q('#offres').innerHTML=html;q('#offres')._html=html}
-      }catch(e){
-        if(i!==seq)return;
-        info.textContent=e.d?.erreur||(e.st===404?'Salon indisponible sur ce serveur.':'Connexion interrompue. Actualise le salon.');
-        reprise=[401,403,404].includes(e.st)?Infinity:Date.now()+15000;
-        retry.hidden=false;
-      }finally{if(i===seq)lecture=false}
+  function onglet(t) { if (t === 'chat' && st.tab !== t) st.avantChat = st.tab; if (st.tab !== t) { st.haut = 1; st.liste = 0; st.choix = '' } st.tab = t }
+  // Boîte commune aux deux identités. Le serveur vérifie la cible et garde lui-même la preuve.
+  function signaler(nom, donnees, appel, message, moderation) {
+    if(document.getElementById('ge-signalement'))return;
+    const box=document.createElement('dialog');
+    box.id='ge-signalement';box.className='raid-manuel';box.setAttribute('aria-labelledby','ge-sig-titre');
+    box.innerHTML=`<button type="button" class="btn ghost" style="float:right">Fermer</button>
+      <h2 id="ge-sig-titre"></h2><blockquote hidden></blockquote>
+      <form><label>Motif du signalement<select required>
+        <option value="">Choisir un motif</option><option value="pseudo">Pseudo inapproprié</option>
+        <option value="insulte">Insultes ou propos haineux</option><option value="harcelement">Harcèlement</option>
+        <option value="spam">Spam ou publicité</option><option value="triche">Triche présumée</option>
+        <option value="danger">Menace ou mise en danger</option>
+      </select></label>
+      <p>Seule l’équipe de modération reçoit ton signalement. Le motif, les identifiants internes et ${message?'le message':'le pseudo'} sont conservés au plus 30 jours.</p>
+      <button class="btn">Envoyer le signalement</button></form>
+      <p role="status"></p><footer hidden></footer>`;
+    const q=s=>box.querySelector(s), form=q('form'), retour=q('[role=status]'),fermer=q('button');
+    q('h2').textContent=moderation?'Message de '+nom:'Signaler '+nom;
+    if(message){q('blockquote').hidden=false;q('blockquote').textContent=message}
+    fermer.onclick=()=>box.close();box.onclose=()=>box.remove();
+    form.hidden=!donnees;
+    if(moderation){
+      const zone=q('footer');zone.hidden=false;
+      zone.innerHTML='<button class="btn ghost" data-mod="masquer">Retirer le message</button>'+
+        (donnees?'<button class="btn ghost" data-mod="silence">Suspendre l’écriture 15 min</button>':'');
+      zone.onclick=e=>{
+        const action=e.target.closest('[data-mod]')?.dataset.mod;
+        if(!action||!window.confirm(action==='masquer'?'Retirer définitivement ce message du salon ?':'Suspendre les messages de '+nom+' pendant 15 minutes ?'))return;
+        box.close();moderation(action);
+      };
     }
-    async function envoyer(b){
-      if(occupe||sv!==_('SV'))return;
-      occupe=true;seq++;lecture=false;info.textContent='Envoi…';b.clan=clan;
-      q('section').inert=true;
+    form.onsubmit=async e=>{
+      e.preventDefault();
+      if(form.hidden||form.inert)return;
+      form.inert=true;retour.textContent='Envoi…';
       try{
-        if(b.action==='dire'){await Compte.appel('POST',route,b);q('#discussion input').value=''}
-        else await Compte.entraide(b,delta=>{
-          for(const [id,n] of Object.entries(delta))if(n>0)_('addSh')(id,n);else sv.sh[id]=(sv.sh[id]||0)+n;
-          form.elements.cherche.onchange();
-        });
-        info.textContent='Enregistré.';await lire();
-      }catch(e){
-        info.textContent=e.d?.erreur||e.msg||(e.code?'Envoi non confirmé. Actualise le salon avant de réessayer.':e.message);
-        retry.hidden=false;
-      }finally{occupe=false;q('section').inert=false}
-    }
-    q('#discussion').onsubmit=e=>{e.preventDefault();envoyer({action:'dire',texte:q('#discussion input').value.trim()})};
-    form.onsubmit=e=>{e.preventDefault();const p=Object.fromEntries(new FormData(form));envoyer({action:'demander',...p,n:+p.n})};
-    retry.onclick=()=>{if(!occupe)lire()};
-    q('#offres').onclick=e=>{
-      const b=e.target.closest('[data-offre]');
-      if(!b||b.disabled)return;
-      if(b.dataset.mode==='accepter'&&!window.confirm(b.dataset.confirm))return;
-      envoyer({action:b.dataset.mode,id:+b.dataset.offre});
+        const d=await appel('POST','/api/moderation/signaler',{...donnees,motif:q('select').value});
+        if(!d?.ok)throw Error('Signalement non confirmé.');
+        form.hidden=true;fermer.focus();retour.textContent='Signalement transmis à la modération. Merci.';
+      }catch(er){
+        retour.textContent=er?.d?.erreur||er?.msg||(er?.st===404?'Signalement indisponible sur ce serveur.':'Envoi non confirmé. Réessaie plus tard.');
+      }finally{form.inert=false}
     };
-    timer=setInterval(()=>{if(!occupe&&Date.now()>=reprise&&!document.hidden)lire()},6000);lire();
+    document.body.appendChild(box);box.showModal();
   }
   function x(a, b) {
+    if(a==='signaler'){
+      const clan=collectif()?.clan;
+      if(clan)signaler(b,{source:'membre',clan,nom:b},Compte.appel);
+      return true;
+    }
     if (a === 'fanion') { personnaliser(); return true }
     if (a === 'coffre') { prendreCoffre(); return true }
     if (a === 'comptoir' || a === 'buy' && b === 'va.guild') { st.boutique = b === 'boutique'; st.haut = 1; return dessine() }
     if (a === 'tab' && b === 'shop') st.boutique = false;
-    if(a==='salon'){salon();return true}
+    if (a === 'salon') { a = 'tab'; b = 'chat' }
     if (a === 'guideRaid') {
       const box = document.createElement('dialog');
       box.className = 'raid-manuel';
@@ -602,6 +559,7 @@
     if (vuGr === undefined) { const g = grp().groupe; if (g && st.dernGr !== g.id) onglet(g.mode === 'raid' ? 'raid' : 'camp') }   // groupe rejoint depuis un autre écran
   }
   function apres() {
+    if (window.GuildeChat) GuildeChat.apres();
     if (!ici()) { vuGr = undefined; return }
     if (vuGr === undefined) { const g = grp().groupe; vuGr = st.dernGr = g ? g.id : null }
     if (st.haut) { st.haut = 0; document.querySelectorAll('.ge .gld-def').forEach(d => { d.scrollTop = 0 }) }
@@ -610,6 +568,7 @@
 
   function init(e) {
     E = e; _ = e._; st = e.st;
+    if (window.GuildeChat) GuildeChat.init(e);
     if (!document.getElementById('ge-css')) { const s = document.createElement('style'); s.id = 'ge-css'; s.textContent = CSS; document.head.appendChild(s) }
     addEventListener('pointerdown', () => { appui = 1; setTimeout(() => { appui = 0 }, 1500) }, true);
     ['pointerup', 'pointercancel'].forEach(t => addEventListener(t, () => setTimeout(() => { appui = 0 }, 60), true));
@@ -624,20 +583,16 @@
   }
 
   const CSS = `/* socle partagé avec la Boutique et le bandeau de combat */
-#entraide [hidden]{display:none!important}
-#entraide h2,#entraide h3{margin:0 0 8px;color:#ffda8b}
-#entraide h3{margin-top:20px}
-#entraide :is(#fil,#offres p){padding:10px 12px;border-radius:12px;background:#0d0a1e;border:1px solid #ffda8b33}
-#entraide p{margin:5px 0;font-size:14px}
-#entraide small,#entraide [role=status]{color:#cec3e8;font-size:13px}
-#entraide #offres small{display:block}
-#entraide .btn{min-height:40px;white-space:normal;margin:4px 0}
-#entraide .btn:disabled{opacity:.68}
-#entraide :is(#discussion,#troc){display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin:10px 0}
-#entraide :is(input,select){max-width:100%;min-width:0;background:#100d23;border:1px solid #766594;border-radius:8px;color:#fff4dc;padding:8px;font:16px system-ui;min-height:42px}
-#entraide #discussion input,#entraide #troc label{flex:1 1 175px;min-width:0}
-#entraide #troc label{display:grid;gap:4px;font-size:14px}
-#entraide #troc label:last-of-type{flex:0 1 80px}
+.ge-drapeau{flex:none;min-width:40px;min-height:40px;background:transparent;color:#e3cda9;border:none;cursor:pointer;font:18px system-ui;border-radius:10px}
+.ge-drapeau:hover,.ge-drapeau:focus-visible{background:#ffda8b22;color:#ffda8b}
+#ge-signalement [hidden]{display:none!important}
+#ge-signalement h2{color:#ffda8b;font-size:19px;overflow-wrap:anywhere;min-height:40px;margin:6px 0}
+#ge-signalement :is(blockquote,p){margin:12px 0;color:#ddd3f3;font-size:14px;overflow-wrap:anywhere}
+#ge-signalement blockquote{border-left:2px solid #d5ab60;padding:0 12px;max-height:23dvh;overflow:auto}
+#ge-signalement :is(select,.btn){min-height:44px}
+#ge-signalement select{display:block;width:100%;margin-top:5px;font:16px system-ui;background:#100d23;border:1px solid #766594;border-radius:10px;color:#fff4dc;padding:8px}
+#ge-signalement footer{display:flex;gap:8px;flex-wrap:wrap}
+#ge-signalement .btn{white-space:normal}
 .gld-wrap{position:fixed;inset:0;z-index:8;pointer-events:none;font-family:Inter,system-ui,sans-serif;color:#f4eeff;display:flex;flex-direction:column;font-size:14px;line-height:1.4}
 .gld-wrap *{box-sizing:border-box}
 .gld-top{pointer-events:auto;flex:none;display:flex;align-items:center;gap:14px;padding:calc(8px + var(--st,0px)) calc(16px + var(--sr,0px)) 8px calc(16px + var(--sl,0px));background:linear-gradient(180deg,rgba(10,6,22,.95),rgba(10,6,22,.8) 70%,rgba(10,6,22,.5));border-bottom:1px solid rgba(255,224,170,.16)}
@@ -824,5 +779,5 @@ html.short .ge-seul{padding:14px 18px;gap:9px}html.short .ge-seul h3{font-size:2
     if (Date.now() - milT > 400) { milT = Date.now(); const h = document.querySelector('.ge-hub'), a = h && h.querySelector('.ge-faire'), b = h && h.querySelector('.ge-la'); mil = a && b && h.offsetWidth ? (a.offsetWidth - b.offsetWidth) / 2 / h.offsetWidth : 0 }
     return mil;
   }
-  window.GuildeEcrans = { init, milieu, cadre, horsLigne, attente, sansGuilde, bastion, campagne, raid, tresor, membres, x, maj, avantVue, apres, compte, pret, missionsSave, dragonsCour, semaine, QUOT, HEBDO };
+  window.GuildeEcrans = { init, signaler, milieu, cadre, horsLigne, attente, sansGuilde, bastion, campagne, raid, tresor, membres, x, maj, avantVue, apres, compte, pret, missionsSave, dragonsCour, semaine, QUOT, HEBDO };
 })();

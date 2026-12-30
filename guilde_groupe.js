@@ -56,8 +56,9 @@
   function ferme(code) {
     const w = L.ws; L.ws = null; if (w) { w.onclose = w.onmessage = w.onerror = w.onopen = null; try { w.close(code || 1000) } catch (e) { } }
   }
+  const chat = (f, a) => { try { const G = window.GuildeChat; return !!(G && G[f](a)) } catch (e) { console.error('GuildeChat.' + f, e); return false } };
   function oublie() {           // autre compte, plus de guilde : plus rien ne vaut
-    ferme(); D.hall = []; D.inv = []; sorti(); L.lien = 'non'; L.essai = 0; L.apres = 0; L.connu = 0; L.bloc = ''; L.moi = ''; L.k = undefined; D.moiP = {};
+    ferme(); D.hall = []; D.inv = []; sorti(); L.lien = 'non'; L.essai = 0; L.apres = 0; L.connu = 0; L.bloc = ''; L.moi = ''; L.k = undefined; D.moiP = {}; chat('lien', 'oubli');
   }
   function sorti() {
     const c = D.c; D.g = null; D.p = {}; D.laT = {}; D.xhT = {}; D.c = null; L.k = undefined;
@@ -81,7 +82,7 @@
     ferme(); L.ws = w; plusTard(20000);
     w.onopen = () => {
       let niv = 0; try { niv = Compte.niveau(_('SV').cx).n } catch (e) { }
-      const b = { t: 'bonjour', jeton: j.j, v: _('PVPV'), niv: ent(niv, 1, 100) }; if (L.k) b.k = L.k;
+      const b = { t: 'bonjour', jeton: j.j, v: _('PVPV'), niv: ent(niv, 1, 100) }; if (L.k) b.k = L.k; if (window.GuildeChat) b.chat = 1;
       try { w.send(JSON.stringify(b)) } catch (e) { }
     };
     w.onmessage = e => { if (L.ws !== w) return; let m; try { m = JSON.parse(e.data) } catch (x) { return } if (m && typeof m === 'object') try { recoit(m, w) } catch (x) { console.error('Groupe', m.t, x) } };
@@ -93,7 +94,7 @@
       else if (c === 4404) { L.bloc = 'guilde'; L.blocT = maintenant(); D.hall = []; D.inv = []; sorti() }
       else if (c === 4409) { L.bloc = 'ailleurs'; L.blocT = maintenant() }
       else raccroche(c === 4429 ? 60000 : null);
-      maj();
+      chat('lien', c === 4404 ? 'guilde' : 'non'); maj();
     };
     maj();
   }
@@ -106,7 +107,7 @@
     if (t === 'bienvenue') {
       L.lien = 'ok'; L.essai = 0; L.coupe = 0; L.ping = maintenant(); L.moi = nomNet(m.n); L.max = ent(m.max, 1, 10, MAX); L.bloc = '';
       if (!m.groupe) sorti();
-      occupeDit = null; return maj();
+      chat('lien', 'ok'); occupeDit = null; return maj();
     }
     if (t === 'hall') { D.hall = (Array.isArray(m.m) ? m.m : []).slice(0, 60); return maj() }
     if (t === 'inv') {
@@ -114,6 +115,7 @@
       D.inv = (Array.isArray(m.l) ? m.l : []).slice(0, 8).map(v => ({ id: String(v.id || '').slice(0, 40), de: nomNet(v.de), mode: v.mode === 'raid' ? 'raid' : 'camp', cible: cible(v.mode, v.cible), nb: ent(v.nb, 1, 10), fin: n + ent(v.r, 0, 600) * 1000 }));
       return maj();
     }
+    if (/^(chat|ecrit)/.test(t) && chat('recoit', m)) return;
     if (t === 'groupe' || t === 'g') return groupe(m, t === 'groupe');
     if (t === 'p') { presence(ent(m.i, 0, 99), m.p); return }
     if (t === 'sorti') {
@@ -287,7 +289,7 @@
   }
   const invitations = () => { const n = maintenant(); return D.inv.filter(v => v.id && v.fin > n) };
   let majT = 0;
-  function maj() { if (majT) return; majT = setTimeout(() => { majT = 0; try { bandeau() } catch (e) { console.error('Groupe.bandeau', e) } jeu('redessine') }, 60) }
+  function maj() { if (majT) return; majT = setTimeout(() => { majT = 0; try { bandeau() } catch (e) { console.error('Groupe.bandeau', e) } jeu('redessine'); chat('hall') }, 60) }
 
   /* ==================== boutons ==================== */
   function x(a, b) {
@@ -305,7 +307,7 @@
     if (a === 'gRejoindre') { L.vers = 1; D.inv = D.inv.filter(v => v.id !== b); dit({ t: 'accepter', id: b }); return maj() }
     if (a === 'gRefuser') { D.inv = D.inv.filter(v => v.id !== b); dit({ t: 'refuser', id: b }); return maj() }
     if (a === 'gCode') {
-      const el = document.getElementById('gld-live-code'), c = String((el && el.value) || '').toUpperCase().replace(/[^A-Z]/g, '');
+      const el = document.getElementById('gld-live-code'), c = String(b || (el && el.value) || '').toUpperCase().replace(/[^A-Z]/g, '');
       if (c.length !== 5) return erreur('Un code de groupe fait 5 lettres.'); L.vers = 1; return dit({ t: 'rejoindre', c });
     }
     if (!g) return;
@@ -434,6 +436,6 @@ html:not(.short):not(.rot) #gld-tour.bas{bottom:calc(136px + var(--sb,0px))}html
   window.Groupe = {
     init, QUOTA, BONUS, quota, etat, x,
     /* réservé à guilde.js : combat à plusieurs */
-    _: { D, L, pose, propose, actif, meneur, lire, rangs, quotaDe, nomPlace, phase, finit, maj, erreur, DELAI, seul: v => pose({ so: v ? 1 : null }), equipe: () => { if (D.g) pose({ fx: jeu('specs') || '' }); maj() } }
+    _: { D, L, pose, propose, actif, meneur, lire, rangs, quotaDe, nomPlace, phase, finit, maj, erreur, dit, calme, DELAI, seul: v => pose({ so: v ? 1 : null }), equipe: () => { if (D.g) pose({ fx: jeu('specs') || '' }); maj() } }
   };
 })();
