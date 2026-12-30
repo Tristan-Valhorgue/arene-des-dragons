@@ -505,7 +505,7 @@ window.Chroniques3D=(()=>{
    v.onplaying=()=>{vu=true;v.style.opacity='1';surveille()};
    v.ontimeupdate=()=>{if(vu&&!v.paused)surveille()};
    v.onwaiting=surveille;v.onerror=echec;v.onended=finish;
-   v.src='img/cine/abysmalis-ouverture.mp4?v=349';stage.appendChild(v);playing=cut;joue()
+   const af='img/cine/abysmalis-ouverture.mp4?v=328';v.src=window.FilmsPacte?.adresse?.(af)||af;stage.appendChild(v);playing=cut;joue()
   }
   return true
  }

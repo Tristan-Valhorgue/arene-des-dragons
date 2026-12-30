@@ -741,7 +741,8 @@
     const v = document.createElement('video');
     v.muted = v.playsInline = v.disablePictureInPicture = true;
     v.preload = 'auto';
-    v.src = 'img/cine/scellement-abysmalis.mp4?v=349';
+    const af = 'img/cine/scellement-abysmalis.mp4?v=328';
+    v.src = window.FilmsPacte?.adresse?.(af) || af;
     reserve = v;
   }
   function libere(v) {

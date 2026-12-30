@@ -2,27 +2,36 @@
    par CineAAA. Sans vidéo (réseau coupé, économie de données, lecture refusée), la scène 3D ou l'image peinte reste à l'écran. */
 (function(){
   'use strict';
-  /* cuts = début de chaque plan dans le film, puis la fin du film (secondes) ; first = premier plan de la cinématique couvert par le film */
+  /* cuts = début de chaque plan dans le film, puis la fin du film (secondes) ; first = premier plan de la cinématique couvert par le film.
+     hd = le film existe aussi en Full HD (nom-hd.mp4). Les durées des plans (cinematiques_aaa.js) suivent les coupes : le film passe à sa vitesse normale. */
   const films = {
-    1:{url:'img/cine/pacte-1.mp4?v=324',first:0,cuts:[0,10.33333,20.16667,30]},
-    2:{url:'img/cine/brasero-ouverture.mp4?v=349',first:0,cuts:[0,10.6,20.25,30]},
+    1:{url:'img/cine/pacte-1.mp4?v=328',hd:1,first:0,cuts:[0,14.1,19.5,30]},
+    2:{url:'img/cine/brasero-ouverture.mp4?v=328',hd:1,first:0,cuts:[0,10.4,20.4,30]},
     3:{url:'img/cine/pacte-3.mp4?v=recit1',first:0,cuts:[0,11.5,20.4,30.9]},
-    4:{url:'img/cine/pacte-4.mp4?v=324',first:1,cuts:[0,8]},
-    5:{url:'img/cine/pacte-5.mp4?v=324',first:1,cuts:[0,8]},
-    6:{url:'img/cine/pacte-6.mp4?v=324',first:1,cuts:[0,8]},
+    4:{url:'img/cine/pacte-4.mp4?v=328',hd:1,first:1,cuts:[0,8]},
+    5:{url:'img/cine/pacte-5.mp4?v=328',hd:1,first:1,cuts:[0,8]},
+    6:{url:'img/cine/pacte-6.mp4?v=328',hd:1,first:1,cuts:[0,8]},
     7:{url:'img/cine/pacte-7.mp4?v=recit1',first:0,cuts:[0,12.2,22.4,31.6]},
     8:{url:'img/cine/pacte-8.mp4?v=recit1',first:0,cuts:[0,12,22.7,32.9]},
     9:{url:'img/cine/pacte-9.mp4?v=recit1',first:0,cuts:[0,14.6,24.7,37]},
-    10:{url:'img/cine/pacte-10.mp4?v=324',first:1,cuts:[0,8,15]}
+    10:{url:'img/cine/pacte-10.mp4?v=328',hd:1,first:1,cuts:[0,8,15]}
   };
   /* économie de données demandée sur le téléphone, ou réseau très lent : pas de film */
   const eco=()=>{const c=navigator.connection;return !!c&&(!!c.saveData||/2g$/.test(c.effectiveType||''))};
+  /* Full HD sur un ordinateur bien relié ; 720p sur téléphone, tablette, petit écran, réseau lent, ou dès qu'un film n'a pas suivi */
+  let lent=false;
+  const grand=()=>{
+    const c=navigator.connection;
+    return !lent&&!matchMedia('(pointer:coarse)').matches&&Math.max(screen.width,screen.height)*(window.devicePixelRatio||1)>=1500
+      &&!(c&&(c.downlink<8||/[23]g$/.test(c.effectiveType||'')));
+  };
+  const adresse=url=>grand()?url.replace('.mp4','-hd.mp4'):url;
   function cree(num){
     const v=document.createElement('video');
     v.className='pacte-film';
     v.playsInline=true;v.preload='auto';v.disablePictureInPicture=true;v.disableRemotePlayback=true;
     v.setAttribute('aria-hidden','true');
-    v.src=films[num].url;
+    v.src=films[num].hd?adresse(films[num].url):films[num].url;
     /* en 4G, un téléphone ne charge une vidéo qu'une fois lancée : lancée muette avant d'être montrée, et arrêtée aussitôt */
     v.muted=true;v._amorce=true;
     const p=v.play(),fini=()=>{v._amorce=false;if(!v._joue)v.pause()};
@@ -134,7 +143,7 @@
         if(reste<1800)return;   /* trop tard pour ce plan */
         /* pas encore affiché : il part de son début, un peu plus vite s'il est en retard. Il n'entre en cours de route que s'il ne peut
            plus finir avec la voix, et une seule fois (chaque saut redemande des données au réseau) */
-        but=p>debut-.05&&p<fin-.3?p:debut;
+        but=p>debut-.05&&p<(saut||v._joue?fin-.3:debut+.6)?p:debut;   /* avancé sans être vu (page figée pendant sa préparation) : il repart de sa première image */
         const tard=fin-1.25*reste/1000;
         if(tard>but&&!saut){but=tard+.5;saut=true}
       }
@@ -164,7 +173,7 @@
     v.onplaying=vu;
     v.onseeked=()=>{if(!v.paused&&v.readyState>=3)vu()};
     /* réseau en retard : la dernière image tient un instant avant de rendre la main (plus longtemps au changement de plan : l'appareil cherche l'image) */
-    v.onwaiting=()=>{if(!attente)attente=setTimeout(()=>{attente=0;if(active&&!paused&&v._joue&&v.readyState<3)perdu()},v.seeking?2400:900)};
+    v.onwaiting=()=>{if(!attente)attente=setTimeout(()=>{attente=0;if(active&&!paused&&v._joue&&v.readyState<3){lent=true;perdu()}},v.seeking?2400:900)};
     v.onerror=perdu;
     function fige(){   /* le son s'éteint en 150 ms, la dernière image reste */
       if(closed)return;
@@ -211,6 +220,7 @@
     };
   };
   FilmsPacte.prepare=prepare;
+  FilmsPacte.adresse=adresse;
   /* vrai pendant que le film couvre l'écran : le décor du jeu, caché derrière, n'est pas dessiné (comme derrière une scène 3D) */
   FilmsPacte.plein=()=>!!courant&&courant.plein();
   /* vrai si le film est déjà prêt et couvre tous les plans : la scène 3D qui resterait cachée derrière n'est pas fabriquée */

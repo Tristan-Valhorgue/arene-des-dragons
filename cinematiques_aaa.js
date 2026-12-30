@@ -16,21 +16,21 @@
     {
       id: 'cine_01', num: '01', tag: '1 000 ANS PLUS TARD · LE PACTE', title: 'Le Siège de la Nuit',
       sub: 'Mille ans après le scellement d’Abysmalis, la guerre des Clans pousse Nihil au Pacte',
-      accent: '#c084fc', mood: 'void', fx: 'void', dur: '43 s',
+      accent: '#c084fc', mood: 'void', fx: 'void', dur: '30 s',
       plans: [
         {
-          img: 'img/cine/c01_1.webp', ms: 17100,
+          img: 'img/cine/c01_1.webp', ms: 14100,
           kicker: '1 000 ANS PLUS TARD · LA GUERRE DES CLANS', title: 'LE PACTE DE L’ABÎME',
           pan: [1.03, 1.14, 0, -1.5, 0, 0], sfx: 'gong',
           qui: 'Chroniqueur', txt: 'Mille ans après le scellement d’Abysmalis, les descendants des cinq Fondateurs oublièrent leur serment. Quatre Clans encerclèrent la Nuit… Érèbe voulut capituler. Nihil refusa de s’agenouiller.'
         },
         {
-          img: 'img/cine/c01_2.webp', ms: 9000,
+          img: 'img/cine/c01_2.webp', ms: 5400,
           pan: [1.07, 1.22, -1.5, 1.5, -0.4, 0.4], shake: 540, flash: 'rgba(244,63,94,.52)', sfx: 'shatter',
           qui: 'Chroniqueur', txt: 'Sous la Citadelle, Nihil scella un Pacte de Sang avec Abysmalis.'
         },
         {
-          img: 'img/cine/c01_3.webp', ms: 11700,
+          img: 'img/cine/c01_3.webp', ms: 10500,
           pan: [1.15, 1.04, 1.8, -1.5, 0, 0], shake: 480, flash: 'rgba(192,132,252,.52)', sfx: 'impact',
           qui: 'Chroniqueur', txt: 'L’onde pourpre brisa le siège… et fracassa l’équilibre du monde. La Brume Noire engloutit les cinq Clans dans la haine et le sang.'
         }
@@ -39,21 +39,21 @@
     {
       id: 'cine_02', num: '02', tag: 'OUVERTURE · SURVIVANTS', title: 'Un Lieur sans Bannière',
       sub: 'Trois dragonnets de clans ennemis unis dans les cendres',
-      accent: '#ffd166', mood: 'dawn', fx: 'solar', dur: '31 s',
+      accent: '#ffd166', mood: 'dawn', fx: 'solar', dur: '30 s',
       plans: [
         {
-          img: 'img/cine/c02_1.webp', ms: 11700,
+          img: 'img/cine/c02_1.webp', ms: 10400,
           kicker: 'Ouverture · Après la Rupture', title: 'SANS BANNIÈRE',
           pan: [1.02, 1.13, -1.5, 1.5, 0, 0], sfx: 'chime',
           qui: 'Chroniqueur', txt: 'Des années plus tard, la Citadelle tient à peine debout. Chaque Clan se barricade sur ses terres pendant que l’Abîme ronge le monde.'
         },
         {
-          img: 'img/cine/c02_2.webp', ms: 10800,
+          img: 'img/cine/c02_2.webp', ms: 10000,
           pan: [1.06, 1.18, 0, 0, 0, 0], flash: 'rgba(255,236,160,.48)', sfx: 'bloom',
           qui: 'Chroniqueur', txt: 'Trois œufs abandonnés de trois clans ennemis ont éclos le même soir pour un seul Lieur : Feu, Eau et Forêt dans un même souffle.'
         },
         {
-          img: 'img/cine/c02_3.webp', ms: 8400,
+          img: 'img/cine/c02_3.webp', ms: 9600,
           pan: [1.15, 1.04, 2, -2, 0.3, 0], sfx: 'horn',
           qui: 'Braséro', txt: '« S’ils refusent de s’unir, on ira briser leur orgueil un Clan après l’autre ! »'
         }
@@ -85,7 +85,7 @@
     {
       id: 'cine_04', num: '04', tag: 'ACTE I · CH. 2 · MARÉES', title: 'Les Eaux Rongées',
       sub: 'Léviathan face au poison remonté du Donjon',
-      accent: '#38bdf8', mood: 'ice', fx: 'frost', dur: '33 s',
+      accent: '#38bdf8', mood: 'ice', fx: 'frost', dur: '30 s',
       plans: [
         {
           img: 'img/cine/c04_1.webp', ms: 10200,
@@ -94,7 +94,7 @@
           qui: 'Maelström', txt: '« Mon clan pensait que l’océan nous garderait hors d’atteinte. Mais les bêtes du Donjon pourrissent déjà nos fosses. »'
         },
         {
-          img: 'img/cine/c04_2.webp', ms: 11400,
+          img: 'img/cine/c04_2.webp', ms: 8000,
           pan: [1.05, 1.20, 0, 0, -0.4, 0.4], shake: 460, flash: 'rgba(90,220,255,.5)', sfx: 'wave',
           qui: 'Léviathan', txt: '« Encore des émissaires de la surface ! Qui t’envoie achever les Marées : le Brasier… ou les monstres d’en dessous ? »'
         },
@@ -108,7 +108,7 @@
     {
       id: 'cine_05', num: '05', tag: 'ACTE I · CH. 3 · FORÊT', title: 'Le Secret des Racines',
       sub: 'L’aveu de Gaïa sur la tragédie de Nihil',
-      accent: '#4ade80', mood: 'nature', fx: 'pollen', dur: '33 s',
+      accent: '#4ade80', mood: 'nature', fx: 'pollen', dur: '30 s',
       plans: [
         {
           img: 'img/cine/c05_1.webp', ms: 12300,
@@ -117,7 +117,7 @@
           qui: 'Sylve', txt: '« Les racines touchent les catacombes de Mycora et Sylvanok… Gaïa ne rugit pas de colère. Elle pleure de honte. »'
         },
         {
-          img: 'img/cine/c05_2.webp', ms: 10900,
+          img: 'img/cine/c05_2.webp', ms: 8000,
           pan: [1.06, 1.18, 0, 0, 0, 0], flash: 'rgba(110,255,160,.45)', sfx: 'bloom',
           qui: 'Gaïa', txt: '« Nous avons regardé la guerre des Clans sans bouger. Aujourd’hui, le poison que nous avons laissé naître dévore mon cœur ! »'
         },
@@ -131,7 +131,7 @@
     {
       id: 'cine_06', num: '06', tag: 'ACTE I · CH. 4 · L’AUBE', title: 'La Tour d’Ivoire',
       sub: 'L’orgueil des Îles Célestes face au monde en feu',
-      accent: '#fde047', mood: 'light', fx: 'solar', dur: '31 s',
+      accent: '#fde047', mood: 'light', fx: 'solar', dur: '29 s',
       plans: [
         {
           img: 'img/cine/c06_1.webp', ms: 9000,
@@ -140,7 +140,7 @@
           qui: 'Braséro', txt: '« Ils ont allumé la guerre contre la Nuit… puis fermé leurs nuages pour regarder la terre brûler de loin ! »'
         },
         {
-          img: 'img/cine/c06_2.webp', ms: 9900,
+          img: 'img/cine/c06_2.webp', ms: 8000,
           pan: [1.05, 1.19, 0, 0, 0, 0], flash: 'rgba(255,244,180,.62)', sfx: 'horn',
           qui: 'Céleste & Solarion', txt: '« Le monde d’en bas a choisi sa ruine. Nous ne descendrons pas saigner pour les fautes de Nihil ! »'
         },
@@ -223,7 +223,7 @@
     {
       id: 'cine_10', apres: 2, /* lancée toute seule (après la victoire) : commence à ce plan */ num: '10', tag: 'ACTE II · FINAL · NIHIL', title: 'Le Roi Damné & l’Aube Nouvelle',
       sub: 'Le duel tragique de Nihil et le serment de la Coalition',
-      accent: '#f43f5e', mood: 'void', fx: 'void', dur: '38 s',
+      accent: '#f43f5e', mood: 'void', fx: 'void', dur: '27 s',
       plans: [
         {
           img: 'img/cine/c10_1.webp', ms: 11500,
@@ -232,12 +232,12 @@
           qui: 'Chroniqueur', txt: 'Tandis que toutes les races tiennent la ligne dehors, tu descends seul face au trône brisé de Nihil.', suite: ['Érèbe', '« Ne le tue pas par haine… brise son pacte. »']
         },
         {
-          img: 'img/cine/c10_2.webp', ms: 8650,
+          img: 'img/cine/c10_2.webp', ms: 8000,
           pan: [1.07, 1.23, -1.2, 1.2, 0, -0.5], shake: 580, flash: 'rgba(244,63,94,.58)', sfx: 'roar',
           qui: 'Chroniqueur', txt: 'Quatre Clans encerclèrent la Nuit… Érèbe voulut capituler. Nihil refusa de s’agenouiller.'
         },
         {
-          img: 'img/cine/c10_3.webp', ms: 8650,
+          img: 'img/cine/c10_3.webp', ms: 7900,
           pan: [1.14, 1.02, 0, 0, 0, 0], flash: 'rgba(255,220,140,.58)', sfx: 'bloom',
           qui: 'Chroniqueur', txt: 'Le pacte rompu, l’aube se lève sur les cinq Clans réconciliés. À l’écart, Nihil fixe le puits.'
         }
@@ -792,6 +792,13 @@ html.short .caaa-txt{font-size:13px}
         end.querySelector('#caaa-cl').onclick = e => { e.stopPropagation(); finish(false); };
       }
 
+      /* la voix n'a pas fini sa phrase (appareil chargé) : le plan l'attend, 2 s au plus */
+      function suivant(i) {
+        const a = _voix, r = a && !a.paused && !a.ended && a.duration > 0 ? a.duration - a.currentTime : 0;
+        if (r > .04 && r < 2 && Date.now() - shotAt < rem + 2000) tm = setTimeout(() => suivant(i), r * 1000 + 40);
+        else showShot(i);
+      }
+
       function showShot(i) {
         if (closed) return;
         if (i >= c.plans.length) return showEndCard();
@@ -842,12 +849,12 @@ html.short .caaa-txt{font-size:13px}
         if (!_aud && musOn()) startAudio(c.mood, true);
         playVoiceFor(p.img, () => {
           if (!depth && !film || closed || paused || cur !== i || Date.now() - shotAt < 630) return;
-          shotAt = Date.now() - 380; clearTimeout(tm); tm = setTimeout(() => showShot(i + 1), p.ms - 380);film?.etire(p.ms - 380);
+          shotAt = Date.now() - 380; clearTimeout(tm); tm = setTimeout(() => suivant(i + 1), p.ms - 380);film?.etire(p.ms - 380);
           const sg = ov.querySelector('.caaa-seg.cur'); if (sg) { sg.classList.remove('cur'); void sg.offsetWidth; sg.classList.add('cur'); }
         });
 
         clearTimeout(tm);
-        tm = setTimeout(() => showShot(i + 1), p.ms);
+        tm = setTimeout(() => suivant(i + 1), p.ms);
       }
 
       if (btnVoix) btnVoix.onclick = e => {
@@ -885,7 +892,7 @@ html.short .caaa-txt{font-size:13px}
           if (_voix) { try { _voix.pause(); } catch (_) { } }
         } else {
           shotAt = Date.now();
-          tm = setTimeout(() => showShot(cur + 1), rem);
+          tm = setTimeout(() => suivant(cur + 1), rem);
           if (voixDue) playVoiceFor(c.plans[cur].img);
           else if (_voix && _voixOn && !_voix.ended) {
             const a = _voix;
