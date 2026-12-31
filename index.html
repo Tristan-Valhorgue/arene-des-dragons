@@ -1035,7 +1035,6 @@ html.short body .tui-slot b,html.short body .tui-card small,html.short body .en2
 <link rel="stylesheet" href="comptoir.css?v=321">
 <script src="comptoir.js?v=318"></script>
 <script src="shop_fx.js?v=311"></script>
-<script src="musiques_clans.js?v=318"></script>
 <script src="films_pacte.js?v=331"></script>
 <script src="cinematiques_aaa.js?v=331"></script>
 <script src="charte.js?v=326"></script>
@@ -3919,18 +3918,16 @@ function synthOn(w){
 /* v287 : pendant une cinématique la musique du jeu se tait sans s'arrêter (elle reprend où elle en était, en fondu) */
 function musBaisse(on){AU.bas=on?1:0;const c=AU.ctx;if(!c)return;const t=c.currentTime;try{
  if(AU.fg&&AU.want&&MOK[AU.want]===1){AU.fg.gain.cancelScheduledValues(t);AU.fg.gain.setTargetAtTime(on?0:(MVOL[AU.want]||.5),t,on?.2:.7)}
- if(AU.trk&&TRK[AU.trk]){AU.mg.gain.cancelScheduledValues(t);AU.mg.gain.setTargetAtTime(on?0:TRK[AU.trk].vol,t,on?.2:.7)}}catch(e){}}
+ if(AU.trk&&TRK[AU.trk]){AU.mg.gain.cancelScheduledValues(t);AU.mg.gain.setTargetAtTime(on?0:TRK[AU.trk].vol,t,on?.2:.7)}}catch(e){}if(!on)auScene()}
 const popSnd=p=>{const k=p.cls;if(k==='info'||k==='eff')return;if(window.VieSon)VieSon.recoit(p);sfx(k==='crit'?'crit':k==='heal'?'heal':k==='buff'?'buff':k==='debuff'?'debuff':/ESQUIV|RAT/i.test(p.text||'')?'miss':'hit')},
  abSnd=(u,k)=>{if(window.VieSon)VieSon.lance(u,k);const f=k==='ult'?'ult':/^special/.test(k)?'cast':'swipe';if(SONS_VRAIS&&SBUF[f==='cast'?'cast.'+u.tpl.el:f]){sfx(f,u.tpl.el);return}if(window.SonsAAA&&SonsAAA.playAb&&AU.ctx&&SV.snd&&AU.ctx.state==='running'&&SonsAAA.playAb(u,k,AU.ctx))return;sfx(k==='ult'?'ult':k==='special'?'cast':'swipe',u.tpl.el)},
  endSnd=()=>{if(G&&!G.auto&&G.mode==='rank')return sfx(G.winner===0?'win':'lose');if(G&&!G.auto)sfx(G.mode==='pvp'?(G.rew&&G.rew.win?'win':'lose'):G.mode==='solo'&&G.winner!==0?'lose':'win')};
 /* musique : boucle de quatre mesures en doubles croches, programmée un quart de seconde à l'avance */
 const TRK={
- ...(window.MusiquesClans?.tracks||{}),
  menu:{bpm:74,key:50,vol:.85,ch:[[0,3,7,10],[-4,0,3,7],[-7,-3,0,4],[-2,2,5,9]]},
  battle:{bpm:126,key:40,vol:.62,ch:[[0,3,7],[-4,0,3],[-2,2,5],[0,3,7]],dr:1,ld:[[0,12],[3,15],[6,17],[8,19],[12,17],[14,15],[16,12],[20,10],[24,7],[28,10],[32,12],[35,15],[38,17],[40,19],[44,22],[46,19],[48,17],[52,15],[56,14],[60,11]]},
  boss:{bpm:144,key:37,vol:.64,ch:[[0,3,7],[1,4,8],[-2,1,5],[0,3,6]],dr:2,ld:[[0,12],[2,13],[4,12],[8,15],[12,13],[16,12],[18,13],[20,12],[24,18],[28,15],[32,12],[34,13],[36,15],[40,18],[44,19],[48,18],[52,15],[56,13],[60,12]]}};
 function auStep(T,s,t,sp){
- if(T.voice)return MusiquesClans.step(T,s,t,sp,AU,auT,auN);
  const d=AU.mg,bar=s>>4,q=s&15,ch=T.ch[bar],root=T.key+ch[0];
  if(!T.dr){
   if(q===0){ch.forEach((n,i)=>auT(t,NOTE(T.key+12+n),sp*16,'triangle',.085,d,.5,0,1800));auT(t,NOTE(root-12),sp*15,'sine',.2,d,.08);auT(t,NOTE(root),sp*15,'triangle',.1,d,.08)}
@@ -3951,7 +3948,7 @@ function auTick(){
 function auScene(){
  window.MixClans?.sync();
  const c=AU.ctx;if(!c||c.state!=='running')return;
- const want=SV.snd<2?'':(window.Histoire&&Histoire.musique())||(window.Guerre&&Guerre.actif()?Guerre.musique():S.screen==='battle'&&G&&!G.over?(G.units.some(u=>u.giant&&!u.dead)?'boss':'battle'):(window.MusiquesClans?.zone(S.screen)||'menu'));if(want===AU.want)return;AU.want=want;
+ const want=SV.snd<2?'':(window.Histoire&&Histoire.musique())||(window.Guerre&&Guerre.actif()?Guerre.musique():S.screen==='battle'&&G&&!G.over?(G.units.some(u=>u.giant&&!u.dead)?'boss':'battle'):'menu');if(want===AU.want)return;if(MUS[want]&&MOK[want]===undefined&&(AU.bas||want==='menu'&&neufJoueur()))return;/* une musique jamais encore chargée attend la fin d'un film ou du Prologue : la connexion est pour eux */AU.want=want;
  const t=c.currentTime;AU.mg.gain.cancelScheduledValues(t);AU.mg.gain.setTargetAtTime(0,t,.1);AU.trk='';
  const f=MUS[want]&&MOK[want]!==0,el=AU.el||(f&&musEl()),g=AU.fg;if(g){g.gain.cancelScheduledValues(t);g.gain.setTargetAtTime(0,t,.12)}
  clearTimeout(AU.mt);
@@ -5230,7 +5227,7 @@ function vHome(){
  if(window.QG3D)return QG3D.vue();
  const st=Math.max(1,campNext()),own=Object.keys(SV.owned).length,nc=nChests(),
   L=[['camp','Campagne',SV.stage>=campLimit()&&campLimit()<NSTAGE?campHint():SV.stage>=NSTAGE?'Terminée · rejoue pour gagner du butin':`${WORLDS[Math.floor((st-1)/6)][1]} · étape ${st}/${NSTAGE}`,'main'],['exp','Expédition',`${Math.min(10,SV.ex.node)}/10 · perles`],['tri','Épreuves légendaires',(window.Camps?'Champions des 5 camps · médailles':'Astraé, Nihil · médailles')],['dragons','Mes dragons',`${own} sur ${R.filter(c=>!c.npc).length}`],['chests','Coffres',nc?nc+' à ouvrir':'aucun pour l’instant',nc?'hot':''],['shop','Boutique','Coffres, forge, éclats, reliques'],['pvp','Arène en ligne',(window.Classement?'Duel en direct · arène classée':'3 contre 3, chacun son appareil')]];if(window.Donjon)L.push(Donjon.lieu());if(window.Caverne)L.push(Caverne.lieu());if(window.Titans)L.push(Titans.lieu());
- return `<div class="hub"><header class="hubtop"><h1 class="logo">Arène des Dragons<small class="ver">v336</small></h1><div class="hubres"><span class="gold">${SV.gold} or</span><span class="gem">${SV.gems} gemmes</span><span class="st">${SV.steel} acier</span><span class="pe">${SV.pearl} perles</span><span class="md">${SV.medal} médailles</span></div>${window.Compte?Compte.puce():''}</header>
+ return `<div class="hub"><header class="hubtop"><h1 class="logo">Arène des Dragons<small class="ver">v337</small></h1><div class="hubres"><span class="gold">${SV.gold} or</span><span class="gem">${SV.gems} gemmes</span><span class="st">${SV.steel} acier</span><span class="pe">${SV.pearl} perles</span><span class="md">${SV.medal} médailles</span></div>${window.Compte?Compte.puce():''}</header>
  ${S.toast?`<p class="toast hubtoast">${S.toast}</p>`:''}
  <nav class="hubl" aria-label="Menu principal">${L.map((x,i)=>`<button class="hl ${x[3]||''}" data-go="${x[0]}" data-h="${i}"><b>${x[1]}</b><span>${x[2]}</span></button>`).join('')}</nav>
  <footer class="hubbar">${window.Donjon?'':'<button class="btn ghost hot" data-go="dj">Donjon</button>'}${window.Histoire?Histoire.bouton():''}${window.Atelier?Atelier.bouton():''}<button class="btn ghost hot" data-go="quests">Quêtes${qready()?`<span class="badge">${qready()}</span>`:''}</button>${window.Camps?'<button class="btn ghost hot" data-go="camps">Camps</button>':''}<button class="btn ghost" data-go="duel">Duel local</button>${window.Compte?'':'<button class="btn ghost" data-go="acct">Compte</button>'}<button class="btn ghost fsb" data-x="fs" aria-label="Plein écran" title="Plein écran">${FSI}<span>${fsEl()?'Quitter le plein écran':'Plein écran'}</span></button><button class="btn ghost sndb" data-x="snd">Réglages audio</button><button class="btn ghost" data-act="gfx">Graphismes : ${['bas','moyens','élevés'][QL]}</button><details class="hrules"><summary class="btn ghost">Règles</summary>${(vHome0().match(/<ul class="rules">[\s\S]*?<\/ul>/)||[''])[0]}</details><span class="hubhint">Fais glisser pour tourner · clique un lieu ou son étiquette</span></footer></div>`;
