@@ -892,7 +892,7 @@ html.short body .tui-slot b,html.short body .tui-card small,html.short body .en2
       <div class="ab-ring"></div>
       <div class="ab-crest"><img src="img/shop/boot_crest.webp" alt="Arène des Dragons"></div>
     </div>
-    <span class="ab-kicker">Le Pacte de l’Abîme · v356</span>
+    <span class="ab-kicker">Le Pacte de l’Abîme · v357</span>
     <h1>ARÈNE DES DRAGONS</h1>
   </div>
   <div class="ab-dock">
@@ -910,7 +910,7 @@ html.short body .tui-slot b,html.short body .tui-card small,html.short body .en2
  function panne(){if(window.__bootPris&&window.THREE)return;var b=q("ad-boot"),t=q("ad-boot-txt"),tip=q("ad-boot-tip"),k=q("ad-boot-skip");if(!b||q("ad-boot-re"))return;clearInterval(iv);
   if(t)t.textContent="Le jeu n’a pas pu se charger.";if(tip)tip.textContent="Vérifie ta connexion, puis touche « Réessayer ».";if(k)k.style.display="none";
   var r=d.createElement("button");r.type="button";r.id="ad-boot-re";r.className="ab-skip";r.textContent="Réessayer";r.style.cssText="position:static;display:block;margin:10px auto 0;opacity:1;font-size:14px;padding:10px 26px;background:#ffd166;color:#1a1030;border-color:#ffd166";r.onclick=function(){location.reload()};var dock=d.querySelector("#ad-boot .ab-dock")||b;dock.appendChild(r);
-  var a=d.createElement("a");a.href="mailto:support@areneddra.fr?subject=Demarrage%20v356";a.textContent="Contacter le support · v356";a.style.cssText="display:block;text-align:center;padding:8px;color:#ffd166;pointer-events:auto";dock.appendChild(a)}
+  var a=d.createElement("a");a.href="mailto:support@areneddra.fr?subject=Demarrage%20v357";a.textContent="Contacter le support · v357";a.style.cssText="display:block;text-align:center;padding:8px;color:#ffd166;pointer-events:auto";dock.appendChild(a)}
  var f0=q("ad-boot-fill"),n0=q("ad-boot-pct"),t0=q("ad-boot-txt");if(f0)f0.style.width="4%";if(n0)n0.textContent="4 %";if(t0)t0.textContent="Chargement du jeu…";
  var iv=setInterval(function(){if(window.__bootPris){clearInterval(iv);return}pose(4+31*Math.min(1,d.scripts.length/N))},200);
  window.addEventListener("error",function(e){var s=e&&e.target;if(s&&s.tagName==="SCRIPT"&&/three(\.min)?\.js|preloader\.js/.test(s.src||"")){rate=1;setTimeout(panne,300)}},true);
@@ -922,7 +922,7 @@ html.short body .tui-slot b,html.short body .tui-card small,html.short body .en2
 <div id="app"></div>
 <div id="fx"></div>
 <script src="installer.js?v=356"></script>
-<script src="assistance.js?v=356"></script>
+<script src="assistance.js?v=357"></script>
 <script src="vendor/three-r128/three.min.js"></script>
 <script src="compact.js?v=327"></script>
 <script src="fluide.js?v=329"></script>
@@ -1050,7 +1050,7 @@ html.short body .tui-slot b,html.short body .tui-card small,html.short body .en2
 <link rel="stylesheet" href="vitrines.css?v=318">
 <script src="vitrines.js?v=318" defer></script>
 <link rel="stylesheet" href="tresor.css?v=319">
-<script src="boutique_stripe.js?v=356"></script>
+<script src="boutique_stripe.js?v=357"></script>
 <link rel="stylesheet" href="comptoir.css?v=321">
 <script src="comptoir.js?v=318"></script>
 <script src="shop_fx.js?v=311"></script>
@@ -5347,7 +5347,7 @@ function vHome(){
  if(window.QG3D)return QG3D.vue();
  const st=Math.max(1,campNext()),own=Object.keys(SV.owned).length,nc=nChests(),
   L=[['camp','Campagne',SV.stage>=campLimit()&&campLimit()<NSTAGE?campHint():SV.stage>=NSTAGE?'Terminée · rejoue pour gagner du butin':`${WORLDS[Math.floor((st-1)/6)][1]} · étape ${st}/${NSTAGE}`,'main'],['exp','Expédition',`${Math.min(10,SV.ex.node)}/10 · perles`],['tri','Épreuves légendaires',(window.Camps?'Champions des 5 camps · médailles':'Astraé, Nihil · médailles')],['dragons','Mes dragons',`${own} sur ${R.filter(c=>!c.npc).length}`],['chests','Coffres',nc?nc+' à ouvrir':'aucun pour l’instant',nc?'hot':''],['shop','Boutique','Coffres, forge, éclats, reliques'],['pvp','Arène en ligne',(window.Classement?'Duel en direct · arène classée':'3 contre 3, chacun son appareil')]];if(window.Donjon)L.push(Donjon.lieu());if(window.Caverne)L.push(Caverne.lieu());if(window.Titans)L.push(Titans.lieu());
- return `<div class="hub"><header class="hubtop"><h1 class="logo">Arène des Dragons<small class="ver">v356</small></h1><div class="hubres"><span class="gold">${SV.gold} or</span><span class="gem">${SV.gems} gemmes</span><span class="st">${SV.steel} acier</span><span class="pe">${SV.pearl} perles</span><span class="md">${SV.medal} médailles</span></div>${window.Compte?Compte.puce():''}</header>
+ return `<div class="hub"><header class="hubtop"><h1 class="logo">Arène des Dragons<small class="ver">v357</small></h1><div class="hubres"><span class="gold">${SV.gold} or</span><span class="gem">${SV.gems} gemmes</span><span class="st">${SV.steel} acier</span><span class="pe">${SV.pearl} perles</span><span class="md">${SV.medal} médailles</span></div>${window.Compte?Compte.puce():''}</header>
  ${S.toast?`<p class="toast hubtoast">${S.toast}</p>`:''}
  <nav class="hubl" aria-label="Menu principal">${L.map((x,i)=>`<button class="hl ${x[3]||''}" data-go="${x[0]}" data-h="${i}"><b>${x[1]}</b><span>${x[2]}</span></button>`).join('')}</nav>
  <footer class="hubbar">${window.Donjon?'':'<button class="btn ghost hot" data-go="dj">Donjon</button>'}${window.Histoire?Histoire.bouton():''}${window.Atelier?Atelier.bouton():''}<button class="btn ghost hot" data-go="quests">Quêtes${qready()?`<span class="badge">${qready()}</span>`:''}</button>${window.Camps?'<button class="btn ghost hot" data-go="camps">Camps</button>':''}<button class="btn ghost" data-go="duel">Duel local</button>${window.Compte?'':'<button class="btn ghost" data-go="acct">Compte</button>'}<button class="btn ghost fsb" data-x="fs" aria-label="Plein écran" title="Plein écran">${FSI}<span>${fsEl()?'Quitter le plein écran':'Plein écran'}</span></button><button class="btn ghost sndb" data-x="snd">Réglages audio</button><button class="btn ghost" data-act="gfx">Graphismes : ${['bas','moyens','élevés'][QL]}</button><details class="hrules"><summary class="btn ghost">Règles</summary>${(vHome0().match(/<ul class="rules">[\s\S]*?<\/ul>/)||[''])[0]}</details><span class="hubhint">Fais glisser pour tourner · clique un lieu ou son étiquette</span></footer></div>`;

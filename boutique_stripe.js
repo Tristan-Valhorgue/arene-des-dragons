@@ -268,7 +268,7 @@
       ${ETAT.mode==='test'?'<div class="tr-notice">Mode essai · Carte de test Stripe uniquement</div>':''}
       <div class="tr-gallery">${gallery()}</div>
       <div class="tr-terms">${SVG_LOCK} ${ETAT.ouverte===true?'Boutique Areneddra · Paiement via Stripe · Achat lié à ton compte · <a href="cgv.html" target="_blank" rel="noopener">Conditions de vente</a>':'Boutique Areneddra · Achats indisponibles pour le moment'}
-      <br>Les scènes illustrent l’univers du jeu. Seules les récompenses indiquées sont incluses.</div>
+      <br>Les scènes illustrent l’univers du jeu. Seules les récompenses indiquées sont incluses.<br><a href="https://areneddra.fr/vendeur.html" target="_blank" rel="noopener nofollow" style="font-size:9px;opacity:.75">Infos du vendeur</a></div>
     </div>`;
   }
   function playClip(v){
