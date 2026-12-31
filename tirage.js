@@ -170,14 +170,18 @@ html.short #tir .tchip{font-size:13px;padding:3px 10px 3px 4px}html.short #tir .
    v.style.cssText=pose+'opacity:0';decor.insertBefore(v,img1);taille();
    const garde=setInterval(()=>{
     if(a.fini||a.v!==v){clearInterval(garde);return go()}
-    const n=performance.now();att+=Math.min(160,n-av);av=n;if(document.hidden)att=0;if(v.currentTime>temps+.005){temps=v.currentTime;att=0;if(!vu){vu=true;v.style.opacity=1;if(v.sonore()){a.son=1;f.musique(1)}}}
+    const n=performance.now();att+=Math.min(160,n-av);av=n;if(document.hidden)att=0;if(part.f&&v.currentTime>temps+.005){temps=v.currentTime;att=0;if(!vu){vu=true;v.style.opacity=1}}
+    if(vu&&!a.son&&!ouvert&&v.sonore()){a.son=1;f.musique(1)}      /* v358 : aussi quand le film retrouve sa voix en route */
     if(vu&&a.bande)a.bande.cale(v.currentTime);
-    if(vu&&temps>=cue[0]){if(!bruit){bruit=true;if(!suite&&!v.sonore()&&!(a.bande&&a.bande.tient()))try{B.sfx('chest')}catch(e){}}go()}
+    if(vu&&temps>=cue[0]){if(!bruit){bruit=true;if(!suite&&!v.sonore()&&!(a.bande&&a.bande.tient()&&a.bande.arrive()))try{B.sfx('chest')}catch(e){}}go()}
     if(att>(vu?2500:5000)){clearInterval(garde);if(suite)fige();else if(vu){fige();go()}else{a.v=null;v.fin();images()}}
    },40);
    v.onended=()=>{clearInterval(garde);fige();go()};
    v.onerror=()=>{clearInterval(garde);if(vu){fige();go()}else if(a.v===v){a.v=null;v.fin();images()}};
-   v.pars().then(ok=>{if(!ok&&!vu&&a.v===v){clearInterval(garde);a.v=null;v.fin();images()}});
+   const part=()=>{if(a.v!==v||a.fini||part.f)return;part.f=1;v.pars().then(ok=>{if(!ok&&!vu&&a.v===v){clearInterval(garde);a.v=null;v.fin();images()}})};
+   if(v.bande&&!v.bande.arrive()){
+     v.muted=true;try{const p=v.play();if(p)p.then(()=>{if(!part.f&&a.v===v)v.pause()},()=>{})}catch(e){}      /* v358 : permise pendant l'appui, comme dans films_moments.js */
+     v.bande.pret.then(part);setTimeout(part,350)}else part();
   });
  }
  /* éclair et secousse posés sur le film */

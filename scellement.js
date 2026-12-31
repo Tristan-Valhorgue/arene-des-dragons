@@ -837,7 +837,9 @@
   /* v356 */
   function enMusique(ctx) {
     window.MusCine?.scene('sceau'); window.MusCine?.prepare('siege');
-    return joue(ctx).then(r => { window.MusCine?.fin(9000); return r; });
+    const fin = () => window.MusCine?.fin(9000);   /* scène en erreur : la musique du jeu revient quand même */
+    let p; try { p = joue(ctx); } catch (e) { fin(); throw e; }
+    return p.then(r => { fin(); return r; }, e => { fin(); throw e; });
   }
   function joue(ctx) {
     if (ACT && ACT.promesse) return ACT.promesse;

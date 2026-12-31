@@ -190,7 +190,8 @@ function joue(nom,o){
   function souci(){
    if(fini||mode!=='film')return;
    if(v&&!v._l){lent=3;const x=v;branche(neuve(nom));v.currentTime=t;jette(x);vu=false;att=0;d.classList.remove('joue');d.classList.add('att');lance()}else livre()}
-  function livre(){if(fini||mode==='livre')return;mode='livre';jette(v);v=null;d.classList.remove('joue','att','muet');d.classList.add('livre');q('.fhi-so').hidden=true;textes().then(x=>{if(!x&&!fini)setTimeout(()=>termine(),2600)})}
+  let ost=0;const enAttente=x=>{if(ost===x||!window.MusCine)return;ost=x;if(x)MusCine.film(nom,x>1);else MusCine.arrete(800)};   /* v356 : musique tant que le film n'a pas sa voix à lui */
+  function livre(){if(fini||mode==='livre')return;mode='livre';enAttente(1);jette(v);v=null;d.classList.remove('joue','att','muet');d.classList.add('livre');q('.fhi-so').hidden=true;textes().then(x=>{if(!x&&!fini)setTimeout(()=>termine(),2600)})}
   const L=()=>TX&&TX[nom]||[];
   function texte(){const l=L();let k=-1;for(let i=0;i<l.length;i++)if(t>=l[i][0]-.05&&t<l[i][1]+.25)k=i;if(k!==sti){sti=k;q('.fhi-st').textContent=k<0?'':l[k][2]}}
   function termine(){
@@ -200,7 +201,7 @@ function joue(nom,o){
    else fin('fini')}
   function fin(r){
    if(fini)return;fini=true;clearInterval(iv);clearTimeout(carteT);removeEventListener('keydown',clav,true);removeEventListener('resize',taille);document.removeEventListener('visibilitychange',cache);
-   const g=v&&!v.muted?v.volume:0,x=v;let k=0;v=null;musique(false);
+   const g=v&&!v.muted?v.volume:0,x=v;let k=0;v=null;if(ost){ost=0;MusCine.relais()}musique(false);
    const ff=x&&setInterval(()=>{try{if(g&&regle)x.volume=Math.max(0,g*(1-++k/6));else k++}catch(e){}if(k>=6){clearInterval(ff);jette(x)}},45);
    cours=null;d.removeAttribute('id');
    d.classList.add('sort');
@@ -223,8 +224,8 @@ function joue(nom,o){
    const n=performance.now(),dt=Math.min(160,n-av);av=n;if(document.hidden||pause||d.classList.contains('carte'))return;
    if(mode==='film'){
     son();att+=dt;
-    if(v.currentTime>dernier+.01||v.currentTime<dernier-.5){dernier=t=v.currentTime;att=0;d.classList.remove('att');if(!vu&&v.videoWidth){vu=true;d.classList.add('joue')}}
-    else if(att>700)d.classList.add('att');
+    if(v.currentTime>dernier+.01||v.currentTime<dernier-.5){dernier=t=v.currentTime;att=0;enAttente(0);if(!vu){window.MusCine?.cede();window.MusCine?.fond(0)}d.classList.remove('att');if(!vu&&v.videoWidth){vu=true;d.classList.add('joue')}}
+    else if(att>700){d.classList.add('att');if(!vu&&!ost&&att>1500)enAttente(2)}
     if(v.paused&&!v.ended&&att>400&&!v.seeking)lance();
     if(att>(vu?6000:9000)){att=0;souci()}
    }else{

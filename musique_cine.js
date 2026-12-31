@@ -30,7 +30,7 @@ function charge(nom){
 function decode(nom){
  const c=moteur();if(!c)return Promise.resolve(null);
  let p=sons.get(nom);if(p&&p.c===c)return p;
- p=charge(nom).then(b=>b&&new Promise((ok,ko)=>c.decodeAudioData(b.slice(0),ok,ko))).catch(()=>null).then(s=>{if(!s)sons.delete(nom);return s});
+ p=charge(nom).then(b=>b&&new Promise((ok,ko)=>c.decodeAudioData(b.slice(0),ok,ko))).catch(()=>null).then(s=>{if(!s)sons.delete(nom);p.pret=!!s;return s});
  p.c=c;sons.set(nom,p);
  for(const k of [...sons.keys()])if(sons.size>2&&k!==nom&&!(cur&&cur.nom===k))sons.delete(k);      /* deux morceaux décodés au plus */
  return p}
@@ -54,7 +54,7 @@ function lance(son,q){
  m.g.gain.value=0;m.g.connect(sortie(c));
  regle(m.g.gain,vise(),av?.45:.06,t);                                /* seule, elle entre franchement ; après une autre, en fondu croisé */
  lecture(m,t,0,0);if(av)coupe(av,1800);if(!iv)iv=setInterval(tic,400);
- fond(0);if(!tenu)relais()}
+ repli=false;fond(0);if(!tenu)relais()}
 /* le morceau de la scène ; déjà en cours, il continue sans repartir du début */
 function joue(nom,o){
  if(!B||!(nom in REPRISE))return;
@@ -64,7 +64,9 @@ function joue(nom,o){
 function essaie(){
  const q=voulu,c=moteur();if(!q||!actif())return;                     /* musique coupée : rien n'est téléchargé ; repris si on la remet */
  if(!c){charge(q.nom);return}
- decode(q.nom).then(s=>{
+ const p=decode(q.nom);
+ if(!p.pret&&!cur&&tenu&&B.AU.dk){repli=true;fond(parle?.14:.4)}      /* pas encore arrivé (ligne lente) : la musique du jeu reste dessous, plus bas, au lieu d'un silence */
+ p.then(s=>{
   if(voulu!==q||!actif())return;
   if(!s){voulu=null;if(cur){coupe(cur,1200);cur=null}if(tenu){repli=true;fond(parle?.14:.4)}return}      /* fichier absent : la musique du jeu reste, plus bas */
   if(c.state!=='running')return;                                    /* pas encore permis : reveil() reviendra */
@@ -74,7 +76,7 @@ const reveil=()=>{if(voulu)essaie()};
 function voix(on){on=!!on;if(parle===on)return;parle=on;if(cur)regle(cur.g.gain,vise(),on?.09:.4,cur.c.currentTime);else if(repli)fond(on?.14:.4)}
 /* part de la musique du jeu gardée pendant une scène (0 = elle se tait) */
 function fond(x){if(!B||(B.AU.fond||0)===x)return;B.AU.fond=x;if(B.AU.bas)B.bas(1)}
-function arrete(ms){tenu=parle=repli=false;voulu=null;clearTimeout(tSur);if(cur){coupe(cur,ms||1200);cur=null}}
+function arrete(ms){const r=repli;tenu=parle=repli=false;voulu=null;clearTimeout(tSur);if(cur){coupe(cur,ms||1200);cur=null}if(r)fond(0)}
 /* la scène est finie : sa musique tient jusqu'à ce que la suivante, ou celle du jeu, s'entende */
 function relais(){
  tenu=parle=repli=false;voulu=null;clearTimeout(tSur);if(!cur)return;
@@ -87,7 +89,13 @@ function scene(nom,o){if(!B)return;fond(0);B.bas(1);joue(nom,o)}
 function fin(suite){
  if(!B)return;clearTimeout(tLib);relais();
  const rend=()=>{fond(0);B.bas(0)};if(suite)tLib=setTimeout(rend,suite);else rend()}
-window.MusCine={init(b){B=b},prepare,joue,scene,fin,relais,relaye,arrete,cede:()=>{if(cur&&cur.sursis)arrete(900)},voix,fond,reveil,HUMEUR,MOMENT,
+/* film de l'Histoire sans sa bande son (lu en images fixes, ou qui tarde à arriver) ; un morceau déjà reçu passe avant : la ligne est au film */
+const film=(nom,attente)=>{
+ const k=/^(boss|m-|mue|seigneurs)/.test(nom)?'guerre':/^(fin|epilogue)/.test(nom)?'lieur':/^(cine_09|cine_10|monde-9|monde-1|serment)/.test(nom)?'abime':'siege',la=n=>(sons.get(n)||{}).pret;
+ const deja=la(k)?k:[...sons.keys()].reverse().find(la);
+ if(!deja&&attente&&!cur&&actif()&&B.AU.dk){clearTimeout(tLib);tenu=repli=true;fond(.4);return}      /* v358 : la vidéo arrive encore, la musique du jeu patiente avec elle */
+ joue(deja||k,{niv:.8})};
+window.MusCine={init(b){B=b},prepare,joue,film,scene,fin,relais,relaye,arrete,cede:()=>{if(cur&&cur.sursis)arrete(900)},voix,fond,reveil,HUMEUR,MOMENT,
  tient:()=>tenu,                                                     /* une scène a la main : la musique du jeu ne revient pas */
  etat:()=>cur?cur.nom+(parle?' (voix)':'')+(cur.sursis?' (relais)':''):voulu?'attend '+voulu.nom:'',departs:()=>departs};
 })();

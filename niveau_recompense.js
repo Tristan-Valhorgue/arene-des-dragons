@@ -166,7 +166,7 @@ html.rot .niv-rew{padding:7px 9px}
       setTimeout(() => ov.remove(), 390);
     };
     activeNivClose = close;
-    ov.addEventListener('click', () => close(false));
+    ov.addEventListener('click', () => { if (window.SonMoment) SonMoment.tais('compte', 700); close(false); });
     autoT = setTimeout(() => close(false), 4500);
   }
 

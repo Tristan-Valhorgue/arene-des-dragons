@@ -314,7 +314,7 @@ body.et3d #gl{display:block!important;visibility:visible;z-index:8999;filter:non
   d.innerHTML=`<div class="etc-ombre"></div><canvas class="etc-cv"></canvas>${panneau(c,apres,I)}<div class="etc-ind">Touche l’écran pour passer</div><div class="etc-cache"><i>${STAR('on')}</i></div>`;
   document.body.appendChild(d);void d.offsetWidth;d.classList.add('la');
   const q=s=>d.querySelector(s),pan=q('.etc-pan'),tt=q('.etc-tt'),rws=[...d.querySelectorAll('.etc-row')],debE=q('.etc-deb'),ok=q('.etc-ok'),ind=q('.etc-ind'),cache=q('.etc-cache'),ombre=q('.etc-ombre'),cv=q('.etc-cv'),ctx=cv.getContext('2d');
-  const v=FilmMoment.video(nom),bande=v.bande=window.SonMoment&&SonMoment.scene('etoile',{n:apres,c,film:1}),muet=()=>!son&&!(bande&&bande.tient());let sc=null,cam=null,m=null,u=null,quad=null,tex=null,sol=null,key=null,rim=null,hemi=null,anneau=null,avantL=null,L={},raf=0,stop=false,parti=false,son=false,rendu=null,renonce=null;
+  const v=FilmMoment.video(nom),bande=v.bande=window.SonMoment&&SonMoment.scene('etoile',{n:apres,c,film:1}),muet=()=>!son&&v.muted&&!(bande&&bande.tient());let sc=null,cam=null,m=null,u=null,quad=null,tex=null,sol=null,key=null,rim=null,hemi=null,anneau=null,avantL=null,L={},raf=0,stop=false,parti=false,son=false,rendu=null,renonce=null;
   const lache=()=>{
    cancelAnimationFrame(raf);removeEventListener('keydown',clav,true);removeEventListener('resize',place);document.removeEventListener('visibilitychange',vis);
    v.fin();if(bande)bande.fin(300);if(son){son=false;FilmMoment.musique(-1)}plein=false;document.body.classList.remove('et3d');
@@ -416,7 +416,7 @@ body.et3d #gl{display:block!important;visibility:visible;z-index:8999;filter:non
    const n=performance.now(),dt=Math.min(60,n-av);av=n;
    /* le film donne l'heure ; s'il s'arrête (réseau, fin), le reste de la cérémonie continue sans lui */
    const f=v.currentTime||0;if(f>dern+.001&&!v.ended){dern=f;cale=0;if(f>t||t-f>.4&&t<M2.pan)t=f;else t+=dt/1000*(t-f>.4?1:.5)}else{cale+=dt;if(v.ended||cale>900)t+=dt/1000}
-   for(const s of sons)if(s[0]>(L.ts||0)&&s[0]<=t)try{s[1]()}catch(e){}L.ts=Math.max(L.ts||0,t);if(bande)bande.cale(t);
+   for(const s of sons)if(s[0]>(L.ts||0)&&s[0]<=t)try{s[1]()}catch(e){}L.ts=Math.max(L.ts||0,t);if(bande)bande.cale(t);if(!son&&!stop&&!v.ended&&v.sonore()){son=true;FilmMoment.musique(1)}      /* v358 : le film retrouve sa voix en route */
    try{
     B.twRun(dt,dt);if(window.DragonsAAA3D)DragonsAAA3D.step(n/1000,dt);
     cadre(t);vit(t,n/1000,dt);const g=quad.material.uniforms.n;g.value=1;

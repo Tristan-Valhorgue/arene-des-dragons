@@ -67,7 +67,7 @@
 
   /* v356 : un navigateur refuse tout son tant que le joueur n'a rien touché. Un nouveau joueur voyait donc l'ouverture d'Abysmalis en silence.
      Si personne n'a encore appuyé quand elle est prête : « Toucher pour commencer », sur l'image du rideau. Un appui pendant le chargement suffit
-     (la musique part aussitôt, pas d'écran en plus) ; musique coupée dans les réglages : pas d'écran non plus. */
+     (la musique part aussitôt, pas d'écran en plus) ; son coupé dans les réglages : pas d'écran non plus (musique coupée : écran gardé si l'arrivée est le film avec ses voix). */
   let acces = () => null, titreEn = null, permisSur = false, presse = false, reveille = false;   /* reveille : un appui a touché le moteur du son lui-même, il va démarrer (parfois 1 à 3 s plus tard sur un appareil chargé) */
   const NON = ['Escape', 'Tab', 'Shift', 'Control', 'Alt', 'AltGraph', 'Meta', 'CapsLock', 'ContextMenu'];   /* ces touches n'ouvrent pas le son, ou servent à autre chose */
   const utile = e => e.type !== 'keydown' || !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !NON.includes(e.key) && !/^F\d+$/.test(e.key);
@@ -75,7 +75,7 @@
   const appuye = () => navigator.userActivation ? navigator.userActivation.hasBeenActive : presse;
   async function permis() {
     const son = () => { const a = acces('AU'); return a && a.ctx; };
-    if (!window.MusCine || !(acces('SV.snd') >= 2) || !document.getElementById('ad-boot')) return true;
+    if (!window.MusCine || !(acces('SV.snd') >= (window.FilmHistoire ? 1 : 2)) || !document.getElementById('ad-boot')) return true;
     if (appuye()) { acces('auWake()'); if (reveille) return true; }
     for (let k = 0; k < 8; k++) { if (!son() || son().state === 'running') return true; if (k > 1 && !appuye()) return false; await pause(40); }
     return false;
@@ -103,7 +103,8 @@
       el.addEventListener('click', go); addEventListener('keydown', go, true);
     });
   }
-  async function seuil() { if (!permisSur && !(await permis())) await titre(); permisSur = true; }
+  let enSeuil = 0;   /* la page peut sortir d'un long gel avec toutes ses minuteries échues : celle d'index.html (12 s) attend dès la vérification, pas seulement une fois l'écran affiché */
+  async function seuil() { enSeuil = 1; try { if (!permisSur && !(await permis())) await titre(); } finally { permisSur = true; enSeuil = 0; } }
 
   function finish() {
     if (done) return;
@@ -159,13 +160,13 @@
     // Boss3D already fetches, parses and caches the model. Start it immediately.
     const bossPret = () => _('B3OK.dj_abysmalis') === 1;
     if (isFresh) _("b3One(R.find(x=>x.id==='dj_abysmalis'))");
-    if (isFresh && premierFn) { _('auInit()'); window.MusCine?.scene('ouverture'); }   /* v356 : la musique de l'ouverture est prête, elle part au premier appui */
     /* v290 : ce que montre la première scène (sol et fond de l'arène, icônes des 15 attaques, 6 portraits : 0,75 Mo) part tout de suite */
     const EL5 = ['feu', 'eau', 'nature', 'lumiere', 'ombre'];
     const SCENE1 = ['img/decors/nuit-sol' + (window.Decor && Decor.PETIT ? '-1024' : '') + '.webp', 'img/decors/nuit-fond.webp', 'img/decors/nuit-sol-lueur.webp', 'img/dragons/dj_abysmalis-pp.webp?v=296']
       .concat(EL5.map(e => 'img/dragons/fond_' + e + '-pp.webp?v=296'), ...EL5.map(e => [1, 2, 3].map(n => 'img/attaques/fond_' + e + '-' + n + '.webp')));
     const DECOR1 = ['models/nuit.glb', 'models/aaa/pilier.glb', 'models/aaa/mur.glb', 'models/aaa/cristal.glb', 'models/aaa/arbre_mort.glb'];   // les objets de l'arène (2,6 Mo) : juste après Abysmalis
     if (isFresh) SCENE1.forEach(fetchQuiet);
+    if (isFresh && premierFn) { _('auInit()'); window.MusCine?.scene('ouverture'); }   /* v356 : la musique de l'ouverture est prête, elle part au premier appui. Après les demandes ci-dessus : créer le moteur du son bloque la page 0,1 à 0,3 s */
     /* v290 : tant que la première scène attend son boss, decors.js et aaa.js retiennent le préchargement des décors des autres mondes (9 Mo qui passaient avant lui) */
     if (isFresh) { window.__sceneUne = 1; setTimeout(() => { window.__sceneUne = 0; }, 30000); }
 
@@ -234,5 +235,5 @@
     }, 850);
   }
 
-  window.Preloader = { run, finish, setProgress, premier, attend: () => !!titreEn };
+  window.Preloader = { run, finish, setProgress, premier, attend: () => !!(enSeuil || titreEn) };
 })();

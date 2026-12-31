@@ -134,7 +134,7 @@
   const [titre,texte]=o.titre!=null||o.texte!=null?[o.titre||'',o.texte||'']:TXT[nom]||['',''];
   return new Promise(rend=>{
    const d=document.createElement('div'),v=o.muet?prends(nom):video(o.fichier||'moment-'+nom),actif=document.activeElement;let ne=performance.now()+700;requestAnimationFrame(()=>requestAnimationFrame(()=>ne=Math.min(ne,performance.now())));
-   const bande=window.SonMoment&&SonMoment.film(o.muet?nom:o.fichier||'moment-'+nom);if(bande){v.bande=bande;const seul=v.sonore;v.sonore=()=>seul()||bande.tient()}   /* v356 : bruitages du film (sons_moments.js) */
+   const bande=window.SonMoment&&SonMoment.film(o.muet?nom:o.fichier||'moment-'+nom);if(bande){v.bande=bande;const seul=v.sonore;v.sonore=()=>seul()||!o.muet&&bande.tient()}   /* v356 : bruitages du film (sons_moments.js) ; libération : la musique du jeu reste, en retrait */
    d.id='fmo';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-label',titre||texte||'Film');
    d.innerHTML='<div class="fmo-carte"><b></b><i></i></div><div class="fmo-bas"><b></b><span></span></div><nav><button type="button">Passer ✕</button></nav>';if(o.muet)d.classList.add('libre');
    d.querySelector('.fmo-carte b').textContent=titre;d.querySelector('.fmo-bas b').textContent=titre;d.querySelector('.fmo-bas span').textContent=texte;
@@ -146,7 +146,7 @@
    /* un double-toucher sur « Passer » ne saute pas aussi l'élément suivant : les 450 premières ms et les touches gardées enfoncées ne comptent pas */
    const tot=e=>!!o.muet&&e.isTrusted&&(e.repeat||e.timeStamp-ne<450);
    if(o.reste>1){const t=document.createElement('button');t.type='button';t.textContent='Tout passer ('+o.reste+')';t.onclick=e=>{e.stopPropagation();if(!tot(e))fin('tout')};btn.after(t)}
-   let fini=false,vu=false,parti=!o.muet,att=0,av=performance.now(),temps=o.muet?v.currentTime:0,bas1=0;   /* att : attente du film en ms ; une page figée par autre chose ne compte pas */
+   let fini=false,vu=false,parti=!o.muet&&!bande,att=0,av=performance.now(),temps=o.muet?v.currentTime:0,bas1=0;   /* att : attente du film en ms ; une page figée par autre chose ne compte pas */
    function fin(r){
     if(fini)return;fini=true;clearInterval(iv);removeEventListener('keydown',clav,true);removeEventListener('resize',taille);document.removeEventListener('visibilitychange',cache);
     if(r==='non'&&!o.muet)rate[nom]=1;
@@ -163,8 +163,9 @@
     if(o.garde&&!o.garde())return fin('non');
     const n=performance.now();att+=Math.min(160,n-av);av=n;
     if(document.hidden){att=0;return}
-    if(!parti&&assez(v)&&(!bande||bande.arrive()||att>900)){parti=v._joue=true;if(v.currentTime>.6)v.currentTime=0;temps=v.currentTime;lance()}
-    if(parti&&v.currentTime>temps+.01){temps=v.currentTime;att=0;if(!vu&&temps>.03){vu=true;d.classList.add('joue');if(v.sonore()){bas1=1;musique(1);window.MusCine?.joue(MusCine.MOMENT[nom],{niv:.62})}}}
+    if(!parti&&(!o.muet||assez(v))&&(!bande||bande.arrive()||att>900)){parti=v._joue=true;if(v.currentTime>.6)v.currentTime=0;temps=v.currentTime;lance()}
+    if(parti&&v.currentTime>temps+.01){temps=v.currentTime;att=0;if(!vu&&temps>.03){vu=true;d.classList.add('joue')}}
+    if(vu&&!bas1&&v.sonore()){bas1=1;musique(1);window.MusCine?.joue(MusCine.MOMENT[nom],{niv:.62})}   /* v358 : pas seulement à la première image, le film peut retrouver sa voix en route */
     if(bande&&vu)bande.cale(v.currentTime);
     if(o.muet){if(vu&&temps>2.1)d.classList.add('nom')}else if(vu&&v.duration>0&&temps>v.duration-1.1)d.classList.add('tard');
     if(att>(vu?4000:o.delai||6000)||!parti&&n-ne>2*o.delai)fin(vu&&temps>v.duration*.6?'fini':'non');          /* réseau coupé : le jeu reprend */
@@ -177,7 +178,8 @@
    function lance(){v.pars().then(ok=>{if(!ok&&!fini)fin('non')})}
    /* lecture refusée tant que la vidéo n'est pas à l'écran (certains iPhone) : un second essai ici ; refusée encore (téléphone en économie d'énergie) : la carte tout de suite */
    if(o.muet){let ess=0;v._refus=()=>ess++?fin('non'):amorce(v);if(v.error)fin('non');else if(v.paused&&!v._am&&v.readyState<4){ess=1;amorce(v)}}
-   else lance();
+   else if(parti)lance();
+   else{v.muted=true;amorce(v)}      /* v358 : lancée muette pendant l'appui du joueur, sinon un iPhone en économie d'énergie la refuse ; le téléchargement commence aussi tout de suite */
   });
  }
  const dejaVu=nom=>!!(B&&B.SV.films&&B.SV.films[nom]);

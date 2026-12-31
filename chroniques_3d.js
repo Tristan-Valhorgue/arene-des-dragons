@@ -475,7 +475,7 @@ window.Chroniques3D=(()=>{
   #abyss-opening button{background:#0b0a1bc9;color:white;border:1px solid #fff5;border-radius:22px;padding:12px 19px;font:600 14px system-ui;cursor:pointer}
   </style><div class="set"></div><div class="legend">Il y a mille ans<b>Abysmalis</b><span style="display:block;margin:auto;max-width:38em;padding:0 6%;font:500 clamp(14px,1.35vw,22px)/1.4 system-ui;text-transform:none;letter-spacing:normal">Ce chasseur humain a tué tant de dragons qu’il peut désormais prendre leur forme. Neuf Seigneurs mènent son armée.</span></div><div style="position:absolute;right:3%;top:3%;z-index:5"><button>Pause</button> <button>Passer ✕</button></div>`;
   document.body.appendChild(ov);const film=!court&&!!window.FilmHistoire;if(!film)window.MusCine?.scene('ouverture');let cut,closed=false,paused=false;
-  const finish=()=>{if(closed)return;closed=true;window.removeEventListener('keydown',key,true);cut?.dispose();attente=1;
+  const finish=()=>{if(closed)return;closed=true;window.removeEventListener('keydown',key,true);cut?.dispose();attente=1;window.MusCine?.scene('ouverture');
    ov.innerHTML='<p style="position:absolute;inset:0;margin:auto;height:1.4em;text-align:center;opacity:0;font:600 16px system-ui">Le combat se prépare…</p>';
    ov.firstChild.animate?.([{opacity:0},{opacity:.85}],{duration:300,delay:450,fill:'forwards'});
    const suite=()=>{try{done()}catch(e){console.error('Prologue',e)}attente=0;window.MusCine?.fin();ov.style.transition='opacity .45s';setTimeout(()=>{ov.style.opacity=0;ov.style.pointerEvents='none';setTimeout(()=>ov.remove(),460)},260)};

@@ -11,7 +11,8 @@
 'use strict';
 const V='356',DOS='snd/moments/',MS=()=>performance.now();
 let J=null;
-const lit=n=>{try{return J(n)}catch(e){return null}},AU=()=>lit('AU'),coupe0=()=>{const s=lit('SV');return !s||!s.snd};
+const lit=n=>{try{return J(n)}catch(e){return null}},AU=()=>lit('AU'),
+ coupe0=()=>{const s=lit('SV');if(!s||!s.snd)return true;try{return MixClans.value('fx')<=0}catch(e){return false}};      /* sons coupés, ou « Bruitages et voix » à 0 : rien ne part et la musique du jeu continue */
 const marche=()=>{const a=AU();return !!(a&&a.ctx&&a.sg&&a.ctx.state==='running')&&!coupe0()};
 const Hors=window.OfflineAudioContext||window.webkitOfflineAudioContext;
 const br=(a,b)=>a+Math.random()*(b-a),NOTE=m=>440*Math.pow(2,(m-69)/12);
@@ -169,44 +170,56 @@ const SC={
 const PISTES=new Set(['etoile-1','etoile-2','etoile-3','etoile-4','etoile-5','coffre-bois','coffre-argent','coffre-or','coffre-legende','coffre-magique',
  'moment-arene','moment-guilde','moment-gorgefonte','moment-raid','moment-envol','moment-saison','moment-brasero','moment-cinq']);
 const tactile=matchMedia('(pointer:coarse)').matches;                 /* téléphone : fabriqué en 32 kHz (un tiers de calcul et de mémoire en moins, inaudible sur ses haut-parleurs) */
-const octets=new Map(),reserve=new Map(),LONG=2,COURT=5;     /* en mémoire : 2 longues scènes (3 Mo chacune au plus) et 5 courtes ; le reste se refabrique */
+const octets=new Map(),reserve=new Map(),LONG=3,COURT=5;     /* en mémoire : 3 longues scènes (3 Mo chacune au plus) et 5 courtes ; le reste se refabrique */
 const doit=(x,o)=>typeof x==='function'?x(o):x;
 function charge(p){
- if(!PISTES.has(p))return Promise.resolve(null);
+ if(!PISTES.has(p)||coupe0())return Promise.resolve(null);
  let r=octets.get(p);if(!r){r=fetch(DOS+p+'.mp3?v='+V).then(x=>x.ok?x.arrayBuffer():Promise.reject()).catch(()=>{octets.delete(p);return null});octets.set(p,r);if(octets.size>4)octets.delete(octets.keys().next().value)}
  return r}
 const decode=(c,b)=>new Promise(r=>{try{const p=c.decodeAudioData(b.slice(0),r,()=>r(null));if(p&&p.catch)p.catch(()=>r(null))}catch(e){r(null)}});
-const rend=c=>new Promise((ok,ko)=>{c.oncomplete=e=>ok(e.renderedBuffer);try{const p=c.startRendering();if(p&&p.then)p.then(ok,ko)}catch(e){ko(e)}});
-let file=Promise.resolve();
+let bloque=0;const pretes=()=>!!J&&!!Hors&&bloque<2;                 /* deux fabrications jamais finies : on n'essaie plus, le jeu garde ses bruitages */
+const rend=c=>new Promise((ok,ko)=>{setTimeout(()=>{ko(Error('fabrication sans fin'))},9000);c.oncomplete=e=>ok(e.renderedBuffer);try{const p=c.startRendering();if(p&&p.then)p.then(ok,ko)}catch(e){ko(e)}});
 async function fabrique(nom,o){
  const s=SC[nom],a=AU(),sr0=a&&a.ctx?a.ctx.sampleRate:48000,p=doit(s.piste,o),t0=MS();let sr=tactile?32000:sr0,c;
  const table=()=>new Hors(2,Math.ceil(doit(s.d,o)*sr),sr),pistes={};try{c=table()}catch(e){sr=sr0;c=table()}      /* vieux Safari : 32 kHz refusé */
  if(p){const b=await Promise.race([charge(p),new Promise(r=>setTimeout(r,s.seule?6000:1800,null))]);if(b){const x=await decode(c,b);if(x)pistes[p]=x}if(s.seule&&!pistes[p])throw Error('bande son absente')}
  const t1=MS(),K=etabli(c,pistes);s.f(K,o);const t2=MS();
- const b=await rend(c);let m=0;for(let k=0;k<b.numberOfChannels;k++){const x=b.getChannelData(k);for(let i=0;i<x.length;i++){const y=x[i]<0?-x[i]:x[i];if(y>m)m=y}}
+ const b=await rend(c).catch(e=>{if(!document.hidden)bloque++;throw e});bloque=0;let m=0;for(let k=0;k<b.numberOfChannels;k++){const x=b.getChannelData(k);for(let i=0;i<x.length;i++){const y=x[i]<0?-x[i]:x[i];if(y>m)m=y}}
  /* la fin déjà éteinte ne compte pas : la musique revient aussitôt */
  let z=b.length-1;const a0=b.getChannelData(0),a1=b.getChannelData(1),bas0=m*.0008;while(z>0&&Math.abs(a0[z])<bas0&&Math.abs(a1[z])<bas0)z--;
  stat.fabrique++;stat.ms=[t1-t0,t2-t1,MS()-t2].map(Math.round);   /* attente du fichier, préparation (fil du jeu), calcul (à côté) */
  return{b,D:Math.min(b.duration,z/sr+.05),v:m>.001?s.niv/m:0,partiel:K.manque>0||!!p&&!pistes[p]};
 }
 const cle=(nom,o)=>[nom,o.n||'',o.c?o.c.id:'',o.type||'',o.cue||'',o.film?1:0,o.piste||'',o.palier?1:0,o.coffre?1:0].join('|');
+/* v358 : une fabrication à la fois ; celle qu'un écran attend (r.vite) passe devant, celle qui n'est plus gardée est abandonnée */
+const aFaire=[];let enTrain=false;
+function suite(){
+ if(enTrain)return;let i=aFaire.findIndex(r=>r.vite);if(i<0)i=0;const r=aFaire.splice(i,1)[0];if(!r)return;
+ if(!r.vite&&reserve.get(r.k)!==r){r.non();return suite()}
+ enTrain=true;const fini=()=>{enTrain=false;suite()};r.f().then(fini,fini)}
 /* la même scène n'est fabriquée qu'une fois tant qu'elle est gardée ; incomplète (un bruitage pas encore arrivé), elle ne l'est pas */
 function prend(nom,o){
  const k=cle(nom,o);let r=reserve.get(k);if(r){reserve.delete(k);reserve.set(k,r);r.vu=MS();return r}
- r={long:doit(SC[nom].d,o)>5.5,k,vu:MS()};r.p=file=file.catch(()=>{}).then(()=>fabrique(nom,o)).then(x=>{if(x.partiel)reserve.delete(k);return r.x=x},e=>{reserve.delete(k);throw e});
+ r={long:doit(SC[nom].d,o)>5.5,k,vu:MS()};const ote=()=>{if(reserve.get(k)===r)reserve.delete(k)};
+ r.p=new Promise((ok,ko)=>{r.f=()=>fabrique(nom,o).then(ok,ko);r.non=()=>ko(Error('plus utile'));aFaire.push(r)}).then(x=>{if(x.partiel)ote();return r.x=x},e=>{ote();throw e});
  reserve.set(k,r);let n=0;for(const x of [...reserve.values()].reverse())if(x.long===r.long&&++n>(r.long?LONG:COURT))reserve.delete(x.k);
+ setTimeout(suite,0);
  return r}
 
 /* ================================================================ 4. lecture ================================================================ */
 const stat={fabrique:0,ms:[],parti:0,echec:0},vives=new Set();
+/* faux sur iPhone : le volume d'une vidéo ne s'y règle pas, elle y reste muette et attend donc toujours sa scène */
+const REGLE=(()=>{try{const v=document.createElement('video');v.volume=.4;return Math.abs(v.volume-.4)<.02}catch(e){return false}})();
 let bas=0;const musique=n=>{bas+=n;try{if(window.FilmMoment&&FilmMoment.musique)FilmMoment.musique(n);else J('musBaisse')(bas>0)}catch(e){}};
+/* combien de temps (ms) l'image attend sa scène avant de s'en passer : le film rend alors sa propre voix, ou le jeu ses bruitages. 0 : mieux vaut tard que jamais */
+const attendre=(nom,o)=>nom==='film'?REGLE?1100:0:nom==='coffre'&&!o.cue?REGLE?1300:2200:nom==='etoile'?o.film?4500:3200:0;
 /* une scène en cours : cale(t) la garde avec le film, saute(t) la laisse finir seule à partir de t, fin(ms) l'éteint en douceur */
 function scene(nom,o={}){
- const s=SC[nom];if(!J||!s||!Hors||coupe0())return null;
- let src=null,g=null,n0=0,p0=0,vit=1,fini=false,libre=null,de=0,vt=-1,vm=0,dep=-1e9,x=null,rate=false,baisse=false;const ne=MS();
+ const s=SC[nom];if(!s||!pretes()||coupe0())return null;
+ let src=null,g=null,n0=0,p0=0,vit=1,fini=false,libre=null,de=0,vt=-1,vm=0,dep=-1e9,x=null,rate=false,baisse=false;const ne=MS(),patience=attendre(nom,o);
  const h={nom,o,sonne:()=>!!src,arrive:()=>!!x||rate||fini,
-  /* la vidéo peut-elle rester muette ? oui tant que cette scène sonne ou arrive */
-  tient:()=>!rate&&!coupe0()};
+  /* la vidéo peut-elle rester muette ? oui tant que cette scène sonne ou arrive ; trop en retard, elle laisse pour de bon la place au son du film */
+  tient:()=>{if(patience&&!x&&!rate&&!fini&&MS()-ne>patience){rate=true;stat.echec++}return !rate&&!coupe0()}};
  const stop=ms=>{if(!src)return;const a=src,b=g,n=AU().ctx.currentTime,d=Math.max(.02,(ms||0)/1000);src=g=null;try{b.gain.cancelScheduledValues(n);b.gain.setValueAtTime(b.gain.value,n);b.gain.linearRampToValueAtTime(0,n+d);a.stop(n+d+.02)}catch(e){}a.onended=()=>{try{b.disconnect();a.buffer=null}catch(e){}}};
  const range=()=>{if(baisse){baisse=false;musique(-1)}};
  const part=p=>{
@@ -215,11 +228,15 @@ function scene(nom,o={}){
   if(p>.03){b.gain.setValueAtTime(.0001,n);b.gain.linearRampToValueAtTime(x.v,n+.025)}else b.gain.setValueAtTime(x.v,n);
   a.connect(b);b.connect(A.sg);a.start(n,p,D-p);n0=n;p0=p;vit=1;dep=MS();stat.parti++;
   a.onended=()=>{try{b.disconnect();a.buffer=null}catch(e){}if(src===a){src=g=null;h.fin(0)}};
-  try{if(s.mus===0){if(!baisse){baisse=true;musique(1)}window.VieSon&&VieSon.efface(.2,1,(D-p)*1000)}else window.VieSon&&VieSon.efface(.3,doit(s.mus,o),Math.max(300,(D-p-.7)*1000),.03,.6)}catch(e){}
- };
+  if(s.mus===0&&!baisse){baisse=true;musique(1)}h.retrait()};
+ /* ambiance et musique en retrait, une seconde à la fois : elles reviennent dès que la scène s'arrête, même passée au début */
+ h.retrait=()=>{try{if(src&&window.VieSon){if(s.mus===0)VieSon.efface(.2,1,1100);else if(h.reste()>.7)VieSon.efface(.3,doit(s.mus,o),1100,.03,.6)}}catch(e){}};
+ /* pas prête à temps : le bruitage ordinaire du jeu, une fois, et rien de plus */
+ const secours=e=>{if(rate||fini)return;rate=true;stat.echec++;if(e)console.warn('SonMoment',nom,e);if(libre!=null&&libre>=0)try{J('sfx')(o.repli||(/^(coffre|recompense)$/.test(nom)?'chest':'lvl'))}catch(x){}h.fin(0)};
  const latence=()=>{const c=AU().ctx;return Math.min(.25,c.outputLatency||c.baseLatency||0)};
  h.cale=t=>{
   if(fini||libre!=null||!x||!marche())return;const n=MS();
+  if(vt<0){vt=t;vm=n;return}                                            /* v358 : on attend que l'image bouge */
   if(t<=vt+.0005&&t>vt-.05){if(src&&n-vm>380)stop(120);return}          /* le film attend le réseau : le son l'attend aussi */
   vt=t;vm=n;const p=t+latence();
   if(src){                                                                /* petit écart (image qui traîne) : le son presse ou retient le pas de 5 % au plus ; saut dans le film : il saute aussi */
@@ -227,29 +244,32 @@ function scene(nom,o={}){
    if(e<.4||e<.9&&n-dep<900){const v=e<.05?1:1-Math.max(-.05,Math.min(.05,d*.4));if(Math.abs(v-vit)>.006){p0=h.ou();n0=AU().ctx.currentTime;vit=v;src.playbackRate.value=v}return}
    stop(35)}
   part(p)};
- h.saute=t=>{if(fini)return h;if(t==null){libre=libre==null?-1:libre;return h}libre=MS();de=t;stop(40);if(x&&marche())part(t);return h};
+ h.saute=t=>{if(fini)return h;if(rate){if(t!=null&&/^(coffre|recompense)$/.test(nom))try{J('sfx')(o.repli||'chest')}catch(e){}h.fin(0);return h}if(t==null){libre=libre==null?-1:libre;if(!src)h.fin(0);return h}libre=MS();de=t;stop(40);if(x){if(marche())part(t)}else setTimeout(()=>{if(!x)secours()},1600);return h};
  h.fin=ms=>{if(fini)return;fini=true;vives.delete(h);stop(ms==null?260:ms);range();x=null};
  h.ou=()=>src?p0+(AU().ctx.currentTime-n0)*vit:0;h.reste=()=>src?x.D-h.ou():0;
  h.recule=k=>{if(src){const p=g.gain,n=AU().ctx.currentTime;p.setValueAtTime(p.value,n);p.linearRampToValueAtTime(x.v*k,n+.2)}};
  vives.add(h);
- const r=prend(nom,o);r.p.then(y=>{x=y;if(!y.v)throw 0;if(!fini&&libre!=null&&libre>=0&&marche()){const r=(MS()-libre)/1000;part(r<1.6?de:de+r)}})   /* prête un peu tard : jouée en entier, pour ne pas perdre l'impact du début */
-  .catch(e=>{rate=true;stat.echec++;if(e)console.warn('SonMoment',nom,e);if(libre!=null&&!fini)try{J('sfx')(o.repli||'lvl')}catch(x){}h.fin(0)});
+ const r=prend(nom,o);r.vite=1;r.p.then(y=>{if(rate||fini)return;if(!y.v)throw 0;x=y;if(libre!=null&&libre>=0&&marche())part(de)})   /* prête un peu tard (1,6 s au plus) : jouée en entier, pour ne pas perdre l'impact du début */
+  .catch(secours);
  h.pret=r.p.then(()=>true,()=>false);
  return h}
 
 /* ================================================================ 5. ce que le jeu appelle ================================================================ */
 /* un moment sans film, joué tout de suite ; un seul à la fois. Rend faux si ce fichier ne peut rien : l'appelant garde alors son bruitage */
-let cours=null,dessus=null,avant='',quand=-1e9,att=0;
+let cours=null,dessus=null,avant='',quand=-1e9,att=0,duCombat=null;      /* duCombat : la fanfare en cours appartient à cet écran de fin de combat */
 function joue(nom,o={}){
- if(!J||!SC[nom]||!Hors)return false;if(coupe0()||!marche())return true;
+ if(!SC[nom]||!pretes())return false;if(coupe0()||!marche())return true;
  const k=cle(nom,o),n=MS();if(k===avant&&n-quand<250)return true;avant=k;quand=n;if(nom==='compte')setTimeout(()=>prepare('mode'),700);          /* un niveau ouvre souvent un nouveau lieu */
  if(o.sur&&cours&&cours.sonne()){cours.recule(.35);if(dessus)dessus.fin(100);dessus=scene(nom,o);if(dessus)dessus.saute(0);return true}   /* par-dessus la fanfare de victoire, qui passe derrière */
- clearTimeout(att);const part=()=>{if(cours)cours.fin(140);cours=scene(nom,o);if(cours)cours.saute(0)};
+ clearTimeout(att);const part=()=>{duCombat=null;if(cours)cours.fin(140);cours=scene(nom,o);if(cours)cours.saute(0)};
  const r=o.suite&&cours?cours.reste()-1.4:0;if(r>.05)att=setTimeout(part,r*1000);else part();       /* suite : après la fanfare en cours, pas par-dessus */
  return true}
 function arrete(ms){clearTimeout(att);if(cours)cours.fin(ms);if(dessus)dessus.fin(ms);cours=dessus=null}
+/* une seule de ces scènes (annonce refermée par le joueur), sans toucher à celle qu'elle recouvre */
+function tais(nom,ms){for(const h of [...vives])if(h.nom===nom)h.fin(ms)}
 /* fin d'un combat (endSnd) : victoire, premier boss, montée de rang d'Arène ou défaite */
-function fin(G){
+function fin(G){const r=finDe(G);if(r&&cours)duCombat={G,ecran:(lit('S')||{}).screen};return r}
+function finDe(G){
  if(!G||G.auto||!J)return false;
  const solo=G.mode==='solo',win=G.mode==='rank'||solo?G.winner===0:G.mode==='pvp'?!!(G.rew&&G.rew.win):true,moi=G.mode==='pvp'?G.me|0:G.mode==='duel'?G.winner|0:0;
  if(!win)return joue('defaite',{repli:'lose'});
@@ -261,7 +281,7 @@ const film=nom=>{const x=deFilm(nom);return x?scene(x[0],x[1]):null};
 /* fabriquée d'avance, pour partir avec la première image */
 const essaye=new Map();
 const prepare=(nom,o)=>{
- if(!J||!SC[nom]||!Hors||!marche())return;const k=cle(nom,o=o||{});if(reserve.has(k)){reserve.get(k).vu=MS();return}
+ if(!SC[nom]||!pretes()||!marche())return;const k=cle(nom,o=o||{});if(reserve.has(k)){reserve.get(k).vu=MS();return}
  if(MS()-(essaye.get(k)||-1e9)<9000)return;essaye.set(k,MS());if(essaye.size>40)essaye.clear();        /* bruitages encore en route : pas de nouvel essai tout de suite */
  prend(nom,o).p.catch(()=>{})};
 /* le dragon qui rugit à la fin : le plus fort encore debout de l'équipe gagnante */
@@ -282,9 +302,11 @@ function tic(n){if(!marche())return;const A=AU(),c=A.ctx,t=c.currentTime,f=NOTE(
 /* son coupé dans les réglages, page quittée : tout s'arrête */
 setInterval(()=>{
  if(vives.size&&coupe0())for(const h of [...vives])h.fin(80);
- if(document.hidden||!marche())return;try{prevoit()}catch(e){}
+ if(document.hidden||!marche())return;for(const h of vives)h.retrait();
+ const g=lit('G');if(duCombat&&(g&&g!==duCombat.G||(lit('S')||{}).screen!==duCombat.ecran||document.querySelector('.caaa-ov,#serment-final'))){duCombat=null;if(cours)cours.fin(700);cours=null}      /* écran de fin quitté, ou film d'après combat ouvert par-dessus : sa fanfare s'éteint */
+ try{prevoit()}catch(e){}
  for(const r of [...reserve.values()])if(r.x&&MS()-r.vu>150000)reserve.delete(r.k)},500);   /* rien ne reste en mémoire plus de deux minutes et demie sans servir */
 
-window.SonMoment={init(ev){J=ev},scene,joue,arrete,fin,film,prepare,prepareFilm,charge,tic,dispo:nom=>!!(J&&SC[nom]&&Hors),
+window.SonMoment={init(ev){J=ev},scene,joue,arrete,tais,fin,film,prepare,prepareFilm,charge,tic,dispo:nom=>!!SC[nom]&&pretes(),
  _:{SC,LIBRE,stat,reserve,octets,vives,voix,prend,nom:b=>{for(const r of reserve.values())if(r.x&&r.x.b===b)return r.k;for(const h of vives)if(h.sonne())return h.nom;return''}}};
 })();

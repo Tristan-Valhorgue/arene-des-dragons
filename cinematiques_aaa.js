@@ -436,7 +436,7 @@ html.short .caaa-txt{font-size:13px}
     _voixTm = setTimeout(() => {
       _voixTm = 0;
       try {
-        const a = new Audio(src + '?v=paulk1');
+        const a = _('voixPrete()') || new Audio(); a.src = src + '?v=paulk1';   /* v356 : lecteur permis d'avance, sinon la voix était refusée sur iPhone */
         a.volume = niveauPlan(src) * volVoix();
         // Une promesse rejetée sur le plan précédent ne doit pas relever la musique du suivant.
         const fin = () => {
@@ -447,8 +447,8 @@ html.short .caaa-txt{font-size:13px}
         };
         a.onended = a.onerror = fin;
         _voix = a;
-        if (partie) a.addEventListener('playing', () => { if (_voix === a) partie(); }, { once: true });
-        a.addEventListener('playing', () => { if (_voix === a) duckMusic(true); }, { once: true });
+        const suit = setInterval(() => { if (_voix !== a) return clearInterval(suit); const n = volVoix(); a.muted = !n; if (n) a.volume = niveauPlan(src) * n; }, 200);   /* v356 : réglage changé (ou son coupé) pendant la phrase */
+        a.onplaying = () => { a.onplaying = null; if (_voix !== a) return; duckMusic(true); if (partie) partie(); };
         const pr = a.play();
         if (pr && pr.catch) pr.catch(fin);
       } catch (e) { duckMusic(false); }
