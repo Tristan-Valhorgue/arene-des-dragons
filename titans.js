@@ -38,7 +38,7 @@ const REG={
  seve:.009,racines:4,                             // Sylvorne : soin à chaque tour sans BRÛLURE ni POISON ; phase 2+ : racines tous les 4 tours
  miroir:4,miroirRenvoi:.5,                        // Aurélith : miroir tous les 4 tours, renvoie 50 % des dégâts jusqu'à son tour suivant
  eclipse:5,                                       // Nocthérax : éclipse tous les 5 tours (énergie et bonus de tes dragons effacés)
- tentatives:5,                   // tentatives par jour qui donnent les récompenses de dégâts
+ tentatives:window.Limites?Limites.max('tit'):5,                   // tentatives par jour qui donnent les récompenses de dégâts
  /* première victoire de chaque palier */
  premiere:[{gold:4800,gems:80,steel:60,pearl:40,medal:100,chest:'or',tier:2},{gold:7200,gems:120,steel:90,pearl:60,medal:150,chest:'legende',tier:3},
   {gold:10400,gems:180,steel:130,pearl:90,medal:200,chest:'legende',tier:3},{gold:14400,gems:250,steel:180,pearl:130,medal:280,chest:'magique',tier:3},
@@ -107,7 +107,7 @@ const prog=()=>{const SV=J('SV');let c=SV.tit;if(!c||typeof c!=='object'||Array.
 const vaincus=k=>{const SV=J('SV'),c=SV&&SV.tit;return c&&c.p?clamp(c.p[k]|0,0,REG.paliers.length):0};
 const ouvert=()=>window.Debloc?Debloc.ok('tit'):(J('SV').stage|0)>=REG.ouvre;
 const ferme=()=>window.Debloc?Debloc.txt('tit'):`S’ouvre après l’étape ${REG.ouvre}`;
-const jour=()=>new Date().toISOString().slice(0,10);
+const jour=()=>window.Limites?Limites.jour():new Date().toISOString().slice(0,10);   // v336 : minuit de l'appareil, comme les quêtes du jour (avant : minuit UTC)
 const restantes=()=>{const c=prog();return c.j.d===jour()?Math.max(0,REG.tentatives-(c.j.n|0)):REG.tentatives};
 /* une équipe : dragons possédés, sans doublon avec les équipes d'avant */
 function equipes(){

@@ -24,7 +24,7 @@
  const net=()=>navigator.connection||{};
  const possible=()=>!!B&&!net().saveData&&!/2g$/.test(net().effectiveType||'')&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
  const niveau=()=>{try{return Math.max(0,Math.min(1,B.fx()))}catch(e){return 0}};
- const url=nom=>DOS+nom+'.mp4?v='+V;
+ const url=nom=>(nom.startsWith('libre-')?'img/deblocages/'+nom.slice(6):DOS+nom)+'.mp4?v='+V;     /* « libre-brasero » : film de libération de Braséro */
 
  /* ---------- fichiers demandés d'avance (gardés en mémoire, 4 au plus) ---------- */
  const reserve=new Map();
@@ -47,8 +47,9 @@
 
  /* ---------- une vidéo prête à jouer, son compris ----------
     v.pars() : lance (muette si le navigateur refuse le son) ; v.fin() : tout est rendu. Sur iPhone le volume d'une vidéo ne se règle pas : elle y reste muette. */
- function video(nom){
-  const v=document.createElement('video'),r=reserve.get(nom);let iv=0,regle=true,refus=false;
+ const vives=new Set();                                     /* vidéos en cours de téléchargement ou de lecture */
+ function video(nom,muet){
+  const v=document.createElement('video'),r=reserve.get(nom);let iv=0,regle=true,refus=!!muet;vives.add(v);
   v.playsInline=true;v.disablePictureInPicture=true;v.preload='auto';v.setAttribute('playsinline','');
   try{v.volume=.4;regle=Math.abs(v.volume-.4)<.02}catch(e){regle=false}
   const son=()=>{const n=niveau(),ok=regle&&!refus&&n>0&&navigator.userActivation?.hasBeenActive!==false;v.muted=!ok;if(ok)v.volume=Math.min(1,n);if(ok&&!v.paused&&!v.ended)try{window.VieSon&&VieSon.efface(.25,1,600)}catch(e){}};   /* l'ambiance du lieu passe en retrait sous le film */
@@ -58,8 +59,36 @@
    if(e.name==='NotAllowedError'&&!v.muted){refus=true;v.muted=true;return v.play().then(()=>true,()=>false)}
    return e.name==='AbortError'&&!v.jete})};
   v.sonore=()=>!v.muted;
-  v.fin=()=>{if(v.jete)return;v.jete=true;clearInterval(iv);v.onplaying=v.onended=v.onerror=v.onwaiting=v.ontimeupdate=v.oncanplay=null;v.pause();v.removeAttribute('src');try{v.load()}catch(e){}v.remove();const x=reserve.get(nom);if(x)x.pris=0};
+  v.fin=()=>{if(v.jete)return;v.jete=true;vives.delete(v);clearInterval(iv);v.onplaying=v.onended=v.onerror=v.onwaiting=v.ontimeupdate=v.oncanplay=null;v.pause();v.removeAttribute('src');try{v.load()}catch(e){}v.remove();const x=reserve.get(nom);if(x)x.pris=0};
   return v;
+ }
+ /* ---------- films muets demandés d'avance (libération d'un dragon, v336) ----------
+    Une vidéo cachée se remplit pendant que le joueur regarde autre chose. Ce qui est déjà reçu n'est jamais redemandé ; deux au plus, oubliées au bout de 3 minutes. */
+ const avance=new Map();
+ function neuf(nom){                                        /* en 4G, un téléphone ne charge une vidéo qu'une fois lancée : lancée sans être vue, arrêtée aussitôt */
+  const v=video(nom,true);amorce(v);return v;
+ }
+ function amorce(v){
+  const fini=()=>{v._am=false;if(!v._joue&&!v.jete)v.pause()};
+  v._am=true;const p=v.play();if(p)p.then(fini,e=>{v._am=false;if(e.name==='NotAllowedError'&&v._refus)v._refus()});else fini();
+ }
+ function oublie(nom){const a=avance.get(nom);if(a){avance.delete(nom);clearTimeout(a.t);a.v.fin()}}
+ function prepare(nom){
+  if(!possible())return;
+  const a=avance.get(nom);if(a&&!a.v.error)return;
+  oublie(nom);for(const k of [...avance.keys()])if(avance.size>1)oublie(k);
+  /* ce film-ci va être vu tout de suite : les films gardés pour plus tard (autres coffres) et pas finis lui laissent la ligne */
+  for(const [k,x] of reserve)if(!x.u){reserve.delete(k);x.a.abort()}
+  avance.set(nom,{v:neuf(nom),t:setTimeout(()=>oublie(nom),180000)});
+ }
+ function prends(nom){const a=avance.get(nom);if(!a)return neuf(nom);avance.delete(nom);clearTimeout(a.t);if(!a.v.error)return a.v;a.v.fin();return neuf(nom)}
+ const recu=v=>{const b=v.buffered,p=v.currentTime;for(let i=0;i<b.length;i++)if(b.start(i)<=p+.1&&b.end(i)>p)return b.end(i)-p;return 0};   /* secondes de film déjà là, devant la lecture */
+ const entier=v=>!!v.error||v.duration>0&&recu(v)>=v.duration-v.currentTime-.15;
+ const assez=v=>v.readyState>=4||v.readyState>=3&&(entier(v)||recu(v)>=2.6);
+ /* la ligne est libre : le film en cours (celui du coffre, par exemple) est arrivé en entier. Au plus « max » ms. */
+ function calme(max){
+  const t0=performance.now();
+  return new Promise(r=>{(function voir(){if(performance.now()-t0>=max||[...vives].every(entier))r();else setTimeout(voir,150)})()});
  }
  /* la musique du jeu baisse pendant un film qui a du son */
  let bas=0;const musique=n=>{bas+=n;try{B.musBaisse(bas>0)}catch(e){}};
@@ -80,53 +109,67 @@
 #fmo.joue .fmo-bas{opacity:1;transform:none}#fmo.joue.tard .fmo-bas{opacity:0;transition-delay:0s}
 #fmo .fmo-bas b{display:block;font:400 clamp(19px,calc(var(--vw,1vw)*2.4),34px) Anton,Impact,sans-serif;letter-spacing:.05em;color:#ffdf9a;text-shadow:0 2px 6px #000}
 #fmo .fmo-bas span{font:600 clamp(13px,calc(var(--vw,1vw)*1.35),20px)/1.4 Inter,system-ui,sans-serif;text-shadow:0 2px 5px #000}
-#fmo button{position:absolute;right:max(14px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));min-height:44px;padding:9px 19px;border-radius:26px;background:#120d1ed9;border:1px solid #dfbf84;color:#fff;font:700 15px Inter,system-ui,sans-serif;cursor:pointer}
-#fmo button:focus-visible{outline:3px solid #ffd166;outline-offset:2px}`;
+#fmo nav{position:absolute;right:max(14px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));display:flex;flex-direction:row-reverse;gap:10px}
+#fmo button{min-height:44px;padding:9px 19px;border-radius:26px;background:#120d1ed9;border:1px solid #dfbf84;color:#fff;font:700 15px Inter,system-ui,sans-serif;cursor:pointer}
+#fmo button:focus-visible{outline:3px solid #ffd166;outline-offset:2px}
+#fmo.libre.on{transition-duration:.1s}#fmo.libre video{transition-duration:.25s;object-position:50% 6%}
+#fmo.libre .fmo-carte{animation:fmo-a .3s .35s backwards}
+@keyframes fmo-a{from{opacity:0}}
+#fmo.libre.joue .fmo-bas{opacity:0;transform:translateY(8px);transition-delay:0s}#fmo.libre.joue.nom .fmo-bas{opacity:1;transform:none}`;
   document.head.appendChild(s);
  }
 
  /* ---------- lecture plein écran ----------
-    Rend « fini », « passe » ou « non » (le film n'est pas venu, ou l'écran a changé). garde() faux : on s'efface tout de suite. */
+    Rend « fini », « passe » ou « non » (le film n'est pas venu, ou l'écran a changé). garde() faux : on s'efface tout de suite.
+    Films de libération : muet (la musique du jeu continue, le film part quand il a assez d'avance), reste (dragons à montrer, celui-ci compris :
+    « Tout passer » rend « tout »), force (demandé par le joueur : même en économie de données), delai (attente de la première image, ms). */
  function joue(nom,o={}){
-  if(!possible()||cours||rate[nom])return Promise.resolve('non');
+  if(!B||cours||!o.force&&(!possible()||rate[nom]))return Promise.resolve('non');
   css();
   const [titre,texte]=o.titre!=null||o.texte!=null?[o.titre||'',o.texte||'']:TXT[nom]||['',''];
   return new Promise(rend=>{
-   const d=document.createElement('div'),v=video(o.fichier||'moment-'+nom),actif=document.activeElement;
+   const d=document.createElement('div'),v=o.muet?prends(nom):video(o.fichier||'moment-'+nom),actif=document.activeElement;let ne=performance.now()+700;requestAnimationFrame(()=>requestAnimationFrame(()=>ne=Math.min(ne,performance.now())));
    d.id='fmo';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-label',titre||texte||'Film');
-   d.innerHTML='<div class="fmo-carte"><b></b><i></i></div><div class="fmo-bas"><b></b><span></span></div><button type="button">Passer ✕</button>';
+   d.innerHTML='<div class="fmo-carte"><b></b><i></i></div><div class="fmo-bas"><b></b><span></span></div><nav><button type="button">Passer ✕</button></nav>';if(o.muet)d.classList.add('libre');
    d.querySelector('.fmo-carte b').textContent=titre;d.querySelector('.fmo-bas b').textContent=titre;d.querySelector('.fmo-bas span').textContent=texte;
    if(!titre)d.querySelector('.fmo-bas b').remove();
    d.prepend(v);document.body.appendChild(d);void d.offsetWidth;d.classList.add('on');
    /* écran proche du film : il le remplit ; sinon il garde ses bords */
    const taille=()=>{const r=d.clientWidth/(d.clientHeight||1);d.classList.toggle('large',r>1.5&&r<2.4)};taille();addEventListener('resize',taille);
    const btn=d.querySelector('button');try{btn.focus({preventScroll:true})}catch(e){}
-   let fini=false,vu=false,att=0,av=performance.now(),temps=0,bas1=0;   /* att : attente du film en ms ; une page figée par autre chose ne compte pas */
+   /* un double-toucher sur « Passer » ne saute pas aussi l'élément suivant : les 450 premières ms et les touches gardées enfoncées ne comptent pas */
+   const tot=e=>!!o.muet&&e.isTrusted&&(e.repeat||e.timeStamp-ne<450);
+   if(o.reste>1){const t=document.createElement('button');t.type='button';t.textContent='Tout passer ('+o.reste+')';t.onclick=e=>{e.stopPropagation();if(!tot(e))fin('tout')};btn.after(t)}
+   let fini=false,vu=false,parti=!o.muet,att=0,av=performance.now(),temps=o.muet?v.currentTime:0,bas1=0;   /* att : attente du film en ms ; une page figée par autre chose ne compte pas */
    function fin(r){
     if(fini)return;fini=true;clearInterval(iv);removeEventListener('keydown',clav,true);removeEventListener('resize',taille);document.removeEventListener('visibilitychange',cache);
-    if(r==='non')rate[nom]=1;
+    if(r==='non'&&!o.muet)rate[nom]=1;
     cours=null;dernier=performance.now();if(bas1){bas1=0;musique(-1)}setTimeout(voit,700);
     d.style.pointerEvents='none';const g=v.muted?0:v.volume;let k=0;const ff=setInterval(()=>{try{if(g)v.volume=Math.max(0,g*(1-++k/6));else k++}catch(e){}if(k>=6)clearInterval(ff)},45);
     d.classList.remove('on');setTimeout(()=>{clearInterval(ff);v.fin();d.remove()},310);
     try{if(actif&&actif.isConnected)actif.focus({preventScroll:true})}catch(e){}
     rend(r);
    }
-   const clav=e=>{e.stopImmediatePropagation();if(['Escape','Enter',' '].includes(e.key)){e.preventDefault();fin('passe')}};
-   const cache=()=>{if(document.hidden)v.pause();else{att=0;v.pars()}};
+   const clav=e=>{e.stopImmediatePropagation();if(['Escape','Enter',' '].includes(e.key)){e.preventDefault();if(!tot(e))fin(o.reste>1&&e.key!=='Escape'&&document.activeElement===d.querySelector('button+button')?'tout':'passe')}};
+   const cache=()=>{if(document.hidden)v.pause();else{att=0;if(parti)v.pars()}};
    const iv=setInterval(()=>{
     if(o.garde&&!o.garde())return fin('non');
     const n=performance.now();att+=Math.min(160,n-av);av=n;
     if(document.hidden){att=0;return}
-    if(v.currentTime>temps+.01){temps=v.currentTime;att=0;if(!vu&&temps>.03){vu=true;d.classList.add('joue');if(v.sonore()){bas1=1;musique(1)}}}
-    if(vu&&v.duration>0&&temps>v.duration-1.1)d.classList.add('tard');
-    if(att>(vu?4000:6000))fin(vu&&temps>v.duration*.6?'fini':'non');          /* réseau coupé : le jeu reprend */
+    if(!parti&&assez(v)){parti=v._joue=true;if(v.currentTime>.6)v.currentTime=0;temps=v.currentTime;lance()}
+    if(parti&&v.currentTime>temps+.01){temps=v.currentTime;att=0;if(!vu&&temps>.03){vu=true;d.classList.add('joue');if(v.sonore()){bas1=1;musique(1)}}}
+    if(o.muet){if(vu&&temps>2.1)d.classList.add('nom')}else if(vu&&v.duration>0&&temps>v.duration-1.1)d.classList.add('tard');
+    if(att>(vu?4000:o.delai||6000)||!parti&&n-ne>2*o.delai)fin(vu&&temps>v.duration*.6?'fini':'non');          /* réseau coupé : le jeu reprend */
    },80);
-   cours={nom,fin:()=>fin('non'),passe:()=>fin('passe'),plein:()=>vu&&d.classList.contains('on')&&att<900};
+   cours={nom,fin:()=>fin('non'),passe:()=>fin('passe'),plein:()=>(o.muet||vu&&att<900)&&d.classList.contains('on')};   /* film muet : le jeu ne dessine rien derrière, même pendant l'attente */
    v.onended=()=>fin('fini');v.onerror=()=>fin('non');
-   btn.onclick=e=>{e.stopPropagation();fin('passe')};
+   btn.onclick=e=>{e.stopPropagation();if(!tot(e))fin('passe')};
    ['click','pointerdown','pointerup','touchstart','touchend','mousedown','wheel'].forEach(t=>d.addEventListener(t,e=>e.stopPropagation(),{passive:true}));
    addEventListener('keydown',clav,true);document.addEventListener('visibilitychange',cache);
-   v.pars().then(ok=>{if(!ok&&!fini)fin('non')});
+   function lance(){v.pars().then(ok=>{if(!ok&&!fini)fin('non')})}
+   /* lecture refusée tant que la vidéo n'est pas à l'écran (certains iPhone) : un second essai ici ; refusée encore (téléphone en économie d'énergie) : la carte tout de suite */
+   if(o.muet){let ess=0;v._refus=()=>ess++?fin('non'):amorce(v);if(v.error)fin('non');else if(v.paused&&!v._am&&v.readyState<4){ess=1;amorce(v)}}
+   else lance();
   });
  }
  const dejaVu=nom=>!!(B&&B.SV.films&&B.SV.films[nom]);
@@ -177,6 +220,6 @@
   }catch(e){console.warn('FilmMoment',e)}
  }
 
- window.FilmMoment={init(b){B=b},possible,charge,reveille,video,musique,joue,premiere,vu:dejaVu,voit,
+ window.FilmMoment={init(b){B=b},possible,charge,reveille,prepare,oublie,calme,video,musique,joue,premiere,vu:dejaVu,voit,
   plein:()=>!!cours&&cours.plein(),actif:()=>!!cours,coupe:()=>cours&&cours.fin(),passe:()=>cours&&cours.passe()};
 })();

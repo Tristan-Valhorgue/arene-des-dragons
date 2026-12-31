@@ -90,7 +90,7 @@ const MONDES=[
  {nom:'Citadelle astrale',env:'cieux',el:'ombre',sets:[4,7],geo:'archonte',garde:'SG',
   r:{N:MO('oeil_abime'),A:MO('faucheur_voile'),G:MO('chevalier_neant'),S:MO('gargouille_astre'),C:MO('oeil_abime'),X:MO('faucheur_voile'),L:MO('chevalier_neant'),B:MO('archonte_nihil')},
   st:{t:'Chapitre 15 — La Citadelle astrale',
-   i:'La contre-offensive ultime d’Abysmalis : une forteresse d’étoiles éteintes flotte au-dessus de la Citadelle des Dragons. L’Archonte de l’Abîme veut décapiter la Coalition avant qu’elle ne force le fond du Donjon.',
+   i:'La contre-offensive ultime d’Abysmalis : une forteresse d’étoiles éteintes flotte au-dessus de la Citadelle des Dragons. L’Archonte de l’Abîme veut décapiter la Coalition avant qu’elle n’atteigne le Panthéon.',
    q:'« Vous avez uni les cinq Clans… pour mieux tous les enterrer au même endroit ! »',
    o:'L’Archonte éclate en poussière d’éclipse et la surface respire enfin. Sous les débris de la citadelle, six feux répondent à la chute de l’Archonte. Les Seigneurs ont fortifié les accès au Panthéon. La Coalition va devoir les prendre un à un.',
    s:[['Les marches d’étoiles','Des yeux flottent dans le noir et te regardent monter.',['Les yeux','La garde des marches']],

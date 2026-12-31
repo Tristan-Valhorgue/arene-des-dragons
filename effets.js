@@ -459,7 +459,7 @@
     const liste = (r && r.liste && r.liste.length ? r.liste : lire(u));
     const titre = u.el && u.el.dataset.efT ? u.el.dataset.efT : '';
     const lignes = liste.map(x => `<li>${iconeHTML(Object.assign({}, x, { b: x.b }), 'efp')}<span><b>${esc(x.nom)}</b>${x.tours > 0 && x.tours < 99 ? ` <small>· ${x.tours} tour${x.tours > 1 ? 's' : ''}</small>` : ''}${x.d ? `<br>${esc(x.d)}` : ''}</span></li>`).join('');
-    bulle.innerHTML = `<b class="eft">${esc(u.tpl && u.tpl.name || '')}</b>${titre ? `<small class="efs">${esc(titre)}</small>` : ''}${lignes ? `<ul>${lignes}</ul>` : '<p>Aucun bonus ni malus.</p>'}`;
+    bulle.innerHTML = `<b class="eft">${esc(u.tpl && u.tpl.name || '')}</b>${titre ? `<small class="efs">${esc(titre)}</small>` : ''}${u.dx && window.DonjonDix && DonjonDix.SIG[u.tpl.id] ? `<p><b>${esc(DonjonDix.SIG[u.tpl.id].n)}</b><br>${esc(DonjonDix.SIG[u.tpl.id].d(u.dx.c))}</p>` : ''}${lignes ? `<ul>${lignes}</ul>` : '<p>Aucun bonus ni malus.</p>'}`;
     etatBulle.w = 0;
   }
   // coordonnées dans le repère du jeu (le jeu se tourne sur un téléphone tenu droit)
@@ -493,7 +493,7 @@
     etatBulle.uid = null; etatBulle.ancre = null;
     if (bulle) { bulle.classList.remove('on'); if (net) bulle.innerHTML = '' }
   }
-  const cibleDe = t => { const e = t && t.closest && t.closest('.efr,#hud:not(.flat) .lb[data-uid],#hud.flat .lb[data-uid]'); return e && !e.classList.contains('dead') ? e : null };
+  const cibleDe = t => { const e = t && t.closest && t.closest('.efr,.dxs-b[data-uid],#hud:not(.flat) .lb[data-uid],#hud.flat .lb[data-uid]'); return e && !e.classList.contains('dead') && !e.classList.contains('mort') ? e : null };
 
   let appui = null, bloque = null, survol = 0, obstacles = [], actQ = null, haut = 54;
   const court0 = () => (B && B.ZH || innerHeight) <= 480;

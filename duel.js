@@ -210,7 +210,7 @@
        w  = vainqueur de chaque manche, dans l'ordre (0 = hôte, 1 = invité) : le score se lit pareil des deux côtés.
        sg = numéro de la manche que la graine « s » de l'hôte prépare (l'invité attend la bonne graine).
      Chaque joueur renvoie ses équipes (t, t5 : fiches à jour) et remet ses actions (a) à zéro quand il se dit prêt. */
-  const RECOMP_JOUR = 10;           // duels en ligne récompensés par jour sur cet appareil (À VALIDER PAR LE PROPRIÉTAIRE)
+  const RECOMP_JOUR = window.Limites ? Limites.max('duel') : 10;           // duels en ligne récompensés par jour sur cet appareil (À VALIDER PAR LE PROPRIÉTAIRE)
   const CLE_JOUR = 'arene-duel-jour', CLE_HISTO = 'arene-duel-histo', HISTO_MAX = 40, LENT = 60000;
   const RV = { t0: 0, to: 0 };
   const lsGet = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v && typeof v === 'object' ? v : d } catch (e) { return d } };
@@ -220,8 +220,9 @@
   const pl = (n, m) => n + ' ' + m + (n > 1 ? 's' : '');
   /* récompense : la même qu'avant, mais au plus RECOMP_JOUR duels récompensés par jour (le score compte toujours) */
   function plafond() {
-    const j = lsGet(CLE_JOUR, {}), n = j.j === jour() ? j.n | 0 : 0;
-    lsSet(CLE_JOUR, { j: jour(), n: n + 1 });
+    const s = window.Compte && Compte.session && Compte.session(), cle = s ? CLE_JOUR + ':' + s.nom : CLE_JOUR;   // un compteur par compte
+    const j = lsGet(cle, {}), n = j.j === jour() ? j.n | 0 : 0;
+    lsSet(cle, { j: jour(), n: n + 1 });
     return n >= RECOMP_JOUR ? { gold: 0, gems: 0, plafond: 1 } : {};
   }
   function adv() {

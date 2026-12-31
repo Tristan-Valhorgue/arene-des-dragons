@@ -718,7 +718,7 @@ function fin(win){
   else if(SV.owned[pr]&&SV.owned[pr].s<5){rw.eclats=REG.eclats;rw.ecl=pr;F('addSh')(pr,REG.eclats)}}
  else if(RENC[i].boss){F('qct')('boss');if(first)rw.prime=1}   // boss des étages 2 et 3 : la prime d'étage est comprise dans r (REG.rec2), donnée une seule fois
  c.v=(c.v|0)+1;if(first)c.n=i+1;if(first&&i===NR-1)c.fin3=1;
- G.rew=rw;F('save')();ST.pend={win:true,i,first,rew:rw};
+ G.rew=rw;F('save')();ST.pend={win:true,i,first,rew:rw};if(rw.libre)window.DeblocDragon?.prepare?.(rw.libre);   /* v336 : son film arrive pendant l'écran de victoire */
 }
 const modTx=(k,f)=>{let T=null;try{T=window.Rangs&&Rangs.modtx?Rangs.modtx():null}catch(e){}const t=T&&T[k],p=t?t[f?0:1]:0;return p>=100?' · 1 module':p?` · module (${p} %)`:''};
 const lootTxt=r=>r?`+${r.gold} or · +${r.gems} gemmes · +${r.steel} acier${r.chest?' · '+J('CH')[r.chest].n.toLowerCase():''}${r.gear?' · 1 module':''}${r.libre?' · '+F('byId')(r.libre).name+' libéré'+(['cendrelys','nacrelune'].includes(r.libre)?'e':''):''}${r.eclats?` · +${r.eclats} éclats de ${F('byId')(r.ecl).name}`:''}`:'';
@@ -1023,7 +1023,8 @@ async function retour(P){
   if(P.rew&&P.rew.libre){const cg=ST.cages[i];msg(`${F('byId')(P.rew.libre).name} est libre !`,'Elle rejoint tes dragons.'.replace('Elle',['cendrelys','nacrelune'].includes(P.rew.libre)?'Elle':'Il'),'vic');F('sfx')('lvl');
    if(cg){const m=cg.m,c0=m.outer.position.clone();cg.cage.visible=false;try{F('burstAt')(c0.clone().setY(1.5),'#ffffff',30,2)}catch(e){}m.fly=1;await anim(2600,p=>{m.outer.position.set(c0.x-p*3,Math.sin(p*Math.PI)*3.5,c0.z+p*5);m.outer.rotation.y=-.4+p*2});if(g!==E.gen)return}
    else await pause(2400);if(g!==E.gen)return;
-   if(window.Histoire&&Histoire.jouer){msg(null);try{await Histoire.jouer('liberation',{dragon:P.rew.libre,boss:GEOLIER[i],decor:'plage'})}catch(e){console.warn('Côte (histoire) :',e)}if(g!==E.gen)return}}
+   msg(null);try{await window.DeblocDragon?.film?.(P.rew.libre,{garde:()=>g===E.gen})}catch(e){console.warn('Côte (film de libération) :',e)}if(g!==E.gen)return;
+   if(window.Histoire&&Histoire.jouer){try{await Histoire.jouer('liberation',{dragon:P.rew.libre,boss:GEOLIER[i],decor:'plage'})}catch(e){console.warn('Côte (histoire) :',e)}if(g!==E.gen)return}}
   msg(P.first?(RENC[i].boss&&i>=NE?'Boss vaincu':'Rencontre gagnée'):'Victoire',lootTxt(P.rew),'vic');F('sfx')(P.first?'lvl':'coin');ST.recap={i,t:lootTxt(P.rew)};
   await pause(2200);if(g!==E.gen)return;
   if(P.first&&i===NE-1)return finale(g);

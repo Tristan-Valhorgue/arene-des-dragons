@@ -1,5 +1,8 @@
 /* Arène des Dragons — Cérémonie cinématique 3D de déblocage d'un nouveau dragon (window.DeblocDragon).
-   Se déclenche automatiquement à chaque nouveau dragon débloqué (coffre simple, Ouvrir tous, éclats, boutique). */
+   Se déclenche automatiquement à chaque nouveau dragon débloqué (coffre simple, Ouvrir tous, éclats, boutique).
+   v336 : la carte est précédée du film de libération de CE dragon (img/deblocages/<id>.mp4, 5 s, muet), seulement au premier déblocage ;
+   il se revoit depuis la fiche. Lecteur commun : FilmMoment.joue (films_moments.js). Sans film (économie de données, animations réduites,
+   ligne trop lente, fichier absent) la carte s'affiche seule, comme avant. */
 (function () {
   'use strict';
 
@@ -90,6 +93,8 @@ body.dd3d #gl{display:block}body.dd3d #app{visibility:hidden}
   -webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 2px 10px rgba(251,191,36,.45))}
 
 #dd-ov .dd-desc{margin:0 0 14px;font-size:13px;line-height:1.42;color:#d6cef0}
+#dd-ov .dd-rev{margin:-6px 0 12px;font-size:12px;font-weight:700;color:var(--rc,#ffd166)}
+html.short #dd-ov .dd-rev{margin:-3px 0 8px}
 #dd-ov .dd-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
 #dd-ov .dd-st{padding:8px 6px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.09);
   text-align:center;transform:translateY(12px);opacity:0;transition:transform .38s ease,opacity .38s ease}
@@ -373,13 +378,72 @@ html.short #dd-ov .dd-hint{display:none}
     return () => { alive = false; cancelAnimationFrame(raf); window.removeEventListener('resize', resize); };
   }
 
-  /* ---------- Joue la cérémonie pour UN dragon ---------- */
-  function showOne(id, idx, total) {
+  /* ---------- Films de libération (v336) ---------- */
+  const FILMS = new Set(('brasero maelstrom sylve scorie bruine rocaille ronce lueur suie givrelame pyroclaste corail mycelia fulgur prisme miasme nocturne orfeo ' +
+    'ossuaire ignis abysse sequoia aurore kaldera leviathan gaia celeste erebe astrae nihil pyrrhos ignivar thalassa nerys yggra sylvaris solarion aurea noxar umbrielle ' +
+    'fumerolle calcine remous thalweg bouture lierre clairon gnomon hantise simulacre cendrelys mordeseve nacrelune').split(' '));
+  const FM = () => window.FilmMoment && window.FilmMoment.prepare ? window.FilmMoment : null;
+
+  /* On sait quels dragons vont sortir : le serveur est réveillé tout de suite (GitHub met 1 à 3 s à retrouver un gros fichier oublié),
+     puis le premier film arrive en entier, sans gêner celui du coffre. */
+  let jeton = 0, tAppel = 0;
+  function appelle(ids, ms) {
+    const F = FM(), n = ++jeton;
+    clearTimeout(tAppel);
+    if (!F || !F.possible()) return;
+    const L = ids.filter(id => FILMS.has(id)).map(id => 'libre-' + id);
+    if (!L.length) return;
+    F.reveille(L.slice(0, 6));
+    tAppel = setTimeout(() => F.calme(2500).then(() => { if (n === jeton) F.prepare(L[0]); }), ms || 0);
+  }
+
+  /* Rend « fini », « passe », « tout » ou « non » (pas de film) */
+  let sec = -1e9;                                          /* dernier film qui n'est pas venu : les suivants n'attendent presque plus */
+  function introduction(id, reste, o) {
+    const F = FM(), byId = J('byId'), c = byId ? byId(id) : null;
+    if (!F || !c || !FILMS.has(id)) return Promise.resolve('non');
+    const R = J('RARS') || {}, E = J('ELS') || {};
+    return F.joue('libre-' + id, Object.assign({ muet: 1, reste, delai: performance.now() - sec < 60000 ? 1500 : 5000, titre: c.name,
+      texte: 'Dragon ' + ((R[c.rar] || {}).n || '').toLowerCase() + ' · ' + ((E[c.el] || {}).n || c.el) }, o)).then(r => { if (r === 'non') sec = performance.now(); return r; });
+  }
+
+  /* Un film seul, sans la carte (Côte des Brisants, Épreuves légendaires) */
+  async function film(id, o) {
+    o = o || {};
+    if (o.apres) { appelle([id]); await new Promise(r => setTimeout(r, o.apres)); for (let i = 0; i < 30 && document.querySelector('.niv-ov'); i++) await new Promise(r => setTimeout(r, 200)); if (o.garde && !o.garde()) return 'non'; }
+    jeton++;
+    return introduction(id, 1, { garde: o.garde });
+  }
+
+  /* Bouton de la fiche : le joueur le demande, donc même en économie de données ; plus de patience sur une ligne lente */
+  let relecture = false;
+  async function revoir(id, bouton) {
+    if (relecture || busy) return;
+    relecture = true;
+    try {
+      const r = await introduction(id, 1, { force: 1, delai: 12000 });
+      if (r === 'non' && bouton) bouton.textContent = 'Cinématique indisponible · Réessayer';
+    } finally { relecture = false; }
+  }
+
+  /* ---------- Joue la cérémonie pour UN dragon : son film, puis sa carte ---------- */
+  async function showOne(id, idx, total, suivant, voile, libre = () => true) {
+    const byId = J('byId'), c = byId ? byId(id) : null;
+    if (!c) return 'next';
+    injectCSS();
+    jeton++;
+    const vu = introduction(id, total - idx, { garde: libre }).catch(() => 'non');
+    if (suivant) appelle([suivant], 300);
+    const res = await vu;
+    if (res === 'tout' || !libre()) return 'skipall';
+    if (voile) voile(1);
+    try { return await carte(c, idx, total, res === 'non' && FILMS.has(id)); }
+    finally { if (voile) voile(0); }
+  }
+
+  function carte(c, idx, total, manque) {
     return new Promise(resolve => {
-      injectCSS();
-      const byId = J('byId'), ELS = J('ELS'), ART = J('ART'), pic = J('pic'), sfx = J('sfx'), statMul = J('statMul');
-      const c = byId ? byId(id) : null;
-      if (!c) return resolve('next');
+      const ELS = J('ELS'), ART = J('ART'), pic = J('pic'), sfx = J('sfx'), statMul = J('statMul');
 
       const ec = EL_CFG[c.el] || EL_CFG.lumiere;
       const rc = RAR_CFG[c.rar] || RAR_CFG.C;
@@ -426,6 +490,7 @@ html.short #dd-ov .dd-hint{display:none}
             </div>
           </div>
           ${c.desc ? `<p class="dd-desc">${esc(c.desc)}</p>` : ''}
+          ${manque ? '<p class="dd-rev">Sa cinématique t’attend sur sa fiche.</p>' : ''}
           <div class="dd-stats">
             <div class="dd-st"><span>PV</span><b>${hp}</b></div>
             <div class="dd-st"><span>ATQ</span><b>${atk}</b></div>
@@ -464,6 +529,9 @@ html.short #dd-ov .dd-hint{display:none}
       // Flash subtil + apparition immédiate garantie (sans dépendre d'un rAF lent)
       void ov.offsetWidth;
       ov.classList.add('on');
+      /* v336 : un double-toucher sur « Passer » ne ferme pas aussi la carte qui vient d'arriver ; « Tout passer », sous le même doigt, attend un peu plus */
+      let ne = performance.now() + 700; requestAnimationFrame(() => requestAnimationFrame(() => { ne = Math.min(ne, performance.now()); }));   /* compté depuis la première image affichée (0,7 s après au plus) */
+      const tot = (e, ms) => e.isTrusted && (e.repeat || e.timeStamp - ne < ms);
       const fl = ov.querySelector('.dd-flash');
       if (fl) {
         fl.style.transition = 'opacity .12s ease-out';
@@ -487,15 +555,15 @@ html.short #dd-ov .dd-hint{display:none}
       }
 
       const onKey = e => {
-        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); close('next'); }
-        else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close('skipall'); }
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); if (!tot(e, 450)) close('next'); }
+        else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (!tot(e, 900)) close('skipall'); }
       };
       window.addEventListener('keydown', onKey, true);
 
       const btnNext = ov.querySelector('.dd-next');
-      if (btnNext) btnNext.addEventListener('click', e => { e.stopPropagation(); close('next'); });
+      if (btnNext) btnNext.addEventListener('click', e => { e.stopPropagation(); if (!tot(e, 450)) close('next'); });
       const btnSkip = ov.querySelector('.dd-skipall');
-      if (btnSkip) btnSkip.addEventListener('click', e => { e.stopPropagation(); close('skipall'); });
+      if (btnSkip) btnSkip.addEventListener('click', e => { e.stopPropagation(); if (!tot(e, 900)) close('skipall'); });
     });
   }
 
@@ -509,28 +577,41 @@ html.short #dd-ov .dd-hint{display:none}
     if (!id) return;
     if (!Q.includes(id)) Q.push(id);
     const S = J('S');
+    if (!busy) appelle(Q, deferred ? 600 : 0);
     if (deferred || (S && S.screen === 'open')) return;
     clearTimeout(autoTimer);
-    autoTimer = setTimeout(() => { flush(); }, 220);
+    autoTimer = setTimeout(tente, 220);
+  }
+
+  /* une cérémonie d'étoile ou un autre film est à l'écran : ce dragon attend son tour */
+  function tente() {
+    if (document.getElementById('etc') || FM() && FM().actif()) { autoTimer = setTimeout(tente, 300); return; }
+    flush();
   }
 
   function hasPending() {
     return Q.length > 0;
   }
 
-  async function flush() {
+  /* voile(1) juste avant chaque carte, voile(0) juste après : le coffre ouvert reste derrière les films */
+  async function flush(voile) {
     deferred = false;
     clearTimeout(autoTimer);
     if (busy || !Q.length) return;
     busy = true;
     try {
-      const batch = Q.splice(0, Q.length);
+      const batch = Q.splice(0, Q.length), G0 = J('G'), libre = () => { const S = J('S'); return !(S && S.screen === 'battle' && J('G') !== G0); };   /* un combat de guilde commence : tout s'efface */
       for (let i = 0; i < batch.length; i++) {
-        const res = await showOne(batch[i], i, batch.length);
-        if (res === 'skipall') break;
+        const res = await showOne(batch[i], i, batch.length, batch[i + 1], voile, libre);
+        if (res === 'skipall') {                            /* « Tout passer » : les films suivants ne se téléchargent plus */
+          jeton++; clearTimeout(tAppel);
+          if (FM()) batch.slice(i + 1).forEach(id => FM().oublie('libre-' + id));
+          break;
+        }
       }
     } finally {
       busy = false;
+      if (Q.length && !deferred) { clearTimeout(autoTimer); autoTimer = setTimeout(tente, 220); }   /* un dragon arrivé pendant ce temps-là n'est pas oublié */
     }
   }
 
@@ -540,7 +621,12 @@ html.short #dd-ov .dd-hint{display:none}
   }
 
   window.DeblocDragon = {
+    occupe: () => busy,
     init,
+    film,
+    revoir,
+    prepare: id => appelle([id]),
+    a: id => FILMS.has(id),
     defer,
     file,
     flush,

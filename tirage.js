@@ -243,9 +243,9 @@ html.short #tir .tchip{font-size:13px;padding:3px 10px 3px 4px}html.short #tir .
   const fx3=f=>{if(!actif&&!H.skip&&vivant()&&B.V)try{f()}catch(e){}};   /* derrière le film, les effets 3D ne se verraient pas */
   /* toucher = accélérer (×3 puis ×6) ; « Passer » ou Échap = tout de suite la liste */
   let passe=false;const passer=()=>{passe=true;H.finish()};
-  ov.querySelector('.tpass').addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();passer()});
+  ov.querySelector('.tpass').addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();if(e.timeStamp-t0>400)passer()});   /* v336 : un double-toucher sur le « Passer » du film ne saute pas aussi les cartes */
   ov.addEventListener('pointerdown',()=>{H.mult=H.mult<3?3:6;const h=ov.querySelector('.thint');if(h)h.style.opacity=0});
-  const key=e=>{if(e.key==='Escape'){passer();e.preventDefault()}else if(e.key===' '||e.key==='Enter'){H.mult=H.mult<3?3:6;e.preventDefault()}};
+  const key=e=>{if(e.key==='Escape'){if(!e.repeat)passer();e.preventDefault()}else if(e.key===' '||e.key==='Enter'){H.mult=H.mult<3?3:6;e.preventDefault()}};
   addEventListener('keydown',key,true);
   /* abandon (écran quitté, autre coffre) */
   H.on.push(()=>{if(!vivant()&&!H.dead){H.stop()}});

@@ -253,6 +253,7 @@
     #serment-final section{margin:auto;padding:20px;line-height:1.55;font-size:clamp(16px,2.3vw,25px)}
     #serment-final i{display:block;width:52px;height:68px;margin:0 auto 15px;background:${flag};clip-path:polygon(0 0,100% 0,100% 75%,50% 100%,0 75%)}
     #serment-final footer{position:absolute;left:0;bottom:0;height:3px;background:#ffd88c}
+    @media(max-height:430px){#serment-final section{padding:6px 20px}#serment-final i{width:40px;height:50px;margin-bottom:8px}}
     </style>
     <canvas width="1200" height="650" aria-hidden="true"></canvas>
     <aside></aside><output aria-live="polite"></output><footer></footer>
@@ -260,7 +261,7 @@
     <article hidden><section>
       <i></i><small>Étape 100 · Histoire achevée</small><br>
       <b>Gardien des Cinq</b>
-      <p>Bannière des cinq clans<br>Apparence du QG · Citadelle réunifiée</p>
+      <p>Bannière des cinq clans · Apparence du QG : Citadelle réunifiée<br>Abysmalis est banni dans son royaume : Donjon, étages 21 à 30</p>
       <p>500 gemmes · 100 000 or · 1 coffre mythique<br><small>Récompenses acquises</small></p>
       <button>Revoir</button> <button>Continuer</button>
     </section></article>`;

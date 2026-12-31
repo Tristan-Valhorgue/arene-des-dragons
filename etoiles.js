@@ -188,7 +188,7 @@ body.et3d #gl{display:block!important;visibility:visible;z-index:8999;filter:non
  const prologue=e=>{const k=e.id==='brasero'?(e.apres>=5?'cinq':e.avant===0?'brasero':''):'';return k&&window.FilmMoment?FilmMoment.premiere(k,{garde:hors}).catch(()=>{}):Promise.resolve()};
  function tic(){
   if(occupe)return;if(!Q.length){clearInterval(veille);veille=0;return}
-  const S=B.S,ok=S&&hors()&&!(S.screen==='open'&&S.open&&!S.open.done)&&!document.querySelector('.cutin');
+  const S=B.S,ok=S&&hors()&&!(S.screen==='open'&&S.open&&!S.open.done)&&!document.querySelector('.cutin,#fmo,#dd-ov')&&!(window.DeblocDragon&&DeblocDragon.occupe&&DeblocDragon.occupe());
   if(!ok){calme=0;return}
   const now=performance.now();if(!calme){calme=now;return}
   if(now-calme<(S.screen==='open'?1300:120))return;

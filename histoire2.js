@@ -824,7 +824,7 @@
     const rw = { first: !deja, deux: !!G.coop.deux };
     if (deja) {
       if (h.j.d !== jour()) { h.j.d = jour(); h.j.n = 0 }
-      if (h.j.n >= 10) { gold = 0; xp = 0; rw.plafond = 1 } else { h.j.n++; gold *= .25; xp *= .25; rw.rejoue = 1 }
+      if (h.j.n >= (window.Limites ? Limites.max('h2') : 10)) { gold = 0; xp = 0; rw.plafond = 1 } else { h.j.n++; gold *= .25; xp *= .25; rw.rejoue = 1 }
     }
     rw.gold = Math.round(gold); rw.cxp = Math.round(xp);
     if (sorte === 'mini' && !deja) { rw.gems = 10 + 5 * c; SV.gems += rw.gems }   // petit bonus : 1re victoire sur le mini-boss
@@ -861,7 +861,7 @@
     if (r.gold) lt.push(curLt(r.gold, '', 'or'));
     if (r.gems) lt.push(curLt(r.gems, 'gm', 'gemmes', .12));
     if (r.chest && CHS[r.chest]) lt.push(`<div class="lt new" style="animation-delay:.3s"><span class="chest sm" style="--c:${CHS[r.chest].c}"><i></i></span><span><b>${CHS[r.chest].n}</b></span></div>`);
-    const note = r.plafond ? '<p class="sub">Plus de récompense aujourd’hui pour les combats rejoués (10 par jour).</p>' : r.gems && !r.chest ? '<p class="sub">Première victoire sur le mini-boss : gemmes en bonus.</p>' : r.rejoue ? '<p class="sub">Combat déjà gagné : 25 % de la récompense.</p>' : r.deux ? '<p class="sub">À deux : +20 % d’or.</p>' : '';
+    const note = r.plafond ? '<p class="sub">Plus de récompense aujourd’hui pour les combats rejoués (' + (window.Limites ? Limites.max('h2') : 10) + ' par jour).</p>' : r.gems && !r.chest ? '<p class="sub">Première victoire sur le mini-boss : gemmes en bonus.</p>' : r.rejoue ? '<p class="sub">Combat déjà gagné : 25 % de la récompense.</p>' : r.deux ? '<p class="sub">À deux : +20 % d’or.</p>' : '';
     return `<div class="endbox t0"><h2>Victoire</h2>${ou}${cb.fin ? '<p class="story">' + esc(cb.fin) + '</p>' : ''}<div class="loot">${lt.join('')}</div>${note}<div class="rowb">${etat}${boutons}</div></div>`;
   }
 

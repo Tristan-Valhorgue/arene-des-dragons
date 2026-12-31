@@ -333,7 +333,7 @@ function construire(f){
 function peupler(fl,centre){
  const d=B.djDef(fl.f),gt=fl.gt,ZG=fl.ZG;
  if(!fl.boss&&(centre||B.QL>0)){const c=B.byId(d.boss),m=B.buildModel(c.look,1,gt?1.7:1.12);m.base.visible=false;m.outer.position.set(0,.5,ZG+(gt?2.6:2));fl.g.add(m.outer);m.c0=m.mats.map(x=>x.color.clone());m.ph0=Math.random()*9;fl.boss={m,tpl:c};fl.models.push(m);fl.dk=-1}
- if(centre&&!fl.gard){fl.gard=1;const P=[[-2.9,.9,.4],[2.9,.9,-.4],[0,(gt?4.3:3.4),0]];
+ if(centre&&!fl.gard){fl.gard=1;const P=[[-2.9,.9,.4],[2.9,.9,-.4],[0,(gt?4.3:3.4),0],[-1.7,3.1,.25],[1.7,3.1,-.25]];
   d.waves[0].forEach((x,i)=>{const c=B.byId(x.id),p=P[i]||P[0],m=B.buildModel(c.look,1,.78);m.base.visible=false;m.outer.position.set(p[0],0,p[1]);m.outer.rotation.y=p[2];fl.g.add(m.outer);m.c0=m.mats.map(y=>y.color.clone());m.ph0=Math.random()*9;fl.models.push(m)});fl.dk=-1}
 }
 function escalier(k){
@@ -394,7 +394,7 @@ function msg(t,s,cls){E.msg=t?{t,s,cls}:null;montreMsg()}
 function montreMsg(){const el=document.querySelector('.dq-msg');if(!el)return;const m=E.msg;el.className='dq-msg'+(m?' on '+(m.cls||''):'');if(m)el.innerHTML=`<h2>${m.t}</h2>${m.s?`<p>${m.s}</p>`:''}`}
 function fondu(on){const el=document.querySelector('.dq-fade');if(el)el.classList.toggle('on',!!on)}
 const modTx=(k,f)=>{let T=null;try{T=window.Rangs&&Rangs.modtx?Rangs.modtx():null}catch(e){}const t=T&&T[k],p=t?t[f?0:1]:0;return p>=100?' · 1 module':p?` · module (${p} %)`:''};
-const lootTxt=r=>r?`+${r.gold.toLocaleString('fr-FR')} or · +${r.pearl} perles${r.gems?` · +${r.gems} gemmes`:''}${r.medal?` · +${r.medal} médailles`:''} · +${r.steel} acier · +${r.fr?r.fr[1]:0} fragments · +${r.sim} carte${r.sim>1?'s':''}${r.gear?' · 1 module':''}${gainsPalier(r)}`:'';
+const lootTxt=r=>r&&r.entr?'rien de plus aujourd’hui, c’était un entraînement':r?`+${r.gold.toLocaleString('fr-FR')} or · +${r.pearl} perles${r.gems?` · +${r.gems} gemmes`:''}${r.medal?` · +${r.medal} médailles`:''} · +${r.steel} acier · +${r.fr?r.fr[1]:0} fragments · +${r.sim} carte${r.sim>1?'s':''}${r.gear?' · 1 module':''}${gainsPalier(r)}`:'';
 /* bonus de palier : coffre, relique du boss, morceaux de pièces */
 function gainsPalier(r){const n=(r.rg||[]).reduce((a,o)=>a+o.n,0),c=r.djChest&&B.CH&&B.CH[r.djChest];return `${n?` · +${n} morceau${n>1?'x':''}`:''}${r.djChest?' · 1 '+(c?c.n.toLowerCase():'coffre'):''}${r.djRelic?' · '+String(r.djRelic).replace(/<[^>]*>/g,'').trim():''}`}
 function eclats(fl){
@@ -419,7 +419,7 @@ async function arrivee(fT,court){
  if(court){E.s=E.sT=fT;camNav(fT,_p,_l);E.cam={pos:_p.clone().add(new V3(0,3,0)),look:_l.clone(),k:1};await anim(900,p=>E.cam.k=1-p);E.cam=null;if(g===E.gen)cine(0);return}
  const cl=B.SV.dj||0;E.s=E.sT=Math.max(1,fT-1.4);
  const top=new V3(0,Y0+15,0),dn=new V3(.5,hy(fT)-14,.3);E.cam={pos:top.clone(),look:dn,k:1};
- msg('Le Donjon',cl>=NF?`Les ${NF===30?'trente':'dix'} étages sont franchis. Les gardiens t’attendent toujours.`:`${NF>10?PROF[prof(fT)].n+' · ':''}${cl} étage${cl>1?'s':''} sur ${NF} vaincu${cl>1?'s':''} · le gardien de l’étage ${fT} t’attend`,'titre');
+ msg('Le Donjon',cl>=NF?`Les ${NF===30?'trente':'dix'} étages sont franchis. Les gardiens t’attendent toujours.`:`${NF>10?PROF[prof(fT)].n+' · ':''}${cl} étage${cl>1?'s':''} sur ${NF} vaincu${cl>1?'s':''} · ${scelle(fT)?'l’Abîme reste scellé jusqu’à l’étape 100 de l’Histoire':(fT===30?'les dix Seigneurs t’attendent à l’étage 30':`le gardien de l’étage ${fT} t’attend`)}`,'titre');
  B.sfx('cast','ombre');
  await anim(1300,p=>{E.cam.pos.set(Math.sin(p*1.2)*1.5,Y0+15-p*4,Math.cos(p*1.2)*1.5)});
  if(g!==E.gen)return;B.sfx('swipe');const s0=E.s;
@@ -443,11 +443,11 @@ async function retour(P){
  if(P.win&&P.first){
   E.kov[f]='cur';if(f<NF)E.kov[f+1]='lock';besoin();Object.keys(E.fl).forEach(k=>Object.assign(E.fl[k].p,CIBLE[kindOf(+k)]));
   await pause(650);if(g!==E.gen)return;
-  await briser(f);msg(`Étage ${f} vaincu`,lootTxt(P.rew),'vic');B.sfx('lvl');
+  await briser(f);msg(f===10||f===20?'Écho dissipé':`Étage ${f} vaincu`,lootTxt(P.rew),'vic');B.sfx('lvl');
   await pause(1700);if(g!==E.gen)return;
   if(f>=NF)return finale(g,P);
   if(scelle(f+1)){
-   E.recap={f,t:lootTxt(P.rew)};msg('L’Abîme sans étoiles','Termine le Dernier Serment dans l’Histoire pour briser le sceau.','sub');
+   E.recap={f,t:lootTxt(P.rew)};msg('L’Abîme sans étoiles','Le vrai Abysmalis sera derrière ce sceau, après l’étape 100 de l’Histoire.','sub');
    await pause(2600);if(g!==E.gen)return;msg(null);cine(0);B.render();return;
   }
   if(f%10===0){await passage(g,f);if(g!==E.gen)return}
@@ -457,11 +457,11 @@ async function retour(P){
   E.recap={f,t:lootTxt(P.rew)};
  }else if(P.win){
   await pause(450);const fl=fl0();if(fl){const c=new V3(0,1.4,fl.ZG+1.2);fl.g.localToWorld(c);B.burstAt(c,TEINTE(f).sc,12,3);B.shake(200)}
-  msg(`Étage ${f} vaincu`,lootTxt(P.rew),'vic');B.sfx('coin');E.recap={f,t:lootTxt(P.rew)};await pause(2300);
+  msg(f===10||f===20?'Écho dissipé':`Étage ${f} vaincu`,lootTxt(P.rew),'vic');B.sfx('coin');E.recap={f,t:lootTxt(P.rew)};await pause(2300);
  }else{
   await pause(450);const fl=fl0();
   if(fl){if(fl.boss)B.roar({m:fl.boss.m,team:1,dead:false,tpl:fl.boss.tpl,eff:[],sh:0,en:0});fl.tient={seal:1};anim(1400,p=>{fl.p.seal=1+Math.sin(p*PI*3)*.6;fl.p.gold=.5-.5*Math.sin(p*PI)},e=>e).then(()=>{fl.tient=null})}
-  B.shake(500);B.sfx('debuff');msg('Repoussé',`Le gardien de l’étage ${f} t’attend. Monte tes dragons, équipe-les, puis reviens.`,'def');await pause(2600);
+  B.shake(500);B.sfx('debuff');msg('Repoussé',f===30?'Les dix Seigneurs t’attendent. Change d’équipe ou de reliques, puis reviens.':`Le gardien de l’étage ${f} t’attend. Monte tes dragons, équipe-les, puis reviens.`,'def');await pause(2600);
  }
  if(g!==E.gen)return;msg(null);cine(0);B.render();
 }
@@ -477,7 +477,7 @@ async function passage(g,f){
  E.cam=null;
 }
 async function finale(g,P){
- msg('Le Donjon est vaincu !',`Les ${NF===30?'trente':'dix'} étages sont franchis. `+lootTxt(P.rew),'vic');B.sfx('win');
+ msg('Le Donjon est vaincu !',`Abysmalis tombe dans son propre royaume. Les ${NF===30?'trente':'dix'} étages sont franchis. `+lootTxt(P.rew),'vic');B.sfx('win');
  camNav(NF,_p,_l);const p0=_p.clone(),l0=_l.clone(),fl=E.fl[NF];E.cam={pos:p0.clone(),look:l0.clone(),k:1};
  const c=new V3();if(fl){c.set(0,2,fl.ZG+1);fl.g.localToWorld(c)}
  await anim(4200,p=>{const e=sm(p);E.cam.pos.set(lerp(p0.x,Math.sin(p*2)*3,e),lerp(p0.y,hy(NF)+24,e),lerp(p0.z,Math.cos(p*2)*3,e));E.cam.look.copy(l0).lerp(c,e);if(fl&&Math.random()<.06)B.burstAt(c.clone().add(new V3(rd(-3,3),rd(0,4),rd(-3,3))),Math.random()<.5?'#ffd166':TEINTE(NF).sc,10,3)});
@@ -574,23 +574,23 @@ function editeur(){
 function vue(){
  const SV=B.SV,cl=SV.dj||0;if(!E.live)E.eq=0;if(!E.live&&!E.pend)E.f=clamp(cl+1,1,NF);if(E.pend&&!E.live)E.f=E.pend.f;
  const f=E.f,d=B.djDef(f),b=B.byId(d.boss),k=kindOf(f),done=k==='done',ok=k!=='lock',r=done?d.again:d.first,team=equipe(),tp=team.reduce((a,id)=>a+B.pOwn(id),0),gs=d.waves[0].map(z=>B.byId(z.id).name),pi=prof(f),P0=pi*10;
- const btn=window.Debloc&&!Debloc.ok('dj')?`<button class="btn big" disabled>🔒 ${Debloc.txt('dj')}</button>`:!ok?'<button class="btn big" disabled>Scellé</button>':!team.length?'<button class="btn big" disabled>Aucune équipe</button>':`<button class="btn big" data-x="djv:go">${done?'Rejouer':'Combattre'}</button>`;
+ const btn=window.Debloc&&!Debloc.ok('dj')?`<button class="btn big" disabled>🔒 ${Debloc.txt('dj')}</button>`:!ok?'<button class="btn big" disabled>Scellé</button>':!team.length?'<button class="btn big" disabled>Aucune équipe</button>':`<button class="btn big" data-x="djv:go">${!done?'Combattre':window.Limites&&Limites.reste('dj')<1?'S’entraîner':'Rejouer'}</button>`;
  const rec=E.recap&&(E.recap.f===f||E.recap.f===f-1);
  return B.nav('Donjon')+`<div class="dq"><aside class="dq-p ${k}" aria-live="polite"><div class="dq-h"><span class="dq-n">Étage ${f}<small> / ${NF}</small></span><span class="dq-s ${k}">${{done:'Vaincu',cur:'À conquérir',lock:'Scellé'}[k]}</span></div>
  <p class="dq-pf" style="--pc:${PROF[pi].c}">${['Première','Deuxième','Troisième'][pi]} profondeur · ${PROF[pi].n}</p>
- <div class="dq-b">${B.pic(b)}<span><b>${window.DonjonBosses?DonjonBosses.info(f).title:b.name}</b><small>${d.giant?'Boss Géant':'Boss'} · niveau ${d.L} · gardiens : ${gs.join(', ')}</small></span></div>
+ <div class="dq-b">${B.pic(b)}<span><b>${window.DonjonBosses?DonjonBosses.info(f).title:b.name}</b><small>${d.dix||`${d.giant?'Boss Géant':'Boss'} · niveau ${d.L} · gardiens : ${gs.join(', ')}`}</small></span></div>
  ${window.DonjonBosses?DonjonBosses.cardHtml(f):''}
- <p class="dq-r">${rec?`<span class="dq-ok">Reçu${E.recap.f!==f?` à l’étage ${E.recap.f}`:''} : ${E.recap.t}</span>`:`${done?'Rejouer':'Première victoire'} : <b>${r.pearl} perles</b> · <b>${(r.gold).toLocaleString('fr-FR')} or</b>${r.gems?` · <b>${r.gems} gemmes</b>`:''}${r.medal?` · <b>${r.medal} médailles</b>`:''} · ${25+6*f} acier · ${r.fr} fragments · ${r.sim} carte${r.sim>1?'s':''}${modTx('dj',!done)}`}</p>
+ <p class="dq-r">${rec?`<span class="dq-ok">Reçu${E.recap.f!==f?` à l’étage ${E.recap.f}`:''} : ${E.recap.t}</span>`:done&&window.Limites&&Limites.reste('dj')<1?'':`${done?'Rejouer':'Première victoire'} : <b>${r.pearl} perles</b> · <b>${(r.gold).toLocaleString('fr-FR')} or</b>${r.gems?` · <b>${r.gems} gemmes</b>`:''}${r.medal?` · <b>${r.medal} médailles</b>`:''} · ${25+6*f} acier · ${r.fr} fragments · ${r.sim} carte${r.sim>1?'s':''}${modTx('dj',!done)}`}</p>
  ${ok?'':`<p class="dq-t">${scelle(f)?'Termine l’Histoire (étape 100) et franchis l’étage 20 pour ouvrir l’Abîme.':`Franchis d’abord l’étage ${cl+1}.`}</p>`}
  <div class="dq-tm"><span class="dq-tmp">${team.map(id=>B.pic(B.byId(id))).join('')}</span><span class="dq-tmi">${team.length?`${team.length}/5 · ${B.SHORT()?'puiss.':'puissance'} ${tp}`:'Aucun dragon dans l’équipe'}</span>${B.teamPick?`<button class="btn ghost dq-tmb" data-x="djv:eq:1">${B.SHORT()?'Changer':'Changer l’équipe'}</button>`:''}</div>
- <div class="dq-a"><button class="btn ghost dq-ar" data-x="djv:to:${f-1}"${f>1?'':' disabled'} aria-label="Remonter à l’étage ${f-1}" title="Remonter">▲</button>${btn}<button class="btn ghost dq-ar" data-x="djv:to:${f+1}"${f<NF?'':' disabled'} aria-label="Descendre à l’étage ${f+1}" title="Descendre">▼</button></div></aside>
+ <div class="dq-a">${done&&window.Limites?Limites.puce('dj'):''}<button class="btn ghost dq-ar" data-x="djv:to:${f-1}"${f>1?'':' disabled'} aria-label="Remonter à l’étage ${f-1}" title="Remonter">▲</button>${btn}<button class="btn ghost dq-ar" data-x="djv:to:${f+1}"${f<NF?'':' disabled'} aria-label="Descendre à l’étage ${f+1}" title="Descendre">▼</button></div></aside>
  <nav class="dq-g" aria-label="Étages du Donjon"><span class="dq-pr">${PROF.map((p,j)=>{const n=j*10+1,ok2=n<=cl+1;return `<button class="${j===pi?'on':''}" data-x="djv:to:${j===pi?f:clamp(cl+1,n,j*10+10)}" style="--pc:${p.c}"${ok2||j===pi?'':' disabled'} aria-label="${p.n}" title="${p.n}">${['I','II','III'][j]}</button>`}).join('')}</span>${Array.from({length:10},(_,i)=>{const n=P0+i+1,kk=kindOf(n);return `<button class="${kk}${n===f?' on':''}" data-x="djv:to:${n}" aria-label="Étage ${n}, ${{done:'vaincu',cur:'à conquérir',lock:'scellé'}[kk]}"${n===f?' aria-current="true"':''}>${n}</button>`}).join('')}</nav>
  <p class="dq-hint">Glisse pour descendre ou remonter · ↑ ↓ au clavier</p><div class="dq-msg" aria-live="polite"></div><div class="dq-fade"></div><button class="btn ghost dq-skip" data-x="djv:skip">Passer ›</button>${E.eq?editeur():''}</div>`;
 }
 /* bouton du lieu sur l'accueil (liste des lieux de vHome) */
-function lieu(){const cl=Math.min(B.SV.dj||0,NF);if(window.Debloc&&!Debloc.ok('dj'))return['dj','Donjon','🔒 '+Debloc.txt('dj'),''];return['dj','Donjon',scelle(cl+1)?'Abîme scellé · Histoire 100':cl>=NF?'Vaincu · rejoue pour le butin':`Étage ${cl+1}/${NF} · niveau ${B.djDef(cl+1).L}`,cl===10||cl===20?'hot':'']}
+function lieu(){const cl=Math.min(B.SV.dj||0,NF);if(window.Debloc&&!Debloc.ok('dj'))return['dj','Donjon','🔒 '+Debloc.txt('dj'),''];return['dj','Donjon',scelle(cl+1)?'Abîme scellé · Histoire 100':cl>=NF?'Vaincu · '+(window.Limites&&Limites.reste('dj')<1?'entraînement libre':'rejoue pour le butin'):`Étage ${cl+1}/${NF} · niveau ${B.djDef(cl+1).L}`,cl===10||cl===20?'hot':'']}
 /* boutons de fin de combat gagné (gardés par l'écran de gains) */
-function boutons(r){return `<button class="btn big" data-go="dj">${r.f<NF&&r.first?`Descendre à l’étage ${r.f+1}`:'Retour au Donjon'}</button>${r.f<NF?`<button class="btn ghost" data-x="dj:${r.f+1}">Étage ${r.f+1} tout de suite</button>`:''}`}
+function boutons(r){if(r.f<NF&&scelle(r.f+1))return'<button class="btn big" data-act="storynext">Continuer l’Histoire</button><button class="btn ghost" data-go="dj">Retour au Donjon</button>';return `<button class="btn big" data-go="dj">${r.f<NF&&r.first?`Descendre à l’étage ${r.f+1}`:'Retour au Donjon'}</button>${r.f<NF?`<button class="btn ghost" data-x="dj:${r.f+1}">Étage ${r.f+1} tout de suite</button>`:''}`}
 /* résultat d'un combat du donjon (appelé par finishDj, après l'ajout du butin à la sauvegarde) */
 function resultat(G){if(!G)return;const r=G.rew||{};E.pend=r.lost?{win:false,f:G.fl}:{win:true,f:G.fl,first:!!r.first,rew:r}}
 
@@ -646,8 +646,8 @@ function salle(){
    PS.push(uvs(box(2.55,h,.52,x,h*.42,z,a),.7,.15));if(!front&&i%4===0){PS.push(uvs(box(.85,.6,.85,x,.3,z,a),.3,.25));OR.push(box(.56,.09,.56,x,.62,z,a),box(.42,.03,.42,Math.sin(a)*12.6,.025,Math.cos(a)*12.6,a))}}
   /* mur de la salle, colonnade, arcs et clés de voûte */
   /* v296 (decors 11) : mur = couleur du mur (plus froide : la lumière des feux le rougissait) ; halo = [couleur, taille, opacité] derrière la place du boss */
-  const FOND={mur:'#5c7391',halo:['#7f9fe0',30,.62]};M.mur.color.set(FOND.mur);
-  {const h=new T.Mesh(new T.CylinderGeometry(RW-.35,RW-.35,FOND.halo[1]*.7,20,1,true,2.648-FOND.halo[1]/RW/2,FOND.halo[1]/RW),new T.MeshBasicMaterial({map:TX.halo,color:FOND.halo[0],transparent:true,fog:false,opacity:FOND.halo[2],depthWrite:false,blending:T.AdditiveBlending,toneMapped:false,side:T.BackSide}));h.position.y=5.5;h.raycast=()=>{};Ev.add(h)}
+  let HA=null;const FOND={mur:'#5c7391',halo:['#7f9fe0',30,.62]};M.mur.color.set(FOND.mur);
+  {const h=new T.Mesh(new T.CylinderGeometry(RW-.35,RW-.35,FOND.halo[1]*.7,20,1,true,2.648-FOND.halo[1]/RW/2,FOND.halo[1]/RW),new T.MeshBasicMaterial({map:TX.halo,color:FOND.halo[0],transparent:true,fog:false,opacity:FOND.halo[2],depthWrite:false,blending:T.AdditiveBlending,toneMapped:false,side:T.BackSide}));h.position.y=5.5;h.raycast=()=>{};Ev.add(h);HA=h.material}
   maille(Ev,uvs(new T.CylinderGeometry(27,27,22,56,1,true),2*PI*27/4,22/4),M.mur).position.y=9;
   const R1=19.5,ang0=[];for(let a=55;a<=305;a+=25)ang0.push(a*PI/180);
   ang0.forEach((a,i)=>{const x=Math.sin(a)*R1,z=Math.cos(a)*R1;add(gPilier(10,x,z,a,OR));
@@ -662,9 +662,10 @@ function salle(){
    const tx=s*(gw/2+1.65),tz=gz+.65,kt=kitG('torche',1.25,tx,4.3,tz,0,0,.24);if(kt)KI.push(kt);else FE.push(B.TG(new T.CylinderGeometry(.05,.05,.7,6),tx,5.1,tz+.2,1,1,1,PI/2,0,0),cylG(.16,.07,.26,8,tx,5.25,tz+.5));
    fires.push(feu(Ev,tx,5.42,tz+.5,1.2,te.feu))});
   an(t=>{D.sm.opacity=.68+Math.sin(t*2.2)*.3});
+  const SA=Ev.userData.salle={rm,rm2,mur:M.mur,halo:HA,D,feux:fires,lampes:[]};/* v336 : étage 30 */
   /* braseros (les seules vraies lumières de la salle, avec la lumière du jeu) */
   const BR=[[150,1],[210,1],[95,0],[265,0]];BR.forEach(([d,l],i)=>{const a=d*PI/180,x=Math.sin(a)*15.6,z=Math.cos(a)*15.6,kb=kitG('brasero',1.3,x,0,z);if(kb)KI.push(kb);else{for(let k=0;k<3;k++){const t=k*2.094;FE.push(B.TG(new T.CylinderGeometry(.05,.05,1.2,5),x+Math.sin(t)*.32,.57,z+Math.cos(t)*.32,1,1,1,Math.cos(t)*.22,0,-Math.sin(t)*.22))}FE.push(cylG(.7,.38,.4,12,x,1.07,z));OR.push(B.TG(new T.TorusGeometry(.67,.04,5,16),x,1.24,z,1,1,1,PI/2,0,0));const c=new T.Mesh(new T.SphereGeometry(.5,12,6),M.braise);c.scale.set(1,.22,1);c.position.set(x,1.19,z);c.receiveShadow=true;Ev.add(c)}fires.push(feu(Ev,x,kb?.88:1.36,z,1.65,te.feu));
-   if(l&&(q>0||i===0)){const L=new T.PointLight(te.feu,1.65,34,1.2);L.position.set(x*.92,3.4,z*.92);Ev.add(L);an(t=>L.intensity=1.55+Math.sin(t*11+i)*.15+Math.sin(t*6.3+i*2)*.11)}});
+   if(l&&(q>0||i===0)){const L=new T.PointLight(te.feu,1.65,34,1.2);L.position.set(x*.92,3.4,z*.92);Ev.add(L);SA.lampes.push(L);an(t=>L.intensity=1.55+Math.sin(t*11+i)*.15+Math.sin(t*6.3+i*2)*.11)}});
   /* chaînes qui pendent du plafond qu'on ne voit pas */
   for(let i=0;i<(q?9:5);i++){const a=lerp(.75,5.55,hh(i,31)),r=lerp(14.5,21,hh(31,i)),x=Math.sin(a)*r,z=Math.cos(a)*r,y=lerp(8,13,hh(i,9));const kc=kitG('chaine',22-y,x,y,z);if(kc)KI.push(kc);else FE.push(...gChaine(new V3(x,22,z),new V3(x,y,z),.13))}
   /* os, dalles brisées le long du mur */

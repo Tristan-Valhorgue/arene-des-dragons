@@ -10,6 +10,150 @@
   let EV = null;
   const _ = c => EV(c);
 
+  /* ==================== RÉGLAGES MESURÉS (v336, essais/v336/donjon/RAPPORT.md) ====================
+     budget : [PV, attaque] de la vague du boss, en plus de la courbe commune de djDef (étages absents = 1).
+       Régler ici, pas dans les fiches des boss : djDef ramène tous les boss d'un étage au même total de PV et d'attaque.
+     chrono : Chronovex. plafond = jauge qu'un dragon peut perdre, au plus, entre deux de ses tours.
+     Une liste = [étages 1 à 10, 11 à 20, 21 à 30].
+     nyx : Nyxaroth. seuil = part de PV à partir de laquelle un dragon marqué échappe à l'exécution (ou s'il a une Protection). */
+  const REGLAGE = {
+    budget: { 7: [.84, .89], 8: [.80, .95], 10: [.90, .95], 17: [1.2, 1.1], 18: [1.03, 1.03] },
+    chrono: { plafond: [25, 40, 40], basic: 8, special: 8, rewind: 15, rewindBoss: 10, soin: .04, tempo: 45, elan: [0, 20, 20], gel: 0, affaibli: [1, 2, 2], energie: [15, 30, 30], regen: 0 },
+    nyx: { soin: [.05, .10, .12], seuil: .6, voileMarque: 0, energie: 30, regen: 0 },
+    sylv: { soin: [.03, .14, .14] },
+    abys: { elan2: [0, 40, 40], elan3: [0, 50, 50], boost: [[5, 7, 9], [14, 18, 22], [14, 18, 22]], rage: 1.3, rageEn: 100 },
+    etourdi: 1
+  };
+  const sonne = f => !!(ABIME[f] || REGLAGE.etourdi && (f - 1) % 10 >= 6);   // étages où briser la Charge étourdit vraiment le boss
+  /* réglage pour l'étage en cours : une liste = [étages 1 à 10, 11 à 20, 21 à 30] */
+  const val = (g, k) => { const v = REGLAGE[g][k], G = _('G'); return Array.isArray(v) ? v[Math.max(0, Math.min(2, Math.floor((((G && G.fl) | 0) - 1) / 10)))] : v; };
+  /* Chronovex retarde un dragon : jamais plus de « plafond » % de jauge perdue entre deux de ses tours */
+  function retarde(t, v) {
+    if (!t || t.dead || v <= 0) return;
+    const p = Math.min(v, val('chrono', 'plafond') - (t._djVol || 0));
+    if (p <= 0) { _('pop')(t, 'TEMPS TENU', 'info'); return; }
+    const a = t.tm || 0; _('tm')(t, -p); t._djVol = (t._djVol || 0) + a - (t.tm || 0);
+  }
+
+  /* ==================== ÉTAGES 20 À 29 : CAUCHEMAR (v336, essais/v336/abime/RAPPORT.md) ====================
+     UNE LIGNE PAR ÉTAGE. pv, atq : PV et attaque de la vague du boss, en plus de la courbe commune de djDef (remplacent REGLAGE.budget).
+       capa : force des capacités du boss (charge, riposte, fauche, exécution…) : elles ne grandissaient pas avec les dragons du joueur.
+       gardes : [PV, attaque] des trois gardiens. loi : la règle de l'étage (voir LOIS), v : son chiffre.
+     seuil3 : part de PV qui ouvre la phase III. capaMax : une capacité n'enlève jamais plus que cette part des PV d'un dragon. */
+  const ABIME = {
+    seuil3: .5, capaMax: .4, colere: .06,
+    20: { pv: 5.2, atq: 6, capa: 3, elan: 4, rage: 9, gardes: [6, 4], loi: 'reflet', v: .22 },
+    21: { pv: 10.4, atq: 6, capa: 3, elan: 4, rage: 8, gardes: [6, 4], loi: 'phylactere', v: .5 },
+    22: { pv: 7.8, atq: 6, capa: 3, elan: 4, rage: 8, gardes: [6, 4], loi: 'givre', v: 1 },
+    23: { pv: 4.8, atq: 6, capa: 3, elan: 5, rage: 7, gardes: [6, 4], loi: 'festin_spores', v: .03 },
+    24: { pv: 7.2, atq: 6, capa: 3, elan: 6, rage: 6, gardes: [6, 4], loi: 'duel', v: 1 },
+    25: { pv: 6.8, atq: 6, capa: 3, elan: 7, rage: 5, gardes: [6, 4], loi: 'hydre', v: .2 },
+    26: { pv: 11, atq: 6, capa: 3, elan: 10, rage: 4, gardes: [6, 4], loi: 'fournaise', v: .08 },
+    27: { pv: 5, atq: 6, capa: 3, elan: 5, rage: 5, gardes: [6, 4], loi: 'boucle', v: .3 },
+    28: { pv: 6, atq: 6, capa: 3, elan: 10, rage: 4, gardes: [6, 4], loi: 'ames', v: .12 },
+    29: { pv: 10.6, atq: 6, capa: 3, elan: 12, rage: 3, gardes: [6, 4], loi: 'seve', v: .04 }
+  };
+  const seuil3 = f => ABIME[f] ? ABIME.seuil3 : .30;
+  const pct = v => Math.round(v * 100) + '\u00a0%';
+  /* d : ce qui se passe, c : comment le contrer (affichés sur la carte de l'étage et à l'arrivée du boss) */
+  const LOIS = {
+    reflet: { n: 'Ton reflet', d: v => 'Un reflet de ton dragon le plus fort combat à ses côtés. Tant qu’il tient, l’Écho subit moitié moins de dégâts.', c: 'Abats le reflet d’abord.' },
+    phylactere: { n: 'Garde des morts', d: v => `Tant qu’un squelette est debout, Valkor subit ${pct(v)} de dégâts en moins.`, c: 'Nettoie ses squelettes avant de le frapper.' },
+    givre: { n: 'Éclats de givre', d: v => 'Si sa Carapace tient encore à son tour suivant, elle éclate sur toute ton équipe et retire 15 % de jauge.', c: 'Concentre tes coups pour la briser à temps.' },
+    festin_spores: { n: 'Festin de spores', d: v => `À chacun de ses tours, Mycora récupère ${pct(v)} de ses PV par dragon empoisonné.`, c: 'Purifie ton équipe.' },
+    duel: { n: 'Duel sans fin', d: v => 'À chaque tour, Maléfor défie un autre de tes dragons. Lui seul peut le frapper sans être paré.', c: 'Garde tes gros coups pour le dragon défié.' },
+    hydre: { n: 'Hydre enragée', d: v => `Chaque tête qui repousse revient avec ${pct(v)} d’attaque en plus.`, c: 'Touche le Corps avec tes attaques sur toute l’équipe adverse.' },
+    fournaise: { n: 'Fournaise', d: v => `À chacun de ses tours, l’attaque de Vulkrag monte de ${pct(v)}, sans limite.`, c: 'Brise le bouclier de sa Charge : la forge refroidit d’un coup.' },
+    boucle: { n: 'Boucle du temps', d: v => `Une fois par combat, sous ${pct(v)} de ses PV, Chronovex retrouve les PV qu’il avait trois tours plus tôt.`, c: 'Garde tes ultimes pour ce moment et finis-le vite.' },
+    ames: { n: 'Dévoreur d’âmes', d: v => `Chaque dragon qui tombe rend ${pct(v)} de ses PV à Nyxaroth et renforce son attaque de 10 %.`, c: 'Protège les blessés, ne sacrifie personne.' },
+    seve: { n: 'Sève maudite', d: v => `À chacun de ses tours, Sylvanok récupère ${pct(v)} de ses PV, sauf s’il est empoisonné ou en feu.`, c: 'Viens avec du POISON ou de la BRÛLURE.' }
+  };
+  const loiDe = f => { const a = ABIME[f], l = a && LOIS[a.loi]; return l ? { n: l.n, d: l.d(a.v), c: l.c } : null; };
+  /* dégâts d'une capacité du boss (hors attaques ordinaires, qui passent par hit()) */
+  function degat(t, d, crit, src) {
+    const G = _('G'), a = G && G.kind === 'dj' && ABIME[G.fl];
+    if (a && t.team === 0 && src !== 'racines') d = Math.min(Math.round(d * a.capa), Math.round(t.max * ABIME.capaMax));
+    return _('dmg')(t, d, crit, src);
+  }
+  const nourrit = (u, p) => _('heal')(u, u.giant ? p * 2 : p);   // heal() rend moitié moins aux géants : la loi garde le chiffre annoncé
+  const armure = (u, p) => { (u.cx || (u.cx = { vs: {} })).red = p; };   // « dégâts subis en moins » de Camps.mul
+  /* avant les mécaniques communes : la forge refroidit quand la Charge est brisée ; le défi de Maléfor tient jusqu'à son tour suivant */
+  function avant(G, st, boss, u) {
+    if (st.chaleur > 1 && st.charging && (boss.sh || 0) <= 0 && u && u.team === 0) { boss.atk /= st.chaleur; st.chaleur = 1; _('pop')(boss, 'LA FORGE REFROIDIT', 'info'); }
+    const la = id => id && G.units.some(x => x.uid === id && !x.dead) ? id : '';
+    st.duelUid = la(st.duelUid);   // le dragon défié est tombé : plus personne n'est paré jusqu'au prochain tour de Maléfor
+    if (ABIME[st.f] && ABIME[st.f].loi === 'duel' && u !== boss) st.defi = st.duelUid = st.duelUid || la(st.defi);
+  }
+  /* rappel court de la loi pendant le combat */
+  function etatLoi(G, fi) {
+    const st = G.djr || {}, l = ABIME[G.fl] && ABIME[G.fl].loi;
+    if (l === 'duel') { const h = G.units.find(x => x.uid === st.defi && !x.dead); if (h) return `Défié : ${h.tpl.name}`; }
+    if (l === 'fournaise' && st.chaleur > 1) return `Fournaise +${Math.round((st.chaleur - 1) * 100)} %`;
+    if (l === 'reflet') { const R = G.units.filter(x => x._reflet); if (R.length && R.every(x => x.dead)) return 'Reflet brisé'; }
+    return `Loi : ${fi.loi.n}`;
+  }
+  /* compte à rebours de la Colère de l'abîme */
+  function etatColere(G) { const a = ABIME[G.fl], n = a.rage - ((G.djr && G.djr.tours) || 0) - 1; return n > 0 ? ` · Colère dans ${n} tour${n > 1 ? 's' : ''}` : ` · COLÈRE : −${pct(Math.min(.9, ABIME.colere * (1 - n)))} à son tour`; }
+  /* le boss entre en scène (appelé par nextWave d'index.html, avant le premier tour) */
+  function entree(G) {
+    const a = ABIME[G.fl], boss = G.units.find(x => x.team === 1 && !x.dead && (x.boss || x.giant)); if (!a || !boss) return;
+    if (!G.djr) onStart(G);
+    const L = loiDe(G.fl), col = G.djr.fi.col;
+    try { if (window.DonjonAudio) DonjonAudio.setPhase(2); } catch (e) { }   // il arrive en phase II : la musique aussi
+    boss.tpl = Object.assign(Object.create(boss.tpl), { spd: (boss.tpl.spd || 150) + 18 });   // la phase II est déjà ouverte
+    _('log')(`<b style="color:${col}">Loi de l’étage · ${L.n}</b> : ${L.d} ${L.c}`);
+    if (_('V')) { const g = G; setTimeout(() => { if (_('G') === g && !g.over) _('banner')(L.n, 1, 'Loi de l’étage'); }, 700); }
+    if (a.loi === 'reflet') reflet(G, boss, a.v);
+    if (a.loi === 'duel') { defie(G, boss); G.djr.duelUid = G.djr.defi; }
+    loi(G, G.djr, boss, null);
+  }
+  /* étage 20 : un reflet du dragon le plus fort du joueur (même modèle, teinte violette) */
+  function reflet(G, boss, v) {
+    const h = G.units.filter(x => x.team === 0 && !x.dead).sort((x, y) => y.atk - x.atk)[0]; if (!h) return;
+    const pris = new Set(G.units.filter(x => x.team === 1 && !x.dead).map(x => x.slot)), slot = [0, 2, 1, 3, 4].find(s => !pris.has(s));
+    const t = _('mkUnit')({ id: h.tpl.id, l: Math.max(15, h.lvl | 0), mn: true, k: 840 }, 1, slot);
+    t.max = t.hp = Math.round(boss.max * v); t.atk = boss.atk * .7; t.tm = 40; t._djrAdd = 1; t._reflet = 1;
+    t.tpl = Object.assign(Object.create(t.tpl), { name: `Reflet de ${h.tpl.name}` }); G.units.push(t);
+    ((G.cp && G.cp.ren) || (G.pvRel = G.pvRel || {}))[1] = 1;   // le reflet de Céleste, d'Ignis ou d'Astraé ne relève pas le boss
+    if (_('V')) try { t.m = _('buildChar')(t); (t.m.mats || []).forEach(m => { if (m && m.emissive) { m.emissive.set('#9333ea'); m.emissiveIntensity = Math.max(m.emissiveIntensity || 0, .55); } }); fxBurst(t, '#ff3a6a'); } catch (e) { }
+  }
+  /* étage 24 : le duelliste change à chaque tour de Maléfor */
+  function defie(G, boss) {
+    const st = G.djr, l = G.units.filter(x => x.team === 0 && !x.dead); if (!l.length) return;
+    const autres = l.filter(x => x.uid !== st.defi), c = (autres.length ? autres : l).sort((x, y) => (y.tm || 0) - (x.tm || 0))[0];   // le prochain à jouer
+    st.defi = c.uid; _('pop')(c, 'DÉFIÉ', 'debuff');
+  }
+  /* appelée après le tour de chaque unité (u), avant la capacité du boss */
+  function loi(G, st, boss, u) {
+    const a = ABIME[st.f]; if (!a || boss.dead) return;
+    const v = a.v, sien = u === boss && !st.etourdi, eux = G.units.filter(x => x.team === 0 && !x.dead), pop = _('pop');
+    if (sien && (st.tours = (st.tours || 0) + 1) >= a.rage) {   // Colère de l'abîme : un combat ne peut pas s'éterniser
+      const k = st.tours - a.rage + 1;
+      if (k === 1) _('log')(`<b style="color:#ff5a5f">La Colère de l’abîme se lève : à chaque tour du boss, toute ton équipe souffre davantage.</b>`);
+      pop(boss, 'COLÈRE DE L’ABÎME', 'debuff'); fxBurst(boss, '#ff3a6a');
+      eux.forEach(h => _('dmg')(h, Math.round(h.max * Math.min(.9, ABIME.colere * k)), false, 'colère'));
+    }
+    switch (a.loi) {
+      case 'reflet': armure(boss, G.units.some(x => x._reflet && !x.dead) ? .5 : 0); break;
+      case 'phylactere': armure(boss, G.units.some(x => x.team === 1 && !x.dead && x !== boss) ? v : 0); break;
+      case 'givre': if (sien && st.reflect && (boss.sh || 0) > 0) {
+        st.reflect = 0; st.alert = ''; boss.sh = 0; pop(boss, 'LA CARAPACE ÉCLATE', 'debuff'); fxBurst(boss, '#93e5ff');
+        eux.forEach(h => { degat(h, Math.round(boss.atk * v), false, 'éclats de givre'); if (!h.dead) _('tm')(h, -15, 1); });
+      } break;
+      case 'festin_spores': if (sien) { const n = eux.filter(h => _('has')(h, 'scandal')).length; if (n) { pop(boss, 'FESTIN DE SPORES', 'heal'); nourrit(boss, v * n); } } break;
+      case 'duel': if (sien) defie(G, boss); break;
+      case 'hydre': G.units.forEach(h => { if (h.tpl.id !== 'dj_thalassor_tete') return; if (h.dead) h._tombe = 1; else if (h._tombe) { h._tombe = 0; h.atk *= 1 + v; pop(h, 'ENRAGÉE', 'debuff'); } }); break;
+      case 'fournaise': if (sien) { const k = (st.chaleur || 1) + v; boss.atk *= k / (st.chaleur || 1); st.chaleur = k; pop(boss, `FOURNAISE +${Math.round((k - 1) * 100)} %`, 'debuff'); } break;
+      case 'boucle': {
+        const H = st.passe || (st.passe = []);
+        if (!st.boucle && boss.hp <= boss.max * v) { const b = H.length ? H[Math.max(0, H.length - 3)] : boss.hp; st.boucle = 1; if (b > boss.hp) { boss.hp = Math.min(boss.max, b); st.bossHpSnap = boss.hp; pop(boss, 'LE TEMPS REVIENT', 'heal'); _('log')('<b style="color:#818cf8">Chronovex remonte le temps et retrouve ses PV d’il y a trois tours.</b>'); fxBurst(boss, '#fde047'); } }
+        if (sien) H.push(boss.hp); break;
+      }
+      case 'ames': { const m = G.units.filter(x => x.team === 0 && x.dead && !x._devore); m.forEach(h => { h._devore = 1; nourrit(boss, v); boss.atk *= 1.1; pop(boss, 'ÂME DÉVORÉE', 'heal'); }); break; }
+      case 'seve': if (sien && !_('has')(boss, 'scandal') && !_('has')(boss, 'burn')) { pop(boss, 'SÈVE MAUDITE', 'heal'); nourrit(boss, v); } break;
+    }
+  }
+
   /* ==================== 10 BOSS 100 % EXCLUSIFS AU DONJON (ENREGISTRÉS DANS R) ==================== */
   function buildExclusiveBosses() {
     const hit = _('hit'), foes = _('foes'), addEff = _('addEff'), heal = _('heal'), dispel = _('dispel'), tm = _('tm');
@@ -92,8 +236,8 @@
         hp: 1200, atk: 134, def: 52, spd: 200, crit: 0.24, evade: 0.12,   // v321 : un peu moins fort (demande de Tristan ; avant : 1440 / 146 / 218), mesures dans le journal
        
         look: { c: '#191438', c2: '#818cf8', c3: '#fde047', wc: '#27205c', eye: '#fde047', horn: 'crystal', wing: 'big', tip: 'star', spk: 'crystal', size: 1.26, neck: 1.22, tailL: 1.3, glow: 1 },
-        basic:   { n: 'Éclat Chronal', t: 'enemy', f: (u, t) => { if (hit(u, t, 1.12).ok) tm(t, -8); }, a: ['proj', { c: ['#818cf8', '#fde047'] }], d: 'Projectile temporel −8 % jauge.' },
-        special: { n: 'Distorsion', t: 'allEnemies', cd: 2, f: (u) => foes(u).forEach(x => { if (hit(u, x, 0.86).ok) { tm(x, -8); addEff(x, 'offDown', 2); } }), a: ['storm', { c: ['#6366f1', '#fde047'] }], d: 'Ralentit et affaiblit.' },
+        basic:   { n: 'Éclat Chronal', t: 'enemy', f: (u, t) => { if (hit(u, t, 1.12).ok) retarde(t, val('chrono', 'basic')); }, a: ['proj', { c: ['#818cf8', '#fde047'] }], d: 'Projectile temporel −8 % jauge.' },
+        special: { n: 'Distorsion', t: 'allEnemies', cd: 2, f: (u) => foes(u).forEach(x => { if (hit(u, x, 0.86).ok) { retarde(x, val('chrono', 'special')); addEff(x, 'offDown', val('chrono', 'affaibli')); } }), a: ['storm', { c: ['#6366f1', '#fde047'] }], d: 'Ralentit et affaiblit.' },
         ult:     { n: 'Paradoxe Astral', t: 'allEnemies', f: ao(1.52, 'defDown', 2), a: ['beam', { c: ['#818cf8', '#ffffff'] }], d: 'Rayon hors du temps.' },
         passive: { n: 'Maître du Temps', d: 'Il plie le temps et vole des tours · 3 Phases · 5 capacités.' }
       },
@@ -103,7 +247,7 @@
         look: { c: '#120620', c2: '#c084fc', c3: '#f43f5e', wc: '#1e0a36', eye: '#f43f5e', horn: 'curved', wing: 'big', tip: 'spade', spk: 'cone', size: 1.36, neck: 1.25, tailL: 1.35, glow: 1 },
         basic:   { n: 'Faux du Néant', t: 'enemy', f: st(1.2, 'scandal', 2), a: ['bite', { c: ['#c084fc', '#f43f5e'] }], d: 'Entaille spectrale.' },
         special: { n: 'Moisson Noire', t: 'allEnemies', cd: 2, f: ao(0.94, 'defDown', 2), a: ['devour', { c: ['#a855f7', '#f43f5e'] }], d: 'Fauche toute l’équipe.' },
-        ult:     { n: 'Éclipse Dévoreuse', t: 'allEnemies', f: (u) => { foes(u).forEach(x => { if (hit(u, x, 1.65).ok) addEff(x, 'offDown', 2); }); heal(u, 0.15); }, a: ['devour', { c: ['#9333ea', '#ff3a6a'] }], d: 'Dévore l’énergie vitale.' },
+        ult:     { n: 'Éclipse Dévoreuse', t: 'allEnemies', f: (u) => { foes(u).forEach(x => { if (hit(u, x, 1.65).ok) addEff(x, 'offDown', 2); }); heal(u, val('nyx', 'soin')); }, a: ['devour', { c: ['#9333ea', '#ff3a6a'] }], d: 'Dévore l’énergie vitale.' },
         passive: { n: 'Assassin Spectral', d: 'Dévore les âmes du Puits · 3 Phases · 5 capacités.' }
       },
       {
@@ -112,7 +256,7 @@
         look: { c: '#102418', c2: '#22c55e', c3: '#a855f7', wc: '#163822', eye: '#c084fc', horn: 'branch', wing: 'leaf', tip: 'thorn', spk: 'thorn', size: 1.36, bulk: 1.2, tailL: 1.3, glow: 1 },
         basic:   { n: 'Racine Broyeuse', t: 'enemy', f: st(1.18, 'scandal', 2), a: ['charge', { c: ['#22c55e', '#a855f7'] }], d: 'Coup de racine corrompue.' },
         special: { n: 'Forêt Étouffante', t: 'allEnemies', cd: 2, f: ao(0.92, 'scandal', 2), a: ['storm', { c: ['#16a34a', '#a855f7'] }], d: 'Enserre l’équipe.' },
-        ult:     { n: 'Floraison Abyssale', t: 'allEnemies', f: (u) => { foes(u).forEach(x => { if (hit(u, x, 1.6).ok) addEff(x, 'defDown', 2); }); heal(u, 0.14); }, a: ['storm', { c: ['#4ade80', '#a855f7'] }], d: 'Explosion de ronces.' },
+        ult:     { n: 'Floraison Abyssale', t: 'allEnemies', f: (u) => { foes(u).forEach(x => { if (hit(u, x, 1.6).ok) addEff(x, 'defDown', 2); }); heal(u, val('sylv', 'soin')); }, a: ['storm', { c: ['#4ade80', '#a855f7'] }], d: 'Explosion de ronces.' },
         passive: { n: 'Cœur de l’Abîme', d: 'Parasite des forêts corrompues · 3 Phases · 5 capacités.' }
       },
       {
@@ -165,15 +309,19 @@
     duelLock:      { k: 'duelLock',      n: 'Duel d’Inquisition',       d: 'Défie ton dragon le plus fort : les autres qui frappent Maléfor subissent une parade-riposte !' },
     hydraTriple:   { k: 'hydraTriple',   n: 'Triple Morsure',           d: 'Les 3 têtes frappent 3 dragons ; régénère 10 % PV si elle n’est ni brûlée ni empoisonnée !' },
     lavaAura:      { k: 'lavaAura',      n: 'Sol en Fusion',            d: 'Embrase toute la salle : chaque attaque contre Vulkrag brûle l’attaquant pendant 1 tour !' },
-    timeRewind:    { k: 'timeRewind',    n: 'Rembobinage Temporel',     d: 'Remonte ses PV de +4 % et vole 15 % de jauge de tour à ton équipe !' },
-    shadowVeil:    { k: 'shadowVeil',    n: 'Voile d’Assassin',         d: 'Furtivité + riposte mortelle pendant 1 tour et pose une Marque d’Exécution !' },
+    timeRewind:    { k: 'timeRewind',    n: 'Rembobinage Temporel',     d: 'Se soigne de 4 % et retire jusqu’à 15 % de jauge à toute ton équipe.' },
+    shadowVeil:    { k: 'shadowVeil',    n: 'Voile d’Assassin',         d: 'Riposte à chaque coup jusqu’à son prochain tour.' },
     rootLink:      { k: 'rootLink',      n: 'Racines Parasites',        d: 'Enserre 2 dragons de ronces maudites, draine 10 % de leurs PV et soigne Sylvanok !' },
     imperialBlades:{ k: 'imperialBlades',n: 'Jugement des 4 Lames',     d: '4 frappes impériales perforant les boucliers + brise-défense !' },
-    mark:          { k: 'mark',          n: 'Marque d’Exécution',       d: 'Marque un dragon : exécution au tour suivant si non protégé.' },
+    mark:          { k: 'mark',          n: 'Marque d’Exécution',       d: 'Marque ton dragon le plus blessé : au tour suivant il prend un coup énorme, sauf s’il a une Protection ou au moins 60 % de ses PV.' },
     tempo:         { k: 'tempo',         n: 'Accélération Fatale',      d: 'Retire 45 % jauge aux plus rapides et accélère les ennemis.' },
     freeze:        { k: 'freeze',        n: 'Prison de Givre',          d: 'Gèle ton dragon le plus rapide et repousse la jauge.' },
+    tempoChrono:   { k: 'tempo', chrono: 1,  n: 'Accélération Fatale',      d: 'Retarde les 2 dragons les plus proches de jouer.' },
+    freezeChrono:  { k: 'freeze', chrono: 1, n: 'Prison de Givre',          d: 'Gèle ton dragon le plus rapide, jamais deux fois de suite le même.' },
+    stealChrono:   { k: 'steal', vol: 'chrono', n: 'Vol & Sabotage',        d: 'Prend 2 bonus à ton équipe, draine l’énergie et retarde les spéciales.' },
+    stealNyx:      { k: 'steal', vol: 'nyx', n: 'Vol & Sabotage',           d: 'Prend 2 bonus à ton équipe, draine l’énergie et retarde les spéciales.' },
     counter:       { k: 'counter',       n: 'Posture de Riposte',       d: 'Contre-attaque pendant 1 tour si frappé directement.' },
-    charge:        { k: 'charge',        n: 'Charge Interruptible',     d: 'Lève un Bouclier : brise-le avant son tour pour l’étourdir !' },
+    charge:        { k: 'charge',        n: 'Charge Interruptible',     d: 'Lève un Bouclier : brise-le avant son tour pour empêcher son Déchaînement !' },
     steal:         { k: 'steal',         n: 'Vol & Sabotage',           d: 'Vole 2 buffs, draine 30 énergie et retarde les spéciales.' },
     comboA:        { k: 'comboA',        n: 'Fléau de Salle',           d: 'Pose Poison & Brûlure sur 3 dragons.' },
     comboB:        { k: 'comboB',        n: 'Détonation Totale',        d: 'Fait exploser tous les statuts actifs + étourdissement.' },
@@ -189,8 +337,8 @@
     dj_malefor:   { col: '#ffd166', rule: 'Duel d’Inquisition',       summons: ['chevalier', 'pretresse'],                      maxAdds: 2, s: ['duelLock', 'steal', 'charge', 'counter', 'dispel'] },
     dj_thalassor: { col: '#2dd4bf', rule: 'Hydre à 3 Têtes',          summons: ['harpon', 'crocodile'],                         maxAdds: 2, s: ['hydraTriple', 'summon', 'dispel', 'charge', 'frenzy'] },
     dj_vulkrag:   { col: '#ff6a2a', rule: 'Fournaise en Fusion',      summons: ['salamandre', 'golem'],                         maxAdds: 2, s: ['lavaAura', 'dispel', 'counter', 'charge', 'frenzy'] },
-    dj_chronovex: { col: '#818cf8', rule: 'Rembobinage Temporel',     summons: ['mage', 'sentinelle'],                          maxAdds: 2, s: ['timeRewind', 'tempo', 'steal', 'freeze', 'frenzy'] },
-    dj_nyxaroth:  { col: '#a855f7', rule: 'Assassin du Néant',        summons: ['assassin', 'necro'],                           maxAdds: 2, s: ['shadowVeil', 'mark', 'steal', 'charge', 'drain'] },
+    dj_chronovex: { col: '#818cf8', rule: 'Rembobinage Temporel',     summons: ['mage', 'sentinelle'],                          maxAdds: 2, s: ['timeRewind', 'tempoChrono', 'stealChrono', 'freezeChrono', 'frenzy'] },
+    dj_nyxaroth:  { col: '#a855f7', rule: 'Assassin du Néant',        summons: ['assassin', 'necro'],                           maxAdds: 2, s: ['shadowVeil', 'mark', 'stealNyx', 'charge', 'drain'] },
     dj_sylvanok:  { col: '#22c55e', rule: 'Racines Parasites',        summons: ['moussu', 'pretresse'],                         maxAdds: 2, s: ['rootLink', 'summon', 'comboA', 'charge', 'comboB'] },
     dj_abysmalis: { col: '#ff3a6a', rule: 'Empereur des 4 Lames',     summons: ['sentinelle', 'necro'],                         maxAdds: 3, s: ['imperialBlades', 'summon', 'counter', 'charge', 'frenzy'] }
   };
@@ -287,8 +435,10 @@
         if ((x.boss || x.giant) && groupe.length > 1) x.vs = 1.08;
       }
     }
-    ajuster(wave1, 4300 + 145 * f, 330 + 8 * f);
-    ajuster(wave2, 9200 + 470 * f, 240 + 7 * f);
+    const AI = ABIME[f];
+    ajuster(wave1, (4300 + 145 * f) * (AI ? AI.gardes[0] : 1), (330 + 8 * f) * (AI ? AI.gardes[1] : 1));
+    const bud = AI ? [AI.pv, AI.atq] : REGLAGE.budget[f] || [1, 1];
+    ajuster(wave2, (9200 + 470 * f) * bud[0], (240 + 7 * f) * bud[1]);
     // Récompenses MASSIVES par étage + JACKPOT sur chaque palier (5, 10, 15, 20, 25, 30) !
     const palMul = isMega ? 2.6 : isPalier ? 1.85 : 1.0;
     const first = {
@@ -313,10 +463,26 @@
     return {
       f, L, boss: bossId, giant: isPalier, palier: pIdx + 1, djTier,
       waves: [wave1, wave2],
-      caps: [`Gardiens · ${TIER_LABELS[djTier]}`, bTpl.name + tierSuffix],
+      caps: [`Gardiens · ${TIER_LABELS[djTier]}`, nomBoss(f, bTpl) + tierSuffix],
       first, again,
       tier: djTier
     };
+  }
+
+  /* Récit : aux étages 10 et 20, ce n'est qu'un écho d'Abysmalis ; lui-même attend à l'étage 30, banni par le Dernier Serment (étape 100 de l'Histoire).
+     Affichage seulement : la fiche dj_abysmalis (Prologue, étape 100, raids) garde son nom et ses chiffres. */
+  const estEcho = f => f === 10 || f === 20;
+  const nomBoss = (f, c) => estEcho(f) ? 'Écho d’Abysmalis' : c.name;
+  function echo(G, u) {
+    if (!G || G.kind !== 'dj' || !estEcho(G.fl) || !u || u.tpl.id !== 'dj_abysmalis') return;
+    u.tpl = Object.assign(Object.create(u.tpl), { name: nomBoss(G.fl, u.tpl), passive: { n: 'Reflet de l’Empereur', d: 'Un reflet de la puissance d’Abysmalis, pas lui · 3 phases · 5 capacités.' } });
+  }
+  function recit(f) {
+    const SV = _('SV') || {}, clos = (SV.dj | 0) <= 20 && (SV.histStage | 0) < 100;
+    const t = f === 10 ? 'L’écho se dissipe. Ce n’était qu’un reflet de la puissance d’Abysmalis.'
+      : f === 20 ? 'L’écho se dissipe. ' + (clos ? 'Le vrai Abysmalis sera derrière le sceau, après l’étape 100 de l’Histoire.' : 'Le vrai Abysmalis t’attend dans son royaume, à l’étage 30.')
+      : f === 30 ? 'Abysmalis tombe au cœur de son propre royaume.' : '';
+    return t ? `<p class="story">${t}</p>` : '';
   }
 
   function info(f) {
@@ -330,9 +496,9 @@
     const tierSuffix = djTier > 1 ? ` (${TIER_LABELS[djTier]})` : '';
     const skills = kit.s.map(k => SKILL_POOL[k] || SKILL_POOL.summon);
     return {
-      f, bossId, bossNum, djTier, title: bObj.name + tierSuffix, col: kit.col, palier: pal,
-      rule: `${TIER_LABELS[djTier]} · Boss ${bossNum}/10 · ${kit.rule}`,
-      ruleD: `Boss propre au Donjon, très rapide. Il a 3 phases et finit avec 5 capacités.`,
+      loi: loiDe(f), f, bossId, bossNum, djTier, title: nomBoss(f, bObj) + tierSuffix, col: kit.col, palier: pal,
+      rule: `${TIER_LABELS[djTier]} · Boss ${bossNum}/10 · ${estEcho(f) ? 'Écho de l’Empereur' : kit.rule}`,
+      ruleD: `${ABIME[f] ? `Cauchemar : 4 capacités dès son premier tour. À son ${ABIME[f].rage}ᵉ tour, la Colère de l’abîme se lève : toute ton équipe perd ${pct(ABIME.colere)} de ses PV, puis ${pct(ABIME.colere * 2)}, puis ${pct(ABIME.colere * 3)}…` : 'Boss propre au Donjon, très rapide. Il a 3 phases et finit avec 5 capacités.'}${estEcho(f) ? ' Ce n’est qu’un écho : le vrai Abysmalis attend à l’étage 30.' : ''}`,
       summons: kit.summons,
       maxAdds: kit.maxAdds || 2,
       skills,
@@ -352,6 +518,12 @@
 .djr-tag{padding:5px 8px;border-radius:9px;font-size:10.8px;line-height:1.3;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05)}
 .djr-tag.rule{border-color:rgba(255,209,102,.5);background:rgba(255,209,102,.1)}
 .djr-tag.kit{border-color:color-mix(in srgb,var(--dc,#c084fc) 55%,transparent);background:color-mix(in srgb,var(--dc,#c084fc) 10%,transparent)}
+.djr-tag.astuce{border-color:rgba(110,231,183,.5);background:rgba(110,231,183,.09)}
+/* panneau de l'étage sur ordinateur : il défile au lieu de passer sous la barre du haut (au téléphone c'était déjà le cas) */
+html:not(.short) .dq-p{max-height:calc(var(--zh,100vh) - 90px);overflow:auto;overscroll-behavior:contain}
+html:not(.short) .dq-a{position:sticky;bottom:-12px;z-index:2;margin:10px -14px -12px;padding:6px 14px 12px;background:rgba(13,9,24,.96);border-radius:0 0 15px 15px}
+.djr-tag.loi{border-color:rgba(255,90,95,.6);background:rgba(255,58,106,.13)}
+.djr-tag.loi i{font-style:normal;color:#9ef0a8}
 .djr-tag b{color:#ffd166;margin-right:4px}
 .djr-ph{display:block;margin-top:2px;color:#eee8ff}
 .djr-ph em{font-style:normal;font-weight:800;color:var(--dc,#e9d5ff)}
@@ -365,7 +537,6 @@
 .djr-hud span{color:#e6ddfa;overflow:hidden;text-overflow:ellipsis}
 html.short .djr-hud{bottom:calc(60px + var(--sb,0px));padding:3px 12px;font-size:10.5px;max-width:min(520px,calc(100vw - 110px))}
 .djr-hud b{display:none}
-html.short body.bh .djr-hud{bottom:calc(8px + var(--sb,0px))}
 html.short .djr-bbar{top:calc(47px + var(--st,0px));left:calc(8px + var(--sl,0px));transform:none;width:min(420px,calc(100vw - 340px));padding:4px 10px 6px}
 html.short .djr-btop{font-size:10.5px;margin-bottom:3px}
 html.short .djr-btrack{height:9px}
@@ -513,7 +684,7 @@ html:not(.short) .djr-bbar{left:max(270px,min(50%,calc(100% - 280px - min(440px,
   function onStart(G) {
     if (!G || G.kind !== 'dj') return;
     const f = G.fl | 0, fi = info(f);
-    G.djr = { f, fi, phase: 1, idx: 0, charging: 0, counter: 0, markUid: '', duelUid: '', lava: 0, reflect: 0, alert: '' };
+    G.djr = { f, fi, phase: ABIME[f] ? 2 : 1, idx: 0, charging: 0, counter: 0, markUid: '', duelUid: '', lava: 0, reflect: 0, alert: '' };
     try { if (window.DonjonReliques) DonjonReliques.onBattleStart(G); } catch (e) { }
     try { if (window.DonjonAudio) DonjonAudio.startMusic(1); } catch (e) { }
   }
@@ -525,7 +696,7 @@ html:not(.short) .djr-bbar{left:max(270px,min(50%,calc(100% - 280px - min(440px,
   function execSkill(G, boss, fi, sk) {
     const heroes = G.units.filter(u => u.team === 0 && !u.dead);
     if (!heroes.length || boss.dead) return;
-    const dmg = _('dmg'), addEff = _('addEff'), heal = _('heal'), pop = _('pop'), log = _('log');
+    const dmg = degat, addEff = _('addEff'), heal = _('heal'), pop = _('pop'), log = _('log');
     const col = fi.col || '#ffd166', st = G.djr;
 
     fxBurst(boss, col);
@@ -634,17 +805,17 @@ html:not(.short) .djr-bbar{left:max(270px,min(50%,calc(100% - 280px - min(440px,
       }
       case 'timeRewind': {
         try { if (window.DonjonAudio) DonjonAudio.sfx('rewind'); } catch (e) { }
-        heal(boss, 0.04);
-        heroes.forEach(h => { h.tm = Math.max(0, (h.tm || 0) - 15); });
-        boss.tm = Math.min(95, (boss.tm || 0) + 10);
+        heal(boss, val('chrono', 'soin'));
+        heroes.forEach(h => retarde(h, val('chrono', 'rewind')));
+        boss.tm = Math.min(95, (boss.tm || 0) + val('chrono', 'rewindBoss'));
         pop(boss, '⏳ REMBOBINAGE !', 'heal');
         break;
       }
       case 'shadowVeil': {
         st.counter = 1;
-        const tgt = heroes.slice().sort((a, b) => (a.hp / a.max) - (b.hp / b.max))[0];
+        const tgt = val('nyx', 'voileMarque') && heroes.slice().sort((a, b) => (a.hp / a.max) - (b.hp / b.max))[0];
         if (tgt) { st.markUid = tgt.uid; pop(tgt, '🗡️ CIBLE D’ASSASSIN', 'debuff'); }
-        st.alert = `🗡️ Voile d’Assassin : Nyxaroth riposte et marque ${tgt ? tgt.tpl.name : 'une cible'} !`;
+        st.alert = `🗡️ Voile : il riposte à chaque coup jusqu’à son tour !`;
         break;
       }
       case 'rootLink': {
@@ -675,7 +846,7 @@ html:not(.short) .djr-bbar{left:max(270px,min(50%,calc(100% - 280px - min(440px,
       case 'charge': {
         st.charging = 1;
         boss.sh = Math.max(boss.sh || 0, Math.round(boss.max * 0.14));
-        st.alert = `⚡ ${sk.n} — Brise le bouclier du Boss avant son tour pour l’étourdir !`;
+        st.alert = `⚡ ${sk.n} — Brise le bouclier du Boss avant son tour pour ${sonne(st.f) ? 'l’étourdir' : 'empêcher son Déchaînement'} !`;
         pop(boss, 'CHARGE ! BRISE LE BOUCLIER', 'debuff');
         break;
       }
@@ -683,7 +854,7 @@ html:not(.short) .djr-bbar{left:max(270px,min(50%,calc(100% - 280px - min(440px,
         const tgt = heroes.slice().sort((a, b) => (a.hp / a.max) - (b.hp / b.max))[0];
         if (tgt) {
           st.markUid = tgt.uid;
-          st.alert = `🎯 ${tgt.tpl.name} est MARQUÉ ! Protège ou soigne ce dragon !`;
+          st.alert = `🎯 ${tgt.tpl.name} est MARQUÉ ! Protection ou 60 % de PV !`;
           pop(tgt, 'CIBLE MARQUÉE', 'debuff');
         }
         break;
@@ -696,14 +867,14 @@ html:not(.short) .djr-bbar{left:max(270px,min(50%,calc(100% - 280px - min(440px,
         break;
       }
       case 'steal': {
-        let stolen = 0;
+        let stolen = 0; const VOL = sk.vol;
         heroes.forEach(h => {
           const buffs = (h.eff || []).filter(e => _('EFF')[e.k] && _('EFF')[e.k].buff);
           if (buffs.length && stolen < 2) {
-            const b = buffs[0]; h.eff = h.eff.filter(e => e !== b); addEff(boss, b.k, 2); stolen++;
+            const b = buffs[0]; h.eff = h.eff.filter(e => e !== b); if (!VOL || val(VOL, 'regen') || b.k !== 'regen') addEff(boss, b.k, 2); stolen++;   // RÉGÉN volée = perdue : sur un boss, elle rendait 6 % de ses PV à chaque tour
             pop(h, 'BUFF VOLÉ', 'debuff');
           }
-          h.en = Math.max(0, (h.en || 0) - 30);
+          h.en = Math.max(0, (h.en || 0) - (VOL ? val(VOL, 'energie') : 30));
           if (h.cd > 0) h.cd++;
         });
         boss.en = Math.min(100, (boss.en || 0) + 30);
@@ -729,12 +900,20 @@ html:not(.short) .djr-bbar{left:max(270px,min(50%,calc(100% - 280px - min(440px,
       }
       case 'tempo': {
         heroes.slice().sort((a, b) => (b.tm || 0) - (a.tm || 0)).slice(0, 2).forEach(h => {
+          if (sk.chrono) return retarde(h, val('chrono', 'tempo'));
           h.tm = Math.max(0, (h.tm || 0) - 45); pop(h, 'TEMPO −45%', 'debuff');
         });
-        G.units.filter(x => x.team === 1 && !x.dead).forEach(a => { a.tm = Math.min(95, (a.tm || 0) + 40); });
+        G.units.filter(x => x.team === 1 && !x.dead).forEach(a => { a.tm = Math.min(95, (a.tm || 0) + (sk.chrono ? val('chrono', 'elan') : 40)); });
         break;
       }
       case 'freeze': {
+        if (sk.chrono) {   // gèle le plus rapide, jamais deux fois de suite le même, sans retarder les autres
+          const c = heroes.filter(h => h.uid !== st.gele && !(h.eff || []).some(e => e.k === 'stun')).sort((a, b) => b.tpl.spd - a.tpl.spd)[0];
+          st.gele = c ? c.uid : '';
+          if (c) { addEff(c, 'stun', 1); pop(c, 'GELÉ', 'debuff'); }
+          if (val('chrono', 'gel')) heroes.forEach(h => retarde(h, val('chrono', 'gel')));
+          break;
+        }
         const fast = heroes.slice().sort((a, b) => b.tpl.spd - a.tpl.spd)[0];
         if (fast) { addEff(fast, 'stun', 1); pop(fast, 'GELÉ', 'debuff'); }
         heroes.forEach(h => { h.tm = Math.max(0, (h.tm || 0) - 25); });
@@ -777,6 +956,7 @@ html:not(.short) .djr-bbar{left:max(270px,min(50%,calc(100% - 280px - min(440px,
     if (!G.djr) onStart(G);
     const st = G.djr, fi = st.fi;
     const boss = G.units.find(x => x.team === 1 && !x.dead && (x.boss || x.giant));
+    if (u && u.team === 0) u._djVol = 0;   // il a joué : Chronovex peut de nouveau le retarder
     if (!boss) {
       // Si le Corps de Thalassor vient de mourir, ses têtes s'effondrent immédiatement -> Victoire !
       const heads = G.units.filter(x => x.team === 1 && !x.dead && x.tpl && x.tpl.id === 'dj_thalassor_tete');
@@ -785,10 +965,11 @@ html:not(.short) .djr-bbar{left:max(270px,min(50%,calc(100% - 280px - min(440px,
       return;
     }
 
+    const AB = boss.tpl && boss.tpl.id === 'dj_abysmalis';
     // Tous les Boss du Donjon jouent plus souvent : +14/+18/+22 % de jauge de tour après chaque tour d'un dragon joueur !
     if (u && u.team === 0 && !boss.dead && !(boss.eff || []).some(e => e.k === 'stun')) {
-      const tmBoost = st.phase === 3 ? 22 : st.phase === 2 ? 18 : 14;
-      boss.tm = Math.min(98, (boss.tm || 0) + tmBoost);
+      const tmBoost = AB ? val('abys', 'boost')[st.phase - 1] : st.phase === 3 ? 22 : st.phase === 2 ? 18 : 14;
+      boss.tm = Math.min(98, (boss.tm || 0) + tmBoost + (ABIME[st.f] ? ABIME[st.f].elan : 0));
     }
 
     // Mécanique spécifique Thalassor (3 Têtes avec PROVOC + repousse au tour suivant)
@@ -829,24 +1010,25 @@ html:not(.short) .djr-bbar{left:max(270px,min(50%,calc(100% - 280px - min(440px,
       }
     }
 
+    if (AB && boss.enr && !st.rage) { st.rage = 1; boss.atk *= val('abys', 'rage') / 1.3; boss.en = Math.min(boss.en, val('abys', 'rageEn')); }
     // Transitions de Phases (Phase II à 65 % PV : +2 capacités + 18 VIT ; Phase III à 30 % PV : 5ᵉ capacité + 20 VIT)
     const ratio = boss.hp / boss.max;
     if (st.phase === 1 && ratio <= 0.65) {
       st.phase = 2;
       boss.tpl = Object.assign(Object.create(boss.tpl), { spd: (boss.tpl.spd || 150) + 18 });
-      boss.eff = (boss.eff || []).filter(e => _('EFF')[e.k] && _('EFF')[e.k].buff);
-      boss.tm = Math.min(95, (boss.tm || 0) + 40);
+      boss.eff = (boss.eff || []).filter(e => _('EFF')[e.k] && _('EFF')[e.k].buff || st.etourdi && e.k === 'stun');
+      boss.tm = Math.min(95, (boss.tm || 0) + (AB ? val('abys', 'elan2') : 40));
       fxBurst(boss, fi.col);
       try { if (window.DonjonAudio) DonjonAudio.setPhase(2); } catch (e) { }
       try {
         _('pop')(boss, 'PHASE II · 4 CAPACITÉS !', 'debuff');
         _('log')(`<b style="color:${fi.col}">⚡ ${fi.title} passe en PHASE II (+18 VIT · 2 nouvelles capacités débloquées) !</b>`);
       } catch (e) { }
-    } else if (st.phase === 2 && ratio <= 0.30) {
+    } else if (st.phase === 2 && ratio <= seuil3(st.f)) {
       st.phase = 3;
       boss.tpl = Object.assign(Object.create(boss.tpl), { spd: (boss.tpl.spd || 168) + 20 });
-      boss.eff = (boss.eff || []).filter(e => _('EFF')[e.k] && _('EFF')[e.k].buff);
-      boss.tm = Math.min(95, (boss.tm || 0) + 50);
+      boss.eff = (boss.eff || []).filter(e => _('EFF')[e.k] && _('EFF')[e.k].buff || st.etourdi && e.k === 'stun');
+      boss.tm = Math.min(95, (boss.tm || 0) + (AB ? val('abys', 'elan3') : 50));
       fxBurst(boss, '#ff3a6a');
       try { if (window.DonjonAudio) DonjonAudio.setPhase(3); } catch (e) { }
       try {
@@ -855,13 +1037,17 @@ html:not(.short) .djr-bbar{left:max(270px,min(50%,calc(100% - 280px - min(440px,
       } catch (e) { }
     }
 
+    if (st.etourdi && u !== boss && !(boss.eff || []).some(e => e.k === 'stun')) st.etourdi = 0;
+    avant(G, st, boss, u);
     // 1. Charge interruptible
     if (st.charging && (boss.sh || 0) <= 0 && u && u.team === 0) {
       st.charging = 0; st.alert = '';
       try {
-        _('addEff')(boss, 'stun', 1); _('addEff')(boss, 'defDown', 2);
+        if (sonne(st.f)) { boss.eff = (boss.eff || []).filter(e => e.k !== 'stun'); boss.eff.push({ k: 'stun', n: 1, fresh: false }); st.etourdi = 1; }   // étages 7 à 10, 17 à 20, 27 à 30. next() (index.html) garde cet étourdissement quand la rage efface les malus
+        else _('addEff')(boss, 'stun', 1);
+        _('addEff')(boss, 'defDown', 2);
         _('pop')(boss, 'CHARGE INTERROMPUE !', 'info');
-        _('log')(`<b style="color:#7cf2a3">✦ Bouclier brisé ! ${fi.title} est interrompu et étourdi !</b>`);
+        _('log')(`<b style="color:#7cf2a3">✦ Bouclier brisé ! ${fi.title} est interrompu${sonne(st.f) ? ' et étourdi' : ' : son Déchaînement est annulé'} !</b>`);
       } catch (e) { }
       return;
     }
@@ -870,13 +1056,13 @@ html:not(.short) .djr-bbar{left:max(270px,min(50%,calc(100% - 280px - min(440px,
     const bossDamaged = u && u.team === 0 && !u.dead && boss.hp < (st.bossHpSnap || boss.max);
     if (st.counter && bossDamaged) {
       try {
-        _('dmg')(u, Math.round(boss.atk * 0.72), false, 'riposte');
+        degat(u, Math.round(boss.atk * 0.72), false, 'riposte');
         _('pop')(u, 'RIPOSTE !', 'debuff');
       } catch (e) { }
     }
     if (st.reflect && (boss.sh || 0) > 0 && bossDamaged) {
       try {
-        _('dmg')(u, Math.round(boss.atk * 0.55), false, 'carapace miroir');
+        degat(u, Math.round(boss.atk * 0.55), false, 'carapace miroir');
         u.tm = Math.max(0, (u.tm || 0) - 20);
         _('pop')(u, '❄️ RENVOI !', 'debuff');
       } catch (e) { }
@@ -886,7 +1072,7 @@ html:not(.short) .djr-bbar{left:max(270px,min(50%,calc(100% - 280px - min(440px,
     }
     if (st.duelUid && bossDamaged && u.uid !== st.duelUid) {
       try {
-        _('dmg')(u, Math.round(boss.atk * 0.65), false, 'parade duelliste');
+        degat(u, Math.round(boss.atk * 0.65), false, 'parade duelliste');
         _('pop')(u, '⚔️ PARADE !', 'debuff');
       } catch (e) { }
     }
@@ -898,29 +1084,32 @@ html:not(.short) .djr-bbar{left:max(270px,min(50%,calc(100% - 280px - min(440px,
     // 3. Alerte sbires actifs
     const addsAlive = G.units.filter(x => x.team === 1 && !x.dead && x !== boss);
     if (addsAlive.length && u && u.team === 0 && !st.charging && !st.counter) {
-      st.alert = `🛡 ${addsAlive.length} renfort${addsAlive.length > 1 ? 's' : ''} actif${addsAlive.length > 1 ? 's' : ''} — Élimine-les pour exposer ${fi.title} !`;
+      st.alert = `🛡 ${addsAlive.length} renfort${addsAlive.length > 1 ? 's' : ''} actif${addsAlive.length > 1 ? 's' : ''} : ${addsAlive.length > 1 ? 'élimine-les' : 'élimine-le'} d’abord !`;
     } else if (!st.charging && !st.counter && !st.markUid) {
       st.alert = '';
     }
 
+    loi(G, st, boss, u);
     // 4. Tour du Boss : exécute la prochaine compétence débloquée de son panel (2 -> 4 -> 5 capacités)
     if (u === boss && !boss.dead) {
       st.counter = 0; st.duelUid = ''; st.lava = 0;
+      if (st.etourdi) { st.etourdi = 0; return; }   // charge brisée : il a passé son tour, sans capacité
       if (st.charging) {
         st.charging = 0; st.alert = '';
         fxBurst(boss, '#ff3a6a');
         try {
           _('pop')(boss, 'DÉCHAÎNEMENT !', 'debuff');
-          G.units.filter(h => h.team === 0 && !h.dead).forEach(h => _('dmg')(h, Math.round(boss.atk * 1.18), false, 'charge'));
+          G.units.filter(h => h.team === 0 && !h.dead).forEach(h => degat(h, Math.round(boss.atk * 1.18), false, 'charge'));
         } catch (e) { }
         return;
       }
       if (st.markUid) {
         const tgt = G.units.find(h => h.uid === st.markUid && !h.dead);
         st.markUid = ''; st.alert = '';
-        if (tgt) {
+        if (tgt && ((tgt.sh || 0) > 0 || tgt.hp >= tgt.max * val('nyx', 'seuil'))) { try { _('pop')(tgt, 'EXÉCUTION DÉJOUÉE', 'buff'); } catch (e) { } }
+        else if (tgt) {
           fxBurst(tgt, fi.col);
-          try { _('dmg')(tgt, Math.round(boss.atk * 1.35), true, 'cible marquée'); _('pop')(tgt, 'EXÉCUTION MARQUÉE', 'debuff'); } catch (e) { }
+          try { degat(tgt, Math.round(boss.atk * 1.35), true, 'cible marquée'); _('pop')(tgt, 'EXÉCUTION MARQUÉE', 'debuff'); } catch (e) { }
         }
       }
       const avail = unlockedSkills(fi, st.phase);
@@ -958,8 +1147,8 @@ html:not(.short) .djr-bbar{left:max(270px,min(50%,calc(100% - 280px - min(440px,
     const avail = unlockedSkills(fi, st.phase);
     const nextSk = avail[st.idx % avail.length];
     const hasAlert = !!st.alert;
-    const txt = hasAlert ? st.alert : `Suivante : ${nextSk ? nextSk.n : fi.rule}`;
-    const boss = (G.units || []).find(x => x.team === 1 && !x.dead && (x.boss || x.giant));
+    const boss = (G.units || []).find(x => x.team === 1 && !x.dead && (x.boss || x.giant)), garde = !boss && !(G.wave > 0);
+    const txt = garde ? `Bats les gardiens${fi.loi ? ' · Loi : ' + fi.loi.n : ''}` : hasAlert ? st.alert : `Suivante : ${nextSk ? nextSk.n : fi.rule}${fi.loi ? etatColere(G) + ' · ' + etatLoi(G, fi) : ''}`;
     let bossBar = '';
     if (boss) {
       const pct = Math.max(0, Math.min(100, Math.round((boss.hp / Math.max(1, boss.max)) * 100)));
@@ -969,14 +1158,21 @@ html:not(.short) .djr-bbar{left:max(270px,min(50%,calc(100% - 280px - min(440px,
         <div class="djr-btrack">
           <div class="djr-bfill" style="width:${pct}%"></div>
           ${shPct > 0 ? `<div class="djr-bsh" style="width:${shPct}%"></div>` : ''}
-          <div class="djr-bmk" style="left:65%" data-p="II"></div>
-          <div class="djr-bmk" style="left:30%" data-p="III"></div>
+          ${fi.loi ? '' : '<div class="djr-bmk" style="left:65%" data-p="II"></div>'}
+          <div class="djr-bmk" style="left:${Math.round(seuil3(G.fl | 0) * 100)}%" data-p="III"></div>
         </div>
       </div>`;
     }
-    return html + bossBar + `<div class="djr-hud${hasAlert ? ' alert' : ''}" style="--dc:${fi.col}"><i>Phase ${st.phase}/3 · ${avail.length}/5 cap.</i><b>${fi.title}</b><span>${txt}</span></div>`;
+    return html + bossBar + `<div class="djr-hud${hasAlert && !garde ? ' alert' : ''}" style="--dc:${fi.col}"><i>${garde ? 'Avant le boss' : `Phase ${st.phase}/3 · ${avail.length}/5 cap.`}</i><b>${fi.title}</b><span>${txt}</span></div>`;
   }
 
+  /* conseil court sur la fiche, aux étages où l'on perdait sans comprendre pourquoi */
+  const CONSEIL = {
+    7: 'Il retarde et gèle tes dragons, et le temps joue pour lui. Prends des Remparts et des Soigneurs plutôt que des Entraveurs : il leur résiste.',
+    8: 'Il frappe très fort le dragon marqué, sauf s’il a une Protection ou au moins 60 % de ses PV : prends un ou deux Soigneurs. Brise son bouclier de Charge et il passera son tour.',
+    10: 'À la moitié de ses PV, il lance son ultime : soigne ton équipe avant. Prends un ou deux Soigneurs, peu d’Entraveurs. Brise son bouclier de Charge et il passera son tour.'
+  };
+  CONSEIL[17] = CONSEIL[7]; CONSEIL[18] = CONSEIL[8];
   function cardHtml(f) {
     const fi = info(f);
     const d = djDef(f);
@@ -984,12 +1180,14 @@ html:not(.short) .djr-bbar{left:max(270px,min(50%,calc(100% - 280px - min(440px,
     const relBadge = (window.DonjonReliques && DonjonReliques.badgeHtml) ? DonjonReliques.badgeHtml(fi.bossId) : '';
     const relBtn = (window.DonjonReliques && DonjonReliques.buttonHtml) ? `<div style="margin-top:5px">${DonjonReliques.buttonHtml()}</div>` : '';
     return `<div class="djr-tags" style="--dc:${fi.col}">
-      <div class="djr-tag rule"><b>${fi.rule}</b> · ${fi.ruleD}${chestTxt}</div>
+      ${fi.loi ? `<div class="djr-tag loi"><b>Loi de l’étage · ${fi.loi.n}</b> ${fi.loi.d} <i>${fi.loi.c}</i></div>` : ''}
+      <div class="djr-tag rule"><b>${fi.rule}</b> · ${fi.ruleD}${chestTxt}</div>${CONSEIL[f] ? `
+      <div class="djr-tag astuce"><b>Conseil</b> ${CONSEIL[f]}</div>` : ''}
       <div class="djr-tag kit">
         <b>5 Capacités évolutives :</b>
-        <span class="djr-ph"><em>Phase I :</em> ${fi.p1.map(s => s.n).join(' · ')}</span>
-        <span class="djr-ph"><em>Phase II (65 %) :</em> + ${fi.p2.map(s => s.n).join(' · ')}</span>
-        <span class="djr-ph"><em>Phase III (30 %) :</em> + ${fi.p3.map(s => s.n).join('')}</span>
+        ${fi.loi ? `<span class="djr-ph"><em>Dès le début :</em> ${fi.p1.concat(fi.p2).map(s => s.n).join(' · ')}</span>` : `<span class="djr-ph"><em>Phase I :</em> ${fi.p1.map(s => s.n).join(' · ')}</span>
+        <span class="djr-ph"><em>Phase II (65 %) :</em> + ${fi.p2.map(s => s.n).join(' · ')}</span>`}
+        <span class="djr-ph"><em>Phase III (${Math.round(seuil3(f) * 100)} %) :</em> + ${fi.p3.map(s => s.n).join('')}</span>
       </div>
       ${relBadge}${relBtn}
     </div>`;
@@ -1046,5 +1244,5 @@ html:not(.short) .djr-bbar{left:max(270px,min(50%,calc(100% - 280px - min(440px,
     setTimeout(checkPlayerGifts, 2200);
   }
 
-  window.DonjonBosses = { init, djDef, info, cardHtml, onStart, onEndTurn, grantBonus, decoreCombat, get EXCL_BOSSES() { return EXCL_BOSSES }, FLOOR_BOSS };
+  window.DonjonBosses = { REGLAGE, ABIME, LOIS, entree, init, djDef, info, cardHtml, onStart, onEndTurn, grantBonus, decoreCombat, echo, recit, get EXCL_BOSSES() { return EXCL_BOSSES }, FLOOR_BOSS };
 })();

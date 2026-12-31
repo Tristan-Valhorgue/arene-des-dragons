@@ -176,6 +176,14 @@
     const gm = E.ensureSave(), l = gm.t.slice(0, n);
     return `<div class="ge-pl moi"><div class="ge-pl-n"><b>${esc(E.monNom() || 'Toi')}</b><small>toi</small></div><div class="ge-pl-d">${l.map(id => portrait(id, _('SV').owned[id] && _('SV').owned[id].l)).join('')}<button class="ge-mini" data-x="gld:equipe" title="Changer mes dragons" aria-label="Changer mes dragons">${CRAYON}</button></div></div>`;
   }
+  /* v336 : combien de récompenses il me reste aujourd'hui (limites.js) ; chacun voit son propre compteur, seul ou en groupe */
+  function limite(mode) {
+    if (!window.Limites) return '';
+    const gm = E.ensureSave();
+    if (mode !== 'raid') return Limites.puce('gcamp', { premiere: !gm.cw.includes(sel()) });
+    const c = cibleRaid(), b = gm.best[E.RAIDS[c[0]].id + '_t' + E.TIERS[c[1]].id] | 0;
+    return Limites.puce('raid', { premiere: b < PAL[0][0], palier: b < 100 });
+  }
   function panneau(mode) {
     const e = grp(), g = e.groupe, err = e.err ? `<p class="gld-warn">${esc(e.err)}</p>` : '';
     const code = `<div class="ge-code" style="flex-wrap:wrap"><input id="gld-live-code" class="gld-inp code" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="CODE" aria-label="Code du groupe" value="${esc(st.f['gld-live-code'] || '')}"><button class="btn ghost" data-x="gld:gCode">Rejoindre la partie</button></div>`;
@@ -202,7 +210,7 @@
           : `<button class="btn big${moi.pret ? ' ge-ok' : ''}" data-x="gld:gPret">${moi.pret ? 'Prêt ! (toucher pour annuler)' : 'Je suis prêt'}</button><p>${moi.pret ? `${esc(c ? c.nom : 'Le chef')} lance quand tout le monde est prêt.` : `Choisis tes dragons, puis préviens ${esc(c ? c.nom : 'le chef')}.`}</p>`;
       return `<section class="ge-gr" data-z="gr"><h3>Groupe <span>${n}/${max}</span><button class="ge-lien" data-x="gld:gCopier" title="Copier le code du groupe">Code <b class="ge-cod">${esc(g.code)}</b></button><button class="ge-lien" data-x="gld:gQuitter">Quitter</button></h3>
         ${tot ? `<p class="ge-qu">À ${pl(n, 'joueur')} : ${tot} dragons, dont <b>${moi.quota | 0} à toi</b>.</p>` : ''}
-        <div class="ge-gr-c gld-def">${js.map((j, i) => place(j, g, i)).join('')}${vides}</div><div class="ge-bas">${err}${bas}</div></section>`;
+        <div class="ge-gr-c gld-def">${js.map((j, i) => place(j, g, i)).join('')}${vides}</div><div class="ge-bas">${err}${g.enCombat ? '' : limite(mode)}${bas}</div></section>`;
     }
     /* pas de groupe */
     const inv = invitations(Object.assign({}, e, { invitations: e.invitations.filter(v => v.mode === mode) }));
@@ -214,7 +222,7 @@
     return `<section class="ge-gr" data-z="gr"><h3>${rd ? 'Ton équipe' : 'Ton groupe'}</h3>${inv}
       <p class="ge-qu">${rd ? 'Seul avec tes dragons, ou à plusieurs pour en aligner plus.' : 'La Campagne se joue de 2 à 5 joueurs.'}</p>
       <div class="ge-gr-c gld-def">${corps}</div>
-      <div class="ge-bas">${err}<div class="ge-2b">${rd ? `<button class="btn big" data-x="gld:goRaid">Attaquer seul</button>` : ''}${former}</div>${absent ? '' : code}</div></section>`;
+      <div class="ge-bas">${err}${rd || !absent ? limite(mode) : ''}<div class="ge-2b">${rd ? `<button class="btn big" data-x="gld:goRaid">Attaquer seul</button>` : ''}${former}</div>${absent ? '' : code}</div></section>`;
   }
   const bonus = n => n > 1 ? `Butin de groupe : +${Math.round((E.multiplicateur(n) - 1) * 100)} %.` : 'Prêt au départ.';
 
@@ -303,7 +311,7 @@
   function campagne() {
     const gm = E.ensureSave(), fait = gm.camp | 0, tot = nbEtapes(), max = Math.min(tot, fait + 1), s = sel(), dej = gm.cw.includes(s), S = etape(s), ch = chapitre(s), g = grp().groupe, W = 1400, H = 672;
     const mul = E.multiplicateur(g && g.mode === 'camp' ? arr(g.joueurs).length : 1), or = E.gldLvlInfo(gm.gxp).goldPct;
-    const butin = E.butinCamp(S, !dej, mul, or);
+    const butin = E.butinCamp(S, !dej, mul, or), fini = dej && !!window.Limites && Limites.reste('gcamp') < 1;
     const P = PTS.map(p => [p[0] * W / 100, p[1] * H / 100]);
     const trace = (a, b) => { let d = ''; for (let i = a; i < b; i++) { const p = P[i], q = P[i + 1], mx = (p[0] + q[0]) / 2, dy = (i % 2 ? 1 : -1) * 16; d += `M${p[0]} ${p[1]}Q${mx} ${(p[1] + q[1]) / 2 + dy} ${q[0]} ${q[1]}` } return d };
     const noeuds = []; E.CAMP_COOP.forEach(c => c.stages.forEach(x => {
@@ -317,7 +325,7 @@
     return `<div class="ge-2c"><div class="ge-g"><div class="ge-carte" data-z="ca"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><path class="a" d="${trace(0, tot - 1)}"/><path class="b" d="${trace(0, tot - 1)}"/><path class="c" d="${trace(0, Math.max(0, max - 1))}"/></svg><i class="ge-nuit" style="background:${nuit}"></i>${chs}${noeuds.join('')}</div>
       <section class="ge-et" data-z="et"><div class="ge-et-t"><h3>${S.id}. ${esc(S.n)}</h3><small>${pl(S.waves.length, 'vague')} · ${nv}${dej ? ' · déjà gagnée' : ''}</small><p>${esc(ch.desc)}</p></div>
         <div class="ge-et-e"><small>Ennemis</small><div>${ennemis(S).slice(0, 9).map(id => portrait(id)).join('')}</div></div>
-        <div class="ge-et-r"><small>${dej ? 'Rejouer · sans jetons' : 'Première victoire'}${mul > 1 ? ' · groupe +' + Math.round((mul - 1) * 100) + ' %' : ''}${or ? ' · or de guilde +' + or + ' %' : ''}</small><div>${gains(butin)}</div></div></section></div>
+        <div class="ge-et-r"><small>${dej ? (fini ? 'Entraînement · rien de plus aujourd’hui' : 'Rejouer · sans jetons') : 'Première victoire'}${mul > 1 ? ' · groupe +' + Math.round((mul - 1) * 100) + ' %' : ''}${or ? ' · or de guilde +' + or + ' %' : ''}</small><div>${fini ? '' : gains(butin)}</div></div></section></div>
       ${panneau('camp')}</div>`;
   }
 
@@ -328,7 +336,7 @@
     const gm = E.ensureSave(), c = cibleRaid(), R = E.RAIDS[c[0]], T = E.TIERS[c[1]], rec = r => gm.best[r.id + '_t' + T.id] | 0, b = rec(R), m = T.rewMul;
     return `<div class="ge-2c"><div class="ge-g"><div class="ge-tiers" data-z="ti">${E.TIERS.map((t, i) => `<button class="${i === c[1] ? 'on' : ''}" style="--tc:${t.col}" data-x="gld:tier:${i}"><b>${t.name}</b><small><i>${t.sub} · </i>butin ×${String(t.rewMul).replace('.', ',')}</small></button>`).join('')}</div>
       <div class="ge-raids gld-def" data-z="ra">${E.RAIDS.map((r, i) => { const p = rec(r); return `<button class="ge-rd${i === c[0] ? ' on' : ''}" style="--im:url(img/guilde/${r.id}.webp)" data-x="gld:rb:${i}"><span class="ge-rd-t"><b>${r.name}</b><small>${esc(r.bossName.split(' · ')[0])}</small></span>${p ? `<span class="ge-rec${p >= 100 ? ' ok' : ''}">${p >= 100 ? 'Vaincu' : `Record ${p} %`}</span>` : ''}</button>` }).join('')}</div>
-      <section class="ge-pal" data-z="pa"><div class="ge-pal-t"><h3>${R.name} <button type="button" class="raid-guide" data-x="gld:guideRaid">Règles</button></h3><small>${esc(R.technique || R.sub)}</small><div>${gains({ gold: R.rew.gold * m, pearl: R.rew.pearl * m, medal: R.rew.medal * m, steel: R.rew.steel * m }, Math.round(110 * m))}</div></div>
+      <section class="ge-pal" data-z="pa"><div class="ge-pal-t"><h3>${R.name} <button type="button" class="raid-guide" data-x="gld:guideRaid">Règles</button></h3><small>${esc(R.technique || R.sub)}</small><div>${b >= 100 && window.Limites && Limites.reste('raid') < 1 ? '<small>Entraînement · rien de plus aujourd’hui</small>' : gains({ gold: R.rew.gold * m, pearl: R.rew.pearl * m, medal: R.rew.medal * m, steel: R.rew.steel * m }, Math.round(110 * m))}</div></div>
         <div class="ge-jauge"><div class="ge-jb"><i style="width:${b}%"></i>${PAL.map(p => `<u class="${b >= p[0] ? 'ok' : ''}" style="left:${p[0]}%"></u>`).join('')}</div><div class="ge-jt">${PAL.map(p => `<span class="${b >= p[0] ? 'ok' : ''}" style="left:${p[0]}%"><b>${p[0]}<i> %</i></b><i>${p[1]}</i></span>`).join('')}</div><small>Série ${E.RAIDS.filter(r=>rec(r)>=100).length}/${E.RAIDS.length} · Tous les boss vaincus = coffre mythique. Jetons sur nouveaux paliers uniquement.</small></div></section></div>
       ${panneau('raid')}</div>`;
   }
@@ -463,7 +471,7 @@
       box.className = 'raid-manuel';
       box.innerHTML = `<form method="dialog"><h2>Le raid en deux temps</h2>
         <p><b>1 · La bataille.</b> Choisis le boss et la difficulté. Protège tes dragons pendant la mêlée. Les survivants affrontent ensuite le boss avec les PV qui leur restent.</p>
-        <p><b>2 · Le boss.</b> Élimine le boss et ses gardes pour atteindre 100 %. Les ressources ordinaires se gagnent à chaque essai. La jauge mesure la part de ses PV retirée pendant cet essai. Même en cas de défaite, le meilleur palier atteint rapporte du butin dès 10 %.</p>
+        <p><b>2 · Le boss.</b> Élimine le boss et ses gardes pour atteindre 100 %. Les ressources ordinaires se gagnent ${window.Limites ? `${Limites.max('raid')} fois par jour, tous Raids ensemble. Après, tu peux encore t’entraîner ou aider tes amis, et un nouveau palier est toujours payé` : 'à chaque essai'}. La jauge mesure la part de ses PV retirée pendant cet essai. Même en cas de défaite, le meilleur palier atteint rapporte du butin dès 10 %.</p>
         ${E.RAIDS[cibleRaid()[0]].conseil ? '<p>' + esc(E.RAIDS[cibleRaid()[0]].conseil) + '</p>' : ''}
         <p>Part du butin de base de la difficulté choisie, avant bonus de groupe</p>
         ${PAL.map(([min, nom, part]) => `<div><b>${min} % · ${nom}</b><span>${part} %${min >= 75 ? ' + module' : ''}${min === 100 ? ' + coffre d’or' : ''}</span></div>`).join('')}

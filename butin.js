@@ -151,7 +151,7 @@
         else if (G.kind) { const T = B.TRI[G.ti]; sous = (T ? T.t : 'Épreuve') + ' · mission ' + ((G.tmi | 0) + 1); if (gagne && r.gold >= 300) badge = 'Première réussite' }
         else if (G.stage) { const d = B.stageDef(G.stage); sous = 'Étape ' + G.stage + ' · ' + d.title; if (r.first) badge = 'Première victoire' }
         o = etat({
-          cls: gagne ? 'v' : 'd', titre: tt, sous, badge, maitrise: gagne ? r.maitrise : '', story: gagne ? story : [], info: duel || pvp || !gagne ? info : '', act,
+          cls: gagne ? 'v' : 'd', titre: tt, sous, badge, maitrise: gagne ? r.maitrise : '', story: gagne ? story : [], info: duel || pvp || !gagne ? info : window.Limites ? Limites.bilan(G) : '', act,
           team: G.units.filter(u => u.team === moi).slice(0, 6).map(u => ({ c: u.tpl, l: u.lvl, ko: u.dead })),
           gains: gainsCombat(r, G), xp: gagne ? xpCompte(G) : null
         });

@@ -416,7 +416,7 @@
     const waves = m.w.map(s => s === 'G' ? [{ id: T.id, l: lv, giant: true, gh: T.gh || 5, k: 99 }] : [...s].map(P));
     return { lv, waves, title: m.t, text: m.d, caps: m.w.map((s, k) => s === 'G' ? B.byId(T.id).name : k ? 'La relève' : 'La garde'), quote: T.q };
   }
-  const triNote = T => T && T.cp ? `<p class="cpnote">${emb(T.cp)} <b>${esc(CAMPS[T.cp].n)}</b> · Cinq dragons ${esc(CAMPS[T.cp].du)}. Chaque mission donne ses éclats une seule fois, dans l’ordre. Rejouer rapporte des ressources.</p>` : '';
+  const triNote = T => T && T.cp ? `<p class="cpnote">${emb(T.cp)} <b>${esc(CAMPS[T.cp].n)}</b> · Cinq dragons ${esc(CAMPS[T.cp].du)}. Chaque mission donne ses éclats une seule fois, dans l’ordre. Rejouer rapporte des ressources${window.Limites ? `, ${Limites.max('tri')} fois par jour` : ''}.</p>` : '';
 
   /* phrase de la condition d'une mission : précise le camp exigé */
   const triCamp = T => T && T.cp ? ` <b>${esc(CAMPS[T.cp].du)}</b>` : '';

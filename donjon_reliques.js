@@ -215,7 +215,7 @@ html.rot .djrel-box{max-height:calc(var(--zh)*.88)}
           <div class="djrel-ico">${relImg(r.id, 'lg')}</div>
           <div>
             <div class="djrel-nm">${r.n}</div>
-            <div class="djrel-sub">${tier ? `Débloquée · Tier ${'I'.repeat(tier)} (×${String(tierMul(tier)).replace('.', ',')})` : `Butin : ${bTpl ? bTpl.name.split(',')[0] : r.boss}`}</div>
+            <div class="djrel-sub">${tier ? `Débloquée · Tier ${'I'.repeat(tier)} (×${String(tierMul(tier)).replace('.', ',')})` : `Butin : ${r.boss === 'dj_abysmalis' ? 'Écho d’Abysmalis' : bTpl ? bTpl.name.split(',')[0] : r.boss}`}</div>
           </div>
         </div>
         <div class="djrel-desc">${texte(r, tier)}</div>

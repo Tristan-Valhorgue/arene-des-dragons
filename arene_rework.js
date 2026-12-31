@@ -11,7 +11,7 @@
   const _ = c => { try { return EV ? EV(c) : null; } catch (e) { return null; } };
   let cssDone = false;
 
-  const DAILY_BATTLES = 5;
+  const DAILY_BATTLES = window.Limites ? Limites.max('defi') : 5;
   const arImg = (k, cls = 'sm') => `<img class="rpg-ic ${cls}" src="${k.startsWith('shop:') ? `img/${/^(chest_bois|chest_argent|chest_or|chest_legende|chest_magique|forge_caisse|forge_maitre|forge_recyclage|frag_0|gems_320|rel_tome|gold_500)$/.test(k.slice(5))?'icons/sh_'+k.slice(5)+'.webp?v=296':'shop/'+k.slice(5)+'.webp'}` : `img/icons/${k}.webp?v=296`}" alt="" loading="lazy" draggable="false">`;
   const rkImg = (r, cls = 'sm') => arImg(`rank_${r.id}`, cls);
 

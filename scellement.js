@@ -712,8 +712,8 @@
     const crochet = (t, dt) => { if (sc.etape === 2) return; try { image(dt); } catch (e) { console.error('Scellement', e); couper('erreur'); } };
     sc.passe = passe; sc.couper = couper;
 
-    /* « Passer le Prologue » confirmé avant la scène (G.quit) : version courte, la fin seulement */
-    if ((ctx && ctx.court) || G.quit) { sc.court = true; sc.T = TF.court; sc.fin = TF.finCourte; for (const c of CUES) if (!c.garde && c.t < TF.court) c.fait = true; eclair('#ffe9a8', .5); son('ult'); }
+    /* « Passer le Prologue » confirmé avant la scène (G.sortie ; G.quit seul = question posée) : version courte, la fin seulement */
+    if ((ctx && ctx.court) || G.sortie) { sc.court = true; sc.T = TF.court; sc.fin = TF.finCourte; for (const c of CUES) if (!c.garde && c.t < TF.court) c.fait = true; eclair('#ffe9a8', .5); son('ult'); }
 
     style();
     T3.envAnim.push(crochet);
@@ -813,9 +813,9 @@
   }
   function joue(ctx) {
     if (ACT && ACT.promesse) return ACT.promesse;
-    if (!ctx?.sansFilm && !ctx?.court && ctx?.G?.kind === 'prologue' && !ctx.G.quit) prepare();
+    if (!ctx?.sansFilm && !ctx?.court && ctx?.G?.kind === 'prologue' && !ctx.G.sortie) prepare();
     const v = reserve; reserve = null;
-    if (v && !v.error && !ctx?.court && !ctx?.sansFilm && ctx?.G?.kind === 'prologue' && !ctx.G.quit && ctx.G.units.some(u => u.team === 1)) return film(ctx,v);
+    if (v && !v.error && !ctx?.court && !ctx?.sansFilm && ctx?.G?.kind === 'prologue' && !ctx.G.sortie && ctx.G.units.some(u => u.team === 1)) return film(ctx,v);
     if (v) libere(v);
     let libre = null; const pr = new Promise(r => { libre = r; });
     let rendu = false; const resoudre = () => { if (!rendu) { rendu = true; try { libre(); } catch (e) { } } };

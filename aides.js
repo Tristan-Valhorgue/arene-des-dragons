@@ -70,7 +70,7 @@
   };
 
   /* ---------- quand se taire ---------- */
-  const FENETRES = '#ad-boot,#onb-timecard,.dbov,.niv-ov,.cniv,.cpov,.qg-modal-bg,#onb-tut,#onb-daily-modal,#onb-hist-modal,#djrel-ov,.dq-skip,.cv-skip,.hs,#veille,'
+  const FENETRES = '#ad-boot,#fmo,#onb-timecard,.dbov,.niv-ov,.cniv,.cpov,.qg-modal-bg,#onb-tut,#onb-daily-modal,#onb-hist-modal,#djrel-ov,.dq-skip,.cv-skip,.hs,#veille,'
     + '.chap,.nini-gift-bg,#dd-ov,.en2-ov,#etc,.rg-ov,.mai-ov,.bs-ov,.sfx-ov,.caaa-ov,.exsim-ov,.mbov,.bt-ov,.h2cm,.cv-eq,.ti-eq';
   function interdit() {
     const S = g('S'), G = g('G');

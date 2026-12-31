@@ -20,6 +20,8 @@
     miroir: .25,     // part des dégâts renvoyée
     chaine: .30,     // part des dégâts partagée entre enchaînés
     permBoss: .08,   // boss : PV volés à la place de l'échange
+    sursis: 1,       // nombre de fois où un Sursis peut retenir un même dragon dans un combat (sans limite, un Corail seul à 1 PV ne tombait jamais)
+    sursisMax: 12,   // tours de combat pendant lesquels l'effet peut encore retenir après son premier sauvetage (un dragon sans cesse ralenti ne joue jamais, donc son Sursis ne s'usait jamais)
     donPv: .20, donEn: 50   // Don de braise : PV donnés, énergie reçue par l'allié le plus fort
   };
 
@@ -31,7 +33,7 @@
     marque: { l: 'MARQUÉ', buff: 0, d: 'Un coup fatal l’achève dès 50% de PV' },
     chaine: { l: 'CHAÎNE', buff: 0, d: 'Partage 30% des coups reçus avec les autres enchaînés' },
     miroir: { l: 'MIROIR', buff: 1, d: 'Renvoie 25% des dégâts reçus' },
-    sursis: { l: 'SURSIS', buff: 1, d: 'Ne peut pas tomber sous 1 PV' }
+    sursis: { l: 'SURSIS', buff: 1, d: 'Ne peut pas tomber sous 1 PV. Sert une seule fois par combat' }
   };
 
   /* ---------- lexique (fiche du dragon, règles) ---------- */
@@ -44,7 +46,7 @@
     glas: ['Glas', 'la cible tombe à la fin de son 3e tour si personne ne lui retire ce malus. Ne se cumule pas. Contre un boss : 20% de ses PV max à la place.'],
     larcin: ['Larcin', 'vole tous les bonus de la cible et les garde.'],
     miroir: ['Miroir', 'MIROIR : renvoie 25% des dégâts reçus à l’attaquant.'],
-    sursis: ['Sursis', 'SURSIS : ne peut pas tomber sous 1 PV tant que dure l’effet.'],
+    sursis: ['Sursis', 'SURSIS : ne peut pas tomber sous 1 PV tant que dure l’effet. Une fois qu’il a retenu un dragon, ce dragon ne peut plus en recevoir jusqu’à la fin du combat, et l’effet s’arrête au plus tard 12 tours de combat après.'],
     permute: ['Permutation', 'échange ses PV (en %) avec ceux de la cible, seulement si c’est à son avantage. Contre un boss : vole 8% de ses PV max.'],
     chaine: ['Chaîne d’âmes', 'quand un adversaire enchaîné est frappé, les autres enchaînés perdent 30% de ces dégâts.'],
     don: ['Don de braise', 'le lanceur donne 20% de ses PV max : l’allié le plus fort gagne 50 d’énergie et ATQ+ (2 tours).']
@@ -98,8 +100,8 @@
       if (!t || t.dead || u.dead) return false;
       const bs = (t.eff || []).filter(e => B.EFF[e.k] && B.EFF[e.k].buff); if (!bs.length) return false;
       t.eff = (t.eff || []).filter(e => !B.EFF[e.k] || !B.EFF[e.k].buff);
-      bs.forEach(b => { const e = get(u, b.k); if (e) e.n = Math.max(e.n, b.n); else u.eff.push({ k: b.k, n: b.n, fresh: true }) });
-      B.pop(t, 'BONUS VOLÉS', 'debuff'); B.pop(u, 'LARCIN', 'buff'); son('coin');
+      let pris = 0; bs.forEach(b => { if (refuse(u, b.k)) return; pris++; const e = get(u, b.k); if (e) e.n = Math.max(e.n, b.n); else u.eff.push({ k: b.k, n: b.n, fresh: true }) });
+      B.pop(t, 'BONUS VOLÉS', 'debuff'); if (pris) B.pop(u, 'LARCIN', 'buff'); son('coin');
       B.log(`${N(u)} vole ${bs.length} bonus à ${N(t)}.`); return true;
     },
     permute(u, t) {
@@ -230,8 +232,17 @@
   }
   /* appelé par die() : vrai = sauvé */
   function sauve(t) {
-    if (B.has(t, 'sursis')) { t.hp = 1; B.pop(t, 'SURSIS', 'heal'); B.log(`${N(t)} tient bon grâce au Sursis.`); son('heal'); return true }
-    return false;
+    const e = get(t, 'sursis'); if (!e) return false;
+    const g = G(), tour = g ? g.turn | 0 : 0;
+    if (!e.v) { e.v = 1; e.vt = tour; t.pvSur = (t.pvSur | 0) + 1 }   // un même effet peut retenir plusieurs coups : il ne compte qu’une fois
+    else if (tour - (e.vt | 0) > CH.sursisMax) { t.eff = t.eff.filter(x => x !== e); return false }
+    t.hp = 1; B.pop(t, 'SURSIS', 'heal'); B.log(`${N(t)} tient bon grâce au Sursis.`); son('heal'); return true;
+  }
+  /* appelé par addEff() et par Larcin : vrai = ce dragon a déjà été retenu par un Sursis, il n’en reçoit plus (l’effet en cours finit normalement) */
+  function refuse(t, k) {
+    if (k !== 'sursis') return false;
+    if ((t.pvSur | 0) >= CH.sursis) { B.pop(t, 'SURSIS DÉJÀ UTILISÉ', 'info'); return true }
+    const e = get(t, k); if (e) e.v = 0; return false;
   }
   /* après un coup porté : Miroir, Chaîne */
   function apres(u, t, dealt) {
@@ -312,7 +323,7 @@
     return `<div class="pvf"><b>Pouvoirs hors du commun</b>${l.map(k => `<small><i>${MECA[k][0]}</i> : ${MECA[k][1]}</small>`).join('')}</div>`;
   }
   function regles() {
-    return `<li><b>Pouvoirs hors du commun.</b> Fracture (la cible ne joue plus 2 tours, puis RESSOUDÉE), coup fatal (achève sous un seuil, plus haut si MARQUÉE), Relève (un allié tombé revient, une fois par combat et par équipe), MUET, GLAS (tombe dans 3 tours si on ne le retire pas), Larcin, MIROIR, SURSIS, Permutation, Chaîne d’âmes, Don de braise. Les boss y résistent : ils subissent un effet réduit.</li>`;
+    return `<li><b>Pouvoirs hors du commun.</b> Fracture (la cible ne joue plus 2 tours, puis RESSOUDÉE), coup fatal (achève sous un seuil, plus haut si MARQUÉE), Relève (un allié tombé revient, une fois par combat et par équipe), MUET, GLAS (tombe dans 3 tours si on ne le retire pas), Larcin, MIROIR, SURSIS (ne peut pas tomber sous 1 PV ; ne retient un même dragon qu’une fois par combat), Permutation, Chaîne d’âmes, Don de braise. Les boss y résistent : ils subissent un effet réduit.</li>`;
   }
   const CSS = `.ef.k-fract{background:#6b2a12;border-color:#ff9a5a}.ef.k-glas{background:#2a1238;border-color:#c77dff}.ef.k-muet{background:#333a44}.ef.k-marque{background:#5a1020;border-color:#ff5a7a}.ef.k-chaine{background:#2f2a18}.ef.k-miroir{background:#1d4a5c;border-color:#9fe8ff}.ef.k-sursis{background:#4a3d10;border-color:#ffd166}.ef.k-soude{background:#3a3a3a;border-color:#cfc4b0}
 .ef.k-role{background:rgba(0,0,0,.35);border:1px solid var(--r);color:var(--r);font-weight:800}
@@ -346,6 +357,6 @@
     if (!document.getElementById('pvcss')) { const st = document.createElement('style'); st.id = 'pvcss'; st.textContent = CSS; document.head.appendChild(st) }
   }
 
-  window.Pouvoirs = { init, saute, fin, sauve, apres, bloque, garde, pastilles, ia, fiche, regles, tags, P, CH, POUV, MECA, EFX,
+  window.Pouvoirs = { init, saute, fin, sauve, refuse, apres, bloque, garde, pastilles, ia, fiche, regles, tags, P, CH, POUV, MECA, EFX,
     intercepte, esquive, critAssure, soin, duree, mul, roleOf, roleHtml, roleMini, ROLES, ROLE, RC };
 })();

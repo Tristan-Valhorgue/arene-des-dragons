@@ -8,9 +8,9 @@
     "La Brume Noire s'échappa de la faille : les Neuf Seigneurs rongèrent le monde, les cinq Titans s'éveillèrent fous de douleur, et Érèbe resta seul à retenir la faille de son frère. Des années plus tard, tu te lèves, Lieur sans bannière, avec trois dragons de Clans ennemis : Braséro, Maelström et Sylve.",
     "Acte I (Ch. 1 à 5) : tu brises l'orgueil des cinq Clans, apprends la vérité honteuse du Siège et arraches les Cinq Serments d'Union, jusqu'à la chute d'Érèbe et au retour de Nihil.",
     "Acte II (Ch. 6 à 10) : les cinq Clans ne suffisent plus. Tu libères la Côte, les Marais, les tribus du Nord et les Forges d'Urgak pour former la Coalition de toutes les races, puis tu affrontes Nihil au Cœur du Néant et brises son pacte.",
-    "Acte III (Ch. 11 à 15) : le pacte rompu, Abysmalis n'a plus besoin de Nihil et s'éveille pleinement. C'est la Marée d'Abysmalis : ses lieutenants déferlent sur la surface pendant que la Coalition tente de forcer le Puits.",
-    "Acte IV : les derniers Seigneurs de l'Abîme se regroupent dans leurs forteresses, puis au Panthéon. Le Jugement des Seigneurs clôt la guerre des Clans.",
-    "Dans le Donjon, la descente continue jusqu'à Abysmalis lui-même ; dans l'Antre des Titans, tu calmes les cinq piliers du monde sans les tuer. Nihil, lui, ne se lie à toi que pour arracher la tête de l'Empereur."
+    "Acte III (Ch. 11 à 15) : le pacte rompu, Abysmalis n'a plus besoin de Nihil et s'éveille pleinement. C'est la Marée d'Abysmalis : ses lieutenants déferlent sur la surface et la Coalition leur reprend les côtes, la jungle, le Nord, les forges et le ciel.",
+    "Acte IV : la Coalition brise le siège de la Citadelle, gravit le Panthéon et, à l'étape 100, bannit Abysmalis au fond du Donjon par le Dernier Serment.",
+    "Dans le Donjon, son royaume, tu ne croises d'abord que des échos de sa puissance ; lui t'attend tout en bas, après le Dernier Serment ; dans l'Antre des Titans, tu calmes les cinq piliers du monde sans les tuer. Nihil, lui, ne se lie à toi que pour arracher la tête de l'Empereur."
   ],
   "cote": {
     "_lire": "Chapitre 2 de l'Aventure (« La Côte »).",
@@ -99,7 +99,7 @@
       "id": "donjon",
       "titre": "Le Donjon : Le Trône d'Abysmalis",
       "debloque": "toujours",
-      "texte": "Un puits en spirale creusé dans l'obsidienne sous la Citadelle, scellé il y a mille ans par les Cinq Fondateurs. Nihil l'a rouvert pendant le Siège de la Nuit pour conclure son Pacte de Sang. Trente étages gardés par les Neuf Seigneurs, jusqu'au trône de l'entité qui manipule cette guerre depuis l'ombre : Abysmalis, Empereur de l'Abîme."
+      "texte": "Un puits en spirale creusé dans l'obsidienne sous la Citadelle, scellé il y a mille ans par les Cinq Fondateurs. Nihil l'a rouvert pendant le Siège de la Nuit pour conclure son Pacte de Sang. Trente étages gardés par les Neuf Seigneurs, jusqu'au trône d'Abysmalis, Empereur de l'Abîme. Aux étages 10 et 20, tu n'affrontes que des échos de sa puissance. Lui t'attend à l'étage 30, derrière un sceau que seul le Dernier Serment peut ouvrir."
     },
     {
       "id": "titans",
@@ -353,7 +353,7 @@
       ],
       "carte_fin": [
         "Fin de l'Acte II — Le Pacte Brisé",
-        "Nihil est libéré, mais Abysmalis s'éveille. La guerre continue en Acte III et au fond du Donjon !"
+        "Nihil est libéré, mais Abysmalis s'éveille. Son armée se lève : la guerre continue en Acte III !"
       ]
     }
   ],
@@ -562,7 +562,7 @@
         {
           "t": "carte",
           "titre": "La Coalition tient.",
-          "sous": "Descends dans le Donjon achever Abysmalis.",
+          "sous": "Abysmalis lâche son armée sur nos côtes. La traversée commence.",
           "ms": 3800,
           "son": "win"
         }

@@ -131,7 +131,10 @@
     panneau.style.cssText='position:fixed;pointer-events:none;z-index:5000;left:50%;top:30%;transform:translate(-50%,-50%);display:flex;align-items:center;width:min(92vw,490px);background:linear-gradient(100deg,#191229f5,#080614eb);border-block:1px solid '+c+';color:white;font:600 clamp(14px,3vw,20px)/1.3 system-ui;box-shadow:0 10px 40px #0007';
     panneau.innerHTML='<img alt="" style="width:28%;height:min(24vh,134px);object-fit:cover;mask-image:linear-gradient(90deg,black 65%,transparent)" src="img/dragons/'+id+'-pp.webp"><span style="padding:8px"><small style="letter-spacing:.13em;color:'+c+'">III · '+nom.toUpperCase()+'</small><br>'+texte+'</span>';
     document.body.appendChild(panneau);
-    setTimeout(()=>panneau.remove(),1150);
+    // Le portrait part avec le combat : sortie confirmée, il ne reste pas affiché au-dessus du village.
+    const veille=setInterval(()=>{ if (J('G')!==g) retire(); },60);
+    const retire=()=>{ clearInterval(veille); panneau.remove(); };
+    setTimeout(retire,1150);
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
       panneau.animate?.([{opacity:0,marginLeft:'-3vw'},{opacity:1,marginLeft:'0',offset:.2},{opacity:1,offset:.87},{opacity:0}],1150);
       J('ringFx')(J('upos')(b),c,6,820);
@@ -151,7 +154,9 @@
     const ms=J('V') && J('SV').cine!==false ? 1170 : 0;
     let i=0;
     function suite() {
-      if (J('G')!==g || g.over || g.quit) return;
+      // « Quitter » touché une fois n’est qu’une question (g.quit retombe seul après 3 s) : la scène continue.
+      // Sortie confirmée : leave() a remplacé G, la séquence s’arrête ici.
+      if (J('G')!==g || g.over) return;
       if (i<seigneurs.length) {
         try { intervention(g,i); J('render')(); } catch(e) { console.warn('Serment',e); }
         i++;
@@ -159,8 +164,10 @@
         return suite();
       }
       s.enCours=false;
-      J('log')('<b>À toi de jouer !</b> Choisis une attaque pour bannir Abysmalis.');
-      if (J('V')) J('banner')('Frappe Abysmalis !',0,'Phase 3 / 3 · À toi de jouer');
+      try {
+        J('log')('<b>À toi de jouer !</b> Choisis une attaque pour bannir Abysmalis.');
+        if (J('V')) J('banner')('Frappe Abysmalis !',0,'Phase 3 / 3 · À toi de jouer');
+      } catch(e) { console.warn('Serment',e); }
       J('next')();
     }
     suite();

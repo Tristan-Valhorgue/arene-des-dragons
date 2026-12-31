@@ -110,7 +110,7 @@
       id: 'r_abysmalis', name: 'Abîme d’Abysmalis', sub: 'La garde impériale barre la route de l’Abîme.', env: 'nuit',
       waves: [['paladin', 'assassin', 'necro', 'sentinelle', 'chevalier', 'mage'], ['sentinelle', 'paladin', 'necro', 'manticore', 'chevalier', 'assassin']],
       extraFoes: ['paladin', 'sentinelle', 'necro', 'manticore', 'chevalier'],
-      boss: 'dj_abysmalis', bossName: 'Abysmalis · Empereur de l’Abîme',
+      boss: 'dj_abysmalis', bossName: 'Écho d’Abysmalis · Reflet de l’Empereur',
       bossGuards: ['sentinelle', 'necro', 'paladin'],
       rew: { gold: 3200, pearl: 84, medal: 110, steel: 88 }
     }
@@ -881,13 +881,13 @@
     if (G.kind === 'gcamp') {
       const { stg } = G.xd;
       if (win) {
-        const first = !gm.cw.includes(stg.id); payer();
+        const first = !gm.cw.includes(stg.id), plein = !window.Limites || Limites.prend('gcamp', first); payer();   // plein : faux = entraînement (limites.js)
         const rw = {
           gcamp: 1, first, stageId: stg.id, title: stg.n, bonus,
-          ...butinCamp(stg, first, coopMul, glv.goldPct)
+          ...(plein ? butinCamp(stg, first, coopMul, glv.goldPct) : { gold: 0, pearl: 0, steel: 0, medal: 0, tokens: 0, chest: 0, entr: 1 })
         };
         SV.gold += rw.gold; SV.pearl += rw.pearl; SV.steel += rw.steel; SV.medal = (SV.medal | 0) + rw.medal;
-        gm.tokens = (gm.tokens | 0) + rw.tokens; gm.gxp = (gm.gxp | 0) + (first ? 65 : 25);
+        gm.tokens = (gm.tokens | 0) + rw.tokens; gm.gxp = (gm.gxp | 0) + (first ? 65 : plein ? 25 : 0);
         if (rw.chest) SV.chests.or = (SV.chests.or | 0) + 1;
         if (first) gm.cw.push(stg.id);
         // Une aide en avance compte pour cette étape uniquement. Rejoindre la suite
@@ -915,13 +915,15 @@
     if (pct >= 25) prog('m2', 1);
 
     if (pal) {
-      payer(); const m = tier.rewMul * pal.mul * coopMul;
+      payer();
       // Chaque tranche du record est payée une seule fois par boss et difficulté.
       const avant=PCT_TIERS.find(p=>prevBest>=p.min);
       const gain=Math.max(0,pal.mul-(avant?.mul||0));
-      const toks = Math.round(110*tier.rewMul*pal.mul*coopMul)-Math.round(110*tier.rewMul*(avant?.mul||0)*coopMul);
+      // v336 : un nouveau palier est toujours payé ; sinon le butin ordinaire se gagne un nombre de fois par jour (limites.js), et chaque joueur du groupe a son propre compteur.
+      const plein = !window.Limites || Limites.prend('raid', gain > 0), m = plein ? tier.rewMul * pal.mul * coopMul : 0;
+      const toks = Math.max(0,Math.round(110*tier.rewMul*pal.mul*coopMul)-Math.round(110*tier.rewMul*(avant?.mul||0)*coopMul));
       const rw = {
-        raid: 1, win: !!win, pct, prevBest, newRec: pct > prevBest, bonus,
+        raid: 1, win: !!win, pct, prevBest, newRec: pct > prevBest, bonus, neuf: gain > 0, entr: plein ? 0 : 1,
         pal, deadNow, totalInit, tierName: tier.name, bossName: def.bossName,
         gold: Math.round(def.rew.gold * m * goldMul), pearl: Math.round(def.rew.pearl * m),
         medal: Math.round(def.rew.medal * m), steel: Math.round(def.rew.steel * m),
@@ -1013,22 +1015,23 @@
     const G = _('G'), r = G.rew || {}, esc = _('esc'), gr = GR() && GR().D.g;
     const next = r.gcamp && !r.lost && (r.nextStage || r.stageId + 1) <= etapeMax() && (!gr || gr.moi === gr.chef);
     const bas = `<div class="rowb">${next ? `<button class="btn big" data-x="gld:suivant">Suivant · Étape ${r.nextStage || r.stageId + 1}</button>` : ''}<button class="btn ${next?'ghost':'big'}" data-go="guilde">${gr ? 'Retour au groupe' : 'Retour à la guilde'}</button><button class="btn ghost" data-go="home">Accueil</button></div>`;
-    const bonus = r.bonus ? ` · <b style="color:#7cf2a3">Bonus de groupe +${r.bonus} %</b>` : '';
+    const bonus = r.bonus && !r.entr ? ` · <b style="color:#7cf2a3">Bonus de groupe +${r.bonus} %</b>` : '';
     const jet = r.tokens ? `<div class="lt new"><span style="width:36px;display:grid;place-items:center">${GICO.tok.replace('<img ', '<img style="width:36px;height:36px;vertical-align:0" ')}</span><span><b>+${r.tokens} jetons de guilde</b><small>Pour la Boutique de guilde</small></span></div>` : '';
     const nm = (r.mo || []).reduce((a, p) => a + p.n, 0), mor = nm ? `<div class="lt new"><span style="flex:none;width:36px;display:grid;place-items:center">${Rangs.ico(r.mo[0].p, 34)}</span><span><b>+${nm} ${nm > 1 ? 'morceaux' : 'morceau'}</b><small>${r.mo.map(p => `${esc(p.nom)} ×${p.n}`).join(' · ')}</small></span></div>` : '';
+    const limite = window.Limites ? Limites.ligne(G) : '';
     const cof = s => r.chest ? `<div class="lt new"><span class="chest sm" style="--c:#ffd166"><i></i></span><span><b>1 coffre d’or</b><small>${s}</small></span></div>` : '';
     const butin = jet + (r.gold ? _('curLt')(r.gold, '', 'or') : '') + (r.pearl ? _('curLt')(r.pearl, 'pe', 'perles', .1) : '') + (r.medal ? _('curLt')(r.medal, 'md', 'médailles', .15) : '') + (r.steel ? _('curLt')(r.steel, 'st', 'acier', .2) : '');
     if (r.deja) return `<div class="endbox t${r.win ? 0 : 1}"><h2>Combat terminé</h2><p>Tu as déjà reçu le butin de ce combat.</p>${bas}</div>`;
     if (r.gcamp) {
       if (r.lost) return `<div class="endbox t1"><h2>Étape ${r.stageId} perdue</h2><p>${esc(r.title.replace(/^Boss( Final)? : /, ''))} tient toujours. Changez d’équipe selon les éléments adverses, ou renforcez vos dragons.</p>${bas}</div>`;
-      return `<div class="endbox t0"><h2>Étape ${r.stageId} gagnée</h2><p class="story">${esc(r.title)}${r.first ? ' · première victoire' : ' · jetons déjà reçus'}${bonus}</p><div class="loot hloot">${butin}${cof('Boss du chapitre')}</div>${bas}</div>`;
+      return `<div class="endbox t0"><h2>Étape ${r.stageId} gagnée</h2><p class="story">${esc(r.title)}${r.first ? ' · première victoire' : ' · jetons déjà reçus'}${bonus}</p><div class="loot hloot">${butin}${cof('Boss du chapitre')}</div>${limite}${bas}</div>`;
     }
     const perdus = `${r.deadNow} dragon${r.deadNow > 1 ? 's' : ''} perdu${r.deadNow > 1 ? 's' : ''} sur ${r.totalInit}`;
     const def = G.xd.def, bilan = bilanRaid(G);
     if (!r.pal) return `<div class="endbox t1"><h2>Raid perdu</h2><p>${esc(r.bossName)} (${esc(r.tierName)}) n’a perdu que ${r.pct} % de sa vie. Le butin commence à <b>10 %</b> (${perdus}).</p>${bilan}<p>${def.conseil}</p>${bas}</div>`;
     const scene = r.win ? `<div class="raid-finale gr-victoire" style="--raid:url(img/guilde/${def.id}.webp);--teinte:${def.teinte};--chute:gr_${def.id}"><i aria-hidden="true">${_('pic')(_('byId')(def.boss))}</i><strong>${esc(r.bossName)}</strong><span>${def.chute}</span></div>` : '';
     const garde = !r.win && G.units.some(u => u.team === 1 && u.giant && u.dead);
-    return `<div class="endbox t0">${scene}<h2>${r.win ? 'Boss vaincu' : `Raid terminé · ${r.pct} %`}</h2><p class="story"><b style="color:${r.pal.col}">${r.pal.name}</b> · ${esc(r.tierName)} · ${perdus}${r.newRec ? ' · <b>nouveau record</b>' : ''}${bonus}</p>${garde ? '<p>Les gardes ont tenu. Éliminez-les aussi pour atteindre 100 %.</p>' : ''}${bilan}<p class="rew">${r.bilan||''}</p><div class="loot hloot">${butin}${r.gear ? _('gearLt')(r.gear, .25) : ''}${mor}${cof('Boss vaincu')}</div>${bas}</div>`;
+    return `<div class="endbox t0">${scene}<h2>${r.win ? 'Boss vaincu' : `Raid terminé · ${r.pct} %`}</h2><p class="story"><b style="color:${r.pal.col}">${r.pal.name}</b> · ${esc(r.tierName)} · ${perdus}${r.newRec ? ' · <b>nouveau record</b>' : ''}${bonus}</p>${limite}${garde ? '<p>Les gardes ont tenu. Éliminez-les aussi pour atteindre 100 %.</p>' : ''}${bilan}<p class="rew">${r.bilan||''}</p><div class="loot hloot">${butin}${r.gear ? _('gearLt')(r.gear, .25) : ''}${mor}${cof('Boss vaincu')}</div>${bas}</div>`;
   }
 
   function decoreCombat(html, G) {
@@ -1042,7 +1045,7 @@
       const delai = def.cycle ? ' · ' + (def.cycle - G.xd.bossTurns % def.cycle) + ' t' : '';
       const alerte = !chef ? 'Finissez les gardes' : chef.sceauRaid ? 'Sceau utilisé' : def.technique + delai;
       extra += `<div class="gld-bossbar">
-        <div class="gld-bb-top"><b style="color:${def.teinte}">${alerte}</b><em>${pct} % · ${pal ? pal.name : 'butin dès 10 %'}</em></div>
+        <div class="gld-bb-top"><b style="color:${def.teinte}">${alerte}</b><em>${pct} % · ${pal ? pal.name : window.Limites && Limites.reste('raid') < 1 && (ensureSave().best[G.xd.def.id + '_t' + G.xd.tier.id] | 0) >= 10 ? 'entraînement' : 'butin dès 10 %'}</em></div>
         <div class="gld-bb-track"><div class="gld-bb-fill" style="width:${pct}%"></div></div>
         <div class="gld-bb-marks">${marks}</div>
       </div>`;

@@ -28,10 +28,12 @@
     SECMAX = 4,
     ITER = 310000, TE = new TextEncoder(),
     NOM_OK = /^[A-Za-z0-9_-]{3,16}$/;
+  /* copie d'un compte refusée par le navigateur (mémoire pleine) : elle attend ici, elle est relue à la place de l'ancienne et réécrite dès que possible */
+  const refus = {};
   const ls = {
-    get(k) { try { const v = localStorage.getItem(k); return v == null ? null : JSON.parse(v) } catch (e) { return null } },
-    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true } catch (e) { return false } },
-    del(k) { try { localStorage.removeItem(k) } catch (e) { } }
+    get(k) { try { const v = k in refus ? refus[k] : localStorage.getItem(k); return v == null ? null : JSON.parse(v) } catch (e) { return null } },
+    set(k, v) { const t = JSON.stringify(v); try { localStorage.setItem(k, t); delete refus[k]; return true } catch (e) { if (k.indexOf(PFX) === 0) refus[k] = t; return false } },
+    del(k) { delete refus[k]; try { localStorage.removeItem(k) } catch (e) { } }
   };
   const b64 = a => { let s = ''; for (let i = 0; i < a.length; i++)s += String.fromCharCode(a[i]); return btoa(s) },
     unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)),
@@ -58,11 +60,12 @@
       const out = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.indexOf(PFX) === 0) { const r = ls.get(k); if (r && r.nom) out.push(r.nom) } } } catch (e) { }
       return out.sort((a, b) => a.localeCompare(b));
     },
-    async creer(nom, mdp, partie) {
+    async creer(nom, mdp, partie, pret) {   // pret : dernier contrôle juste avant d'écrire (le calcul du mot de passe est long)
       const cle = nom.toLowerCase(); if (this.existe(cle)) throw erreur('pris');
       const sel = hasard(16), h = await empreinte(cle, mdp, sel, ITER), jeton = b64(hasard(18));
       const rec = { v: 1, nom, sel: b64(sel), it: ITER, h: b64(h), j: jeton, cree: Date.now(), vu: Date.now(), partie: partie ? copie(partie) : null };
-      if (!ls.set(PFX + cle, rec)) throw erreur('plein');
+      if (pret) pret();
+      if (!ls.set(PFX + cle, rec)) { ls.del(PFX + cle); throw erreur('plein') }
       ls.set(KSES, { n: cle, j: jeton });
       return { nom, cle, jeton };
     },
@@ -79,8 +82,8 @@
     },
     /* le mot de passe a changé sur un autre appareil : l'empreinte de cet appareil suit */
     async remplacerMdp(cle, mdp) {
-      const rec = ls.get(PFX + cle), sel = hasard(16);
-      rec.sel = b64(sel); rec.it = ITER; rec.h = b64(await empreinte(cle, mdp, sel, ITER)); ls.set(PFX + cle, rec);
+      const sel = hasard(16), h = b64(await empreinte(cle, mdp, sel, ITER)), rec = ls.get(PFX + cle);   // lu après le calcul, même raison
+      rec.sel = b64(sel); rec.it = ITER; rec.h = h; ls.set(PFX + cle, rec);
     },
     /* au chargement de la page : la session tient si le jeton gardé correspond à celui du compte */
     reprendre() {
@@ -99,9 +102,10 @@
     },
     supprimer(cle) { ls.del(PFX + cle); const s = ls.get(KSES); if (s && s.n === cle) ls.del(KSES) },
     async changerMdp(ses, ancien, nouveau, sansVerif) {
-      const rec = ls.get(PFX + ses.cle); if (!rec || rec.j !== ses.jeton) throw erreur('session');
+      let rec = ls.get(PFX + ses.cle); if (!rec || rec.j !== ses.jeton) throw erreur('session');
       if (!sansVerif && !(await this.verifie(rec, ancien))) throw erreur('mdp');
       const sel = hasard(16), h2 = await empreinte(ses.cle, nouveau, sel, ITER);
+      rec = ls.get(PFX + ses.cle); if (!rec || rec.j !== ses.jeton) throw erreur('session');   // relu : une sauvegarde a pu passer pendant le calcul
       rec.sel = b64(sel); rec.it = ITER; rec.h = b64(h2); rec.j = b64(hasard(18)); ls.set(PFX + ses.cle, rec); ls.set(KSES, { n: ses.cle, j: rec.j });
       return { nom: rec.nom, cle: ses.cle, jeton: rec.j };
     }
@@ -181,9 +185,20 @@
   }
   /* L : état de la synchronisation, en mémoire seulement (k = clé de connexion gardée le temps de la page, pour
      finir une mise en ligne quand le serveur était injoignable ; jamais écrite nulle part) */
-  const L = { etat: '', gen: 0, tm: 0, vol: 0, encore: 0, dernier: 0, echecs: 0, k: null, conflit: null, silence: 0, minuteur: 0, distant: 0, ouvert: 0, lien: 0 };
+  const L = { etat: '', gen: 0, tm: 0, vol: 0, encore: 0, dernier: 0, echecs: 0, k: null, conflit: null, silence: 0, minuteur: 0, distant: 0, ouvert: 0, lien: 0, plein: 0 };
   const perdue = () => !!window.__ongPerdu;   // le jeu est ouvert dans une autre fenêtre : celle-ci n'enregistre plus, donc ne synchronise plus
   const recDe = () => ses ? ls.get(PFX + ses.cle) : null;
+  const refusee = () => !!ses && (PFX + ses.cle) in refus;   // la copie du compte n'a pas pu être écrite sur cet appareil
+  /* change de session : plus rien de l'ancienne ne compte (minuteur, envoi en route, choix ouvert, clé gardée) */
+  function poser(s) {
+    ses = s; clearTimeout(L.tm); document.querySelectorAll('.cpov').forEach(x => x.remove());
+    Object.assign(L, { etat: '', tm: 0, vol: 0, encore: 0, echecs: 0, k: null, conflit: null, distant: 0, lien: 0, plein: 0 });
+  }
+  /* à prendre avant chaque attente : la réponse ne vaut que si la session qui l'a demandée est toujours ouverte dans cette page
+     (pas de déconnexion, d'autre compte, de mot de passe changé ni d'autre onglet entre-temps), qu'elle soit bonne ou mauvaise */
+  function garde() { const s = ses; return () => !!s && ses === s && !perdue() }
+  /* le serveur répond de nouveau : le minuteur d'un essai lointain (jusqu'à 5 minutes) ne retient plus le prochain envoi */
+  function repondu() { L.echecs = 0; clearTimeout(L.tm); L.tm = 0; if (L.etat === 'hors_ligne') L.etat = 'attente' }
   function en() { const r = recDe(), b = base(); return r && b && r.en && r.en.o === b ? r.en : null }
   function majEn(f) {   // modifie rec.en (créé au besoin) et l'enregistre
     const r = recDe(), b = base(); if (!r || !b) return null;
@@ -256,14 +271,14 @@
     const e = en(); if (!e || !e.j || L.conflit || L.etat === 'trop_gros') return;
     if (L.etat !== 'hors_ligne') mettre('attente');
     if (L.tm || L.vol) { if (L.vol) L.encore = 1; return }
-    L.tm = setTimeout(() => { L.tm = 0; envoyer() }, Math.max(SYNC.attente, L.dernier + SYNC.ecart - Date.now()));
+    L.tm = setTimeout(() => { L.tm = 0; relancer() }, Math.max(SYNC.attente, L.dernier + SYNC.ecart - Date.now()));
   }
   function reessayer() {
     clearTimeout(L.tm); const d = SYNC.reessai[Math.min(L.echecs, SYNC.reessai.length) - 1] || SYNC.reessai[0];
     L.tm = setTimeout(() => { L.tm = 0; relancer() }, d);
   }
   async function envoyer(keepalive) {
-    const e = en(), rec = recDe();
+    const ok = garde(), e = en(), rec = recDe();
     if (perdue() || !e || !e.j || !e.sale || e.v == null || L.conflit || !rec || !rec.partie) return;   // v inconnue : suivre() décide d'abord
     if (L.vol) { L.encore = 1; return }
     const texte = JSON.stringify(rec.partie); if (keepalive && texte.length > SYNC.keepalive) keepalive = false;
@@ -271,10 +286,12 @@
     const mq = marque(rec.partie); majEn(x => { x.dt = (Array.isArray(x.dt) ? x.dt.filter(m => m !== mq) : []).concat(mq).slice(-3) });
     try {
       const d = await api('PUT', '/api/compte/partie', { base: e.v == null ? 0 : e.v, partie: rec.partie }, e.j, keepalive);
+      if (!ok()) return;
       const x = majEn(x => { x.v = d.version; x.maj = d.maj; x.t = Date.now(); delete x.dt; if (L.gen === g) x.sale = 0 });
       L.echecs = 0; mettre(x && x.sale ? 'attente' : 'a_jour');
       if (rec.partie.guildM && window.Bastion) queueMicrotask(() => Bastion.synchronise());
     } catch (er) {
+      if (!ok()) return;
       if (er.code === 'conflit') {
         const d = er.d || {};
         if (pareil(recDe().partie, d.partie)) { majEn(x => { x.v = d.version; x.maj = d.maj; x.sale = 0 }); mettre('a_jour') }   // c'était déjà la même
@@ -284,30 +301,34 @@
       else if (er.code === 'trop_gros') mettre('trop_gros');
       else { L.echecs++; mettre('hors_ligne'); reessayer() }
     } finally {
-      L.vol = 0;
-      if (L.encore) { L.encore = 0; const x = en(); if (x && x.sale) planifier() }
+      if (ok()) {
+        L.vol = 0;
+        if (L.encore) { L.encore = 0; const x = en(); if (x && x.sale) planifier() }
+      }
     }
   }
   /* regarde si un autre appareil a joué (lecture légère), et charge sa partie si celle de l'appareil n'a rien de neuf */
   async function verifier() {
-    const e = en(); if (!ses || !e || !e.j || L.vol || L.conflit || document.hidden || perdue()) return;
+    const ok = garde(), e = en(); if (!ses || !e || !e.j || L.vol || L.conflit || document.hidden || perdue()) return;
     let d;
     try { d = await api('GET', '/api/compte', null, e.j) }
-    catch (er) { if (er.st === 401) perdSession(); else if (horsLigne(er)) { L.echecs++; mettre('hors_ligne'); reessayer() } return }
-    L.echecs = 0;
+    catch (er) { if (!ok()) return; if (er.st === 401) perdSession(); else if (horsLigne(er)) { L.echecs++; mettre('hors_ligne'); reessayer() } return }
+    if (!ok() || L.vol || (en() || {}).v !== e.v) return;   // un envoi est parti entre-temps : cette lecture est dépassée
+    repondu();
     await suivre(d, true);
   }
   async function suivre(d, annoncer) {   // d = { version, maj } du serveur
-    const e = en(), rec = recDe(); if (!e || !rec) return;
+    const ok = garde(), e = en(), rec = recDe(); if (!e || !rec) return;
     if (d.version === e.v) { if (e.sale) planifier(); else mettre('a_jour'); return }
     if (d.version === 0 || (e.v != null && d.version < e.v)) {   // rien en ligne (ou base remise à zéro) : on envoie
       majEn(x => { x.v = d.version; x.sale = 1 }); return envoyer();
     }
     if (!sur()) { L.distant = 1; mettre('distant'); clearTimeout(L.tm); L.tm = setTimeout(() => { L.tm = 0; verifier() }, 5000); return }
     let p; try { p = await api('GET', '/api/compte/partie', null, e.j) }
-    catch (er) { if (er.st === 401) perdSession(); else { mettre('hors_ligne'); reessayer() } return }
+    catch (er) { if (!ok()) return; if (er.st === 401) perdSession(); else { mettre('hors_ligne'); reessayer() } return }
+    if (!ok()) return;
     const x = en(), loc = recDe().partie;
-    if (!p.partie) return;
+    if (!p.partie || x.v !== e.v) return;   // base changée entre-temps (envoi reçu, choix fait) : cette lecture est dépassée
     if (!loc || !loc.owned || pareil(loc, p.partie)) return adopterDistant(p, annoncer);
     if (x.sale && monEnvoi(p)) return envoyer();
     if (x.v != null && !x.sale) { if (sur()) return adopterDistant(p, annoncer); L.distant = 1; return mettre('distant') }
@@ -315,30 +336,34 @@
   }
   function relancer() {   // serveur revenu, page revenue, minuteur
     if (!ses || !base() || perdue()) return;
-    const e = en();
+    const e = en(), ok = garde();
+    if (refusee() && ls.set(PFX + ses.cle, recDe())) rafraichir();   // de la place est revenue sur l'appareil : la copie du compte est enfin écrite
     if (L.lien) return;
-    if ((!e || !e.j) && L.k) return L.lien = 1, lier(L.k).finally(() => { L.lien = 0 }).then(r => {   // compte enfin en ligne (ou nom pris) : le message d'attente ne vaut plus
+    if ((!e || !e.j) && L.k) return L.lien = 1, lier(L.k).finally(() => { if (ok()) L.lien = 0 }).then(r => {   // compte enfin en ligne (ou nom pris) : le message d'attente ne vaut plus
       if (!r) return; if (/Serveur injoignable/.test(etat.msg)) etat.msg = '';
       if (surEcranCompte() && !etat.busy && !etat.mdp && !etat.sup) B.render(); else rafraichir();
     }, () => { });
     if (!e || !e.j) return;
-    if (e.sale && !L.conflit) envoyer(); else verifier();
+    if (e.sale && e.v != null && !L.conflit) envoyer(); else verifier();
   }
 
   /* relie la session ouverte sur cet appareil au compte en ligne du même nom (k = clé de connexion).
      Renvoie 'lie', 'mis_en_ligne' ou 'pris' ; lève une erreur si le serveur ne répond pas. */
   async function lier(k) {
     if (!ses) return '';
-    let d;
-    try { d = await api('POST', '/api/comptes/connexion', { nom: ses.nom, cle: k }) }
+    const ok = garde(), nom = ses.nom; let d;
+    try { d = await api('POST', '/api/comptes/connexion', { nom, cle: k }) }
     catch (er) {
+      if (!ok()) return '';
       if (er.code === 'compte_inconnu') {
-        try { d = await api('POST', '/api/comptes', { nom: ses.nom, cle: k }) }
+        try { d = await api('POST', '/api/comptes', { nom, cle: k }) }
         catch (e2) {
+          if (!ok()) return '';
           if (e2.code === 'nom_pris') { majEn(x => { x.pris = 1; x.j = null }); L.k = null; mettre('pris'); return 'pris' }
           if (horsLigne(e2)) { L.k = k; L.echecs++; mettre('hors_ligne'); reessayer() }
           throw e2;
         }
+        if (!ok()) return '';
         L.k = null; majEn(x => { x.j = d.jeton; x.v = 0; x.sale = 1; x.pris = 0 });
         await envoyer(); return 'mis_en_ligne';
       }
@@ -346,7 +371,8 @@
       if (horsLigne(er)) { L.k = k; L.echecs++; mettre('hors_ligne'); reessayer() }
       throw er;
     }
-    L.k = null; L.echecs = 0;
+    if (!ok()) return '';
+    L.k = null; repondu();
     majEn(x => { x.j = d.jeton; x.pris = 0 });
     await suivre(d, false);
     return 'lie';
@@ -358,11 +384,12 @@
     return { niv: niveau(p.cx).n, dr: Object.keys(o).length, st: p.stage | 0, or: Math.floor(+p.gold || 0), gem: Math.floor(+p.gems || 0), vic: (p.ct && p.ct.win) | 0 };
   }
   function secours(partie, de) {
-    if (!ses || !partie) return;
+    if (!ses || !partie) return true;
     const k = KSEC + ses.cle, l = ls.get(k) || [];
     l.unshift({ t: Date.now(), de, partie: copie(partie) });
     while (l.length > SECMAX) l.pop();
     while (l.length && !ls.set(k, l)) l.pop();   // mémoire pleine : on garde ce qui tient
+    return l.length > 0;   // faux : même celle-ci n'a pas pu être gardée
   }
   function conflit(d) {
     L.conflit = { distant: d.partie, version: d.version, maj: d.maj }; clearTimeout(L.tm); L.tm = 0; mettre('conflit');
@@ -388,13 +415,12 @@
   function choisir(v) {
     const c = L.conflit, rec = recDe(); if (!c || !rec) return;
     document.querySelectorAll('.cpov').forEach(x => x.remove());
+    if (!(v === 'ligne' ? secours(rec.partie, 'appareil') : secours(c.distant, 'en ligne'))) return bulle('Mémoire de cet appareil pleine : l’autre partie ne peut pas être mise de côté. Libère de la place, puis choisis (écran du compte).');
     L.conflit = null;
     if (v === 'ligne') {
-      secours(rec.partie, 'appareil');
       adopterDistant({ partie: c.distant, version: c.version, maj: c.maj }, false);
       bulle('Partie en ligne chargée. Celle de cet appareil est mise de côté.');
     } else {
-      secours(c.distant, 'en ligne');
       majEn(x => { x.v = c.version; x.sale = 1; delete x.dt }); envoyer();
       bulle('Partie de cet appareil gardée. Celle qui était en ligne est mise de côté sur cet appareil.');
     }
@@ -408,22 +434,25 @@
   }
   function reprendreSecours(i) {
     if (!ses) return; const k = KSEC + ses.cle, l = ls.get(k) || [], x = l[i]; if (!x) return;
-    l.splice(i, 1); ls.set(k, l);
-    secours(copie(SV()), 'appareil');
+    const l0 = copie(l); l.splice(i, 1); ls.set(k, l);
+    if (!secours(copie(SV()), 'appareil')) { ls.set(k, l0); return dire(MSG.plein, 1) }
     adopter(x.partie);   // vraie nouveauté : elle partira en ligne
     dire('Partie reprise. Celle d’avant est à son tour mise de côté.');
   }
 
   /* ---------- branchement sur le jeu ---------- */
   function choisirPartie() {
-    ses = Stock.reprendre();
+    ses = Stock.reprendre(); let retard = 0;
     if (ses) {
       const p = Stock.charger(ses), cur = SV();
+      // copie du compte plus ancienne que le jeu (écriture refusée à la dernière visite) : ces progrès ne sont peut-être pas en ligne
+      if (p && (cur.rev || 0) > (p.rev || 0) && !pareil(p, cur)) retard = 1;
       // la copie de travail du jeu (localStorage du jeu) appartient à ce compte : on garde la plus récente
       if (p && p.owned && (p.rev || 0) > (cur.rev || 0)) B.charger(copie(p));
     }
     const x = retro(SV()); if (x) { B.save(); B.toast(`Niveau de compte ${niveau(SV().cx).n}, calculé d’après ta progression (${x} XP).`) }
     else if (ses) Stock.sauver(ses, copie(SV()));
+    if (retard && en()) majEn(e => { e.sale = 1 });
   }
   function reglages(sv) { const o = {}; ['q', 'qlock', 'qfix', 'snd', 'cine', 'auto', ...VOLUMES].forEach(k => { if (sv[k] != null) o[k] = sv[k] }); return o }
   function adopter(p) { // remplace la partie en cours par p (déjà normalisable)
@@ -431,15 +460,20 @@
   }
   /* entre dans le compte s (mot de passe vérifié) : la partie d'invité est mise de côté, celle du compte est chargée */
   function entrer(s) {
-    if (ses && ses.cle === s.cle) { ses = s; return }
+    if (ses && ses.cle === s.cle) return poser(s);
+    // la partie d'invité est mise de côté, rendue à la déconnexion ; si le navigateur refuse, on n'entre pas : elle serait perdue
+    if (!ses && ((PFX + s.cle) in refus || !ls.set(KINV, copie(SV())))) { Stock.deconnecter(s); throw erreur('plein') }
     L.silence++;
     try {
       const p = Stock.charger(s);
-      if (!ses) ls.set(KINV, copie(SV()));           // la partie d'invité est mise de côté, rendue à la déconnexion
-      else Stock.sauver(ses, copie(SV()));
-      ses = s; if (p && p.owned) adopter(p); else B.save();
+      if (ses) Stock.sauver(ses, copie(SV()));
+      poser(s); if (p && p.owned) adopter(p); else B.save();
     } finally { L.silence-- }
-    L.etat = ''; L.conflit = null; L.k = null; L.distant = 0;
+  }
+  function rendInvite() {   // la partie d'invité revient. Sa mise de côté est effacée AVANT (mémoire pleine : c'est sa place qui permet d'écrire la partie), et remise si cette page n'a plus la main (rien n'a été écrit)
+    const inv = ls.get(KINV); ls.del(KINV);
+    L.silence++; try { adopter(inv && inv.owned ? inv : B.fresh()) } finally { L.silence-- }
+    if (inv && perdue()) ls.set(KINV, inv);
   }
   const dire = (t, bad) => { etat.msg = t; etat.bad = bad ? 1 : 0; etat.busy = 0; B.render() };
   const PERDUE = 'Le jeu est ouvert dans un autre onglet : touche « Reprendre ici », tout en haut, puis recommence.';
@@ -448,6 +482,7 @@
     inconnu_partout: 'Aucun compte à ce nom, ni sur cet appareil ni en ligne.',
     mdp: 'Mot de passe incorrect.', pris: 'Ce nom de joueur est déjà pris sur cet appareil.',
     pris_en_ligne: 'Ce nom de joueur est déjà pris en ligne. Choisis-en un autre.',
+    perdue: PERDUE,
     plein: 'Le navigateur refuse d’enregistrer (mémoire pleine ou navigation privée).', session: 'Session expirée : reconnecte-toi.',
     reseau: 'Serveur injoignable : vérifie ta connexion et réessaie.', hors_ligne_mdp: 'Il faut être en ligne pour changer le mot de passe de ce compte (il est gardé en ligne).'
   };
@@ -458,6 +493,7 @@
   /* connexion avec un serveur : le compte peut être sur l'appareil, en ligne, ou les deux */
   async function connexionEnLigne(nom, mdp) {
     const cle = nom.toLowerCase(), rec = ls.get(PFX + cle), ok = rec ? await local.verifie(rec, mdp) : null, k = await cleConnexion(nom, mdp);
+    if (perdue()) throw erreur('perdue');
     if (ok) {   // bon mot de passe pour le compte de l'appareil : on entre tout de suite, puis on relie au compte en ligne
       entrer(local.ouvrir(cle));
       let r = '';
@@ -472,10 +508,12 @@
       if (er.code === 'compte_inconnu') throw erreur(rec ? 'mdp' : 'inconnu_partout');
       throw er;
     }
+    if (perdue()) throw erreur('perdue');
     let p = null;
     if (!rec) {   // compte en ligne, rien sur cet appareil : on le télécharge
       if (d.version > 0) p = await api('GET', '/api/compte/partie', null, d.jeton);
-      const s = await local.creer(d.nom, mdp, p && p.partie);
+      if (perdue()) throw erreur('perdue');
+      const s = await local.creer(d.nom, mdp, p && p.partie, () => { if (perdue()) throw erreur('perdue') });
       const r = ls.get(PFX + cle); r.en = { o: base(), j: d.jeton, v: p ? p.version : null, sale: 0, maj: p && p.maj }; ls.set(PFX + cle, r);
       ls.set(KSES, { n: cle, j: s.jeton });
       entrer(s);
@@ -484,6 +522,7 @@
     }
     // le mot de passe a changé sur un autre appareil : l'empreinte d'ici suit
     await local.remplacerMdp(cle, mdp);
+    if (perdue()) throw erreur('perdue');
     entrer(local.ouvrir(cle));
     majEn(x => { x.j = d.jeton; x.pris = 0 });
     await suivre(d, false);
@@ -493,7 +532,7 @@
     const k = await cleConnexion(nom, mdp); let d = null;
     try { d = await api('POST', '/api/comptes', { nom, cle: k }) }
     catch (er) { if (er.code === 'nom_pris') throw erreur('pris_en_ligne'); if (!horsLigne(er)) throw er }
-    ses = await Stock.creer(nom, mdp, SV()); B.save();
+    poser(await Stock.creer(nom, mdp, SV())); B.save();
     if (!d) { L.k = k; L.echecs = 1; mettre('hors_ligne'); reessayer(); return `Compte « ${nom} » créé sur cet appareil. Serveur injoignable : il sera mis en ligne dès qu’il répondra (garde cette page ouverte, sinon reconnecte-toi plus tard).` }
     majEn(x => { x.j = d.jeton; x.v = 0; x.sale = 1 }); await envoyer();
     return `Compte « ${nom} » créé et gardé en ligne. Ta partie actuelle lui est rattachée.`;
@@ -513,7 +552,7 @@
         if (f === 'cr') {
           if (Stock.existe(nom.toLowerCase())) throw erreur('pris');
           if (enLigne) return dire(await creationEnLigne(nom, mdp));
-          ses = await Stock.creer(nom, mdp, SV()); B.save();
+          poser(await Stock.creer(nom, mdp, SV())); B.save();
           dire(`Compte « ${nom} » créé. Ta partie actuelle lui est rattachée.`);
         } else {
           if (enLigne) return dire(await connexionEnLigne(nom, mdp));
@@ -538,7 +577,7 @@
         const k = await cleConnexion(nom, mdp);
         let d; try { d = await api('POST', '/api/comptes', { nom, cle: k }) } catch (er) { throw er.code === 'nom_pris' ? erreur('pris_en_ligne') : er }
         const ancien = ses.cle, partie = copie(SV());
-        local.deconnecter(ses); ses = await Stock.creer(nom, mdp, partie);
+        poser(await Stock.creer(nom, mdp, partie));
         local.supprimer(ancien);   // la partie déménage sous le nouveau nom (elle n'est pas perdue)
         majEn(x => { x.j = d.jeton; x.v = 0; x.sale = 1 }); B.save(); await envoyer();
         dire(`Ta partie est maintenant gardée en ligne sous le nom « ${nom} ». Utilise ce nom sur tes autres appareils.`);
@@ -553,10 +592,9 @@
           await api('POST', '/api/compte/supprimer', { cle: await cleConnexion(ses.nom, mdp) }, e.j);
         } else if (!(await local.verifie(rec, mdp))) throw erreur('mdp');
         else if (enLigne && e && !e.pris && e.v != null) throw erreur('session', 'Ce compte est aussi en ligne : reconnecte-le d’abord (mot de passe ci-dessus), puis supprime-le.');
-        local.supprimer(ses.cle); ls.del(KSEC + ses.cle); ses = null; L.etat = ''; L.conflit = null; L.k = null;
+        local.supprimer(ses.cle); ls.del(KSEC + ses.cle); poser(null);
         const K = window.Classement, avecCla = !!(K && K.inscrit && K.inscrit()), retrait = avecCla ? K.retirer().catch(() => false) : false;
-        const inv = ls.get(KINV); ls.del(KINV);
-        L.silence++; try { adopter(inv && inv.owned ? inv : B.fresh()) } finally { L.silence-- }
+        rendInvite();
         etat.sup = 0; etat.onglet = 'cx'; etat.nom = '';
         if (avecCla) { etat.msg = `Compte « ${n} » supprimé.`; etat.bad = 0; B.render() }   // l'écran quitte le compte tout de suite
         const cla = !avecCla ? '' : (await retrait) ? ' Ton pseudo est aussi retiré du classement.' : ' Ton pseudo n’a pas pu être retiré du classement.';
@@ -574,11 +612,12 @@
         if (x && x.j) {   // compte en ligne : le serveur d'abord (les autres appareils devront retaper le nouveau)
           let d; try { d = await api('PUT', '/api/compte/cle', { ancienne: await cleConnexion(ses.nom, a), nouvelle: await cleConnexion(ses.nom, n) }, x.j) }
           catch (er) { if (horsLigne(er)) throw erreur('hors_ligne_mdp'); throw er }
-          ses = await Stock.changerMdp(ses, a, n, true); majEn(y => { y.j = d.jeton });
+          if (perdue()) return dire('Mot de passe changé en ligne. ' + PERDUE, 1);
+          poser(await Stock.changerMdp(ses, a, n, true)); const y = majEn(y => { y.j = d.jeton }); if (y && y.sale) planifier();
           etat.mdp = 0; return dire('Mot de passe changé. Sur tes autres appareils, reconnecte-toi avec le nouveau.');
         }
         if (x && x.v != null && !x.pris) throw erreur('hors_ligne_mdp');
-        ses = await Stock.changerMdp(ses, a, n); etat.mdp = 0; dire('Mot de passe changé.');
+        poser(await Stock.changerMdp(ses, a, n)); etat.mdp = 0; dire('Mot de passe changé.');
       }
       catch (er) { dire(er && er.code === 'mdp' ? 'Mot de passe actuel incorrect.' : msgDe(er), 1) }
     }
@@ -601,16 +640,16 @@
       if (e && e.j && L.etat !== 'hors_ligne') {   // dernier envoi si besoin, puis fermeture de la session en ligne de cet appareil
         for (let i = 0; i < 40 && L.vol; i++) await new Promise(r => setTimeout(r, 250));   // un envoi est déjà en route
         if (en() && en().sale && !L.conflit) { try { await envoyer() } catch (er) { } }
-        const j = en() && en().j; if (j) { try { await api('POST', '/api/compte/deconnexion', {}, j) } catch (er) { } }
+        if (perdue()) return dire(PERDUE, 1);
+        const j = en() && en().j; if (j && !(refusee() && en().sale)) { try { await api('POST', '/api/compte/deconnexion', {}, j) } catch (er) { } }
       }
-      const parti = !!(e && e.j && en() && en().v != null && !en().sale);
+      if (perdue()) return dire(PERDUE, 1);
+      const parti = !!(e && e.j && en() && en().v != null && !en().sale), plein = refusee();
+      if (plein && !parti) { relancer(); return dire('Déconnexion annulée : la mémoire de cet appareil est pleine et tes derniers progrès ne sont pas encore en ligne. Ils seraient perdus. Libère de la place ou attends que le serveur réponde, puis recommence.', 1) }
       if (e && e.j) majEn(x => { x.j = null });   // hors ligne : la session reste ouverte sur le serveur (effacée au plafond ou après 180 jours)
-      clearTimeout(L.tm); L.tm = 0; document.querySelectorAll('.cpov').forEach(x => x.remove());
-      const n = ses.nom; Stock.deconnecter(ses); ses = null; L.etat = ''; L.conflit = null; L.k = null; L.distant = 0;
-      const inv = ls.get(KINV); ls.del(KINV);
-      L.silence++; try { adopter(inv && inv.owned ? inv : B.fresh()) } finally { L.silence-- }
+      const n = ses.nom; Stock.deconnecter(ses); poser(null); rendInvite();
       etat.onglet = 'cx'; etat.nom = n; etat.mdp = 0; etat.sup = 0;
-      return dire(`Déconnecté. Ta partie reste enregistrée dans le compte « ${n} »${parti ? ' (sur cet appareil et en ligne)' : e && e.j ? ' sur cet appareil. Tes derniers progrès n’ont pas pu partir en ligne : ils partiront à ta prochaine connexion ici' : ''}.`);
+      return dire(`Déconnecté. Ta partie reste enregistrée dans le compte « ${n} »${parti ? plein ? ' en ligne (mémoire de cet appareil pleine : la copie d’ici n’est pas à jour)' : ' (sur cet appareil et en ligne)' : e && e.j ? ' sur cet appareil. Tes derniers progrès n’ont pas pu partir en ligne : ils partiront à ta prochaine connexion ici' : ''}.`);
     }
   }
   document.addEventListener('submit', e => {
@@ -659,6 +698,7 @@
     else if (s === 'envoi') t = 'envoi en cours…';
     else if (e.sale || s === 'attente') t = 'en attente d’envoi (quelques secondes).';
     else t = `à jour${e.t ? ` (${quand(e.t)})` : ''}.`;
+    if (refusee()) { cls = ' bad'; t += ` Mémoire de cet appareil pleine : la copie de ton compte n’a pas pu y être écrite. ${e && e.j && !e.sale ? 'Libère de la place.' : 'Garde cette page ouverte et libère de la place.'}` }
     return `<p id="cpsync" class="cpsync${cls}" role="status"><span><b>En ligne :</b> ${t}</span>${btn}</p>`;
   }
   function formesEnLigne() {
@@ -714,7 +754,7 @@
   function combat(G) {
     if (!G || G.cxp != null) return; G.cxp = 0;
     if (G.auto || G.mode === 'duel') return;
-    const r = G.rew || {}; if (r.lost) return;
+    const r = G.rew || {}; if (r.lost || r.entr || r.plafond || (G.kind === 'tit' && !r.compte && !r.first)) return;   // v336 : ni Titans ni duels au-delà de la limite du jour
     let n = 0;
     if (G.mode === 'pvp') n = r.win ? XP.pvp : 0;
     else if (G.mode !== 'solo') return;
@@ -738,6 +778,8 @@
   function sauve(sv) {
     if (!ses) return;
     Stock.sauver(ses, copie(sv));
+    if (!refusee()) L.plein = 0;
+    else if (!L.plein) { L.plein = 1; rafraichir(); bulle(`Mémoire de cet appareil pleine : la copie de ton compte n’a pas pu être enregistrée. ${enLigne() ? 'Ta progression part en ligne : garde le jeu ouvert.' : 'Libère de la place.'}`) }
     if (L.silence || !base()) return;
     const e = en(); if (!e) return;
     L.gen++;
@@ -805,14 +847,17 @@ html.short .hubtop .cpuce{margin-left:4px}
      sans jamais donner le jeton. Rejette comme api() : { code, st, msg }. Session refusée (401) : perdSession(). */
   const enLigne = () => !!(ses && en() && en().j);
   async function appel(meth, chemin, corps) {
-    const e = en(); if (!ses || !e || !e.j) throw erreur('hors');
-    try { return await api(meth, chemin, corps, e.j) }
-    catch (er) { if (er.st === 401 && er.code === 'session') perdSession(); throw er }
+    const e = en(), s = ses; if (!ses || !e || !e.j) throw erreur('hors');
+    let d;
+    try { d = await api(meth, chemin, corps, e.j) }
+    catch (er) { if (er.st === 401 && er.code === 'session' && !perdue() && (en() || {}).j === e.j) perdSession(); throw er }
+    if (!ses || ses.cle !== s.cle) throw erreur('session', 'Le compte a changé : réponse ignorée.');
+    return d;
   }
   // Un transfert passe par la version synchronisée du compte avant toute modification locale.
   async function mouvementGuilde(route,b,appliquer){
     if(perdue()||L.conflit||L.vol)throw Error('Synchronisation en cours. Réessaie dans un instant.');
-    const avant=en(),sv=B.SV;
+    const ok=garde(),avant=en(),sv=B.SV;
     if(avant?.sale)await envoyer();
     const e=en();
     if(e?.j!==avant?.j||B.SV!==sv)throw Error('Compte modifié. Rouvre la guilde.');
@@ -826,7 +871,7 @@ html.short .hubtop .cpuce{margin-left:4px}
       appliquer(d.delta);
       B.save();
     }finally{
-      L.vol=0;L.encore=0;if(en()?.sale)planifier();
+      if(ok()){L.vol=0;L.encore=0;if(en()?.sale)planifier()}
     }
   }
   const entraide = (b, appliquer) => mouvementGuilde('/api/guilde/entraide', b, appliquer);
