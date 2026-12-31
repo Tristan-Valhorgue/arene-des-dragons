@@ -676,7 +676,7 @@
     d.innerHTML = `<div class="mai-ovb"><small>${esc(c.name)} · ${esc(k === 'passive' ? 'Capacité unique' : c[k].n)} · Niv. ${n}</small><b>${titre}</b><i>✦ ${esc(nom)}</i><p>${esc(txt.charAt(0).toUpperCase() + txt.slice(1))}</p></div>`;
     d.addEventListener('click', () => d.remove());
     document.body.appendChild(d);
-    try { B.sfx('cast.' + c.el) } catch (er) { }
+    try { if (!(window.SonMoment && SonMoment.joue('maitrise', { c, n }))) B.sfx('cast.' + c.el) } catch (er) { }
     setTimeout(() => d.classList.add('out'), 2600); setTimeout(() => d.remove(), 3200);
   }
 

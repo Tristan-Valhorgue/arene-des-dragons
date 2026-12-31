@@ -182,6 +182,7 @@ const enVolcan=()=>!!(window.VolcanCine&&VolcanCine.isPlaying&&VolcanCine.isPlay
  enCine=()=>!!((window.CineAAA&&CineAAA.isActive&&CineAAA.isActive())||enVolcan()||ouverture());
 function lieu(){
  DED=0;const S=J.S,G=J.G,env=J.T3&&J.T3.envName;if(ouverture()){DED=3;return'antre'}
+ if(window.FilmHistoire&&FilmHistoire.actif())return'';/* le film a déjà ses musiques et ses bruitages */
  if(window.CineAAA&&CineAAA.isActive&&CineAAA.isActive()){DED=2;return CINE[humeur]||'nuit'}
  if(enVolcan())return'';/* elle a sa propre ambiance */
  if(window.Histoire&&Histoire.actif&&Histoire.actif())return decor(env)||'nuit';

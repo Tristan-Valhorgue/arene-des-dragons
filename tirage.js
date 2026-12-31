@@ -116,17 +116,17 @@ html.short #tir .tchip{font-size:13px;padding:3px 10px 3px 4px}html.short #tir .
  // Chaque film est purement visuel. Le tirage appartient exclusivement à openChest.
  const films={bois:[1.65,.49,.59],argent:[2.15,.50,.52],or:[2.95,.50,.56],
               legende:[3.65,.50,.49],magique:[3.45,.50,.60]};
- /* v331 (demande de Tristan) : plus de coffre 3D pendant l'ouverture. Le film EST la scène : il s'ouvre, les cartes en sortent, et sa dernière image
+ /* v331 (demande) : plus de coffre 3D pendant l'ouverture. Le film EST la scène : il s'ouvre, les cartes en sortent, et sa dernière image
     (coffre ouvert) reste derrière la liste du butin jusqu'à ce qu'on quitte l'écran. Film impossible (économie de données, animations réduites, réseau coupé) :
     les deux images du même film, fermé puis ouvert. Ailleurs (boutique, accueil, vitrines) les coffres 3D ne changent pas. */
  let actif=null;                                   /* {layer, cue, o, cache} : la scène affichée */
  const FM=()=>window.FilmMoment;
  const dav={};
- function charge(type){const f=FM(),t=films[type]?type:'or';if(!dav[t])dav[t]=[0,1].map(i=>{const m=new Image();m.src='img/cine/coffre-'+t+'-'+i+'.webp?v=331';return m});if(f)f.charge('coffre-'+t)}
+ function charge(type){const f=FM(),t=films[type]?type:'or';if(!dav[t])dav[t]=[0,1].map(i=>{const m=new Image();m.src='img/cine/coffre-'+t+'-'+i+'.webp?v=331';return m});if(f)f.charge('coffre-'+t);if(window.SonMoment)SonMoment.prepare('coffre',f&&f.possible()?{type:t}:{type:t,cue:matchMedia('(prefers-reduced-motion: reduce)').matches?.25:.9})}
  function cadre(W,H){                              /* le film remplit l'écran tant qu'il n'y perd presque rien, sinon il garde ses bords */
   const r=W/H,plein=r>1.5&&r<2.4,w=plein?Math.max(W,H*16/9):Math.min(W,H*16/9);return{plein,w,h:w*9/16};
  }
- const libre=a=>{a.fini=true;clearInterval(a.iv);if(a.ro)a.ro.disconnect();if(a.v)a.v.fin();if(a.son){a.son=0;FM().musique(-1)}a.layer.remove()};
+ const libre=a=>{a.fini=true;if(a.bande){a.bande.fin(250);a.bande=null}clearInterval(a.iv);if(a.ro)a.ro.disconnect();if(a.v)a.v.fin();if(a.son){a.son=0;FM().musique(-1)}a.layer.remove()};
  function scene(type,o,nb){
   css();
   const cue=films[type]||films.or,nom='coffre-'+(films[type]?type:'or'),avant=actif;
@@ -146,6 +146,8 @@ html.short #tir .tchip{font-size:13px;padding:3px 10px 3px 4px}html.short #tir .
   const taille=()=>{const f=cadre(layer.clientWidth||innerWidth,layer.clientHeight||innerHeight).plein?'cover':'contain';for(const e of [img0,img1,a.v])if(e)e.style.objectFit=f;if(a.range)recule(a)};
   if(window.ResizeObserver){a.ro=new ResizeObserver(taille);a.ro.observe(layer)}taille();
   if(avant)setTimeout(()=>libre(avant),60);         /* coffre suivant : l'ancienne image tient jusqu'à la nouvelle */
+  /* v356 : frémissement, serrure, ouverture, éclat (sons_moments.js) ; x : quand le couvercle saute */
+  const bande=(x,cue)=>{if(a.bande)a.bande.fin(0);a.cs=x;return a.bande=window.SonMoment?SonMoment.scene('coffre',{type:films[type]?type:'or',cue}):null};
   const vivant=()=>B.S.open===o&&B.S.screen==='open';
   /* écran quitté : la scène s'en va avec lui */
   a.iv=setInterval(()=>{if(!vivant()&&actif===a&&!(B.S.screen==='open'&&B.S.open&&B.S.open!==o)){actif=null;libre(a)}},60);
@@ -156,20 +158,21 @@ html.short #tir .tchip{font-size:13px;padding:3px 10px 3px 4px}html.short #tir .
    const fige=()=>{if(ouvert||a.fini)return;ouvert=true;const f=()=>{if(a.fini)return;img1.style.opacity=1;setTimeout(()=>{if(a.v){a.v.fin();a.v=null}if(a.son){a.son=0;FM().musique(-1)}},320)};(img1.decode?img1.decode():Promise.resolve()).then(f,f)};
    /* sans film : le coffre fermé tremble, un éclair, le coffre ouvert */
    const images=()=>{
-    if(suite||a.fini)return go();const doux=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if(suite||a.fini)return go();const doux=matchMedia('(prefers-reduced-motion: reduce)').matches,x=doux?.25:.9;if(bande(x,x))a.bande.saute(0);
     try{if(!doux&&img0.animate)img0.animate([{transform:'scale(1)'},{transform:'scale(1.02) rotate(-.4deg)'},{transform:'scale(1.03) rotate(.5deg)'},{transform:'scale(1.05) rotate(-.5deg)'},{transform:'scale(1.06)'}],{duration:900,easing:'ease-in'})}catch(e){}
-    setTimeout(()=>{if(suite||a.fini||!vivant())return go();try{B.sfx('chest')}catch(e){}if(!doux)eclair('#fff',a);fige();setTimeout(go,doux?150:350)},doux?250:900);
+    setTimeout(()=>{if(suite||a.fini||!vivant())return go();if(!(a.bande&&a.bande.tient()))try{B.sfx('chest')}catch(e){}if(!doux)eclair('#fff',a);fige();setTimeout(go,doux?150:350)},doux?250:900);
    };
-   skip.onclick=e=>{e.stopPropagation();fige();go()};
+   skip.onclick=e=>{e.stopPropagation();if(a.bande)a.bande.saute(a.bande.ou()<a.cs-.05?a.cs-.05:null);fige();go()};
    layer.addEventListener('pointerdown',e=>e.stopPropagation());
    const f=FM();
    if(!f||!f.possible())return images();
-   const v=a.v=f.video(nom);let att=0,av=performance.now(),temps=0,vu=false,bruit=false;      /* att : attente du film (ms), sans les moments où la page entière est figée */
+   const v=a.v=f.video(nom);v.bande=bande(cue[0]);let att=0,av=performance.now(),temps=0,vu=false,bruit=false;      /* att : attente du film (ms), sans les moments où la page entière est figée */
    v.style.cssText=pose+'opacity:0';decor.insertBefore(v,img1);taille();
    const garde=setInterval(()=>{
     if(a.fini||a.v!==v){clearInterval(garde);return go()}
     const n=performance.now();att+=Math.min(160,n-av);av=n;if(document.hidden)att=0;if(v.currentTime>temps+.005){temps=v.currentTime;att=0;if(!vu){vu=true;v.style.opacity=1;if(v.sonore()){a.son=1;f.musique(1)}}}
-    if(vu&&temps>=cue[0]){if(!bruit){bruit=true;if(!suite&&!v.sonore())try{B.sfx('chest')}catch(e){}}go()}
+    if(vu&&a.bande)a.bande.cale(v.currentTime);
+    if(vu&&temps>=cue[0]){if(!bruit){bruit=true;if(!suite&&!v.sonore()&&!(a.bande&&a.bande.tient()))try{B.sfx('chest')}catch(e){}}go()}
     if(att>(vu?2500:5000)){clearInterval(garde);if(suite)fige();else if(vu){fige();go()}else{a.v=null;v.fin();images()}}
    },40);
    v.onended=()=>{clearInterval(garde);fige();go()};
@@ -242,7 +245,7 @@ html.short #tir .tchip{font-size:13px;padding:3px 10px 3px 4px}html.short #tir .
   const son=(n,x)=>{if(!H.skip&&vivant())try{B.sfx(n,x)}catch(e){}};
   const fx3=f=>{if(!actif&&!H.skip&&vivant()&&B.V)try{f()}catch(e){}};   /* derrière le film, les effets 3D ne se verraient pas */
   /* toucher = accélérer (×3 puis ×6) ; « Passer » ou Échap = tout de suite la liste */
-  let passe=false;const passer=()=>{passe=true;H.finish()};
+  let passe=false;const passer=()=>{passe=true;if(actif&&actif.bande)actif.bande.fin(300);H.finish()};
   ov.querySelector('.tpass').addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();if(e.timeStamp-t0>400)passer()});   /* v336 : un double-toucher sur le « Passer » du film ne saute pas aussi les cartes */
   ov.addEventListener('pointerdown',()=>{H.mult=H.mult<3?3:6;const h=ov.querySelector('.thint');if(h)h.style.opacity=0});
   const key=e=>{if(e.key==='Escape'){if(!e.repeat)passer();e.preventDefault()}else if(e.key===' '||e.key==='Enter'){H.mult=H.mult<3?3:6;e.preventDefault()}};

@@ -436,7 +436,7 @@ ${dropdown('rgOrder',[['','Priorité'],['need','Manquants'],['stock','Stock'],['
       if (!plein || (o.l | 0) < NIVMIN[d.r] || (SV.gold | 0) < OR[d.r]) { render(); return true }
       SV.gold -= OR[d.r]; d.r++; d.c = 0; g.n = (g.n | 0) + 1; g.vu = 1;
       S.rgmsg = { id: a, t: `${esc(nomD(a))} passe au rang d’équipement ${d.r} !` }; S.bump = true;
-      sfx('lvl'); try { F('lvlFx')() } catch (e) { } save(); render(); return true;
+      sfx('lvl'); if (window.SonMoment) SonMoment.joue('forge', { n: d.r }); try { F('lvlFx')() } catch (e) { } save(); render(); return true;
     }
     if (c === 'rgsee') {
       if (S.screen !== 'recherche') S.rgback = S.screen === 'battle' ? 'home' : S.screen;

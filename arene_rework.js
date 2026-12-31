@@ -16,14 +16,14 @@
   const rkImg = (r, cls = 'sm') => arImg(`rank_${r.id}`, cls);
 
   const RANKS = [
-    { id: 'bronze',   n: 'Bronze',       ico: 'Bronze',       col: '#cd7f32', min: 0,    lv: 14, rew: { gold: 500,  gems: 4,  pearl: 8,  medal: 18,  chest: '' } },
-    { id: 'argent',   n: 'Argent',       ico: 'Argent',       col: '#cbd5e1', min: 1100, lv: 24, rew: { gold: 800,  gems: 6,  pearl: 12, medal: 28,  chest: '' } },
-    { id: 'or',       n: 'Or',           ico: 'Or',           col: '#fbbf24', min: 1300, lv: 36, rew: { gold: 1200, gems: 9,  pearl: 18, medal: 42,  chest: 'bois' } },
-    { id: 'platine',  n: 'Platine',      ico: 'Platine',      col: '#38bdf8', min: 1550, lv: 48, rew: { gold: 1800, gems: 12, pearl: 25, medal: 60,  chest: 'bois' } },
-    { id: 'diamant',  n: 'Diamant',      ico: 'Diamant',      col: '#818cf8', min: 1850, lv: 60, rew: { gold: 2500, gems: 16, pearl: 34, medal: 80,  chest: 'argent' } },
-    { id: 'maitre',   n: 'Maître',       ico: 'Maître',       col: '#c084fc', min: 2200, lv: 72, rew: { gold: 3400, gems: 22, pearl: 45, medal: 100, chest: 'argent' } },
-    { id: 'grand',    n: 'Grand Maître', ico: 'Grand Maître', col: '#f97316', min: 2600, lv: 82, rew: { gold: 4400, gems: 28, pearl: 55, medal: 120, chest: 'or' } },
-    { id: 'legende',  n: 'Légende',      ico: 'Légende',      col: '#fde047', min: 3100, lv: 90, rew: { gold: 5500, gems: 35, pearl: 68, medal: 145, chest: 'or' } }
+    { id: 'bronze',   n: 'Bronze',       ico: 'Bronze',       col: '#cd7f32', min: 0,    lv: 14, rew: { gold: 500,  gems: 4,  pearl: 8,  medal: 4, chest: '' } },
+    { id: 'argent',   n: 'Argent',       ico: 'Argent',       col: '#cbd5e1', min: 1100, lv: 24, rew: { gold: 800,  gems: 6,  pearl: 12, medal: 6, chest: '' } },
+    { id: 'or',       n: 'Or',           ico: 'Or',           col: '#fbbf24', min: 1300, lv: 36, rew: { gold: 1200, gems: 9,  pearl: 18, medal: 8, chest: 'bois' } },
+    { id: 'platine',  n: 'Platine',      ico: 'Platine',      col: '#38bdf8', min: 1550, lv: 48, rew: { gold: 1800, gems: 12, pearl: 25, medal: 10, chest: 'bois' } },
+    { id: 'diamant',  n: 'Diamant',      ico: 'Diamant',      col: '#818cf8', min: 1850, lv: 60, rew: { gold: 2500, gems: 16, pearl: 34, medal: 12, chest: 'argent' } },
+    { id: 'maitre',   n: 'Maître',       ico: 'Maître',       col: '#c084fc', min: 2200, lv: 72, rew: { gold: 3400, gems: 22, pearl: 45, medal: 14,  chest: 'argent' } },
+    { id: 'grand',    n: 'Grand Maître', ico: 'Grand Maître', col: '#f97316', min: 2600, lv: 82, rew: { gold: 4400, gems: 28, pearl: 55, medal: 16,  chest: 'or' } },
+    { id: 'legende',  n: 'Légende',      ico: 'Légende',      col: '#fde047', min: 3100, lv: 90, rew: { gold: 5500, gems: 35, pearl: 68, medal: 20,  chest: 'or' } }
   ];
 
   // 36 adversaires joués par l'ordinateur : [nom, score]. Un seul score par nom, le même dans la liste des adversaires et au classement
@@ -339,7 +339,7 @@
     SV.medal += rw.medal;
     if (rw.chest && SV.chests) SV.chests[rw.chest] = (SV.chests[rw.chest] | 0) + 1;
     _('save')();
-    try { _('sfx')('lvl'); } catch (e) { }
+    try { if (!(window.SonMoment && SonMoment.joue('recompense'))) _('sfx')('lvl'); } catch (e) { }
     const chestTxt = rw.chest ? ` + 1 Coffre ${rw.chest}` : '';
     st.msg = `Récompense quotidienne (${rk.n}) reçue : +${rw.gold} or, +${rw.gems} gemmes, +${rw.pearl} perles, +${rw.medal} médailles${chestTxt} !`;
     _('render')();
@@ -377,7 +377,7 @@
 
   function fin(win) {
     const G = _('G'), SV = _('SV'), ar = ensureAR();
-    if (!G || G.kind !== 'arena5') return;
+    if (!G || G.kind !== 'arena5' || G.arRew) return;
     const opp = G.arenaOpp || { winPts: 25, losePts: -15, name: 'Adversaire' };
     const oldRk = rankOf(ar.pts | 0);
     let delta = win ? opp.winPts : opp.losePts;
@@ -386,15 +386,14 @@
       ar.streak = (ar.streak | 0) + 1;
       delta += bonusSerie(ar.streak);
       const gold = 220 + oldRk.min * 0.12 | 0;
-      const medal = 18 + Math.floor(oldRk.min / 200) * 4;
+      const medal = 2 + Math.floor(oldRk.min / 500);
       SV.gold += gold;
       SV.medal += medal;
       G.arRew = { win: true, delta, gold, medal, streak: ar.streak };
     } else {
       ar.l = (ar.l | 0) + 1;
       ar.streak = 0;
-      const medal = 6;
-      SV.medal += medal;
+      const medal = 0;
       G.arRew = { win: false, delta, gold: 0, medal, streak: 0 };
     }
     ar.pts = Math.max(0, (ar.pts | 0) + delta);
@@ -407,7 +406,7 @@
     try { _('qct')('pvp'); } catch (e) { }
   }
 
-  /* combat classé quitté avant la fin (appelé par leave() d'index.html) : une défaite, sans les médailles de consolation */
+  /* combat classé quitté avant la fin (appelé par leave() d'index.html) : une défaite sans médaille */
   function quitte() {
     const G = _('G'), ar = ensureAR();
     if (!G || G.kind !== 'arena5' || G.over || G.arRew) return;
@@ -430,7 +429,7 @@
       <h2>${r.win ? `${arImg('qg_tri', 'md')} Victoire en Arène 5 contre 5 !` : `${arImg('qg_pvp', 'md')} Défaite en Arène 5 contre 5`}</h2>
       <p class="sub">${rkImg(r.newRk, 'md')} <b>${r.newRk.n}</b> · <b>${ar.pts} pts</b> (${r.delta >= 0 ? '+' : ''}${r.delta} pts)${r.streak >= 3 ? ` · Série ×${r.streak}` : ''}</p>
       ${r.promoted ? `<p style="color:#ffd166;font-weight:800;margin:6px 0">Promotion au rang ${rkImg(r.newRk, 'sm')} ${r.newRk.n} ! Tes récompenses quotidiennes augmentent !</p>` : ''}
-      <p class="rew">${r.gold ? `${arImg('res_gold', 'xs')} +${r.gold} or · ` : ''}${arImg('res_medal', 'xs')} +${r.medal} médailles d’arène</p>
+      <p class="rew">${r.gold ? `${arImg('res_gold', 'xs')} +${r.gold} or · ` : ''}${r.medal?`${arImg('res_medal', 'xs')} +${r.medal} médailles d’arène`:'Aucune médaille en cas de défaite.'}</p>
       <div class="rowb"><button class="btn big" data-go="pvp">Retour à l’Arène</button></div>
     </div>`;
   }

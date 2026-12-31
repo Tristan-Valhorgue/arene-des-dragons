@@ -325,7 +325,7 @@
     return `<div class="ge-2c"><div class="ge-g"><div class="ge-carte" data-z="ca"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><path class="a" d="${trace(0, tot - 1)}"/><path class="b" d="${trace(0, tot - 1)}"/><path class="c" d="${trace(0, Math.max(0, max - 1))}"/></svg><i class="ge-nuit" style="background:${nuit}"></i>${chs}${noeuds.join('')}</div>
       <section class="ge-et" data-z="et"><div class="ge-et-t"><h3>${S.id}. ${esc(S.n)}</h3><small>${pl(S.waves.length, 'vague')} · ${nv}${dej ? ' · déjà gagnée' : ''}</small><p>${esc(ch.desc)}</p></div>
         <div class="ge-et-e"><small>Ennemis</small><div>${ennemis(S).slice(0, 9).map(id => portrait(id)).join('')}</div></div>
-        <div class="ge-et-r"><small>${dej ? (fini ? 'Entraînement · rien de plus aujourd’hui' : 'Rejouer · sans jetons') : 'Première victoire'}${mul > 1 ? ' · groupe +' + Math.round((mul - 1) * 100) + ' %' : ''}${or ? ' · or de guilde +' + or + ' %' : ''}</small><div>${fini ? '' : gains(butin)}</div></div></section></div>
+        <div class="ge-et-r"><small>${dej ? (fini ? 'Entraînement · rien de plus aujourd’hui' : 'Rejouer · sans jetons ni médailles') : 'Première victoire'}${mul > 1 ? ' · groupe +' + Math.round((mul - 1) * 100) + ' %' : ''}${or ? ' · or de guilde +' + or + ' %' : ''}</small><div>${fini ? '' : gains(butin)}</div></div></section></div>
       ${panneau('camp')}</div>`;
   }
 
@@ -334,10 +334,14 @@
   const PAL = [[10, 'Bronze', 22], [25, 'Argent', 42], [50, 'Or', 65], [75, 'Platine', 88], [100, 'Vaincu', 115]];
   function raid() {
     const gm = E.ensureSave(), c = cibleRaid(), R = E.RAIDS[c[0]], T = E.TIERS[c[1]], rec = r => gm.best[r.id + '_t' + T.id] | 0, b = rec(R), m = T.rewMul;
+    const groupe = grp().groupe, mul = E.multiplicateur(groupe?.mode === 'raid' ? arr(groupe.joueurs).length : 1);
+    const prime = E.primeRaid(R,T,b,100,mul), reste = window.Limites ? Limites.reste('raid') : 1;
+    const facteur = m * mul * (b>=100 ? (reste ? .23 : 0) : 1.15 - ([...PAL].reverse().find(p=>b>=p[0])?.[2]||0)/100);
+    const prev = {gold:Math.round(R.rew.gold*facteur*(1+E.gldLvlInfo(gm.gxp).goldPct/100)),pearl:Math.round(R.rew.pearl*facteur),medal:prime.medal,steel:Math.round(R.rew.steel*facteur)};
     return `<div class="ge-2c"><div class="ge-g"><div class="ge-tiers" data-z="ti">${E.TIERS.map((t, i) => `<button class="${i === c[1] ? 'on' : ''}" style="--tc:${t.col}" data-x="gld:tier:${i}"><b>${t.name}</b><small><i>${t.sub} · </i>butin ×${String(t.rewMul).replace('.', ',')}</small></button>`).join('')}</div>
       <div class="ge-raids gld-def" data-z="ra">${E.RAIDS.map((r, i) => { const p = rec(r); return `<button class="ge-rd${i === c[0] ? ' on' : ''}" style="--im:url(img/guilde/${r.id}.webp)" data-x="gld:rb:${i}"><span class="ge-rd-t"><b>${r.name}</b><small>${esc(r.bossName.split(' · ')[0])}</small></span>${p ? `<span class="ge-rec${p >= 100 ? ' ok' : ''}">${p >= 100 ? 'Vaincu' : `Record ${p} %`}</span>` : ''}</button>` }).join('')}</div>
-      <section class="ge-pal" data-z="pa"><div class="ge-pal-t"><h3>${R.name} <button type="button" class="raid-guide" data-x="gld:guideRaid">Règles</button></h3><small>${esc(R.technique || R.sub)}</small><div>${b >= 100 && window.Limites && Limites.reste('raid') < 1 ? '<small>Entraînement · rien de plus aujourd’hui</small>' : gains({ gold: R.rew.gold * m, pearl: R.rew.pearl * m, medal: R.rew.medal * m, steel: R.rew.steel * m }, Math.round(110 * m))}</div></div>
-        <div class="ge-jauge"><div class="ge-jb"><i style="width:${b}%"></i>${PAL.map(p => `<u class="${b >= p[0] ? 'ok' : ''}" style="left:${p[0]}%"></u>`).join('')}</div><div class="ge-jt">${PAL.map(p => `<span class="${b >= p[0] ? 'ok' : ''}" style="left:${p[0]}%"><b>${p[0]}<i> %</i></b><i>${p[1]}</i></span>`).join('')}</div><small>Série ${E.RAIDS.filter(r=>rec(r)>=100).length}/${E.RAIDS.length} · Tous les boss vaincus = coffre mythique. Jetons sur nouveaux paliers uniquement.</small></div></section></div>
+      <section class="ge-pal" data-z="pa"><div class="ge-pal-t"><h3>${R.name} <button type="button" class="raid-guide" data-x="gld:guideRaid">Règles</button></h3><small>${esc(R.technique || R.sub)}</small><div>${b >= 100 && window.Limites && Limites.reste('raid') < 1 ? '<small>Entraînement · rien de plus aujourd’hui</small>' : gains(prev, prime.tokens)}</div></div>
+        <div class="ge-jauge"><div class="ge-jb"><i style="width:${b}%"></i>${PAL.map(p => `<u class="${b >= p[0] ? 'ok' : ''}" style="left:${p[0]}%"></u>`).join('')}</div><div class="ge-jt">${PAL.map(p => `<span class="${b >= p[0] ? 'ok' : ''}" style="left:${p[0]}%"><b>${p[0]}<i> %</i></b><i>${p[1]}</i></span>`).join('')}</div><small>Série ${E.RAIDS.filter(r=>rec(r)>=100).length}/${E.RAIDS.length} · Tous les boss vaincus = coffre mythique. Jetons et médailles sur nouveaux paliers. Reprise : 20 % des ressources.</small></div></section></div>
       ${panneau('raid')}</div>`;
   }
 
@@ -471,11 +475,11 @@
       box.className = 'raid-manuel';
       box.innerHTML = `<form method="dialog"><h2>Le raid en deux temps</h2>
         <p><b>1 · La bataille.</b> Choisis le boss et la difficulté. Protège tes dragons pendant la mêlée. Les survivants affrontent ensuite le boss avec les PV qui leur restent.</p>
-        <p><b>2 · Le boss.</b> Élimine le boss et ses gardes pour atteindre 100 %. Les ressources ordinaires se gagnent ${window.Limites ? `${Limites.max('raid')} fois par jour, tous Raids ensemble. Après, tu peux encore t’entraîner ou aider tes amis, et un nouveau palier est toujours payé` : 'à chaque essai'}. La jauge mesure la part de ses PV retirée pendant cet essai. Même en cas de défaite, le meilleur palier atteint rapporte du butin dès 10 %.</p>
+        <p><b>2 · Le boss.</b> Élimine le boss et ses gardes pour atteindre 100 %. Le premier passage d’un palier donne la différence avec ton précédent record. Ensuite, une reprise donne 20 % de l’or, des perles et de l’acier du palier atteint, ${window.Limites ? `${Limites.max('raid')} fois par jour, tous Raids ensemble. Après, tu peux encore t’entraîner ou aider tes amis, et un nouveau palier est toujours payé` : 'à chaque essai'}. La jauge mesure la part de ses PV retirée pendant cet essai. Même en cas de défaite, le meilleur palier atteint rapporte du butin dès 10 %.</p>
         ${E.RAIDS[cibleRaid()[0]].conseil ? '<p>' + esc(E.RAIDS[cibleRaid()[0]].conseil) + '</p>' : ''}
         <p>Part du butin de base de la difficulté choisie, avant bonus de groupe</p>
         ${PAL.map(([min, nom, part]) => `<div><b>${min} % · ${nom}</b><span>${part} %${min >= 75 ? ' + module' : ''}${min === 100 ? ' + coffre d’or' : ''}</span></div>`).join('')}
-        <p>Les jetons et l’expérience de guilde récompensent uniquement les nouveaux paliers. Le module et le coffre d’or se gagnent une fois par boss et difficulté. Vaincs tous les boss dans une même difficulté pour recevoir un coffre mythique.</p>
+        <p>Les médailles, les jetons et l’expérience de guilde récompensent uniquement les nouveaux paliers. Le module et le coffre d’or se gagnent une fois par boss et difficulté. Vaincs tous les boss dans une même difficulté pour recevoir un coffre mythique.</p>
         <button class="btn big">Compris</button></form>`;
       box.onclose = () => box.remove();
       document.body.appendChild(box); box.showModal(); return true;

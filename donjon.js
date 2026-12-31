@@ -27,9 +27,10 @@ const PROF=[
 const prof=f=>clamp(Math.ceil(f/10),1,3)-1;
 /* réglages des étages 11 à 30 (validés par les simulations, voir essais/titans/) */
 const DREG={L0:100,Lp:2.5,hx0:2,hxp:.06,ax0:1.5,axp:.025,gh:6.6,ghp:.12,eh:3.2,
- /* médailles (pour les éclats des champions) : 1re victoire 30 par étage, géants 15/20/25/30 : 120/150/180/250 ; rejouer : 10, géant 40 */
- medal:{etage:30,geant:{15:120,20:150,25:180,30:250},rejoue:10,rejoueGeant:40},
- first:f=>({pearl:20+10*f,gold:300*f,gems:6+Math.floor((f-10)/4),fr:6+f,sim:3,medal:GEANT(f)?DREG.medal.geant[f]:DREG.medal.etage}),again:f=>({pearl:5+Math.round((f-10)/2),gold:60*f,gems:0,fr:3,sim:1,medal:GEANT(f)?DREG.medal.rejoueGeant:DREG.medal.rejoue})};
+ /* Même barème de médailles si donjon_rework.js est absent. */
+ medal:f=>GEANT(f)?({15:32,20:40,25:48,30:60})[f]:5+Math.ceil(f/2),
+ first:f=>({pearl:20+10*f,gold:300*f,gems:6+Math.floor((f-10)/4),fr:6+f,sim:3,medal:DREG.medal(f)}),
+ again:f=>({pearl:5+Math.round((f-10)/2),gold:60*f,gems:0,fr:3,sim:0,medal:0})};
 const DB2=['golem','manticore','troll','griffon','kaldera','basilic','sarn','ogre','paladin','leviathan',
  'necro','sentinelle','yeti','panthere','gaia','orquechef','griffon','mage','celeste','erebe'];
 const DG2=[['salamandre','forban','chamane'],['hyene','berserker','sorciere'],['orque','givreux','pretresse'],['aigle','lancier','mage'],['salamandre','golem','chevalier'],
@@ -394,7 +395,8 @@ function msg(t,s,cls){E.msg=t?{t,s,cls}:null;montreMsg()}
 function montreMsg(){const el=document.querySelector('.dq-msg');if(!el)return;const m=E.msg;el.className='dq-msg'+(m?' on '+(m.cls||''):'');if(m)el.innerHTML=`<h2>${m.t}</h2>${m.s?`<p>${m.s}</p>`:''}`}
 function fondu(on){const el=document.querySelector('.dq-fade');if(el)el.classList.toggle('on',!!on)}
 const modTx=(k,f)=>{let T=null;try{T=window.Rangs&&Rangs.modtx?Rangs.modtx():null}catch(e){}const t=T&&T[k],p=t?t[f?0:1]:0;return p>=100?' · 1 module':p?` · module (${p} %)`:''};
-const lootTxt=r=>r&&r.entr?'rien de plus aujourd’hui, c’était un entraînement':r?`+${r.gold.toLocaleString('fr-FR')} or · +${r.pearl} perles${r.gems?` · +${r.gems} gemmes`:''}${r.medal?` · +${r.medal} médailles`:''} · +${r.steel} acier · +${r.fr?r.fr[1]:0} fragments · +${r.sim} carte${r.sim>1?'s':''}${r.gear?' · 1 module':''}${gainsPalier(r)}`:'';
+const cartesTxt=(n,prefix='')=>n?` · ${prefix}${n} carte${n>1?'s':''}`:'';
+const lootTxt=r=>r&&r.entr?'rien de plus aujourd’hui, c’était un entraînement':r?`+${r.gold.toLocaleString('fr-FR')} or · +${r.pearl} perles${r.gems?` · +${r.gems} gemmes`:''}${r.medal?` · +${r.medal} médailles`:''} · +${r.steel} acier · +${r.fr?r.fr[1]:0} fragments${cartesTxt(r.sim,'+')}${r.gear?' · 1 module':''}${gainsPalier(r)}`:'';
 /* bonus de palier : coffre, relique du boss, morceaux de pièces */
 function gainsPalier(r){const n=(r.rg||[]).reduce((a,o)=>a+o.n,0),c=r.djChest&&B.CH&&B.CH[r.djChest];return `${n?` · +${n} morceau${n>1?'x':''}`:''}${r.djChest?' · 1 '+(c?c.n.toLowerCase():'coffre'):''}${r.djRelic?' · '+String(r.djRelic).replace(/<[^>]*>/g,'').trim():''}`}
 function eclats(fl){
@@ -468,6 +470,10 @@ async function retour(P){
 /* passage d'une profondeur à la suivante : la caméra plonge au travers du seuil de runes, la lumière change */
 async function passage(g,f){
  const i=prof(f+1),Pn=PROF[i],s=E.seuils&&E.seuils[i-1];
+ if(window.FilmHistoire){   /* v356 : l'escalier filmé à la place de la plongée 3D */
+  msg(null);const r=await FilmHistoire.joue(i===1?'m-forges':'m-abime',{garde:()=>g===E.gen&&E.live});if(g!==E.gen||!E.live)return;
+  if(r!=='non'){E.s=E.sT=f+1;E.f=f+1;E.cam=null;besoin();msg(i===1?'Deuxième profondeur':'Troisième profondeur',`${Pn.n} · les ennemis deviennent bien plus forts`,'sub');B.sfx('cast',i===1?'feu':'ombre');await pause(1900);return}
+ }
  msg(i===1?'Deuxième profondeur':'Troisième profondeur',`${Pn.n} · les ennemis deviennent bien plus forts`,'sub');B.sfx('cast',i===1?'feu':'ombre');
  camNav(f,_p,_l);const p0=_p.clone(),l0=_l.clone(),Y=s?s.y:hy(f+.5),mid=new V3(0,Y,0);E.cam={pos:p0.clone(),look:l0.clone(),k:1};
  await anim(1100,p=>{E.cam.pos.lerpVectors(p0,new V3(0,Y+9,0),sm(p));E.cam.look.lerpVectors(l0,mid,sm(p));if(s)s.m.opacity=.5+p*.9});
@@ -580,7 +586,7 @@ function vue(){
  <p class="dq-pf" style="--pc:${PROF[pi].c}">${['Première','Deuxième','Troisième'][pi]} profondeur · ${PROF[pi].n}</p>
  <div class="dq-b">${B.pic(b)}<span><b>${window.DonjonBosses?DonjonBosses.info(f).title:b.name}</b><small>${d.dix||`${d.giant?'Boss Géant':'Boss'} · niveau ${d.L} · gardiens : ${gs.join(', ')}`}</small></span></div>
  ${window.DonjonBosses?DonjonBosses.cardHtml(f):''}
- <p class="dq-r">${rec?`<span class="dq-ok">Reçu${E.recap.f!==f?` à l’étage ${E.recap.f}`:''} : ${E.recap.t}</span>`:done&&window.Limites&&Limites.reste('dj')<1?'':`${done?'Rejouer':'Première victoire'} : <b>${r.pearl} perles</b> · <b>${(r.gold).toLocaleString('fr-FR')} or</b>${r.gems?` · <b>${r.gems} gemmes</b>`:''}${r.medal?` · <b>${r.medal} médailles</b>`:''} · ${25+6*f} acier · ${r.fr} fragments · ${r.sim} carte${r.sim>1?'s':''}${modTx('dj',!done)}`}</p>
+ <p class="dq-r">${rec?`<span class="dq-ok">Reçu${E.recap.f!==f?` à l’étage ${E.recap.f}`:''} : ${E.recap.t}</span>`:done&&window.Limites&&Limites.reste('dj')<1?'':`${done?'Rejouer':'Première victoire'} : <b>${r.pearl} perles</b> · <b>${(r.gold).toLocaleString('fr-FR')} or</b>${r.gems?` · <b>${r.gems} gemmes</b>`:''}${r.medal?` · <b>${r.medal} médailles</b>`:''} · ${25+6*f} acier · ${r.fr} fragments${cartesTxt(r.sim)}${modTx('dj',!done)}`}</p>
  ${ok?'':`<p class="dq-t">${scelle(f)?'Termine l’Histoire (étape 100) et franchis l’étage 20 pour ouvrir l’Abîme.':`Franchis d’abord l’étage ${cl+1}.`}</p>`}
  <div class="dq-tm"><span class="dq-tmp">${team.map(id=>B.pic(B.byId(id))).join('')}</span><span class="dq-tmi">${team.length?`${team.length}/5 · ${B.SHORT()?'puiss.':'puissance'} ${tp}`:'Aucun dragon dans l’équipe'}</span>${B.teamPick?`<button class="btn ghost dq-tmb" data-x="djv:eq:1">${B.SHORT()?'Changer':'Changer l’équipe'}</button>`:''}</div>
  <div class="dq-a">${done&&window.Limites?Limites.puce('dj'):''}<button class="btn ghost dq-ar" data-x="djv:to:${f-1}"${f>1?'':' disabled'} aria-label="Remonter à l’étage ${f-1}" title="Remonter">▲</button>${btn}<button class="btn ghost dq-ar" data-x="djv:to:${f+1}"${f<NF?'':' disabled'} aria-label="Descendre à l’étage ${f+1}" title="Descendre">▼</button></div></aside>

@@ -1122,6 +1122,7 @@ async function lancer(){
 /* boss d'un étage battu pour la 1re fois : on descend à l'étage suivant */
 async function descente(g,j){
  const et=ET(j),Z=ETAGES[et];cine(1);fondu(1);await pause(700);if(g!==E.gen||!E.live)return;
+ if(et===2&&window.FilmHistoire){msg(null);await FilmHistoire.joue('m-fonte',{garde:()=>g===E.gen&&E.live});if(g!==E.gen||!E.live)return}
  refaire(et);E.f=j;E.s=-1.2;E.sT=LO(j);fondu(0);msg(Z.nom,Z.intro,'titre');F('sfx')('cast','ombre');
  await anim(2600,p=>{E.s=lerp(-1.2,LO(j),sm(p))});if(g!==E.gen)return;await pause(1600);if(g!==E.gen)return;
  msg(null);cine(0);E.s=E.sT=LO(j);F('render')();
@@ -1139,11 +1140,11 @@ async function retour(P){
  }else{await pause(400);F('shake')(400);F('sfx')('debuff');msg('Repoussé','Conseil : '+P.conseil,'def');E.recap={i,c:P.conseil};await pause(3600);if(g!==E.gen)return}
  msg(null);cine(0);F('render')();
 }
-/* sortie de l'étage 1 : course vers la lumière, puis la plage (la Côte) */
+/* sortie de l'étage 1 : le film de la grotte et des voiles noires (v356 : il remplace la course en 3D et ne repasse pas à l'arrivée sur la Côte), puis la plage */
 async function sortie(g0){
- const g=g0||++E.gen;cine(1);E.plage=0;msg('Un courant d’air salé…','Des maillons de fer balisent la sortie.','titre');F('sfx')('cast','lumiere');
- const s0=E.s;await anim(3000,p=>{E.s=lerp(s0,9.6,sm(p))});if(g!==E.gen)return;
- fondu(1,1);await pause(700);if(g!==E.gen||!E.live)return;
+ const g=g0||++E.gen,tx='Ces chaînes retiennent des dragons. Coupe la route du convoi avant le volcan.';cine(1);E.plage=0;msg(null);
+ try{if(g0)await escale(2,tx);else if(window.FilmMoment)await FilmMoment.joue('escale-2',{fichier:'escale-2',texte:tx,garde:()=>E.live})}catch(e){console.warn('Caverne (film) :',e)}
+ if(g!==E.gen||!E.live)return;fondu(1,1);await pause(420);if(g!==E.gen||!E.live)return;
  plage();fondu(0,1);msg('La Côte','Les chaînes sont à bord. Rattrape les voiles noires en vol.','titre');F('sfx')('win');
  await pause(3200);if(g!==E.gen)return;const c=prog();if(!c.fin){c.fin=1;F('save')()}msg(null);cine(0);E.flyStart=!!CHX[2]?.ouvert();F('render')();
 }

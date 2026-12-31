@@ -65,7 +65,7 @@
   rows.forEach(r=>r.text=fold(r.text));
   const order=kind==='draft'?dragons.filter(([k])=>['role','rarity','element','name'].includes(k)):dragon?dragons:[['index',gear?'Tri du jeu':'Recommandé'],['name','Nom'],...(kind==='sources'?[]:[['qty','Fragments']]),...(gear?[['rarity','Rareté'],['level','Niveau']]:[])];
   const bar=document.createElement('div');bar.className='ax-bar ax-'+kind;bar.dataset.k=key;
-  /* v322 (demande de Tristan) : les icônes d'éléments cherchent dans la liste, elles ne composent plus l'équipe ; toucher la même icône montre de nouveau tout */
+  /* v322 (demande) : les icônes d'éléments cherchent dans la liste, elles ne composent plus l'équipe ; toucher la même icône montre de nouveau tout */
   const camps=dragon?Object.entries(els).map(([k,e])=>({k,n:e.n,c:e.c,nb:rows.filter(r=>r.element===e.n).length})):[];
   if(st.element&&!camps.some(x=>x.nb&&x.n===st.element))st.element='';
   const icones=camps.filter(x=>x.nb).length>1?`<span class="ax-els" role="group" aria-label="Chercher par élément">${camps.map(x=>`<button type="button" class="ax-el" data-axel="${escape(x.n)}" style="--ec:${x.c}" title="${escape(x.n)} (${x.nb})" aria-label="${escape(x.n)}"${x.nb?'':' disabled'}><img src="img/icons/el_${x.k}.webp?v=296" alt="" draggable="false"></button>`).join('')}</span>`:'';

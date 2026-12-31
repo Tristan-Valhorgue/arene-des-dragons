@@ -118,7 +118,7 @@
     const dv = memo(); st.file = st.file.filter(x => dv[x] !== 2);
     if (!st.file.length) return;
     let hist = false; try { hist = !!(window.Histoire && Histoire.actif && Histoire.actif()) } catch (e) { }
-    if (hist || document.querySelector('.cpov,.cniv,.niv-ov') || _('S').screen !== 'home') { setTimeout(jouer, 700); return }   // après l'annonce « Niveau n ! » (compte.js / niveau_recompense.js) et les scènes d'histoire
+    if (hist || document.querySelector('.cpov,.cniv,.niv-ov,.caaa-ov') || _('S').screen !== 'home') { setTimeout(jouer, 700); return }   // après l'annonce « Niveau n ! » (compte.js / niveau_recompense.js) et les scènes d'histoire
     const k = st.file.shift(), n = seuil(k), aussi = st.file.filter(x => seuil(x) === n);
     st.file = st.file.filter(x => seuil(x) !== n);
     const d = document.createElement('div');
@@ -128,12 +128,12 @@
       + (aussi.length ? `<i>Et aussi : ${aussi.map(x => NOM[x][1]).join(', ')}</i>` : '')
       + `<em>Touche pour continuer</em></div>`;
     document.body.appendChild(d); st.ov = d;
-    try { _('sfx')('lvl') } catch (e) { }
+    try { if (!(window.SonMoment && SonMoment.joue('mode'))) _('sfx')('lvl') } catch (e) { }
     let t = 0;
     const fin = e => {
       if (e) { e.preventDefault(); e.stopPropagation() }
       if (st.ov !== d) return;
-      clearTimeout(t); st.ov = null; d.classList.add('out'); removeEventListener('keydown', cle, true);
+      clearTimeout(t); if (window.SonMoment) SonMoment.arrete(500); st.ov = null; d.classList.add('out'); removeEventListener('keydown', cle, true);
       setTimeout(() => d.remove(), 260);
       [k].concat(aussi).forEach(eclat);
       setTimeout(jouer, st.file.length ? 320 : 0);
@@ -166,7 +166,7 @@
       if (ks && d[ks] === 1) { d[ks] = 2; _('save')() }   // première visite
       if (S.screen === 'home') {
         const neuf = K.filter(k => ok(k) && !d[k]);
-        if (neuf.length) { neuf.forEach(k => { d[k] = 1; st.file.push(k) }); _('save')() }
+        if (neuf.length) { neuf.forEach(k => { d[k] = 1; st.file.push(k) }); _('save')(); if (window.SonMoment) SonMoment.prepare('mode') }
       }
       masquer();
       if (S.screen === 'home' && st.file.length) setTimeout(jouer, 450);

@@ -147,7 +147,8 @@ html.rot .niv-rew{padding:7px 9px}
 
     try {
       const sfx = _('sfx');
-      if (sfx) {
+      if (window.SonMoment && SonMoment.joue('compte', { palier: isPalier, coffre: chests > 0, sur: 1 })) { /* v356 */ }
+      else if (sfx) {
         sfx('lvl');
         sfxT = setTimeout(() => { try { if (alive) sfx('chest'); } catch (e) { } }, 220);
       }

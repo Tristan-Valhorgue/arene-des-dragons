@@ -254,6 +254,27 @@ html.short #onb-qg-dock .oh-htxt b{font-size:14px}
 html.short #onb-qg-dock .oh-htxt small,html.short #onb-qg-dock .oh-arr{display:none}
 html.short #onb-qg-dock .od-row{gap:5px}
 html.short #onb-qg-dock .od-ico{font-size:14px}
+/* v338 : la Boutique, juste sous l'Histoire, en or plein. Quêtes et Cadeau partagent une ligne pour garder la hauteur d'avant. */
+#onb-qg-dock button.oh-shop{padding:9px 16px 9px 10px;border-color:#fff0b8;color:#3a1602;overflow:hidden;
+  background:linear-gradient(180deg,#ffe48f 0%,#ffc247 46%,#f0922a 100%);
+  box-shadow:0 10px 28px rgba(0,0,0,.55),0 0 26px rgba(255,178,60,.55),inset 0 1px 0 rgba(255,255,255,.75)}
+#onb-qg-dock button.oh-shop:hover{border-color:#fff;box-shadow:0 12px 32px rgba(0,0,0,.6),0 0 36px rgba(255,190,80,.8),inset 0 1px 0 rgba(255,255,255,.85)}
+#onb-qg-dock .oh-shop::after{content:'';position:absolute;top:-30%;bottom:-30%;left:-40%;width:26%;transform:skewX(-20deg);pointer-events:none;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.62),transparent);animation:ohReflet 5.5s ease-in-out 1.5s infinite}
+@keyframes ohReflet{0%,72%{left:-40%}100%{left:125%}}
+#onb-qg-dock .oh-coffre{width:46px;height:42px;flex:none;display:grid;place-items:center}
+#onb-qg-dock .oh-coffre img{width:54px;height:54px;max-width:none;object-fit:contain;display:block;filter:drop-shadow(0 3px 5px rgba(70,25,0,.55))}
+#onb-qg-dock .oh-shop .oh-htxt b{color:#441a02;text-shadow:0 1px 0 rgba(255,255,255,.5)}
+#onb-qg-dock .oh-shop .oh-htxt small{color:#5f2c06;font-weight:800}
+#onb-qg-dock .oh-shop .oh-arr{color:#5a2604}
+#onb-qg-dock .od-row{display:grid;grid-template-columns:1fr 1fr}
+#onb-qg-dock #onb-btn-evt,#onb-qg-dock .od-row:not(:has(#onb-btn-quests)) #onb-btn-daily{grid-column:1/-1}
+#onb-qg-dock #onb-btn-quests,#onb-qg-dock .od-row:has(#onb-btn-quests) #onb-btn-daily{padding-left:12px;padding-right:12px;gap:8px;white-space:nowrap}
+html.short #onb-qg-dock button.oh-shop{padding:4px 10px 4px 6px}
+html.short #onb-qg-dock .oh-coffre{width:30px;height:27px}
+html.short #onb-qg-dock .oh-coffre img{width:36px;height:36px}
+html.short #onb-qg-dock #onb-btn-quests,html.short #onb-qg-dock .od-row:has(#onb-btn-quests) #onb-btn-daily{padding-left:8px;padding-right:8px;gap:5px}
+@media(prefers-reduced-motion:reduce){#onb-qg-dock .oh-shop::after{animation:none;display:none}}
 @keyframes onbBounce{50%{transform:scale(1.2)}}
 @media(prefers-reduced-motion:reduce){#onb-hist-cta,#onb-qg-dock .od-dot{animation:none!important}#onb-qg-dock button{transition:none!important}}
 
@@ -979,7 +1000,7 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
       const cineMap = { 0: 'cine_03', 1: 'cine_04', 2: 'cine_05', 3: 'cine_06', 4: 'cine_07', 5: 'cine_08', 9: 'cine_10' };
       const cineId = (idx === 9 && !done) ? 'monde-9' : cineMap[idx] || (idx < 10 ? (done ? ('fin-' + idx) : ('monde-' + idx)) : idx < 15 ? (done ? 'c2-fin-' : 'c2-monde-') + idx : '');
       const btnPlay = unlocked
-        ? `<button class="oh-go" data-onb-st="${done ? base + chLen : nextSt}">${done ? 'Rejouer le boss' : `Jouer · Étape ${prog + 1}/${chLen}`}</button>`
+        ? `<button class="oh-go" data-onb-st="${done ? base + chLen : nextSt}">${done ? 'Rejouer sans butin' : `Jouer · Étape ${prog + 1}/${chLen}`}</button>`
         : `<button class="oh-go" disabled>Verrouillé</button>`;
       const btnCine = idx === 16 && done && window.SermentFinal ? '<button class="oh-cine" data-onb-cine="serment">▶ Le Dernier Serment</button>' : !cineId ? '' : `<button class="oh-cine" data-onb-cine="${cineId}"${unlocked ? '' : ' disabled'}>▶ Cinématique</button>`;
       const rewTxt = idx < 5 ? `<img class="rpg-ic xs" src="img/icons/sh_chest_or.webp?v=296" alt="" draggable="false"> 1 Coffre d’or garanti${done ? ' ✓' : ''}` : `<img class="rpg-ic xs" src="img/icons/qg_camp.webp?v=296" alt="" draggable="false"> ${idx < 10 ? 'Chapitre de la Coalition' : idx < 15 ? 'La Marée d’Abysmalis' : idx === 15 ? 'Les portes du Panthéon' : 'Gardien des Cinq · 1 coffre mythique'}${done ? ' ✓' : ''}`;
@@ -1246,14 +1267,25 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
             <span class="oh-hico">${onbImg('img/icons/dock_histoire.webp?v=296')}</span>
             <span class="oh-htxt"><b>${hsNow>=maxStD?'HISTOIRE':'CONTINUER L’HISTOIRE'}</b><small>${histSub}</small></span>
             <span class="oh-arr">›</span>
+          </button>
+          <button id="onb-btn-shop" class="oh-hero oh-shop" aria-label="Boutique">
+            <span class="oh-coffre"><img src="img/icons/sh_chest_magique.webp" alt="" draggable="false"></span>
+            <span class="oh-htxt"><b>BOUTIQUE</b><small>Coffres, dragons et gemmes</small></span>
+            <span class="oh-arr">›</span>
           </button>` : ''}
           <div class="od-row">
             <button id="onb-btn-evt"><span class="od-ico">${onbImg('img/icons/dock_evt.webp?v=296')}</span> Événements${evN ? `<span class="od-dot">${evN}</span>` : ''}</button>
-            ${questsOk ? `<button id="onb-btn-quests"><span class="od-ico">${onbImg('img/icons/dock_quetes.webp?v=296')}</span> Quêtes du jour${qr > 0 ? `<span class="od-dot">${qr}</span>` : ''}</button>` : ''}
-            <button id="onb-btn-daily"><span class="od-ico">${onbImg('img/icons/dock_cadeau.webp?v=296')}</span> Cadeau du jour${ds.ready ? '<span class="od-dot">!</span>' : ''}</button>
+            ${questsOk ? `<button id="onb-btn-quests" aria-label="Quêtes du jour"><span class="od-ico">${onbImg('img/icons/dock_quetes.webp?v=296')}</span> Quêtes${qr > 0 ? `<span class="od-dot">${qr}</span>` : ''}</button>` : ''}
+            <button id="onb-btn-daily" aria-label="Cadeau du jour"><span class="od-ico">${onbImg('img/icons/dock_cadeau.webp?v=296')}</span> Cadeau${ds.ready ? '<span class="od-dot">!</span>' : ''}</button>
           </div>`;
         const bh = document.getElementById('onb-btn-hist');
         if (bh) bh.onclick = () => openStoryModal();
+        const bs = document.getElementById('onb-btn-shop');
+        if (bs) bs.onclick = () => {
+          const S0 = J('S'), render = J('render'), sfx = J('sfx');
+          try { if (sfx) sfx('ui'); } catch (e) { }
+          if (S0) { S0.screen = 'shop'; if (render) render(); }
+        };
         const be = document.getElementById('onb-btn-evt');
         if (be) be.onclick = () => {
           const S0 = J('S'), render = J('render'), sfx = J('sfx');
@@ -1268,7 +1300,9 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
         };
         document.getElementById('onb-btn-daily').onclick = () => openDailyModal();
       }
+      if (window.Installer) Installer.accueil(showHistBtn);
     } else {
+      if (window.Installer) Installer.accueil(false);
       removeEl('onb-qg-dock');
     }
 

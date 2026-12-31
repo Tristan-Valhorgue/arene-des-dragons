@@ -309,7 +309,7 @@
       aside.innerHTML=caption.textContent='';
       progress.style.width='0%';
       if(indisponible)return basculer(false);
-      if(!film.src)film.src='img/cine/Le_Dernier_Serment.mp4?v=343';
+      if(!film.src)film.src=window.FilmHistoire?FilmHistoire.adresse('dernier-serment'):'https://areneddra.fr/films/1/h-dernier-serment.mp4';
       else film.currentTime=0;
       resume();
     }
@@ -356,7 +356,7 @@
         plan=n;
         caption.textContent=line;
         aside.innerHTML=n===10?'<b>Le Dernier Serment</b>':n===11?
-          '<small>Arène des Dragons</small><b>Tristan</b><span>Création et direction du jeu</span><span>Merci à toi, Lieur.</span>':
+          '<small>Arène des Dragons</small><b>Areneddra</b><span>Création et direction du jeu</span><span>Merci à toi, Lieur.</span>':
           n===12?'<small>Le Donjon</small>':'';
         aside.style.transform=n===12?'translateY(-34%)':'none';
       }

@@ -17,7 +17,7 @@
 (function(){
 'use strict';
 let J=null,LORE=null,CH=null;
-const F=n=>J(n),SVx=()=>J?F('SV'):null,Sx=()=>F('S'),V=()=>!!F('V');
+const F=n=>J(n),SVx=()=>J?F('SV'):null,Sx=()=>F('S'),V=()=>!!F('V'),D3=()=>V()&&!/^(astrae|nihil|liberation|ouverture|epilogue)$/.test(H.id);
 const H={on:0,sc:null,o:null,id:'',i:-1,t:0,ms:0,tx:'',n0:0,acts:[],g:null,decor:'',ecran:'',res:null,raf:0,last:0,att:0,trans:0,fov:50,fovPunch:0,pause:0,ambT:0,w:0,h:0,ev:{},logo:0,img:null};
 const AUTO=['ouverture','epilogue','astrae','nihil'];
 const NW=()=>Math.min(10,(F('WORLDS')||[]).length,(F('STORY')||[]).length);
@@ -171,10 +171,30 @@ function construire(id,o){
 /* ---------- lecteur ---------- */
 function jouer(id,o){
  o=o||{};if(H.on){return Promise.resolve(false)}H.on=1;
+ const nom=typeof id==='object'?id.id:id,seq=window.FilmHistoire&&FilmHistoire.pour(nom);if(seq)return filme(nom,seq,o);
  return charger().then(()=>{
   let sc=null;try{sc=typeof id==='object'?id:construire(id,o)}catch(e){console.warn('Histoire :',e)}
   if(!sc||!sc.plans||!sc.plans.length){H.on=0;if(o.ensuite)o.ensuite();return false}
   return new Promise(res=>{try{demarrer(typeof id==='object'?(id.id||''):id,sc,o,res)}catch(e){console.warn('Histoire :',e);H.on=0;if(o.ensuite)o.ensuite();res(false)}})})}
+/* v356 : la séquence du long métrage à la place de la scène 3D. Mêmes suites : scène vue, sauvegarde, combat ou retour à l'écran. */
+function carteDe(id){
+ const sc=construire(id,{}),C=((sc&&sc.plans)||[]).filter(p=>p.t==='carte'),n=C.length;let c=null,avant='';
+ if(/(^|-)fin-\d+$/.test(id)){c=C[n-1];if(id==='fin-4'&&n>1)avant=C[n-2].titre+'. '}
+ else if(/^c2-boss-/.test(id))c=C.find(p=>/^Règle/.test(p.titre||''));
+ else if(id==='epilogue')c=C[n-1];
+ return c?{titre:fmt(c.titre),sous:avant+fmt(c.sous),ms:c.ms}:null}
+function filme(id,seq,o){
+ clearTimeout(H.att);H.att=0;Object.assign(H,{film:1,sc:null,o,id});
+ return FilmHistoire.joue(seq,{couvre:1,carte:()=>carteDe(id)}).then(r=>{
+  Object.assign(H,{film:0,on:0,o:null});if(r==='non')return false;   /* coupé par un combat de groupe : rien ne suit */
+  const h=etat(),SV=SVx(),m=/^monde-(\d+)$/.exec(id);h.v[id]=1;
+  if(m&&SV){SV.seen={};SV.seen[+m[1]]=1}
+  if(id==='fin-9'&&SV)(SV.cineAAA=SV.cineAAA||{}).cine_10=1;         /* la dernière Chronique fait partie de cette séquence */
+  try{F('save')()}catch(e){}
+  try{F('auScene')()}catch(e){}
+  try{if(o.ensuite)o.ensuite();else F('render')()}catch(e){console.warn('Histoire :',e);try{F('render')()}catch(x){}}
+  try{if(!o.ensuite&&window.CineAAA&&CineAAA.suit)CineAAA.suit()}catch(e){}
+  return r==='fini'})}
 function demarrer(id,sc,o,res){
  style();const S=Sx();
  Object.assign(H,{on:1,sc,o,id,i:-1,res,ecran:S.screen,acts:[],decor:'',ev:{},trans:0,logo:0,pause:0,fovPunch:0,ambT:0});
@@ -210,11 +230,11 @@ function avance(){
 const VIT=30;
 function finFrappe(){return 350+H.tx.length*VIT}
 /* v295 : ennemis d'un plan dont le vrai modèle 3D n'est pas encore là */
-const enRetard=p=>{try{return p.t==='3d'&&V()?(p.acteurs||[]).map(a=>F('byId')(idDe(a.id,H.o))).filter(c=>c&&F('b3K')(c)==='enn'&&F('B3OK')[c.id]!==1):[]}catch(e){return[]}};
+const enRetard=p=>{try{return p.t==='3d'&&D3()?(p.acteurs||[]).map(a=>F('byId')(idDe(a.id,H.o))).filter(c=>c&&F('b3K')(c)==='enn'&&F('B3OK')[c.id]!==1):[]}catch(e){return[]}};
 function duree(p){return p.ms||clamp(1900+H.tx.length*VIT,3000,7500)}
 function aller(i){
  if(!H.on)return;const sc=H.sc;if(i>=sc.plans.length)return fin(true);
- const p=sc.plans[i],noir=H.el.querySelector('.hs-noir'),prev=sc.plans[H.i],lourd=p.t==='3d'&&V()&&(p.decor||H.o.decor||'')!==H.decor;
+ const p=sc.plans[i],noir=H.el.querySelector('.hs-noir'),prev=sc.plans[H.i],lourd=p.t==='3d'&&D3()&&(p.decor||H.o.decor||'')!==H.decor;
  H.trans=1;noir.classList.add('on');
  const montre=n=>{if(!H.on||H.fini||H.sc!==sc)return;if(n&&enRetard(p).length)return setTimeout(montre,100,n-1);try{monter(i)}catch(e){console.warn('Histoire :',e)}H.trans=0;requestAnimationFrame(()=>noir.classList.remove('on'))};
  setTimeout(montre,prev||lourd?280:40,25)}
@@ -236,11 +256,11 @@ function monter(i){
    if(stIn)stIn.classList.add('has-por');
   }else{porEl.innerHTML='';porEl.style.display='none';if(stIn)stIn.classList.remove('has-por')}
  }
- let t=p.t;const imgId=idDe(p.img,o)||(p.t==='3d'&&!V()?idDe(((p.acteurs||[])[0]||{}).id,o):'');
- if(t==='3d'&&!V())t=imgId?'tableau':'carte';
+ let t=p.t;const imgId=idDe(p.img,o)||(p.t==='3d'&&!D3()?idDe(((p.acteurs||[])[0]||{}).id,o):'');
+ if(t==='3d'&&!D3())t=imgId?'tableau':'carte';
  // dragon sans illustration (nouveaux dragons) : le dragon en 3D, ou son nom sur une carte
  let q=p,AS='';try{AS=' '+(F('ARTS')||'')}catch(e){}
- if(t==='tableau'&&imgId&&AS.length>1&&!AS.includes(' '+imgId+':')){if(V()){t='3d';q=Object.assign({},p,{t:'3d',decor:p.decor||H.decor||undefined,cam:'face',zoom:.8,acteurs:[{id:imgId,x:0,z:0,jeu:'rugit'}],face:'cam'})}else{t='carte';q=Object.assign({},p,{titre:nomDe(imgId),sous:''})}}
+ if(t==='tableau'&&imgId&&AS.length>1&&!AS.includes(' '+imgId+':')){if(D3()){t='3d';q=Object.assign({},p,{t:'3d',decor:p.decor||H.decor||undefined,cam:'face',zoom:.8,acteurs:[{id:imgId,x:0,z:0,jeu:'rugit'}],face:'cam'})}else{t='carte';q=Object.assign({},p,{titre:nomDe(imgId),sous:''})}}
  d.classList.toggle('carte',t==='carte');d.classList.toggle('tableau',t==='tableau');d.classList.toggle('d3',t==='3d');
  d.classList.toggle('logo',!!p.logo);
  if(t==='carte'){d.querySelector('.hs-carte h2').textContent=fmt(q.titre||'',o);d.querySelector('.hs-carte p').textContent=fmt(q.sous||'',o)}
@@ -248,7 +268,7 @@ function monter(i){
  if(t==='3d')scene3d(q);
  if(p.son)son(p.son,p);
  // prépare l'image du plan suivant (une seule à la fois)
- const nx=sc.plans[i+1];if(nx){const id2=idDe(nx.img,o)||(nx.t==='3d'&&!V()?idDe(((nx.acteurs||[])[0]||{}).id,o):'');if(id2&&(F('ART')||{})[id2]!=null){const im=new Image();im.src=F('ARTD')+id2+'.webp'}}}
+ const nx=sc.plans[i+1];if(nx){const id2=idDe(nx.img,o)||(nx.t==='3d'&&!D3()?idDe(((nx.acteurs||[])[0]||{}).id,o):'');if(id2&&(F('ART')||{})[id2]!=null){const im=new Image();im.src=F('ARTD')+id2+'.webp'}}}
 function tableau(id){
  const d=H.el,im=d.querySelector('.hs-img'),fl=d.querySelector('.hs-flou'),ART=F('ART')||{},src=F('ARTD')+id+'.webp';
  const y=ART[id]!=null?clamp(Math.round((ART[id]-9)/.8),0,100):28;
@@ -336,7 +356,7 @@ const AMB_COLS={volcan:['#ff6a2a','#ffb347'],glacier:['#93e5ff','#e0f7ff'],foret
 function frame(t,dt){
  const T3=F('T3'),c=T3.camera;if(!H.on)return;
  const p=H.sc.plans[H.i];
- if(!p||p.t!=='3d'||H.trans&&!H.acts.length){return}
+ if(!p||p.t!=='3d'||!D3()||H.trans&&!H.acts.length){return}
  // le jeu peut baisser la qualité tout seul (applyQ), ce qui reconstruit l'accueil : on remet notre décor
  if(T3.envName!==H.envN&&H.decor){try{F('viewClear')(H.decor);H.envN=T3.envName;if(Sx().screen==='home')F('HUB').live=true}catch(e){}}
  try{F('stepFx')(t,dt)}catch(e){}
@@ -397,7 +417,7 @@ function restaurer(ecran){
  try{F('HUB').live=false}catch(e){}F('leave')(ecran)}
 
 /* ---------- touches : pendant une scène, le clavier ne va qu'à la scène ---------- */
-addEventListener('keydown',e=>{if(!H.on)return;const k=e.key;e.stopImmediatePropagation();if(k==='Escape')fin(false);else if(k==='p'||k==='P')togglePause();else if(k===' '||k==='Enter'||k==='ArrowRight')avance();if(k!=='F5'&&k!=='F12')e.preventDefault()},true);
+addEventListener('keydown',e=>{if(!H.on||H.film)return;const k=e.key;e.stopImmediatePropagation();if(k==='Escape')fin(false);else if(k==='p'||k==='P')togglePause();else if(k===' '||k==='Enter'||k==='ArrowRight')avance();if(k!=='F5'&&k!=='F12')e.preventDefault()},true);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)H.last=performance.now()});
 
 /* ---------- écran « Chroniques » ---------- */
@@ -420,12 +440,13 @@ function condPage(p){
 function indice(p){const d=p.debloque||'';let m;if((m=/^etape:(\d+)$/.exec(d)))return 'Se débloque à l’étape '+m[1]+' de l’Histoire.';if((m=/^possede:(\w+)$/.exec(d)))return 'Se débloque en recrutant '+nomDe(m[1])+'.';if(d==='caverne_fin')return 'Se débloque à la sortie de la Caverne des gobelins.';return 'Pas encore découverte.'}
 function vue(){
  const S=Sx(),SV=SVx(),h=etat(),hasAAA=!!window.CineAAA,tab=S.hsT||(hasAAA?'cine':'scenes'),nav=F('nav'),pic=F('pic'),byId=F('byId'),ELS=F('ELS');
- if(!LORE&&tab!=='cine'){/* textes pas arrivés : jamais de boucle render → vue → render ; après un échec, un nouvel essai au plus toutes les 4 s, sans faire clignoter l'écran */
+ if(!LORE&&tab!=='cine'&&tab!=='film'){/* textes pas arrivés : jamais de boucle render → vue → render ; après un échec, un nouvel essai au plus toutes les 4 s, sans faire clignoter l'écran */
   const ko=HKO;if(!ko||Date.now()-ko>4000){if(ko)HKO=Date.now();charger().then(j=>{HKO=j?0:Date.now();if((j||!ko)&&Sx().screen==='hist')F('render')()})}
   return nav('Chroniques')+'<main class="pg"><p class="lead">'+(ko?'Les Chroniques ne se chargent pas pour l’instant. Vérifie ta connexion : elles reviendront toutes seules.':'Chargement des Chroniques…')+'</p></main>'}
- const T=(hasAAA?[['cine','Cinématiques (10)']]:[]).concat([['scenes','Scènes'],['histoire','Histoire'],['clans','Clans'],['dragons','Dragons']]);
+ const T=(hasAAA?[['cine','Cinématiques']].concat(window.FilmHistoire?[['film','Le film']]:[]):[]).concat([['scenes','Scènes'],['histoire','Histoire'],['clans','Clans'],['dragons','Dragons']]);
  let corps='';
  if(tab==='cine'&&hasAAA){corps=CineAAA.galleryHtml();}
+ if(tab==='film'&&window.FilmHistoire)corps=FilmHistoire.galerie();
  if(tab==='scenes'){
   const L=listeScenes();
   corps=`<div class="hs-reg"><button class="btn${h.off?'':' ghost'}" data-x="his:off">Scènes d’histoire : ${h.off?'coupées':'activées'}</button><small>${h.off?'Elles ne se lancent plus toutes seules. Tu peux toujours les revoir ici.':'Elles se lancent toutes seules aux moments clés. On peut toujours passer.'}</small></div>
@@ -448,7 +469,8 @@ function x(a,b){
  if(a==='tab'){S.hsT=b;return F('render')()}
  if(a==='off'){h.off=h.off?0:1;F('save')();return F('render')()}
  if(a==='voir'){if(ouvert(b))jouer(b);return}
- if(a==='lib'){const l=h.lib[+b];if(l)jouer('liberation',{dragon:l.dragon,boss:l.boss});return}}
+ if(a==='film'){if(window.FilmHistoire)FilmHistoire.regarde(b);return}
+ if(a==='lib'){const l=h.lib[+b];if(l){if(window.DeblocDragon&&DeblocDragon.revoir)DeblocDragon.revoir(l.dragon);else jouer('liberation',{dragon:l.dragon,boss:l.boss})}return}}
 function musique(){return H.on&&H.sc?(H.sc.musique||'menu'):''}
 
 /* ---------- styles ---------- */
@@ -508,5 +530,7 @@ body.hs-on #onb-tut,body.hs-on #onb-ptr,body.hs-on #onb-pro-banner,body.hs-on #o
 
 /* ---------- branchement ---------- */
 function init(ev){J=ev;style();charger()}
-window.Histoire={init,apres,suit,avant,jouer,page,ajouter,vu,vue,x,bouton,musique,frame,serment,dernierActe,actif:()=>!!H.on&&!!H.sc&&F('V'),_H:H,_etat:etat};
+/* v356 : dragon libéré sur la Côte (son film vient de passer) : il reste à revoir dans les Chroniques */
+function libere(dragon,boss){const h=etat();if(!h.lib.some(x=>x.dragon===dragon)){h.lib.push({dragon,boss:boss||''});try{F('save')()}catch(e){}}}
+window.Histoire={init,libere,apres,suit,avant,jouer,page,ajouter,vu,vue,x,bouton,musique,frame,serment,dernierActe,actif:()=>!!H.on&&!!H.sc&&F('V'),_H:H,_etat:etat};
 })();

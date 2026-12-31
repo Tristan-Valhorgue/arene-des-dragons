@@ -92,6 +92,7 @@
   }
 
   function send(offline) {
+    if (!window.Assistance?.autorise('presence')) return;
     const base = serverBase();
     if (!base) return;
     const payload = buildPayload(offline);
@@ -120,6 +121,7 @@
   }
 
   function tick() {
+    if (!window.Assistance?.autorise('presence')) return;
     if (document.hidden) return;
     const now = Date.now();
     const p = buildPayload(false);

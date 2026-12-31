@@ -168,7 +168,7 @@
     "cv_contre": "attaque de base : un petit ou un archer au hasard assiste (50 %)"
   },
   "recompenses": {
-    "premiere_victoire": "or = max(300, 80 + 40 x niveau) (boss : 200 + 40 x niveau) ; gemmes 8 à 14 (demi-boss 25, boss 60) ; coffre de bois, d'argent (rencontres 4, 7, 8) ou coffre magique (boss, demande de Tristan v35) ; acier 4 + niveau/3 (+10 boss) ; 1 pièce d'équipement",
+    "premiere_victoire": "or = max(300, 80 + 40 x niveau) (boss : 200 + 40 x niveau) ; gemmes 8 à 14 (demi-boss 25, boss 60) ; coffre de bois, d'argent (rencontres 4, 7, 8) ou coffre magique (boss, demande v35) ; acier 4 + niveau/3 (+10 boss) ; 1 pièce d'équipement",
     "rejouer": "or = min(230, 36 + 18 x niveau) (x2 boss, plafonné à 230) ; 1 gemme (boss 3) ; acier 2 + niveau/5 ; 1 pièce d'équipement",
     "tresor": "+60 or par voleur abattu (+20 en rejouant)"
   }

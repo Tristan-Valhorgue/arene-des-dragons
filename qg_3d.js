@@ -2765,7 +2765,6 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
           <div class="qg-grid">
             <button class="qg-card" data-go="dragons"><span class="ci">${I.sanctuaire}</span><span><b>Mes Dragons</b><small>${own} sur ${tot} dragons · équipes & niveaux</small></span></button>
             <button class="qg-card" data-go="chests"><span class="ci">${I.chests}</span><span><b>Coffres ${nc ? `(${nc})` : ''}</b><small>${nc ? nc + ' coffre' + (nc > 1 ? 's' : '') + ' à ouvrir' : 'Aucun coffre en attente'}</small></span></button>
-            <button class="qg-card" data-go="shop"><span class="ci">${I.shop}</span><span><b>Boutique</b><small>Coffres mythiques, éclats & or</small></span></button>
             <button class="qg-card" data-go="atelier"><span class="ci">${I.atelier}</span><span><b>Atelier</b><small>${SV.gear.length} équipements · inventaire illimité ∞</small></span></button>
           </div>
         </div>
@@ -2797,6 +2796,7 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
       modalHtml = `<div class="qg-modal-bg"><div class="qg-backdrop" data-x="qg:close"></div>
         <div class="qg-modal">
           <div class="qg-mh"><h2>Règles du jeu</h2><button class="qg-close" data-x="qg:close" aria-label="Fermer">✕</button></div>
+          ${window.Assistance?.bouton() || ''}
           <div class="qg-rules">${rHtml}</div>
         </div>
       </div>`;
@@ -2816,7 +2816,7 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
         <button class="qg-ico" style="width:auto;padding:0 12px;font-weight:700" data-x="qg:lieux">Lieux</button>
         <button class="qg-ico" data-x="snd" aria-label="${sndLbl}" title="${sndLbl}">${sndIco}</button>
         <button class="qg-ico" data-x="mus" aria-label="${snd >= 2 ? 'Couper la musique' : 'Remettre la musique'}" title="${snd >= 2 ? 'Couper la musique' : 'Remettre la musique'}">${snd >= 2 ? I.musOn : I.musOff}</button>
-        <button class="qg-ico" data-x="qg:rules" aria-label="Règles" title="Règles">${I.rules}</button>
+        <button class="qg-ico" data-x="qg:rules" aria-label="Règles et support" title="Règles et support">${I.rules}</button>
         <button class="qg-ico" data-x="fs" aria-label="${fsl}" title="${fsl}">${_('FSI')}</button>
       </div>
       ${modalHtml}

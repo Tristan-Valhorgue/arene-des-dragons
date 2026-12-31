@@ -2,7 +2,7 @@
 
 Jeu de combat de dragons au tour par tour, en 3D, dans le navigateur. Rien à installer.
 
-**Jouer : https://tristan-valhorgue.github.io/arene-des-dragons/**
+**Jouer : https://areneddra.fr/**
 
 C'est un projet personnel, gratuit. On y suit une histoire, on réunit des dragons, on affronte des boss, seul ou à deux. Le compte est facultatif : il sert à retrouver sa partie sur un autre appareil. Sur téléphone, le jeu se joue à l'horizontale.
 
@@ -24,4 +24,4 @@ Il n'y a pas d'étape de construction : GitHub Pages publie la branche `main` te
 
 ## Questions, données personnelles
 
-[Confidentialité et mentions](https://tristan-valhorgue.github.io/arene-des-dragons/confidentialite.html). Pour une question ou une demande de suppression : page [Issues](https://github.com/Tristan-Valhorgue/arene-des-dragons/issues) (publique).
+[Confidentialité et mentions](https://areneddra.fr/confidentialite.html). Pour une question ou une demande de suppression : écrire à support@areneddra.fr.

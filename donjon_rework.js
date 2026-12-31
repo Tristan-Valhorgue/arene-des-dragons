@@ -233,7 +233,7 @@
       },
       {
         id: 'dj_chronovex', name: 'Chronovex, Maître des Sabliers', role: 'Boss exclusif · Donjon', el: 'lumiere', rar: 'L', npc: 1, djOnly: 1,
-        hp: 1200, atk: 134, def: 52, spd: 200, crit: 0.24, evade: 0.12,   // v321 : un peu moins fort (demande de Tristan ; avant : 1440 / 146 / 218), mesures dans le journal
+        hp: 1200, atk: 134, def: 52, spd: 200, crit: 0.24, evade: 0.12,   // v321 : un peu moins fort (demande ; avant : 1440 / 146 / 218), mesures dans le journal
        
         look: { c: '#191438', c2: '#818cf8', c3: '#fde047', wc: '#27205c', eye: '#fde047', horn: 'crystal', wing: 'big', tip: 'star', spk: 'crystal', size: 1.26, neck: 1.22, tailL: 1.3, glow: 1 },
         basic:   { n: 'Éclat Chronal', t: 'enemy', f: (u, t) => { if (hit(u, t, 1.12).ok) retarde(t, val('chrono', 'basic')); }, a: ['proj', { c: ['#818cf8', '#fde047'] }], d: 'Projectile temporel −8 % jauge.' },
@@ -439,7 +439,7 @@
     ajuster(wave1, (4300 + 145 * f) * (AI ? AI.gardes[0] : 1), (330 + 8 * f) * (AI ? AI.gardes[1] : 1));
     const bud = AI ? [AI.pv, AI.atq] : REGLAGE.budget[f] || [1, 1];
     ajuster(wave2, (9200 + 470 * f) * bud[0], (240 + 7 * f) * bud[1]);
-    // Récompenses MASSIVES par étage + JACKPOT sur chaque palier (5, 10, 15, 20, 25, 30) !
+    // Médailles, gemmes et cartes de simulation réservées à la première victoire.
     const palMul = isMega ? 2.6 : isPalier ? 1.85 : 1.0;
     const first = {
       gold: Math.round((850 * f + pIdx * 1200) * palMul),
@@ -447,17 +447,17 @@
       gems: Math.round((35 + 6 * f) * palMul),
       fr: Math.round((12 + 2 * f) * (isPalier ? 1.5 : 1)),
       sim: isPalier ? 5 : 3,
-      medal: Math.round((45 + 10 * f) * (isMega ? 2.5 : isPalier ? 1.8 : 1)),
+      medal: isPalier ? [16, 24, 32, 40, 48, 60][pIdx] : 5 + Math.ceil(f / 2),
       chest: isMega ? 'legende' : isPalier ? 'or' : '',
       craft: isMega ? 4 : isPalier ? 2 : 1
     };
     const again = {
       gold: Math.round(180 * f),
       pearl: Math.round(14 + 3 * f),
-      gems: isPalier ? 10 : 0,
+      gems: 0,
       fr: Math.round(5 + Math.floor(f / 3)),
-      sim: 1,
-      medal: isPalier ? 45 : 15
+      sim: 0,
+      medal: 0
     };
 
     return {
@@ -1175,8 +1175,8 @@ html:not(.short) .djr-bbar{left:max(270px,min(50%,calc(100% - 280px - min(440px,
   CONSEIL[17] = CONSEIL[7]; CONSEIL[18] = CONSEIL[8];
   function cardHtml(f) {
     const fi = info(f);
-    const d = djDef(f);
-    const chestTxt = d.first.chest === 'legende' ? ' · <img class="rpg-ic xs" src="img/icons/sh_chest_legende.webp?v=296" alt="" draggable="false"> 1 Coffre Légendaire' : d.first.chest === 'or' ? ' · <img class="rpg-ic xs" src="img/icons/sh_chest_or.webp?v=296" alt="" draggable="false"> 1 Coffre d’or' : '';
+    const chest = f > (_('SV').dj || 0) ? djDef(f).first.chest : '';
+    const chestTxt = chest === 'legende' ? ' · <img class="rpg-ic xs" src="img/icons/sh_chest_legende.webp?v=296" alt="" draggable="false"> 1 Coffre Légendaire' : chest === 'or' ? ' · <img class="rpg-ic xs" src="img/icons/sh_chest_or.webp?v=296" alt="" draggable="false"> 1 Coffre d’or' : '';
     const relBadge = (window.DonjonReliques && DonjonReliques.badgeHtml) ? DonjonReliques.badgeHtml(fi.bossId) : '';
     const relBtn = (window.DonjonReliques && DonjonReliques.buttonHtml) ? `<div style="margin-top:5px">${DonjonReliques.buttonHtml()}</div>` : '';
     return `<div class="djr-tags" style="--dc:${fi.col}">

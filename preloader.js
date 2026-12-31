@@ -36,7 +36,7 @@
      prêts (ou après quelques secondes). lance() ne l'appelle qu'une fois ; finish() l'appelle toujours avant d'ouvrir le rideau. */
   let premierFn = null, premierNeuf = false;
   function premier(fn, neuf) { premierFn = fn; premierNeuf = !!neuf; }
-  function lance() { const f = premierFn; premierFn = null; if (f) { try { f(); } catch (e) { try { console.error('premier écran', e); } catch (x) { } } } }
+  function lance() { const f = premierFn; premierFn = null; if (f) { try { f(); } catch (e) { try { console.error('premier écran', e); } catch (x) { } } if (premierNeuf && !document.getElementById('abyss-opening')) window.MusCine?.fin(); } }
   const pause = ms => new Promise(r => setTimeout(r, ms));
   const image = () => new Promise(r => { let ok = false; const f = () => { if (!ok) { ok = true; r(); } }; requestAnimationFrame(f); setTimeout(f, 400); });
   /* attend le préchauffage du premier écran (window.Fluide.pre : faits >= seuil), au plus maxMs */
@@ -65,8 +65,49 @@
     if (num) num.textContent = curPct + ' %';
   }
 
+  /* v356 : un navigateur refuse tout son tant que le joueur n'a rien touché. Un nouveau joueur voyait donc l'ouverture d'Abysmalis en silence.
+     Si personne n'a encore appuyé quand elle est prête : « Toucher pour commencer », sur l'image du rideau. Un appui pendant le chargement suffit
+     (la musique part aussitôt, pas d'écran en plus) ; musique coupée dans les réglages : pas d'écran non plus. */
+  let acces = () => null, titreEn = null, permisSur = false, presse = false, reveille = false;   /* reveille : un appui a touché le moteur du son lui-même, il va démarrer (parfois 1 à 3 s plus tard sur un appareil chargé) */
+  const NON = ['Escape', 'Tab', 'Shift', 'Control', 'Alt', 'AltGraph', 'Meta', 'CapsLock', 'ContextMenu'];   /* ces touches n'ouvrent pas le son, ou servent à autre chose */
+  const utile = e => e.type !== 'keydown' || !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !NON.includes(e.key) && !/^F\d+$/.test(e.key);
+  ['pointerup', 'touchend', 'click', 'keydown'].forEach(n => addEventListener(n, e => { if (e.isTrusted && utile(e)) { presse = true; try { if (acces('AU.ctx')) reveille = true; } catch (x) { } } }, { passive: true, capture: true }));
+  const appuye = () => navigator.userActivation ? navigator.userActivation.hasBeenActive : presse;
+  async function permis() {
+    const son = () => { const a = acces('AU'); return a && a.ctx; };
+    if (!window.MusCine || !(acces('SV.snd') >= 2) || !document.getElementById('ad-boot')) return true;
+    if (appuye()) { acces('auWake()'); if (reveille) return true; }
+    for (let k = 0; k < 8; k++) { if (!son() || son().state === 'running') return true; if (k > 1 && !appuye()) return false; await pause(40); }
+    return false;
+  }
+  function titre() {
+    const el = document.getElementById('ad-boot');
+    if (titreEn || !el) return titreEn || Promise.resolve();
+    return titreEn = new Promise(rend => {
+      const s = document.createElement('style'), b = document.createElement('button');
+      s.textContent = '#ad-boot.titre{cursor:pointer}#ad-boot.titre .ab-dock,#ad-boot.titre .ab-skip,#ad-boot.titre .ab-ring{visibility:hidden}' +
+        '#ad-boot-go{position:absolute;left:50%;bottom:clamp(34px,13vh,120px);transform:translateX(-50%);z-index:4;min-height:56px;padding:15px clamp(26px,5vw,46px);border-radius:99px;border:2px solid #ffd166;white-space:nowrap;' +
+        'background:linear-gradient(180deg,rgba(58,30,92,.94),rgba(18,9,38,.96));color:#fff3cf;font:800 clamp(17px,2.1vw,23px)/1.1 Inter,system-ui,sans-serif;letter-spacing:.02em;cursor:pointer;box-shadow:0 14px 40px rgba(0,0,0,.65);animation:abGo 2.2s ease-in-out infinite}' +
+        '#ad-boot-go:hover{background:linear-gradient(180deg,rgba(84,44,128,.96),rgba(30,14,60,.97))}#ad-boot-go:focus-visible{outline:2px solid rgba(255,247,222,.9);outline-offset:5px}#ad-boot.titre h1{padding-top:.16em;margin-top:-.16em}' +
+        '@keyframes abGo{50%{box-shadow:0 14px 40px rgba(0,0,0,.65),0 0 0 9px rgba(255,209,102,.2),0 0 44px rgba(255,209,102,.5)}}' +
+        'html.short #ad-boot-go,html.rot #ad-boot-go{bottom:26px;min-height:50px;padding:12px 30px;font-size:18px}html.rot #ad-boot.titre .ab-crest-wrap{width:68px;height:68px;margin-bottom:0}html.rot #ad-boot.titre h1{font-size:28px}@media (prefers-reduced-motion:reduce){#ad-boot-go{animation:none}}';
+      b.type = 'button'; b.id = 'ad-boot-go'; b.textContent = 'Toucher pour commencer';
+      el.append(s, b); el.classList.add('titre'); try { b.focus({ preventScroll: true }); } catch (e) { }
+      try { window.Chroniques3D?.prepareFilm?.(); } catch (e) { }   /* le film se charge pendant l'attente : il part avec la musique */
+      const go = e => {
+        if (!utile(e)) return;
+        if (e.type === 'keydown') e.preventDefault();
+        el.removeEventListener('click', go); removeEventListener('keydown', go, true);
+        acces('auWake()'); b.disabled = true; b.style.animation = 'none'; titreEn = null; permisSur = true; rend();
+      };
+      el.addEventListener('click', go); addEventListener('keydown', go, true);
+    });
+  }
+  async function seuil() { if (!permisSur && !(await permis())) await titre(); permisSur = true; }
+
   function finish() {
     if (done) return;
+    if (premierFn && premierNeuf && !permisSur) { seuil().then(finish); return; }
     done = true;
     lance();
     setProgress(100, 'Prêt !');
@@ -88,7 +129,7 @@
   async function run(ev) {
     const _ = c => { try { return ev ? ev(c) : null; } catch (e) { return null; } };
     try { const p0 = parseInt((document.getElementById('ad-boot-pct') || {}).textContent, 10); if (p0 > 8 && p0 < 60) base0 = p0; } catch (e) { }
-    window.__bootPris = 1;   // v282 : le filet du rideau (petit script d'index.html) sait que le chargement a démarré
+    acces = _; window.__bootPris = 1;   // v282 : le filet du rideau (petit script d'index.html) sait que le chargement a démarré
     const tipEl = document.getElementById('ad-boot-tip');
     if (tipEl) { const s = _('SV') || {}, deb = !s.owned || Math.max(s.stage | 0, s.histStage | 0) < 6, L = deb ? ['Astuce : Feu bat Nature, Nature bat Eau, Eau bat Feu.', 'Astuce : l’ultime d’un dragon se lance quand sa jauge est à 100 %.', TIPS[4], TIPS[5]] : TIPS; tipEl.textContent = L[Math.floor(Math.random() * L.length)]; }   // v295 : pas de Donjon ni d’Arène 5v5 pour un débutant
 
@@ -118,6 +159,7 @@
     // Boss3D already fetches, parses and caches the model. Start it immediately.
     const bossPret = () => _('B3OK.dj_abysmalis') === 1;
     if (isFresh) _("b3One(R.find(x=>x.id==='dj_abysmalis'))");
+    if (isFresh && premierFn) { _('auInit()'); window.MusCine?.scene('ouverture'); }   /* v356 : la musique de l'ouverture est prête, elle part au premier appui */
     /* v290 : ce que montre la première scène (sol et fond de l'arène, icônes des 15 attaques, 6 portraits : 0,75 Mo) part tout de suite */
     const EL5 = ['feu', 'eau', 'nature', 'lumiere', 'ombre'];
     const SCENE1 = ['img/decors/nuit-sol' + (window.Decor && Decor.PETIT ? '-1024' : '') + '.webp', 'img/decors/nuit-fond.webp', 'img/decors/nuit-sol-lueur.webp', 'img/dragons/dj_abysmalis-pp.webp?v=296']
@@ -141,6 +183,7 @@
         await pause(60);
       }
       /* « Passer » touché pendant l'attente : le Prologue est déjà lancé, mais les téléchargements de fond ci-dessous restent à faire */
+      if (!done) await seuil();
       if (!done) {
         setProgress(74, 'Il y a mille ans…');
         enLancement = 1; lance();
@@ -155,6 +198,7 @@
       const CINE = [];
       for (const c of ['c01', 'c02']) for (const n of [1, 2, 3]) CINE.push('img/cine/' + c + '_' + n + '.webp');
       for (const n of [1, 2, 3]) CINE.push('snd/cine/c01_' + n + '.mp3');
+      if (_('SV.snd') >= 2) CINE.push(...['sceau', 'siege', 'lieur'].map(n => 'snd/cine/ost-' + n + '.mp3?v=356'));
       allUrls.unshift(...CINE, ...DECOR1);
       let k = 0;
       const fond = async () => { while (k < allUrls.length) { const u = allUrls[k++]; await fetchQuiet(u); await pause(120); } };
@@ -190,5 +234,5 @@
     }, 850);
   }
 
-  window.Preloader = { run, finish, setProgress, premier };
+  window.Preloader = { run, finish, setProgress, premier, attend: () => !!titreEn };
 })();

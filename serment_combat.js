@@ -142,6 +142,19 @@
     J('sfx')('lvl');
   }
 
+  /* v356 : les deux moments du film de l'Histoire au milieu du combat (scènes activées, première fois) */
+  function film(g,nom,suite) {
+    const F=window.FilmHistoire, J=g.serment&&g.serment.J, SV=J&&J('SV');
+    if (!F || !SV || !J('V') || SV.cine===false || SV.hist?.off || SV.hist?.v?.['film-'+nom]) return false;
+    g.busy=true;
+    F.joue(nom,{couvre:1,garde:()=>J('G')===g}).then(r=>{
+      if (J('G')!==g) return;
+      if (r!=='non') { const h=SV.hist=SV.hist||{v:{},p:{},off:0,lib:[]}; (h.v=h.v||{})['film-'+nom]=1; J('save')(); }
+      suite();
+    });
+    return true;
+  }
+
   function transition(g) {
     const s=g.serment, J=s.J, b=s.boss;
     if (s.enCours) return true;
@@ -170,7 +183,7 @@
       } catch(e) { console.warn('Serment',e); }
       J('next')();
     }
-    suite();
+    if (!film(g,'seigneurs',suite)) suite();
     return true;
   }
 
@@ -188,5 +201,5 @@
       }).then(()=>{m.outer.visible=false;});
     } catch (_) { m.outer.visible=false; }
   }
-  window.SermentCombat={chapitres,etape,init,dragon,degats,transition,retrait};
+  window.SermentCombat={chapitres,etape,init,dragon,degats,transition,retrait,film};
 })();

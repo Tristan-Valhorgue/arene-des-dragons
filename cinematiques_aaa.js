@@ -383,33 +383,13 @@ html.short .caaa-txt{font-size:13px}
     document.head.appendChild(st);
   }
 
-  /* =================== BANDE-SON ORCHESTRALE WEBAUDIO =================== */
-  const MOOD_CHORDS = {
-    void:   [[45, 52, 57, 60], [41, 48, 53, 57], [43, 50, 55, 58], [40, 47, 52, 56]],
-    dawn:   [[48, 55, 60, 64], [53, 60, 65, 69], [50, 57, 62, 65], [55, 62, 67, 71]],
-    fire:   [[38, 45, 50, 53], [39, 46, 51, 55], [38, 45, 50, 57], [36, 43, 48, 52]],
-    ice:    [[48, 55, 63, 67], [44, 51, 56, 63], [46, 53, 58, 65], [43, 50, 55, 62]],
-    nature: [[43, 50, 55, 59], [48, 55, 60, 64], [45, 52, 57, 60], [50, 57, 62, 66]],
-    light:  [[50, 57, 62, 66], [55, 62, 67, 71], [57, 64, 69, 73], [50, 57, 66, 74]],
-    shadow: [[40, 47, 52, 55], [41, 48, 53, 56], [43, 50, 55, 58], [40, 47, 52, 59]],
-    abyss:  [[36, 43, 48, 51], [38, 45, 50, 53], [41, 48, 53, 56], [36, 43, 51, 55]],
-    titan:  [[36, 43, 48, 55], [34, 41, 46, 53], [37, 44, 49, 56], [36, 43, 48, 55]]
-  };
-
-  let _aud = null, _voix = null, _voixTm = 0;
+  /* =================== MUSIQUE (musique_cine.js) ET VOIX =================== */
+  let _aud = 0, _voix = null, _voixTm = 0;   /* _aud = 1 : cette cinématique a demandé sa musique */
   let _voixOn = true;
   try { if (localStorage.getItem('ad_cine_voix') === '0') _voixOn = false; } catch (e) { }
 
-  function duckMusic(on) {
-    if (!_aud || !_aud.master || !_aud.ctx) return;
-    const SV = _('SV');
-    if (!SV || SV.snd < 2) return;
-    try {
-      const t = _aud.ctx.currentTime;
-      _aud.master.gain.cancelScheduledValues(t);
-      _aud.master.gain.setTargetAtTime(on ? 0.11 : 0.25, t, on ? 0.075 : 0.38);
-    } catch (e) { }
-  }
+  /* la musique passe 10 dB plus bas pendant qu'on entend la voix, et remonte quand elle se tait */
+  function duckMusic(on) { window.MusCine?.voix(on); }
 
   /* v287 : une voix coupée s'éteint en 150 ms (plus de coupure sèche) */
   function fonduVoix(a) {
@@ -468,25 +448,18 @@ html.short .caaa-txt{font-size:13px}
         a.onended = a.onerror = fin;
         _voix = a;
         if (partie) a.addEventListener('playing', () => { if (_voix === a) partie(); }, { once: true });
-        duckMusic(true);
+        a.addEventListener('playing', () => { if (_voix === a) duckMusic(true); }, { once: true });
         const pr = a.play();
         if (pr && pr.catch) pr.catch(fin);
       } catch (e) { duckMusic(false); }
     }, 380);
   }
 
+  /* gardeVoix : c'est le bouton Musique. Sinon la cinématique est finie : son morceau tient jusqu'à ce que la suite s'entende. */
   function stopAudio(gardeVoix) {
     if (!gardeVoix) stopVoice();
-    if (!_aud) return;
-    clearInterval(_aud.iv);
-    try {
-      const t = _aud.ctx.currentTime;
-      _aud.master.gain.cancelScheduledValues(t);
-      _aud.master.gain.setTargetAtTime(0.0001, t, 0.2);   /* v287 : s'éteint en une seconde, débranchée seulement une fois inaudible */
-      const m = _aud.master;
-      setTimeout(() => { try { m.disconnect(); } catch (e) { } }, 1400);
-    } catch (e) { }
-    _aud = null;
+    if (_aud) { if (gardeVoix) window.MusCine?.arrete(500); else window.MusCine?.relais(); }
+    _aud = 0;
   }
 
   /* la musique du jeu (accueil, carte) se tait pendant une cinématique et revient en douceur après */
@@ -494,69 +467,12 @@ html.short .caaa-txt{font-size:13px}
 
   function startAudio(mood, gardeVoix) {
     if (window.VieSon && VieSon.cine) VieSon.cine(mood);   /* vie : le lieu entendu, très bas, sous la cinématique */
-    stopAudio(gardeVoix);
-    const SV = _('SV'), AU = _('AU');
-    if (!SV || !SV.snd || !AU || !AU.ctx || AU.ctx.state !== 'running') return;
-    const ctx = AU.ctx;
-    const master = ctx.createGain();
-    master.gain.value = 0.0001;
-    master.connect(window.VieSon ? VieSon.sortie(ctx,1) : ctx.destination);
-    master.gain.setTargetAtTime(SV.snd >= 2 ? (gardeVoix && _voix && !_voix.ended ? 0.11 : 0.25) : 0.0001, ctx.currentTime, 0.35);
-
-    const lp = ctx.createBiquadFilter();
-    lp.type = 'lowpass';
-    lp.frequency.value = mood === 'light' || mood === 'dawn' ? 2400 : 1350;
-    lp.connect(master);
-
-    const chords = MOOD_CHORDS[mood] || MOOD_CHORDS.void;
-    let step = 0;
-
-    function playChord() {
-      if (!_aud || _aud.master !== master || ctx.state !== 'running') return;
-      const t = ctx.currentTime + 0.02;
-      const ch = chords[step % chords.length];
-      // Nappe orchestrale chaude
-      ch.forEach((m, i) => {
-        const osc = ctx.createOscillator(), g = ctx.createGain();
-        osc.type = i === 0 ? 'sawtooth' : 'triangle';
-        osc.frequency.setValueAtTime(NOTE(m), t);
-        g.gain.setValueAtTime(0.0001, t);
-        g.gain.linearRampToValueAtTime(i === 0 ? 0.22 : 0.12, t + 0.55);
-        g.gain.exponentialRampToValueAtTime(0.0001, t + 3.6);
-        osc.connect(g); g.connect(lp);
-        osc.start(t); osc.stop(t + 3.7);
-      });
-      // Tambour profond sur les ambiances épiques
-      if (mood === 'fire' || mood === 'titan' || mood === 'void' || mood === 'abyss') {
-        const k = ctx.createOscillator(), kg = ctx.createGain();
-        k.type = 'sine';
-        k.frequency.setValueAtTime(92, t);
-        k.frequency.exponentialRampToValueAtTime(34, t + 0.32);
-        kg.gain.setValueAtTime(0.42, t);
-        kg.gain.exponentialRampToValueAtTime(0.0001, t + 0.38);
-        k.connect(kg); kg.connect(master);
-        k.start(t); k.stop(t + 0.42);
-      } else {
-        // Arpège harpe cristalline
-        ch.slice(1).forEach((m, i) => {
-          const h = ctx.createOscillator(), hg = ctx.createGain();
-          h.type = 'sine';
-          h.frequency.setValueAtTime(NOTE(m + 12), t + i * 0.28);
-          hg.gain.setValueAtTime(0.0001, t + i * 0.28);
-          hg.gain.linearRampToValueAtTime(0.09, t + i * 0.28 + 0.02);
-          hg.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.28 + 1.2);
-          h.connect(hg); hg.connect(master);
-          h.start(t + i * 0.28); h.stop(t + i * 0.28 + 1.25);
-        });
-      }
-      step++;
-    }
-
-    _aud = { ctx, master, iv: 0 };
-    if (SV.snd >= 2) {
-      playChord();
-      _aud.iv = setInterval(playChord, 3200);
-    }
+    if (!gardeVoix) stopVoice();
+    if (!window.MusCine || !musOn()) return;
+    _aud = 1;
+    MusCine.joue(MusCine.HUMEUR[mood] || 'siege');
+    if (_voix && !_voix.paused && !_voix.ended) duckMusic(true);
+    if (mood === 'void') setTimeout(() => { if (_aud) MusCine.prepare('lieur'); }, 6000);   /* celle de la Chronique suivante */
   }
 
   function cineSfx(kind) {
@@ -621,7 +537,7 @@ html.short .caaa-txt{font-size:13px}
     mus: '<svg viewBox="0 0 24 24" width="15" height="15" style="vertical-align:-3px" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>',
     musNon: '<svg viewBox="0 0 24 24" width="15" height="15" style="vertical-align:-3px" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" opacity=".55"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/><path d="M3 3l18 18"/></svg>'
   };
-  const voixLbl = () => (_voixOn && volVoix() > 0 ? DESSIN.son : DESSIN.muet) + ' Narrateur';
+  const voixLbl = () => (_voixOn && volVoix() > 0 ? DESSIN.son : DESSIN.muet) + ' Voix';
   const musLbl = () => (musOn() ? DESSIN.mus : DESSIN.musNon) + '<span class="caaa-w"> Musique</span>';
 
   function markSeen(id) {
@@ -665,6 +581,25 @@ html.short .caaa-txt{font-size:13px}
     });
   }
 
+  /* v356 : 04, 05, 06 et 10 passent dans la version du long métrage (elles n'étaient filmées qu'en partie, le reste était en 3D) */
+  function filme(id, seq, opts) {
+    const i = CINES.findIndex(x => x.id === id), suite = opts.chain ? CINES[i + 1] : null;
+    return FilmHistoire.joue(seq, { couvre: 1 }).then(r => {
+      if (r === 'non') return;
+      markSeen(id);
+      const SV = _('SV'), m = /^cine_0([4-6])$/.exec(id);
+      if (m && SV) { const h = SV.hist = SV.hist || { v: {}, p: {}, off: 0, lib: [] }; (h.v = h.v || {})['monde-' + (m[1] - 3)] = 1; try { _('save')(); } catch (e) { } }
+      if (suite && r === 'fini') return play(suite.id, Object.assign({}, opts, { net: 1 }));
+      if (opts.auto && !opts.seule) {
+        let nx = null; try { nx = pickAuto(true); } catch (e) { }
+        if (nx && nx !== id) play(nx, { auto: true, suite: 1 });
+        else { try { if (!opts.couvre && window.Histoire && Histoire.suit) Histoire.suit(); } catch (e) { } }
+      }
+      try { const S = _('S'); if (!opts.couvre && S && (S.screen === 'home' || S.screen === 'camp' || S.screen === 'hist')) _('render')(); } catch (e) { }
+      if (opts.onDone) { try { opts.onDone(); } catch (e) { } }
+    });
+  }
+
   function play(id, opts) {
     opts = opts || {};
     if(document.getElementById('abyss-opening'))return Promise.resolve();
@@ -673,6 +608,8 @@ html.short .caaa-txt{font-size:13px}
 
     const c0 = byCineId(id);
     if (!c0) return Promise.resolve();
+    const seq = window.FilmHistoire && FilmHistoire.pour(id);
+    if (seq) return filme(id, seq, opts);
     if (!opts.pret && window.FilmsPacte?.arrive?.(+c0.num)) return attend(id, c0, opts);
     const c = opts.auto && c0.apres ? Object.assign({}, c0, { plans: c0.plans.slice(c0.apres) }) : c0;
     if (c !== c0) apresDuel = true;
@@ -722,9 +659,7 @@ html.short .caaa-txt{font-size:13px}
       document.body.appendChild(ov);
 
       const stage = ov.querySelector('#caaa-st');
-      let depth;
-      /* film déjà prêt et qui couvre tous les plans : la scène 3D cachée derrière lui n'est pas fabriquée */
-      try{if(!window.FilmsPacte?.entier?.(+c.num,c0.plans.length))depth=window.Chroniques3D?.mount(stage,_,+c.num)}catch(err){console.warn('Chroniques',err)}
+      let depth;   /* v356 : plus aucune scène 3D ; sans film, ce sont les images peintes */
       const film = window.FilmsPacte?.(stage,+c.num,depth,()=>{
         if(!_('SV')?.snd)return 0;
         return (window.MixClans ? MixClans.value('fx')/100 : .65)*(_voixOn&&_voix&&!_voix.paused&&!_voix.ended ? .31 : .59);
@@ -867,8 +802,7 @@ html.short .caaa-txt{font-size:13px}
         if ((depth || film) && p.title) setTimeout(() => { if (cur === i) tc.classList.remove('on'); }, 4600);
 
         // Sous-titres cinéma
-        const citation = p.qui && p.qui !== 'Chroniqueur' ? ' · Paroles de ' + p.qui : '';
-        sw.innerHTML = `<div class="caaa-subbox"><span class="caaa-qui">Narrateur${citation}</span><p class="caaa-txt">${p.txt}</p>${p.suite ? `<p class="caaa-txt">${p.suite[1]}</p>` : ''}</div>`;
+        sw.innerHTML = `<div class="caaa-subbox"><p class="caaa-txt">${p.txt}</p>${p.suite ? `<p class="caaa-txt">${p.suite[1]}</p>` : ''}</div>`;
 
         // Secousse & flash d'impact
         if (p.shake) {
@@ -979,7 +913,7 @@ html.short .caaa-txt{font-size:13px}
         <p>Découvre l’histoire complète d’Arène des Dragons en 10 cinématiques illustrées et sonorisées (${nSeen}/10 vues).</p>
       </div>
       <button type="button" class="btn" data-x="caaa:abyss">▶ Prologue · Abysmalis</button>
-      <button type="button" class="btn big" data-x="caaa:all">▶ Regarder le film complet</button>
+      <button type="button" class="btn big" data-x="caaa:all">▶ Les 10 à la suite</button>
     </div>
     <div class="caaa-gal">${CINES.map(c => `<button type="button" class="caaa-card" style="--ac:${c.accent}" data-x="caaa:${c.id}">
       <div class="caaa-thumb">
@@ -987,7 +921,7 @@ html.short .caaa-txt{font-size:13px}
         <span class="caaa-tag">${c.num} · ${c.tag}</span>
         ${seen[c.id] ? '<span class="caaa-seen">Vue ✓</span>' : ''}
         <span class="caaa-play">▶</span>
-        <span class="caaa-dur">${c.dur}</span>
+        <span class="caaa-dur">${window.FilmHistoire && FilmHistoire.duree(FilmHistoire.pour(c.id)) || c.dur}</span>
       </div>
       <div class="caaa-cbody">
         <b>${c.title}</b>
@@ -1038,7 +972,7 @@ html.short .caaa-txt{font-size:13px}
   }
 
   function x(a) {
-    if (a === 'abyss') return window.Chroniques3D?.open(_,()=>{});
+    if (a === 'abyss') return window.Chroniques3D?.open(_,()=>{},1);
     if (a === 'all') return playAll();
     if (a === 'gal') {
       const S = _('S'), render = _('render');
@@ -1057,8 +991,8 @@ html.short .caaa-txt{font-size:13px}
     suit,
     x,
     list: CINES,
-    isActive: () => !!activeClose,
-    coupe: () => { if (activeClose) { const f = activeClose; activeClose = null; clearTimeout(autoTimer); f(true); } },
+    isActive: () => !!activeClose || !!(window.FilmHistoire && FilmHistoire.actif()),
+    coupe: () => { window.FilmHistoire?.coupe(); if (activeClose) { const f = activeClose; activeClose = null; clearTimeout(autoTimer); f(true); } },
     apresDuel: () => { const a = apresDuel; apresDuel = false; return a; }
   };
 })();

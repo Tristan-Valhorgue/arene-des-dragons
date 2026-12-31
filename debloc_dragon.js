@@ -437,11 +437,11 @@ html.short #dd-ov .dd-hint{display:none}
     const res = await vu;
     if (res === 'tout' || !libre()) return 'skipall';
     if (voile) voile(1);
-    try { return await carte(c, idx, total, res === 'non' && FILMS.has(id)); }
+    try { return await carte(c, idx, total, res === 'non' && FILMS.has(id), res === 'fini'); }
     finally { if (voile) voile(0); }
   }
 
-  function carte(c, idx, total, manque) {
+  function carte(c, idx, total, manque, film) {
     return new Promise(resolve => {
       const ELS = J('ELS'), ART = J('ART'), pic = J('pic'), sfx = J('sfx'), statMul = J('statMul');
 
@@ -520,7 +520,8 @@ html.short #dd-ov .dd-hint{display:none}
       } else play3DShowcase(c, ec, rc);
       const stopFX = startCanvasFX(ov.querySelector('.dd-cv'), ec, rc);
       try {
-        if (sfx) {
+        if (window.SonMoment && SonMoment.joue('dragon', { c, film, repli: rc.tier >= 4 ? 'win' : 'lvl' })) { /* v356 : impact, élément, rugissement (sauf si le film vient de le faire entendre) */ }
+        else if (sfx) {
           sfx(rc.tier >= 4 ? 'win' : 'lvl');
           setTimeout(() => { try { sfx('cast', c.el); } catch (e) {} }, 220);
         }
@@ -548,7 +549,7 @@ html.short #dd-ov .dd-hint{display:none}
         if (done) return;
         done = true;
         window.removeEventListener('keydown', onKey, true);
-        stopFX();
+        stopFX(); if (window.SonMoment) SonMoment.arrete(250);
         try { if (sfx) sfx('ui'); } catch (e) {}
         ov.classList.remove('on');
         setTimeout(() => { ov.remove(); document.body.classList.remove('dd3d'); resolve(action); }, 240);

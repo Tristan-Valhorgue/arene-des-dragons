@@ -43,7 +43,7 @@
         if (!r.ok) throw new Error('http');
         d = await r.json();
       }
-      ETAT.ouverte = !!d.ouverte; ETAT.mode = d.mode || ''; ETAT.prix = {};
+      ETAT.ouverte = d.ouverte === true && (d.mode === 'test' || (d.mode === 'reel' && d.ventes_validees === true)); ETAT.mode = d.mode || ''; ETAT.prix = {};
       (d.offres || []).forEach(o => { ETAT.prix[o.id] = o.centimes | 0; });
       ETAT.su = true;
     } catch (e) {
@@ -158,11 +158,12 @@
       const E = epiques();
       l.push(E.some(c => !own[c.id]) ? '1 dragon épique que tu n’as pas encore'
         : E.every(c => (own[c.id].s | 0) >= 5) ? `${enGemmes(30)} gemmes (tes dragons épiques sont tous à 5★)`
-        : '30 éclats d’un dragon épique (tu les as tous)' + (E.some(c => (own[c.id].s | 0) >= 5) ? `, ou ${enGemmes(30)} gemmes s’il est à 5★` : ''));
+        : '30 éclats d’un dragon épique (surplus en réserve après la limite du jour)' + (E.some(c => (own[c.id].s | 0) >= 5) ? `, ou ${enGemmes(30)} gemmes s’il est à 5★` : ''));
     }
     if (r.dragon) {
       const c = _('byId') && _('byId')(r.dragon), n = c ? c.name : o.name, e = etatDragon(o), q = r.shardsIfOwned || 50;
-      l.unshift(e === 'neuf' ? `Le dragon ${n}` : e === 'max' ? `${enGemmes(q)} gemmes (${n} est déjà à 5★)` : `${q} éclats de ${n}`);
+      const disponible = e === 'eclats' ? Math.min(q, Economie.quota(SV, r.dragon).reste) : q;
+      l.unshift(e === 'neuf' ? `Le dragon ${n}` : e === 'max' ? `${enGemmes(q)} gemmes (${n} est déjà à 5★)` : `${q} éclats de ${n} · ${disponible} maintenant, ${q - disponible} en réserve`);
     }
     return l;
   }
@@ -266,7 +267,7 @@
     return `<div class="bs-wrap">
       ${ETAT.mode==='test'?'<div class="tr-notice">Mode essai · Carte de test Stripe uniquement</div>':''}
       <div class="tr-gallery">${gallery()}</div>
-      <div class="tr-terms">${SVG_LOCK} ${ETAT.ouverte===true?'Paiement via Stripe · Achat lié à ton compte · <a href="cgv.html" target="_blank" rel="noopener">Conditions de vente</a>':'Aperçu de la boutique · Achats indisponibles'}
+      <div class="tr-terms">${SVG_LOCK} ${ETAT.ouverte===true?'Boutique Areneddra · Paiement via Stripe · Achat lié à ton compte · <a href="cgv.html" target="_blank" rel="noopener">Conditions de vente</a>':'Boutique Areneddra · Achats indisponibles pour le moment'}
       <br>Les scènes illustrent l’univers du jeu. Seules les récompenses indiquées sont incluses.</div>
     </div>`;
   }
@@ -500,8 +501,10 @@
     const recap = [];
     const tente = f => { try { f(); } catch (e) { try { console.warn('[boutique] récompense non donnée', e); } catch (e2) { } } };
     const eclats = (id, n, nom) => {
+      const avant = Economie.quota(SV,id).reserve;
       const g0 = SV.gems | 0; addSh(id, n); const dg = (SV.gems | 0) - g0;
-      recap.push(`+${n} éclats de ${nom}` + (dg > 0 ? ` (au-delà de 5★ : changés en ${dg} gemmes)` : ''));
+      const attente = Economie.quota(SV,id).reserve - avant;
+      recap.push(`+${n} éclats de ${nom}` + (attente ? ` · ${n - attente} maintenant, ${attente} en réserve dans Mes dragons` : '') + (dg > 0 ? ` (au-delà de 5★ : changés en ${dg} gemmes)` : ''));
     };
 
     tente(() => {

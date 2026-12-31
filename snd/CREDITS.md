@@ -65,3 +65,4 @@ Ces fichiers ne viennent d'aucune banque de sons : ils ont été fabriqués pour
 - Bruitages joués par le jeu : `roar12`, `swipe12`, `hit12`, `crit13`, `miss11`, `death12`, `feu11`, `eau11`, `nature12`, `lumiere13`, `heal13`, `buff13`, `debuff12`, `ui12`, `chest12`, `coin13`, `lvl13`, `win11` (.mp3).
 - Voix des cinématiques : `cine/c01_1.mp3` à `cine/c10_3.mp3` (voix de la bibliothèque ElevenLabs).
 - Les sons `ombre1.mp3` et `lose1.mp3` du tableau ci-dessus restent joués par le jeu ; les autres fichiers du tableau ne sont plus joués mais restent dans le dossier.
+- Musiques des cinématiques : `cine/ost-*.mp3`, extraits de la bande originale du long métrage « Le Dernier Serment », faite pour le jeu.

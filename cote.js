@@ -712,22 +712,23 @@ function fin(win){
  if(!win){c.d=(c.d|0)+1;G.rew={lost:true};ST.pend={win:false,i,conseil:conseil(G)};F('save')();return}
  const first=i>=(c.n|0),L=R.L||niv(i),r=recom(i,L,first),CH=J('CH'),rw={cav:1,cote:1,i,first,gold:r.gold,gems:r.gems,steel:r.steel,gear:window.Rangs?F('modTire')(RENC[i].boss?'coteB':'cote',first,r.tier):F('rollGear')(r.tier),chest:r.chest&&CH[r.chest]?r.chest:r.chest?'or':null};
  SV.gold+=rw.gold;SV.gems+=rw.gems;SV.steel+=rw.steel;if(rw.chest)SV.chests[rw.chest]=(SV.chests[rw.chest]|0)+1;
- const pr=BOSS[i];
+ const pr=BOSS[i],enAttente=pr?Economie.quota(SV,pr).reserve:0;
  if(pr){F('qct')('boss');
   if(first){if(!SV.owned[pr]){SV.owned[pr]={l:Math.max(1,Math.min(J('MAXLVL'),window.Debloc&&Debloc.plaf?Debloc.plaf():99,O().nivBase()-3)),s:0};rw.libre=pr}else{rw.eclats=10;rw.ecl=pr;F('addSh')(pr,10)}}
   else if(SV.owned[pr]&&SV.owned[pr].s<5){rw.eclats=REG.eclats;rw.ecl=pr;F('addSh')(pr,REG.eclats)}}
  else if(RENC[i].boss){F('qct')('boss');if(first)rw.prime=1}   // boss des étages 2 et 3 : la prime d'étage est comprise dans r (REG.rec2), donnée une seule fois
+ if(rw.eclats)rw.reserve=Economie.quota(SV,pr).reserve-enAttente;
  c.v=(c.v|0)+1;if(first)c.n=i+1;if(first&&i===NR-1)c.fin3=1;
  G.rew=rw;F('save')();ST.pend={win:true,i,first,rew:rw};if(rw.libre)window.DeblocDragon?.prepare?.(rw.libre);   /* v336 : son film arrive pendant l'écran de victoire */
 }
 const modTx=(k,f)=>{let T=null;try{T=window.Rangs&&Rangs.modtx?Rangs.modtx():null}catch(e){}const t=T&&T[k],p=t?t[f?0:1]:0;return p>=100?' · 1 module':p?` · module (${p} %)`:''};
-const lootTxt=r=>r?`+${r.gold} or · +${r.gems} gemmes · +${r.steel} acier${r.chest?' · '+J('CH')[r.chest].n.toLowerCase():''}${r.gear?' · 1 module':''}${r.libre?' · '+F('byId')(r.libre).name+' libéré'+(['cendrelys','nacrelune'].includes(r.libre)?'e':''):''}${r.eclats?` · +${r.eclats} éclats de ${F('byId')(r.ecl).name}`:''}`:'';
+const lootTxt=r=>r?`+${r.gold} or · +${r.gems} gemmes · +${r.steel} acier${r.chest?' · '+J('CH')[r.chest].n.toLowerCase():''}${r.gear?' · 1 module':''}${r.libre?' · '+F('byId')(r.libre).name+' libéré'+(['cendrelys','nacrelune'].includes(r.libre)?'e':''):''}${r.eclats?` · +${r.eclats} éclats de ${F('byId')(r.ecl).name}${r.reserve?' · '+r.reserve+' en réserve dans Mes dragons':''}`:''}`:'';
 function finBox(){
  const G=J('G'),r=G.rew||{},i=G.ct?G.ct.i:G.cavI,e=RENC[i],curLt=F('curLt');
  if(r.lost)return`<div class="endbox t1"><h2>Défaite</h2><p><b>Conseil :</b> ${ST.pend&&ST.pend.conseil||conseil(G)}${ETAGES[ET(i)].plus?` À cet étage, vise le niveau ${ETAGES[ET(i)].conseil} avec ${ETAGES[ET(i)].plus}.`:''}</p><div class="rowb"><button class="btn big" data-x="cav:f:${i}">Réessayer</button><button class="btn ghost" data-go="cav">La Côte</button><button class="btn ghost" data-go="dragons">Mes dragons</button></div></div>`;
  const CH=J('CH'),st=[];
  if(r.libre){const d=F('byId')(r.libre);st.push(`<p class="story"><b>${d.name} est libre !</b> ${d.role} rejoint tes dragons (niveau ${J('SV').owned[r.libre].l}). Tu la trouveras dans « Mes dragons ».`.replace('la trouveras',['cendrelys','nacrelune'].includes(r.libre)?'la trouveras':'le trouveras')+'</p>')}
- if(r.eclats)st.push(`<p class="story">+${r.eclats} éclats de ${F('byId')(r.ecl).name}.</p>`);
+ if(r.eclats)st.push(`<p class="story">+${r.eclats} éclats de ${F('byId')(r.ecl).name}${r.reserve?' · '+r.reserve+' en réserve dans Mes dragons':''}.</p>`);
  if(i===NE-1&&r.first)st.push('<p class="story">Abyssombre sombre dans son gouffre. La mer se calme… et au large, une île fume sous la brume.</p>');
  if(i===2*NE-1&&r.first)st.push('<p class="story">L’Amiral Corail tombe sur son pont. Au large, l’orage tourne au-dessus d’une fosse sans fond : la Fosse des Tempêtes est ouverte.</p>');
  if(i===NR-1&&r.first)st.push('<p class="story">Ombrelle s’éteint au fond de la fosse. L’orage se tait : la Côte des Brisants est libre, et ses marins n’ont plus de geôliers à craindre.</p>');
@@ -1020,11 +1021,12 @@ async function retour(P){
  if(P.win){
   await pause(500);if(g!==E.gen)return;
   if(P.first)(ST.mods[i]||[]).forEach(m=>{try{F('burstAt')(m.outer.position.clone().setY(1),'#e8d6a8',12,1)}catch(e){}m.outer.visible=false});
-  if(P.rew&&P.rew.libre){const cg=ST.cages[i];msg(`${F('byId')(P.rew.libre).name} est libre !`,'Elle rejoint tes dragons.'.replace('Elle',['cendrelys','nacrelune'].includes(P.rew.libre)?'Elle':'Il'),'vic');F('sfx')('lvl');
+  const pr=P.first&&P.rew?.libre;
+  if(pr){const cg=ST.cages[i];msg(`${F('byId')(pr).name} est libre !`,'Elle rejoint tes dragons.'.replace('Elle',['cendrelys','nacrelune'].includes(pr)?'Elle':'Il'),'vic');F('sfx')('lvl');
    if(cg){const m=cg.m,c0=m.outer.position.clone();cg.cage.visible=false;try{F('burstAt')(c0.clone().setY(1.5),'#ffffff',30,2)}catch(e){}m.fly=1;await anim(2600,p=>{m.outer.position.set(c0.x-p*3,Math.sin(p*Math.PI)*3.5,c0.z+p*5);m.outer.rotation.y=-.4+p*2});if(g!==E.gen)return}
    else await pause(2400);if(g!==E.gen)return;
-   msg(null);try{await window.DeblocDragon?.film?.(P.rew.libre,{garde:()=>g===E.gen})}catch(e){console.warn('Côte (film de libération) :',e)}if(g!==E.gen)return;
-   if(window.Histoire&&Histoire.jouer){try{await Histoire.jouer('liberation',{dragon:P.rew.libre,boss:GEOLIER[i],decor:'plage'})}catch(e){console.warn('Côte (histoire) :',e)}if(g!==E.gen)return}}
+   msg(null);try{await window.DeblocDragon?.film?.(pr,{garde:()=>g===E.gen})}catch(e){console.warn('Côte (film de libération) :',e)}if(g!==E.gen)return;
+   try{window.Histoire&&Histoire.libere&&Histoire.libere(pr,GEOLIER[i])}catch(e){console.warn('Côte (histoire) :',e)}}
   msg(P.first?(RENC[i].boss&&i>=NE?'Boss vaincu':'Rencontre gagnée'):'Victoire',lootTxt(P.rew),'vic');F('sfx')(P.first?'lvl':'coin');ST.recap={i,t:lootTxt(P.rew)};
   await pause(2200);if(g!==E.gen)return;
   if(P.first&&i===NE-1)return finale(g);
@@ -1034,12 +1036,14 @@ async function retour(P){
  }else{await pause(400);F('shake')(400);F('sfx')('debuff');msg('Repoussé','Conseil : '+P.conseil,'def');ST.recap={i,c:P.conseil};await pause(3600);if(g!==E.gen)return}
  msg(null);cine(0);F('render')();
 }
-/* fin de l'étage 1 (inchangée) : coucher de soleil, l'île du chapitre 3 */
+/* fin de l'étage 1 : le film du soleil couchant (v356), puis l'île du chapitre 3 */
 async function finale(g0){
- const E=O().E,g=g0||++E.gen,T3=J('T3');if(ST.et!==0){ambiance(0);ST.f=NE-1;E.s=E.sT=NE-1}cine(1);ST.fin=1;
+ const E=O().E,g=g0||++E.gen,T3=J('T3');if(ST.et!==0){ambiance(0);ST.f=NE-1;E.s=E.sT=NE-1}cine(1);msg(null);
+ let vu=false;if(window.FilmHistoire){vu=await FilmHistoire.joue('m-mer',{garde:()=>g===E.gen&&E.live})!=='non';if(g!==E.gen||!E.live)return}
+ ST.fin=1;
  const sc=T3.scene,c1=new THREE.Color('#9ccfe8'),c2=new THREE.Color('#f0a070'),f1=new THREE.Color('#cfe6ef'),f2=new THREE.Color('#f4b890');
- msg('La mer se calme…','Le soleil descend sur la Côte des Brisants.','titre');F('sfx')('win');
- const s0=E.s;await anim(3200,p=>{E.s=O().lerp(s0,NE-.3,O().sm(p));sc.background.copy(c1).lerp(c2,p);sc.fog.color.copy(f1).lerp(f2,p)});if(g!==E.gen)return;
+ if(!vu)msg('La mer se calme…','Le soleil descend sur la Côte des Brisants.','titre');F('sfx')('win');
+ const s0=E.s;await anim(vu?60:3200,p=>{E.s=O().lerp(s0,NE-.3,O().sm(p));sc.background.copy(c1).lerp(c2,p);sc.fog.color.copy(f1).lerp(f2,p)});if(g!==E.gen)return;
  ST.vue=1;msg('Chapitre 3 : l’Archipel des Brumes','Au large, une île fume sous la brume. Quelqu’un y allume des feux… bientôt.','titre');
  await pause(4200);if(g!==E.gen)return;const c=prog();if(!c.fin){c.fin=1;F('save')()}msg(null);cine(0);F('render')();
 }
@@ -1101,7 +1105,7 @@ function simuler(n){
  const c=lire(),i=O().clamp(ST.f|0,0,NR-1);n=Math.max(1,Math.min(10,+n||1));
  if(i>=c.n||!O().equipe().length)return;
  if(window.EnergieReliques){const ec=EnergieReliques.costCav(2,i)*n;if(!EnergieReliques.spend('cav',ec)){EnergieReliques.showNoEnergy('cav',ec);return}}
- const SV=J('SV'),L=niv(i),CH=J('CH'),pr=BOSS[i];SV.chests=SV.chests||{};
+ const SV=J('SV'),L=niv(i),CH=J('CH'),pr=BOSS[i],enAttente=pr?Economie.quota(SV,pr).reserve:0;SV.chests=SV.chests||{};
  let gold=0,gems=0,steel=0,gears=0,chests=0,rels=0,ecl=0;
  for(let k=0;k<n;k++){
   const r=recom(i,L,false);
@@ -1113,7 +1117,8 @@ function simuler(n){
  }
  SV.gold+=gold;SV.gems+=gems;SV.steel+=steel;
  F('qct')('sim',n);F('qct')('win',n);if(RENC[i].boss)F('qct')('boss',n);
- const txt=`Sim ×${n} : +${gold} or · +${steel} acier${gems?` · +${gems} gemmes`:''}${rels?` · +${rels} Rel. Côte`:''}${ecl?` · +${ecl} éclats ${F('byId')(pr).name}`:''}${gears?` · +${gears} module${gears>1?'s':''}`:''}${chests?` · +${chests} coffre${chests>1?'s':''}`:''}`;
+ const reserve=pr?Economie.quota(SV,pr).reserve-enAttente:0;
+ const txt=`Sim ×${n} : +${gold} or · +${steel} acier${gems?` · +${gems} gemmes`:''}${rels?` · +${rels} Rel. Côte`:''}${ecl?` · +${ecl} éclats ${F('byId')(pr).name}${reserve?' · '+reserve+' en réserve dans Mes dragons':''}`:''}${gears?` · +${gears} module${gears>1?'s':''}`:''}${chests?` · +${chests} coffre${chests>1?'s':''}`:''}`;
  ST.recap={i,t:txt};
  try{F('sfx')('chest')}catch(e){}
  if(window.EnergieReliques)EnergieReliques.showToast(txt);

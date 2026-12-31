@@ -19,6 +19,7 @@
   brasero:['Braséro s’éveille','Sa première étoile.'],
   cinq:['Braséro','Cinq étoiles.']
  };
+ const RAID={r_volcan:'m-kaldera',r_abysse:'m-leviathan',r_valkor:'m-valkor',r_neant:'m-nihil',r_abysmalis:'m-abysmalis'};   /* v356 : extraits du long métrage */
  let B=null,cours=null,dernier=-1e9,sig='',sigT=0;
  const rate={};                                             /* films qui ne sont pas venus : pas de nouvel essai avant le prochain chargement de la page */
  const net=()=>navigator.connection||{};
@@ -30,6 +31,7 @@
  const reserve=new Map();
  function charge(nom){
   if(!possible())return Promise.resolve(null);
+  if(window.SonMoment)SonMoment.charge(nom);
   let r=reserve.get(nom);
   if(!r){
    r={u:null,a:new AbortController()};reserve.set(nom,r);
@@ -49,10 +51,10 @@
     v.pars() : lance (muette si le navigateur refuse le son) ; v.fin() : tout est rendu. Sur iPhone le volume d'une vidéo ne se règle pas : elle y reste muette. */
  const vives=new Set();                                     /* vidéos en cours de téléchargement ou de lecture */
  function video(nom,muet){
-  const v=document.createElement('video'),r=reserve.get(nom);let iv=0,regle=true,refus=!!muet;vives.add(v);
+  const v=document.createElement('video'),r=reserve.get(nom);let iv=0,regle=true,refus=!!muet;vives.add(v);v._doux=/^(coffre|etoile)-/.test(nom);
   v.playsInline=true;v.disablePictureInPicture=true;v.preload='auto';v.setAttribute('playsinline','');
   try{v.volume=.4;regle=Math.abs(v.volume-.4)<.02}catch(e){regle=false}
-  const son=()=>{const n=niveau(),ok=regle&&!refus&&n>0&&navigator.userActivation?.hasBeenActive!==false;v.muted=!ok;if(ok)v.volume=Math.min(1,n);if(ok&&!v.paused&&!v.ended)try{window.VieSon&&VieSon.efface(.25,1,600)}catch(e){}};   /* l'ambiance du lieu passe en retrait sous le film */
+  const son=()=>{const n=niveau(),ok=regle&&!refus&&n>0&&!(v.bande&&v.bande.tient())&&navigator.userActivation?.hasBeenActive!==false;v.muted=!ok;if(ok)v.volume=Math.min(1,n);if(ok&&!v.paused&&!v.ended)try{window.VieSon&&VieSon.efface(.25,1,600)}catch(e){}};   /* l'ambiance du lieu passe en retrait sous le film */
   son();
   if(r&&r.u){r.pris=1;v.src=r.u}else{if(r)r.a.abort();v.src=url(nom)}   /* préchargement pas fini : on ne demande pas le film deux fois */
   v.pars=()=>{son();return v.play().then(()=>{clearInterval(iv);iv=setInterval(son,200);return true}).catch(e=>{
@@ -75,6 +77,7 @@
  function oublie(nom){const a=avance.get(nom);if(a){avance.delete(nom);clearTimeout(a.t);a.v.fin()}}
  function prepare(nom){
   if(!possible())return;
+  if(window.SonMoment)SonMoment.prepareFilm(nom);
   const a=avance.get(nom);if(a&&!a.v.error)return;
   oublie(nom);for(const k of [...avance.keys()])if(avance.size>1)oublie(k);
   /* ce film-ci va être vu tout de suite : les films gardés pour plus tard (autres coffres) et pas finis lui laissent la ligne */
@@ -91,7 +94,9 @@
   return new Promise(r=>{(function voir(){if(performance.now()-t0>=max||[...vives].every(entier))r();else setTimeout(voir,150)})()});
  }
  /* la musique du jeu baisse pendant un film qui a du son */
- let bas=0;const musique=n=>{bas+=n;try{B.musBaisse(bas>0)}catch(e){}};
+ let bas=0;const musique=n=>{bas+=n;const M=window.MusCine;try{
+  if(M){if(n>0)M.cede();M.fond(bas>0&&!window.SonMoment&&[...vives].some(v=>v._doux)?.35:0)}      /* v356 : coffres et étoiles gardent un fond de musique, sauf si sons_moments.js leur donne une scène sonore complète */
+  B.musBaisse(bas>0)}catch(e){}};
 
  function css(){
   if(document.getElementById('fmo-css'))return;
@@ -129,6 +134,7 @@
   const [titre,texte]=o.titre!=null||o.texte!=null?[o.titre||'',o.texte||'']:TXT[nom]||['',''];
   return new Promise(rend=>{
    const d=document.createElement('div'),v=o.muet?prends(nom):video(o.fichier||'moment-'+nom),actif=document.activeElement;let ne=performance.now()+700;requestAnimationFrame(()=>requestAnimationFrame(()=>ne=Math.min(ne,performance.now())));
+   const bande=window.SonMoment&&SonMoment.film(o.muet?nom:o.fichier||'moment-'+nom);if(bande){v.bande=bande;const seul=v.sonore;v.sonore=()=>seul()||bande.tient()}   /* v356 : bruitages du film (sons_moments.js) */
    d.id='fmo';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-label',titre||texte||'Film');
    d.innerHTML='<div class="fmo-carte"><b></b><i></i></div><div class="fmo-bas"><b></b><span></span></div><nav><button type="button">Passer ✕</button></nav>';if(o.muet)d.classList.add('libre');
    d.querySelector('.fmo-carte b').textContent=titre;d.querySelector('.fmo-bas b').textContent=titre;d.querySelector('.fmo-bas span').textContent=texte;
@@ -144,7 +150,8 @@
    function fin(r){
     if(fini)return;fini=true;clearInterval(iv);removeEventListener('keydown',clav,true);removeEventListener('resize',taille);document.removeEventListener('visibilitychange',cache);
     if(r==='non'&&!o.muet)rate[nom]=1;
-    cours=null;dernier=performance.now();if(bas1){bas1=0;musique(-1)}setTimeout(voit,700);
+    if(bande)r==='fini'?bande.saute():bande.fin(200);   /* film vu en entier : la dernière note finit ; « Passer » : silence */
+    cours=null;dernier=performance.now();if(bas1){bas1=0;window.MusCine?.relais();musique(-1)}setTimeout(voit,700);
     d.style.pointerEvents='none';const g=v.muted?0:v.volume;let k=0;const ff=setInterval(()=>{try{if(g)v.volume=Math.max(0,g*(1-++k/6));else k++}catch(e){}if(k>=6)clearInterval(ff)},45);
     d.classList.remove('on');setTimeout(()=>{clearInterval(ff);v.fin();d.remove()},310);
     try{if(actif&&actif.isConnected)actif.focus({preventScroll:true})}catch(e){}
@@ -156,8 +163,9 @@
     if(o.garde&&!o.garde())return fin('non');
     const n=performance.now();att+=Math.min(160,n-av);av=n;
     if(document.hidden){att=0;return}
-    if(!parti&&assez(v)){parti=v._joue=true;if(v.currentTime>.6)v.currentTime=0;temps=v.currentTime;lance()}
-    if(parti&&v.currentTime>temps+.01){temps=v.currentTime;att=0;if(!vu&&temps>.03){vu=true;d.classList.add('joue');if(v.sonore()){bas1=1;musique(1)}}}
+    if(!parti&&assez(v)&&(!bande||bande.arrive()||att>900)){parti=v._joue=true;if(v.currentTime>.6)v.currentTime=0;temps=v.currentTime;lance()}
+    if(parti&&v.currentTime>temps+.01){temps=v.currentTime;att=0;if(!vu&&temps>.03){vu=true;d.classList.add('joue');if(v.sonore()){bas1=1;musique(1);window.MusCine?.joue(MusCine.MOMENT[nom],{niv:.62})}}}
+    if(bande&&vu)bande.cale(v.currentTime);
     if(o.muet){if(vu&&temps>2.1)d.classList.add('nom')}else if(vu&&v.duration>0&&temps>v.duration-1.1)d.classList.add('tard');
     if(att>(vu?4000:o.delai||6000)||!parti&&n-ne>2*o.delai)fin(vu&&temps>v.duration*.6?'fini':'non');          /* réseau coupé : le jeu reprend */
    },80);
@@ -203,10 +211,11 @@
    }else if(sc==='guilde'&&window.Guilde&&Guilde._etat){
     if(!dejaVu('guilde')||!dejaVu('raid')){clearTimeout(voit.g);voit.g=setTimeout(()=>{if(B.S.screen==='guilde')voit()},500)}   /* cet écran attend la réponse du serveur */
     const e=Guilde._etat(),v=e.srv&&e.srv.v,r=(Guilde.RAIDS||[])[e.raidIdx],glace=e.tab==='raid'&&!!r&&r.id==='r_glaciaris',mem=!!(v&&v.guilde);
-    const la=arrive((mem?1:0)+(glace?'g':''));
+    const la=arrive((mem?1:0)+(e.tab==='raid'&&r?r.id:''));
     if(!mem||!la||D())return;
     if(!dejaVu('guilde'))premiere('guilde',{garde:ici});
     else if(glace&&!dejaVu('raid'))premiere('raid',{garde:()=>ici()&&!D()});
+    else if(e.tab==='raid'&&r&&RAID[r.id]&&!dejaVu(RAID[r.id])&&window.FilmHistoire){const k=RAID[r.id],sv=B.SV;FilmHistoire.joue(k,{garde:()=>ici()&&!D()}).then(x=>{if(x==='non'||B.SV!==sv)return;dernier=performance.now();note(k)})}
    }else{
     arrive('');
     if(sc==='home'){

@@ -733,9 +733,32 @@
     return sc;
   }
 
-  // Le film est prêt pendant le combat. La mise en scène 3D reste disponible hors ligne.
+  /* v356 : film absent, économie de données ou Prologue passé : les images du film se suivent, avec la même fin (avant : une scène 3D).
+     Même mode d'emploi qu'une vidéo de 12 s, pour que film() s'en serve tel quel ; « ms » = durée réelle. */
+  function livre(ms) {
+    const d = document.createElement('div'), L = [1, 3, 4].map((n, i) => {
+      const x = new Image(); x.alt = ''; x.src = 'img/film/scellement-' + n + '.webp?v=1';
+      x.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transition:opacity .7s;opacity:' + (i ? 0 : 1); d.append(x); return x;
+    });
+    let iv = 0, vu = false;
+    d.currentTime = 0; d.paused = true; d.error = null; d.load = () => { };
+    d.pause = () => { clearInterval(iv); d.paused = true; };
+    d.play = () => {
+      clearInterval(iv); d.paused = false;
+      iv = setInterval(() => {
+        if (document.hidden) return;
+        d.currentTime += 1200 / ms; const k = Math.min(2, Math.floor(d.currentTime / 4)); L.forEach((x, i) => x.style.opacity = i === k ? 1 : 0);
+        if (!vu) { vu = true; d.onplaying?.(); } d.ontimeupdate?.();
+        if (d.currentTime >= 12) { d.pause(); d.onended?.(); }
+      }, 100);
+      return Promise.resolve();
+    };
+    return d;
+  }
+  // Le film est prêt pendant le combat.
   let reserve = null;
   function prepare() {
+    window.MusCine?.prepare('sceau');
     const net = navigator.connection;
     if (reserve || net?.saveData || /2g$/.test(net?.effectiveType || '')) return;
     const v = document.createElement('video');
@@ -789,7 +812,7 @@
     }
     function surveille() {
       clearTimeout(timer);
-      if (!suspendu && !termine) timer = setTimeout(() => fin(true,true), v.currentTime > 0 ? 3200 : 2100);
+      if (!suspendu && !termine) timer = setTimeout(() => fin(true,true), v.currentTime > 0 ? 4000 : 5000);
     }
     function lecture() {
       surveille();
@@ -811,12 +834,18 @@
     v.onerror = () => fin(true,true);
     lecture(); return sc.promesse;
   }
+  /* v356 */
+  function enMusique(ctx) {
+    window.MusCine?.scene('sceau'); window.MusCine?.prepare('siege');
+    return joue(ctx).then(r => { window.MusCine?.fin(9000); return r; });
+  }
   function joue(ctx) {
     if (ACT && ACT.promesse) return ACT.promesse;
     if (!ctx?.sansFilm && !ctx?.court && ctx?.G?.kind === 'prologue' && !ctx.G.sortie) prepare();
     const v = reserve; reserve = null;
     if (v && !v.error && !ctx?.court && !ctx?.sansFilm && ctx?.G?.kind === 'prologue' && !ctx.G.sortie && ctx.G.units.some(u => u.team === 1)) return film(ctx,v);
     if (v) libere(v);
+    if (ctx?.G?.units?.some(u => u.team === 1)) return film(ctx, livre(ctx.court ? 3400 : 8400));
     let libre = null; const pr = new Promise(r => { libre = r; });
     let rendu = false; const resoudre = () => { if (!rendu) { rendu = true; try { libre(); } catch (e) { } } };
     let sc = null;
@@ -834,7 +863,7 @@
   }
 
   window.Scellement = {
-    joue, prepare, TF, etat: ETAT,
+    joue: enMusique, prepare, TF, etat: ETAT,
     passe() { if (ACT) ACT.passe(); },
     coupe() { if (ACT) ACT.couper('demande'); },
     get actif() { return !!ACT; }, get temps() { return ACT ? ACT.T : -1; }

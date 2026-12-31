@@ -13,7 +13,7 @@
   /* ==================== CATALOGUE ==================== */
   const PRIX10 = { R: 200, E: 280, L: 420 };          // 10 éclats, selon la rareté (mêmes prix qu'avant)
   const DR = { une: 2, autres: 1, nb: 3, qte: 10 };   // stock du dragon à la une, des autres, combien d'autres par jour, éclats par achat
-  const SEM = { qte: 30, prix: 1100 };                // dragon de la semaine (toujours légendaire)
+  const SEM = { qte: 10, prix: [367, 367, 366] };                // dragon de la semaine (toujours légendaire)
   /* k : clé d'achat · r : rayon · st : stock · niv : niveau de guilde · sem : offre de la semaine · don : ce qui est donné */
   const ART = [
     { k: 'steel100', r: 'forge', n: 'Acier de forge', q: '×100', d: 'Pour améliorer tes modules.', c: 140, st: 2, niv: 1, img: 'icons/res_steel', don: { steel: 100 } },
@@ -66,7 +66,7 @@
   function melange(a, graine) { const r = hasard(graine), b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [b[i], b[j]] = [b[j], b[i]] } return b }
   /* dragons vendables : jamais un ennemi ni un boss (npc, djOnly), jamais un dragon réservé à un autre mode (x : perles des quêtes,
      Épreuves légendaires, champions de camp), jamais un commun */
-  const VENDU = c => !!(c && !c.npc && !c.x && !c.djOnly && !c.ql && PRIX10[c.rar]);
+  const VENDU = c => !!(c && !c.npc && !c.x && !c.djOnly && !c.ql && !Economie.premium(c.id) && PRIX10[c.rar]);
   let _pool = null, _nR = 0;
   function pool() { const R = _('R'); if (!_pool || _nR !== R.length) { _nR = R.length; _pool = R.filter(VENDU).map(c => c.id).sort() } return _pool }
   /* n-ième carte d'un paquet battu : chaque dragon passe une fois avant de revenir */
@@ -99,7 +99,13 @@
       if (gm.shopDay === cleJour(t.j) && obj(gm.shopBought)) Object.keys(gm.shopBought).forEach(k => { if (gm.shopBought[k]) q.a[k] = 1 });
     }
     if (!obj(q.a)) q.a = {}; if (!obj(q.h)) q.h = {};
-    if (q.pin && !obj(q.pin)) q.pin = null;
+    if (q.pin && (!obj(q.pin) || (q.pin.id && !VENDU(_('byId')(q.pin.id))))) q.pin = null;
+    // Compter les éclats, pas les clics. Un achat partiel laisse le solde en stock.
+    if (q.v < 3 || !q.v) {
+      for (const k of Object.keys(q.a)) if (k.startsWith('sh_')) q.a[k] = (q.a[k] | 0) * DR.qte;
+      if (q.h.s_dragon) q.h.s_dragon = q.v === 2 ? (q.h.s_dragon | 0) * SEM.qte : 30;
+      q.v = 3;
+    }
     /* l'horloge avance : nouveau stock. Elle recule un peu (voyage) : on reste au dernier jour servi. Elle recule de plus de 2 jours :
        retour à la vraie date, mais comptoir fermé jusqu'au lendemain — reculer l'horloge ne redonne donc jamais rien. */
     if (t.j > q.j) { q.j = t.j; q.a = {}; q.f = 0 } else if (t.j < q.j - 2) { q.j = t.j; q.a = {}; q.f = 1 }
@@ -117,16 +123,26 @@
   /* ==================== OFFRES ==================== */
   function offres(q) {
     const b = _('byId'), l = [];
-    const dr = (id, k, o) => { const c = b(id); if (c) l.push(Object.assign({ k, r: 'dragons', dr: id, n: c.name, niv: 1 }, o)) };
-    dragonsJour(q.j).forEach((id, i) => dr(id, 'sh_' + id, { une: i === 0, q10: DR.qte, c: PRIX10[b(id).rar], st: i === 0 ? DR.une : DR.autres }));
-    const w = dragonSemaine(q.s); if (w) dr(w, 's_dragon', { sem: 1, q10: SEM.qte, c: SEM.prix, st: 1 });
+    const dr = (id, k, o) => { const c = b(id); if (VENDU(c)) l.push(Object.assign({ k, r: 'dragons', dr: id, n: c.name, niv: 1 }, o)) };
+    dragonsJour(q.j).forEach((id, i) => dr(id, 'sh_' + id, { une: i === 0, q10: DR.qte, c: PRIX10[b(id).rar], st: DR.qte * (i === 0 ? DR.une : DR.autres) }));
+    const w = dragonSemaine(q.s); if (w) dr(w, 's_dragon', { sem: 1, q10: SEM.qte, c: SEM.prix[Math.floor((q.h.s_dragon|0) / SEM.qte)] || SEM.prix[0], st: SEM.prix.length * SEM.qte });
     ART.forEach(a => l.push(a));
     const nv = niveau(), tk = jetons();
     return l.map(a => {
       const pris = Math.max(0, (a.sem ? q.h : q.a)[a.k] | 0), ferme = a.sem ? q.fs : q.f, o = Object.assign({}, a, { pris, reste: ferme ? 0 : Math.max(0, a.st - pris) });
-      if (o.dr) { const e = etatDragon(o.dr); o.max = e.max }
+      if (o.dr) {
+        o.max = etatDragon(o.dr).max;
+        // Les arrondis cumulés garantissent le même prix pour 3+7 que pour 10.
+        const deja = pris % o.q10;
+        const lot = o.reste && Economie.offre(_('SV'), o.dr, o.q10 - deja, o.c);
+        o.limite = !!o.reste && !lot && !o.max;
+        if (lot) {
+          o.c = Math.ceil(o.c * (deja + lot.n) / o.q10) - Math.ceil(o.c * deja / o.q10);
+          o.q10 = lot.n;
+        }
+      }
       o.verrou = nv < o.niv; o.manque = Math.max(0, o.c - tk);
-      o.dispo = !o.verrou && o.reste > 0 && !o.max;
+      o.dispo = !o.verrou && o.reste > 0 && !o.max && !o.limite;
       return o;
     });
   }
@@ -179,13 +195,14 @@
     else if (!o || o.c !== prixVu || (o.dr || '') !== (drVu || '')) st.err = 'Les offres viennent de changer : regarde le nouveau comptoir.';
     else if (o.verrou) st.err = `Cet article s’ouvre au niveau de guilde ${o.niv}.`;
     else if (o.max) st.err = `${o.n} est déjà à 5 étoiles.`;
+    else if (o.limite) st.err = 'Limite journalière ou éclats en réserve. Consulte Mes dragons.';
     else if (!o.reste) st.err = 'Cet article est épuisé.';
     else if (o.manque) st.err = `Il te manque ${nf(o.manque)} ${pl(o.manque, 'jeton')}.`;
     if (st.err) return false;
     let r = null; try { r = donner(o) } catch (e) { try { console.warn('boutique de guilde', e) } catch (x) { } }
     if (!r) { st.err = 'L’article n’a pas pu être livré : tes jetons n’ont pas bougé.'; return false }
     gm.tokens = jetons() - o.c;
-    const l = o.sem ? q.h : q.a; l[k] = (l[k] | 0) + 1;
+    const l = o.sem ? q.h : q.a; l[k] = (l[k] | 0) + (o.dr ? o.q10 : 1);
     // champs d'avant, tenus à jour : un appareil resté sur l'ancienne version ne revend pas l'article aujourd'hui
     if (!o.sem) { gm.shopDay = cleJour(q.j); gm.shopBought = obj(gm.shopBought) || {}; gm.shopBought[k] = 1 }
     if (q.pin && q.pin.k === o.k) q.pin = null;
@@ -210,7 +227,7 @@
     if (a === 'ok') {
       const f = st.fiche; if (!f || Date.now() - f.t < 300) return;   // 2e clic d'un double clic : plus de fiche, donc rien
       if (acheter(f.k, f.c, f.d)) st.fiche = null;
-      else { const o = offre(f.k); if (o && (o.dr || '') !== (f.d || '')) st.fiche = { k: o.k, c: o.c, d: o.dr, t: Date.now() + 700 } }   // la fiche montre le nouveau, à confirmer
+      else { const o = offre(f.k); if (o && ((o.dr || '') !== (f.d || '') || f.c !== o.c)) st.fiche = { k: o.k, c: o.c, d: o.dr, t: Date.now() + 700 } }   // la fiche montre le nouveau, à confirmer
       return ren();
     }
     const o = offre(a === 'voir' ? v : b); if (!o || !dedans()) return;   // ouvrir la fiche : n'achète jamais directement
@@ -237,11 +254,12 @@
   function prix(o, q) {
     if (o.verrou) return `<span class="gbq-prix q-ver">${CADENAS} Niveau ${o.niv}</span>`;
     if (o.max) return '<span class="gbq-prix q-fin">Au sommet</span>';
+    if (o.limite && o.reste) return `<button class="gbq-prix q-fin" data-x="gld:buy:voir.${o.k}">Limite du jour</button>`;
     if (!o.reste) return `<span class="gbq-prix q-fin">Épuisé, retour ${revient(o, q)}</span>`;
     return `<button class="gbq-prix${o.manque ? ' q-peu' : ''}" data-x="gld:buy:voir.${o.k}">${TOK}<b>${nf(o.c)}</b></button>`;
   }
   const epingle = (o, q) => o.max ? '' : `<button class="gbq-pin${q.pin && q.pin.k === o.k ? ' q-on' : ''}" data-x="gld:buy:epi.${o.k}" title="${q.pin && q.pin.k === o.k ? 'Retirer l’objectif' : 'En faire mon objectif'}" aria-label="Objectif">${EPINGLE}</button>`;
-  const stock = o => o.st > 1 && !o.verrou && o.reste ? `<em class="gbq-st">reste ${o.reste} sur ${o.st}</em>` : '';
+  const stock = o => o.st > 1 && !o.verrou && o.reste ? `<em class="gbq-st">reste ${o.reste} sur ${o.st}${o.dr ? " éclats" : ""}</em>` : '';
   const cls = o => (o.verrou ? ' q-ver' : o.max || !o.reste ? ' q-fin' : '');
 
   function article(o, q) {
@@ -249,7 +267,7 @@
       const c = _('byId')(o.dr), e = etatDragon(o.dr);
       return `<div class="gbq-drg${o.sem ? ' q-sem' : ''}${cls(o)}" style="--rc:${RAR(c).c}" data-x="gld:buy:voir.${o.k}"><div class="gbq-bd">${art(o)}${o.sem ? '<span class="gbq-ruban">Cette semaine</span>' : ''}${e.a ? '' : '<span class="gbq-neuf">À débloquer</span>'}${epingle(o, q)}</div>
         <div class="gbq-dt"><b>${esc(o.n)}</b><small><img src="img/icons/el_${c.el}.webp?v=296" alt="" draggable="false">${ELN[c.el] || ''} · ${RAR(c).n}</small></div>${eclats(o.dr)}
-        <div class="gbq-bas"><span class="gbq-qte">${!o.reste || o.max ? '' : `+${o.q10} éclats${stock(o)}`}</span>${prix(o, q)}</div></div>`;
+        <div class="gbq-bas"><span class="gbq-qte">${!o.reste || o.max || o.limite ? '' : `+${o.q10} éclats${stock(o)}`}</span>${prix(o, q)}</div></div>`;
     }
     if (o.sem) return `<div class="gbq-sem${cls(o)}" data-x="gld:buy:voir.${o.k}"><div class="gbq-art">${art(o)}${o.q ? `<span class="gbq-x">${o.q}</span>` : ''}</div><div class="gbq-sd"><b>${o.n}</b><small>${texte(o)}</small><div class="gbq-bas">${prix(o, q)}</div></div>${epingle(o, q)}</div>`;
     return `<div class="gbq-obj${cls(o)}" data-x="gld:buy:voir.${o.k}">${epingle(o, q)}<div class="gbq-art">${art(o)}${o.q ? `<span class="gbq-x">${o.q}</span>` : ''}</div><div class="gbq-planche"></div><b>${o.n}</b><small>${texte(o)}</small><div class="gbq-bas">${prix(o, q)}${stock(o)}</div></div>`;
@@ -263,7 +281,7 @@
     return `<div class="gbq-hero${cls(o)}" style="--rc:${RAR(c).c}" data-x="gld:buy:voir.${o.k}"><img class="gbq-ill" src="img/dragons/${o.dr}.webp" alt="" draggable="false">
       <span class="gbq-hl">Dragon du jour</span>${epingle(o, q)}
       <div class="gbq-ht"><h3>${esc(o.n)}</h3><small><img src="img/icons/el_${c.el}.webp?v=296" alt="" draggable="false">${ELN[c.el] || ''} · ${RAR(c).n}<span class="gbq-cls"> · ${esc(c.cls || '')}</span></small>${eclats(o.dr)}
-      <div class="gbq-bas"><span class="gbq-qte">${!o.reste || o.max ? '' : `+${o.q10} éclats${stock(o)}`}</span>${prix(o, q)}</div>
+      <div class="gbq-bas"><span class="gbq-qte">${!o.reste || o.max || o.limite ? '' : `+${o.q10} éclats${stock(o)}`}</span>${prix(o, q)}</div>
       <p class="gbq-dem">${clos && demain ? `Demain à la une : <b>${esc(demain.name)}</b>, ` : 'Change '}dans ${cd('j', finJour(q))}</p></div></div>`;
   }
   function calendrier(q) {
@@ -275,9 +293,9 @@
     const p = q.pin; if (!p) return `<div class="gbq-but q-vide"><b>Ton objectif</b><small>Touche ${EPINGLE} sur un article : tu verras ici ce qu’il te manque.</small></div>`;
     let o = l.find(a => a.k === p.k), note = '', nom = o && o.n, c = o && o.c;
     if (!o || (o.dr && p.id && o.dr !== p.id)) {   // offre partie avec la rotation : on dit quand elle revient
-      const d = p.id && _('byId')(p.id); if (!d) return objectif(Object.assign({}, q, { pin: null }), l);
+      const d = p.id && _('byId')(p.id); if (!VENDU(d)) return objectif(Object.assign({}, q, { pin: null }), l);
       nom = d.name; c = PRIX10[d.rar]; const j = retour(p.id, q.j); o = null; note = j ? `De retour ${quand(j, q.j)}.` : 'Reviendra au comptoir.';
-    } else if (o.max) note = 'Déjà à 5 étoiles.'; else if (o.verrou) note = `S’ouvre au niveau de guilde ${o.niv}.`; else if (!o.reste) note = `De retour ${revient(o, q)}.`;
+    } else if (o.limite) note = 'Limite journalière ou réserve à récupérer.'; else if (o.max) note = 'Déjà à 5 étoiles.'; else if (o.verrou) note = `S’ouvre au niveau de guilde ${o.niv}.`; else if (!o.reste) note = `De retour ${revient(o, q)}.`;
     const tk = jetons(), m = Math.max(0, c - tk);
     return `<div class="gbq-but"><button class="gbq-pin q-on" data-x="gld:buy:pasepi" title="Retirer l’objectif" aria-label="Retirer l’objectif">${EPINGLE}</button><b>${o && !o.dr ? nom : 'Éclats ' + esc(de(nom))}</b>
       <span class="gbq-bar"><i style="width:${Math.min(100, Math.round(tk / c * 100))}%"></i></span><small>${m ? `Il te manque <b>${nf(m)} ${pl(m, 'jeton')}</b>.` : note ? 'Tu as les jetons.' : 'Tu as ce qu’il faut !'} ${note}</small>${o && o.dispo && !m ? `<button class="gbq-lien q-or" data-x="gld:buy:voir.${o.k}">Voir l’offre</button>` : ''}</div>`;
@@ -293,6 +311,9 @@
 
   function fiche(q) {
     const f = st.fiche, o = f && offre(f.k); if (!o) { st.fiche = null; return '' }
+    if (f.c !== o.c || (f.d || '') !== (o.dr || '')) {
+      f.c = o.c; f.d = o.dr; f.t = Date.now();
+    }
     const tk = jetons(), c = o.dr && _('byId')(o.dr); let corps = '';
     if (o.dr) {
       const e = etatDragon(o.dr), p = apercu(o.dr, o.q10);
@@ -301,10 +322,14 @@
           <div class="gbq-av"><span class="gbq-ecl"><i style="width:${Math.min(100, (p.debloque || p.etoiles ? e.k : p.n) / e.k * 100)}%" class="q-plus"></i><i style="width:${Math.min(100, e.n / e.k * 100)}%"></i><b>${e.n} + ${o.q10} éclats sur ${e.k}</b></span></div>
           <p class="gbq-res">${p.debloque ? `<b>${esc(o.n)} rejoint ta réserve !</b>` : p.etoiles ? `<b>${esc(o.n)} passe à ${p.s} ${pl(p.s, 'étoile')} !</b>` : `Il manquera ${p.k - p.n} éclats pour ${e.a ? `la ${e.s + 1}${e.s ? 'e' : 're'} étoile` : 'le débloquer'}.`}${p.gem ? ` Éclats en trop après la 5e étoile : +${p.gem} gemmes, comme partout dans le jeu.` : ''}</p>`;
     } else corps = `<p>${texte(o)}</p>${o.don.coffre ? `<p>${_('CH')[o.don.coffre[0]].dirCh ? `${Math.round(_('CH')[o.don.coffre[0]].dirCh * 100)}\u00a0% de chances d’un dragon entier au premier tirage (un gros lot d’éclats si tu les as tous). ` : ''}${o.don.coffre[1] > 1 ? 'Ils rejoignent tes autres coffres : tu les ouvres' : 'Il rejoint tes autres coffres : tu l’ouvres'} quand tu veux.</p>` : ''}`;
+    if (o.dr && !o.max && o.reste) {
+      if (o.limite) corps = '<p>La limite est partagée avec les autres boutiques et les récompenses. Renouvellement à 0 h UTC.</p>';
+      corps += _('panneauEclats')(o.dr);
+    }
     const non = `<button class="btn ghost" data-x="gld:buy:non">${o.dispo ? 'Annuler' : 'Fermer'}</button>`, epi = q.pin && q.pin.k === o.k ? '' : `<button class="btn" data-x="gld:buy:epi.${o.k}">En faire mon objectif</button>`;
     let bas, sol;
     if (o.verrou) { sol = `${CADENAS} S’ouvre au <b>niveau de guilde ${o.niv}</b> (tu es au niveau ${niveau()}). Les dons, les Raids et la Campagne le font monter.`; bas = non + epi }
-    else if (o.max) { sol = ''; bas = non }
+    else if (o.max || o.limite && o.reste) { sol = ''; bas = non }
     else if (!o.reste) { sol = `Épuisé. De retour ${revient(o, q)}.`; bas = non + epi }
     else if (o.manque) { sol = `Prix : ${TOK}<b>${nf(o.c)}</b>. Tu as ${nf(tk)} jetons, il t’en manque <b class="mq">${nf(o.manque)}</b>.`; bas = non + epi }
     else { sol = `Tu as ${TOK}<b>${nf(tk)}</b>. Il te restera <b>${nf(tk - o.c)}</b> ${pl(tk - o.c, 'jeton')}.`; bas = non + `<button class="btn big" data-x="gld:buy:ok">Obtenir pour ${nf(o.c)} jetons</button>` }

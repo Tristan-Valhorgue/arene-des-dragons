@@ -308,6 +308,12 @@
 
   /* ---------- clics ---------- */
   function action(a, v) {
+    if (a === 'signaler') {
+      const ligne = E.tab?.lignes?.find(x => x.pseudo === v && !x.moi && !x.robot);
+      if (ligne && ident() && window.GuildeEcrans?.signaler)
+        GuildeEcrans.signaler(v, {source:'classement', format:fmt(), nom:v}, api);
+      return;
+    }
     if (a === 'prime') return reclamer(+v);
     if (a === 'rev') return attaquer(+v, true);
     if (E.busy && ['tab', 'go', 'poser', 'autres', 'reessai', 'edit'].includes(a)) return;
@@ -363,6 +369,7 @@
     ligues[k] = { numero: s.numero, rang }; B.save();
     if (!avant || avant.numero !== s.numero) return;
     const msg = (rang > avant.rang ? 'Promotion en ligue ' : 'Rétrogradation en ligue ') + s.ligue;
+    if (window.SonMoment) SonMoment.joue(rang > avant.rang ? 'ligue' : 'recul', { suite: 1 });
     E.msg = msg; E.bad = 0;
     return msg;
   }
@@ -392,6 +399,7 @@
       if (r.numero !== numero || ![r.or, r.gemmes].every(x => Number.isSafeInteger(x) && x >= 0))
         throw err('prime', 'Récompense non confirmée. Réessaie dans un instant.');
       etats[numero] = true; sv.gold += r.or; sv.gems += r.gemmes; B.save();
+      if (window.SonMoment) SonMoment.joue('recompense');
       E.msg = `Saison ${numero} · ${r.ligue} — Tu reçois ${butinSaison(r)}.`;
     } catch (e) {
       if (SV() !== sv || ident() !== id) return;
@@ -526,8 +534,10 @@
   function ongletTab() {
     const t = E.tab; if (!t) return `<p class="sub">${E.busy ? 'Chargement du classement…' : ''}</p>`;
     const dedans = t.lignes.some(x => x.moi);
+    const nom = x => x.moi || x.robot || !window.GuildeEcrans?.signaler || !ident() ? `<b>${esc(x.pseudo)}</b>` :
+      `<button class="cl-signal" data-cl="signaler:${esc(x.pseudo)}" aria-label="Signaler ${esc(x.pseudo)}" title="Signaler ce joueur"><b>${esc(x.pseudo)}</b> ⚑</button>`;
     return hall(t) + `<p class="sub">${t.total} équipe${t.total > 1 ? 's' : ''} classée${t.total > 1 ? 's' : ''}. L’ordinateur joue toutes les défenses, y compris celles des joueurs.</p>
-    <ol class="cltab">${t.lignes.map(x => `<li data-rang="${Number(x.rang)}" class="${x.moi ? 'moi' : ''}"><span class="clr">${x.rang}</span><span class="cln"><b>${esc(x.pseudo)}</b>${x.moi ? '' : origine(x.robot)}${x.moi ? '<i class="clyou">toi</i>' : ''}</span>${trio(x.equipe)}<span class="clp2">${x.ligue ? `<small style="color:${couleurLigue(x.ligue)}">${esc(x.ligue)}</small>` : ''}${x.points}</span></li>`).join('')}
+    <ol class="cltab">${t.lignes.map(x => `<li data-rang="${Number(x.rang)}" class="${x.moi ? 'moi' : ''}"><span class="clr">${x.rang}</span><span class="cln">${nom(x)}${x.moi ? '' : origine(x.robot)}${x.moi ? '<i class="clyou">toi</i>' : ''}</span>${trio(x.equipe)}<span class="clp2">${x.ligue ? `<small style="color:${couleurLigue(x.ligue)}">${esc(x.ligue)}</small>` : ''}${x.points}</span></li>`).join('')}
     ${!dedans && t.moi && t.moi.rang ? `<li class="moi sep"><span class="clr">${t.moi.rang}</span><span class="cln"><b>${esc(t.moi.pseudo)}</b><i class="clyou">toi</i></span><span></span><span class="clp2">${t.moi.points}</span></li>` : ''}</ol>`;
   }
   function ongletJr() {
@@ -627,6 +637,8 @@
 .clslot{position:relative;display:grid;justify-items:center;gap:2px;width:78px;padding:6px 4px;border-radius:12px;border:2px dashed var(--line);font-size:12px}
 .clslot .por{width:46px;height:46px}.clslot.chef{border-color:var(--gold)}.clslot i{position:absolute;top:-9px;font:800 11px Inter,sans-serif;font-style:normal;background:var(--gold);color:#1c1238;border-radius:99px;padding:0 7px}
 .cltab{list-style:none;margin:6px 0;padding:0;display:grid;gap:4px}
+.cltab .cl-signal{display:flex;align-items:center;gap:6px;min-height:40px;min-width:0;background:transparent;border:0;padding:0;color:#e3cda9;font:inherit;cursor:pointer}
+.cltab .cl-signal b{color:#fff4dc}.cltab .cl-signal:hover b,.cltab .cl-signal:focus-visible b{text-decoration:underline}
 .cltab li{display:grid;grid-template-columns:40px minmax(0,1fr) auto 64px;gap:8px;align-items:center;padding:4px 10px;border-radius:12px;background:rgba(255,255,255,.05);min-height:46px}
 .cltab li.moi{background:rgba(255,209,102,.18);border:1px solid var(--gold)}.cltab li.sep{margin-top:8px}
 .cltab .clr{font:400 20px Anton,Impact,sans-serif;color:var(--muted);text-align:center}.cltab .cln{display:flex;gap:6px;align-items:center;min-width:0}

@@ -49,7 +49,7 @@ STRIPE_OFFERS: Dict[str, Dict[str, Any]] = {
 }
 
 ALLOWED_RETURN_PREFIXES = (
-    "https://tristan-valhorgue.github.io/arene-des-dragons",
+    "https://areneddra.fr",
     "https://arene.tcnrenov.fr",
     "http://localhost",
     "http://127.0.0.1",
@@ -59,7 +59,7 @@ ALLOWED_RETURN_PREFIXES = (
 class CheckoutReq(BaseModel):
     offer_id: str
     player_name: str = "Invité"
-    return_url: str = "https://tristan-valhorgue.github.io/arene-des-dragons/"
+    return_url: str = "https://areneddra.fr/"
 
 
 class ClaimReq(BaseModel):
@@ -124,7 +124,7 @@ def brancher_stripe(app: FastAPI, db_path: Optional[str] = None) -> None:
 
         ret = (req.return_url or "").split("?")[0].split("#")[0]
         if not any(ret.startswith(p) for p in ALLOWED_RETURN_PREFIXES):
-            ret = "https://tristan-valhorgue.github.io/arene-des-dragons/"
+            ret = "https://areneddra.fr/"
 
         player = (req.player_name or "Invité").strip()[:40]
         try:

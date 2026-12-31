@@ -1,5 +1,5 @@
 {
- "_note": "Maîtrise des capacités (maitrise.js). Fabriqué par essais/maitrise/exporter.py : modifier maitrise.js (tables EVO, MUL, COUT…), puis relancer. Chiffres choisis par Claude, à valider par Tristan.",
+ "_note": "Maîtrise des capacités (maitrise.js). Fabriqué par essais/maitrise/exporter.py : modifier maitrise.js (tables EVO, MUL, COUT…), puis relancer. Chiffres choisis par Claude, à valider.",
  "reglages": {
   "NIV_MAX": 5,
   "NIV_EN_LIGNE": 3,

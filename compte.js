@@ -166,7 +166,7 @@
     const d = document.createElement('div'); d.className = 'cniv';
     d.innerHTML = `<small>Niveau de compte</small><b>Niveau ${g.l} !</b><span>+${gem} gemmes${ar ? ` · +${ar} coffre${ar > 1 ? 's' : ''} d’argent` : ''}</span>`;
     document.body.appendChild(d); setTimeout(() => d.remove(), 3200);
-    try { B.sfx('lvl') } catch (e) { }
+    if (!window.NiveauRecompense) try { B.sfx('lvl') } catch (e) { }   /* v356 : son annonce, juste après, a son propre son */
   }
 
   /* =====================================================================================================
@@ -214,6 +214,7 @@
     catch (e) { throw erreur('reseau') }
     finally { clearTimeout(to) }
     let d = {}; try { d = await r.json() } catch (e) { }
+    if (r.status === 503 && d.code === 'maintenance') window.Assistance?.maintenance(true);
     if (!r.ok) { const e = erreur(d.code || 'http', d.erreur); e.st = r.status; e.d = d; throw e }
     return d;
   }
@@ -290,6 +291,7 @@
       const x = majEn(x => { x.v = d.version; x.maj = d.maj; x.t = Date.now(); delete x.dt; if (L.gen === g) x.sale = 0 });
       L.echecs = 0; mettre(x && x.sale ? 'attente' : 'a_jour');
       if (rec.partie.guildM && window.Bastion) queueMicrotask(() => Bastion.synchronise());
+      if (rec.partie.evt?.saisons) queueMicrotask(() => window.SaisonsEvenements?.synchronise());
     } catch (er) {
       if (!ok()) return;
       if (er.code === 'conflit') {
@@ -748,13 +750,13 @@
       ${autres.length && !cr ? `<p class="sub">Comptes sur cet appareil : ${autres.map(n => `<button class="chip" type="button" data-cpt="pre:${esc(n)}">${esc(n)}</button>`).join(' ')}</p>` : ''}
       ${ici}${fich}`;
     }
-    return B.nav('Compte') + `<main class="pg cpage">${h}<p class="sub cpxp">XP de compte : victoires en Mode Histoire, campagne, expédition, donjon, épreuves et arène en ligne (moins pour une étape déjà faite), et paliers de quête. Chaque niveau rapporte de l’or, 10 gemmes, et un coffre d’argent tous les 5 niveaux.</p></main>`;
+    return B.nav('Compte') + `<main class="pg cpage">${h}<p>${window.Assistance?.bouton() || ''}</p><p class="sub cpxp">XP de compte : victoires en Mode Histoire, campagne, expédition, donjon, épreuves et arène en ligne (moins pour une étape déjà faite), et paliers de quête. Chaque niveau rapporte de l’or, 10 gemmes, et un coffre d’argent tous les 5 niveaux.</p></main>`;
   }
   /* fin de combat : XP selon le mode (appelé une fois, juste après finish()) */
   function combat(G) {
     if (!G || G.cxp != null) return; G.cxp = 0;
     if (G.auto || G.mode === 'duel') return;
-    const r = G.rew || {}; if (r.lost || r.entr || r.plafond || (G.kind === 'tit' && !r.compte && !r.first)) return;   // v336 : ni Titans ni duels au-delà de la limite du jour
+    const r = G.rew || {}; if (r.lost || r.entrainement || (G.mode === 'solo' && G.kind !== 'h2' && G.winner === 1) || r.entr || r.plafond || (G.kind === 'tit' && !r.compte && !r.first)) return;   // v336 : ni Titans ni duels au-delà de la limite du jour
     let n = 0;
     if (G.mode === 'pvp') n = r.win ? XP.pvp : 0;
     else if (G.mode !== 'solo') return;
@@ -877,5 +879,16 @@ html.short .hubtop .cpuce{margin-left:4px}
   const entraide = (b, appliquer) => mouvementGuilde('/api/guilde/entraide', b, appliquer);
   const coffreGuilde = (clan, semaine) => mouvementGuilde('/api/guilde/bastion',
     { action: 'coffre', clan, semaine }, () => { B.SV.chests ||= {}; B.SV.chests.or = (B.SV.chests.or || 0) + 1 });
-  window.Compte = { entraide, coffreGuilde, init, puce, vue, combat, decore, quete, avant, sauve, niveau, besoin, XP, stock: () => Stock, session: () => ses && { nom: ses.nom }, enLigne, appel };
+  // L'API inscrit la prime dans la copie serveur et renvoie le mouvement à reproduire.
+  const primeEvenement = (id, cycle) => mouvementGuilde('/api/evenements/collectif', { id, cycle }, delta => {
+    const sv = B.SV;
+    if (id === 'siege' && delta?.tokens === 150) {
+      sv.guildM ||= {};
+      sv.guildM.tokens = (sv.guildM.tokens || 0) + delta.tokens;
+    } else if (id === 'abys' && delta?.magique === 1) {
+      sv.chests ||= {};
+      sv.chests.magique = (sv.chests.magique || 0) + delta.magique;
+    } else throw Error('Vérifie ta récompense dans la sauvegarde en ligne.');
+  });
+  window.Compte = { primeEvenement, baseSupport: base, entraide, coffreGuilde, init, puce, vue, combat, decore, quete, avant, sauve, niveau, besoin, XP, stock: () => Stock, session: () => ses && { nom: ses.nom }, enLigne, appel };
 })();

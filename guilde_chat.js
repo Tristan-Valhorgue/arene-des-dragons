@@ -250,7 +250,7 @@
   async function eclats(b, dit) {
     if (U.occupe) return false; U.occupe = 1; dessine(); let ok = false;
     try {
-      await Compte.entraide(Object.assign({ clan: C.clan }, b), delta => { const sv = _('SV'); sv.sh = sv.sh || {}; for (const id in delta) { const n = delta[id]; if (n > 0) _('addSh')(id, n); else sv.sh[id] = (sv.sh[id] || 0) + n } });
+      await Compte.entraide(Object.assign({ clan: C.clan }, b), delta => { const sv = _('SV'); sv.sh = sv.sh || {}; for (const id in delta) { const n = delta[id]; if (n > 0 && b.action !== 'annuler') _('addSh')(id, n); else { sv.sh[id] = (sv.sh[id] || 0) + n; if (n > 0) _('addSh')(id, 0) } } });
       ok = true; son(b.action === 'demander' ? 'ui' : 'coin'); avis(dit); if (!direct()) relit();
     } catch (e) { avis((e.d && e.d.erreur) || e.msg || (e.code ? 'Échange non confirmé. Attends un instant avant de recommencer.' : e.message) || 'Ça n’est pas passé.', 1); relit() }
     U.occupe = 0; U.sur = 0; dessine(); return ok;

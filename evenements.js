@@ -7,6 +7,7 @@
 (function () {
   'use strict';
   let EV = null;
+  const calendrier = window.SaisonsEvenements;
   const _ = c => EV(c);
   const st = { tab: 'all', sel: null, tier: 0, simLoot: null, toast: '' };
 
@@ -65,54 +66,54 @@
     // --- ÉCLATS ÉLÉMENTAIRES (1 par élément, 6 paliers) ---
     {
       id: 'sh_feu', cat: 'el', name: 'Creuset de Flammes', sub: 'Éclats de dragons Feu',
-      ico: 'feu', art: 'img/dragons/pyroclaste-bd.webp', col: '#ff7043', cycle: 5, active: 2, offset: 0, tries: 3, tiers: 6,
+      ico: 'feu', art: 'img/evenements/sh_feu.webp', col: '#ff7043', cycle: 5, active: 2, offset: 0, tries: 3, tiers: 6,
       reqEl: 'feu', foeEl: 'nature', env: 'volcan', kind: 'el_shards'
     },
     {
       id: 'sh_eau', cat: 'el', name: 'Marées Abyssales', sub: 'Éclats de dragons Eau',
-      ico: 'eau', art: 'img/dragons/givrelame-bd.webp', col: '#38bdf8', cycle: 5, active: 2, offset: 2, tries: 3, tiers: 6,
+      ico: 'eau', art: 'img/evenements/sh_eau.webp', col: '#38bdf8', cycle: 5, active: 2, offset: 2, tries: 3, tiers: 6,
       reqEl: 'eau', foeEl: 'feu', env: 'glacier', kind: 'el_shards'
     },
     {
       id: 'sh_nat', cat: 'el', name: 'Sanctuaire Sauvage', sub: 'Éclats de dragons Nature',
-      ico: 'nature', art: 'img/dragons/sylve-bd.webp', col: '#4ade80', cycle: 6, active: 2, offset: 1, tries: 3, tiers: 6,
+      ico: 'nature', art: 'img/evenements/sh_nat.webp', col: '#4ade80', cycle: 6, active: 2, offset: 1, tries: 3, tiers: 6,
       reqEl: 'nature', foeEl: 'eau', env: 'foret', kind: 'el_shards'
     },
     {
       id: 'sh_lum', cat: 'el', name: 'Zénith Solaire', sub: 'Éclats de dragons Lumière',
-      ico: 'lumiere', art: 'img/dragons/prisme-bd.webp', col: '#ffd166', cycle: 6, active: 2, offset: 3, tries: 3, tiers: 6,
+      ico: 'lumiere', art: 'img/evenements/sh_lum.webp', col: '#ffd166', cycle: 6, active: 2, offset: 3, tries: 3, tiers: 6,
       reqEl: 'lumiere', foeEl: 'ombre', env: 'cieux', kind: 'el_shards'
     },
     {
       id: 'sh_omb', cat: 'el', name: 'Faille de l’Abîme', sub: 'Éclats de dragons Ombre',
-      ico: 'ombre', art: 'img/dragons/nocturne-bd.webp', col: '#c084fc', cycle: 7, active: 3, offset: 0, tries: 3, tiers: 6,
+      ico: 'ombre', art: 'img/evenements/sh_omb.webp', col: '#c084fc', cycle: 7, active: 3, offset: 0, tries: 3, tiers: 6,
       reqEl: 'ombre', foeEl: 'lumiere', env: 'nuit', kind: 'el_shards'
     },
     // --- ÉPREUVES LÉGENDAIRES ÉLÉMENTAIRES (1 par élément, 7 paliers exponentiels) ---
     {
       id: 'leg_feu', cat: 'leg', name: 'Éveil de Kaldera', sub: 'Éclats légendaires de Feu · Kaldera',
-      ico: 'feu', art: 'img/dragons/kaldera-bd.webp', col: '#ff5722', cycle: 10, active: 3, offset: 0, tries: 3, tiers: 7,
+      ico: 'feu', art: 'img/evenements/leg_feu.webp', col: '#ff5722', cycle: 10, active: 3, offset: 0, tries: 3, tiers: 7,
       reqEl: 'feu', foeEl: 'nature', env: 'volcan', kind: 'leg_shards', legId: 'kaldera'
     },
     {
       id: 'leg_eau', cat: 'leg', name: 'Appel du Léviathan', sub: 'Éclats légendaires d’Eau · Léviathan',
-      ico: 'eau', art: 'img/dragons/leviathan-bd.webp', col: '#0ea5e9', cycle: 10, active: 3, offset: 2, tries: 3, tiers: 7,
+      ico: 'eau', art: 'img/evenements/leg_eau.webp', col: '#0ea5e9', cycle: 10, active: 3, offset: 2, tries: 3, tiers: 7,
       reqEl: 'eau', foeEl: 'feu', env: 'glacier', kind: 'leg_shards', legId: 'leviathan'
     },
     {
       id: 'leg_nat', cat: 'leg', name: 'Cœur de Gaïa', sub: 'Éclats légendaires de Nature · Gaïa',
-      ico: 'nature', art: 'img/dragons/gaia-bd.webp', col: '#22c55e', cycle: 10, active: 3, offset: 4, tries: 3, tiers: 7,
+      ico: 'nature', art: 'img/evenements/leg_nat.webp', col: '#22c55e', cycle: 10, active: 3, offset: 4, tries: 3, tiers: 7,
       reqEl: 'nature', foeEl: 'eau', env: 'foret', kind: 'leg_shards', legId: 'gaia'
     },
     {
       id: 'leg_lum', cat: 'leg', name: 'Couronne de Céleste', sub: 'Éclats légendaires de Lumière · Céleste',
-      ico: 'lumiere', art: 'img/dragons/celeste-bd.webp', col: '#facc15', cycle: 12, active: 3, offset: 6, tries: 3, tiers: 7,
-      reqEl: 'lumiere', foeEl: 'ombre', env: 'cieux', kind: 'leg_shards', legId: 'celeste'
+      ico: 'lumiere', art: 'img/evenements/leg_lum.webp', col: '#facc15', cycle: 12, active: 3, offset: 6, tries: 3, tiers: 7,
+      reqEl: 'lumiere', foeEl: 'ombre', env: 'cieux', kind: 'leg_shards', legId: 'celeste', bonusId: 'solarion'
     },
     {
       id: 'leg_omb', cat: 'leg', name: 'Trône d’Érèbe', sub: 'Éclats légendaires d’Ombre · Érèbe',
-      ico: 'ombre', art: 'img/dragons/erebe-bd.webp', col: '#a855f7', cycle: 12, active: 3, offset: 8, tries: 3, tiers: 7,
-      reqEl: 'ombre', foeEl: 'lumiere', env: 'nuit', kind: 'leg_shards', legId: 'erebe'
+      ico: 'ombre', art: 'img/evenements/leg_omb.webp', col: '#a855f7', cycle: 12, active: 3, offset: 8, tries: 3, tiers: 7,
+      reqEl: 'ombre', foeEl: 'lumiere', env: 'nuit', kind: 'leg_shards', legId: 'erebe', bonusId: 'noxar'
     }
   ];
 
@@ -123,6 +124,8 @@
   const TIER_STEEL = [60, 130, 250, 450, 750, 1200, 1900];
   const TIER_SHARDS = [6, 10, 15, 22, 30, 40, 52];
   const TIER_LEG = [4, 7, 10, 15, 21, 28, 38];
+  const BONUS_TIER = 3, BONUS_SHARDS = 2; // Palier IV, y compris en simulation et sans majoration de première victoire.
+  const SHARD_NOTE = '<small class="evt-sh-note">Au-delà de ta limite du jour, récupère le surplus dans <b>Mes dragons</b>.</small>';
 
   /* ---------- calendrier & cycles ---------- */
   function cycleInfo(ev) {
@@ -140,36 +143,36 @@
     const remSec = Math.max(60, Math.floor(remDays * 86400));
     const d = Math.floor(remSec / 86400), h = Math.floor((remSec % 86400) / 3600);
     const remTxt = d > 0 ? `${d}j ${h}h` : `${Math.max(1, h)}h`;
-    return { open, cycleId, remTxt };
+    return { open, cycleId, remTxt, remSec };
   }
 
-  /* v294 : palier le plus haut à la portée du joueur = autant de dragons admis que d'adversaires, tous au niveau du palier (-1 : aucun) */
+  /* La pastille se base sur les niveaux des dragons admis, plafonnés côté joueur (ennemis de niv. 92 au VII). */
   const nFoes = tIdx => tIdx === 0 ? 3 : tIdx <= 2 ? 4 : 5;
   function palierOk(ev) {
-    const SV = _('SV'), byId = _('byId'), own = SV.owned || {};
+    const SV = _('SV'), byId = _('byId'), own = SV.owned || {}, maxLvl = _('MAXLVL');
     const lv = Object.keys(own).filter(id => { const c = byId(id); return c && !c.npc && (!ev.reqEl || c.el === ev.reqEl); })
       .map(id => own[id].l | 0).sort((a, b) => b - a);
     let r = -1;
-    for (let i = 0; i < ev.tiers; i++) if ((lv[nFoes(i) - 1] | 0) >= TIER_LVL[i]) r = i;
+    for (let i = 0; i < ev.tiers; i++) if ((lv[nFoes(i) - 1] | 0) >= Math.min(maxLvl, TIER_LVL[i])) r = i;
     return r;
   }
   /* ce qui est neuf dans une épreuve : son cycle en cours + ce palier ; null = rien à y gagner pour l'instant */
   function neuf(ev) {
     const ci = cycleInfo(ev);
     if (!ci.open || triesLeft(ev) <= 0) return null;
-    const p = palierOk(ev);
+    const p = Math.min(palierOk(ev),dernierOuvert(ev));
     return p < 0 ? null : `${ci.cycleId}:${p}`;
   }
   const aVoir = ev => { const n = neuf(ev); return n && (db().vu || {})[ev.id] !== n ? n : null; };
   /* pastille de l'accueil : épreuves nouvelles et à sa portée, pas encore vues */
   function activeCount() {
-    try { return EVENTS.filter(aVoir).length; } catch (e) { return 0; }
+    try { return EVENTS.filter(aVoir).length + calendrier.nouveaux(); } catch (e) { return 0; }
   }
   /* l'écran a été ouvert : la pastille s'efface */
   function marqueVu() {
     try {
       const L = EVENTS.map(ev => [ev.id, aVoir(ev)]).filter(a => a[1]);
-      if (!L.length) return;
+      if (!calendrier.nouveaux(true) && !L.length) return;
       const d = db(); if (!d.vu || typeof d.vu !== 'object') d.vu = {};
       L.forEach(a => { d.vu[a[0]] = a[1]; });
       _('save')();
@@ -188,6 +191,13 @@
   }
   const tKey = (evId, tIdx) => `${evId}:${tIdx}`;
   const getStars = (evId, tIdx) => db().stars[tKey(evId, tIdx)] | 0;
+  // Un palier gagné reste acquis aux rotations suivantes, y compris les anciens records.
+  function dernierOuvert(ev) {
+    for (let i = ev.tiers - 1; i >= 0; i--) {
+      if (getStars(ev.id,i) > 0) return Math.min(i + 1,ev.tiers - 1);
+    }
+    return 0;
+  }
   const isFirst = (evId, tIdx) => !db().first[tKey(evId, tIdx)];
   function triesLeft(ev) {
     const ci = cycleInfo(ev);
@@ -256,9 +266,19 @@
   }
 
   /* ---------- construction des ennemis & récompenses ---------- */
-  function buildFoes(ev, tIdx) {
-    const R = _('R'), byId = _('byId');
-    const L = TIER_LVL[tIdx] || 20;
+  // PV et ATQ en pourcentage, vitesse et énergie en points. mkUnit applique déjà les bonus de base des boss.
+  function foeBonus(ev, tIdx) {
+    const legendary = ev.cat === 'leg';
+    return {
+      hp: tIdx * (legendary ? 16 : 12),
+      atk: tIdx * (legendary ? 10 : 8),
+      speed: Math.max(0, tIdx - 3) * (legendary ? 12 : 8),
+      bossEnergy: Math.max(0, tIdx - 2) * 15
+    };
+  }
+
+  function buildFoes(ev, tIdx, bonus = foeBonus(ev, tIdx)) {
+    const R = _('R'), L = TIER_LVL[tIdx];
     const pool = R.filter(c => !c.npc && !c.x && (ev.foeEl === 'mix' || c.el === ev.foeEl));
     const fallback = R.filter(c => !c.npc && !c.x);
     const src = pool.length >= 3 ? pool : fallback;
@@ -279,8 +299,10 @@
         l: i === 0 ? Math.min(98, Math.round(L * 1.05)) : L,
         s: Math.min(5, Math.floor(tIdx / 1.4) + (i === 0 ? 1 : 0)),
         boss: i === 0 && tIdx >= 2 ? 1 : 0,
-        hm: i === 0 ? (1.05 + tIdx * 0.09) : (0.90 + tIdx * 0.04),
-        am: 0.85 + tIdx * 0.06
+        hx: 1 + bonus.hp / 100,
+        ax: 1 + bonus.atk / 100,
+        g: bonus.speed ? { hp: 0, atk: 0, def: 0, spd: bonus.speed } : 0,
+        en0: i === 0 ? bonus.bossEnergy : 0
       });
     }
     return list;
@@ -298,7 +320,8 @@
     if (ev.kind === 'el_shards') {
       return { gold: Math.round((600 + tIdx * 650) * mult), shards: Math.round(TIER_SHARDS[tIdx] * mult), gems: first ? (3 + tIdx) : 0, steel: 0, gearN: 0, legShards: 0 };
     }
-    return { gold: Math.round((900 + tIdx * 900) * mult), legShards: Math.round(TIER_LEG[tIdx] * mult), gems: first ? (4 + tIdx * 2) : 0, steel: 0, gearN: 0, shards: 0 };
+    const bonusShards = ev.bonusId && tIdx >= BONUS_TIER ? BONUS_SHARDS : 0;
+    return { gold: Math.round((900 + tIdx * 900) * mult), legShards: Math.round(TIER_LEG[tIdx] * mult), bonusShards, gems: first ? (4 + tIdx * 2) : 0, steel: 0, gearN: 0, shards: 0 };
   }
 
   function grantReward(ev, tIdx) {
@@ -336,6 +359,10 @@
       addSh(ev.legId, pv.legShards);
       loot.shList.push({ id: ev.legId, n: pv.legShards });
     }
+    if (pv.bonusShards) {
+      addSh(ev.bonusId, pv.bonusShards);
+      loot.shList.push({ id: ev.bonusId, n: pv.bonusShards });
+    }
 
     if (first) db().first[tKey(ev.id, tIdx)] = 1;
     return loot;
@@ -344,9 +371,10 @@
   /* ---------- combat & simulation ---------- */
   function launch(evId, tIdx) {
     const ev = EVENTS.find(e => e.id === evId);
-    if (!ev) return;
+    if (!ev || !Number.isInteger(tIdx) || tIdx < 0 || tIdx >= ev.tiers) return;
+    if (tIdx > dernierOuvert(ev)) { st.toast = 'Gagne d’abord le palier précédent.'; return _('render')(); }
     if (!cycleInfo(ev).open) { st.toast = 'Cette épreuve n’est pas active aujourd’hui.'; return _('render')(); }
-    if (triesLeft(ev) <= 0) { st.toast = 'Plus d’essais sur ce cycle ! Reviens au prochain cycle.'; return _('render')(); }
+    if (triesLeft(ev) <= 0) { st.toast = 'Tous les gains du cycle ont été obtenus. Reviens au prochain cycle.'; return _('render')(); }
     const team = getTeam(ev);
     if (!team.length) { st.toast = `Il te faut au moins 1 dragon ${ev.reqEl ? EL_META[ev.reqEl].n : ''} !`; return _('render')(); }
 
@@ -365,11 +393,12 @@
 
   function simulate(evId, tIdx, times) {
     const ev = EVENTS.find(e => e.id === evId);
-    if (!ev) return;
+    if (!ev || !Number.isInteger(tIdx) || tIdx < 0 || tIdx >= ev.tiers) return;
+    if (tIdx > dernierOuvert(ev)) { st.toast = 'Gagne d’abord le palier précédent.'; return _('render')(); }
     if (!cycleInfo(ev).open) { st.toast = 'Épreuve inactive.'; return _('render')(); }
     if (getStars(ev.id, tIdx) < 3) { st.toast = 'Obtiens 3★ (victoire sans perdre de dragon) pour simuler !'; return _('render')(); }
     const avail = triesLeft(ev);
-    if (avail <= 0) { st.toast = 'Plus d’essais sur ce cycle !'; return _('render')(); }
+    if (avail <= 0) { st.toast = 'Tous les gains du cycle ont été obtenus.'; return _('render')(); }
     const count = Math.max(1, Math.min(avail, times | 0 || 1));
 
     const agg = { gold: 0, gems: 0, steel: 0, gears: [], shList: [], first: false, count };
@@ -389,7 +418,7 @@
     st.sel = ev.id;
     st.tier = tIdx;
     st.simLoot = { ev, tIdx, loot: agg, count };
-    try { _('sfx')('chest'); } catch (e) { }
+    try { if (!(window.SonMoment && SonMoment.joue('recompense'))) _('sfx')('chest'); } catch (e) { }
     _('save')();
     if (_('S').screen === 'battle') return _('leave')('evt');
     _('render')();
@@ -397,10 +426,16 @@
 
   function fin(win) {
     const G = _('G'), save = _('save');
+    if (!G || G.rew) return;
+    if (G.saison) return calendrier.fin(G,win);
     const ev = EVENTS.find(e => e.id === G.evtId);
     const tIdx = G.evtTier | 0;
     if (!win || !ev) {
       G.rew = { lost: true, ev, tIdx };
+      return save();
+    }
+    if (triesLeft(ev) <= 0 || tIdx < 0 || tIdx > dernierOuvert(ev)) {
+      G.rew = { entrainement: true, ev, tIdx };
       return save();
     }
     const dead = G.units.filter(u => u.team === 0 && u.dead).length;
@@ -425,11 +460,13 @@
       const c = byId(s.id);
       if (c) h += `<div class="lt new" style="animation-delay:${(.24 + i * .07).toFixed(2)}s">${pic(c)}<span><b>+${s.n} éclats ${window.deNom ? deNom(c.name) : 'de ' + c.name}</b><small>${c.rar === 'L' ? 'Dragon Légendaire' : 'Éclats élémentaires'}</small></span></div>`;
     });
-    return h;
+    return `<div class="loot">${h}</div>${loot.shList && loot.shList.length ? SHARD_NOTE : ''}`;
   }
 
   function finBox() {
     const G = _('G'), r = G.rew || {}, ev = r.ev;
+    if (G.saison) return calendrier.finBox(G);
+    if (r.entrainement) return '<div class="endbox t0"><h2>Combat terminé</h2><p>Ce palier ne donne plus de butin pour ce cycle.</p><button class="btn" data-go="evt">Événements</button></div>';
     if (r.lost) {
       return `<div class="endbox t1"><h2>Défaite</h2><p>Améliore ton équipe${ev && ev.reqEl ? ' ' + EL_META[ev.reqEl].n : ''} ou tente un palier inférieur.</p>
         <div class="rowb"><button class="btn big" data-x="evt:go:${ev ? ev.id : ''}:${r.tIdx | 0}">Réessayer</button><button class="btn ghost" data-go="evt">Événements</button></div></div>`;
@@ -438,7 +475,7 @@
     return `<div class="endbox t0">
       <h2>Victoire · ${stStr}</h2>
       <p>${ev ? ev.name : ''} — Palier ${ROMAN[r.tIdx | 0]}${r.new3 ? ' · <b style="color:#ffd166">Simulation débloquée !</b>' : ''}</p>
-      <div class="loot">${lootHtml(r.loot || {})}</div>
+      ${lootHtml(r.loot || {})}
       <div class="rowb">
         ${ev && triesLeft(ev) > 0 && r.stars === 3 ? `<button class="btn" data-x="evt:sim:${ev.id}:${r.tIdx | 0}:1">${ico('sim')} Simuler ×1 (${triesLeft(ev)})</button>` : ''}
         ${ev && r.tIdx + 1 < ev.tiers && triesLeft(ev) > 0 ? `<button class="btn big" data-x="evt:go:${ev.id}:${r.tIdx + 1}">Palier ${ROMAN[r.tIdx + 1]}</button>` : ''}
@@ -447,210 +484,152 @@
     </div>`;
   }
 
-  /* ---------- styles dédiés (carrousel horizontal de grandes affiches portrait) ---------- */
-  const CSS = `
-.eico{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;flex:none;vertical-align:-3px}
-.eico svg{width:100%;height:100%;display:block;filter:drop-shadow(0 2px 4px rgba(0,0,0,.45))}
-.eico.md{width:24px;height:24px;vertical-align:-5px}
-.eico.lg{width:44px;height:44px}
-.eico.xl{width:84px;height:84px}
-.evt-pg{max-width:1440px;margin:0 auto;padding:14px 20px 40px}
-.evt-tabs{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}
-.evt-tabs .chip{display:inline-flex;align-items:center;gap:7px;font-size:14.5px;padding:10px 18px}
-.evt-rail-wrap{position:relative;margin:0 -6px;padding:0 6px}
-.evt-rail{display:flex;flex-wrap:nowrap;gap:22px;overflow-x:auto;overflow-y:visible;padding:12px 8px 24px;scroll-snap-type:x mandatory;scroll-behavior:smooth;-webkit-overflow-scrolling:touch}
-.evt-rail::-webkit-scrollbar{height:9px}
-.evt-nav-btn{position:absolute;top:127px;transform:translateY(-50%);z-index:6;width:52px;height:52px;border-radius:50%;border:2px solid rgba(255,209,102,.68);background:rgba(14,9,30,.9);color:#ffd166;font-size:28px;line-height:1;display:grid;place-items:center;cursor:pointer;backdrop-filter:blur(10px);box-shadow:0 10px 28px rgba(0,0,0,.65);transition:transform .14s,background .14s,border-color .14s}
-.evt-nav-btn:hover{transform:translateY(-50%) scale(1.08);background:rgba(36,24,68,.96);border-color:#ffd166}
-.evt-rail-wrap:not(.g) .evt-nav-btn.l,.evt-rail-wrap.d .evt-nav-btn.r{display:none}.evt-nav-btn.l{left:4px}.evt-nav-btn.r{right:4px}
-.evt-card{position:relative;flex:0 0 clamp(300px,31vw,360px);min-height:495px;display:flex;flex-direction:column;justify-content:space-between;padding:0;border-radius:24px;overflow:hidden;text-align:left;cursor:pointer;scroll-snap-align:start;background:linear-gradient(175deg,rgba(36,24,72,.94),rgba(14,9,32,.98));border:2px solid color-mix(in srgb,var(--ec,#ffd166) 48%,rgba(255,255,255,.16));box-shadow:0 16px 38px rgba(0,0,0,.52),inset 0 1px 0 rgba(255,255,255,.2);transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
-.evt-card:hover{transform:translateY(-7px) scale(1.015);border-color:var(--ec,#ffd166);box-shadow:0 24px 48px rgba(0,0,0,.62),0 0 34px color-mix(in srgb,var(--ec,#ffd166) 36%,transparent)}
-.evt-card.closed{opacity:.66;filter:saturate(.6)}
-.evt-hero{position:relative;height:230px;overflow:hidden;background:radial-gradient(circle at 50% 35%,color-mix(in srgb,var(--ec,#ffd166) 46%,transparent),rgba(14,9,32,.95) 78%)}
-@supports not (color:color-mix(in srgb,red,blue)){.evt-hero{background:rgba(14,9,32,.95)}}
-.evt-hero-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 24%;transition:transform .35s ease;filter:saturate(1.12) contrast(1.04)}
-.evt-card:hover .evt-hero-img{transform:scale(1.07)}
-.evt-hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,6,22,.36) 0%,transparent 35%,rgba(16,10,36,.65) 76%,rgba(16,10,36,1) 100%);pointer-events:none;z-index:1}
-.evt-hero-top{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;gap:8px;z-index:3}
-.evt-hero-emblem{position:absolute;right:12px;bottom:10px;z-index:3;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:rgba(12,8,28,.82);border:1.5px solid var(--ec,#ffd166);backdrop-filter:blur(8px);box-shadow:0 6px 16px rgba(0,0,0,.55),0 0 16px color-mix(in srgb,var(--ec,#ffd166) 45%,transparent)}
-.evt-body{flex:1;display:flex;flex-direction:column;gap:12px;padding:14px 18px 18px}
-.evt-body h3{margin:0;font:400 28px/1.05 Anton,Impact,sans-serif;color:#fff;letter-spacing:.02em}
-.evt-body .evt-sub{margin:3px 0 0;font-size:14px;color:var(--muted)}
-.evt-meta{display:flex;flex-wrap:wrap;gap:7px;align-items:center;font-size:12.5px;font-weight:700}
-.evt-pill{display:inline-flex;align-items:center;gap:5px;padding:4px 11px;border-radius:99px;background:rgba(10,6,24,.76);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(6px)}
-.evt-pill.open{background:rgba(20,68,42,.85);border-color:rgba(56,229,140,.68);color:#7cf2a3}
-.evt-pill.wait{background:rgba(16,12,30,.84);color:#c2b8de}
-.evt-pill.req{background:color-mix(in srgb,var(--ec,#ffd166) 24%,rgba(14,9,30,.78));border-color:var(--ec,#ffd166);color:#fff}
-.evt-prog{display:grid;gap:7px;font-size:13.5px;font-weight:700;color:#e5dcf8;padding:10px 13px;border-radius:13px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1)}
-.evt-prog-row{display:flex;justify-content:space-between;align-items:center}
-.evt-prog b{color:#ffd166}
-.evt-pbar{height:6px;border-radius:99px;background:rgba(0,0,0,.48);overflow:hidden}
-.evt-pbar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--ec,#ffd166),#ffe694)}
-.evt-card-rew{display:flex;flex-wrap:wrap;gap:6px}
-.evt-card-rew > span{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:800;padding:6px 10px;border-radius:10px;background:rgba(255,209,102,.13);border:1px solid rgba(255,209,102,.36);color:#ffe79e}
-.evt-card-rew > span.sim{background:rgba(56,229,140,.15);border-color:rgba(56,229,140,.48);color:#7cf2a3}
-.evt-dots{display:inline-flex;gap:5px;align-items:center;margin-right:4px}
-.evt-dots i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.22)}
-.evt-dots i.on{background:#7cf2a3;box-shadow:0 0 8px #7cf2a3}
-.evt-cta{margin-top:auto;width:100%;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:13px 16px;border-radius:14px;text-align:center;font-weight:800;font-size:15.5px;background:linear-gradient(180deg,#ffe28a,#f2b233);color:#1c1004;box-shadow:0 6px 18px rgba(255,190,60,.28)}
-.evt-card.closed .evt-cta{background:rgba(255,255,255,.1);color:#e2d9f8;box-shadow:none}
-.evt-banner{display:flex;flex-wrap:wrap;align-items:center;gap:16px;justify-content:space-between;padding:20px 22px;border-radius:22px;margin-bottom:18px;background:linear-gradient(135deg,color-mix(in srgb,var(--ec,#ffd166) 26%,rgba(28,18,58,.94)),rgba(14,9,32,.96));border:1.5px solid color-mix(in srgb,var(--ec,#ffd166) 55%,rgba(255,255,255,.16));box-shadow:0 14px 36px rgba(0,0,0,.44)}
-@supports not (color:color-mix(in srgb,red,blue)){.evt-banner{background:rgba(28,18,58,.94)}}
-.evt-b-left{display:flex;align-items:center;gap:16px}
-.evt-b-art{width:84px;height:84px;border-radius:20px;overflow:hidden;display:grid;place-items:center;flex:none;background:radial-gradient(circle at 30% 25%,rgba(255,255,255,.35),var(--ec,#ffd166) 72%);border:2px solid var(--ec,#ffd166);box-shadow:0 8px 24px rgba(0,0,0,.48)}
-.evt-b-art img{width:100%;height:100%;object-fit:cover;object-position:50% 24%;display:block}
-.evt-b-left h2{margin:0;font:400 34px/1.05 Anton,Impact,sans-serif;color:#fff}
-.evt-b-left p{margin:4px 0 0;font-size:14.5px;color:var(--muted)}
-.evt-tries-box{display:flex;align-items:center;gap:12px;padding:12px 18px;border-radius:16px;background:rgba(10,6,24,.7);border:1.5px solid rgba(255,209,102,.32)}
-.evt-tries-box b{display:block;font-size:19px;color:#ffd166;line-height:1.1}
-.evt-tries-box small{display:block;font-size:12px;color:var(--muted)}
-.evt-detail{display:grid;grid-template-columns:minmax(0,365px) minmax(0,1fr);gap:18px;align-items:start}
-.evt-tiers{display:grid;gap:9px}
-.evt-tier{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;border-radius:16px;cursor:pointer;text-align:left;background:rgba(255,255,255,.06);border:1.5px solid rgba(255,255,255,.12);transition:.14s}
-.evt-tier:hover{border-color:rgba(255,209,102,.55)}
-.evt-tier.on{background:linear-gradient(135deg,rgba(255,209,102,.22),rgba(199,125,255,.14));border-color:#ffd166;box-shadow:0 0 22px rgba(255,209,102,.24)}
-.evt-tier b{display:block;font-size:17px}
-.evt-tier small{display:block;font-size:13px;color:var(--muted);margin-top:2px}
-.evt-tier-r{text-align:right;flex:none}
-.evt-simtag{display:inline-flex;align-items:center;gap:3px;margin-top:3px;font-size:11px;font-weight:800;padding:2px 8px;border-radius:99px;background:rgba(56,229,140,.18);border:1px solid rgba(56,229,140,.52);color:#7cf2a3}
-.evt-stars{display:block;font-size:17px;color:#ffd166;letter-spacing:1.5px}
-.evt-box{padding:22px;border-radius:22px;background:linear-gradient(160deg,rgba(32,22,64,.92),rgba(14,9,32,.96));border:1.5px solid rgba(255,255,255,.14);display:grid;gap:18px;box-shadow:0 14px 36px rgba(0,0,0,.4)}
-.evt-rewgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(185px,1fr));gap:12px}
-.evt-rewcard{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;background:linear-gradient(155deg,rgba(255,209,102,.16),rgba(255,255,255,.04));border:1.5px solid rgba(255,209,102,.42);box-shadow:0 6px 16px rgba(0,0,0,.28)}
-.evt-rewcard .ri-box{width:46px;height:46px;border-radius:13px;display:grid;place-items:center;flex:none;background:rgba(10,6,24,.55);border:1px solid rgba(255,255,255,.15)}
-.evt-rewcard .por{width:46px;height:46px;flex:none}
-.evt-rewcard b{display:block;font-size:17.5px;color:#ffe699;line-height:1.15}
-.evt-rewcard small{display:block;font-size:12.5px;color:var(--muted);margin-top:1px}
-.evt-first-tag{display:inline-block;margin-left:10px;padding:3px 11px;border-radius:99px;font-size:12px;font-weight:800;background:linear-gradient(90deg,#ffe28a,#ffae34);color:#1c1004;vertical-align:middle}
-.evt-team-hd{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
-.evt-team-tools{display:flex;gap:6px}
-.evt-team-tools .btn{min-height:34px;padding:5px 12px;font-size:12.5px}
-.evt-slots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-bottom:12px}
-.evt-slot{position:relative;display:grid;justify-items:center;gap:4px;padding:10px 6px 8px;border-radius:14px;background:rgba(255,255,255,.05);border:1.5px dashed rgba(255,255,255,.2);text-align:center}
-.evt-slot.filled{border-style:solid;border-color:rgba(255,209,102,.45);background:linear-gradient(165deg,rgba(42,28,78,.85),rgba(18,12,40,.9))}
-.evt-slot.lead{border-color:#ffd166;background:linear-gradient(165deg,rgba(255,209,102,.22),rgba(32,20,62,.95));box-shadow:0 0 18px rgba(255,209,102,.28)}
-.evt-slot .por{width:56px;height:56px}
-.evt-slot b{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-.evt-slot small{font-size:11px;color:var(--muted)}
-.evt-lead-tag{position:absolute;top:-9px;left:50%;transform:translateX(-50%);padding:2px 8px;border-radius:99px;font:800 10px/1.2 Inter,sans-serif;background:linear-gradient(90deg,#ffe28a,#ffae34);color:#1c1004;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.5)}
-.evt-slot-acts{display:flex;gap:4px;margin-top:2px}
-.evt-slot-btn{border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;border-radius:7px;padding:4px 8px;min-height:28px;font-size:11px;font-weight:700;cursor:pointer}
-.evt-slot-btn:hover{border-color:#ffd166;background:rgba(255,209,102,.2);color:#ffd166}
-.evt-slot-btn.rm:hover{border-color:#ff6b6b;background:rgba(255,107,107,.22);color:#ff9e9e}
-.evt-picks{display:flex;flex-wrap:wrap;gap:9px}
-.evt-pk{position:relative;display:grid;justify-items:center;gap:4px;width:92px;padding:9px 5px;border-radius:14px;border:1.5px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);cursor:pointer;opacity:.62;font-size:12px;transition:.14s}
-.evt-pk:hover{opacity:1;border-color:rgba(255,209,102,.55)}
-.evt-pk.on{opacity:1;border-color:#ffd166;background:rgba(255,209,102,.14);box-shadow:0 0 14px rgba(255,209,102,.18)}
-.evt-pk .por{width:54px;height:54px}
-.evt-pk-ord{position:absolute;top:5px;right:5px;min-width:19px;height:19px;padding:0 5px;border-radius:99px;background:#ffd166;color:#1c1004;font:800 10.5px/19px Inter,sans-serif;text-align:center}
-@media(max-width:600px){.evt-slots{grid-template-columns:repeat(3,minmax(0,1fr))}}
-.evt-simpanel{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;padding:16px 18px;border-radius:18px;background:rgba(255,255,255,.05);border:1.5px solid rgba(255,255,255,.14)}
-.evt-simpanel.rdy{background:linear-gradient(135deg,rgba(56,229,140,.16),rgba(255,209,102,.09));border-color:rgba(56,229,140,.55)}
-.evt-simpanel b{display:flex;align-items:center;gap:7px;font-size:16px;color:#fff}
-.evt-simpanel small{display:block;font-size:13px;color:var(--muted);margin-top:2px}
-.evt-actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
-.evt-actions.go{position:sticky;bottom:0;z-index:4;margin:0 -22px -22px;padding:12px 22px;border-radius:0 0 22px 22px;background:linear-gradient(180deg,rgba(17,11,37,0),rgb(17,11,37) 28%)}
-.evt-actions .btn{display:inline-flex;align-items:center;gap:8px}
-@media(min-width:861px){html:not(.short) .evt-actions.go{background:none;justify-content:flex-end;pointer-events:none}html:not(.short) .evt-actions.go .btn{pointer-events:auto;box-shadow:0 0 0 4px rgb(17,11,37),0 10px 28px rgba(0,0,0,.7)}}
-@media(max-width:860px){.evt-detail{grid-template-columns:1fr}.evt-nav-btn{display:none}.evt-card{flex:0 0 285px;min-height:420px}}
-.short .evt-nav-btn{display:none}.short .evt-card{flex:0 0 265px;min-height:300px}.short .evt-hero{height:115px}.short .evt-body{padding:10px 12px 12px;gap:6px}
-`;
-
-  /* ---------- rendu de l'écran Événements ---------- */
-  function vue() {
-    const nav = _('nav'), pic = _('pic'), byId = _('byId'), SV = _('SV'), pOwn = _('pOwn');
+  /* Affiches et navigation des événements */
+  const emblemes = {
+    all:'M12 2l3 6 7 4-7 4-3 6-3-6-7-4 7-4z M12 9l2 3-2 3-2-3z',
+    saison:'M4 5h16v16H4z M4 10h16 M8 3v4m8-4v4 M8 14h2m4 0h2m-8 3h2',
+    res:'M3 9l3-4h12l3 4v10H3z M3 11h7m4 0h7 M10 10h4v4h-4z M7 5v5m10-5v5',
+    el:'M5 8l7-6 7 6-7 14z M5 8h14 M12 2L9 8l3 14 3-14z',
+    leg:'M3 6l5 5 4-8 4 8 5-5-2 11H5z M6 20h12 M12 12v2',
+    temps:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M12 6v6l4 2',
+    suite:'M3 12h17 M14 5l7 7-7 7',
+    defis:'M3 3l5 1 12 13-3 3L4 8z M21 3l-5 1-3 4m-5 5-4 4 3 3 4-5 M14 19l5-5M5 14l5 5M18 18l3 3M6 18l-3 3',
+    garde:'M12 2l8 3v7q0 6-8 10-8-4-8-10V5z M12 6v11 M8 10h8',
+    cadenas:'M5 10h14v11H5z M8 10V7a4 4 0 1 1 8 0v3 M12 14v3',
+    ok:'M4 12l5 5L20 6'
+  };
+  const signe = id => `<svg class="ev-signe" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${emblemes[id]}"/></svg>`;
+  const image = (ev,charge=false) => `<img class="ev-art" src="${ev.art}" alt="" decoding="async" draggable="false" ${charge?'fetchpriority="high"':'loading="lazy"'}>`;
+  const iconeLot = src => `<img class="ev-lot" src="img/icons/${src}.webp" alt="" loading="lazy">`;
+  const portrait = c => c.npc ? _('pic')(c) : `<span class="por r${c.rar}"><img src="${_('ppU')(c.id)}" loading="lazy" alt="" draggable="false"></span>`;
+  const temps = texte => `<span class="ev-temps">${signe('temps')}${texte}</span>`;
+  const positions={s_fournaise:'63% 45%',s_siege:'55% 28%',s_naufrage:'51% 33%',s_marche:'53% 40%',
+    s_foret:'67% 39%',s_tempete:'78% 36%',s_abys:'57% 35%',s_eclipse:'50% 46%',
+    s_miroirs:'64% 30%',s_guerre:'59% 24%',or:'65% 65%',equip:'60% 48%',leg_lum:'64% 10%'};
+  const couleurs = e => `--ec:${e.col};--cadrage:${positions[e.id]||'64% 32%'}`;
+  const affiche = (e,extra='') => `data-x="evt:${e.cat==='saison'?'saison:ouvrir':'open'}:${e.id}" class="ev-affiche ${e.cat==='saison'?'cal-carte ':''}${extra}" style="${couleurs(e)}"`;
+  const progression = n => `<span class="ev-marques" aria-label="${n} paliers remportés sur 3">${[0,1,2].map(j=>`<i class="${j<n?'acquis':''}"></i>`).join('')}${n}/3</span>`;
+  const recrues = a => a.ids.length
+    ? `<span class="ev-recrues"><span>${a.ids.map(id=>portrait(_('byId')(id))).join('')}</span><span>${a.requis} requis</span></span>`
+    : `<span class="ev-recrues">${signe('ok')}Défi accompli</span>`;
+  const titres={abys:['Le Retour','d’Abysmalis'],eclipse:['L’Éclipse','des cinq clans'],
+    miroirs:['Le Temple','des miroirs'],guerre:['La Guerre','des anciens']};
+  function une(a){
+    const e=a.e, titre=titres[e.cle];
+    return `<button ${affiche(e,'ev-une')}>
+      ${image(e,true)}
+      <span class="ev-incruste"><span class="ev-sur">${signe('leg')} Défi du mois</span>${temps(a.quand)}</span>
+      <span class="ev-principal"><span class="ev-grandnom">${titre[0]} <strong>${titre[1]}</strong></span>
+        <span class="ev-accroche">${a.accroche}</span>
+        <span class="ev-prime">${iconeLot(a.icone)}<span><span>${a.legende}</span>${a.prime}</span></span>
+      </span>
+      <span class="ev-bas"><span class="ev-entrer">${a.atteint===3?'Voir le bilan':'Voir le défi'} ${signe('suite')}</span>
+        ${recrues(a)}${progression(a.atteint)}</span>
+    </button>`;
+  }
+  function semaine(a){
+    const e=a.e;
+    return `<button ${affiche(e,'ev-semaine')}>
+      ${image(e)}
+      <span class="ev-incruste"><span class="ev-sur">${signe(e.cle==='siege'?'garde':'defis')}<span>Hebdo · </span>${a.genre}</span>${temps(a.quand)}</span>
+      <span class="ev-titre">${e.name}</span>
+      ${recrues(a)}
+      <span class="ev-bas">${iconeLot(a.icone)}<span><span class="ev-pour">${a.legende}</span>${a.prime}</span>${progression(a.atteint)}${signe('suite')}</span>
+    </button>`;
+  }
+  function aVenir(a){
+    const e=a.e;
+    return `<button ${affiche(e,'closed ev-vignette')}>
+      ${image(e)}
+      <span class="ev-incruste">${temps(a.quand)}<span class="ev-format">${e.mensuel?'Mensuel':'Hebdo'}</span></span>
+      <span class="ev-titre">${e.name}</span>
+      <span class="ev-bas">${recrues(a)}${signe('suite')}</span>
+    </button>`;
+  }
+  function classique(ev,ci){
+    const tr=triesLeft(ev), req=EL_META[ev.reqEl];
+    let etoiles=0, sim=0;
+    for(let i=0;i<ev.tiers;i++){const n=getStars(ev.id,i);etoiles+=n;if(n===3)sim++}
+    const maxi=ev.tiers-1;
+    const gain=ev.kind==='gold'?`${ico('gold')} ${TIER_GOLD[0].toLocaleString('fr-FR')} – ${TIER_GOLD[maxi].toLocaleString('fr-FR')} or`:
+      ev.kind==='gear'?`${ico('shield')} 1 à 3 modules et acier`:
+      ev.kind==='el_shards'?`${shardIco(ev.reqEl)} ${TIER_SHARDS[0]} – ${TIER_SHARDS[maxi]} éclats`:
+      `${ico('crown')} ${TIER_LEG[0]} – ${TIER_LEG[maxi]} éclats`;
+    const reste=tr?tr+' gain'+(tr>1?'s':''):'Gains épuisés';
+    return `<button ${affiche(ev,'ev-vignette'+(ci.open?'':' closed'))}>
+      ${image(ev)}
+      <span class="ev-incruste">${temps((ci.open?'Reste ':'Dans ')+ci.remTxt)}
+        <span class="ev-format">${ci.open?reste:ev.tiers+' paliers'}</span></span>
+      <span class="ev-clan">${req?ico(req.ico)+' '+req.n:'Équipe libre'}${ev.cat==='leg'?' · Légendaire':''}</span>
+      <span class="ev-titre">${ev.name}</span>
+      <span class="ev-bas"><span>${gain}</span><span class="ev-etoiles">${sim?ico('sim'):''}★ ${etoiles}/${ev.tiers*3}</span></span>
+    </button>`;
+  }
+  const intitule = (nom,info='') => `<div class="ev-rubrique"><h2>${nom}</h2><i></i>${info?`<span>${info}</span>`:''}</div>`;
+  const onglets = {all:'Tous',saison:'Calendrier',res:'Ressources',el:'Éléments',leg:'Légendaires'};
+  function vue(){
     marqueVu();
-    if (st.sel) return vueDetail();
-
-    const list = EVENTS.filter(e => st.tab === 'all' || e.cat === st.tab)
-      .sort((a, b) => (cycleInfo(b).open ? 1 : 0) - (cycleInfo(a).open ? 1 : 0));
-
-    const cards = list.map(ev => {
-      const ci = cycleInfo(ev);
-      const req = ev.reqEl ? EL_META[ev.reqEl] : null;
-      const foe = ev.foeEl !== 'mix' ? EL_META[ev.foeEl] : null;
-      const tr = triesLeft(ev);
-      const legC = ev.legId ? byId(ev.legId) : null;
-      let totStars = 0, simReady = 0;
-      for (let i = 0; i < ev.tiers; i++) { const s = getStars(ev.id, i); totStars += s; if (s === 3) simReady++; }
-      const maxStars = ev.tiers * 3;
-      const pct = Math.round((totStars / maxStars) * 100);
-      const dots = Array.from({ length: ev.tries }, (_, i) => `<i class="${i < tr ? 'on' : ''}"></i>`).join('');
-      const maxIdx = ev.tiers - 1;
-      const rewSummary = ev.kind === 'gold'
-        ? `${ico('gold')} ${TIER_GOLD[0].toLocaleString('fr-FR')} → ${TIER_GOLD[maxIdx].toLocaleString('fr-FR')} or`
-        : ev.kind === 'gear'
-          ? `${ico('shield')} 1–3 modules · ${ico('steel')} ${TIER_STEEL[maxIdx]}`
-          : ev.kind === 'el_shards'
-            ? `${shardIco(ev.reqEl)} ${TIER_SHARDS[0]} → ${TIER_SHARDS[maxIdx]} éclats ${req ? req.n : ''}`
-            : `${ico('crown')} ${TIER_LEG[0]} → ${TIER_LEG[maxIdx]} éclats ${legC ? legC.name : 'Légendaire'}`;
-      return `<button data-vfx="${ev.art.split('/').pop().split('-bd')[0].split('.')[0]}" data-luxe="${ev.cat==='leg'&&ci.open}" class="evt-card${ci.open ? '' : ' closed'}" style="--ec:${ev.col}" data-x="evt:open:${ev.id}">
-        <div class="evt-hero">
-          <img class="evt-hero-img" src="${ev.art}" alt="" loading="lazy">
-          <div class="evt-hero-top">
-            <span class="evt-pill ${ci.open ? 'open' : 'wait'}">${ci.open ? `● Actif · ${ci.remTxt}` : `<i class="pic pic-sab"></i> ${ci.remTxt}`}</span>
-            ${ci.open ? `<span class="evt-pill"><span class="evt-dots">${dots}</span>${tr}/${ev.tries}</span>` : `<span class="evt-pill">Cycle ${ev.cycle}j</span>`}
-          </div>
-          <div class="evt-hero-emblem">${ev.cat === 'leg' ? ico('crown', 'eico md') : ev.cat === 'el' ? shardIco(ev.reqEl, 'eico md') : ico(ev.ico, 'eico md')}</div>
-        </div>
-        <div class="evt-body">
-          <div>
-            <h3>${ev.name}</h3>
-            <p class="evt-sub">${ev.sub}</p>
-          </div>
-          <div class="evt-card-rew">
-            <span>${rewSummary}</span>
-            ${simReady > 0 ? `<span class="sim">${ico('sim')} Sim ×${simReady}</span>` : ''}
-          </div>
-          <div class="evt-meta">
-            ${req ? `<span class="evt-pill req">Équipe : ${ico(req.ico)} ${req.n}</span>` : `<span class="evt-pill">Équipe libre</span>`}
-            ${foe ? `<span class="evt-pill">contre ${ico(foe.ico)} ${foe.n}</span>` : `<span class="evt-pill">contre tous les éléments</span>`}
-          </div>
-          <div class="evt-prog">
-            <div class="evt-prog-row"><span>${ev.tiers} paliers · Cycle ${ev.cycle}j</span><b>★ ${totStars}/${maxStars}</b></div>
-            <div class="evt-pbar"><i style="width:${pct}%"></i></div>
-          </div>
-          <div class="evt-cta">${ci.open ? (tr > 0 ? `${ico('sword')} Jouer (${tr} essai${tr > 1 ? 's' : ''})` : 'Essais épuisés (voir)') : 'Voir les paliers'}</div>
-        </div>
-      </button>`;
-    }).join('');
-
-    return nav('Événements') + `<main class="evt-pg">
-      <p class="lead" style="margin:4px 0 14px">Fais défiler de gauche à droite pour choisir ton épreuve. Finis un palier <b>★★★ sans perdre aucun dragon</b> pour débloquer la <b>Simulation</b> !</p>
-      ${st.toast ? `<p class="note bad">${st.toast}</p>` : ''}
-      <div class="evt-tabs">
-        <button class="chip${st.tab === 'all' ? ' on' : ''}" data-x="evt:tab:all">Tous (${EVENTS.length})</button>
-        <button class="chip${st.tab === 'res' ? ' on' : ''}" data-x="evt:tab:res">${ico('gold')} Or & Modules</button>
-        <button class="chip${st.tab === 'el' ? ' on' : ''}" data-x="evt:tab:el">${ico('shards_all')} Éclats Élémentaires</button>
-        <button class="chip${st.tab === 'leg' ? ' on' : ''}" data-x="evt:tab:leg">${ico('crown')} Épreuves Légendaires</button>
-      </div>
-      <div class="evt-rail-wrap">
-        <button class="evt-nav-btn l" data-x="evt:scroll:-1" aria-label="Défiler à gauche">‹</button>
-        <div id="evt-rail" class="evt-rail" onscroll="const c=this.parentElement.classList;c.toggle('g',this.scrollLeft>12);c.toggle('d',this.scrollLeft>this.scrollWidth-this.clientWidth-12)" onwheel="if(Math.abs(event.deltaY)>Math.abs(event.deltaX)){this.scrollLeft+=event.deltaY;event.preventDefault();}">${cards}</div>
-        <button class="evt-nav-btn r" data-x="evt:scroll:1" aria-label="Défiler à droite">›</button>
-      </div>
+    if(st.sel)return calendrier.selection()?calendrier.vue():vueDetail();
+    const saison=st.tab==='all'||st.tab==='saison'?calendrier.cartes():[];
+    const vedette=saison.find(a=>a.ouvert&&a.e.mensuel);
+    const hebdo=saison.filter(a=>a.ouvert&&!a.e.mensuel);
+    const suite=saison.filter(a=>!a.ouvert);
+    const autres=EVENTS.filter(e=>st.tab==='all'||e.cat===st.tab).map(e=>({e,ci:cycleInfo(e)}))
+      .sort((a,b)=>a.ci.remSec-b.ci.remSec);
+    const directs=autres.filter(a=>a.ci.open);
+    const prochains=autres.filter(a=>!a.ci.open);
+    const grille = (items,carte)=>{
+      const n=items.length;
+      const style=n===1?' ev-solo':n===2?' ev-duo':n===5||n%3===0?' ev-trio':'';
+      return `<div class="ev-grille${style}">${items.map(carte).join('')}</div>`;
+    };
+    const liste = items=>grille(items,a=>classique(a.e,a.ci));
+    return _('nav')('Événements')+`<main class="evt-pg ev-galerie">
+      <nav class="ev-tabs" aria-label="Catégories d’événements">${Object.entries(onglets).map(([k,t])=>
+        `<button data-x="evt:tab:${k}" aria-pressed="${st.tab===k}">${signe(k)}${t}</button>`).join('')}</nav>
+      ${st.toast?`<p class="note bad">${_('esc')(st.toast)}</p>`:''}
+      ${vedette?`<section class="ev-affiches" aria-label="Les défis du mois et de la semaine">${une(vedette)}${hebdo.map(semaine).join('')}</section>`:''}
+      ${directs.length?intitule('Épreuves en cours',directs.length+' ouverte'+(directs.length>1?'s':''))+liste(directs):''}
+      ${suite.length?intitule('Prochains défis','Lundi et 1ᵉʳ du mois · UTC')+grille(suite,aVenir):''}
+      ${prochains.length?intitule('Épreuves à venir')+liste(prochains):''}
     </main>`;
   }
 
+  // Un seul retour, au même emplacement et vers le même filtre.
+  function entete(e,periode,texte,notes){
+    const navigation=_('nav')('Événements').replace('data-go="home">← Menu','data-x="evt:back">← Retour');
+    return navigation+`<main class="evt-pg ev-dossier ${e.cat==='saison'?'cal-detail':'ev-classique'}" style="${couleurs(e)}">
+      <section class="ev-panorama">
+        ${image(e,true)}
+        <div class="ev-legende">
+          <div class="ev-sur">${signe(e.cat)}${periode}</div>
+          <h1>${e.name}</h1>
+          <p>${texte}</p>
+          <div class="ev-infos">${notes}</div>
+        </div>
+      </section>`;
+  }
+
   function vueDetail() {
-    const nav = _('nav'), pic = _('pic'), byId = _('byId'), SV = _('SV'), pOwn = _('pOwn');
+    const pic = portrait, byId = _('byId'), SV = _('SV'), pOwn = _('pOwn');
     const ev = EVENTS.find(e => e.id === st.sel);
     if (!ev) { st.sel = null; return vue(); }
     const ci = cycleInfo(ev);
     const tIdx = Math.max(0, Math.min(ev.tiers - 1, st.tier | 0));
     const tr = triesLeft(ev);
-    const stars = getStars(ev.id, tIdx);
+    const stars = getStars(ev.id, tIdx), accessible = dernierOuvert(ev);
     const pv = tierRewardPreview(ev, tIdx);
     const first = isFirst(ev.id, tIdx);
     const req = ev.reqEl ? EL_META[ev.reqEl] : null;
     const foe = ev.foeEl !== 'mix' ? EL_META[ev.foeEl] : null;
     const elig = eligibleIds(ev.reqEl);
     const team = getTeam(ev);
-    const foes = buildFoes(ev, tIdx);
+    const bonus = foeBonus(ev, tIdx);
+    const foes = buildFoes(ev, tIdx, bonus);
     const teamPwr = team.reduce((a, id) => a + pOwn(id), 0);
 
     const legC = ev.legId ? byId(ev.legId) : null;
-    const dots = Array.from({ length: ev.tries }, (_, i) => `<i class="${i < tr ? 'on' : ''}"></i>`).join('');
+    const bonusC = ev.bonusId ? byId(ev.bonusId) : null;
 
     const tiersHtml = Array.from({ length: ev.tiers }, (_, i) => {
       const s = getStars(ev.id, i);
@@ -659,16 +638,19 @@
       const miniRew = ev.kind === 'gold' ? `+${tpv.gold.toLocaleString('fr-FR')} or`
         : ev.kind === 'gear' ? `${tpv.gearN} module${tpv.gearN > 1 ? 's' : ''} · ${tpv.steel} acier`
           : ev.kind === 'el_shards' ? `+${tpv.shards} éclats`
-            : `+${tpv.legShards} éclats`;
-      return `<button class="evt-tier${i === tIdx ? ' on' : ''}" data-x="evt:tier:${i}">
+            : `+${tpv.legShards} éclats${tpv.bonusShards && bonusC ? ` · +${tpv.bonusShards} ${bonusC.name}` : ''}`;
+      return `<button class="evt-tier${i === tIdx ? ' on' : ''}" aria-pressed="${i===tIdx}" data-x="evt:tier:${i}">
         <div><b>Palier ${ROMAN[i]}</b><small>Niv. ${TIER_LVL[i]} · ${miniRew}</small></div>
-        <div class="evt-tier-r"><span class="evt-stars">${stTxt}</span>${s === 3 ? '<span class="evt-simtag">Simulable</span>' : ''}</div>
+        <div class="evt-tier-r"><span class="evt-stars">${stTxt}</span>${i > accessible ? '<span class="evt-simtag">Verrouillé</span>' : s === 3 ? '<span class="evt-simtag dispo">Simulable</span>' : ''}</div>
       </button>`;
     }).join('');
 
     const rewCards = [];
     if (pv.legShards) {
       rewCards.push(`<div class="evt-rewcard">${legC ? pic(legC) : `<span class="ri-box">${ico('crown', 'eico md')}</span>`}<div><b>+${pv.legShards} éclats</b><small>${legC ? legC.name + ' (Lég.)' : 'Légendaire'}</small></div></div>`);
+    }
+    if (pv.bonusShards && bonusC) {
+      rewCards.push(`<div class="evt-rewcard">${pic(bonusC)}<div><b>+${pv.bonusShards} éclats</b><small>${bonusC.name} · bonus fixe</small></div></div>`);
     }
     if (pv.shards) {
       rewCards.push(`<div class="evt-rewcard"><span class="ri-box">${shardIco(ev.reqEl, 'eico md')}</span><div><b>+${pv.shards} éclats</b><small>Dragons ${req ? req.n : ''}</small></div></div>`);
@@ -721,8 +703,8 @@
       const sc = st.simLoot.count || 1;
       simOverlay = `<div class="end on"><div class="endbox t0">
         <h2>Simulation ×${sc} réussie</h2>
-        <p>${st.simLoot.ev.name} — Palier ${ROMAN[st.simLoot.tIdx]} · <b>${triesLeft(ev)}/${ev.tries} essais restants</b></p>
-        <div class="loot">${lootHtml(st.simLoot.loot)}</div>
+        <p>${st.simLoot.ev.name} — Palier ${ROMAN[st.simLoot.tIdx]} · <b>${triesLeft(ev)}/${ev.tries} gains restants</b></p>
+        ${lootHtml(st.simLoot.loot)}
         <div class="rowb">
           ${triesLeft(ev) > 0 ? `<button class="btn" data-x="evt:sim:${ev.id}:${tIdx}:1">${ico('sim')} Simuler encore (${triesLeft(ev)})</button>` : ''}
           <button class="btn big" data-x="evt:closeSim">Fermer</button>
@@ -730,38 +712,23 @@
       </div></div>`;
     }
 
-    return nav(ev.name) + `<main class="evt-pg">
-      <div style="margin-bottom:12px"><button class="btn ghost" data-x="evt:back">← Toutes les épreuves</button></div>
-      <div class="evt-banner" data-vfx="${ev.art.split('/').pop().split('-bd')[0].split('.')[0]}" style="--ec:${ev.col}">
-        <div class="evt-b-left">
-          <div class="evt-b-art"><img src="${ev.art}" alt=""></div>
-          <div>
-            <h2>${ev.name}</h2>
-            <p>${ev.sub}</p>
-            <div class="evt-meta" style="margin-top:7px">
-              <span class="evt-pill ${ci.open ? 'open' : 'wait'}">${ci.open ? `● Actif · ${ci.remTxt}` : `<i class="pic pic-sab"></i> Revient dans ${ci.remTxt}`}</span>
-              ${req ? `<span class="evt-pill req" style="--ec:${ev.col}">Équipe : ${ico(req.ico)} ${req.n}</span>` : `<span class="evt-pill">Équipe libre</span>`}
-              ${foe ? `<span class="evt-pill">contre ${ico(foe.ico)} ${foe.n}</span>` : ''}
-            </div>
-          </div>
-        </div>
-        <div class="evt-tries-box">
-          <span class="evt-dots">${dots}</span>
-          <div><b>${tr} / ${ev.tries} essais</b><small>Restants sur ce cycle (${ev.cycle}j)</small></div>
-        </div>
-      </div>
+    const periode=onglets[ev.cat]+' · '+(ci.open?'Encore ':'De retour dans ')+ci.remTxt;
+    const regle=(req?'Équipe '+req.n:'Équipe libre')+' contre '+(foe?'le clan '+foe.n:'tous les éléments')+'.';
+    const annonce=`<span>${tr}/${ev.tries} gains restants</span><span>Défaite gratuite</span>`;
+    return entete(ev,periode,regle+' '+ev.sub.replace(' · ',' · ')+'.',annonce)+`
       ${st.toast ? `<p class="note bad">${st.toast}</p>` : ''}
       <div class="evt-detail">
-        <div class="evt-tiers">${tiersHtml}</div>
+        <div class="evt-tiers"><h2>Paliers</h2>${tiersHtml}</div>
         <div class="evt-box">
           <div>
-            <h3 style="margin:0 0 10px">Récompenses — Palier ${ROMAN[tIdx]}${first ? '<span class="evt-first-tag">+25 % 1RE VICTOIRE COMPRIS</span>' : ''}</h3>
+            <h2>Butin du palier ${ROMAN[tIdx]}${first ? '<span class="evt-first-tag">1ʳᵉ victoire · +25 % inclus</span>' : ''}</h2>
             <div class="evt-rewgrid">${rewCards.join('')}</div>
+            ${pv.shards || pv.legShards ? SHARD_NOTE : ''}
           </div>
           <div class="evt-simpanel${stars === 3 ? ' rdy' : ''}">
             <div>
               <b>${stars === 3 ? `${ico('sim', 'eico md')} Simulation débloquée (★★★)` : '<i class="pic pic-cad"></i> Simulation verrouillée'}</b>
-              <small>${stars === 3 ? `Récupère instantanément les récompenses · ${tr}/${ev.tries} essais restants` : 'Termine ce palier sans perdre aucun dragon (3★) pour débloquer la simulation'}</small>
+              <small>${stars === 3 ? `Récupère instantanément les récompenses · ${tr}/${ev.tries} gains restants` : 'Termine ce palier sans perdre aucun dragon (3★) pour débloquer la simulation'}</small>
             </div>
             <div class="evt-actions">
               <button class="btn${stars === 3 ? '' : ' ghost'}" data-x="evt:sim:${ev.id}:${tIdx}:1"${ci.open && tr > 0 && stars === 3 ? '' : ' disabled'}>${ico('sim')} Simuler ×1</button>
@@ -769,12 +736,16 @@
             </div>
           </div>
           <div>
-            <h3 style="margin:0 0 8px">Adversaires (niv. ${TIER_LVL[tIdx]})</h3>
+            <h2>Adversaires · niv. ${TIER_LVL[tIdx]}</h2>
+            ${tIdx > 0 ? `<div class="evt-meta" style="margin-bottom:8px">
+              <span class="evt-pill">PV +${bonus.hp} % · ATQ +${bonus.atk} %${bonus.speed ? ` · VIT +${bonus.speed}` : ''}</span>
+              ${bonus.bossEnergy ? `<span class="evt-pill">Énergie initiale du boss · ${bonus.bossEnergy}/100</span>` : ''}
+            </div>` : ''}
             <div class="foes">${foesHtml}</div>
           </div>
           <div>
             <div class="evt-team-hd">
-              <h3 style="margin:0">Ton équipe ${req ? req.n : ''} (${team.length}/5 · puissance ${teamPwr.toLocaleString('fr-FR')})</h3>
+              <h2>Mon équipe ${req ? req.n : ''} · ${team.length}/5</h2>
               <div class="evt-team-tools">
                 <button type="button" class="btn ghost" data-x="evt:best"><img class="rpg-ic xs" src="img/icons/res_en_camp.webp?v=296" alt="" draggable="false"> Meilleurs</button>
                 <button type="button" class="btn ghost" data-x="evt:clear">Vider</button>
@@ -784,11 +755,12 @@
             <div class="evt-slots">${slotsHtml}</div>
             <div class="evt-picks" data-lineup="${team.join(',')}">${picksHtml}</div>
           </div>
-          <div class="evt-actions go">
-            <button class="btn big" data-x="evt:go:${ev.id}:${tIdx}"${ci.open && tr > 0 && team.length ? '' : ' disabled'}>${ico('sword')} Combattre · Palier ${ROMAN[tIdx]} (${tr}/${ev.tries})</button>
-          </div>
         </div>
       </div>
+      <footer class="cal-action" aria-live="polite">
+        <span>${!ci.open?'De retour dans '+ci.remTxt:!tr?'Gains épuisés pour ce cycle':tIdx>accessible?'Gagne le palier '+ROMAN[tIdx-1]+' pour continuer.':!team.length?'Sélectionne un dragon.':'Puissance · '+teamPwr.toLocaleString('fr-FR')}</span>
+        <button class="btn big" data-x="evt:go:${ev.id}:${tIdx}"${tIdx <= accessible && ci.open && tr > 0 && team.length ? '' : ' disabled'}>${signe('defis')} Combattre · ${ROMAN[tIdx]}</button>
+      </footer>
       ${simOverlay}
     </main>`;
   }
@@ -796,9 +768,30 @@
   function x(rest) {
     st.toast = '';
     const p = rest.split(':'), a = p[0];
-    if (a === 'tab') { st.tab = p[1] || 'all'; return _('render')(); }
-    if (a === 'open') { st.sel = p[1]; st.tier = 0; st.simLoot = null; return _('render')(); }
-    if (a === 'back') { st.sel = null; st.simLoot = null; return _('render')(); }
+    if (!st.sel && (a === 'open' || (a === 'saison' && p[1] === 'ouvrir'))) {
+      st.position = [document.getElementById('app')?.scrollTop||0,window.scrollY||0];
+    }
+    if (a === 'saison') return calendrier.x(p.slice(1));
+    if (calendrier.selection() && a !== 'back') {
+      if (a === 'lead') return calendrier.x(['chef',p[1]]);
+      return;
+    }
+    if (a === 'tab' && Object.hasOwn(onglets,p[1])) {
+      st.tab=p[1]; st.position=null; _('render')(); _('scTop')();
+      document.querySelector('.ev-tabs [aria-pressed=true]')?.focus({preventScroll:true});
+      return;
+    }
+    if (a === 'open') { const ev = EVENTS.find(e => e.id === p[1]); if (!ev) return;
+      st.sel = ev.id; st.tier = dernierOuvert(ev); st.simLoot = null; _('render')(); return _('scTop')(); }
+    if (a === 'back') {
+      const precedent=st.sel, [y,haut]=st.position||[0,0];
+      st.sel = null; st.simLoot = null; st.position=null; _('render')();
+      const app=document.getElementById('app');
+      if(app)app.scrollTop=y;
+      window.scrollTo(0,haut);
+      if(precedent)app?.querySelector(`.ev-affiche[data-x$=":${precedent}"]`)?.focus({preventScroll:true});
+      return;
+    }
     if (a === 'tier') { st.tier = parseInt(p[1], 10) || 0; return _('render')(); }
     if (a === 'pick') { const ev = EVENTS.find(e => e.id === st.sel); if (ev) toggleMember(ev, p[1]); return; }
     if (a === 'lead') { const ev = EVENTS.find(e => e.id === st.sel); if (ev) makeLeader(ev, p[1]); return; }
@@ -807,24 +800,18 @@
     if (a === 'go') return launch(p[1], parseInt(p[2], 10) || 0);
     if (a === 'sim') return simulate(p[1], parseInt(p[2], 10) || 0, parseInt(p[3], 10) || 1);
     if (a === 'closeSim') { st.simLoot = null; return _('render')(); }
-    if (a === 'scroll') {
-      const rail = document.getElementById('evt-rail');
-      if (rail) rail.scrollBy({ left: (parseInt(p[1], 10) || 1) * 370, behavior: 'smooth' });
-      return;
-    }
   }
 
   function init(ev) {
     EV = ev;
-    if (!document.getElementById('evt-css')) {
-      const s = document.createElement('style'); s.id = 'evt-css'; s.textContent = CSS; document.head.appendChild(s);
-    }
+    calendrier.init(ev,st,{portrait,signe,iconeLot,couleurs,image,entete});
   }
 
   window.Evenements = { applyRoster(ids){
+    if (calendrier.selection()) return calendrier.appliquer(ids);
     const ev=EVENTS.find(e=>e.id===st.sel);if(!ev)return;
     const allowed=eligibleIds(ev.reqEl);
     db().teams[ev.reqEl||'any']=[...new Set(ids)].filter(id=>allowed.includes(id)).slice(0,5);
     _('save')();_('render')();
-  }, init, vue, x, fin, finBox, activeCount, EVENTS };
+  }, init, vue, x, fin, finBox, activeCount, EVENTS: [...EVENTS,...calendrier.defis] };
 })();

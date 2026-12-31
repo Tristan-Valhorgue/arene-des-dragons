@@ -455,7 +455,14 @@ window.Chroniques3D=(()=>{
   }
   const api={set,dispose,pause(on){paused=on;prev=0},perdu(){dispose();end?.()},quitte(ms){api.sort=paused=true;setTimeout(dispose,ms)}};playing=api;return api
  }
- function open(get,done){
+ /* v356 : film de l'ouverture demandé d'avance, pendant l'écran-titre */
+ let reserve=null;
+ const adresse=()=>{const f='img/cine/abysmalis-ouverture.mp4?v=328';return window.FilmsPacte?.adresse?.(f)||f};
+ function prepareFilm(){
+  if(window.FilmHistoire){FilmHistoire.prepare('prologue');return}
+  const n=navigator.connection;if(reserve||n?.saveData||/2g$/.test(n?.effectiveType||''))return;
+  const v=reserve=document.createElement('video');v.muted=v.playsInline=true;v.preload='auto';v.src=adresse()}
+ function open(get,done,court){                              /* court = le film de 10 s seul (galerie) */
   if(!get('V')||!window.THREE)return false;
   if(document.getElementById('abyss-opening'))return true;
   const ov=document.createElement('div');ov.id='abyss-opening';
@@ -467,11 +474,11 @@ window.Chroniques3D=(()=>{
   #abyss-opening b{display:block;font:700 clamp(29px,5vw,86px) Georgia;letter-spacing:.12em;margin:8px 0;color:#fff4db}
   #abyss-opening button{background:#0b0a1bc9;color:white;border:1px solid #fff5;border-radius:22px;padding:12px 19px;font:600 14px system-ui;cursor:pointer}
   </style><div class="set"></div><div class="legend">Il y a mille ans<b>Abysmalis</b><span style="display:block;margin:auto;max-width:38em;padding:0 6%;font:500 clamp(14px,1.35vw,22px)/1.4 system-ui;text-transform:none;letter-spacing:normal">Ce chasseur humain a tué tant de dragons qu’il peut désormais prendre leur forme. Neuf Seigneurs mènent son armée.</span></div><div style="position:absolute;right:3%;top:3%;z-index:5"><button>Pause</button> <button>Passer ✕</button></div>`;
-  document.body.appendChild(ov);let cut,closed=false,paused=false;
+  document.body.appendChild(ov);const film=!court&&!!window.FilmHistoire;if(!film)window.MusCine?.scene('ouverture');let cut,closed=false,paused=false;
   const finish=()=>{if(closed)return;closed=true;window.removeEventListener('keydown',key,true);cut?.dispose();attente=1;
    ov.innerHTML='<p style="position:absolute;inset:0;margin:auto;height:1.4em;text-align:center;opacity:0;font:600 16px system-ui">Le combat se prépare…</p>';
    ov.firstChild.animate?.([{opacity:0},{opacity:.85}],{duration:300,delay:450,fill:'forwards'});
-   const suite=()=>{try{done()}catch(e){console.error('Prologue',e)}attente=0;ov.style.transition='opacity .45s';setTimeout(()=>{ov.style.opacity=0;ov.style.pointerEvents='none';setTimeout(()=>ov.remove(),460)},260)};
+   const suite=()=>{try{done()}catch(e){console.error('Prologue',e)}attente=0;window.MusCine?.fin();ov.style.transition='opacity .45s';setTimeout(()=>{ov.style.opacity=0;ov.style.pointerEvents='none';setTimeout(()=>ov.remove(),460)},260)};
    /* v320 : nouveau joueur : le combat du Prologue se prépare pendant le film (le rideau ne l'attend plus). Film passé avant la fin, ou appareil lent :
       on reste sur « Le combat se prépare… » jusqu'à ce que ses programmes soient prêts (5 s au plus), au lieu de lancer un combat figé plusieurs secondes. */
    setTimeout(()=>{let neuf=false;try{const sv=get('SV');neuf=!!sv&&!sv.prologueDone&&!(sv.stage|0)&&!(sv.cx|0)&&get('S').screen==='home'}catch(e){}const F=window.Fluide;if(neuf&&F&&F.quandPret)F.quandPret(suite,5000);else suite()},70)};
@@ -479,23 +486,32 @@ window.Chroniques3D=(()=>{
   pause.onclick=()=>{paused=!paused;cut?.pause(paused);pause.innerText=paused?'Reprendre':'Pause'};
   skip.onclick=finish;
   function key(e){e.stopImmediatePropagation();if(e.key==='Escape'){e.preventDefault();finish()}}
-  window.addEventListener('keydown',key,true);
   const stage=ov.querySelector('.set');
+  const fixe=[0,1].map(i=>{const x=new Image();x.alt='';x.src='img/film/m-abysmalis-'+i+'.webp?v=1';x.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:'+(i?0:.75)+';transition:opacity 1.1s';stage.appendChild(x);return x});   /* v356 : l'image du film pendant qu'il arrive */
+  if(film){                                                  /* v356 : l'arrivée dans le jeu = la première séquence du film ; ce panneau reste noir dessous et enchaîne sur le combat */
+   const autres=[...ov.children].filter(x=>x.tagName!=='STYLE');autres.forEach(x=>x.style.visibility='hidden');
+   cut={pause(){},dispose(){if(playing===this)playing=null}};playing=cut;window.MusCine?.arrete(700);
+   const suite=r=>{if(closed)return;if(r!=='non')return finish();autres.forEach(x=>x.style.visibility='');window.MusCine?.scene('ouverture');ancien()};
+   FilmHistoire.joue('prologue',{couvre:1}).then(suite,()=>suite('non'));
+  }else ancien();
+  return true;
+  function ancien(){
+  window.addEventListener('keydown',key,true);
   function secours(){
    if(closed)return;
-   cut?.dispose();cut=null;
-   try{cut=mount(stage,get,0,finish);if(!cut)throw Error('WebGL');cut.set(0,7000);if(paused)cut.pause(true)}
-   catch(e){console.warn('Ouverture',e);finish()}
+   cut?.dispose();let t=0;                                   /* v356 : film absent = ses images fixes, jamais une scène 3D */
+   const iv=setInterval(()=>{if(paused||document.hidden)return;t+=100;fixe[0].style.opacity=t<3600?1:0;fixe[1].style.opacity=t<3600?0:1;if(t>=7000)finish()},100);
+   cut={pause(){},dispose(){clearInterval(iv);if(playing===this)playing=null}};playing=cut;
   }
-  // Master local sans piste sonore. Ne lancer le rendu 3D que si la lecture échoue.
+  // Master local sans piste sonore. Ses images fixes prennent le relais si la lecture échoue.
   const reseau=navigator.connection;
   if(reseau?.saveData||/2g$/.test(reseau?.effectiveType||''))secours();
   else{
-   const v=document.createElement('video');let timer,vu=false,retire=false;
+   const v=reserve&&!reserve.error?reserve:document.createElement('video');reserve=null;let timer,vu=false,retire=false;
    v.muted=true;v.playsInline=true;v.disablePictureInPicture=true;
    v.style.cssText='position:absolute;width:100%;height:100%;object-fit:contain;inset:0;pointer-events:none;background:#05030e;opacity:0;transition:opacity .28s';
    const echec=()=>{if(retire||closed||paused)return;if(vu&&v.currentTime>4)finish();else secours()};
-   const surveille=()=>{clearTimeout(timer);if(!paused&&!retire)timer=setTimeout(echec,vu?3200:2400)};
+   const surveille=()=>{clearTimeout(timer);if(!paused&&!retire)timer=setTimeout(echec,vu?4000:7000)};
    const joue=()=>{surveille();v.play().catch(e=>{if(e.name!=='AbortError')echec()})};
    cut={
     pause(on){if(on){clearTimeout(timer);v.pause()}else joue()},
@@ -505,9 +521,8 @@ window.Chroniques3D=(()=>{
    v.onplaying=()=>{vu=true;v.style.opacity='1';surveille()};
    v.ontimeupdate=()=>{if(vu&&!v.paused)surveille()};
    v.onwaiting=surveille;v.onerror=echec;v.onended=finish;
-   const af='img/cine/abysmalis-ouverture.mp4?v=328';v.src=window.FilmsPacte?.adresse?.(af)||af;stage.appendChild(v);playing=cut;joue()
-  }
-  return true
+   if(!v.src)v.src=adresse();stage.appendChild(v);playing=cut;joue()
+  }}
  }
- return {open,mount,plein:()=>!!attente||!!playing&&!playing.sort}
+ return {open,prepareFilm,mount,plein:()=>!!attente||!!playing&&!playing.sort}
 })();

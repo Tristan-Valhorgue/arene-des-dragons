@@ -860,11 +860,22 @@
 
   // L'aperçu utilise le groupe actuel, le versement utilise l'effectif au départ.
   const multiplicateur = n => window.Groupe && Groupe.BONUS[n] || 1;
-  function butinCamp(stg, first, coopMul, goldPct) {
+  // Verser seulement la différence des paliers. Arrondir les deux bornes
+  // séparément donne le même total pour une victoire directe ou progressive.
+  function primeRaid(def, tier, avant, apres, coopMul) {
+    const borne = pct => PCT_TIERS.find(p => pct >= p.min)?.mul || 0;
+    const gain = base => Math.max(0, Math.round(base * borne(apres)) - Math.round(base * borne(avant)));
+    return {
+      medal: gain(def.rew.medal * .25 * tier.rewMul * coopMul),
+      tokens: gain(110 * tier.rewMul * coopMul)
+    };
+  }
+  function butinCamp(stg, first, coopMul, goldPct, compte) {
+    if (!compte && !first && !Economie.reprises(_('SV'),'gcamp')) return {entr:1,gold:0,pearl:0,steel:0,medal:0,tokens:0,chest:0};
     const k = (first ? 1 : 0.45) * coopMul;
     return {
       gold: Math.round((stg.rew.gold || 0) * k * (1 + goldPct / 100)), pearl: Math.round((stg.rew.pearl || 0) * k),
-      steel: Math.round((stg.rew.steel || 0) * k), medal: Math.round((stg.rew.medal || 0) * k),
+      steel: Math.round((stg.rew.steel || 0) * k), medal: first ? Math.round((stg.rew.medal || 0) * k / 3) : 0,
       tokens: first ? Math.round(95 * coopMul) : 0, chest: first && stg.rew.chest ? 1 : 0
     };
   }
@@ -884,10 +895,10 @@
         const first = !gm.cw.includes(stg.id), plein = !window.Limites || Limites.prend('gcamp', first); payer();   // plein : faux = entraînement (limites.js)
         const rw = {
           gcamp: 1, first, stageId: stg.id, title: stg.n, bonus,
-          ...(plein ? butinCamp(stg, first, coopMul, glv.goldPct) : { gold: 0, pearl: 0, steel: 0, medal: 0, tokens: 0, chest: 0, entr: 1 })
+          ...(plein ? butinCamp(stg, first, coopMul, glv.goldPct, 1) : { gold: 0, pearl: 0, steel: 0, medal: 0, tokens: 0, chest: 0, entr: 1 })
         };
         SV.gold += rw.gold; SV.pearl += rw.pearl; SV.steel += rw.steel; SV.medal = (SV.medal | 0) + rw.medal;
-        gm.tokens = (gm.tokens | 0) + rw.tokens; gm.gxp = (gm.gxp | 0) + (first ? 65 : plein ? 25 : 0);
+        gm.tokens = (gm.tokens | 0) + rw.tokens; gm.gxp = (gm.gxp | 0) + (first ? 65 : 0);
         if (rw.chest) SV.chests.or = (SV.chests.or | 0) + 1;
         if (first) gm.cw.push(stg.id);
         // Une aide en avance compte pour cette étape uniquement. Rejoindre la suite
@@ -919,14 +930,14 @@
       // Chaque tranche du record est payée une seule fois par boss et difficulté.
       const avant=PCT_TIERS.find(p=>prevBest>=p.min);
       const gain=Math.max(0,pal.mul-(avant?.mul||0));
-      // v336 : un nouveau palier est toujours payé ; sinon le butin ordinaire se gagne un nombre de fois par jour (limites.js), et chaque joueur du groupe a son propre compteur.
-      const plein = !window.Limites || Limites.prend('raid', gain > 0), m = plein ? tier.rewMul * pal.mul * coopMul : 0;
-      const toks = Math.max(0,Math.round(110*tier.rewMul*pal.mul*coopMul)-Math.round(110*tier.rewMul*(avant?.mul||0)*coopMul));
+      // v336 : un nouveau palier est toujours payé ; sinon une reprise donne 20 % des ressources, un nombre de fois par jour (limites.js), et chaque joueur du groupe a son propre compteur.
+      const plein = !window.Limites || Limites.prend('raid', gain > 0), m = plein ? tier.rewMul * (gain || pal.mul * .2) * coopMul : 0;
+      const {medal,tokens:toks}=primeRaid(def,tier,prevBest,pct,coopMul);
       const rw = {
         raid: 1, win: !!win, pct, prevBest, newRec: pct > prevBest, bonus, neuf: gain > 0, entr: plein ? 0 : 1,
         pal, deadNow, totalInit, tierName: tier.name, bossName: def.bossName,
         gold: Math.round(def.rew.gold * m * goldMul), pearl: Math.round(def.rew.pearl * m),
-        medal: Math.round(def.rew.medal * m), steel: Math.round(def.rew.steel * m),
+        medal, steel: Math.round(def.rew.steel * m),
         tokens: toks,
         gear: pal.gear && !avant?.gear ? _('rollGear')(tier.gearTier, [11, 10]) : null,
         chest: pal.chest && !avant?.chest ? 1 : 0
@@ -940,7 +951,7 @@
         rw.mo = Object.values(mo);
       }
       const accomplis=RAIDS.filter(r=>(gm.best[r.id+'_t'+tier.id]||0)>=100).length;
-      rw.bilan=accomplis+'/'+RAIDS.length+' boss vaincus · '+(gain?'Nouveau palier':'Palier déjà récompensé');
+      rw.bilan=accomplis+'/'+RAIDS.length+' boss vaincus · '+(gain?'Nouveau palier':!plein?'Entraînement sans butin':'Reprise · 20 % des ressources ordinaires');
       if(win&&prevBest<100&&accomplis===RAIDS.length){
         SV.chests.magique=(SV.chests.magique||0)+1;
         rw.bilan+=' · Série complète · +1 coffre mythique';
@@ -1024,7 +1035,7 @@
     if (r.deja) return `<div class="endbox t${r.win ? 0 : 1}"><h2>Combat terminé</h2><p>Tu as déjà reçu le butin de ce combat.</p>${bas}</div>`;
     if (r.gcamp) {
       if (r.lost) return `<div class="endbox t1"><h2>Étape ${r.stageId} perdue</h2><p>${esc(r.title.replace(/^Boss( Final)? : /, ''))} tient toujours. Changez d’équipe selon les éléments adverses, ou renforcez vos dragons.</p>${bas}</div>`;
-      return `<div class="endbox t0"><h2>Étape ${r.stageId} gagnée</h2><p class="story">${esc(r.title)}${r.first ? ' · première victoire' : ' · jetons déjà reçus'}${bonus}</p><div class="loot hloot">${butin}${cof('Boss du chapitre')}</div>${limite}${bas}</div>`;
+      return `<div class="endbox t0"><h2>Étape ${r.stageId} gagnée</h2><p class="story">${esc(r.title)}${r.first ? ' · première victoire' : r.entr ? ' · entraînement sans butin' : ' · jetons et médailles déjà reçus'}${bonus}</p><div class="loot hloot">${butin}${cof('Boss du chapitre')}</div>${limite}${bas}</div>`;
     }
     const perdus = `${r.deadNow} dragon${r.deadNow > 1 ? 's' : ''} perdu${r.deadNow > 1 ? 's' : ''} sur ${r.totalInit}`;
     const def = G.xd.def, bilan = bilanRaid(G);
@@ -1271,7 +1282,7 @@
 
   function init(ev) {
     EV = ev;
-    if (window.GuildeEcrans) GuildeEcrans.init({ _, st, TIERS, RAIDS, CAMP_COOP, MISSIONS, gldToday, gldLvlInfo, multiplicateur, butinCamp, ensureSave, ready, membres, moi, memeNom, monNom, dansGuilde, jjmm, x: (a, b) => window.Guilde.x(a, b) });
+    if (window.GuildeEcrans) GuildeEcrans.init({ _, st, TIERS, RAIDS, CAMP_COOP, MISSIONS, gldToday, gldLvlInfo, multiplicateur, butinCamp, primeRaid, ensureSave, ready, membres, moi, memeNom, monNom, dansGuilde, jjmm, x: (a, b) => window.Guilde.x(a, b) });
     if (!document.getElementById('gld-css')) {
       const s = document.createElement('style'); s.id = 'gld-css'; s.textContent = CSS; document.head.appendChild(s);
     }

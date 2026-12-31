@@ -138,9 +138,8 @@ body.et3d #gl{display:block!important;visibility:visible;z-index:8999;filter:non
  function achat(id){
   if(!B)return null;const SV=B.SV,c=B.byId(id),o=SV.owned[id];if(!c||!o||o.s>=5)return null;
   try{
-   if(!c.x&&c.rar!=='C'&&B.shardOffer().some(d=>d.id===id))return{x:'sh:'+id,n:5,prix:B.SHP[c.rar],mon:'perles',a:SV.pearl};
-   if(c.x&&!c.npc&&!['astrae','nihil'].includes(id))return{x:'sh2:'+id,n:10,prix:80,mon:'médailles',a:SV.medal};
-   if(B.LEG&&B.LEG.includes(id))return{x:'qbuy:'+id,n:1,prix:B.LEGP,mon:'perles',a:SV.pearl};
+   if(Economie.premium(id))return null;
+   return B.devisEclats('sh',id)||B.devisEclats('sh2',id)||B.devisEclats('qbuy',id);
   }catch(e){}
   return null;
  }
@@ -161,7 +160,7 @@ body.et3d #gl{display:block!important;visibility:visible;z-index:8999;filter:non
  function fiche(id){
   if(!B)return '';const o=B.SV.owned[id];if(!o)return '';
   let h=eclats(id);if(o.s>=5)return h;
-  if(pret(id))prepare(o.s+1);
+  if(pret(id)){prepare(o.s+1);avance(id,o.s+1)}
   if(id==='astrae'||id==='nihil'){
     const locked=window.Debloc&&!Debloc.ok('tri');
     return h+`<p class="sub etsub">Termine les cinq paliers de son épreuve pour atteindre 5★. Les éclats de chaque palier sont uniques.</p><button class="btn big etbtn" data-x="arenaTrial:${id}"${locked?' disabled':''}>${locked?'Compte 25 · Histoire ch. 3 requis':'Rejoindre son épreuve'}</button>`;
@@ -171,16 +170,18 @@ body.et3d #gl{display:block!important;visibility:visible;z-index:8999;filter:non
    const ok=a.a>=a.prix;
    if(n+a.n>=need(id))h+=`<button class="btn big etbtn" data-x="${a.x}"${ok?'':' disabled'}>★ Gagner la ${o.s+1}<sup>e</sup> étoile · ${a.prix} ${a.mon}</button>${ok?'':`<p class="sub etsub">Il te manque ${a.prix-a.a} ${a.mon}.</p>`}`;
    else h+=`<p class="sub etsub">En vente aujourd’hui : +${a.n} éclat${a.n>1?'s':''} pour ${a.prix} ${a.mon} (boutique).</p>`;
-  }else h+=`<p class="sub etsub">La ${o.s+1}<sup>e</sup> étoile demande ${need(id)} éclats. Un doublon trouvé dans un coffre en donne ${B.DOUB||10}.</p>`;
+  }else if(Economie.premium(id)||B.byId(id).x)h+=`<p class="sub etsub">${id==='solarion'?'Couronne de Céleste · palier IV ou plus':id==='noxar'?'Trône d’Érèbe · palier IV ou plus':Economie.premium(id)?'Éclats dans les coffres et les événements.':'Consulte tes éclats disponibles dans la boutique.'}</p>`;
+   else h+=`<p class="sub etsub">La ${o.s+1}<sup>e</sup> étoile demande ${need(id)} éclats. Un doublon trouvé dans un coffre en donne ${B.DOUB||10}.</p>`;
   return h;
  }
 
  /* ---------- file d'attente : la cérémonie attend que l'écran soit calme ---------- */
  const Q=[];let occupe=false,veille=0,calme=0;
  function file(id,avant,apres){
-  try{if(!B||apres<=avant)return;Q.push({id,avant,apres});prepare(apres);if(!veille)veille=setInterval(tic,200)}catch(e){}
+  try{if(!B||apres<=avant)return;Q.push({id,avant,apres});prepare(apres);avance(id,apres);if(!veille)veille=setInterval(tic,200)}catch(e){}
  }
  /* le film arrive pendant que l'écran se calme */
+ const avance=(id,n)=>{try{if(window.SonMoment)SonMoment.prepare(...(filmOk({})?['etoile',{n,c:B.byId(id),film:1}]:[matchMedia('(prefers-reduced-motion: reduce)').matches?'etoile-courte':'etoile',{n,c:B.byId(id)}]))}catch(e){}};
  const prepare=n=>{try{if(B.V&&window.FilmMoment&&n>0&&n<6)FilmMoment.charge('etoile-'+n)}catch(e){}};
  /* vrai hors de tout combat, bataille du Raid en groupe comprise */
  const hors=()=>!!B.S&&B.S.screen!=='battle'&&!(window.Guilde&&Guilde.pris&&Guilde.pris());
@@ -313,10 +314,10 @@ body.et3d #gl{display:block!important;visibility:visible;z-index:8999;filter:non
   d.innerHTML=`<div class="etc-ombre"></div><canvas class="etc-cv"></canvas>${panneau(c,apres,I)}<div class="etc-ind">Touche l’écran pour passer</div><div class="etc-cache"><i>${STAR('on')}</i></div>`;
   document.body.appendChild(d);void d.offsetWidth;d.classList.add('la');
   const q=s=>d.querySelector(s),pan=q('.etc-pan'),tt=q('.etc-tt'),rws=[...d.querySelectorAll('.etc-row')],debE=q('.etc-deb'),ok=q('.etc-ok'),ind=q('.etc-ind'),cache=q('.etc-cache'),ombre=q('.etc-ombre'),cv=q('.etc-cv'),ctx=cv.getContext('2d');
-  const v=FilmMoment.video(nom);let sc=null,cam=null,m=null,u=null,quad=null,tex=null,sol=null,key=null,rim=null,hemi=null,anneau=null,avantL=null,L={},raf=0,stop=false,parti=false,son=false,rendu=null,renonce=null;
+  const v=FilmMoment.video(nom),bande=v.bande=window.SonMoment&&SonMoment.scene('etoile',{n:apres,c,film:1}),muet=()=>!son&&!(bande&&bande.tient());let sc=null,cam=null,m=null,u=null,quad=null,tex=null,sol=null,key=null,rim=null,hemi=null,anneau=null,avantL=null,L={},raf=0,stop=false,parti=false,son=false,rendu=null,renonce=null;
   const lache=()=>{
    cancelAnimationFrame(raf);removeEventListener('keydown',clav,true);removeEventListener('resize',place);document.removeEventListener('visibilitychange',vis);
-   v.fin();if(son){son=false;FilmMoment.musique(-1)}plein=false;document.body.classList.remove('et3d');
+   v.fin();if(bande)bande.fin(300);if(son){son=false;FilmMoment.musique(-1)}plein=false;document.body.classList.remove('et3d');
    try{if(tex)tex.dispose();if(quad){quad.geometry.dispose();quad.material.dispose()}if(sol){sol.geometry.dispose();sol.material.dispose()}if(key&&key.shadow&&key.shadow.map){key.shadow.map.dispose();key.shadow.map=null}
     if(m){sc.remove(m.outer);if(B.clr)B.clr(m.outer)}}catch(e){}
    try{if(rendu&&rendu[2]===innerWidth&&rendu[3]===innerHeight)r.setSize(rendu[0],rendu[1],false)}catch(e){}
@@ -409,13 +410,13 @@ body.et3d #gl{display:block!important;visibility:visible;z-index:8999;filter:non
    ind.style.opacity=(t>.8&&t<M2.ok?.9*Math.min(1,(t-.8)*2):0).toFixed(2);
   }
   let t=0,av=performance.now(),dern=0,cale=0;
-  const sons=[[M2.titre,()=>{if(!son)B.sfx(apres>=5?'win':'lvl')}],[M2.flash,()=>{if(!son)B.sfx('chest')}],...I.rows.map((x,i)=>[M2.ligne+i*M2.pas+.1,()=>B.sfx('ui')])];
+  const sons=[[M2.titre,()=>{if(muet())B.sfx(apres>=5?'win':'lvl')}],[M2.flash,()=>{if(muet())B.sfx('chest')}],...I.rows.map((x,i)=>[M2.ligne+i*M2.pas+.1,()=>B.sfx('ui')])];
   function boucle(){
    if(stop)return;raf=requestAnimationFrame(boucle);
    const n=performance.now(),dt=Math.min(60,n-av);av=n;
    /* le film donne l'heure ; s'il s'arrête (réseau, fin), le reste de la cérémonie continue sans lui */
    const f=v.currentTime||0;if(f>dern+.001&&!v.ended){dern=f;cale=0;if(f>t||t-f>.4&&t<M2.pan)t=f;else t+=dt/1000*(t-f>.4?1:.5)}else{cale+=dt;if(v.ended||cale>900)t+=dt/1000}
-   for(const s of sons)if(s[0]>(L.ts||0)&&s[0]<=t)try{s[1]()}catch(e){}L.ts=Math.max(L.ts||0,t);
+   for(const s of sons)if(s[0]>(L.ts||0)&&s[0]<=t)try{s[1]()}catch(e){}L.ts=Math.max(L.ts||0,t);if(bande)bande.cale(t);
    try{
     B.twRun(dt,dt);if(window.DragonsAAA3D)DragonsAAA3D.step(n/1000,dt);
     cadre(t);vit(t,n/1000,dt);const g=quad.material.uniforms.n;g.value=1;
@@ -423,7 +424,7 @@ body.et3d #gl{display:block!important;visibility:visible;z-index:8999;filter:non
    }catch(e){if(!L.err){L.err=1;console.warn('Etoiles : film',e)}}
    etincelles(t);panneauA(t);
   }
-  function passer(){if(!parti){if(renonce)renonce();return}const vers=t<M2.flash-.1?M2.flash-.08:t<M2.ok?M2.ok+.35:0;if(!vers)return;t=vers;dern=Math.min(vers,6.9);L.ts=vers>M2.flash?M2.ok:L.ts;if(vers<4)L.cri=0;try{v.currentTime=dern}catch(e){}}
+  function passer(){if(!parti){if(renonce)renonce();return}const vers=t<M2.flash-.1?M2.flash-.08:t<M2.ok?M2.ok+.35:0;if(!vers)return;if(bande&&vers>M2.flash)bande.saute();t=vers;dern=Math.min(vers,6.9);L.ts=vers>M2.flash?M2.ok:L.ts;if(vers<4)L.cri=0;try{v.currentTime=dern}catch(e){}}
   function finir(){
    if(stop)return;stop=true;cache.innerHTML='';cache.style.transition='opacity .22s';cache.style.opacity=1;try{B.sfx('ui')}catch(e){}
    setTimeout(()=>{lache();fermer();cache.style.transition='opacity .3s';d.style.pointerEvents='none';pan.remove();ombre.remove();cv.remove();ind.remove();requestAnimationFrame(()=>requestAnimationFrame(()=>{cache.style.opacity=0;setTimeout(()=>d.remove(),320)}))},235);
@@ -441,8 +442,8 @@ body.et3d #gl{display:block!important;visibility:visible;z-index:8999;filter:non
    const iv=setInterval(()=>{
     const x=performance.now();n+=Math.min(160,x-pr);pr=x;if(perdu())return rate();
     if(!pret&&n>160){pret=true;try{scene();place()}catch(e){console.warn('Etoiles : scène',e);return rate()}}
-    const modele=!window.Creat||!Creat.pret||Creat.pret(id)||n>3000;
-    if(pret&&modele&&v.paused&&!document.hidden)v.pars().then(okv=>{if(!okv)rate()});   /* iPhone : rien n'arrive avant play() */
+    const modele=!window.Creat||!Creat.pret||Creat.pret(id)||n>3000,sonla=!bande||bande.arrive()||n>1900;
+    if(pret&&modele&&sonla&&v.paused&&!document.hidden)v.pars().then(okv=>{if(!okv)rate()});   /* iPhone : rien n'arrive avant play() */
     if(pret&&!v.paused&&v.currentTime>.03){
       clearInterval(iv);
       parti=true;plein=true;res(true);const s=r.getSize(new T.Vector2());rendu=[s.x,s.y,innerWidth,innerHeight];r.setSize(L.W,L.H,false);document.body.classList.add('et3d');
@@ -458,7 +459,7 @@ body.et3d #gl{display:block!important;visibility:visible;z-index:8999;filter:non
   const c=B.byId(id),el=(B.ELS[c.el]||{c:'#ffd166'}),col=el.c,rgb=hexRgb(col),art=!!opt.img;
   avant=Math.max(0,Math.min(5,avant|0));apres=Math.max(avant+1,Math.min(5,apres|0));
   const court=opt.court||(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
-  const {rows,deb}=infos(id,avant,apres);
+  const {rows,deb}=infos(id,avant,apres),bande=window.SonMoment&&!opt.manuel?SonMoment.scene(court?'etoile-courte':'etoile',{n:apres,c}):null;
 
   const d=document.createElement('div');d.id='etc';d.setAttribute('role','dialog');d.setAttribute('aria-label',`${c.name} gagne une étoile`);
   d.style.setProperty('--e',col);d.style.setProperty('--r',(B.RARS[c.rar]||{}).c||'#b8c0cc');
@@ -590,7 +591,7 @@ body.et3d #gl{display:block!important;visibility:visible;z-index:8999;filter:non
   /* sons (seulement quand le temps passe vraiment par ce moment) */
   const sons=[[.05,()=>B.sfx('ui')],[M.conv,()=>B.sfx('cast',c.el)],[1.9,()=>B.sfx('ult',c.el)],[M.flash,()=>B.sfx('chest')],[M.coup,()=>B.sfx('coin')],[M.titre,()=>B.sfx(apres>=5?'win':'lvl')],
    ...rows.map((r,i)=>[M.ligne+i*M.pas+.1,()=>B.sfx('ui')])];
-  const joue=(a,b)=>{for(const s of sons)if(s[0]>a&&s[0]<=b)try{s[1]()}catch(e){}};
+  const joue=(a,b)=>{if(bande)bande.cale(Math.max(0,b));for(const s of sons)if(s[0]>a&&s[0]<=b&&(s[0]<M.conv||s[0]>M.titre||!(bande&&bande.tient())))try{s[1]()}catch(e){}};
 
   /* horloge */
   let t=court?FIN:0,start=performance.now(),raf=0,stop=false,dernier=-1;
@@ -601,10 +602,10 @@ body.et3d #gl{display:block!important;visibility:visible;z-index:8999;filter:non
   }
   function passer(){
    if(t<M.flash-.05){start=performance.now()-M.flash*1000+16;dernier=M.flash-.001;if(opt.manuel)aller(M.flash)}
-   else if(t<M.ok){start=performance.now()-FIN*1000;joue(Math.max(dernier,M.titre-.01),M.titre);dernier=FIN;aller(FIN)}
+   else if(t<M.ok){if(bande)bande.saute(t<M.coup?M.coup-.04:null);start=performance.now()-FIN*1000;joue(Math.max(dernier,M.titre-.01),M.titre);dernier=FIN;aller(FIN)}
   }
   function finir(){
-   if(stop)return;stop=true;cancelAnimationFrame(raf);removeEventListener('keydown',clav,true);removeEventListener('resize',rz);
+   if(stop)return;stop=true;cancelAnimationFrame(raf);if(bande)bande.fin(300);removeEventListener('keydown',clav,true);removeEventListener('resize',rz);
    d.style.transition='opacity .25s';d.style.opacity=0;setTimeout(()=>d.remove(),260);try{B.sfx('ui')}catch(e){}fermer();
   }
   const clav=e=>{if(['Enter',' ','Escape'].includes(e.key)){e.preventDefault();e.stopPropagation();t>=M.ok?finir():passer()}};
@@ -614,8 +615,8 @@ body.et3d #gl{display:block!important;visibility:visible;z-index:8999;filter:non
   addEventListener('keydown',clav,true);addEventListener('resize',rz);
   C={stop:()=>{stop=true;cancelAnimationFrame(raf)},aller:x=>{aller(x)},passer,finir,get t(){return t},id};
   etat(t);
-  if(court){d.style.opacity=0;d.style.transition='opacity .3s';requestAnimationFrame(()=>d.style.opacity=1);try{B.sfx('lvl')}catch(e){}}
-  else if(!opt.manuel)raf=requestAnimationFrame(boucle);
+  if(court){d.style.opacity=0;d.style.transition='opacity .3s';requestAnimationFrame(()=>d.style.opacity=1);if(bande)bande.saute(0);else try{B.sfx('lvl')}catch(e){}}
+  else if(!opt.manuel){const va=()=>{if(!stop&&!raf){start=performance.now();raf=requestAnimationFrame(boucle)}};if(bande&&!bande.arrive()){bande.pret.then(va);setTimeout(va,900)}else va()}
  }
 
  /* essai : rejoue la cérémonie sans toucher à la partie */
