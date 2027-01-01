@@ -237,56 +237,20 @@ function startVolcanicScore(mode){
    o.start(t);o.stop(t+dur+.06);
   };
 
-  const playTaiko=(t,accent)=>{
-   playTone(t,accent?105:86,accent?32:38,accent?.42:.28,'sine',accent?.52:.34,260,.45);
-   const n=ctx.createBufferSource();n.buffer=pink;
-   const f=ctx.createBiquadFilter();f.type='bandpass';f.frequency.value=accent?420:640;f.Q.value=1.1;
-   const g=ctx.createGain();g.gain.setValueAtTime(.0001,t);
-   g.gain.linearRampToValueAtTime(accent?.30:.16,t+.004);
-   g.gain.exponentialRampToValueAtTime(.0001,t+.14);
-   n.connect(f);f.connect(g);g.connect(bus);g.connect(conv);
-   n.start(t,Math.random());n.stop(t+.16);
-  };
-
-  // 2) PARTITION ORCHESTRALE VOLCANIQUE EN RÉ PHRYGIEN (6/8 épique, boucle 16 temps)
-  const BASS=[38,38,39,38, 38,38,41,40]; // D2, D2, Eb2, D2, D2, D2, F2, E2
-  const HORN=[50,53,51,50, 57,55,53,51]; // Cor épique sombre
+  // 2) Braises et, dans les forges, une enclume au loin (v359 : la musique vient de musique_cine.js, voir jouer())
   let step=0;
-  const stepMs=360; // ~83 BPM solennel en 6/8
-  const tickScore=()=>{
+  const braises=()=>{
    if(!_ac||_ac.state!=='running')return;
    const t=_ac.currentTime+.03;
-   const bar=Math.floor(step/6)%BASS.length;
-   const beat=step%6;
-   // Tambours Taïko en 6/8 (BOUM - - ta - ta)
-   if(beat===0)playTaiko(t,true);
-   else if(beat===3||beat===5)playTaiko(t,false);
-   // Nappe grave de violoncelles/cuivres au début de chaque mesure
-   if(beat===0){
-    const root=NOTE(BASS[bar]);
-    playTone(t,root,root,2.2,'sawtooth',.14,420,.6);
-    playTone(t,root*1.5,root*1.5,2.1,'triangle',.09,680,.65);
-   }
-   // Thème héroïque de cor volcanique (1 mesure sur 2)
-   if(beat===0&&step%12===0){
-    const h=NOTE(HORN[bar]);
-    playTone(t+.08,h,h*1.003,1.85,'sawtooth',.11,980,.85);
-    playTone(t+.08,h*.997,h*.997,1.85,'triangle',.13,1150,.85);
-   }
-   // Crépitement aléatoire de braises / bulle de magma
-   if(Math.random()<.55){
-    playTone(t+Math.random()*.25,140+Math.random()*140,340+Math.random()*180,.09,'sine',.07,750,.4);
-   }
-   if(mode==='forge'&&beat===3&&Math.random()<.35){
-    // Tintement lointain d'enclume dans les forges
+   if(Math.random()<.55)playTone(t+Math.random()*.25,140+Math.random()*140,340+Math.random()*180,.09,'sine',.07,750,.4);
+   if(mode==='forge'&&step%6===3&&Math.random()<.35){
     const f=NOTE(74);
     playTone(t,f,f*.995,.65,'sine',.07,3200,.9);
     playTone(t,f*2.76,f*2.74,.38,'sine',.04,4200,.8);
    }
    step++;
   };
-  tickScore();
-  _seqTimer=setInterval(tickScore,stepMs);
+  _seqTimer=setInterval(braises,360);
 
   // Ducking automatique : baisse la musique de ~42% quand le Narrateur parle !
   _duckTimer=setInterval(()=>{
@@ -557,6 +521,7 @@ function stop(completed){
  ST.on=false;
  cancelAnimationFrame(ST.raf);
  stopAudio();
+ if(ST.mus){ST.mus=0;MusCine.fin()}
  if(window.Narrateur)Narrateur.stop();
  const el=ST.el;ST.el=null;
  if(el){el.classList.add('sort');setTimeout(()=>el.remove(),440)}
@@ -607,6 +572,7 @@ function jouer(id){
 
  requestAnimationFrame(()=>el.classList.add('on'));
  startVolcanicScore(sc.ambiance||'caldeira');
+ if(window.MusCine){ST.mus=1;MusCine.scene(sc.ambiance==='forge'?'abime':'guerre',{niv:.85})}      /* elle prend la place de la musique du jeu, puis la lui rend */
  showPlan(0);
  ST.raf=requestAnimationFrame(tick);
  return new Promise(res=>{ST.res=res});

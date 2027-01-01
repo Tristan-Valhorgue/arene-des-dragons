@@ -1,7 +1,7 @@
 /* Aide et suivi facultatif, indépendants de la sauvegarde du jeu. */
 (function () {
   'use strict';
-  const V = 358, D = document;
+  const V = 359, LIB = 'Bêta v0.1', D = document;
   const PREF = 'arene-options-suivi-v1', COHORTE = 'arene-retours-v1';
   const lire = cle => { try { return JSON.parse(localStorage.getItem(cle)) || {}; } catch (_) { return {}; } };
   const garder = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); return true; } catch (_) { return false; } };
@@ -85,13 +85,13 @@
     } catch (_) {}
   }
   const aideInstall = () => window.Installer ? Installer.texte() : '';
-  const bouton = () => '<button class="ad-aide" data-assistance="ouvrir">Aide &amp; support <small>v' + V + '</small></button>';
+  const bouton = () => '<button class="ad-aide" data-assistance="ouvrir">Aide &amp; support <small>' + LIB + '</small></button>';
   function ouvrir(section) {
     if (!dialog) {
       dialog = D.createElement('dialog'); dialog.id = 'ad-aide'; dialog.setAttribute('aria-labelledby','ad-aide-titre');
       D.body.append(dialog);
       dialog.addEventListener('close',()=>{ dialog.querySelector('#ad-pref-etat').textContent=''; });
-      dialog.innerHTML = `<header><div><small>ARÈNE DES DRAGONS · V${V}</small><h2 id="ad-aide-titre">Aide &amp; support</h2></div><button aria-label="Fermer" data-assistance="fermer">✕</button></header>
+      dialog.innerHTML = `<header><div><small>ARÈNE DES DRAGONS · ${LIB}</small><h2 id="ad-aide-titre">Aide &amp; support</h2></div><button aria-label="Fermer" data-assistance="fermer">✕</button></header>
       <div class="ad-corps">
       <details id="ad-bug"><summary>Signaler un bug</summary>
       <form><label>Où as-tu rencontré le problème ?
@@ -110,12 +110,13 @@
       <label><input type="checkbox" data-pref="presence"> Afficher ma présence et ma progression dans le tableau de bord de l’équipe, avec mon pseudo de compte si connecté</label>
       <p role="status" id="ad-pref-etat"></p></details>
       <details><summary>Historique des mises à jour</summary>
-      <p><b>v358 · Le grand rassemblement</b><br>La Boutique passe sous l’Histoire à l’accueil. Événements illustrés, éclats en réserve, aide et signalements arrivent en ligne, avec les dix Seigneurs du Donjon et le chat de guilde. Le film du jeu se regarde dans les Chroniques, les grands moments ont leur musique et leurs sons, et le jeu s’installe sur l’écran d’accueil.</p>
-      <p><b>v354 · Les défis du calendrier</b><br>Six défis hebdomadaires et quatre mensuels en rotation. Prépare les dragons requis, défends la Citadelle et affronte Abysmalis.</p>
-      <p><b>v353 · La collection</b><br>Éclats en réserve, offres progressives, médailles de première victoire et événements renforcés.</p>
-      <p><b>v351 · Avant-première</b><br>Support, signalements, gestion de la confidentialité et aide à l’installation.</p>
-      <p><b>v350 · Les créatures prennent vie</b><br>Les dragons anticipent leurs attaques. Les ennemis ont de nouveaux appuis et les ailes accompagnent les virages.</p>
-      <p><b>v349 · La naissance de Braséro</b><br>Ouverture revisitée, scellement d’Abysmalis et reconstruction progressive du QG.</p></details>
+      <p><b>Bêta v0.1</b><br>Les films de l’Histoire s’ouvrent chacun à leur étape, la musique accompagne les coffres, les étoiles, les raids et les scènes du Volcan, et le jeu habite maintenant sur areneddra.fr.</p>
+      <p><b>Le grand rassemblement</b><br>La Boutique passe sous l’Histoire à l’accueil. Événements illustrés, éclats en réserve, aide et signalements arrivent en ligne, avec les dix Seigneurs du Donjon et le chat de guilde. Le film du jeu se regarde dans les Chroniques, les grands moments ont leur musique et leurs sons, et le jeu s’installe sur l’écran d’accueil.</p>
+      <p><b>Les défis du calendrier</b><br>Six défis hebdomadaires et quatre mensuels en rotation. Prépare les dragons requis, défends la Citadelle et affronte Abysmalis.</p>
+      <p><b>La collection</b><br>Éclats en réserve, offres progressives, médailles de première victoire et événements renforcés.</p>
+      <p><b>Avant-première</b><br>Support, signalements, gestion de la confidentialité et aide à l’installation.</p>
+      <p><b>Les créatures prennent vie</b><br>Les dragons anticipent leurs attaques. Les ennemis ont de nouveaux appuis et les ailes accompagnent les virages.</p>
+      <p><b>La naissance de Braséro</b><br>Ouverture revisitée, scellement d’Abysmalis et reconstruction progressive du QG.</p></details>
       <nav><a target="_blank" rel="noopener" href="confidentialite.html">Confidentialité</a><a target="_blank" rel="noopener" href="cgv.html">Conditions de vente</a>${LEGAL ? '<a target="_blank" rel="noopener" href="cgu.html">Règles d’utilisation</a>' : ''}</nav>
       </div>`;
       dialog.querySelector('form').addEventListener('submit', envoyer);
@@ -176,7 +177,7 @@
     if (a==='etat') etat(true);
     if (a==='copier') {
       const f=dialog.querySelector('form'), r=rapport(f), p=dialog.querySelector('#ad-reponse');
-      try { await navigator.clipboard.writeText(['Arène v'+V,r.rubrique,r.texte,r.diagnostic].join('\n'));p.textContent='Rapport copié.'; }
+      try { await navigator.clipboard.writeText(['Arène '+LIB+' ('+V+')',r.rubrique,r.texte,r.diagnostic].join('\n'));p.textContent='Rapport copié.'; }
       catch (_) { f.elements.texte.select(); p.textContent='Texte sélectionné. Utilise Copier sur ton appareil.'; }
     }
     if (a==='installer' && window.Installer) { dialog.close(); Installer.demande(); }

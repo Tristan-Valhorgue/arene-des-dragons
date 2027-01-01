@@ -9,7 +9,7 @@
      FilmHistoire.prepare(nom)   -> commence à charger une séquence */
 (()=>{
 'use strict';
-const VF=1;                                                 /* dossier des vidéos : /films/1/ ; en changer si elles sont refaites */
+const VF=2,VI=1;                                            /* dossier des vidéos : /films/2/ (v359 : musique sans trou, chute d'Abysmalis réparée) ; en changer si elles sont refaites ; VI : images fixes et textes */
 const LISTE=[["prologue","Le Chasseur",114.5,10,1],
  ["scellement","Le Scellement",56.1,5],
  ["cine_01","Le Siège de la Nuit",108.6,9,1],
@@ -86,7 +86,7 @@ const PLUS=[["m-fonte","La Cité de fonte",13.6,3,0,"Caverne des gobelins"],
 const TOUT=LISTE.concat(PLUS),PAR={};TOUT.forEach((x,i)=>PAR[x[0]]=i);
 const ICI=/(^|\.)areneddra\.fr$|^localhost$|^127\.0\.0\.1$/.test(location.hostname);
 const BASE=(ICI?'':'https://areneddra.fr/')+'films/'+VF+'/h-';
-const image=(nom,i)=>'img/film/'+nom+'-'+(i||0)+'.webp?v='+VF;
+const image=(nom,i)=>'img/film/'+nom+'-'+(i||0)+'.webp?v='+VI;
 let J=null,cours=null,TX=null,txp=null,lent=0,bas=0,basT=0;
 const SV=()=>J&&J('SV'),clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const net=()=>navigator.connection||{},eco=()=>!!net().saveData||/2g$/.test(net().effectiveType||'');
@@ -113,7 +113,7 @@ function ouverte(nom){
  return s>=100}
 function textes(){
  if(TX)return Promise.resolve(TX);
- return txp||(txp=fetch('img/film/textes.json?v='+VF).then(r=>r.ok?r.json():null).then(j=>TX=j,()=>null).then(j=>{txp=null;return j}))}
+ return txp||(txp=fetch('img/film/textes.json?v='+VI).then(r=>r.ok?r.json():null).then(j=>TX=j,()=>null).then(j=>{txp=null;return j}))}
 
 /* ---------- vidéos ---------- */
 const niveau=()=>{const sv=SV();if(!sv||!sv.snd)return 0;try{return clamp(MixClans.value('fx')/65,0,1)}catch(e){return 1}};   /* réglage « Bruitages et voix » ; 65 % (d'origine) = le film à son vrai niveau */
@@ -190,14 +190,14 @@ function joue(nom,o){
   function souci(){
    if(fini||mode!=='film')return;
    if(v&&!v._l){lent=3;const x=v;branche(neuve(nom));v.currentTime=t;jette(x);vu=false;att=0;d.classList.remove('joue');d.classList.add('att');lance()}else livre()}
-  let ost=0;const enAttente=x=>{if(ost===x||!window.MusCine)return;ost=x;if(x)MusCine.film(nom,x>1);else MusCine.arrete(800)};   /* v356 : musique tant que le film n'a pas sa voix à lui */
+  let ost=0,prevu=false;const enAttente=x=>{if(ost===x||!window.MusCine)return;ost=x;if(x)MusCine.film(nom,x>1);else MusCine.arrete(800)};   /* v356 : musique tant que le film n'a pas sa voix à lui */
   function livre(){if(fini||mode==='livre')return;mode='livre';enAttente(1);jette(v);v=null;d.classList.remove('joue','att','muet');d.classList.add('livre');q('.fhi-so').hidden=true;textes().then(x=>{if(!x&&!fini)setTimeout(()=>termine(),2600)})}
   const L=()=>TX&&TX[nom]||[];
   function texte(){const l=L();let k=-1;for(let i=0;i<l.length;i++)if(t>=l[i][0]-.05&&t<l[i][1]+.25)k=i;if(k!==sti){sti=k;q('.fhi-st').textContent=k<0?'':l[k][2]}}
   function termine(){
    if(fini||d.classList.contains('carte'))return;
    let k=null;try{k=typeof o.carte==='function'?o.carte():o.carte}catch(e){}
-   if(k&&k.titre){if(v)v.pause();d.classList.add('carte');q('.fhi-fin b').textContent=k.titre;q('.fhi-fin p').textContent=k.sous||'';q('.fhi-pz').hidden=q('.fhi-so').hidden=true;q('.fhi-pa').textContent='Continuer ›';try{J('sfx')(k.son||'lvl')}catch(e){}carteT=setTimeout(()=>fin('fini'),Math.max(2600,k.ms||0))}
+   if(k&&k.titre){if(v)v.pause();if(ost||force!==false&&window.MusCine&&MusCine.prete(nom))enAttente(1);d.classList.add('carte');q('.fhi-fin b').textContent=k.titre;q('.fhi-fin p').textContent=k.sous||'';q('.fhi-pz').hidden=q('.fhi-so').hidden=true;q('.fhi-pa').textContent='Continuer ›';try{J('sfx')(k.son||'lvl')}catch(e){}carteT=setTimeout(()=>fin('fini'),Math.max(2600,k.ms||0))}
    else fin('fini')}
   function fin(r){
    if(fini)return;fini=true;clearInterval(iv);clearTimeout(carteT);removeEventListener('keydown',clav,true);removeEventListener('resize',taille);document.removeEventListener('visibilitychange',cache);
@@ -231,6 +231,7 @@ function joue(nom,o){
    }else{
     t+=dt/1000;const k=Math.min(nbi-1,Math.floor(t/duree*nbi));if(k!==imi){imi=k;im.style.animation='none';im.src=image(nom,k);void im.offsetWidth;im.style.animation=''}
     if(t>=duree)termine()}
+   if(o.carte&&!prevu&&vu&&t>duree-25){prevu=true;try{MusCine.pourFilm(nom)}catch(e){}}      /* la musique du carton arrive pendant la fin du film */
    if(t>5.2)d.classList.add('tard');texte();q('.fhi-fil i').style.width=clamp(t/duree*100,0,100)+'%';
   },80);
   cours={nom,fin:r=>fin(r||'non'),plein:()=>d.classList.contains('on')&&performance.now()-ne>250};
@@ -255,7 +256,7 @@ function prevoit(){
    if(S.screen==='battle'){if(!G||G.kind!=='hist'||G.histStage!==s)return;if(k===5&&w<15)id=p+'fin-'+w;else if(s===100)id='mue'}
    else if(S.screen==='home'){if(s>=91&&s<=100)id='serment-'+s;else if(w<15&&(k===0||k===5))id=p+(k?'boss-':'monde-')+w}
    if(id&&k===0&&w<6&&!(sv.cineAAA||{})['cine_0'+(3+w)])id='cine_0'+(3+w);
-   if(id&&hv[id==='mue'?'film-mue':id]!==1){const n=pour(id);if(n)prepare(n)}
+   if(id&&hv[id==='mue'?'film-mue':id]!==1){const n=pour(id)||k===0&&w<6&&pour('monde-'+w);if(n)prepare(n)}
   }catch(e){}
  },2500)}
 

@@ -12,11 +12,11 @@ const V='356',DOS='snd/cine/ost-',
  FIN=2.5,            /* fondu de fin déjà dans les fichiers (s) : la reprise part sous lui */
  SURSIS=40000;       /* une scène finie garde sa musique au plus ce temps, si rien ne prend la suite */
 /* où la boucle reprend (s) : après l'attaque du début */
-const REPRISE={ouverture:.4,sceau:.4,siege:1,lieur:.2,abime:.4,guerre:.1,envol:.6};
+const REPRISE={ouverture:.4,sceau:.4,siege:1,lieur:.2,abime:.4,guerre:.1,envol:.6,tresor:.25};
 /* ambiances des Chroniques, puis films des grands moments */
 const HUMEUR={void:'siege',shadow:'siege',dawn:'lieur',light:'lieur',nature:'lieur',ice:'abime',abyss:'abime',titan:'abime',fire:'guerre'},
  MOMENT={arene:'guerre',raid:'guerre',gorgefonte:'abime',guilde:'envol',envol:'envol',saison:'envol',brasero:'envol',cinq:'envol','escale-1':'guerre','escale-2':'abime','escale-3':'abime'};
-let B=null,bus=null,cur=null,voulu=null,tenu=false,parle=false,tLib=0,tSur=0,iv=0,departs=0,repli=false;
+let B=null,bus=null,cur=null,voulu=null,tenu=false,parle=false,tLib=0,tSur=0,iv=0,departs=0,repli=false,dessous=0;
 const octets=new Map(),sons=new Map();
 const actif=()=>!!B&&B.SV.snd>=2;
 const moteur=()=>{const c=B&&B.AU.ctx;return c&&c.state!=='closed'?c:null};
@@ -58,7 +58,7 @@ function lance(son,q){
 /* le morceau de la scène ; déjà en cours, il continue sans repartir du début */
 function joue(nom,o){
  if(!B||!(nom in REPRISE))return;
- clearTimeout(tLib);clearTimeout(tSur);tenu=true;repli=false;const niv=NIV*(o&&o.niv||1);
+ clearTimeout(tLib);clearTimeout(tSur);tenu=true;repli=false;dessous=0;const niv=NIV*(o&&o.niv||1);
  if(cur&&cur.nom===nom){voulu=null;cur.sursis=false;cur.niv=niv;regle(cur.g.gain,vise(),.3,cur.c.currentTime);return}
  voulu={nom,niv};essaie()}
 function essaie(){
@@ -76,26 +76,39 @@ const reveil=()=>{if(voulu)essaie()};
 function voix(on){on=!!on;if(parle===on)return;parle=on;if(cur)regle(cur.g.gain,vise(),on?.09:.4,cur.c.currentTime);else if(repli)fond(on?.14:.4)}
 /* part de la musique du jeu gardée pendant une scène (0 = elle se tait) */
 function fond(x){if(!B||(B.AU.fond||0)===x)return;B.AU.fond=x;if(B.AU.bas)B.bas(1)}
-function arrete(ms){const r=repli;tenu=parle=repli=false;voulu=null;clearTimeout(tSur);if(cur){coupe(cur,ms||1200);cur=null}if(r)fond(0)}
+function arrete(ms){const r=repli;dessous=0;tenu=parle=repli=false;voulu=null;clearTimeout(tSur);if(cur){coupe(cur,ms||1200);cur=null}if(r)fond(0)}
 /* la scène est finie : sa musique tient jusqu'à ce que la suivante, ou celle du jeu, s'entende */
 function relais(){
- tenu=parle=repli=false;voulu=null;clearTimeout(tSur);if(!cur)return;
+ dessous=0;tenu=parle=repli=false;voulu=null;clearTimeout(tSur);if(!cur)return;
  const m=cur;m.sursis=true;regle(m.g.gain,vise(),.4,m.c.currentTime);
  tSur=setTimeout(()=>{if(cur===m&&m.sursis)arrete(2200)},SURSIS)}
 /* la musique du jeu s'entend de nouveau */
 const relaye=()=>{if(cur&&cur.sursis)arrete(1700)};
+/* v359 : coffre, étoile, grande victoire : ces moments n'avaient que leurs bruitages. Une musique les porte, sans jamais prendre la place d'une scène qui a la sienne.
+   Le morceau n'est demandé qu'une fois la ligne libre (le film d'abord) ; d'ici là, et toujours en économie de données, celle du jeu reste dessous, plus bas. */
+const sobre=()=>{const n=navigator.connection||{};return !!n.saveData||/2g$/.test(n.effectiveType||'')};
+let jeton=0;
+function sous(nom,libre){
+ if(!B||!actif()||tenu&&!dessous)return;const o={niv:.62},va=()=>{joue(nom,o);dessous=jeton},k=++jeton;
+ if((sons.get(nom)||{}).pret||cur&&cur.nom===nom)return va();
+ clearTimeout(tLib);clearTimeout(tSur);tenu=true;repli=!cur;dessous=k;if(!cur)fond(.4);      /* un autre morceau joue encore (coffre, puis étoile) : il tient jusqu'au suivant, sans celui du jeu en plus */
+ if(!sobre())Promise.resolve(libre).then(()=>{if(dessous===k)va()})}
+const sousFin=()=>{if(dessous)relais()};
+const avance=(nom,libre)=>{if(!sobre())Promise.resolve(libre).then(()=>{if(actif()&&!(sons.get(nom)||{}).pret)prepare(nom)})};
 /* scène complète : prend la place de la musique du jeu, puis la rend. suite (ms) : une autre scène doit venir avant ce délai */
 function scene(nom,o){if(!B)return;fond(0);B.bas(1);joue(nom,o)}
 function fin(suite){
  if(!B)return;clearTimeout(tLib);relais();
  const rend=()=>{fond(0);B.bas(0)};if(suite)tLib=setTimeout(rend,suite);else rend()}
 /* film de l'Histoire sans sa bande son (lu en images fixes, ou qui tarde à arriver) ; un morceau déjà reçu passe avant : la ligne est au film */
+const duFilm=nom=>/^(boss|m-|mue|seigneurs)/.test(nom)?'guerre':/^(fin|epilogue)/.test(nom)?'lieur':/^(cine_09|cine_10|monde-9|monde-1|serment)/.test(nom)?'abime':'siege',la=n=>(sons.get(n)||{}).pret,
+ recu=k=>la(k)?k:[...sons.keys()].reverse().find(n=>n!=='tresor'&&n!=='envol'&&la(n));
 const film=(nom,attente)=>{
- const k=/^(boss|m-|mue|seigneurs)/.test(nom)?'guerre':/^(fin|epilogue)/.test(nom)?'lieur':/^(cine_09|cine_10|monde-9|monde-1|serment)/.test(nom)?'abime':'siege',la=n=>(sons.get(n)||{}).pret;
- const deja=la(k)?k:[...sons.keys()].reverse().find(la);
- if(!deja&&attente&&!cur&&actif()&&B.AU.dk){clearTimeout(tLib);tenu=repli=true;fond(.4);return}      /* v358 : la vidéo arrive encore, la musique du jeu patiente avec elle */
+ const k=duFilm(nom),deja=la(k)?k:attente&&cur&&la(cur.nom)?cur.nom:recu(k);
+ if(!deja&&attente&&!cur&&actif()&&B.AU.dk){clearTimeout(tLib);dessous=0;tenu=repli=true;fond(.4);return}      /* v358 : la vidéo arrive encore, la musique du jeu patiente avec elle */
  joue(deja||k,{niv:.8})};
-window.MusCine={init(b){B=b},prepare,joue,film,scene,fin,relais,relaye,arrete,cede:()=>{if(cur&&cur.sursis)arrete(900)},voix,fond,reveil,HUMEUR,MOMENT,
+window.MusCine={init(b){B=b},prepare,avance,sous,sousFin,dessous:()=>!!dessous,joue,film,scene,fin,relais,relaye,arrete,cede:()=>{if(cur&&cur.sursis)arrete(900)},voix,fond,reveil,HUMEUR,MOMENT,
+ pourFilm:nom=>prepare(duFilm(nom)),prete:nom=>!!recu(duFilm(nom)),
  tient:()=>tenu,                                                     /* une scène a la main : la musique du jeu ne revient pas */
  etat:()=>cur?cur.nom+(parle?' (voix)':'')+(cur.sursis?' (relais)':''):voulu?'attend '+voulu.nom:'',departs:()=>departs};
 })();

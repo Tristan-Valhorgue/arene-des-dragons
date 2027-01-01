@@ -788,7 +788,7 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
       const aaaMap = { 0: 'cine_03', 1: 'cine_04', 2: 'cine_05', 3: 'cine_06', 4: 'cine_07', 5: 'cine_08' };
       const he = window.Histoire && Histoire._etat ? Histoire._etat() : null;
       if (stepInCh0 === 0 && aaaMap[w] && !seenA[aaaMap[w]] && window.CineAAA && CineAAA.play && (!he || !he.off)) {
-        CineAAA.play(aaaMap[w], { auto: true, seule: 1, couvre: 1 }).then(() => startStoryStage(sNum, true));
+        CineAAA.play(aaaMap[w], { auto: true, seule: 1, couvre: 1, film: 1 }).then(() => startStoryStage(sNum, true));
         return;
       }
       if (window.Histoire && Histoire.jouer && w < 15) {
@@ -1074,7 +1074,7 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
         removeEl('onb-hist-modal');
         if (cid === 'serment' && getHistStage(SV) >= 100) return SermentFinal.jouer(SV, () => openStoryModal(actIdx));
         if (/^cine_\d+$/.test(cid) && window.CineAAA) {
-          CineAAA.play(cid);
+          CineAAA.play(cid, { film: 1 });
         } else if (window.Histoire && Histoire.jouer) {
           Histoire.jouer(cid);
         }

@@ -13,7 +13,7 @@
 .qg-top{position:fixed;top:calc(6px + var(--st,0px));left:calc(8px + var(--sl,0px));right:calc(8px + var(--sr,0px));display:flex;align-items:center;gap:8px;justify-content:space-between;pointer-events:none;z-index:6}
 .qg-brand{display:flex;align-items:center;gap:6px;padding:4px 10px;border-radius:99px;background:rgba(12,8,24,.68);border:1px solid rgba(255,209,102,.28);backdrop-filter:blur(6px);pointer-events:auto}
 .qg-brand b{font-size:13px;letter-spacing:.2px;color:#fff6dc;white-space:nowrap}
-.qg-brand small{font-size:10px;color:#ffd166;opacity:.85;font-weight:700}
+.qg-brand small{font-size:10px;color:#ffd166;opacity:.85;font-weight:700;white-space:nowrap}@media(max-width:1200px){.qg-brand .qg-beta{display:none}}
 .qg-res{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;overflow-x:auto;padding:6px 12px;border-radius:99px;background:rgba(12,8,24,.78);border:1.5px solid rgba(255,209,102,.28);backdrop-filter:blur(8px);pointer-events:auto;scrollbar-width:none;box-shadow:0 4px 18px rgba(0,0,0,.45)}
 .qg-res::-webkit-scrollbar{display:none}
 .qg-res span{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:800;white-space:nowrap;padding:4px 10px;border-radius:99px;background:rgba(255,255,255,.08);color:#f4eeff;font-variant-numeric:tabular-nums}
@@ -2745,7 +2745,7 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
     const { visibles } = etatVillage();
     const pins = lieux().filter(L => visibles.has(L.id)).map((L, i) => {
       const act = L.modal ? `data-x="qg:${L.id}"` : `data-go="${L.id}"`;
-      return `<button class="qg-pin ${['camp','sanctuaire','cav','guilde','dj','pvp','exp'].includes(L.id)?'':'qg-secondary'} t-${L.id} ${L.cls || ''}" ${act} data-h="${i}"><span class="qgi">${I[L.ico] || ''}</span><span>${L.label}</span>${L.badge ? `<span class="qgb">${L.badge}</span>` : ''}</button>`;
+      return `<button class="qg-pin ${['camp','sanctuaire','cav','guilde','dj','pvp','exp','tit'].includes(L.id)?'':'qg-secondary'} t-${L.id} ${L.cls || ''}" ${act} data-h="${i}"><span class="qgi">${I[L.ico] || ''}</span><span>${L.label}</span>${L.badge ? `<span class="qgb">${L.badge}</span>` : ''}</button>`;
     }).join('');
 
     let modalHtml = '';
@@ -2755,7 +2755,7 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
       modalHtml=`<div class="qg-modal-bg"><div class="qg-backdrop" data-x="qg:close"></div><div class="qg-modal">
       <div class="qg-mh"><h2>${inv?'Inventaire':'Citadelle · '+clans+'/5 clans'}</h2><button class="qg-close" aria-label="Fermer" data-x="qg:close">✕</button></div>
       <div class="qg-grid">${inv?richesses.map(([n,v,d])=>`<div class="qg-card"><span><b>${n} · ${(v||0).toLocaleString('fr-FR')}</b><small>${d}</small></span></div>`).join(''):lieux().filter(l=>l.modal||!window.Debloc||Debloc.ok(l.id)).map(l=>`<button class="qg-card" ${l.modal?'data-x="qg:'+l.id+'"':'data-go="'+l.id+'"'}><span class="ci">${I[l.ico]||''}</span><b>${l.label}</b></button>`).join('')}</div>
-      ${SV.sermentFinal && window.SermentFinal ? `<button class="qg-card" style="width:100%;margin:10px 0" data-x="qg:serment"><span aria-label="Bannière des cinq clans" style="width:36px;height:44px;background:linear-gradient(90deg,#cf4934 20%,#408edf 20% 40%,#4bb584 40% 60%,#ffc259 60% 80%,#9951c4 80%);clip-path:polygon(0 0,100% 0,100% 80%,50% 100%,0 80%)"></span><span><b>Gardien des Cinq · Citadelle réunifiée</b><small>Revoir Le Dernier Serment ▶</small></span></button>` : `<p class="sub">${inv?'':'Chaque serment restaure une partie des remparts. '}</p>`}
+      ${SV.sermentFinal && window.SermentFinal ? `<button class="qg-card" style="width:100%;margin:10px 0" data-x="qg:serment"><span aria-hidden="true" style="flex:none;width:48px;height:48px;border-radius:50%;background:#140e26 url(img/shop/boot_crest.webp) center/136%"></span><span><b>Gardien des Cinq · Citadelle réunifiée</b><small>Revoir Le Dernier Serment ▶</small></span></button>` : `<p class="sub">${inv?'':'Chaque serment restaure une partie des remparts. '}</p>`}
       <label>Dragon de la citadelle <select id="qg-compagnon" class="chip" style="max-width:62%;background:#201c31;color:#fff4cd">${Object.keys(SV.owned).filter(id=>_('byId')(id)).map(id=>`<option value="${id}" ${id===(SV.dragonQG||SV.team[0])?'selected':''}>${_('byId')(id).name}</option>`).join('')}</select></label>
       </div></div>`;
     } else if (st.modal === 'sanctuaire') {
@@ -2804,7 +2804,7 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
 
     return `<div class="qg-wrap">
       <header class="qg-top">
-        <div class="qg-brand">${SV.sermentFinal?'<b>Citadelle réunifiée</b><small>Gardien des Cinq</small>':'<b>Arène des Dragons</b><small>QG</small>'}</div>
+        <div class="qg-brand">${SV.sermentFinal?'<b>Citadelle réunifiée</b><small>Gardien des Cinq</small><small class="qg-beta">Bêta v0.1</small>':'<b>Arène des Dragons</b><small>Bêta v0.1</small>'}</div>
         <div class="qg-res"><span class="gold"><img class="wico rpg-ic xs" src="img/icons/res_gold.webp?v=296" alt="">${(SV.gold|0).toLocaleString('fr-FR')}<em class="qgw"> or</em></span><span class="gem"><img class="wico rpg-ic xs" src="img/icons/res_gem.webp?v=296" alt="">${(SV.gems|0).toLocaleString('fr-FR')}<em class="qgw"> gemmes</em></span><button class="chip" style="pointer-events:auto" data-x="qg:inventaire">Inventaire</button></div>
         <div class="qg-acct">${window.Compte ? Compte.puce() : '<button class="btn ghost" data-go="acct">Compte</button>'}</div>
       </header>

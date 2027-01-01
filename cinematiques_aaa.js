@@ -587,7 +587,7 @@ html.short .caaa-txt{font-size:13px}
     return FilmHistoire.joue(seq, { couvre: 1 }).then(r => {
       if (r === 'non') return;
       markSeen(id);
-      const SV = _('SV'), m = /^cine_0([4-6])$/.exec(id);
+      const SV = _('SV'), m = /^cine_0([3-8])$/.exec(id);
       if (m && SV) { const h = SV.hist = SV.hist || { v: {}, p: {}, off: 0, lib: [] }; (h.v = h.v || {})['monde-' + (m[1] - 3)] = 1; try { _('save')(); } catch (e) { } }
       if (suite && r === 'fini') return play(suite.id, Object.assign({}, opts, { net: 1 }));
       if (opts.auto && !opts.seule) {
@@ -608,7 +608,7 @@ html.short .caaa-txt{font-size:13px}
 
     const c0 = byCineId(id);
     if (!c0) return Promise.resolve();
-    const seq = window.FilmHistoire && FilmHistoire.pour(id);
+    const seq = window.FilmHistoire && (FilmHistoire.pour(id) || (opts.film && /^cine_0[378]$/.test(id) ? FilmHistoire.pour('monde-' + (id.slice(-1) - 3)) : ''));   /* film : demandée par l'Histoire, seulement le début du chapitre (v359) ; sinon la Chronique entière */
     if (seq) return filme(id, seq, opts);
     if (!opts.pret && window.FilmsPacte?.arrive?.(+c0.num)) return attend(id, c0, opts);
     const c = opts.auto && c0.apres ? Object.assign({}, c0, { plans: c0.plans.slice(c0.apres) }) : c0;

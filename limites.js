@@ -1,6 +1,6 @@
 /* Arène des Dragons : récompenses limitées par jour (v336, demandé : « il faut des limite de raid de tout »).
    UNE règle, la même partout :
-   - on peut toujours jouer ;
+   - on peut toujours jouer (sauf aux Titans : 10 combats par jour en tout, v359) ;
    - une première victoire (étape, étage, mission, nouveau palier de Raid) est toujours payée et n'entame pas la limite ;
    - un combat REJOUÉ ne paie qu'un certain nombre de fois par jour ; après, c'est de l'entraînement : rien à gagner, rien à perdre ;
    - un combat perdu ou abandonné n'entame pas la limite (seul le Raid paie même perdu, dès 10 % de dégâts : il compte donc dès qu'il paie).
@@ -20,7 +20,7 @@
     hist:  { n: 0,  nom: 'Histoire' },                   // finHist (onboarding_rework.js)
     /* déjà limités avant la v336 : chiffres inchangés, chaque module garde son propre compteur mais lit son nombre ici */
     h2:    { n: 10, nom: 'Histoire à deux' },            // histoire2.js
-    tit:   { n: 5,  nom: 'Antre des Titans' },           // titans.js : tentatives payées
+    tit:   { n: 5, combats: 10, nom: 'Antre des Titans' },   // titans.js : n = combats payés par jour ; combats = combats en tout par jour (v359), ensuite retour le lendemain
     defi:  { n: 5,  nom: 'défis solo de l’Arène' },      // arene_rework.js
     duel:  { n: 10, nom: 'duels en ligne' }              // duel.js
   };
@@ -82,7 +82,7 @@
   const ligne = G => { const t = bilan(G); return t ? `<p class="limj-fin">${t}</p>` : '' };
   function regle() {
     const l = Object.keys(TABLEAU).filter(k => k !== 'defi' && k !== 'hist').map(k => `${TABLEAU[k].nom} ${TABLEAU[k].n}`), d = l.pop();
-    return `Tu peux toujours rejouer. Une première victoire est toujours récompensée. Ensuite, les combats rejoués rapportent un nombre de fois par jour : ${l.join(', ')} et ${d}. Après, c’est de l’entraînement, sans rien à gagner. Rejouer l’Histoire ne rapporte rien. Un nouveau palier de Raid est toujours payé ; une reprise donne 20 % des ressources. L’Arène propose ${TABLEAU.defi.n} défis solo par jour. Les compteurs des Raids, de la Campagne de guilde, du Donjon et des Épreuves repartent à 0 h UTC, les autres à minuit.`;
+    return `Tu peux toujours rejouer, sauf à l’Antre des Titans : ${TABLEAU.tit.combats} combats par jour en tout. Une première victoire est toujours récompensée. Ensuite, les combats rejoués rapportent un nombre de fois par jour : ${l.join(', ')} et ${d}. Après, c’est de l’entraînement, sans rien à gagner. Rejouer l’Histoire ne rapporte rien. Un nouveau palier de Raid est toujours payé ; une reprise donne 20 % des ressources. L’Arène propose ${TABLEAU.defi.n} défis solo par jour. Les compteurs des Raids, de la Campagne de guilde, du Donjon et des Épreuves repartent à 0 h UTC, les autres à minuit.`;
   }
 
   function init(f) {

@@ -427,8 +427,8 @@
   function vueAttente() {
     return tete('Arène classée') + `<main class="pg clp"><div class="clvide"><h2>Le classement arrive bientôt</h2>
     <p class="sub">Le serveur du classement n’est pas encore en ligne : aucun combat classé pour l’instant.</p>
-    <p class="sub">En attendant, entraîne-toi contre des robots. Rien n’est envoyé nulle part, aucun point ne bouge.</p>
-    <div class="rowb l"><button class="btn big" data-cl="mode:entrainement">S’entraîner contre des robots</button><button class="btn ghost" data-cl="mode:direct">Duel en direct (code)</button></div></div></main>`;
+    <p class="sub">En attendant, entraîne-toi. Rien n’est envoyé nulle part, aucun point ne bouge.</p>
+    <div class="rowb l"><button class="btn big" data-cl="mode:entrainement">S’entraîner</button><button class="btn ghost" data-cl="mode:direct">Duel en direct (code)</button></div></div></main>`;
   }
   function vuePseudo() {
     const b = E.busy;
@@ -450,7 +450,7 @@
   function vueVieux() {
     return `<div class="clvide"><h2>Le 5 contre 5 classé arrive bientôt</h2>
     <p class="sub">Le serveur du classement n’est pas encore à jour pour le 5 contre 5. Ton classement 3 contre 3 marche toujours.</p>
-    <div class="rowb l"><button class="btn big" data-cl="fmt:3">Classé 3 contre 3</button><button class="btn ghost" data-cl="mode:entrainement">S’entraîner à 5 contre des robots</button><button class="btn ghost" data-cl="reessai">Réessayer</button></div></div>`;
+    <div class="rowb l"><button class="btn big" data-cl="fmt:3">Classé 3 contre 3</button><button class="btn ghost" data-cl="mode:entrainement">S’entraîner à 5</button><button class="btn ghost" data-cl="reessai">Réessayer</button></div></div>`;
   }
   function entete() {
     const m = E.moi, b = E.busy;
@@ -510,7 +510,7 @@
   }
   function origine(robot) {
     if (robot == null) return '';
-    return robot ? '<i class="clbot">Robot</i>' : '<i class="clbot clhum">Joueur</i>';
+    return robot ? '' : '<i class="clbot clhum">Joueur</i>';
   }
   function ongletAtt() {
     const m = E.moi;
@@ -561,10 +561,10 @@
   function vueEntr() {
     if (!E.entr) E.entr = robotsLocaux();
     const mes = attIds(), f = fmt();
-    return tete('Entraînement') + `<main class="pg clp">${formats()}<p class="sub">Combats contre des robots, sans points ni récompense, sans rien envoyer. ${f === 5 ? 'Ton équipe' : 'Ton trio'} : ${trio(mes.map(id => specDe(id)), 1)} puissance ${puiss(mes)} <button class="btn ghost clmini" data-cl="attpick">${E.attPick ? 'Fermer' : 'Changer'}</button></p>
+    return tete('Entraînement') + `<main class="pg clp">${formats()}<p class="sub">Combats d’entraînement, sans points ni récompense, sans rien envoyer. ${f === 5 ? 'Ton équipe' : 'Ton trio'} : ${trio(mes.map(id => specDe(id)), 1)} puissance ${puiss(mes)} <button class="btn ghost clmini" data-cl="attpick">${E.attPick ? 'Fermer' : 'Changer'}</button></p>
     ${f === 5 ? regle5() : ''}${E.attPick ? chef5('att', mes) + B.teamPick('data-cla', mes, f, tpo()) : ''}${note()}
-    <div class="cladv">${E.entr.map((r, i) => `<div class="clcarte"><div class="clqui"><b>${esc(r.pseudo)}</b><i class="clbot">robot</i><small>${r.niv}</small></div>${trio(r.equipe, 1)}<small class="sub">Puissance ${r.equipe.reduce((a, x) => a + puissX(x), 0)}</small><button class="btn" data-cl="entr:${i}"${mes.length < f ? ' disabled' : ''}>Combattre</button></div>`).join('')}</div>
-    <div class="rowb l"><button class="btn ghost" data-cl="nouv">Autres robots</button>${base() ? '<button class="btn ghost" data-cl="mode:classee">Arène classée</button>' : ''}</div></main>`;
+    <div class="cladv">${E.entr.map((r, i) => `<div class="clcarte"><div class="clqui"><b>${esc(r.pseudo)}</b><small>${r.niv}</small></div>${trio(r.equipe, 1)}<small class="sub">Puissance ${r.equipe.reduce((a, x) => a + puissX(x), 0)}</small><button class="btn" data-cl="entr:${i}"${mes.length < f ? ' disabled' : ''}>Combattre</button></div>`).join('')}</div>
+    <div class="rowb l"><button class="btn ghost" data-cl="nouv">Autres adversaires</button>${base() ? '<button class="btn ghost" data-cl="mode:classee">Arène classée</button>' : ''}</div></main>`;
   }
   function vue() {
     if (!B) return '';

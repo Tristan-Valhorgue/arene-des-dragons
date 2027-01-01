@@ -2,7 +2,10 @@
 
 Jeu de combat de dragons au tour par tour, en 3D, dans le navigateur. Rien à installer.
 
-**Jouer : https://areneddra.fr/**
+> ## ➜ Le jeu passe sur [areneddra.fr](https://areneddra.fr/)
+>
+> L'Arène des Dragons a maintenant sa propre adresse : **https://areneddra.fr/**
+> Si tu jouais sur l'ancienne page GitHub, ouvre-la une fois et touche « Y aller avec ma partie » : ta partie te suit.
 
 C'est un projet personnel, gratuit. On y suit une histoire, on réunit des dragons, on affronte des boss, seul ou à deux. Le compte est facultatif : il sert à retrouver sa partie sur un autre appareil. Sur téléphone, le jeu se joue à l'horizontale.
 
@@ -12,7 +15,7 @@ C'est un projet personnel, gratuit. On y suit une histoire, on réunit des drago
 - `models/`, `img/`, `snd/` : modèles 3D, images, sons et voix.
 - `confidentialite.html` : ce que le jeu garde, où, et comment le faire supprimer.
 
-Il n'y a pas d'étape de construction : GitHub Pages publie la branche `main` telle quelle. Le programme principal du serveur (comptes, parties en ligne) n'est pas dans ce dépôt ; deux morceaux y sont : `arene_serveur_dashboard.py` (signal de présence, tableau de bord) et `arene_serveur_stripe.py` (ancien essai de boutique, pas utilisé).
+Il n'y a pas d'étape de construction : la branche `main` est publiée telle quelle. Le programme principal du serveur (comptes, parties en ligne) n'est pas dans ce dépôt ; deux morceaux y sont : `arene_serveur_dashboard.py` (signal de présence, tableau de bord) et `arene_serveur_stripe.py` (ancien essai de boutique, pas utilisé).
 
 ## Crédits
 

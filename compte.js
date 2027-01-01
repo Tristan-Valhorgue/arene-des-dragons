@@ -399,7 +399,7 @@
   }
   function montrerConflit() {
     if (!L.conflit || document.querySelector('.cpov')) return;
-    if (!sur()) { setTimeout(montrerConflit, 3000); return }
+    if (!sur() || document.getElementById('dem')) { setTimeout(montrerConflit, 3000); return }
     const rec = recDe(); if (!rec) { L.conflit = null; return }
     const ici = resume(rec.partie), la = resume(L.conflit.distant);
     const carte = (titre, r, quand, v) => `<div class="cpcarte"><h3>${titre}</h3><ul>

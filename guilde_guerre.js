@@ -405,7 +405,7 @@
       [5.7, () => { B.noir = 1; B.sale = 1 }], [6.3, () => termine()]
     ]; B.ouv = 6.3;
   }
-  function perdu() { B.etat = 'perdu'; B.to = 0; B.men = null; B.sale = 1; musique(); plan('p', {}, 9); const f = B.fv; B.plan.f = t => [f - 22 - t, 9 + t * 1.2, 26 + t, f - 12, 1.5, 0, 46]; B.titre = { n: 'La ligne est rompue', s: '', l: 'Le Raid s’arrête ici, mais tu connais le terrain.' }; if (B.C.jouer) B.C.jouer('repli', { camp: 'allies' }); cor(1); B.etapes = [[3.0, () => { B.noir = 1; B.sale = 1 }], [3.6, () => termine()]]; B.ouv = 3.6 }
+  function perdu() { B.etat = 'perdu'; B.rate = 1; B.to = 0; B.men = null; B.sale = 1; musique(); plan('p', {}, 9); const f = B.fv; B.plan.f = t => [f - 22 - t, 9 + t * 1.2, 26 + t, f - 12, 1.5, 0, 46]; B.titre = { n: 'La ligne est rompue', s: '', l: 'Le Raid s’arrête ici, mais tu connais le terrain.' }; if (B.C.jouer) B.C.jouer('repli', { camp: 'allies' }); cor(1); B.etapes = [[3.0, () => { B.noir = 1; B.sale = 1 }], [3.6, () => termine()]]; B.ouv = 3.6 }
   function termine() { if (!B || B.rendu) return; B.rendu = 1; B.etapes = null; B.etat = 'attente'; B.sale = 1; const f = B.cfg.fin, dx = B.S.dx(); B.resultat = dx; try { f && f(dx) } catch (e) { console.error('bataille : fin', e) } }
 
   /* ================================================================ l'écran ================================================================ */
@@ -550,7 +550,7 @@ ${B.carton ? `<div class="gw-ct" style="animation-delay:-${(B.carton.d0 - B.cart
   addEventListener('keydown', e => { if (!B || e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA/.test((e.target && e.target.tagName) || '')) return; const k = { 1: 'C', 2: 'V', 3: 'T', '&': 'C', 'é': 'V', '"': 'T' }[e.key]; if (k) donne(k) });
   function init(ev) { if (ev) EV = ev }
   window.Guerre = {
-    init, lancer, actif: () => !!B, frame, vue, x, arreter, musique: () => !B ? '' : B.etat === 'bataille' ? 'battle' : B.etat === 'boss' || B.etat === 'attente' ? 'boss' : '',
+    init, lancer, actif: () => !!B, frame, vue, x, arreter, musique: () => !B ? '' : B.etat === 'perdu' || B.rate ? 'menu' : B.etat === 'bataille' || B.etat === 'ouverture' ? 'battle' : 'boss',
     vitesse(v) { if (B && (v === 1 || v === 2 || v === 3) && v !== B.vit) { B.vit = v; B.sale = 1 } return B ? B.vit : 1 },
     /* ordres à plusieurs : voir CONTRAT_ORDRES.md */
     surOrdre(cb) { abonne = cb }, ordre(p, c, j) { if (!B || B.rendu || B.S.fini || !REG.ordre[c] || !(p > 0 && p < 3000) || !(j >= 0 && j < B.cfg.joueurs.length)) return false; if (B.ordres.reduce((a, q) => a + (q[2] === j ? 1 : 0), 0) >= 40) return false; return pose(p | 0, c, j | 0) },

@@ -210,7 +210,8 @@ function prend(nom,o){
 const stat={fabrique:0,ms:[],parti:0,echec:0},vives=new Set();
 /* faux sur iPhone : le volume d'une vidéo ne s'y règle pas, elle y reste muette et attend donc toujours sa scène */
 const REGLE=(()=>{try{const v=document.createElement('video');v.volume=.4;return Math.abs(v.volume-.4)<.02}catch(e){return false}})();
-let bas=0;const musique=n=>{bas+=n;try{if(window.FilmMoment&&FilmMoment.musique)FilmMoment.musique(n);else J('musBaisse')(bas>0)}catch(e){}};
+const SOUS={coffre:'tresor',etoile:'envol','etoile-courte':'envol',triomphe:'envol'};
+let bas=0;const musique=(n,sous)=>{bas+=n;try{if(window.FilmMoment&&FilmMoment.musique)FilmMoment.musique(n,sous);else J('musBaisse')(bas>0)}catch(e){}};
 /* combien de temps (ms) l'image attend sa scène avant de s'en passer : le film rend alors sa propre voix, ou le jeu ses bruitages. 0 : mieux vaut tard que jamais */
 const attendre=(nom,o)=>nom==='film'?REGLE?1100:0:nom==='coffre'&&!o.cue?REGLE?1300:2200:nom==='etoile'?o.film?4500:3200:0;
 /* une scène en cours : cale(t) la garde avec le film, saute(t) la laisse finir seule à partir de t, fin(ms) l'éteint en douceur */
@@ -228,7 +229,7 @@ function scene(nom,o={}){
   if(p>.03){b.gain.setValueAtTime(.0001,n);b.gain.linearRampToValueAtTime(x.v,n+.025)}else b.gain.setValueAtTime(x.v,n);
   a.connect(b);b.connect(A.sg);a.start(n,p,D-p);n0=n;p0=p;vit=1;dep=MS();stat.parti++;
   a.onended=()=>{try{b.disconnect();a.buffer=null}catch(e){}if(src===a){src=g=null;h.fin(0)}};
-  if(s.mus===0&&!baisse){baisse=true;musique(1)}h.retrait()};
+  if(s.mus===0&&!baisse){baisse=true;musique(1,SOUS[nom])}h.retrait()};
  /* ambiance et musique en retrait, une seconde à la fois : elles reviennent dès que la scène s'arrête, même passée au début */
  h.retrait=()=>{try{if(src&&window.VieSon){if(s.mus===0)VieSon.efface(.2,1,1100);else if(h.reste()>.7)VieSon.efface(.3,doit(s.mus,o),1100,.03,.6)}}catch(e){}};
  /* pas prête à temps : le bruitage ordinaire du jeu, une fois, et rien de plus */
@@ -281,7 +282,7 @@ const film=nom=>{const x=deFilm(nom);return x?scene(x[0],x[1]):null};
 /* fabriquée d'avance, pour partir avec la première image */
 const essaye=new Map();
 const prepare=(nom,o)=>{
- if(!SC[nom]||!pretes()||!marche())return;const k=cle(nom,o=o||{});if(reserve.has(k)){reserve.get(k).vu=MS();return}
+ if(!SC[nom]||!pretes()||!marche())return;if(SOUS[nom]&&window.MusCine&&window.FilmMoment)MusCine.avance(SOUS[nom],FilmMoment.repos());const k=cle(nom,o=o||{});if(reserve.has(k)){reserve.get(k).vu=MS();return}
  if(MS()-(essaye.get(k)||-1e9)<9000)return;essaye.set(k,MS());if(essaye.size>40)essaye.clear();        /* bruitages encore en route : pas de nouvel essai tout de suite */
  prend(nom,o).p.catch(()=>{})};
 /* le dragon qui rugit à la fin : le plus fort encore debout de l'équipe gagnante */

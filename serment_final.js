@@ -32,7 +32,6 @@
   const clamp = x => Math.max(0, Math.min(1,x));
   const ease = x => (1-Math.cos(Math.PI*clamp(x)))/2;
   const gold = '#ffdb91', ink = '#0b0812';
-  const flag = 'linear-gradient(90deg,#cf4934 20%,#408edf 20% 40%,#4bb584 40% 60%,#ffc259 60% 80%,#9951c4 80%)';
 
   function projection(canvas) {
     const g = canvas.getContext('2d',{alpha:false});
@@ -229,6 +228,7 @@
   }
 
   let baisserMusique = () => {};
+  const musique = nom => { try { if (window.MusCine) nom ? (MusCine.joue(nom), MusCine.fond(0)) : MusCine.arrete(500) } catch (e) {} };   // v359 : bande originale du film sous ce qui n'a pas de son à soi ; pas encore reçue : le silence plutôt que la musique du village
   function jouer(sv, callback) {
     if(!sv?.sermentFinal || document.getElementById('serment-final'))return false;
     const root=document.createElement('dialog');
@@ -251,9 +251,9 @@
     #serment-final small{font:600 clamp(11px,1.3vw,16px)/1.4 system-ui;text-transform:uppercase;letter-spacing:.18em;color:#edc581}
     #serment-final article{position:absolute;inset:0;overflow:auto;background:radial-gradient(ellipse at 50% 35%,#392036,#090614 70%);display:flex}
     #serment-final section{margin:auto;padding:20px;line-height:1.55;font-size:clamp(16px,2.3vw,25px)}
-    #serment-final i{display:block;width:52px;height:68px;margin:0 auto 15px;background:${flag};clip-path:polygon(0 0,100% 0,100% 75%,50% 100%,0 75%)}
+    #serment-final i{display:block;width:84px;height:84px;margin:0 auto 12px;border-radius:50%;background:#140e26 url(img/shop/boot_crest.webp) center/136%}
     #serment-final footer{position:absolute;left:0;bottom:0;height:3px;background:#ffd88c}
-    @media(max-height:430px){#serment-final section{padding:6px 20px}#serment-final i{width:40px;height:50px;margin-bottom:8px}}
+    @media(max-height:430px){#serment-final section{padding:6px 20px}#serment-final i{width:56px;height:56px;margin-bottom:6px}}
     </style>
     <canvas width="1200" height="650" aria-hidden="true"></canvas>
     <aside></aside><output aria-live="polite"></output><footer></footer>
@@ -261,7 +261,7 @@
     <article hidden><section>
       <i></i><small>Étape 100 · Histoire achevée</small><br>
       <b>Gardien des Cinq</b>
-      <p>Bannière des cinq clans · Apparence du QG : Citadelle réunifiée<br>Abysmalis est banni dans son royaume : Donjon, étages 21 à 30</p>
+      <p>Emblème du Gardien · Apparence du QG : Citadelle réunifiée<br>Abysmalis est banni dans son royaume : Donjon, étages 21 à 30</p>
       <p>500 gemmes · 100 000 or · 1 coffre mythique<br><small>Récompenses acquises</small></p>
       <button>Revoir</button> <button>Continuer</button>
     </section></article>`;
@@ -290,11 +290,14 @@
     sousTitres.onclick=()=>sousTitre(track.track.mode!=='showing');
     nav.prepend(sousTitres);
     sousTitre(film.muted);
-    let video=true, indisponible=false;
+    let video=true, indisponible=false, morceau='', prevu=0;
+    const sonne=nom=>{morceau=nom;if(!paused)musique(nom)};                     // en pause : retenu, il part à la reprise
+    const prevoir=(n,nom)=>{if(prevu<n){prevu=n;try{MusCine.prepare(nom)}catch(e){}}};
     function basculer(post){
       if(closed||!video||!end.hidden)return;
       video=false;
       film.pause();film.hidden=sousTitres.hidden=true;
+      sonne(post?'abime':'sceau');prevoir(3,'envol');
       canvas.hidden=false;
       if(!render)render=projection(canvas);
       time=post?79:0;frame=plan=-1;
@@ -302,14 +305,14 @@
     }
     film.onended=()=>basculer(true);
     film.onerror=()=>{indisponible=true;basculer(false)};
-    film.ontimeupdate=()=>{if(video)progress.style.width=(film.currentTime/113*100)+'%'};
+    film.ontimeupdate=()=>{if(!video)return;progress.style.width=(film.currentTime/113*100)+'%';if(film.currentTime>60)prevoir(1,'abime');if(film.currentTime>78)prevoir(2,'envol')};
     function demarrer(){
-      video=true;
+      video=true;musique('');
       canvas.hidden=true;film.hidden=sousTitres.hidden=false;
       aside.innerHTML=caption.textContent='';
       progress.style.width='0%';
       if(indisponible)return basculer(false);
-      if(!film.src)film.src=window.FilmHistoire?FilmHistoire.adresse('dernier-serment'):'https://areneddra.fr/films/1/h-dernier-serment.mp4';
+      if(!film.src)film.src=window.FilmHistoire?FilmHistoire.adresse('dernier-serment'):'https://areneddra.fr/films/2/h-dernier-serment.mp4';
       else film.currentTime=0;
       resume();
     }
@@ -324,7 +327,7 @@
     }
     function finish() {
       if(!end.hidden)return;
-      stop();
+      stop();musique('envol');
       nav.hidden=true;
       end.hidden=false;
       ok.focus();
@@ -334,6 +337,7 @@
       closed=true;
       stop();
       film.removeAttribute('src');film.load();
+      try { window.MusCine?.relais() } catch (e) {}      // la musique de la fin tient jusqu'à ce que celle du village s'entende
       baisserMusique(false);
       document.removeEventListener('visibilitychange',visibility);
       if(root.open)root.close();
@@ -355,6 +359,7 @@
       if(plan!==n) {
         plan=n;
         caption.textContent=line;
+        if(n===5)sonne('envol');else if(n===12)sonne('abime');
         aside.innerHTML=n===10?'<b>Le Dernier Serment</b>':n===11?
           '<small>Arène des Dragons</small><b>Areneddra</b><span>Création et direction du jeu</span><span>Merci à toi, Lieur.</span>':
           n===12?'<small>Le Donjon</small>':'';
@@ -385,7 +390,7 @@
     pause.onclick=()=>{
       paused=!paused;
       pause.textContent=paused?'Reprendre':'Pause';
-      if(paused)stop();else resume();
+      if(paused){stop();if(!video)musique('')}else{resume();if(!video)musique(morceau)}
     };
     skip.onclick=finish;
     replay.onclick=()=>{

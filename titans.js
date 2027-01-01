@@ -38,6 +38,7 @@ const REG={
  seve:.009,racines:4,                             // Sylvorne : soin à chaque tour sans BRÛLURE ni POISON ; phase 2+ : racines tous les 4 tours
  miroir:4,miroirRenvoi:.5,                        // Aurélith : miroir tous les 4 tours, renvoie 50 % des dégâts jusqu'à son tour suivant
  eclipse:5,                                       // Nocthérax : éclipse tous les 5 tours (énergie et bonus de tes dragons effacés)
+ combats:window.Limites&&Limites.TABLEAU.tit.combats||10,           // combats en tout par jour (v359)
  tentatives:window.Limites?Limites.max('tit'):5,                   // tentatives par jour qui donnent les récompenses de dégâts
  /* première victoire de chaque palier */
  premiere:[{gold:4800,gems:80,steel:60,pearl:40,medal:20,chest:'or',tier:2},{gold:7200,gems:120,steel:90,pearl:60,medal:30,chest:'legende',tier:3},
@@ -109,6 +110,10 @@ const ouvert=()=>window.Debloc?Debloc.ok('tit'):(J('SV').stage|0)>=REG.ouvre;
 const ferme=()=>window.Debloc?Debloc.txt('tit'):`S’ouvre après l’étape ${REG.ouvre}`;
 const jour=()=>window.Limites?Limites.jour():new Date().toISOString().slice(0,10);   // v336 : minuit de l'appareil, comme les quêtes du jour (avant : minuit UTC)
 const restantes=()=>{const c=prog();return c.j.d===jour()?Math.max(0,REG.tentatives-(c.j.n|0)):REG.tentatives};
+/* v359 : combats encore possibles aujourd'hui (c.j.c = combats lancés ; c.j.n = combats payés, seul compteur des parties d'avant) */
+const lances=()=>{const c=prog();return c.j.d===jour()?Math.max(c.j.c|0,c.j.n|0):0},restants=()=>Math.max(0,REG.combats-lances());
+const FINI=`Tes ${REG.combats} combats de Titans du jour sont faits. Reviens demain.`;
+const fini=()=>F('render')();      /* la page dit elle-même qu'il faut revenir demain */
 /* une équipe : dragons possédés, sans doublon avec les équipes d'avant */
 function equipes(){
  const SV=J('SV'),c=prog(),vus={};
@@ -672,9 +677,11 @@ function fxEclipse(u){
 function combat(k,p){
  const SV=J('SV'),t=TI(k);if(!t||!ouvert()||!(p>=0&&p<REG.paliers.length)||p>vaincus(t.k))return false;
  const eq=equipes().filter(x=>x.length);if(!eq.length)return false;
+ if(!restants()){fini();return false}
  const gearB=F('gearB'),spec=eq.map(l=>l.map(id=>({id,l:SV.owned[id].l,s:SV.owned[id].s,g:window.__g||gearB(id)})));
  E.pend=null;const c=prog();c.sel=t.k;c.pal[t.k]=p;
  F('beginBattle')('solo',[spec[0],[tdef(t.k,p)]],t.monde,['Toi',t.nom],{kind:'tit',titK:t.k,titP:p,titEq:spec,envv:0});
+ {const n=lances()+1;if(c.j.d!==jour())c.j={d:jour(),n:0};c.j.c=n;F('save')()}
  const G=J('G');G.log=[`<b>${t.nom}, ${t.ep}</b> — palier ${REG.paliers[p].n}. <b>${t.meca.n}</b> : ${t.meca.d}`];
  if(J('V')){const g=G;setTimeout(()=>{if(J('G')===g)F('banner')(t.nom,1,'Titan · palier '+REG.paliers[p].n)},500);setTimeout(()=>{if(J('G')===g&&!g.over)F('banner')(t.meca.n,1,'Mécanique du titan')},2600)}
  F('render')();return true;
@@ -865,9 +872,9 @@ function finBox(){
  const ch=r.chest?`<div class="lt new" style="animation-delay:.2s"><span class="chest sm" style="--c:${CH[r.chest].c}"><i></i></span><span><b>${CH[r.chest].n}</b></span></div>`:'';
  const loot=`<div class="loot">${curLt(r.gold,'','or')}${curLt(r.gems,'gm','gemmes',.12)}${curLt(r.pearl,'pe','perles',.16)}${curLt(r.medal,'md','médailles',.18)}${ch}${curLt(r.steel,'st','acier',.25)}${r.gear?F('gearLt')(r.gear,.3):''}</div>`;
  const pas=r.compte?'':`<p class="story">Tu as déjà reçu ${REG.tentatives} fois aujourd’hui les récompenses de dégâts : celles-ci ne comptent pas.</p>`;
- const act=`<div class="rowb"><button class="btn big" data-go="tit">${r.win&&R.p+1<REG.paliers.length?'Palier suivant · '+REG.paliers[R.p+1].n:'Antre des Titans'}</button><button class="btn ghost" data-x="tit:re">Relancer l’assaut</button></div>`;
- if(r.win)return`<div class="endbox t0"><h2>${t.nom} est apaisé !</h2><p class="story">${degTxt(G)}</p>${r.first?`<p class="story">Palier ${P.n} franchi pour la première fois${R.p+1<REG.paliers.length?` : le palier ${REG.paliers[R.p+1].n} s’ouvre.`:'. Tu as dompté ce titan.'}</p>`:''}${pas}${loot}${act}</div>`;
- return`<div class="endbox t1"><h2>Assaut terminé</h2><p>${degTxt(G)} <b>Conseil :</b> ${E.pend&&E.pend.conseil||conseil(R)}</p>${pas}${loot}${act}</div>`;
+ const act=`<div class="rowb"><button class="btn big" data-go="tit">${r.win&&R.p+1<REG.paliers.length&&restants()?'Palier suivant · '+REG.paliers[R.p+1].n:'Antre des Titans'}</button>${restants()?'<button class="btn ghost" data-x="tit:re">Relancer l’assaut</button>':''}</div>`,jr=`<p class="story">${restants()?`Combats de Titans aujourd’hui : encore ${restants()} sur ${REG.combats}`:FINI}</p>`;
+ if(r.win)return`<div class="endbox t0"><h2>${t.nom} est apaisé !</h2><p class="story">${degTxt(G)}</p>${r.first?`<p class="story">Palier ${P.n} franchi pour la première fois${R.p+1<REG.paliers.length?` : le palier ${REG.paliers[R.p+1].n} s’ouvre.`:'. Tu as dompté ce titan.'}</p>`:''}${pas}${jr}${loot}${act}</div>`;
+ return`<div class="endbox t1"><h2>Assaut terminé</h2><p>${degTxt(G)} <b>Conseil :</b> ${E.pend&&E.pend.conseil||conseil(R)}</p>${pas}${jr}${loot}${act}</div>`;
 }
 /* l'écran de gains écrit « Épreuve · mission 1 » pour les sortes qu'il ne connaît pas : on corrige le sous-titre */
 function butin(h,G){
@@ -973,6 +980,7 @@ async function sortieDeTerre(){
 }
 async function lancer(){
  const t=choisi(),p=palChoisi(t.k);if(E.cine||!equipes().some(x=>x.length)||p>vaincus(t.k))return;
+ if(!restants())return fini();
  E.prep=0;if(!J('V')||!E.live){combat(t.k,p);return}
  if(t.k==='gorgefonte'&&window.FilmMoment&&!FilmMoment.vu('gorgefonte')){   /* v331 : son film, une seule fois */
   if(E.film)return;E.film=1;const g0=E.gen;
@@ -1082,7 +1090,7 @@ function prepa(){
  <div class="ti-cols">${cols}</div>
  <div class="tq"><button class="chip" data-x="tit:rep">Reprendre mes équipes 1, 2, 3</button><button class="chip" data-x="tit:auto">Remplir : les plus forts</button><button class="chip" data-x="tit:vide">Vider l’équipe ${e+1}</button></div>${E.note?`<p class="sub tqn">${E.note}</p>`:''}
  <div class="pick" data-capacity="${REG.parEquipe}" data-lineup="${eq[e].join(',')}">${pk}</div>
- <div class="rowb"><button class="btn big" data-x="tit:go"${nb_?'':' disabled'}>Lancer l’assaut</button></div></div></div>`;
+ <div class="rowb"><button class="btn big" data-x="tit:go"${nb_&&restants()?'':' disabled'}>${restants()?'Lancer l’assaut':'Reviens demain'}</button></div></div></div>`;
 }
 function vue(){
  const SV=J('SV'),V=J('V'),nav=F('nav'),pic=F('pic'),byId=F('byId'),SHORT=F('SHORT')();
@@ -1091,14 +1099,14 @@ function vue(){
  const A=REG.premiere[p],D=REG.degats[p],CH=J('CH'),rest=restantes();
  const pals=REG.paliers.map((x,i)=>{const kk=i<v?'done':i===v?'cur':'lock';return`<button class="ti-pal ${kk}${i===p?' on':''}" data-x="tit:pal:${i}"${kk==='lock'?' disabled':''} aria-label="Palier ${x.n}">${x.n}</button>`}).join('');
  const pv=pvMax(t.k,p);
- const btn=!nbq?'<button class="btn big" data-x="tit:prep:1">Préparer les équipes</button>':`<button class="btn big" data-x="tit:go">Lancer l’assaut</button>`;
+ const cj=restants(),btn=!cj?'<button class="btn big" disabled>Reviens demain</button>':!nbq?'<button class="btn big" data-x="tit:prep:1">Préparer les équipes</button>':`<button class="btn big" data-x="tit:go">Lancer l’assaut</button>`;
  return nav('Antre des Titans')+`<div class="ti"><aside class="ti-p" aria-live="polite" style="--tc:${t.col}">
  <div class="ti-h"><span class="ti-n">${t.nom}<small> ${t.ep}</small></span><span class="ti-s ${done?'done':'cur'}">${done?'Palier franchi':'À apaiser'}</span></div>
  ${SHORT?'':`<p class="ti-tx">${t.txt}</p>`}
  <div class="ti-pals"><span>Palier</span>${pals}<small>niveau ${P.L} · ${nb(pv)} PV</small></div>
  <p class="ti-rg"><b>${t.meca.n}</b>${t.meca.d}</p>
  <details class="ti-reg"${SHORT?'':' open'}><summary>Règles de tous les titans</summary><p>Fureur : +${Math.round(REG.fureur*100)} % d’attaque à chacun de ses tours, remise à zéro quand une équipe entre. Phases à ${Math.round(REG.phases[0]*100)} % et ${Math.round(REG.phases[1]*100)} % de PV. <b>${t.cata}</b> est annoncé ${REG.charge} tours avant (1 en phase 3) : inflige-lui ${nb(rupt(t.k,p))} PV pendant la charge pour le sonner, ou un dragon qui PROVOQUE l’encaisse seul. Peau de titan : un coup ne lui retire jamais plus de ${Math.round(REG.plafond*100)} % de ses PV ; brûlure, poison et renvois ne lui font que ${Math.round(REG.peau*100)} %.</p></details>
- <p class="ti-r">${done?'':`1re victoire : <b>${nb(A.gold)} or</b> · <b>${A.gems} gemmes</b> · <b>${A.medal} médailles</b> · ${A.pearl} perles · ${CH[A.chest]?CH[A.chest].n.toLowerCase():''}<br>`}Dégâts (100 % des PV) : <b>${nb(D.gold)} or</b> · ${D.gems} gemmes · <b>${D.medal} médailles</b> · ${D.steel} acier · ${rest}/${REG.tentatives} tentatives récompensées aujourd’hui${best?` · record ${pc(best)} %`:''}</p>
+ <p class="ti-r">${done?'':`1re victoire : <b>${nb(A.gold)} or</b> · <b>${A.gems} gemmes</b> · <b>${A.medal} médailles</b> · ${A.pearl} perles · ${CH[A.chest]?CH[A.chest].n.toLowerCase():''}<br>`}Dégâts (100 % des PV) : <b>${nb(D.gold)} or</b> · ${D.gems} gemmes · <b>${D.medal} médailles</b> · ${D.steel} acier${best?` · record ${pc(best)} %`:''}<br>Combats aujourd’hui : ${cj?`encore <b>${cj}</b> sur ${REG.combats}, dont <b>${Math.min(rest,cj)}</b> payé${Math.min(rest,cj)>1?'s':''}`:`les ${REG.combats} sont faits`}</p>
  <div class="ti-tm">${eq.map((x,i)=>`<span class="ti-tmp" title="Équipe ${i+1}"><em>${i+1}</em>${x.length?x.map(id=>pic(byId(id))).join(''):'<i class="ti-vide"></i>'}</span>`).join('')}<button class="btn ghost ti-tmb" data-x="tit:prep:1">${SHORT?'Équipes':'Changer les équipes'}</button></div>
  <div class="ti-a">${btn}</div></aside>
  <nav class="ti-g" aria-label="Titans">${TIT.map(x=>{const vv=vaincus(x.k);return`<button class="${x.k===t.k?'on':''}" data-x="tit:sel:${x.k}" style="--tc:${x.col}" aria-label="${x.nom}">${pic(byId(x.id))}<small>${vv}/${REG.paliers.length}</small></button>`}).join('')}</nav>

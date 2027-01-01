@@ -58,6 +58,8 @@ html.rot .cp-confirm.simple{transform:none}
 #app .sh-porte span{min-width:0;display:block}
 #app .sh-porte b{display:block;font:800 17px/1.15 Inter,system-ui,sans-serif;color:var(--p)}
 #app .sh-porte small{display:block;margin-top:3px;font:600 13px/1.25 Inter,system-ui,sans-serif;color:#d5d6e2;letter-spacing:0;text-transform:none}
+#app .sh-porte small i{display:flex;align-items:center;gap:7px}
+#app .sh-porte small :is(img,svg){display:block;width:24px;height:24px;flex:none;margin:0;border:0;border-radius:0;object-fit:contain;filter:drop-shadow(0 1px 2px #000a)}
 #app .sh-porte:hover{opacity:1;transform:translateY(-2px)}
 #app .sh-porte.on{opacity:1;background:linear-gradient(115deg,color-mix(in srgb,var(--p) 34%,var(--pf)),var(--pf) 85%);border-color:var(--p);box-shadow:0 0 24px color-mix(in srgb,var(--p) 36%,transparent),inset 0 1px 0 #fff3}
 #app .sh-porte.on b{color:#fff}

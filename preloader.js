@@ -103,11 +103,13 @@
       el.addEventListener('click', go); addEventListener('keydown', go, true);
     });
   }
-  let enSeuil = 0;   /* la page peut sortir d'un long gel avec toutes ses minuteries échues : celle d'index.html (12 s) attend dès la vérification, pas seulement une fois l'écran affiché */
-  async function seuil() { enSeuil = 1; try { if (!permisSur && !(await permis())) await titre(); } finally { permisSur = true; enSeuil = 0; } }
+  const annonce = () => !!(window.Demenage && Demenage.retient());   /* v359, ancienne adresse du jeu : « Le jeu passe sur areneddra.fr » est à l'écran ; rien ne commence derrière */
+  let enSeuil = 0, enAnnonce = 0;   /* la page peut sortir d'un long gel avec toutes ses minuteries échues : celle d'index.html (12 s) attend dès la vérification, pas seulement une fois l'écran affiché */
+  async function seuil() { enSeuil = 1; try { while (annonce()) await pause(150); if (!permisSur && (titreEn || window.Demenage && Demenage.vue || !(await permis()))) await titre(); } finally { permisSur = true; enSeuil = 0; } }
 
   function finish() {
-    if (done) return;
+    if (done || enAnnonce) return;
+    if (annonce()) { enAnnonce = 1; const h = setInterval(() => { if (annonce()) return; clearInterval(h); enAnnonce = 0; finish(); }, 150); return; }
     if (premierFn && premierNeuf && !permisSur) { seuil().then(finish); return; }
     done = true;
     lance();
@@ -235,5 +237,5 @@
     }, 850);
   }
 
-  window.Preloader = { run, finish, setProgress, premier, attend: () => !!(enSeuil || titreEn) };
+  window.Preloader = { run, finish, setProgress, premier, attend: () => !!(enSeuil || titreEn || annonce()) };
 })();

@@ -51,7 +51,7 @@
     v.pars() : lance (muette si le navigateur refuse le son) ; v.fin() : tout est rendu. Sur iPhone le volume d'une vidéo ne se règle pas : elle y reste muette. */
  const vives=new Set();                                     /* vidéos en cours de téléchargement ou de lecture */
  function video(nom,muet){
-  const v=document.createElement('video'),r=reserve.get(nom);let iv=0,regle=true,refus=!!muet;vives.add(v);v._doux=/^(coffre|etoile)-/.test(nom);
+  const v=document.createElement('video'),r=reserve.get(nom);let iv=0,regle=true,refus=!!muet;vives.add(v);v._doux=/^coffre-/.test(nom)?'tresor':/^etoile-/.test(nom)?'envol':'';
   v.playsInline=true;v.disablePictureInPicture=true;v.preload='auto';v.setAttribute('playsinline','');
   try{v.volume=.4;regle=Math.abs(v.volume-.4)<.02}catch(e){regle=false}
   const son=()=>{const n=niveau(),ok=regle&&!refus&&n>0&&!(v.bande&&v.bande.tient())&&navigator.userActivation?.hasBeenActive!==false;v.muted=!ok;if(ok)v.volume=Math.min(1,n);if(ok&&!v.paused&&!v.ended)try{window.VieSon&&VieSon.efface(.25,1,600)}catch(e){}};   /* l'ambiance du lieu passe en retrait sous le film */
@@ -94,9 +94,15 @@
   return new Promise(r=>{(function voir(){if(performance.now()-t0>=max||[...vives].every(entier))r();else setTimeout(voir,150)})()});
  }
  /* la musique du jeu baisse pendant un film qui a du son */
- let bas=0;const musique=n=>{bas+=n;const M=window.MusCine;try{
-  if(M){if(n>0)M.cede();M.fond(bas>0&&!window.SonMoment&&[...vives].some(v=>v._doux)?.35:0)}      /* v356 : coffres et étoiles gardent un fond de musique, sauf si sons_moments.js leur donne une scène sonore complète */
-  B.musBaisse(bas>0)}catch(e){}};
+ const repos=()=>Promise.all([...reserve.values()].map(r=>r.p)).then(()=>calme(8000));      /* plus rien en route : films gardés d'avance, puis film à l'écran */
+ let bas=0,tRend=0;
+ const rend=()=>{if(document.hidden){tRend=setTimeout(rend,450);return}const M=window.MusCine;try{      /* page cachée : rendue au retour, sinon elle reste muette */if(M){M.sousFin();if(!M.tient())M.fond(0)}if(!document.getElementById('serment-final'))B.musBaisse(false)}catch(e){}};      /* le film de la fin baisse et rend la musique lui-même */
+ const musique=(n,sous)=>{bas+=n;const M=window.MusCine;clearTimeout(tRend);try{
+  if(bas<=0){if(M&&M.dessous())tRend=setTimeout(rend,450);else rend();return}      /* 450 ms : un autre coffre s'ouvre aussitôt, sa musique continue au lieu de repartir du début */
+  sous=n>0&&(sous||([...vives].find(v=>v._doux)||{})._doux);
+  if(M){if(n>0){if(!sous&&M.dessous())M.sousFin();else M.cede()}if(!M.dessous())M.fond(0)}      /* un film s'ouvre pendant la fanfare : sa musique la remplace à la première image */
+  B.musBaisse(true);
+  if(sous&&M&&!document.querySelector('.caaa-ov:not(.sort),#serment-final'))M.sous(sous,repos())}catch(e){}};      /* v359 : coffres, étoiles et grandes victoires ont leur musique (3 à 8 s sans rien que des bruitages avant) */
 
  function css(){
   if(document.getElementById('fmo-css'))return;
@@ -231,6 +237,6 @@
   }catch(e){console.warn('FilmMoment',e)}
  }
 
- window.FilmMoment={init(b){B=b},possible,charge,reveille,prepare,oublie,calme,video,musique,joue,premiere,vu:dejaVu,voit,
+ window.FilmMoment={init(b){B=b},possible,charge,reveille,prepare,oublie,calme,repos,video,musique,joue,premiere,vu:dejaVu,voit,
   plein:()=>!!cours&&cours.plein(),actif:()=>!!cours,coupe:()=>cours&&cours.fin(),passe:()=>cours&&cours.passe()};
 })();
