@@ -1,7 +1,7 @@
 /* Aide et suivi facultatif, indépendants de la sauvegarde du jeu. */
 (function () {
   'use strict';
-  const V = 359, LIB = 'Bêta v0.1', D = document;
+  const V = 360, LIB = 'Bêta v0.1', D = document;
   const PREF = 'arene-options-suivi-v1', COHORTE = 'arene-retours-v1';
   const lire = cle => { try { return JSON.parse(localStorage.getItem(cle)) || {}; } catch (_) { return {}; } };
   const garder = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); return true; } catch (_) { return false; } };
@@ -110,7 +110,7 @@
       <label><input type="checkbox" data-pref="presence"> Afficher ma présence et ma progression dans le tableau de bord de l’équipe, avec mon pseudo de compte si connecté</label>
       <p role="status" id="ad-pref-etat"></p></details>
       <details><summary>Historique des mises à jour</summary>
-      <p><b>Bêta v0.1</b><br>Les films de l’Histoire s’ouvrent chacun à leur étape, la musique accompagne les coffres, les étoiles, les raids et les scènes du Volcan, et le jeu habite maintenant sur areneddra.fr.</p>
+      <p><b>Bêta v0.1</b><br>Les films de l’Histoire s’ouvrent chacun à leur étape, la musique accompagne les coffres, les étoiles, les raids et les scènes du Volcan, et le jeu habite maintenant sur areneddra.fr. Une fenêtre prévient quand une nouvelle version est prête.</p>
       <p><b>Le grand rassemblement</b><br>La Boutique passe sous l’Histoire à l’accueil. Événements illustrés, éclats en réserve, aide et signalements arrivent en ligne, avec les dix Seigneurs du Donjon et le chat de guilde. Le film du jeu se regarde dans les Chroniques, les grands moments ont leur musique et leurs sons, et le jeu s’installe sur l’écran d’accueil.</p>
       <p><b>Les défis du calendrier</b><br>Six défis hebdomadaires et quatre mensuels en rotation. Prépare les dragons requis, défends la Citadelle et affronte Abysmalis.</p>
       <p><b>La collection</b><br>Éclats en réserve, offres progressives, médailles de première victoire et événements renforcés.</p>
