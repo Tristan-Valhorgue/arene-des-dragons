@@ -475,14 +475,14 @@
       box.className = 'raid-manuel';
       box.innerHTML = `<form method="dialog"><h2>Le raid en deux temps</h2>
         <p><b>1 · La bataille.</b> Choisis le boss et la difficulté. Protège tes dragons pendant la mêlée. Les survivants affrontent ensuite le boss avec les PV qui leur restent.</p>
-        <p><b>2 · Le boss.</b> Élimine le boss et ses gardes pour atteindre 100 %. Le premier passage d’un palier donne la différence avec ton précédent record. Ensuite, une reprise donne 20 % de l’or, des perles et de l’acier du palier atteint, ${window.Limites ? `${Limites.max('raid')} fois par jour, tous Raids ensemble. Après, tu peux encore t’entraîner ou aider tes amis, et un nouveau palier est toujours payé` : 'à chaque essai'}. La jauge mesure la part de ses PV retirée pendant cet essai. Même en cas de défaite, le meilleur palier atteint rapporte du butin dès 10 %.</p>
+        <p><b>2 · Le boss.</b> Élimine le boss et ses gardes pour atteindre 100 %. Plus tes dragons sont équipés, plus le boss est fort. Il ne peut pas être étourdi et il joue au plus tard tous les cinq tours. Le premier passage d’un palier donne la différence avec ton précédent record. Ensuite, une reprise donne 20 % de l’or, des perles et de l’acier du palier atteint, ${window.Limites ? `${Limites.max('raid')} fois par jour, tous Raids ensemble. Après, tu peux encore t’entraîner ou aider tes amis, et un nouveau palier est toujours payé` : 'à chaque essai'}. La jauge mesure la part de ses PV retirée pendant cet essai. Même en cas de défaite, le meilleur palier atteint rapporte du butin dès 10 %.</p>
         ${E.RAIDS[cibleRaid()[0]].conseil ? '<p>' + esc(E.RAIDS[cibleRaid()[0]].conseil) + '</p>' : ''}
         <p>Part du butin de base de la difficulté choisie, avant bonus de groupe</p>
         ${PAL.map(([min, nom, part]) => `<div><b>${min} % · ${nom}</b><span>${part} %${min >= 75 ? ' + module' : ''}${min === 100 ? ' + coffre d’or' : ''}</span></div>`).join('')}
         <p>Les médailles, les jetons et l’expérience de guilde récompensent uniquement les nouveaux paliers. Le module et le coffre d’or se gagnent une fois par boss et difficulté. Vaincs tous les boss dans une même difficulté pour recevoir un coffre mythique.</p>
         <button class="btn big">Compris</button></form>`;
       box.onclose = () => box.remove();
-      document.body.appendChild(box); box.showModal(); return true;
+      document.body.appendChild(box); box.showModal(); box.scrollTop = 0; return true;   // le bouton « Compris », tout en bas, prenait la main : la fenêtre s'ouvrait sur la fin
     }
     const gm = E.ensureSave(), SV = _('SV'), g = grp().groupe, chef = g && g.moi === g.chef;
     const gele = () => { st.note = g.enCombat ? 'Le groupe est au combat.' : 'C’est le chef du groupe qui choisit.'; st.noteBad = 0; return dessine() };

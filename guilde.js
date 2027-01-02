@@ -39,13 +39,13 @@
   const TIERS = [
     {
       id: 1, name: 'Éveillé (I)', col: '#fbbf24',
-      sub: 'boss solide',
+      sub: 'boss redoutable',
       lvOff: 3, p1Hp: 1.0, p1Atk: 1.05, p1Extra: 0,
       bossGh: 14, bossAtk: 1.45, rageStep: 0.14, rewMul: 1.0, gearTier: 2
     },
     {
       id: 2, name: 'Cataclysme (II)', col: '#f97316',
-      sub: 'boss coriace',
+      sub: 'boss terrible',
       lvOff: 5, p1Hp: 1.2, p1Atk: 1.2, p1Extra: 1,
       bossGh: 20, bossAtk: 1.58, rageStep: 0.15, rewMul: 1.75, gearTier: 3
     },
@@ -704,12 +704,24 @@
   const FORCE = {
     camp: { 2: [.60, .75], 3: [.85, .95], 5: [1.3, 1.2] },
     raid: { 5: [.62, .84], 10: [1.32, 1.15] },
-    chef: { r_volcan: [.9, .92], r_abysse: [1.13, 1.05], r_valkor: [.63, .54], r_glaciaris: [.65, .6], r_neant: [.64, .56], r_abysmalis: [.46, .345] }   // les six chefs n'ont pas la même force à vie égale
+    chef: { r_volcan: [.9, .92], r_abysse: [1.13, 1.05], r_valkor: [.63, .54], r_glaciaris: [.65, .6], r_neant: [.64, .56], r_abysmalis: [.46, .345] },   // les six chefs n'ont pas la même force à vie égale
+    chef3: { r_volcan: [.82, .92], r_abysse: [.84, .93], r_glaciaris: [1.25, 1.1], r_neant: [.67, .85] }   // v362, Cauchemar seulement : chaque boss reste tout juste battable par une très bonne équipe
   };
   function force(mode, n) {
     const T = FORCE[mode], K = Object.keys(T).map(Number).sort((a, b) => a - b); if (n <= K[0]) return T[K[0]]; if (n >= K[K.length - 1]) return T[K[K.length - 1]];
     let i = 0; while (K[i + 1] < n) i++; const f = (n - K[i]) / (K[i + 1] - K[i]); return [0, 1].map(j => +(T[K[i]][j] + (T[K[i + 1]][j] - T[K[i]][j]) * f).toFixed(3));
   }
+  /* v362 (« les raids sont trop simples, rends-les 50 fois plus durs ») : jusqu'ici les ennemis ne suivaient que le NIVEAU de l'équipe, jamais son équipement.
+     frappe, tient = ce que l'équipe gagne en dégâts et en résistance grâce à l'équipement et à la maîtrise (1 et 1 sans rien). Vie des ennemis × frappe^DUR[0], attaque × tient^DUR[1] :
+     environ 50 fois la force d'avant pour une équipe au maximum, 6 fois pour une équipe moyenne, rien de plus pour des dragons sans équipement (mesures : essais/v362/raid/MESURES.md). Tous les joueurs d'un groupe ont les mêmes fiches (o.specs), donc les mêmes ennemis. */
+  const DUR = [2.1, 1.15], SUITE = 5;   // SUITE : le boss joue au plus tard après 5 tours de dragons
+  function puissance(specs) {
+    let f = 0, t = 0; const n = Math.max(1, specs.length);
+    specs.forEach(s => { const g = s.g || {}, m = (s.m || [1]).reduce((a, x) => a + (+x || 1), 0) / (s.m || [1]).length - 1; f += (1 + (+g.atk || 0) / 100) * (1 + m * .05); t += (1 + (+g.hp || 0) / 100) * (1 + (+g.def || 0) / 100) });
+    return [f / n, t / n];
+  }
+  // [vie ×, attaque ×, soins et protections du boss ×] : ses soins se comptent en % de sa vie, donc ramenés à ce que l'équipe peut lui enlever (sinon Nihil se soignait plus vite qu'on ne le blessait)
+  const durcit = specs => { const p = puissance(specs).map(x => Math.max(1, x)); return [Math.pow(p[0], DUR[0]), Math.pow(p[1], DUR[1]), Math.pow(p[0], 1 - DUR[0])].map(x => +x.toFixed(3)) };
   let phaseA = null, soloA = 0;                                           // phaseA : la bataille du Raid (1re phase) en cours
 
   /* le serveur annonce un combat : tout le monde le démarre, chef compris. revient = page rechargée ou combat quitté : on propose */
@@ -825,7 +837,7 @@
   // résultat de la bataille : « niveau|total|rang~pv%~énergie,… » (rang dans la liste de tous les dragons mis bout à bout)
   function boss(o, ri, ti, dx) {
     const def = RAIDS[ri], tier = TIERS[ti]; if (!def || !tier) throw new Error('raid'); const byId = _('byId'), p = String(dx).split('|'), vus = {};
-    const lv = Math.max(5, Math.min(120, +p[0] || niveauRaid(o, tier))), total = o.specs.length, fc = FORCE.chef[def.id] || [1, 1], fo = force('raid', total).map((f, i) => f * fc[i]);
+    const lv = Math.max(5, Math.min(120, +p[0] || niveauRaid(o, tier))), total = o.specs.length, fc = FORCE.chef[def.id] || [1, 1], du = durcit(o.specs), f3 = tier.id === 3 && FORCE.chef3[def.id] || [1, 1], fo = force('raid', total).map((f, i) => f * fc[i] * f3[i] * du[i]);
     st.raidIdx = ri; st.tierIdx = ti; st.tab = 'raid'; st.hubBuilt = false;
     const specs = String(p[2] || '').split(',').map(e => { const a = e.split('~'), i = /^\d+$/.test(a[0]) ? +a[0] : -1, b = o.specs[i]; if (!b || vus[i]) return null; vus[i] = 1; return Object.assign({}, b, { hp0: Math.max(.15, Math.min(1, (+a[1] || 100) / 100)), en0: Math.max(0, Math.min(100, +a[2] || 0)) }) }).filter(Boolean);
     if (!specs.length) {
@@ -838,7 +850,7 @@
     }));
     const vague = [{ id: def.boss, l: lv + 3, giant: true, gh: +(tier.bossGh * 1.25 * fo[0]).toFixed(2), ax: +(tier.bossAtk * 1.08 * fo[1]).toFixed(2), k: 999 }].concat(gardes);
     const G = engage(Object.assign({}, o, { specs }), [vague], window.Champ && Champ.salle ? 'guerre#' + def.id : def.env, def.bossName.split(' · ')[0], { kind: 'raid', xd: { def, tier, totalInit: total, startSurv: specs.length, bossTurns: 0 } });
-    G.xd.effectifs = o.specs.map(s => s.gOwn | 0);
+    G.xd.effectifs = o.specs.map(s => s.gOwn | 0); G.units.forEach(u => { if (u.team === 1 && u.giant) u.soinK = du[2] });
     G.log = [`<b>${def.technique}</b> · ${def.conseil}`, `<b>${def.bossName}</b> (${tier.name}). ${specs.length} dragons sur ${total} ont survécu à la bataille${o.c ? ', avec ' + noms(o) : ''}. Butin dès 10 % de dégâts. Pour vaincre, éliminez aussi les gardes.`];
     annonce(def.bossName.split(' · ')[0].toUpperCase(), `${tier.name} · ${specs.length} dragons`); _('render')();
   }
@@ -1125,8 +1137,11 @@
     if (u === boss) G.xd.bossTurns = (G.xd.bossTurns | 0) + 1;
     riteRaid(G, boss, u);
     // le boss gagne 10 de jauge de tour après chaque tour d'un dragon allié : il joue autant que l'équipe est nombreuse
-    if (u.team === 0 && !(boss.eff || []).some(e => e.k === 'stun')) {
-      boss.tm = Math.min(98, (boss.tm || 0) + 10);
+    if (u === boss) boss.suite = 0;
+    if (u.team === 0) {
+      // v362 : sans cette limite, une équipe bien choisie jouait 44 tours de suite et le boss aucun
+      boss.suite = (boss.suite | 0) + 1;
+      boss.tm = boss.suite >= SUITE ? 999 : Math.min(98, (boss.tm || 0) + 10);
       return;
     }
     if (u !== boss) return;
@@ -1166,7 +1181,7 @@
   const etapeMax = () => Math.min(CAMP_COOP.reduce((a, c) => a + c.stages.length, 0), (ensureSave().camp | 0) + 1);
   const _cible = mode => mode === 'raid' ? { raid: st.raidIdx | 0, tier: st.tierIdx | 0 } : { etape: Math.max(1, Math.min(etapeMax(), st.campSel || etapeMax())) };
   function _ouvre(mode) { st.tab = mode === 'raid' ? 'raid' : 'camp'; try { if (window.TeamUI) TeamUI.fermer() } catch (e) { } _('S').modal = null; degage(); _('leave')('guilde') }
-  const regles = () => [FORCE, CAMP_COOP, TIERS, RAIDS.map(r => [r.id, r.boss, r.bossGuards, r.waves, r.technique, r.cycle])];
+  const regles = () => [FORCE, CAMP_COOP, TIERS, DUR, SUITE, RAIDS.map(r => [r.id, r.boss, r.bossGuards, r.waves, r.technique, r.cycle])];
 
 
   function vue() {
