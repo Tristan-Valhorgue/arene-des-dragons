@@ -471,7 +471,7 @@ ${pas.length ? `<p class="sub">Tes dragons ${esc(K.du)} pas encore prêts (ce qu
       const origine = c.id === 'solarion' ? 'Couronne de Céleste dès le palier IV' : c.id === 'noxar' ? 'Trône d’Érèbe dès le palier IV' : 'coffres et événements élémentaires';
       return origine + (window.BoutiqueStripe?.vend?.(c.id) ? ' ou boutique royale' : '');
     }
-    if (B.LEG.includes(c.id)) return 'à recruter avec les perles des quêtes';
+    if (B.LEG.includes(c.id)) return 'à recruter avec des perles (Expédition, Donjon, quêtes)';
     if (c.x) return 'à gagner dans les Épreuves légendaires';
     return 'à trouver dans les coffres ou la boutique d’éclats';
   }
@@ -498,7 +498,7 @@ ${pas.length ? `<p class="sub">Tes dragons ${esc(K.du)} pas encore prêts (ce qu
     return B.nav('Camps') + `<section class="cpv">
  <div class="cptabs">${ORDRE.map(j => { const n = B.R.filter(c => !c.npc && c.el === j), o = n.filter(c => SV.owned[c.id]).length; return `<button class="chip${j === k ? ' on' : ''}" data-x="cpk:${j}">${emb(j)}<span>${esc(CAMPS[j].c)}</span><small>${o}/${n.length}</small></button>` }).join('')}</div>
  <div class="cphead" style="--e:${E.c}">${emb(k, 'xl')}<div><h2>${esc(K.n)}</h2><p class="sub">${esc(K.devise)}</p><p class="cpbarre"><i style="width:${Math.round(own / ds.length * 100)}%"></i></p><p class="sub">${own} sur ${ds.length} dragons · champion ${SV.owned[K.champ] ? 'recruté' : 'à gagner'}</p></div></div>
- <div class="cpgrid">${ds.map(c => { const o = SV.owned[c.id]; return `<button class="cpd${o ? '' : ' off'}" data-view="${c.id}">${B.pic(c)}${CHEFS[c.id] ? `<i class="cpk" title="Capacité de chef">${COURONNE}</i>` : ''}<b>${esc(c.name)}</b><small style="color:${B.RARS[c.rar].c}">${isChamp(c.id) ? 'Champion' : B.RARS[c.rar].n}</small><small>${o ? `Niv. ${o.l} · ${o.s}★` : esc(isChamp(c.id) ? 'Mission de camp' : Economie.premium(c.id) ? 'Événements' : B.LEG.includes(c.id) ? 'Perles des quêtes' : 'Coffres')}</small></button>` }).join('')}</div>
+ <div class="cpgrid">${ds.map(c => { const o = SV.owned[c.id]; return `<button class="cpd${o ? '' : ' off'}" data-view="${c.id}">${B.pic(c)}${CHEFS[c.id] ? `<i class="cpk" title="Capacité de chef">${COURONNE}</i>` : ''}<b>${esc(c.name)}</b><small style="color:${B.RARS[c.rar].c}">${isChamp(c.id) ? 'Champion' : B.RARS[c.rar].n}</small><small>${o ? `Niv. ${o.l} · ${o.s}★` : esc(isChamp(c.id) ? 'Mission de camp' : Economie.premium(c.id) ? 'Événements' : B.LEG.includes(c.id) ? 'Perles' : c.cote ? 'Côte des Brisants' : 'Coffres')}</small></button>` }).join('')}</div>
  <div class="cpcols"><div class="cpchamp"><h3>Champion</h3><div class="cprow">${B.pic(champ)}<span class="cpx"><b>${esc(champ.name)}</b><small>${esc(champ.role)} · ${SV.owned[champ.id] ? 'dans ta réserve' : 'ne sort d’aucun coffre'}</small><small>${T ? `${esc(T.t)} · ${prog}/${T.m.length} paliers` : ''}</small><i class="cpbarre"><i style="width:${T ? Math.round(prog / T.m.length * 100) : 0}%"></i></i></span></div>${T ? `<button class="btn big" data-x="cpgo:${champ.id}">Mission de camp</button>` : ''}</div>
  <div class="cpchefs"><h3>Chefs du camp</h3>${chefs.map(c => `<div class="cpcl${SV.owned[c.id] ? '' : ' off'}">${B.pic(c)}<span class="cpx"><b>${COURONNE}${esc(c.name)} · ${esc(CHEFS[c.id].n)}${CHEFS[c.id].tous ? ' <i class="cpch cptt">Tous types</i>' : CHEFS[c.id].mix ? ' <i class="cpch cptt">Mélange</i>' : ''}</b>${paliersHtml(CHEFS[c.id], palierSv(c.id), 'mini')}</span></div>`).join('')}</div></div></section>`;
   }

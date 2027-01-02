@@ -1,7 +1,7 @@
 /* Aide et suivi facultatif, indépendants de la sauvegarde du jeu. */
 (function () {
   'use strict';
-  const V = 362, LIB = 'Bêta v0.1', D = document;
+  const V = 363, LIB = 'Bêta v0.1', D = document;
   const PREF = 'arene-options-suivi-v1', COHORTE = 'arene-retours-v1';
   const lire = cle => { try { return JSON.parse(localStorage.getItem(cle)) || {}; } catch (_) { return {}; } };
   const garder = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); return true; } catch (_) { return false; } };

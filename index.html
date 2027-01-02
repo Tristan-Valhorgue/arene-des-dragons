@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr" data-v="362">
+<html lang="fr" data-v="363">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -921,7 +921,7 @@ html.short body .tui-slot b,html.short body .tui-card small,html.short body .en2
  function panne(){if(window.__bootPris&&window.THREE)return;var b=q("ad-boot"),t=q("ad-boot-txt"),tip=q("ad-boot-tip"),k=q("ad-boot-skip");if(!b||q("ad-boot-re"))return;clearInterval(iv);
   if(t)t.textContent="Le jeu n’a pas pu se charger.";if(tip)tip.textContent="Vérifie ta connexion, puis touche « Réessayer ».";if(k)k.style.display="none";
   var r=d.createElement("button");r.type="button";r.id="ad-boot-re";r.className="ab-skip";r.textContent="Réessayer";r.style.cssText="position:static;display:block;margin:10px auto 0;opacity:1;font-size:14px;padding:10px 26px;background:#ffd166;color:#1a1030;border-color:#ffd166";r.onclick=function(){location.reload()};var dock=d.querySelector("#ad-boot .ab-dock")||b;dock.appendChild(r);
-  var a=d.createElement("a");a.href="mailto:support@areneddra.fr?subject=Demarrage%20v362";a.textContent="Contacter le support · Bêta v0.1";a.style.cssText="display:block;text-align:center;padding:8px;color:#ffd166;pointer-events:auto";dock.appendChild(a)}
+  var a=d.createElement("a");a.href="mailto:support@areneddra.fr?subject=Demarrage%20v363";a.textContent="Contacter le support · Bêta v0.1";a.style.cssText="display:block;text-align:center;padding:8px;color:#ffd166;pointer-events:auto";dock.appendChild(a)}
  var f0=q("ad-boot-fill"),n0=q("ad-boot-pct"),t0=q("ad-boot-txt");if(f0)f0.style.width="4%";if(n0)n0.textContent="4 %";if(t0)t0.textContent="Chargement du jeu…";
  var iv=setInterval(function(){if(window.__bootPris){clearInterval(iv);return}pose(4+31*Math.min(1,d.scripts.length/N))},200);
  window.addEventListener("error",function(e){var s=e&&e.target;if(s&&s.tagName==="SCRIPT"&&/three(\.min)?\.js|preloader\.js/.test(s.src||"")){rate=1;setTimeout(panne,300)}},true);
@@ -933,7 +933,7 @@ html.short body .tui-slot b,html.short body .tui-card small,html.short body .en2
 <div id="app"></div>
 <div id="fx"></div>
 <script src="installer.js?v=356"></script>
-<script src="assistance.js?v=362"></script>
+<script src="assistance.js?v=363"></script>
 <script src="vendor/three-r128/three.min.js"></script>
 <script src="compact.js?v=327"></script>
 <script src="fluide.js?v=329"></script>
@@ -957,7 +957,7 @@ html.short body .tui-slot b,html.short body .tui-card small,html.short body .en2
 <script src="aaa.js?v=324"></script>
 <script src="decors_campagne.js?v=311"></script>
 <script src="economie.js?v=356"></script>
-<script src="camps.js?v=356"></script>
+<script src="camps.js?v=363"></script>
 <script src="jauge.js?v=295"></script>
 <script src="pouvoirs.js?v=336"></script>
 <script src="maitrise.js?v=361"></script>
@@ -4840,7 +4840,7 @@ function vDragons(){
  const own=Object.keys(SV.owned),tp=SV.team.filter(id=>SV.owned[id]).reduce((a,id)=>a+pOwn(id),0);
  return nav('Mes dragons')+`${reserveEclats()}${TeamUI.barre(SV.team,5,{key:'team',pw:pOwn})}<div class="sortbar"><span class="sum">${own.length} sur ${R.filter(c=>!c.npc).length} débloqués · puissance de ton équipe ${tp}</span></div>${teamTools()}${window.Camps?Camps.barre('team',SV.team.filter(id=>SV.owned[id])):''}
  <div class="grid" data-atlas="collection">${R.filter(c=>!c.npc).map(c=>{const o=SV.owned[c.id];
-  if(!o)return dcard(c,{cls:'locked',head:`<p class="lockt">${Economie.delai(SV,c.id)||(c.x?'Pas encore débloqué':`À débloquer · éclats ${SV.sh[c.id]||0}/${shNeed(c.id)}`)}</p>`,foot:`<button class="btn ghost" data-view="${c.id}">Aperçu</button>`});
+  if(!o)return dcard(c,{cls:'locked',head:`<p class="lockt">${Economie.delai(SV,c.id)||(c.x&&!(shPlein(c)&&!c.cote)?'Pas encore débloqué':`À débloquer · éclats ${SV.sh[c.id]||0}/${shNeed(c.id)}`)}</p>`,foot:`<button class="btn ghost" data-view="${c.id}">Aperçu</button>`});
   return dcard(c,{l:o.l,s:o.s,head:`<p class="lv">${stars(o.s)||'<small>aucune étoile</small>'}${SV.team.includes(c.id)?' <span class="inteam">dans l’équipe</span>':''}${window.Equip?Equip.repere(c.id):''}</p>${window.Etoiles?Etoiles.eclats(c.id):''}`,foot:`<button class="btn" data-view="${c.id}">Voir et améliorer</button><button class="btn ghost" data-team="${c.id}">${SV.team.includes(c.id)?'Retirer de l’équipe':'＋ Équipe'}</button>`})}).join('')}</div>`;
 }
 function vChests(){
@@ -4855,7 +4855,7 @@ function vDragon(){
  return (S.retourDefi?nav(c.name,'evt','Événements'):nav(c.name,'dragons','Mes dragons'))+`<aside class="fiche${S.bump?' bump':''}">
  <div class="fnav"><button class="btn ghost" data-view="${ids[(i-1+n)%n]}" aria-label="Dragon précédent">←</button><span>${i+1} / ${n}</span><button class="btn ghost" data-view="${ids[(i+1)%n]}" aria-label="Dragon suivant">→</button></div>
  <h2>${c.name}</h2><p class="sub">${c.role} · ${c.cls}</p><p>${elChip(c)} <span class="rar" style="color:${RARS[c.rar].c}">${RARS[c.rar].n}</span></p>${window.Camps?Camps.fiche(c):''}
- ${o?`<p class="lv"><b>Niveau ${l}</b> ${stars(st)||'<small>aucune étoile</small>'} · Puissance <b>${pOwn(c.id)}</b></p>${window.Etoiles?Etoiles.fiche(c.id):''}`:`<p class="lockt">Pas encore débloqué — ${window.Camps?Camps.origine(c):'consulte les conditions de recrutement'}. Statistiques au niveau 1.</p>${c.x?'':lockBar(c.id)}`}${(!o||o.s<5)&&(!TRI.some(t=>t.id===c.id)||o)?panneauEclats(c.id):''}
+ ${o?`<p class="lv"><b>Niveau ${l}</b> ${stars(st)||'<small>aucune étoile</small>'} · Puissance <b>${pOwn(c.id)}</b></p>${window.Etoiles?Etoiles.fiche(c.id):''}`:`<p class="lockt">Pas encore débloqué — ${window.Camps?Camps.origine(c):'consulte les conditions de recrutement'}. Statistiques au niveau 1.</p>${c.x&&!(shPlein(c)&&!c.cote)?'':lockBar(c.id)}`}${shCote(c.id)?SV.sh[c.id]?`<p class="sub">Éclats déjà à toi : ${SV.sh[c.id]}, gardés pour ses étoiles.</p>`:'':(!o||o.s<5)&&(!TRI.some(t=>t.id===c.id)||o)?panneauEclats(c.id):''}
  <div class="fstats">${rows.map(([nm,a,b])=>`<span><em>${nm}</em><b>${Math.round(a)}</b><i>${o&&!max&&b>a?'+'+Math.round(b-a):''}</i></span>`).join('')}</div>
  ${o?`${(()=>{const cp=!max&&l>=dPlaf();return `<button class="btn big" data-lvl="${c.id}"${max||cp||SV.gold<cost?' disabled':''}>${max?'Niveau maximum':cp?`<i class="pic pic-cad"></i> Niveau de compte ${Math.ceil((l+1-DPLAF.b)/DPLAF.a)} requis`:`Monter au niveau ${l+1} — ${cost} or`}</button>${max||cp?'':lvlMaxBtn(c.id,l)}${cp?`<p class="sub dbcap">Ton compte est niveau ${nivCpt()} : tes dragons montent jusqu’au niveau ${dPlaf()}. Gagne de l’XP de compte : Mode Histoire, campagne, expédition, donjon, épreuves, quêtes.</p>`:''}`})()}${!max&&l<dPlaf()&&SV.gold<cost?`<p class="sub">Il te manque ${cost-SV.gold} or.</p>`:''}
  <button class="btn ghost" data-team="${c.id}">${inT?'Retirer de l’équipe':SV.team.filter(x=>SV.owned[x]).length>=5?'Mettre dans l’équipe (remplace le moins puissant)':'Ajouter à l’équipe'}</button>`:''}
@@ -5000,9 +5000,10 @@ function stageLoot(d,first,simu,histoire=false){
 }
 function simBox(T){if(window.Butin)return Butin.rappel(T);const fr=Object.keys(T.fr);
  return `<div class="simr"><h3>Simulation ×${T.n}</h3><div class="loot">${curLt(T.gold,'','or')}${curLt(T.steel,'st','acier')}${fr.map(t=>frLt([+t,T.fr[t]])).join('')}${T.chest?`<div class="lt new"><span class="chest sm" style="--c:${CH.bois.c}"><i></i></span><span><b>${T.chest} ${CH.bois.n.toLowerCase()}</b></span></div>`:''}${T.gear.map(g=>gearLt(g)).join('')}</div></div>`}
-/* éclats pour gagner l'étoile suivante (0★→1★, 1★→2★… 4★→5★) ; un tirage de coffre vaut DOUB éclats ; débloquer un dragon des coffres : UNL éclats selon sa rareté (dragons exclusifs : 10) */
-const STC=[10,20,30,50,80],DOUB=10,UNL={C:10,R:30,E:80,L:120},STCT=STC.slice(0,4).join(', ')+' puis '+STC[4],shNeed=id=>{const o=SV.owned[id];if(o)return o.s<5?STC[o.s]:10;const c=byId(id);return c&&!c.x&&UNL[c.rar]||10};
-function lockBar(id){const n=SV.sh[id]||0,k=shNeed(id);return `<div class="etx"><span class="etl">Éclats</span><span class="etj"><i style="width:${Math.min(100,Math.round(n/k*100))}%"></i></span><b>${n}/${k}</b></div><p class="sub">Chaque tirage de coffre donne ${DOUB} éclats de ce dragon. Il en faut ${k} pour le débloquer.</p>`}
+/* éclats pour gagner l'étoile suivante (0★→1★, 1★→2★… 4★→5★) ; un tirage de coffre vaut DOUB éclats ; débloquer un dragon des coffres, des perles ou de la Côte : UNL éclats selon sa rareté (les autres dragons exclusifs : 10).
+   PDEB (v363) : prix en perles d'UN éclat tant que le dragon n'est pas débloqué ; ensuite, prix des étoiles (SHP, LEGP) */
+const STC=[10,20,30,50,80],DOUB=10,UNL={C:10,R:30,E:80,L:120},PDEB={R:12,E:35,L:100},shPlein=c=>!c.x||!!c.cote||LEG.includes(c.id)&&!Economie.premium(c.id),STCT=STC.slice(0,4).join(', ')+' puis '+STC[4],shNeed=id=>{const o=SV.owned[id];if(o)return o.s<5?STC[o.s]:10;const c=byId(id);return c&&shPlein(c)&&UNL[c.rar]||10};
+function lockBar(id){const n=SV.sh[id]||0,k=shNeed(id);return `<div class="etx"><span class="etl">Éclats</span><span class="etj"><i style="width:${Math.min(100,Math.round(n/k*100))}%"></i></span><b>${n}/${k}</b></div><p class="sub">${byId(id).x?`Ses éclats s’achètent dans la boutique du butin : ${PDEB.L} perles l’un.`:`Chaque tirage de coffre donne ${DOUB} éclats de ce dragon.`} Il en faut ${k} pour le débloquer.</p>`}
 function addSh(id,n,retrait=false,recrue=0){   /* recrue : dragon tout juste gagné (son film vient de passer), l'étoile qui suit prend le panneau court */
  if(!byId(id)||byId(id).npc||!Number.isSafeInteger(n)||n<0)return '';
  const acquis=Economie.repartir(SV,id,n,retrait);
@@ -5081,14 +5082,17 @@ function triLegacy(){
  }
  SV.sermentsV1=1;
 }
-const shVerrou=id=>Economie.premium(id)||Economie.attente(SV,id)>0||arenaOnly(id)||!SV.owned[id]&&!!(window.Camps?Camps.isChamp(id):TRI.some(T=>T.id===id));
+const shCote=id=>!SV.owned[id]&&!!byId(id)?.cote;
+const shVerrou=id=>shCote(id)||Economie.premium(id)||Economie.attente(SV,id)>0||arenaOnly(id)||!SV.owned[id]&&!!(window.Camps?Camps.isChamp(id):TRI.some(T=>T.id===id));
 // Vérifier à nouveau le catalogue et le solde au clic, y compris depuis une fiche de dragon.
 function devisEclats(cmd,id,liste){
  const d=byId(id);
  if(!d||d.npc||d.djOnly||shVerrou(id))return null;
  let offre,mon,devise;
- if(cmd==='qbuy'&&LEG.includes(id)){offre=Economie.offre(SV,id,1,LEGP);mon='perles';devise='pearl'}
- else if(cmd==='sh'&&SHP[d.rar]&&(liste||shardOffer()).some(z=>z.id===id)){offre=Economie.offre(SV,id,5,SHP[d.rar]);mon='perles';devise='pearl'}
+ // pas encore débloqué : lots de 5 au prix PDEB, sans jamais vendre plus que ce qui manque
+ const neuf=()=>{const n=Math.min(5,Math.max(1,shNeed(id)-(SV.sh[id]||0)));return Economie.offre(SV,id,n,n*PDEB[d.rar])};
+ if(cmd==='qbuy'&&LEG.includes(id)){offre=SV.owned[id]?Economie.offre(SV,id,1,LEGP):neuf();mon='perles';devise='pearl'}
+ else if(cmd==='sh'&&SHP[d.rar]&&(liste||shardOffer()).some(z=>z.id===id)){offre=SV.owned[id]?Economie.offre(SV,id,5,SHP[d.rar]):neuf();mon='perles';devise='pearl'}
  else if(cmd==='sh2'&&d.x&&SV.owned[id]){offre=Economie.offre(SV,id,10,80);mon='médailles';devise='medal'}
  return offre?{...offre,x:cmd+':'+id,mon,devise,a:SV[devise]}:null;
 }
@@ -5146,7 +5150,7 @@ function vShop(){
   <div class="sh-card feat" style="--ac:#ffd166"><span class="sh-badge" style="background:#ffd166">MAÎTRE</span><div><div class="sh-art sq"><img loading="lazy" src="img/shop/forge_maitre.webp" alt="Caisse de maître"></div><h3>Caisse de maître</h3><p class="sub">Très fortes chances de module Épique ou Légendaire</p><div class="sh-odds"><span class="r1">Vert 35%</span><span class="r2">Violet 40%</span><span class="r3">Or 15%</span></div></div>${B('forge:3',180,'acier',SV.steel)}</div>
   <div class="sh-card" style="--ac:#94a3b8"><span class="sh-badge" style="background:#64748b">ACIER</span><div><div class="sh-art sq"><img loading="lazy" src="img/shop/forge_recyclage.webp" alt="Recyclage rapide"></div><h3>Recyclage rapide</h3><p class="sub">${junk.length?`Fond tes <b>${junk.length} module${junk.length>1?'s':''} gris</b> inutilisés en acier`:'Aucun module gris libre à recycler'}</p><div class="sh-odds"><span>Ne touche pas aux modules équipés</span></div></div><button class="btn big" data-x="junk"${junk.length?'':' disabled'}>${junk.length?`Recycler · +${jv} acier`:'Rien à recycler'}</button></div>
   </div></div>`}
- if(t===2){const liste=shardOffer();return head+`<div class="sh-vault"><p class="sh-lead">Les perles se gagnent en Expédition, au Donjon et dans les quêtes. Limite partagée de 10 éclats par dragon chaque jour à 0 h UTC. Une recharge par dragon pour 40 gemmes.</p>${note}<div class="sh-sec"><h3>Éclats du Jour</h3><small>Rotation quotidienne · jusqu’à 5 éclats</small></div><div class="sh-grid row5">${liste.map(c=>{const o=SV.owned[c.id],cur=SV.sh[c.id]||0,need=shNeed(c.id),pct=Math.min(100,Math.round(cur/Math.max(1,need)*100)),ac=c.el==='lumiere'?'#d97706':((ELS[c.el]&&ELS[c.el].c)||'#ffd166'),art=ART[c.id]?`<div class="sh-sh-art"><img loading="lazy" src="${ARTD}${c.id}-bd.webp" alt="${c.name}"></div>`:`<div class="sh-pedestal">${pic(c)}</div>`;if(shVerrou(c.id))return card(`${art}<h3>${c.name}</h3><div class="sh-prog"><i style="width:${pct}%"></i></div>`,`Champion à gagner dans les Épreuves légendaires · ${cur}/${need} éclats`,'Éclats en vente une fois gagné','<button class="btn big" disabled>Verrouillé</button>',ac,'ÉPREUVES');return card(`${art}<h3>${c.name}</h3><div class="sh-prog"><i style="width:${pct}%"></i></div>`,`${o?(stars(o.s)||'0★'):'Pas encore débloqué'} · ${cur}/${need} éclats`,'',boutonEclats('sh',c.id,liste),ac,o?(RARS[c.rar]&&RARS[c.rar].n):'NOUVEAU')}).join('')}</div><h3>Légendaires des perles</h3><div class="djl">${LEG.filter(id=>!Economie.premium(id)).map(id=>{const c=byId(id),o=SV.owned[id],max=o&&o.s>=5;return `<div class="djf">${pic(c)}<span class="dji"><b>${c.name}</b><small>${c.role} · ${c.cls} · ${o?`recruté, ${o.s}★`:'à recruter'} · ${max?'Maximum':(SV.sh[id]||0)+' / '+shNeed(id)+' éclats'}</small></span><button class="btn ghost" data-view="${id}">Voir</button>${boutonEclats('qbuy',id)}</div>`}).join('')}</div></div>`}
+ if(t===2){const liste=shardOffer();return head+`<div class="sh-vault"><p class="sh-lead">Les perles se gagnent en Expédition, au Donjon et dans les quêtes. Débloquer un légendaire demande ${UNL.L} éclats à ${PDEB.L} perles l’un. Une fois débloqué, ses étoiles coûtent moins cher. Limite partagée de 10 éclats par dragon chaque jour à 0 h UTC. Une recharge par dragon pour 40 gemmes.</p>${note}<div class="sh-sec"><h3>Éclats du Jour</h3><small>Rotation quotidienne · jusqu’à 5 éclats</small></div><div class="sh-grid row5">${liste.map(c=>{const o=SV.owned[c.id],cur=SV.sh[c.id]||0,need=shNeed(c.id),pct=Math.min(100,Math.round(cur/Math.max(1,need)*100)),ac=c.el==='lumiere'?'#d97706':((ELS[c.el]&&ELS[c.el].c)||'#ffd166'),art=ART[c.id]?`<div class="sh-sh-art"><img loading="lazy" src="${ARTD}${c.id}-bd.webp" alt="${c.name}"></div>`:`<div class="sh-pedestal">${pic(c)}</div>`;if(shVerrou(c.id))return card(`${art}<h3>${c.name}</h3><div class="sh-prog"><i style="width:${pct}%"></i></div>`,shCote(c.id)?'À libérer sur la Côte des Brisants (Aventure)'+(cur?` · ${cur} éclat${cur>1?'s':''} déjà à toi`:''):`Champion à gagner dans les Épreuves légendaires · ${cur}/${need} éclats`,shCote(c.id)?'Éclats en vente après sa libération':'Éclats en vente une fois gagné','<button class="btn big" disabled>Verrouillé</button>',ac,shCote(c.id)?'CÔTE':'ÉPREUVES');return card(`${art}<h3>${c.name}</h3><div class="sh-prog"><i style="width:${pct}%"></i></div>`,`${o?(stars(o.s)||'0★'):'Pas encore débloqué'} · ${cur}/${need} éclats`,'',boutonEclats('sh',c.id,liste),ac,o?(RARS[c.rar]&&RARS[c.rar].n):'NOUVEAU')}).join('')}</div><h3>Légendaires des perles</h3><div class="djl">${LEG.filter(id=>!Economie.premium(id)).map(id=>{const c=byId(id),o=SV.owned[id],max=o&&o.s>=5;return `<div class="djf">${pic(c)}<span class="dji"><b>${c.name}</b><small>${c.role} · ${c.cls} · ${o?`recruté, ${o.s}★`:'à recruter'} · ${max?'Maximum':(SV.sh[id]||0)+' / '+shNeed(id)+' éclats'}</small></span><button class="btn ghost" data-view="${id}">Voir</button>${boutonEclats('qbuy',id)}</div>`}).join('')}</div></div>`}
  const ex=R.filter(c=>c.x&&!c.npc&&!c.djOnly&&!shVerrou(c.id)&&SV.owned[c.id]),plaf=Math.min(MAXLVL,dPlaf()),tomeId=SV.team.filter(id=>SV.owned[id]&&SV.owned[id].l<plaf).sort((x,y)=>SV.owned[x].l-SV.owned[y].l)[0],tomeC=tomeId&&byId(tomeId),tomeLv=tomeId&&SV.owned[tomeId].l;
  return head+`<div class="sh-vault"><p class="sh-lead">Médailles de première victoire, de classement et de raid. Les achats partagent la limite de 10 éclats par dragon et par jour avec les autres boutiques et les gains de combat.</p>${note}<div class="sh-sec"><h3>Trésors des Épreuves</h3><small>Échange de médailles</small></div><div class="sh-grid">
  ${card(`<div class="sh-art sq"><img loading="lazy" src="img/shop/gold_500.webp" alt="Bourse d'or"></div><h3>Bourse de 800 or</h3>`,'Pour monter les niveaux de tes dragons','&nbsp;',B('rel:gold',25,'médailles',SV.medal),'#ffd166')}
@@ -5418,7 +5422,7 @@ function vHome(){
  if(window.QG3D)return QG3D.vue();
  const st=Math.max(1,campNext()),own=Object.keys(SV.owned).length,nc=nChests(),
   L=[['camp','Campagne',SV.stage>=campLimit()&&campLimit()<NSTAGE?campHint():SV.stage>=NSTAGE?'Terminée · rejoue pour gagner du butin':`${WORLDS[Math.floor((st-1)/6)][1]} · étape ${st}/${NSTAGE}`,'main'],['exp','Expédition',`Palier ${SV.ex.pal||1} · ${Math.min(10,SV.ex.node)}/10 · perles`],['tri','Épreuves légendaires',(window.Camps?'Champions des 5 camps · médailles':'Astraé, Nihil · médailles')],['dragons','Mes dragons',`${own} sur ${R.filter(c=>!c.npc).length}`],['chests','Coffres',nc?nc+' à ouvrir':'aucun pour l’instant',nc?'hot':''],['shop','Boutique','Coffres, forge, éclats, reliques'],['pvp','Arène en ligne',(window.Classement?'Duel en direct · arène classée':'3 contre 3, chacun son appareil')]];if(window.Donjon)L.push(Donjon.lieu());if(window.Caverne)L.push(Caverne.lieu());if(window.Titans)L.push(Titans.lieu());
- return `<div class="hub"><header class="hubtop"><h1 class="logo">Arène des Dragons<small class="ver" data-v="362">Bêta v0.1</small></h1><div class="hubres"><span class="gold">${SV.gold} or</span><span class="gem">${SV.gems} gemmes</span><span class="st">${SV.steel} acier</span><span class="pe">${SV.pearl} perles</span><span class="md">${SV.medal} médailles</span></div>${window.Compte?Compte.puce():''}</header>
+ return `<div class="hub"><header class="hubtop"><h1 class="logo">Arène des Dragons<small class="ver" data-v="363">Bêta v0.1</small></h1><div class="hubres"><span class="gold">${SV.gold} or</span><span class="gem">${SV.gems} gemmes</span><span class="st">${SV.steel} acier</span><span class="pe">${SV.pearl} perles</span><span class="md">${SV.medal} médailles</span></div>${window.Compte?Compte.puce():''}</header>
  ${S.toast?`<p class="toast hubtoast">${S.toast}</p>`:''}
  <nav class="hubl" aria-label="Menu principal">${L.map((x,i)=>`<button class="hl ${x[3]||''}" data-go="${x[0]}" data-h="${i}"><b>${x[1]}</b><span>${x[2]}</span></button>`).join('')}</nav>
  <footer class="hubbar">${window.Donjon?'':'<button class="btn ghost hot" data-go="dj">Donjon</button>'}${window.Histoire?Histoire.bouton():''}${window.Atelier?Atelier.bouton():''}<button class="btn ghost hot" data-go="quests">Quêtes${qready()?`<span class="badge">${qready()}</span>`:''}</button>${window.Camps?'<button class="btn ghost hot" data-go="camps">Camps</button>':''}<button class="btn ghost" data-go="duel">Duel local</button>${window.Compte?'':'<button class="btn ghost" data-go="acct">Compte</button>'}<button class="btn ghost fsb" data-x="fs" aria-label="Plein écran" title="Plein écran">${FSI}<span>${fsEl()?'Quitter le plein écran':'Plein écran'}</span></button><button class="btn ghost sndb" data-x="snd">Réglages audio</button><button class="btn ghost" data-act="gfx">Graphismes : ${['bas','moyens','élevés'][QL]}</button><details class="hrules"><summary class="btn ghost">Règles</summary>${(vHome0().match(/<ul class="rules">[\s\S]*?<\/ul>/)||[''])[0]}</details><span class="hubhint">Fais glisser pour tourner · clique un lieu ou son étiquette</span></footer></div>`;
