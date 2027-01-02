@@ -176,25 +176,42 @@ body.et3d #gl{display:block!important;visibility:visible;z-index:8999;filter:non
  }
 
  /* ---------- file d'attente : la cérémonie attend que l'écran soit calme ---------- */
- const Q=[];let occupe=false,veille=0,calme=0;
- function file(id,avant,apres){
-  try{if(!B||apres<=avant)return;Q.push({id,avant,apres});prepare(apres);avance(id,apres);if(!veille)veille=setInterval(tic,200)}catch(e){}
+ /* v361 : la file est dans la partie (SV.etq = [{id,avant,apres,c}], c : panneau court). Une étoile gagnée puis page fermée, ou gagnée en plein combat, sera montrée plus tard. */
+ let occupe=null,veille=0,calme=0,repos=0;
+ const bonne=e=>{const o=e&&B.byId(e.id)&&B.SV.owned[e.id];return !!o&&e.apres>e.avant&&e.avant>=0&&e.apres<=5&&o.s>=e.apres};
+ const attente=()=>{const S=B&&B.SV,q=S&&S.etq;if(!q)return[];const l=Array.isArray(q)?q.filter(bonne):[];if(l.length)return l.length===q.length?q:(S.etq=l);delete S.etq;return[]};
+ function retire(sv,e,tout){const q=sv.etq;if(!Array.isArray(q))return;if(tout)q.length=0;else{const i=q.indexOf(e);if(i>=0)q.splice(i,1)}if(!q.length)delete sv.etq;if(B.SV===sv&&B.save&&!(window.Compte&&Compte.distant&&Compte.distant()))B.save()}   /* une partie plus récente attend d'être reprise : ne rien écrire par-dessus */
+ const lit=e=>{if(!e.c&&!pro(e)){prepare(e.apres);avance(e.id,e.apres)}};
+ function file(id,avant,apres,neuf){
+  try{if(!B||apres<=avant)return;const S=B.SV,q=Array.isArray(S.etq)?S.etq:(S.etq=[]),x=q.find(e=>e.id===id&&e!==occupe);
+   if(x){x.avant=Math.min(x.avant,avant);x.apres=Math.max(x.apres,apres)}else q.push(neuf?{id,avant,apres,c:1}:{id,avant,apres});
+   if(q[0].id===id)lit(q[0]);if(!veille)veille=setInterval(tic,200)}catch(e){}
  }
+ /* étoiles restées en attente d'une visite précédente (ou d'un autre appareil) : reprises une fois l'écran calme */
+ const reprend=()=>{try{if(veille||!B||!attente().length)return;repos=2500;calme=0;lit(B.SV.etq[0]);veille=setInterval(tic,200)}catch(e){}};
  /* le film arrive pendant que l'écran se calme */
  const avance=(id,n)=>{try{if(window.SonMoment)SonMoment.prepare(...(filmOk({})?['etoile',{n,c:B.byId(id),film:1}]:[matchMedia('(prefers-reduced-motion: reduce)').matches?'etoile-courte':'etoile',{n,c:B.byId(id)}]))}catch(e){}};
  const prepare=n=>{try{if(B.V&&window.FilmMoment&&n>0&&n<6)FilmMoment.charge('etoile-'+n)}catch(e){}};
  /* vrai hors de tout combat, bataille du Raid en groupe comprise */
- const hors=()=>!!B.S&&B.S.screen!=='battle'&&!(window.Guilde&&Guilde.pris&&Guilde.pris());
+ const libre=()=>!!B.S&&B.S.screen!=='draft'&&!(window.Guilde&&Guilde.pris&&Guilde.pris());
+ /* v361 : combat gagné seul, récompenses à l'écran (jamais à plusieurs, en Arène ni pendant la fin de l'Histoire) */
+ const gagne=()=>{const g=B.G;return !!(g&&g.over&&g.rew&&!g.rew.lost&&document.querySelector('.endbox,.bt-fin')&&!g.gcoop&&!g.serment&&!B.S.pvp&&!['pvp','duel','rank'].includes(g.mode)&&!['raid','gcamp','h2','arena5','prologue'].includes(g.kind))};
+ const hors=()=>libre()&&(B.S.screen!=='battle'||gagne());
+ const AUTRES='.fsov,#dem,#archipel.flying,.cutin,#fmo,#dd-ov,.niv-ov,.dbov,.cpov,.cniv,.caaa-ov,.hs:not(.sort),#serment-final,#abyss-opening,#ad-boot:not(.out),#onb-timecard,#onb-daily-modal,#onb-tut,#mix-clans,.qg-modal-bg,#veille.on,#veille.prise,dialog[open]';
  /* Braséro a deux films à lui : son éveil (première étoile) et ses cinq étoiles, une seule fois chacun */
- const prologue=e=>{const k=e.id==='brasero'?(e.apres>=5?'cinq':e.avant===0?'brasero':''):'';return k&&window.FilmMoment?FilmMoment.premiere(k,{garde:hors}).catch(()=>{}):Promise.resolve()};
+ const pro=e=>{const k=e.id==='brasero'?(e.apres>=5?'cinq':e.avant===0?'brasero':''):'';return k&&window.FilmMoment&&FilmMoment.possible()&&!FilmMoment.vu(k)?k:''};
+ const prologue=e=>{const k=pro(e);return k?FilmMoment.premiere(k,{garde:hors}).catch(()=>{}):Promise.resolve()};
  function tic(){
-  if(occupe)return;if(!Q.length){clearInterval(veille);veille=0;return}
-  const S=B.S,ok=S&&hors()&&!(S.screen==='open'&&S.open&&!S.open.done)&&!document.querySelector('.cutin,#fmo,#dd-ov')&&!(window.DeblocDragon&&DeblocDragon.occupe&&DeblocDragon.occupe());
+  if(occupe)return;const L=attente();if(!L.length){clearInterval(veille);veille=0;return}
+  const S=B.S,DD=window.DeblocDragon,FH=window.FilmHistoire,ok=S&&hors()&&!document.hidden&&!(S.screen==='open'&&S.open&&!S.open.done)&&!document.querySelector(AUTRES)&&!(DD&&(DD.occupe&&DD.occupe()||DD.hasPending&&DD.hasPending()))&&!(FH&&FH.plein&&FH.plein())&&!(window.Histoire&&Histoire.actif&&Histoire.actif());
   if(!ok){calme=0;return}
   const now=performance.now();if(!calme){calme=now;return}
-  if(now-calme<(S.screen==='open'?1300:120))return;
-  const e=Q.shift();calme=0;occupe=true;
-  prologue(e).then(()=>hors()?ceremonie(e.id,e.avant,e.apres):void Q.unshift(e)).catch(()=>{}).then(()=>{occupe=false;try{B.render()}catch(x){}});
+  if(now-calme<Math.max(repos,S.screen==='battle'?1600:S.screen==='open'?1300:120))return;
+  const e=L[0],sv=B.SV,g=B.G;calme=repos=0;occupe=e;
+  /* Braséro : son film à lui remplace la cérémonie filmée, le panneau des gains suit */
+  prologue(e).then(vu=>hors()&&B.SV===sv?ceremonie(e.id,e.avant,e.apres,{court:vu===true||!!e.c,reste:L.length}):'non').catch(()=>'').then(r=>{
+   occupe=null;if(r!=='non')retire(sv,e,r==='tout');const n=attente()[0];if(n)lit(n);
+   if(B.S.screen!=='battle'||B.G!==g)try{B.render()}catch(x){}});
  }
 
  /* ---------- outils ---------- */
@@ -266,10 +283,10 @@ body.et3d #gl{display:block!important;visibility:visible;z-index:8999;filter:non
  function ceremonie(id,avant,apres,opt={}){
   return new Promise(res=>{
    let fin=false;
-   const fermer=()=>{if(fin)return;fin=true;try{C&&C.stop()}catch(e){}C=null;res()};
+   const fermer=r=>{if(fin)return;fin=true;try{C&&C.stop()}catch(e){}C=null;res(r)};
    apres=Math.max(1,Math.min(5,apres|0));avant=Math.max(0,Math.min(apres-1,avant|0));
    const fixe=()=>{try{if(B.ART&&B.ART[id])charge(B.ARTD+id+'.webp',1800).then(go);else go(false)}catch(e){go(false)}};
-   const go=img=>{try{lance(id,avant,apres,Object.assign({},opt,{img}),fermer)}catch(e){try{console.warn('Etoiles : cérémonie abandonnée',e)}catch(x){}const d=document.getElementById('etc');if(d)d.remove();fermer()}};
+   const go=img=>{if(opt.reste&&!hors())return fermer('non');try{lance(id,avant,apres,Object.assign({},opt,{img}),fermer)}catch(e){try{console.warn('Etoiles : cérémonie abandonnée',e)}catch(x){}const d=document.getElementById('etc');if(d)d.remove();fermer()}};
    /* v331 : le film « Ascension » avec le dragon posé dessus ; sinon la cérémonie d'avant */
    if(!filmOk(opt))return fixe();
    try{lanceFilm(id,avant,apres,opt,fermer).then(ok=>{if(!ok&&!fin)fixe()},()=>{if(!fin)fixe()})}catch(e){console.warn('Etoiles : film',e);const d=document.getElementById('etc');if(d)d.remove();fixe()}
@@ -292,26 +309,26 @@ body.et3d #gl{display:block!important;visibility:visible;z-index:8999;filter:non
   if(apres>=5)deb=(deb?deb+'<br>':'')+'<b>Étoiles au maximum.</b> Les prochains doublons donneront des gemmes.';
   return{rows,deb};
  }
- const panneau=(c,apres,{rows,deb})=>`<div class="etc-pan"><h2 class="etc-tt t${tier(apres)}">${c.name} ${apres>=5?'atteint':'passe à'} <span style="white-space:nowrap"><b>${apres} étoile${apres>1?'s':''}</b> !</span></h2>
+ const panneau=(c,apres,{rows,deb},n)=>`<div class="etc-pan"><h2 class="etc-tt t${tier(apres)}">${c.name} ${apres>=5?'atteint':'passe à'} <span style="white-space:nowrap"><b>${apres} étoile${apres>1?'s':''}</b> !</span></h2>
    <p class="etc-sub">Ses PV et son attaque augmentent.</p>
    <div class="etc-rows">${rows.map(r=>`<div class="etc-row"><em>${r[0]}</em><span class="a">${r[1]}</span><i>→</i><b>${r[1]}</b><small>+${r[2]-r[1]}</small></div>`).join('')}</div>
    ${deb?`<p class="etc-deb">${deb}</p>`:''}
-   <button class="btn big etc-ok">Continuer</button></div>`;
+   <button class="btn big etc-ok">Continuer</button>${n>1?`<button class="btn ghost etc-tout">Tout passer (${n})</button>`:''}</div>`;
  /* ---------- v331 : la cérémonie sur le film « Ascension » ----------
     Les cinq films montrent un socle vide qui s'allume, puis les étoiles. Le vrai dragon du joueur (modèle 3D du jeu) est posé dessus,
     éclairé par la couleur du film ; il prend son élan et rugit au moment de l'éclair (3,6 s, comme dans les films).
     Une scène à part, dessinée par le moteur du jeu : rien de la scène en cours n'est touché. Film impossible : la cérémonie d'avant (lance). */
  /* [couleur du cercle, lumière du ciel, centre du cercle (0 = haut de l'image), hauteur de la caméra (degrés)] */
  const FILMS=[null,['#ff8f45','#8f97d6',.785,9.4],['#4aa8ff','#5fb2c4',.8,11],['#b45cff','#8a78dc',.765,7],['#ffab2e','#b8ab78',.84,7.6],['#cfeeff','#6fa6d8',.85,6.8]];
- let plein=false,filmKO=-1e9;   /* film pas venu : pas de nouvel essai pendant une minute */
- const filmOk=opt=>performance.now()-filmKO>6e4&&!opt.court&&!opt.manuel&&!!(window.FilmMoment&&FilmMoment.possible()&&window.THREE&&B.V&&B.T3&&B.idle&&B.twRun)&&!perdu();
+ let plein=false,filmKO=-1e9;   /* film pas venu : pas de nouvel essai pendant 20 secondes */
+ const filmOk=opt=>performance.now()-filmKO>2e4&&!opt.court&&!opt.manuel&&!!(window.FilmMoment&&FilmMoment.possible()&&window.THREE&&B.V&&B.T3&&B.idle&&B.twRun)&&!perdu();
  const perdu=()=>{try{return B.T3.renderer.getContext().isContextLost()}catch(e){return true}};
  /* rend true si le film a pris la main (fermer sera appelé), false s'il n'est pas venu */
  function lanceFilm(id,avant,apres,opt,fermer){
   const T=window.THREE,T3=B.T3,r=T3.renderer,c=B.byId(id),F=FILMS[apres],nom='etoile-'+apres,col=(B.ELS[c.el]||{c:'#ffd166'}).c,I=infos(id,avant,apres);
   const old=document.getElementById('etc');if(old)old.remove();
   const d=document.createElement('div');d.id='etc';d.className='film';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-label',`${c.name} gagne une étoile`);d.style.setProperty('--e',col);
-  d.innerHTML=`<div class="etc-ombre"></div><canvas class="etc-cv"></canvas>${panneau(c,apres,I)}<div class="etc-ind">Touche l’écran pour passer</div><div class="etc-cache"><i>${STAR('on')}</i></div>`;
+  d.innerHTML=`<div class="etc-ombre"></div><canvas class="etc-cv"></canvas>${panneau(c,apres,I,opt.reste)}<div class="etc-ind">Touche l’écran pour passer</div><div class="etc-cache"><i>${STAR('on')}</i></div>`;
   document.body.appendChild(d);void d.offsetWidth;d.classList.add('la');
   const q=s=>d.querySelector(s),pan=q('.etc-pan'),tt=q('.etc-tt'),rws=[...d.querySelectorAll('.etc-row')],debE=q('.etc-deb'),ok=q('.etc-ok'),ind=q('.etc-ind'),cache=q('.etc-cache'),ombre=q('.etc-ombre'),cv=q('.etc-cv'),ctx=cv.getContext('2d');
   const v=FilmMoment.video(nom),bande=v.bande=window.SonMoment&&SonMoment.scene('etoile',{n:apres,c,film:1}),muet=()=>!son&&v.muted&&!(bande&&bande.tient());let sc=null,cam=null,m=null,u=null,quad=null,tex=null,sol=null,key=null,rim=null,hemi=null,anneau=null,avantL=null,L={},raf=0,stop=false,parti=false,son=false,rendu=null,renonce=null;
@@ -406,7 +423,7 @@ body.et3d #gl{display:block!important;visibility:visible;z-index:8999;filter:non
    const pT=seg(t,M2.titre,M2.titre+.4);tt.style.transform=`scale(${lerp(.6,1,eBack(pT)).toFixed(3)})`;tt.style.transformOrigin=L.land?'0 50%':'50% 50%';tt.style.opacity=pT.toFixed(3);
    rws.forEach((x,i)=>{const t0=M2.ligne+i*M2.pas,p=seg(t,t0,t0+.35),n=Math.round(lerp(I.rows[i][1],I.rows[i][2],eOut(seg(t,t0+.1,t0+.45))));x.style.opacity=p.toFixed(3);x.style.transform=`translateX(${((1-eOut(p))*24).toFixed(1)}px)`;const b=x.children[3];if(b.textContent!=String(n))b.textContent=n});
    if(debE)debE.style.opacity=seg(t,M2.ligne+3*M2.pas,M2.ligne+3*M2.pas+.35).toFixed(3);
-   const po=seg(t,M2.ok,M2.ok+.3);ok.style.opacity=po.toFixed(3);ok.classList.toggle('on',po>.5);pan.classList.toggle('on',po>.5);
+   const po=seg(t,M2.ok,M2.ok+.3);ok.style.opacity=po.toFixed(3);ok.classList.toggle('on',po>.5);pan.classList.toggle('on',po>.5);if(ok.nextSibling&&ok.nextSibling.style)ok.nextSibling.style.cssText=`margin-left:10px;opacity:${po.toFixed(3)};pointer-events:${po>.5?'auto':'none'}`;
    ind.style.opacity=(t>.8&&t<M2.ok?.9*Math.min(1,(t-.8)*2):0).toFixed(2);
   }
   let t=0,av=performance.now(),dern=0,cale=0;
@@ -425,22 +442,25 @@ body.et3d #gl{display:block!important;visibility:visible;z-index:8999;filter:non
    etincelles(t);panneauA(t);
   }
   function passer(){if(!parti){if(renonce)renonce();return}const vers=t<M2.flash-.1?M2.flash-.08:t<M2.ok?M2.ok+.35:0;if(!vers)return;if(bande&&vers>M2.flash)bande.saute();t=vers;dern=Math.min(vers,6.9);L.ts=vers>M2.flash?M2.ok:L.ts;if(vers<4)L.cri=0;try{v.currentTime=dern}catch(e){}}
-  function finir(){
+  function finir(r){
    if(stop)return;stop=true;cache.innerHTML='';cache.style.transition='opacity .22s';cache.style.opacity=1;try{B.sfx('ui')}catch(e){}
-   setTimeout(()=>{lache();fermer();cache.style.transition='opacity .3s';d.style.pointerEvents='none';pan.remove();ombre.remove();cv.remove();ind.remove();requestAnimationFrame(()=>requestAnimationFrame(()=>{cache.style.opacity=0;setTimeout(()=>d.remove(),320)}))},235);
+   setTimeout(()=>{lache();fermer(r);cache.style.transition='opacity .3s';d.style.pointerEvents='none';pan.remove();ombre.remove();cv.remove();ind.remove();requestAnimationFrame(()=>requestAnimationFrame(()=>{cache.style.opacity=0;setTimeout(()=>d.remove(),320)}))},235);
   }
-  const clav=e=>{if(['Enter',' ','Escape'].includes(e.key)){e.preventDefault();e.stopPropagation();if(t>=M2.ok)finir();else passer()}};
+  const clav=e=>{if(['Enter',' ','Escape'].includes(e.key)){e.preventDefault();e.stopPropagation();if(t>=M2.ok)finir(e.key!=='Escape'&&d.contains(document.activeElement)&&document.activeElement.classList.contains('etc-tout')?'tout':'');else passer()}};
   const vis=()=>{if(document.hidden)v.pause();else if(parti&&!v.ended)v.pars()};
-  d.addEventListener('click',e=>{e.stopPropagation();if(e.target===ok&&ok.classList.contains('on'))return finir();if(t<M2.ok)passer()});
+  d.addEventListener('click',e=>{e.stopPropagation();if(ok.classList.contains('on')&&(e.target===ok||e.target.classList.contains('etc-tout')))return finir(e.target===ok?'':'tout');if(t<M2.ok)passer()});
   ['pointerdown','touchstart','mousedown'].forEach(n=>d.addEventListener(n,e=>e.stopPropagation(),{passive:true}));
   addEventListener('keydown',clav,true);addEventListener('resize',place);document.addEventListener('visibilitychange',vis);
   C={stop:()=>{},aller:x=>{t=x},passer,finir,get t(){return t},id,film:true};
-  /* le film et le modèle doivent être là avant de lever le rideau (4 s au plus) */
+  /* le film et le modèle doivent être là avant de lever le rideau (16 s au plus : juste après l'ouverture, le film attend derrière les images chargées d'avance ; un appui n'abandonne qu'après 3,5 s) */
   return new Promise(res=>{
-   let n=0,pr=performance.now();const rate=ko=>{if(stop||parti)return;if(ko===1)filmKO=performance.now();clearInterval(iv);stop=true;C=null;lache();d.remove();res(false)};let pret=false;v.onerror=()=>rate(1);renonce=()=>{if(n>450)rate()};
+   let n=0,pr=performance.now(),presse=false;const rate=ko=>{if(stop||parti)return;if(ko===1)filmKO=performance.now();clearInterval(iv);stop=true;C=null;lache();d.remove();res(false)};let pret=false;v.onerror=()=>rate(1);renonce=()=>{if(n>3500)rate()};
    v.preload='auto';try{v.load()}catch(e){}
    const iv=setInterval(()=>{
+    if(stop)return clearInterval(iv);
     const x=performance.now();n+=Math.min(160,x-pr);pr=x;if(perdu())return rate();
+    if(n>2500&&!presse){presse=true;if(FilmMoment.presse)FilmMoment.presse(nom,v)}
+    if(n>3500&&!cache.dataset.m){cache.dataset.m=1;cache.insertAdjacentHTML('beforeend','<small style="position:absolute;left:0;right:0;bottom:12%;text-align:center;font-size:15px;color:rgba(255,255,255,.75)">Touche l’écran pour passer</small>')}
     if(!pret&&n>160){pret=true;try{scene();place()}catch(e){console.warn('Etoiles : scène',e);return rate()}}
     const modele=!window.Creat||!Creat.pret||Creat.pret(id)||n>3000,sonla=!bande||bande.arrive()||n>1900;
     if(pret&&modele&&sonla&&v.paused&&!document.hidden)v.pars().then(okv=>{if(!okv)rate()});   /* iPhone : rien n'arrive avant play() */
@@ -449,7 +469,7 @@ body.et3d #gl{display:block!important;visibility:visible;z-index:8999;filter:non
       parti=true;plein=true;res(true);const s=r.getSize(new T.Vector2());rendu=[s.x,s.y,innerWidth,innerHeight];r.setSize(L.W,L.H,false);document.body.classList.add('et3d');
       if(v.sonore()){son=true;FilmMoment.musique(1)}
       av=performance.now();boucle();requestAnimationFrame(()=>requestAnimationFrame(()=>{cache.style.opacity=0}));
-    }else if(n>4200)rate(1);
+    }else if(n>16e3)rate(1);
    },40);
   });
  }
@@ -463,14 +483,14 @@ body.et3d #gl{display:block!important;visibility:visible;z-index:8999;filter:non
 
   const d=document.createElement('div');d.id='etc';d.setAttribute('role','dialog');d.setAttribute('aria-label',`${c.name} gagne une étoile`);
   d.style.setProperty('--e',col);d.style.setProperty('--r',(B.RARS[c.rar]||{}).c||'#b8c0cc');
-  let slots='';for(let i=0;i<5;i++)slots+=`<span class="sl">${STAR(i<avant?'on':'off')}${i===apres-1?STAR('on nw'):''}</span>`;
+  let slots='';for(let i=0;i<5;i++)slots+=`<span class="sl">${STAR(i<apres-1?'on':'off')}${i===apres-1?STAR('on nw'):''}</span>`;
   d.innerHTML=`<div class="etc-fond"></div><canvas class="etc-cv"></canvas>
   <div class="etc-sc"><div class="etc-st"><span class="etr t${tier(avant)}">${slots}</span></div>
    <div class="etc-dr"><div class="etc-ray"></div><div class="etc-halo"></div>
     <div class="etc-card">${art?`<img src="${opt.img}" alt="">`:`<div class="etc-pic">${B.pic(c)}</div>`}<div class="etc-noir"></div><div class="etc-blanc"></div></div>
     <canvas class="etc-glow"></canvas><canvas class="etc-sil"></canvas></div></div>
   <div class="etc-onde"></div><div class="etc-flash"></div>
-  ${panneau(c,apres,{rows,deb})}
+  ${panneau(c,apres,{rows,deb},opt.reste)}
   <div class="etc-ind">Touche l’écran pour passer</div>`;
   (document.body||document.documentElement).appendChild(d);
   const q=s=>d.querySelector(s),fond=q('.etc-fond'),cv=q('.etc-cv'),sc=q('.etc-sc'),dr=q('.etc-dr'),ray=q('.etc-ray'),halo=q('.etc-halo'),card=q('.etc-card'),noir=q('.etc-noir'),blanc=q('.etc-blanc'),
@@ -552,7 +572,7 @@ body.et3d #gl{display:block!important;visibility:visible;z-index:8999;filter:non
    else if(t<M.chute){nw.style.opacity=0}
    else if(t<M.coup){nw.style.opacity=Math.min(1,pc*2.5).toFixed(2);nw.style.transform=`translateY(${(-(1-eIn(pc))*s*3.2).toFixed(1)}px) scale(${lerp(3.4,1,eIn(pc)).toFixed(3)}) rotate(${((1-pc)*-160).toFixed(0)}deg)`}
    else{const q=Math.sin(pr*Math.PI)*(1-pr);nw.style.opacity=1;nw.style.transform=`scale(${(1+.45*q).toFixed(3)},${(1-.3*q+(pr<.25?0:.12*q)).toFixed(3)})`}
-   const tierNow=t>=M.coup||court?tier(apres):tier(avant);rowStar.className='etr t'+tierNow;
+   const tierNow=t>=M.coup||court?tier(apres):tier(apres-1);rowStar.className='etr t'+tierNow;
    rowStar.style.transform=t>=M.coup&&t<M.coup+.4?`scale(${(1+.12*Math.sin(pr*Math.PI)).toFixed(3)})`:'';
    {const r=nw.getBoundingClientRect(),dr0=d.getBoundingClientRect();L.star={x:r.left-dr0.left+r.width/2,y:r.top-dr0.top+r.height/2}}
    // le dragon devient lumière, pulse, se tait, éclate
@@ -583,7 +603,7 @@ body.et3d #gl{display:block!important;visibility:visible;z-index:8999;filter:non
    pan.style.textAlign=land?'left':'center';
    rws.forEach((r,i)=>{const t0=M.ligne+i*M.pas,p=court?1:seg(t,t0,t0+.35),v=Math.round(lerp(rows[i][1],rows[i][2],eOut(court?1:seg(t,t0+.1,t0+.45))));r.style.opacity=p.toFixed(3);r.style.transform=`translateX(${((1-eOut(p))*24).toFixed(1)}px)`;const b=r.children[3];if(b.textContent!=String(v))b.textContent=v});
    if(debE){const p=court?1:seg(t,M.ligne+rows.length*M.pas,M.ligne+rows.length*M.pas+.35);debE.style.opacity=p.toFixed(3)}
-   const po=court?1:seg(t,M.ok,M.ok+.3);ok.style.opacity=po.toFixed(3);ok.classList.toggle('on',po>.5);pan.classList.toggle('on',po>.5);
+   const po=court?1:seg(t,M.ok,M.ok+.3);ok.style.opacity=po.toFixed(3);ok.classList.toggle('on',po>.5);pan.classList.toggle('on',po>.5);if(ok.nextSibling&&ok.nextSibling.style)ok.nextSibling.style.cssText=`margin-left:10px;opacity:${po.toFixed(3)};pointer-events:${po>.5?'auto':'none'}`;
    ind.style.opacity=(!court&&t>.8&&t<M.ok?.9*Math.min(1,(t-.8)*2):0).toFixed(2);
    if(!court)dessine(t);else ctx.clearRect(0,0,cv.width,cv.height);
   }
@@ -604,13 +624,13 @@ body.et3d #gl{display:block!important;visibility:visible;z-index:8999;filter:non
    if(t<M.flash-.05){start=performance.now()-M.flash*1000+16;dernier=M.flash-.001;if(opt.manuel)aller(M.flash)}
    else if(t<M.ok){if(bande)bande.saute(t<M.coup?M.coup-.04:null);start=performance.now()-FIN*1000;joue(Math.max(dernier,M.titre-.01),M.titre);dernier=FIN;aller(FIN)}
   }
-  function finir(){
+  function finir(r){
    if(stop)return;stop=true;cancelAnimationFrame(raf);if(bande)bande.fin(300);removeEventListener('keydown',clav,true);removeEventListener('resize',rz);
-   d.style.transition='opacity .25s';d.style.opacity=0;setTimeout(()=>d.remove(),260);try{B.sfx('ui')}catch(e){}fermer();
+   d.style.transition='opacity .25s';d.style.opacity=0;setTimeout(()=>d.remove(),260);try{B.sfx('ui')}catch(e){}fermer(r);
   }
-  const clav=e=>{if(['Enter',' ','Escape'].includes(e.key)){e.preventDefault();e.stopPropagation();t>=M.ok?finir():passer()}};
+  const clav=e=>{if(['Enter',' ','Escape'].includes(e.key)){e.preventDefault();e.stopPropagation();t>=M.ok?finir(e.key!=='Escape'&&d.contains(document.activeElement)&&document.activeElement.classList.contains('etc-tout')?'tout':''):passer()}};
   const rz=()=>{place();etat(t)};
-  d.addEventListener('click',e=>{e.stopPropagation();if(e.target===ok&&ok.classList.contains('on'))return finir();if(t<M.ok)passer()});
+  d.addEventListener('click',e=>{e.stopPropagation();if(ok.classList.contains('on')&&(e.target===ok||e.target.classList.contains('etc-tout')))return finir(e.target===ok?'':'tout');if(t<M.ok)passer()});
   ['pointerdown','touchstart','mousedown'].forEach(n=>d.addEventListener(n,e=>e.stopPropagation(),{passive:true}));
   addEventListener('keydown',clav,true);addEventListener('resize',rz);
   C={stop:()=>{stop=true;cancelAnimationFrame(raf)},aller:x=>{aller(x)},passer,finir,get t(){return t},id};
@@ -625,8 +645,8 @@ body.et3d #gl{display:block!important;visibility:visible;z-index:8999;filter:non
   if(avant==null)avant=o?Math.max(0,Math.min(4,o.s-1)):0;if(apres==null)apres=avant+1;
   return ceremonie(id,avant,apres,opt||{});
  }
- function init(pont){B=pont;styles()}
+ function init(pont){B=pont;styles();setInterval(reprend,1500)}
 
  window.Etoiles={plein:()=>plein,init,rang,mini,badge,eclats,fiche,file,ceremonie,essai,pret,achat,
-  get _c(){return C},_aller:x=>C&&C.aller(x),_passer:()=>C&&C.passer(),_finir:()=>C&&C.finir(),get _file(){return Q.length+(occupe?1:0)}};
+  get _c(){return C},_aller:x=>C&&C.aller(x),_passer:()=>C&&C.passer(),_finir:()=>C&&C.finir('non'),get _file(){return attente().length}};
 })();

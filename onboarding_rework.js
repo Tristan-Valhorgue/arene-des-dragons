@@ -766,6 +766,26 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
     return { ...d, waves, caps, text, ids: waves[waves.length - 1].map(x => x.id) };
   }
 
+  /* v361 : LE film d'une étape : '' ou un seul nom, jamais deux. Début d'un chapitre à sa première étape, face à face avant le boss ;
+     deux départs ont deux films : ils prennent chacun leur étape (1 : le Lieur et ses trois œufs, 2 : la montagne du Brasier ;
+     61 : Nihil au bord du puits, 62 : la flotte morte). La fin d'un chapitre se voit après la victoire (nextFromStoryVictory). */
+  const CINE_CH = { 0: 'cine_03', 1: 'cine_04', 2: 'cine_05', 3: 'cine_06', 4: 'cine_07', 5: 'cine_08' };
+  function filmEtape(s) {
+    const SV = J('SV'), H = window.Histoire;
+    if (!SV || !H || !H.vu || (H._etat && H._etat().off) || s < 1 || s > 100) return '';
+    if (s >= 91) return H.vu('serment-' + s) ? '' : 'serment-' + s;
+    const w = ((s - 1) / 6) | 0, k = (s - 1) % 6, a = SV.cineAAA || {}, debut = c => CINE_CH[c] && !a[CINE_CH[c]] ? CINE_CH[c] : (c >= 10 ? 'c2-' : '') + 'monde-' + c;
+    const L = s === 1 ? ['cine_02', debut(0)] : s === 2 ? [debut(0)] : s === 61 ? ['epilogue', debut(10)] : s === 62 ? [debut(10)] : k === 0 ? [debut(w)] : k === 5 ? [(w >= 10 ? 'c2-' : '') + 'boss-' + w] : [];
+    return L.find(id => /^cine_/.test(id) ? !a[id] && !!window.CineAAA : !H.vu(id)) || '';
+  }
+  /* la fin du chapitre qu'on vient de gagner, si elle n'a pas encore été vue */
+  function filmFin(s) {
+    const H = window.Histoire, w = s / 6 - 1;
+    if (s % 6 || s > 90 || !H || !H.jouer || !H.vu || (H._etat && H._etat().off)) return '';
+    const id = (w >= 10 ? 'c2-fin-' : 'fin-') + w;
+    return H.vu(id) ? '' : id;
+  }
+
   function startStoryStage(sNum, skipCine) {
     if (window.Guilde && Guilde.pris && Guilde.pris()) return;   // un combat de groupe a commencé pendant la scène
     const SV = J('SV'), stageDef = J('stageDef'), beginBattle = J('beginBattle'), gearB = J('gearB');
@@ -779,26 +799,12 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
       if (window.EnergieReliques) EnergieReliques.showToast('Ton équipe est vide : ajoute un dragon, puis relance l’étape.');
       return;
     }
-    // Cinématiques automatiques au début de chaque chapitre et avant chaque boss
+    // Le film de cette étape (un seul, voir filmEtape), puis le combat
     if (!skipCine) {
-      if (sNum >= 91 && window.Histoire?.serment?.(sNum, () => startStoryStage(sNum, true))) return;
-      const w = ((sNum - 1) / 6) | 0;
-      const stepInCh0 = (sNum - 1) % 6;
-      const seenA = (SV && SV.cineAAA) || {};
-      const aaaMap = { 0: 'cine_03', 1: 'cine_04', 2: 'cine_05', 3: 'cine_06', 4: 'cine_07', 5: 'cine_08' };
-      const he = window.Histoire && Histoire._etat ? Histoire._etat() : null;
-      if (stepInCh0 === 0 && aaaMap[w] && !seenA[aaaMap[w]] && window.CineAAA && CineAAA.play && (!he || !he.off)) {
-        CineAAA.play(aaaMap[w], { auto: true, seule: 1, couvre: 1, film: 1 }).then(() => startStoryStage(sNum, true));
-        return;
-      }
-      if (window.Histoire && Histoire.jouer && w < 15) {
-        const prefix = w >= 10 ? 'c2-' : '';
-        const cid = stepInCh0 === 0 ? (prefix + 'monde-' + w) : stepInCh0 === 5 ? (prefix + 'boss-' + w) : '';
-        if (cid && (!he || !he.off) && !Histoire.vu(cid)) {
-          Histoire.jouer(cid, { ensuite: () => startStoryStage(sNum, true) });
-          return;
-        }
-      }
+      const suite = () => startStoryStage(sNum, true), id = filmEtape(sNum);
+      if (sNum >= 91) { if (window.Histoire?.serment?.(sNum, suite)) return; }
+      else if (/^cine_/.test(id)) { CineAAA.play(id, { auto: true, seule: 1, couvre: 1, film: 1 }).then(suite); return; }
+      else if (id) { Histoire.jouer(id, { ensuite: suite }); return; }
     }
     const waitBoss = J('b3Att');
     if (sNum > 60 && !(sNum === 100 && window.SermentCombat) && waitBoss && waitBoss(sNum, () => startStoryStage(sNum, true))) return;
@@ -883,25 +889,10 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
     }
     const maxSt = (J('NSTAGE') | 0) || 100;
     const nextNum = (prevStage | 0) + 1;
-    if (prevStage % 6 === 0 && prevStage <= 90 && window.Histoire && Histoire.jouer) {
-      const w = ((prevStage / 6) | 0) - 1;
-      const he = Histoire._etat ? Histoire._etat() : null;
-      if (!he || !he.off) {
-        const afterFin = () => {
-          if (prevStage === 60) {
-            const epilogue = () => Histoire.jouer('epilogue', { ensuite: () => nextNum <= maxSt ? startStoryStage(nextNum) : leaveToStory() });
-            if (window.CineAAA && !(J('SV').cineAAA || {}).cine_10) CineAAA.play('cine_10', { auto: true, seule: 1 }).then(epilogue, epilogue);
-            else epilogue();
-          } else if (nextNum <= maxSt) {
-            startStoryStage(nextNum);
-          } else {
-            leaveToStory();
-          }
-        };
-        Histoire.jouer((w >= 10 ? 'c2-fin-' : 'fin-') + w, { ensuite: afterFin });
-        return;
-      }
-    }
+    /* v361 : la fin du chapitre, puis le village (la tour du clan s'y relève). Le film du chapitre suivant ne part plus derrière :
+       il s'ouvre quand le joueur lance la première étape. */
+    const fin = filmFin(prevStage | 0);
+    if (fin) { Histoire.jouer(fin, { ensuite: () => J('leave')('home') }); return; }
     if (nextNum <= maxSt) startStoryStage(nextNum);
     else leaveToStory();
   }
@@ -923,7 +914,7 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
       return `<div class="endbox t1"><h2>Défaite · Histoire Ch. ${chNum} (${stepInCh}/${chapterSize})</h2><p>${conseil}</p><div class="rowb">${coffreDabord ? bCo + bDr : bDr + bCo}<button class="btn" onclick="Onboarding.startStoryStage(${sNum},true)">Réessayer</button><button class="btn ghost" data-go="home">QG</button></div></div>`;
     }
     const maxStV = (J('NSTAGE') | 0) || 100;
-    const nextLabel = sNum >= maxStV ? 'Voir le Dernier Serment' : sNum === 60 ? `Étape 61 · ${chapitresHistoire()[10].s[0][0]} ▶` : sNum === 96 ? 'Le Panthéon ▶' : sNum % 6 === 0 ? `Cinématique & Chapitre ${chNum + 1} ▶` : `Étape suivante (${stepInCh + 1}/${chapterSize})`;
+    const nextLabel = sNum >= maxStV ? 'Voir le Dernier Serment' : filmFin(sNum) ? 'Voir la fin du chapitre ▶' : sNum === 60 ? `Étape 61 · ${chapitresHistoire()[10].s[0][0]} ▶` : sNum === 96 ? 'Le Panthéon ▶' : sNum % 6 === 0 ? `Chapitre ${chNum + 1} ▶` : `Étape suivante (${stepInCh + 1}/${chapterSize})`;
     const story = chapitresHistoire()[chNum - 1];
     const resolution = sNum === 100 ? (r.serment ? '<p class="story">Gardien des Cinq · 100 000 or · 500 gemmes · 1 coffre mythique<br>Citadelle réunifiée · Abysmalis est banni dans son royaume.<br>Va l’y affronter : Donjon, étages 21 à 30, après l’étage 20. La Campagne héroïque s’ouvre après le mode Difficile.</p>' : '') : stepInCh === chapterSize && sNum > 90 ? `<p class="story">${story.o}</p>` : sNum === 60 ? '<p class="story">Nihil est libre. Abysmalis lâche son armée sur nos côtes : la traversée commence.</p>' : '';
     const conseil = r.first && sNum===1 && nChestsDispo() ? '<p class="story">Tes deux premières ouvertures ordinaires garantissent deux nouvelles recrues. Complète ton équipe avant la prochaine bataille.</p><button class="btn big" data-go="chests">Ouvrir mes coffres</button>' :
@@ -1459,6 +1450,8 @@ html.short .od-foot{position:sticky;bottom:0;z-index:2;padding:8px 0 10px;backgr
     claimDailyGift,
     startStoryChapter,
     startStoryStage,
+    filmEtape,
+    filmFin,
     nextFromStoryVictory,
     _ease: HIST_EASE,
     finHist,

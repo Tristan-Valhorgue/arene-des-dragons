@@ -719,7 +719,7 @@ function fin(win){
  else if(RENC[i].boss){F('qct')('boss');if(first)rw.prime=1}   // boss des étages 2 et 3 : la prime d'étage est comprise dans r (REG.rec2), donnée une seule fois
  if(rw.eclats)rw.reserve=Economie.quota(SV,pr).reserve-enAttente;
  c.v=(c.v|0)+1;if(first)c.n=i+1;if(first&&i===NR-1)c.fin3=1;
- G.rew=rw;F('save')();ST.pend={win:true,i,first,rew:rw};if(rw.libre)window.DeblocDragon?.prepare?.(rw.libre);   /* v336 : son film arrive pendant l'écran de victoire */
+ G.rew=rw;F('save')();ST.pend={win:true,i,first,rew:rw};if(rw.libre){if(i===NE-1){const P=ST.pend;window.DeblocDragon?.film?.(rw.libre,{apres:1400,garde:()=>J('G')===G}).then(r=>{if(r!=='non')P.vu=1},()=>{})}else window.DeblocDragon?.prepare?.(rw.libre)}   /* v336 : son film arrive pendant l'écran de victoire */
 }
 const modTx=(k,f)=>{let T=null;try{T=window.Rangs&&Rangs.modtx?Rangs.modtx():null}catch(e){}const t=T&&T[k],p=t?t[f?0:1]:0;return p>=100?' · 1 module':p?` · module (${p} %)`:''};
 const lootTxt=r=>r?`+${r.gold} or · +${r.gems} gemmes · +${r.steel} acier${r.chest?' · '+J('CH')[r.chest].n.toLowerCase():''}${r.gear?' · 1 module':''}${r.libre?' · '+F('byId')(r.libre).name+' libéré'+(['cendrelys','nacrelune'].includes(r.libre)?'e':''):''}${r.eclats?` · +${r.eclats} éclats de ${F('byId')(r.ecl).name}${r.reserve?' · '+r.reserve+' en réserve dans Mes dragons':''}`:''}`:'';
@@ -1007,6 +1007,7 @@ const anim=(d,f,e)=>O().anim(d,f,e),pause=ms=>O().pause(ms),msg=(t,s,c)=>O().msg
 async function arrivee(){
  const E=O().E,g=E.gen,c=lire(),f=Math.min(c.n,NR-1),l=LO(f),et=ET(f);ST.f=f;ambiance(et);cine(1);E.s=l-1.3;E.sT=l;
  if(!f){await O().escale(2,'Ces chaînes retiennent des dragons. Coupe la route du convoi avant le volcan.');if(g!==E.gen||!E.live)return}
+ if(c.n===NE&&!c.fin){E.flyStart=false;return finale(g)}   /* v361, sans décoller derrière : la mer pas encore vue (film de Nacrelune passé en dernier, ou page fermée) */
  msg('La Côte des Brisants',c.n>=NR?'Toute la Côte est à toi. La mer rapporte encore des trésors.':et===0?`Chapitre 2 · rencontre ${f+1} sur ${NE}`:`Étage ${et+1} · ${ETAGES[et].nom} · ${RENC[f].boss?'le boss':'rencontre '+(l+1)+' sur '+NE}`,'titre');F('sfx')('cast','eau');
  await anim(2600,p=>{E.s=O().lerp(l-1.3,l,O().sm(p))});if(g!==E.gen)return;msg(null);cine(0);E.s=E.sT=l;F('render')();
 }
@@ -1025,14 +1026,14 @@ async function retour(P){
   if(pr){const cg=ST.cages[i];msg(`${F('byId')(pr).name} est libre !`,'Elle rejoint tes dragons.'.replace('Elle',['cendrelys','nacrelune'].includes(pr)?'Elle':'Il'),'vic');F('sfx')('lvl');
    if(cg){const m=cg.m,c0=m.outer.position.clone();cg.cage.visible=false;try{F('burstAt')(c0.clone().setY(1.5),'#ffffff',30,2)}catch(e){}m.fly=1;await anim(2600,p=>{m.outer.position.set(c0.x-p*3,Math.sin(p*Math.PI)*3.5,c0.z+p*5);m.outer.rotation.y=-.4+p*2});if(g!==E.gen)return}
    else await pause(2400);if(g!==E.gen)return;
-   msg(null);try{await window.DeblocDragon?.film?.(pr,{garde:()=>g===E.gen})}catch(e){console.warn('Côte (film de libération) :',e)}if(g!==E.gen)return;
+   msg(null);if(!P.vu)try{const r=await window.DeblocDragon?.film?.(pr,{garde:()=>g===E.gen});if(i===NE-1&&r&&r!=='non')P.tard=1}catch(e){console.warn('Côte (film de libération) :',e)}if(g!==E.gen)return;
    try{window.Histoire&&Histoire.libere&&Histoire.libere(pr,GEOLIER[i])}catch(e){console.warn('Côte (histoire) :',e)}}
   msg(P.first?(RENC[i].boss&&i>=NE?'Boss vaincu':'Rencontre gagnée'):'Victoire',lootTxt(P.rew),'vic');F('sfx')(P.first?'lvl':'coin');ST.recap={i,t:lootTxt(P.rew)};
   await pause(2200);if(g!==E.gen)return;
-  if(P.first&&i===NE-1)return finale(g);
+  if(P.first&&i===NE-1&&!P.tard)return finale(g);
   if(P.first&&i===2*NE-1)return descente(g);
   if(P.first&&i===NR-1)return finale3(g);
-  if(P.first){ST.f=i+1;E.sT=l+1;msg(i+1<NE?`Rencontre ${i+2}`:RENC[i+1].boss?'Le boss de l’étage':`Rencontre ${LO(i+1)+1}`,RENC[i+1].regle.n+' — '+RENC[i+1].t,'sub');await anim(2200,p=>{E.s=O().lerp(l,l+1,O().sm(p))});if(g!==E.gen)return}
+  if(P.first&&i!==NE-1){ST.f=i+1;E.sT=l+1;msg(i+1<NE?`Rencontre ${i+2}`:RENC[i+1].boss?'Le boss de l’étage':`Rencontre ${LO(i+1)+1}`,RENC[i+1].regle.n+' — '+RENC[i+1].t,'sub');await anim(2200,p=>{E.s=O().lerp(l,l+1,O().sm(p))});if(g!==E.gen)return}
  }else{await pause(400);F('shake')(400);F('sfx')('debuff');msg('Repoussé','Conseil : '+P.conseil,'def');ST.recap={i,c:P.conseil};await pause(3600);if(g!==E.gen)return}
  msg(null);cine(0);F('render')();
 }

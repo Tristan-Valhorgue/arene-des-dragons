@@ -428,7 +428,7 @@ let ATT=0;
 function libre(){const S=J('S');return(S.screen==='home')&&!S.modal&&!S.fsAsk&&!S.fsHelp&&!document.hidden&&!document.querySelector('.caaa-ov')&&hOk()}
 function prochaine(){
  const SV=J('SV'),S=J('S'),st=SV.histStage|0;
- for(let j=0;j<NM;j++){const w=10+j;if(st>=S0+6*j+6&&!vu('c2-fin-'+w)&&!TENTE['c2-fin-'+w])return'c2-fin-'+w}
+ for(let j=0;j<NM;j++){const w=10+j;if(st===S0+6*j+6&&!vu('c2-fin-'+w)&&!TENTE['c2-fin-'+w])return'c2-fin-'+w}
 
  return'';
 }

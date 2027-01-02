@@ -177,13 +177,13 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
   }
 
   function lieux() {
-    const qr = _('qready')(), nc = _('nChests')();
+    const qr = _('qready')(), nc = _('nChests')(), px = (_('SV').ex || {}).pal | 0;
     const L = [
       { id: 'camp', label: 'Campagne', ico: 'camp', cls: 'main', pos: [0, 9.6, -27.5] },
       { id: 'cav', label: 'Caverne', ico: 'cav', pos: [-28.5, 7.4, -13.0] },
       { id: 'dj', label: 'Donjon', ico: 'dj', pos: [23.5, 11.4, -18.5] },
       { id: 'shop', label: 'Boutique', ico: 'shop', pos: [0.5, 5.8, -2.5] },
-      { id: 'exp', label: 'Expédition', ico: 'exp', pos: [29.5, 7.4, -1.5] },
+      { id: 'exp', label: 'Expédition' + (px > 1 ? ' · palier ' + px : ''), ico: 'exp', pos: [29.5, 7.4, -1.5] },
       { id: 'tri', label: 'Épreuves', ico: 'tri', pos: [-24.0, 6.4, 2.8] },
       { id: 'sanctuaire', label: 'Sanctuaire', ico: 'sanctuaire', cls: (qr || nc) ? 'hot' : '', badge: (qr + nc) || 0, modal: 1, pos: [-0.5, 5.2, 11.8] },
       { id: 'guilde', label: 'Guilde', ico: 'guilde', cls: 'hot', badge: (window.Guilde && Guilde.ready && Guilde.ready()) || 0, pos: [-18.5, 6.8, 13.8] },
@@ -2775,7 +2775,7 @@ html:not(.short) .qg-modal:has(.qg-rules){width:min(980px,94vw);max-height:min(6
           <div class="qg-mh"><h2>Campagne & Aventures</h2><button class="qg-close" data-x="qg:close" aria-label="Fermer">✕</button></div>
           <div class="qg-grid">
             <button class="qg-card" data-go="camp"><span class="ci">${I.camp}</span><span><b>Campagne</b><small>Maîtrise · 3 étoiles par combat</small></span></button>
-            <button class="qg-card" data-go="exp"><span class="ci">${I.exp}</span><span><b>Expédition</b><small>Traque Sarn : butin & simulation rapide</small></span></button>
+            <button class="qg-card" data-go="exp"><span class="ci">${I.exp}</span><span><b>Expédition</b><small>Palier ${(SV.ex || {}).pal || 1} · ${Math.min(10, (SV.ex || {}).node | 0)}/10 · traque Sarn</small></span></button>
             <button class="qg-card" data-go="tri"><span class="ci">${I.tri}</span><span><b>Épreuves Légendaires</b><small>Recrute les champions des Clans, dont Nihil</small></span></button>
           </div>
         </div>

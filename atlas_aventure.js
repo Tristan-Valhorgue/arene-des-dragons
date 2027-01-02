@@ -668,7 +668,7 @@ function open(reach,fly=false){
  /* v331 : tout premier vol libre : le film, puis le vol */
  function envol(){
   const go=()=>{if(atlas===a)a.flight?.start()};
-  if(window.FilmMoment&&!FilmMoment.vu('envol'))FilmMoment.premiere('envol',{garde:()=>atlas===a,ecart:60000}).then(go);else go();
+  if(window.FilmMoment&&!FilmMoment.vu('envol'))FilmMoment.premiere('envol',{garde:()=>atlas===a}).then(go);else go();
  }
  function navigate(k){
   if(k==='fly'){if(a.selected<30||!allowed(Math.floor(a.selected/30)))return;auto(1);envol();return}

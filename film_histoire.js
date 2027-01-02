@@ -252,11 +252,11 @@ function prevoit(){
  if(preT||!J)return;preT=setTimeout(()=>{preT=0;
   try{
    const sv=SV(),S=J('S'),G=J('G');if(!sv||cours||eco()||net().type==='cellular'||document.hidden||S.pvp||!sv.prologueDone||sv.hist&&sv.hist.off)return;   /* forfait mobile : rien d'avance, le film part à la demande */
-   const hv=(sv.hist||{}).v||{},s=(sv.histStage|0)+1,w=(s-1)/6|0,k=(s-1)%6,p=w>9?'c2-':'';let id='';
-   if(S.screen==='battle'){if(!G||G.kind!=='hist'||G.histStage!==s)return;if(k===5&&w<15)id=p+'fin-'+w;else if(s===100)id='mue'}
-   else if(S.screen==='home'){if(s>=91&&s<=100)id='serment-'+s;else if(w<15&&(k===0||k===5))id=p+(k?'boss-':'monde-')+w}
-   if(id&&k===0&&w<6&&!(sv.cineAAA||{})['cine_0'+(3+w)])id='cine_0'+(3+w);
-   if(id&&hv[id==='mue'?'film-mue':id]!==1){const n=pour(id)||k===0&&w<6&&pour('monde-'+w);if(n)prepare(n)}
+   const hv=(sv.hist||{}).v||{},s=(sv.histStage|0)+1,w=(s-1)/6|0,k=(s-1)%6,O=window.Onboarding,de=x=>O&&O.filmEtape?O.filmEtape(x):'';let id='',m;
+   if(S.screen==='battle'){if(!G||G.kind!=='hist'||G.histStage!==s)return;if(k===5&&w<15)id=(w>9?'c2-':'')+'fin-'+w;else if(s===100)id='mue';else id=de(s+1)}
+   else if(S.screen==='home')id=de(s);
+   if(id==='cine_02'){window.FilmsPacte?.prepare?.(2);return}
+   if(id&&hv[id==='mue'?'film-mue':id]!==1){const n=pour(id)||(m=/^cine_0([3-8])$/.exec(id))&&pour('monde-'+(m[1]-3));if(n)prepare(n)}
   }catch(e){}
  },2500)}
 

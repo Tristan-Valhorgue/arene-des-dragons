@@ -1262,7 +1262,12 @@
     if (a === 'copy') { const v = st.srv.v; if (v && v.guilde) copier(v.guilde.code); return }
     if (/^g[A-Z]/.test(a)) return Groupe.x(a, b);   // groupe, invitations : guilde_groupe.js
     if (a === 'seul') return finirSeul();
-    if (a === 'goRaid') return raidSeul();
+    if (a === 'goRaid') {   // v361 : le film du boss (une fois), puis la bataille
+      if (st.film) return; const r = RAIDS[st.raidIdx], ici = () => _('S').screen === 'guilde' && !phaseA && !(GR() && GR().D.g);
+      const f = r && ici() && mesSpecs(Groupe.quota('raid', 1)[0]).length && window.FilmMoment && FilmMoment.raid ? FilmMoment.raid(r.id, ici) : null;
+      if (!f) return raidSeul();
+      st.film = 1; return f.catch(() => {}).then(() => { st.film = 0; if (ici() && RAIDS[st.raidIdx] === r) raidSeul() });
+    }
     if (a === 'buy') return window.GuildeBoutique && GuildeBoutique.x(b);
     if (a === 'gw') { if (b === 'vit' && isSpeedLocked()) return; Guerre.x(b); if (b === 'vit') syncSpeed(Guerre.vitesse()); if (phaseA && phaseA.c) tic(); return; }
     // réclamer, offrandes, onglets : guilde_ecrans.js

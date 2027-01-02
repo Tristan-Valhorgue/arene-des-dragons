@@ -150,7 +150,7 @@ window.VolAventure={create(a,m,O,allowed,progress,close){
   const ch=region(i);if(!ch)return;
   ready=false;close();
   if(ch+1!==(O.E.ch||1))Caverne.x('ch',ch+1);
-  if(!(window.VolcanCine&&VolcanCine.isPlaying()))parts[ch].combat(i%30)
+  if(!(window.VolcanCine&&VolcanCine.isPlaying())&&!(window.FilmMoment&&FilmMoment.actif()))parts[ch].combat(i%30)
  }
  function dispose(){
   stop();window.removeEventListener('keyup',release,true);window.removeEventListener('blur',reset);

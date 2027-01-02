@@ -472,7 +472,7 @@ async function passage(g,f){
  const i=prof(f+1),Pn=PROF[i],s=E.seuils&&E.seuils[i-1];
  if(window.FilmHistoire){   /* v356 : l'escalier filmé à la place de la plongée 3D */
   msg(null);const r=await FilmHistoire.joue(i===1?'m-forges':'m-abime',{garde:()=>g===E.gen&&E.live});if(g!==E.gen||!E.live)return;
-  if(r!=='non'){E.s=E.sT=f+1;E.f=f+1;E.cam=null;besoin();msg(i===1?'Deuxième profondeur':'Troisième profondeur',`${Pn.n} · les ennemis deviennent bien plus forts`,'sub');B.sfx('cast',i===1?'feu':'ombre');await pause(1900);return}
+  if(r!=='non'){(B.SV.films=B.SV.films||{})[i===1?'m-forges':'m-abime']=1;if(B.save)B.save();E.s=E.sT=f+1;E.f=f+1;E.cam=null;besoin();msg(i===1?'Deuxième profondeur':'Troisième profondeur',`${Pn.n} · les ennemis deviennent bien plus forts`,'sub');B.sfx('cast',i===1?'feu':'ombre');await pause(1900);return}
  }
  msg(i===1?'Deuxième profondeur':'Troisième profondeur',`${Pn.n} · les ennemis deviennent bien plus forts`,'sub');B.sfx('cast',i===1?'feu':'ombre');
  camNav(f,_p,_l);const p0=_p.clone(),l0=_l.clone(),Y=s?s.y:hy(f+.5),mid=new V3(0,Y,0);E.cam={pos:p0.clone(),look:l0.clone(),k:1};
@@ -504,6 +504,8 @@ function entrer(){
  E.M=matieres(true);E.root=new T.Group();T3.view.add(E.root);puits();
  const cl=B.SV.dj||0,P=E.pend;E.pend=null;E.recap=null;
  if(P&&P.f>=1&&P.f<=NF){E.f=P.f;E.s=E.sT=P.f;besoin();retour(P)}
+ /* v361 : étage 20 battu avant la fin de l'Histoire : l'Abîme s'ouvre (et se montre) la première fois qu'on revient */
+ else if(window.FilmHistoire&&(cl===10&&(B.SV.films||{})['m-forges']===0||cl===20&&!scelle(21)&&!(B.SV.films||{})['m-abime']&&((B.SV.cineAAA||{}).cine_09||(B.SV.hist||{}).off))){const g=E.gen;E.f=E.s=E.sT=cl;besoin();cine(1);passage(g,cl).then(()=>{if(g!==E.gen||!E.live)return;msg(null);cine(0);B.render()})}
  else{const f=clamp(cl+1,1,NF);E.f=f;arrivee(f,E.prev==='battle')}
  ecoute();
 }
@@ -596,9 +598,9 @@ function vue(){
 /* bouton du lieu sur l'accueil (liste des lieux de vHome) */
 function lieu(){const cl=Math.min(B.SV.dj||0,NF);if(window.Debloc&&!Debloc.ok('dj'))return['dj','Donjon','🔒 '+Debloc.txt('dj'),''];return['dj','Donjon',scelle(cl+1)?'Abîme scellé · Histoire 100':cl>=NF?'Vaincu · '+(window.Limites&&Limites.reste('dj')<1?'entraînement libre':'rejoue pour le butin'):`Étage ${cl+1}/${NF} · niveau ${B.djDef(cl+1).L}`,cl===10||cl===20?'hot':'']}
 /* boutons de fin de combat gagné (gardés par l'écran de gains) */
-function boutons(r){if(r.f<NF&&scelle(r.f+1))return'<button class="btn big" data-act="storynext">Continuer l’Histoire</button><button class="btn ghost" data-go="dj">Retour au Donjon</button>';return `<button class="btn big" data-go="dj">${r.f<NF&&r.first?`Descendre à l’étage ${r.f+1}`:'Retour au Donjon'}</button>${r.f<NF?`<button class="btn ghost" data-x="dj:${r.f+1}">Étage ${r.f+1} tout de suite</button>`:''}`}
+function boutons(r){if(r.f<NF&&scelle(r.f+1))return'<button class="btn big" data-act="storynext">Continuer l’Histoire</button><button class="btn ghost" data-go="dj">Retour au Donjon</button>';return `<button class="btn big" data-go="dj">${r.f<NF&&r.first?`Descendre à l’étage ${r.f+1}`:'Retour au Donjon'}</button>${r.f<NF&&!(r.first&&r.f%10===0)?`<button class="btn ghost" data-x="dj:${r.f+1}">Étage ${r.f+1} tout de suite</button>`:''}`}
 /* résultat d'un combat du donjon (appelé par finishDj, après l'ajout du butin à la sauvegarde) */
-function resultat(G){if(!G)return;const r=G.rew||{};E.pend=r.lost?{win:false,f:G.fl}:{win:true,f:G.fl,first:!!r.first,rew:r}}
+function resultat(G){if(!G)return;const r=G.rew||{};E.pend=r.lost?{win:false,f:G.fl}:{win:true,f:G.fl,first:!!r.first,rew:r};if(!r.lost&&r.first&&G.fl===10){(B.SV.films=B.SV.films||{})['m-forges']=0;if(B.save)B.save()}}
 
 /* ---------- le lieu sur la carte d'accueil : la Porte du Donjon ---------- */
 function hub(h){

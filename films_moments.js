@@ -20,7 +20,7 @@
   cinq:['Braséro','Cinq étoiles.']
  };
  const RAID={r_volcan:'m-kaldera',r_abysse:'m-leviathan',r_valkor:'m-valkor',r_neant:'m-nihil',r_abysmalis:'m-abysmalis'};   /* v356 : extraits du long métrage */
- let B=null,cours=null,dernier=-1e9,sig='',sigT=0;
+ let B=null,cours=null,dernier=-1e9,sig='',sigT=0,retC=false;
  const rate={};                                             /* films qui ne sont pas venus : pas de nouvel essai avant le prochain chargement de la page */
  const net=()=>navigator.connection||{};
  const possible=()=>!!B&&!net().saveData&&!/2g$/.test(net().effectiveType||'')&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -40,6 +40,8 @@
   }
   return r.p;
  }
+ /* v361 : rien reçu après un moment (le film attend derrière les images chargées d'avance) : redemandé en priorité, posé dans la vidéo s'il arrive le premier */
+ function presse(nom,v){if(v.readyState||v.jete||/^blob:/.test(v.src))return;fetch(url(nom),{cache:'no-store',priority:'high'}).then(x=>x.ok?x.blob():Promise.reject()).then(b=>{if(v.readyState||v.jete)return;v.src=v._u=URL.createObjectURL(b);v.load()}).catch(()=>{})}
  /* GitHub met 1 à 3 s à sortir un gros fichier oublié : deux octets suffisent à le réveiller */
  const eveil=new Set();
  function reveille(noms){
@@ -61,7 +63,7 @@
    if(e.name==='NotAllowedError'&&!v.muted){refus=true;v.muted=true;return v.play().then(()=>true,()=>false)}
    return e.name==='AbortError'&&!v.jete})};
   v.sonore=()=>!v.muted;
-  v.fin=()=>{if(v.jete)return;v.jete=true;vives.delete(v);clearInterval(iv);v.onplaying=v.onended=v.onerror=v.onwaiting=v.ontimeupdate=v.oncanplay=null;v.pause();v.removeAttribute('src');try{v.load()}catch(e){}v.remove();const x=reserve.get(nom);if(x)x.pris=0};
+  v.fin=()=>{if(v.jete)return;v.jete=true;vives.delete(v);clearInterval(iv);v.onplaying=v.onended=v.onerror=v.onwaiting=v.ontimeupdate=v.oncanplay=null;v.pause();v.removeAttribute('src');try{v.load()}catch(e){}v.remove();if(v._u)URL.revokeObjectURL(v._u);const x=reserve.get(nom);if(x)x.pris=0};
   return v;
  }
  /* ---------- films muets demandés d'avance (libération d'un dragon, v336) ----------
@@ -207,7 +209,7 @@
   try{
    const S=B.S,sc=S.screen,ici=()=>B.S.screen===sc&&!B.S.pvp,D=()=>window.Groupe&&Groupe._&&Groupe._.D&&Groupe._.D.g;
    /* un film part quand on ARRIVE quelque part (écran, guilde, raid choisi, nouvelle saison), jamais au milieu d'un écran déjà ouvert */
-   const arrive=k=>{k=sc+'|'+k;const n=performance.now();if(k!==sig){sig=k;sigT=n}return n-sigT<2500&&n-dernier>20000};
+   const arrive=k=>{k=sc+'|'+k;const n=performance.now();if(k!==sig){retC=sig.startsWith('battle|');sig=k;sigT=n}return !retC&&n-sigT<2500&&n-dernier>3000};
    if(sc==='pvp'){
     if(S.pvp||window.Debloc&&!Debloc.ok('pvp'))return;
     const s=window.Classement&&Classement.saison&&Classement.saison(),n=s?Number(s.numero)||0:0,avant=(B.SV.films||{}).saisonNo;
@@ -217,13 +219,10 @@
     if(!dejaVu('arene'))premiere('arene',{garde:ici});
     else if(neuve)joue('saison',{garde:ici}).then(r=>{if(r!=='non')note('saisonNo',n)});
    }else if(sc==='guilde'&&window.Guilde&&Guilde._etat){
-    if(!dejaVu('guilde')||!dejaVu('raid')){clearTimeout(voit.g);voit.g=setTimeout(()=>{if(B.S.screen==='guilde')voit()},500)}   /* cet écran attend la réponse du serveur */
-    const e=Guilde._etat(),v=e.srv&&e.srv.v,r=(Guilde.RAIDS||[])[e.raidIdx],glace=e.tab==='raid'&&!!r&&r.id==='r_glaciaris',mem=!!(v&&v.guilde);
-    const la=arrive((mem?1:0)+(e.tab==='raid'&&r?r.id:''));
+    if(!dejaVu('guilde')){clearTimeout(voit.g);voit.g=setTimeout(()=>{if(B.S.screen==='guilde')voit()},500)}   /* cet écran attend la réponse du serveur */
+    const v=(Guilde._etat().srv||{}).v,mem=!!(v&&v.guilde),la=arrive(mem?1:0);
     if(!mem||!la||D())return;
     if(!dejaVu('guilde'))premiere('guilde',{garde:ici});
-    else if(glace&&!dejaVu('raid'))premiere('raid',{garde:()=>ici()&&!D()});
-    else if(e.tab==='raid'&&r&&RAID[r.id]&&!dejaVu(RAID[r.id])&&window.FilmHistoire){const k=RAID[r.id],sv=B.SV;FilmHistoire.joue(k,{garde:()=>ici()&&!D()}).then(x=>{if(x==='non'||B.SV!==sv)return;dernier=performance.now();note(k)})}
    }else{
     arrive('');
     if(sc==='home'){
@@ -237,6 +236,13 @@
   }catch(e){console.warn('FilmMoment',e)}
  }
 
- window.FilmMoment={init(b){B=b},possible,charge,reveille,prepare,oublie,calme,repos,video,musique,joue,premiere,vu:dejaVu,voit,
+ /* v361 : film du boss d'un Raid, une fois, quand le joueur lance l'attaque (guilde.js) ; null = rien à montrer */
+ function raid(id,garde){
+  const k=id==='r_glaciaris'?'raid':RAID[id];if(!k||cours||dejaVu(k)||!possible())return null;
+  if(k==='raid')return premiere('raid',{garde});
+  if(!window.FilmHistoire)return null;const sv=B.SV;
+  return FilmHistoire.joue(k,{garde}).then(x=>{if(x==='non'||B.SV!==sv)return;dernier=performance.now();note(k)});
+ }
+ window.FilmMoment={raid,recent:ms=>performance.now()-dernier<ms,init(b){B=b},possible,charge,presse,reveille,prepare,oublie,calme,repos,video,musique,joue,premiere,vu:dejaVu,voit,
   plein:()=>!!cours&&cours.plein(),actif:()=>!!cours,coupe:()=>cours&&cours.fin(),passe:()=>cours&&cours.passe()};
 })();

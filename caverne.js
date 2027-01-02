@@ -1198,7 +1198,7 @@ function frame(t,dt){
  for(let k=E.tw.length-1;k>=0;k--){const w=E.tw[k];w.t+=E.skip?w.dur:dt;const p=Math.min(1,w.t/w.dur);w.fn(w.ease(p));if(p>=1){const j=E.tw.indexOf(w);if(j>=0)E.tw.splice(j,1);w.r()}}
  F('stepFx')(t,dt);if(!E.live)return;
  if(E.flyStart&&!E.cine&&!E.eq&&(E.plage||E.ch>1)&&!(window.VolcanCine&&VolcanCine.isPlaying())&&!(window.CineAAA&&CineAAA.isActive())&&window.VolAventure&&window.AtlasAventure){
-  E.flyStart=false;if(equipe().length&&!AtlasAventure.active()&&AtlasAventure.auto())x('fly')
+  E.flyStart=false;if(equipe().length&&!AtlasAventure.active()&&AtlasAventure.auto()&&!(window.FilmMoment&&FilmMoment.recent&&!FilmMoment.vu('envol')&&FilmMoment.recent(15000)))x('fly')
  }
  if(window.AtlasAventure&&AtlasAventure.frame(t,dt))return;
  if(E.atlasDest!=null&&!E.cine){const target=E.atlasDest;E.atlasDest=null;aller(target)}

@@ -490,7 +490,12 @@
     if (a === 'liste') { st.liste = b === '1' ? 1 : 0; return dessine() }
     if (a === 'choix') { st.choix = E.memeNom(st.choix, b) ? '' : b; return dessine() }
     if (a === 'inv') { const n = st.choix; st.choix = ''; if (n) st.invApres = { nom: n, t: Date.now() }; return x('former', b) }
-    if (a === 'former') { const m = b.replace('+', ''); if (b !== m) st.liste = 1; else st.liste = 0; const l = st.liste; onglet(m); st.liste = l; E.x('gCreer', m); return dessine() }
+    if (a === 'former') { const m = b.replace('+', ''); if (b !== m) st.liste = 1; else st.liste = 0; const l = st.liste; onglet(m); st.liste = l;
+      if (st.film) return true; const inv = st.invApres, ici = () => _('S').screen === 'guilde' && !grp().groupe;
+      const cree = () => { if (inv) st.invApres = { nom: inv.nom, t: Date.now() }; E.x('gCreer', m); return dessine() };   // l'invitation repart de zéro : elle n'attend que 12 s
+      const f = m === 'raid' && !g && grp().lien === 'ok' && window.FilmMoment && FilmMoment.raid ? FilmMoment.raid(E.RAIDS[cibleRaid()[0]].id, ici) : null;
+      if (!f) return cree();
+      st.film = 1; f.catch(() => {}).then(() => { st.film = 0; if (ici()) cree() }); return true }
     if (a === 'equipe') { window.Guilde && Guilde.ouvrirEquipe(); return true }
     if (a === 'gerer') { st.gerer = st.gerer ? 0 : 1; return dessine() }
     if (a === 'raidm') { const p = b.split('.'); if (!g) { st.raidIdx = iRaid(p[0]); st.tierIdx = iTier(p[1]) } onglet('raid'); return dessine() }

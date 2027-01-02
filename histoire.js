@@ -56,14 +56,12 @@ function page(id){const h=etat();if(h.p[id])return;h.p[id]=1;try{F('save')()}cat
 
 /* ---------- déclenchement automatique ---------- */
 function prochaine(ecran){
- const h=etat(),v=h.v,n=NW();
- if(ecran==='home'&&!v.ouverture&&(!window.Onboarding||SVx().prologueDone))return 'ouverture';
- for(let w=0;w<n;w++)if(!v['fin-'+w]&&ouvert('fin-'+w))return 'fin-'+w;
- if(!v.epilogue&&ouvert('epilogue'))return window.CineAAA&&v['fin-9']&&(SVx().histStage|0)>=60&&!(SVx().cineAAA||{}).cine_10?'':'epilogue';   /* la fin de la cinématique 10 d'abord (voir pickAuto) */
- for(const id of ['astrae','nihil'])if(!v[id]&&ouvert(id))return id;
+ const h=etat(),v=h.v,n=NW(),s=SVx().histStage|0,w=s/6-1;
+ if(ecran==='home'&&!v.ouverture&&!window.Onboarding)return 'ouverture';
+ if(s&&s%6===0&&w<n&&!v['fin-'+w])return 'fin-'+w;   /* v361 : seulement le chapitre qu'on vient de finir ; l'épilogue ouvre l'étape 61 */
 
  return ''}
-function libre(){const S=Sx();return !H.on&&LORE&&J&&!etat().off&&(S.screen==='home')&&!S.fsAsk&&!S.fsHelp&&!S.modal&&!document.hidden&&!document.querySelector('.caaa-ov,#mix-clans')}
+function libre(){const S=Sx();return !H.on&&LORE&&J&&!etat().off&&(S.screen==='home')&&!S.fsAsk&&!S.fsHelp&&!S.modal&&!document.hidden&&!document.querySelector('.caaa-ov,#mix-clans,#etc,#fmo,#dd-ov')}
 function apres(){
  if(!J||H.on||H.att||!libre())return;
  const ec=Sx().screen,id=prochaine(ec);if(!id)return;

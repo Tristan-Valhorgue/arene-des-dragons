@@ -252,7 +252,7 @@ html.rot .exsim-card{width:min(540px,calc(var(--vw)*94));max-height:calc(var(--z
 .exsim-it.gold b{color:#ffe28a}.exsim-it.pearl b{color:#9beeff}
 .exsim-it small{display:block;font-size:11.5px;color:#cbd5e1;margin-top:2px}
 .exsim-btn{margin-top:4px;min-width:190px}
-html.short:not(.rot) .exsim-card{width:min(760px,94vw);max-height:94vh;padding:12px 18px}html.rot .exsim-card{width:min(760px,calc(var(--vw)*94))}html.short .exsim-tag{margin-bottom:5px}html.short .exsim-sub{margin-bottom:6px}html.short .exsim-track{margin-bottom:8px}html.short .exsim-nd{width:25px;height:25px}html.short .exsim-grid{grid-template-columns:repeat(auto-fit,minmax(66px,1fr));gap:6px;margin-bottom:7px}html.short .exsim-it{padding:6px 3px}html.short .exsim-btn{position:sticky;bottom:0;z-index:3;margin-top:0;padding-top:0;padding-bottom:0;height:44px}
+@media(max-height:820px){html:not(.short):not(.rot):not(.w759) .exsim-card{width:min(700px,94vw)}}html.short:not(.rot) .exsim-card{width:min(760px,94vw);max-height:94vh;padding:12px 18px}html.rot .exsim-card{width:min(760px,calc(var(--vw)*94))}html.short .exsim-tag{margin-bottom:5px}html.short .exsim-sub{margin-bottom:6px}html.short .exsim-track{margin-bottom:8px}html.short .exsim-nd{width:25px;height:25px}html.short .exsim-grid{grid-template-columns:repeat(auto-fit,minmax(66px,1fr));gap:6px;margin-bottom:7px}html.short .exsim-it{padding:6px 3px}html.short .exsim-btn{position:sticky;bottom:0;z-index:3;margin-top:0;padding-top:0;padding-bottom:0;height:44px}
 `;
 
   function showExpSim(tot) {
@@ -289,7 +289,7 @@ html.short:not(.rot) .exsim-card{width:min(760px,94vw);max-height:94vh;padding:1
       <div class="niv-glow"></div>
       <div class="niv-sparks">${sparksHtml(16, ['#ffd166', '#7ee8ff', '#ffffff'])}</div>
       <div class="exsim-card">
-        <span class="exsim-tag">${tot.chest ? '★ EXPÉDITION TERMINÉE ★' : 'SIMULATION D’EXPÉDITION'}</span>
+        <span class="exsim-tag">${tot.chest ? '★ EXPÉDITION TERMINÉE ★' : 'SIMULATION D’EXPÉDITION'}${tot.pal ? ' · PALIER ' + tot.pal : ''}</span>
         <h2>${tot.steps} étape${tot.steps > 1 ? 's' : ''} simulée${tot.steps > 1 ? 's' : ''} !</h2>
         <p class="exsim-sub">${tot.chest ? 'Sarn est vaincu ! Ses chasseurs ne pilleront plus les nids. Voici tout ton butin de la Côte des Naufrageurs.' : from + 1 === to ? `Étape ${to} validée instantanément.` : `Étapes ${from + 1} à ${to} validées instantanément.`}</p>
         <div class="exsim-track">${trackHtml}</div>

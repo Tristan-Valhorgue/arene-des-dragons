@@ -572,6 +572,7 @@ html.short #dd-ov .dd-hint{display:none}
   function defer(v) {
     deferred = !!v;
     if (deferred) clearTimeout(autoTimer);
+    else if (Q.length && !busy) { clearTimeout(autoTimer); autoTimer = setTimeout(tente, 220); }
   }
 
   function file(id) {
@@ -581,12 +582,13 @@ html.short #dd-ov .dd-hint{display:none}
     if (!busy) appelle(Q, deferred ? 600 : 0);
     if (deferred || (S && S.screen === 'open')) return;
     clearTimeout(autoTimer);
-    autoTimer = setTimeout(tente, 220);
+    autoTimer = setTimeout(tente, S && S.screen === 'battle' ? 1400 : 220);   // v361 : le dernier coup se voit d'abord
   }
 
   /* une cérémonie d'étoile ou un autre film est à l'écran : ce dragon attend son tour */
   function tente() {
-    if (document.getElementById('etc') || FM() && FM().actif()) { autoTimer = setTimeout(tente, 300); return; }
+    const S = J('S'), g = J('G');
+    if (document.querySelector('#etc,.niv-ov,.dbov,.cpov,.caaa-ov,.hs:not(.sort)') || FM() && FM().actif() || S && (S.screen === 'battle' && g && !g.over || S.screen === 'open' && S.open && !S.open.done)) { autoTimer = setTimeout(tente, 300); return; }
     flush();
   }
 

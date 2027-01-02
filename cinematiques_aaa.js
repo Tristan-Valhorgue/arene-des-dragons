@@ -939,12 +939,11 @@ html.short .caaa-txt{font-size:13px}
     if (S.pvp || document.hidden || document.getElementById('abyss-opening')) return null;
     /* nouvelle histoire : les cinématiques ont gardé leurs numéros ; on oublie une fois celles « déjà vues » de l'ancienne série */
     if (!SV.cinePacte) { SV.cinePacte = 1; if (SV.cineAAA && Object.keys(SV.cineAAA).length) SV.cineAAA = {}; }
-    if (document.querySelector('.niv-ov,.dbov,.cpov,.hs:not(.sort),#onb-timecard,#mix-clans')) return null;
+    if (document.querySelector('.niv-ov,.dbov,.cpov,.hs:not(.sort),#onb-timecard,#mix-clans,#etc,#fmo,#dd-ov')) return null;
     if (!suite && (activeClose || document.querySelector('.caaa-ov'))) return null;
     const seen = SV.cineAAA || {}, hv = (SV.hist && SV.hist.v) || {};
-    if ((S.screen === 'home') && (SV.histStage | 0) >= 60 && !seen.cine_10 && hv['fin-9'] && !hv.epilogue) return 'cine_10';
-    if (S.screen === 'home' && (SV.prologueDone || SV.tutDone || (SV.histStage | 0) > 0) && !seen.cine_01) return 'cine_01';   /* joueur d'avant le Prologue : le Siège de la Nuit, une fois */
-    if (S.screen === 'home' && (SV.prologueDone || SV.tutDone || (SV.histStage | 0) > 0) && !seen.cine_02) return 'cine_02';
+    if ((S.screen === 'home') && (SV.histStage | 0) === 60 && !seen.cine_10 && hv['fin-9'] && !hv.epilogue) return 'cine_10';
+    if (S.screen === 'home' && (SV.prologueDone || SV.tutDone) && !(SV.histStage | 0) && !seen.cine_01) return 'cine_01';   /* page fermée pendant « 1 000 ans plus tard » : le Siège de la Nuit, avant la première étape seulement. La 2 s'ouvre à l'étape 1 (onboarding_rework.js, filmEtape) */
 
     if ((S.screen === 'dj' || S.screen === 'tit') && !seen.cine_09) return 'cine_09';
     return null;
@@ -953,7 +952,7 @@ html.short .caaa-txt{font-size:13px}
   function apres() {
     clearTimeout(autoTimer);
     const id = pickAuto();
-    if (!id) { if (!activeClose && document.querySelector('.niv-ov,.dbov,.cpov,.hs,#onb-timecard,#mix-clans')) autoTimer = setTimeout(apres, 900); return; }
+    if (!id) { if (!activeClose && document.querySelector('.niv-ov,.dbov,.cpov,.hs,#onb-timecard,#mix-clans,#etc,#fmo,#dd-ov')) autoTimer = setTimeout(apres, 900); return; }
     window.FilmsPacte?.prepare?.(+id.slice(5));
     autoTimer = setTimeout(() => {
       if (pickAuto() === id) play(id, { auto: true });

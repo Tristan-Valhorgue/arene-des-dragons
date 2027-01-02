@@ -890,5 +890,5 @@ html.short .hubtop .cpuce{margin-left:4px}
       sv.chests.magique = (sv.chests.magique || 0) + delta.magique;
     } else throw Error('Vérifie ta récompense dans la sauvegarde en ligne.');
   });
-  window.Compte = { primeEvenement, baseSupport: base, entraide, coffreGuilde, init, puce, vue, combat, decore, quete, avant, sauve, niveau, besoin, XP, stock: () => Stock, session: () => ses && { nom: ses.nom }, enLigne, enAttente: () => !!L.k, appel };
+  window.Compte = { primeEvenement, baseSupport: base, entraide, coffreGuilde, init, puce, vue, combat, decore, quete, avant, sauve, niveau, besoin, XP, stock: () => Stock, session: () => ses && { nom: ses.nom }, enLigne, enAttente: () => !!L.k, distant: () => !!L.distant, appel };
 })();

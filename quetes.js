@@ -54,9 +54,9 @@
     { k: 'elem', g: 'elem', p: 3, n: 2, t: 'Gagner 2 combats avec un dragon %e dans l’équipe', v: q => ct('qj_el_' + q.el), ok: () => elsOwned().length > 0 },
     { k: 'ult', g: 'ult', p: 3, n: 4, t: 'Déclencher 4 ultimes', v: () => ct('qj_ult'), ok: () => true },
     { k: 'boss', g: 'boss', p: 2, n: 1, t: 'Vaincre 1 Ancien, géant ou boss de donjon', v: () => ct('boss'), ok: sv => (sv.histStage >= 6 || sv.stage >= 6 || ouvert('dj')) },
-    // Une expédition déjà achevée se simule gratuitement et ne consomme plus de cartes.
+    // Une expédition ne prend des cartes que pour les étapes déjà gagnées à un palier où Sarn tient encore (ensuite, c'est gratuit).
     { k: 'sim', g: 'sim', p: 2, n: 5, t: 'Utiliser 5 cartes de simulation', v: () => ct('sim'), ok: sv => (sv.sim | 0) >= 5 &&
-      ((ouvert('camp') && sv.stage >= 1) || (ouvert('exp') && !sv.ex?.cleared && (sv.ex?.node || 0) <= 5)) },
+      ((ouvert('camp') && sv.stage >= 1) || (ouvert('exp') && (g => g < 10 && g - (sv.ex?.node || 0) >= 5)((sv.ex?.gagne?.[sv.ex?.pal || 1]) | 0))) },
     { k: 'coffre', g: 'coffre', p: 2, n: 1, t: 'Ouvrir 1 coffre', v: () => ct('qj_coffre'), ok: sv => nCh() > 0 },
     { k: 'up', g: 'forge', p: 2, n: 2, t: 'Améliorer 2 fois un module à la forge', v: () => ct('up'), ok: sv => (sv.gear || []).reduce((n,g) => n + Math.max(0, 5 - (g.l | 0)), 0) >= 2 && (sv.steel | 0) >= 20 },
     { k: 'forge', g: 'forge', p: 1, n: 1, t: 'Forger 1 module avec des fragments', v: () => ct('forge'), ok: sv => Object.values(sv.fr || {}).some(n => n >= 10) },

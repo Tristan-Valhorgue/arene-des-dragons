@@ -777,7 +777,7 @@ html.short .mai-btn{min-height:32px;font-size:12px;padding:3px 10px}html.short .
     };
     /* soins et protections donnés par une capacité améliorée */
     const heal0 = ev('heal'), shield0 = ev('shield');
-    ev('f=>{heal=f}')(function (t, p) { const c = CTX; if (c && c.mul !== 1 && t && c.u.team === t.team) p *= c.mul; return heal0(t, p) });
+    ev('f=>{heal=f}')(function (t, p) { if (!t) return; const c = CTX; if (c && c.mul !== 1 && t && c.u.team === t.team) p *= c.mul; return heal0(t, p) });
     ev('f=>{shield=f}')(function (t, p) { const c = CTX; if (c && c.mul !== 1 && t && c.u.team === t.team) p *= c.mul; return shield0(t, p) });
     /* création des dragons du combat */
     const mk0 = ev('mkUnit');
